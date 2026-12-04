@@ -5,6 +5,7 @@ import com.understory.attachment.UnderstoryAttachments;
 import com.understory.data.UnderstoryDataGenerators;
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.verify.DataLayerVerification;
+import com.understory.verify.TransferVerification;
 import com.understory.verify.DimensionVerification;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -25,5 +26,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(DimensionVerification::onServerStarted);
         // H-15/H-04 検証フック（データ層の機構成立確認）
         NeoForge.EVENT_BUS.addListener(DataLayerVerification::onServerStarted);
+        // H-03 検証フック（転移骨格の機構成立確認）
+        NeoForge.EVENT_BUS.addListener(TransferVerification::onServerStarted);
     }
 }

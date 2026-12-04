@@ -25,7 +25,7 @@ import java.util.UUID;
 
 /**
  * H-15/H-04 スパイク検証フック——サーバー起動時にデータ層の機構成立を自動検証する。
- * H-01 と同じく自動停止式。-Dunderstory.h15verify=false で無効化。
+ * H-01 と同じく自動停止式。検証完了済みのため既定＝無効——再実行は -Dunderstory.h15verify=true。
  *
  * 検証するもの：
  *   A. 由来コンポーネントの実存性——copy/スタック分割/NBT シリアライズで欠落しない（T-U2-01a の頭）
@@ -49,7 +49,7 @@ public final class DataLayerVerification {
     }
 
     public static void onServerStarted(ServerStartedEvent event) {
-        if (!Boolean.parseBoolean(System.getProperty("understory.h15verify", "true"))) {
+        if (!Boolean.parseBoolean(System.getProperty("understory.h15verify", "false"))) {
             return;
         }
         MinecraftServer server = event.getServer();
