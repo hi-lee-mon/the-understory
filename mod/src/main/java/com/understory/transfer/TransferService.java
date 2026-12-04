@@ -46,11 +46,32 @@ public final class TransferService {
         return new BlockPos(gx * 96 + 48, 0, gz * 96 + 48);
     }
 
-    /** 地表 Y の解決——チャンクを明示生成してから heightmap を読む（H-01 の教訓：未生成はフォールバック値） */
+    /**
+     * 地表 Y の解決——チャンクを明示生成してから heightmap を読む（H-01 の教訓：未生成はフォールバック値）。
+     * 水中着弾の回避（実機検証で溺死を観測）：MOTION_BLOCKING は水底を返すため、水面より下なら
+     * 周囲を螺旋走査して海面より上の陸地を探す。見つからなければ海面+1に置く（スパイクの簡易措置——
+     * 本実装では着弾点は漂着浜の設計地形であり固定着地点として整備される）。
+     */
     private static BlockPos surfacePos(ServerLevel level, BlockPos base) {
+        int seaLevel = level.getChunkSource().getGenerator().getSeaLevel();
+        for (int radius = 0; radius <= 32; radius += 4) {
+            for (int dx = -radius; dx <= radius; dx += 4) {
+                for (int dz = -radius; dz <= radius; dz += 4) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                        continue;
+                    }
+                    int x = base.getX() + dx;
+                    int z = base.getZ() + dz;
+                    level.getChunkSource().getChunk(x >> 4, z >> 4, true);
+                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                    if (y > seaLevel) {
+                        return new BlockPos(x, y + 1, z);
+                    }
+                }
+            }
+        }
         level.getChunkSource().getChunk(base.getX() >> 4, base.getZ() >> 4, true);
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, base.getX(), base.getZ());
-        return new BlockPos(base.getX(), Math.max(y + 1, level.getMinBuildHeight() + 1), base.getZ());
+        return new BlockPos(base.getX(), seaLevel + 1, base.getZ());
     }
 
     /** 捨て場が生成済みか（スパイク——expansionStage>0 をプロキシに） */
