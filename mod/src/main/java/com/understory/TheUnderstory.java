@@ -3,6 +3,7 @@ package com.understory;
 import com.mojang.logging.LogUtils;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.data.UnderstoryDataGenerators;
+import com.understory.foreign.OverlayService;
 import com.understory.foreign.UnderstoryEntities;
 import com.understory.verify.DebugCommands;
 import com.understory.verify.VisibilityVerification;
@@ -37,5 +38,8 @@ public class TheUnderstory {
         // H-06 検証フック（可視性モデル 案B の判定・永続化）
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
+        // H-06 案A2——偽地形オーバーレイの送信制御
+        NeoForge.EVENT_BUS.addListener(OverlayService::onChunkWatch);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> OverlayService.onServerTick(e.getServer()));
     }
 }
