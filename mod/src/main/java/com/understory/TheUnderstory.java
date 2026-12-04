@@ -3,6 +3,9 @@ package com.understory;
 import com.mojang.logging.LogUtils;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.data.UnderstoryDataGenerators;
+import com.understory.foreign.UnderstoryEntities;
+import com.understory.verify.DebugCommands;
+import com.understory.verify.VisibilityVerification;
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.verify.DataLayerVerification;
 import com.understory.verify.TransferVerification;
@@ -21,6 +24,9 @@ public class TheUnderstory {
     public TheUnderstory(IEventBus modEventBus, ModContainer modContainer) {
         UnderstoryDataComponents.COMPONENTS.register(modEventBus);
         UnderstoryAttachments.ATTACHMENTS.register(modEventBus);
+        UnderstoryEntities.ENTITIES.register(modEventBus);
+        // スパイク検証用の開発コマンド（/understory ...）——クライアント実機検証で使用
+        NeoForge.EVENT_BUS.addListener(DebugCommands::register);
         modEventBus.addListener(UnderstoryDataGenerators::gatherData);
         // H-01 検証フック（次元登録・チャンク生成の実機確認）は NeoForge バス側
         NeoForge.EVENT_BUS.addListener(DimensionVerification::onServerStarted);
@@ -28,5 +34,8 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(DataLayerVerification::onServerStarted);
         // H-03 検証フック（転移骨格の機構成立確認）
         NeoForge.EVENT_BUS.addListener(TransferVerification::onServerStarted);
+        // H-06 検証フック（可視性モデル 案B の判定・永続化）
+        NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
     }
 }

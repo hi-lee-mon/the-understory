@@ -1,14 +1,32 @@
 package com.understory.client;
 
 import com.understory.TheUnderstory;
+import com.understory.foreign.UnderstoryEntities;
+import net.minecraft.client.renderer.entity.DisplayRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /** クライアント側初期化——由来札ツールチップ等の表示個別化はクライアントでのみ動かす */
 @Mod(value = TheUnderstory.MODID, dist = Dist.CLIENT)
 public class UnderstoryClient {
-    public UnderstoryClient() {
+    public UnderstoryClient(IEventBus modEventBus) {
         NeoForge.EVENT_BUS.addListener(OriginTooltipHandler::onItemTooltip);
+        modEventBus.addListener(UnderstoryClient::registerRenderers);
+    }
+
+    /** H-06：異物ブロック表示はバニラ BlockDisplayRenderer をそのまま流用 */
+    private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(UnderstoryEntities.FOREIGN_BLOCK_DISPLAY.get(), ForeignBlockDisplayRenderer::new);
+    }
+
+    /** バニラ BlockDisplayRenderer のコンストラクタは protected——公開するだけの薄い子クラス */
+    public static class ForeignBlockDisplayRenderer extends DisplayRenderer.BlockDisplayRenderer {
+        public ForeignBlockDisplayRenderer(EntityRendererProvider.Context context) {
+            super(context);
+        }
     }
 }

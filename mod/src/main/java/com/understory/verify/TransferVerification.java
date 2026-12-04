@@ -36,7 +36,7 @@ public final class TransferVerification {
     }
 
     public static void onServerStarted(ServerStartedEvent event) {
-        if (!Boolean.parseBoolean(System.getProperty("understory.h03verify", "true"))) {
+        if (!Boolean.parseBoolean(System.getProperty("understory.h03verify", "false"))) {
             return;
         }
         MinecraftServer server = event.getServer();
