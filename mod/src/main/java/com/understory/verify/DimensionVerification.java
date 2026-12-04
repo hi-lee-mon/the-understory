@@ -21,7 +21,7 @@ import java.util.List;
  * 計測値をログへ書き出す（合格ライン①「登録・生成エラーゼロ」の観測基盤）。
  * 本線次元＋対照実験次元（highsea／amplified）を同一ワールド内で同時計測し、
  * noise_settings 差分が地形輪郭へ与える効果を比較する（検証②）。
- * -Dunderstory.h01verify=false で無効化できる（既定＝有効・開発用スパイク計測のため）。
+ * H-01 検証は完了済みのため既定＝無効。再計測時は -Dunderstory.h01verify=true で有効化。
  */
 public final class DimensionVerification {
     private static final int GRID_RADIUS = 2; // 5x5 チャンクの計測グリッド
@@ -39,7 +39,7 @@ public final class DimensionVerification {
     }
 
     public static void onServerStarted(ServerStartedEvent event) {
-        if (!Boolean.parseBoolean(System.getProperty("understory.h01verify", "true"))) {
+        if (!Boolean.parseBoolean(System.getProperty("understory.h01verify", "false"))) {
             return;
         }
         var server = event.getServer();
