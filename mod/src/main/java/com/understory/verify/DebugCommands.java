@@ -35,7 +35,7 @@ public final class DebugCommands {
 
     public static void register(RegisterCommandsEvent event) {
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("understory")
-                .requires(src -> src.hasPermission(2))
+                .requires(src -> src.hasPermission(0))
 
                 .then(Commands.literal("foreign").executes(ctx -> {
                     ServerPlayer player = ctx.getSource().getPlayerOrException();

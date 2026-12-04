@@ -64,6 +64,19 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
+        // スパイクのマルチ検証用——2クライアントを別名・別ゲームディレクトリで起動する構成（オフライン UUID は名前由来のため同名回避が必須）
+        clientA {
+            client()
+            gameDirectory = project.file('run-client-a')
+            programArguments.addAll '--username', 'TestA'
+        }
+
+        clientB {
+            client()
+            gameDirectory = project.file('run-client-b')
+            programArguments.addAll '--username', 'TestB'
+        }
+
         // This run config launches GameTestServer and runs all registered gametests, then exits.
         // By default, the server will crash when no gametests are provided.
         // The gametest system is also enabled by default for other run configs under the /test command.

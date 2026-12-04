@@ -40,7 +40,7 @@ public final class VisibilityVerification {
     }
 
     public static void onServerStarted(ServerStartedEvent event) {
-        if (!Boolean.parseBoolean(System.getProperty("understory.h06verify", "true"))) {
+        if (!Boolean.parseBoolean(System.getProperty("understory.h06verify", "false"))) {
             return;
         }
         MinecraftServer server = event.getServer();
@@ -114,7 +114,7 @@ public final class VisibilityVerification {
 
     /** 20 tick 後に永続化照合——スポーンチャンクのエンティティが自然ロードされた後で判定する */
     public static void onServerTick(ServerTickEvent.Post event) {
-        if (!Boolean.parseBoolean(System.getProperty("understory.h06verify", "true")) || ticked || pendingServer == null) {
+        if (!Boolean.parseBoolean(System.getProperty("understory.h06verify", "false")) || ticked || pendingServer == null) {
             return;
         }
         MinecraftServer server = event.getServer();
