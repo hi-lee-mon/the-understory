@@ -27,7 +27,16 @@ sourceSets.main.resources {
 }
 
 repositories {
-    // Add here additional repositories if required by some of the dependencies below.
+    // GeckoLib（jarJar 同梱——40-Q25）
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+    }
+    // JEI / Patchouli
+    maven {
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com/'
+    }
 }
 
 base {
@@ -129,12 +138,26 @@ configurations {
 }
 
 dependencies {
-    // Example optional mod dependency with JEI
-    // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
-    // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
-    // compileOnly "mezz.jei:jei-${mc_version}-neoforge-api:${jei_version}"
-    // We add the full version to localRuntime, not runtimeOnly, so that we do not publish a dependency on it
-    // localRuntime "mezz.jei:jei-${mc_version}-neoforge:${jei_version}"
+    // GeckoLib —— 40-Q25 承認どおり jarJar 同梱。外部必須依存にはしない。
+    // implementation を内側に置くことで、開発時のコンパイル依存と本番 jar への同梱を一本化する。
+    jarJar(implementation(group: 'software.bernie.geckolib', name: 'geckolib-neoforge-1.21.1')) {
+        version {
+            strictly '[4.7,5.0)'
+            prefer project.geckolib_version
+        }
+    }
+
+    // JEI —— 必須依存。API は compileOnly、本体は開発実行時のみ localRuntime で導入する。
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+
+    // Patchouli —— soft dependency。API は compileOnly、本体は開発実行時のみ同梱しない形で導入する。
+    // -PunderstorySkipPatchouli=true を付けると実行構成から外せる（soft-dep 起動検証用）。
+    compileOnly "vazkii.patchouli:Patchouli:${patchouli_version}:api"
+    if (!project.hasProperty('understorySkipPatchouli')) {
+        localRuntime "vazkii.patchouli:Patchouli:${patchouli_version}"
+    }
 
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar
@@ -164,6 +187,8 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_name               : mod_name,
             mod_license            : mod_license,
             mod_version            : mod_version,
+            jei_version_range      : jei_version_range,
+            patchouli_version_range: patchouli_version_range,
     ]
     inputs.properties replaceProperties
     expand replaceProperties
