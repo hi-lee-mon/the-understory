@@ -37,6 +37,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(TransferVerification::onServerStarted);
         // H-06 検証フック（可視性モデル 案B の判定・永続化）
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.CarryFilterVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
         // H-06 案A2——偽地形オーバーレイの送信制御
         NeoForge.EVENT_BUS.addListener(OverlayService::onChunkWatch);
