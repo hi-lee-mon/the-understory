@@ -83,6 +83,19 @@ public class SharedWorldStateData extends SavedData {
         return tag;
     }
 
+    /** 検証や移行で、保存済みスナップショットの内容をこのインスタンスへ復元する。 */
+    public void restoreFrom(CompoundTag tag, HolderLookup.Provider registries) {
+        SharedWorldStateData snapshot = load(tag, registries);
+        schemaVersion = snapshot.schemaVersion;
+        mouthLinks.clear();
+        mouthLinks.putAll(snapshot.mouthLinks);
+        discardSiteAssignments.clear();
+        discardSiteAssignments.putAll(snapshot.discardSiteAssignments);
+        villageEstablished = snapshot.villageEstablished;
+        villageLevel = snapshot.villageLevel;
+        setDirty();
+    }
+
     public void linkMouth(String mouthId, String bindingId) {
         mouthLinks.put(mouthId, bindingId);
         setDirty();

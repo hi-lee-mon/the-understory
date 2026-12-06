@@ -215,19 +215,26 @@ public final class Vs11SchemaVerification {
     private static void verifySharedSchema(Checker check, ServerLevel level) {
         SharedWorldStateData data = level.getDataStorage().computeIfAbsent(
                 SharedWorldStateData.factory(), SharedWorldStateData.DATA_NAME);
-        data.linkMouth("understory:test_mouth", "understory:test_bin");
-        data.assignDiscardSite(PLAYER_A, 123456789L);
-        data.setVillageState(true, 2);
+        CompoundTag backup = data.save(new CompoundTag(), level.registryAccess());
+        try {
+            data.linkMouth("understory:test_mouth", "understory:test_bin");
+            data.assignDiscardSite(PLAYER_A, 123456789L);
+            data.setVillageState(true, 2);
 
-        CompoundTag saved = data.save(new CompoundTag(), level.registryAccess());
-        SharedWorldStateData restored = SharedWorldStateData.load(saved, level.registryAccess());
-        check.expect(restored.schemaVersion() == SharedWorldStateData.CURRENT_SCHEMA_VERSION,
-                "共有層スキーマ: schema_version が記録される");
-        check.expect("understory:test_bin".equals(restored.mouthLinks().get("understory:test_mouth"))
-                        && Long.valueOf(123456789L).equals(restored.discardSiteAssignments().get(PLAYER_A))
-                        && restored.villageEstablished()
-                        && restored.villageLevel() == 2,
-                "共有層スキーマ: 口紐付・捨て場位置割当・村成立状態をセーブ/ロード往復で読める");
+            CompoundTag saved = data.save(new CompoundTag(), level.registryAccess());
+            SharedWorldStateData restored = SharedWorldStateData.load(saved, level.registryAccess());
+            check.expect(restored.schemaVersion() == SharedWorldStateData.CURRENT_SCHEMA_VERSION,
+                    "共有層スキーマ: schema_version が記録される");
+            check.expect("understory:test_bin".equals(restored.mouthLinks().get("understory:test_mouth"))
+                            && Long.valueOf(123456789L).equals(restored.discardSiteAssignments().get(PLAYER_A))
+                            && restored.villageEstablished()
+                            && restored.villageLevel() == 2,
+                    "共有層スキーマ: 口紐付・捨て場位置割当・村成立状態をセーブ/ロード往復で読める");
+        } finally {
+            data.restoreFrom(backup, level.registryAccess());
+        }
+        check.expect(backup.equals(data.save(new CompoundTag(), level.registryAccess())),
+                "共有層スキーマ: 起動時検証は既存ワールド状態を復元する");
     }
 
     private static final class Checker {
