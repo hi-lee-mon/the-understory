@@ -10,6 +10,7 @@ import com.understory.content.ContentDefinitions.GuidanceChannelDefinition;
 import com.understory.content.ContentDefinitions.LorePageDefinition;
 import com.understory.content.ContentDefinitions.MobStatsDefinition;
 import com.understory.content.ContentDefinitions.PortableContainerDefinition;
+import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
@@ -21,9 +22,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * VS-11：静的コンテンツのデータ駆動ローダー。
- * data/understory/understory_content/ 配下の JSON を読み、章・頁・数値・導線・携行品容量の
- * 定義を登録する。章を足すときは骨格コードではなく JSON を足す。
+ * 静的コンテンツのデータ駆動ローダー。
+ * data/understory/understory_content/ 配下の JSON を読み、章・頁・数値・導線・携行品容量・
+ * 環礁アンカー配置の定義を登録する。章や環礁を足すときは骨格コードではなく JSON を足す。
  *
  * ロア取得状態・プレイヤー進行などの動的状態はここに置かない。
  */
@@ -60,6 +61,10 @@ public final class UnderstoryContentManager {
         return data.portableContainers();
     }
 
+    public static Map<ResourceLocation, ReefLayoutDefinition> reefLayouts() {
+        return data.reefLayouts();
+    }
+
     public static ChapterDefinition chapter(ResourceLocation id) {
         return data.chapters().get(id);
     }
@@ -78,13 +83,18 @@ public final class UnderstoryContentManager {
         return null;
     }
 
+    public static ReefLayoutDefinition reefLayout(ResourceLocation id) {
+        return data.reefLayouts().get(id);
+    }
+
     public record ContentData(
             Map<ResourceLocation, ChapterDefinition> chapters,
             Map<ResourceLocation, LorePageDefinition> lorePages,
             Map<ResourceLocation, MobStatsDefinition> mobStats,
             Map<ResourceLocation, GuidanceChannelDefinition> guidanceChannels,
-            Map<ResourceLocation, PortableContainerDefinition> portableContainers) {
-        private static final ContentData EMPTY = new ContentData(Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+            Map<ResourceLocation, PortableContainerDefinition> portableContainers,
+            Map<ResourceLocation, ReefLayoutDefinition> reefLayouts) {
+        private static final ContentData EMPTY = new ContentData(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
     }
 
     private record Prepared(Map<String, Map<ResourceLocation, JsonElement>> raw) {
@@ -99,6 +109,7 @@ public final class UnderstoryContentManager {
             scan(resourceManager, "mob_stats", raw);
             scan(resourceManager, "guidance_channels", raw);
             scan(resourceManager, "portable_containers", raw);
+            scan(resourceManager, "reef_layouts", raw);
             return new Prepared(raw);
         }
 
@@ -115,12 +126,13 @@ public final class UnderstoryContentManager {
                     decode(prepared.raw().getOrDefault("lore_pages", Map.of()), LorePageDefinition.CODEC),
                     decode(prepared.raw().getOrDefault("mob_stats", Map.of()), MobStatsDefinition.CODEC),
                     decode(prepared.raw().getOrDefault("guidance_channels", Map.of()), GuidanceChannelDefinition.CODEC),
-                    decode(prepared.raw().getOrDefault("portable_containers", Map.of()), PortableContainerDefinition.CODEC));
+                    decode(prepared.raw().getOrDefault("portable_containers", Map.of()), PortableContainerDefinition.CODEC),
+                    decode(prepared.raw().getOrDefault("reef_layouts", Map.of()), ReefLayoutDefinition.CODEC));
             data = loaded;
             TheUnderstory.LOGGER.info(
-                    "[VS-11] content data loaded: chapters={} lorePages={} mobStats={} guidance={} portableContainers={}",
+                    "[UnderstoryContent] loaded: chapters={} lorePages={} mobStats={} guidance={} portableContainers={} reefLayouts={}",
                     loaded.chapters().size(), loaded.lorePages().size(), loaded.mobStats().size(),
-                    loaded.guidanceChannels().size(), loaded.portableContainers().size());
+                    loaded.guidanceChannels().size(), loaded.portableContainers().size(), loaded.reefLayouts().size());
         }
 
         private static <T> Map<ResourceLocation, T> decode(Map<ResourceLocation, JsonElement> raw, Codec<T> codec) {

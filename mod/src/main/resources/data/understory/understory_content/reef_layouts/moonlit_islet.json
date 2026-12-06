@@ -1,0 +1,14 @@
+{
+  "chapter_id": "chapter01_moon_forest",
+  "reef_type": "auxiliary",
+  "generation_status": "slice_layout",
+  "center": { "x": 330, "y": 63, "z": 115 },
+  "scale_band": "S",
+  "anchors": [
+    { "name": "islet_shallow_landing", "kind": "system", "sequence": 0, "position": { "x": 315, "y": 63, "z": 100 }, "scale_band": "S" },
+    { "name": "moonlit_trial_hollow", "kind": "branch", "sequence": 0, "position": { "x": 332, "y": 63, "z": 118 }, "scale_band": "S" }
+  ],
+  "relations": [
+    { "target_reef": "understory:moon_forest", "direction": "north", "distance": 100 }
+  ]
+}

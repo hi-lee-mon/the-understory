@@ -1,0 +1,13 @@
+{
+  "chapter_id": "dummy_next_chapter",
+  "reef_type": "mainline",
+  "generation_status": "schema_probe",
+  "center": { "x": 600, "y": 64, "z": -250 },
+  "scale_band": "M",
+  "anchors": [
+    { "name": "dummy_entrance", "kind": "critical_path", "sequence": 1, "position": { "x": 580, "y": 64, "z": -240 }, "scale_band": "S" }
+  ],
+  "relations": [
+    { "target_reef": "understory:moon_forest", "direction": "southwest", "distance": 404 }
+  ]
+}

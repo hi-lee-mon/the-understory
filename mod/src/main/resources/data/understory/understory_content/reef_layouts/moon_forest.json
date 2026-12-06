@@ -1,0 +1,49 @@
+{
+  "chapter_id": "chapter01_moon_forest",
+  "reef_type": "mainline",
+  "generation_status": "slice_layout",
+  "center": { "x": 300, "y": 64, "z": 20 },
+  "scale_band": "L",
+  "anchors": [
+    { "name": "letter_path_entrance", "kind": "critical_path", "sequence": 1, "position": { "x": 250, "y": 66, "z": 80 }, "scale_band": "S" },
+    { "name": "approach_path", "kind": "critical_path", "sequence": 2, "position": { "x": 260, "y": 67, "z": 50 }, "scale_band": "S〜M" },
+    { "name": "unwritten_orchard", "kind": "critical_path", "sequence": 3, "position": { "x": 286, "y": 66, "z": 33 }, "scale_band": "M" },
+    { "name": "moon_view_hut", "kind": "critical_path", "sequence": 4, "position": { "x": 314, "y": 65, "z": 16 }, "scale_band": "S" },
+    { "name": "moon_reading_hill", "kind": "critical_path", "sequence": 5, "position": { "x": 340, "y": 72, "z": 0 }, "scale_band": "M" },
+    { "name": "picking_hill", "kind": "critical_path", "sequence": 6, "position": { "x": 370, "y": 70, "z": -15 }, "scale_band": "L" },
+    { "name": "twice_discarded_storage", "kind": "branch", "sequence": 0, "position": { "x": 320, "y": 64, "z": 8 }, "scale_band": "S" },
+    { "name": "predecessor_camp", "kind": "branch", "sequence": 0, "position": { "x": 348, "y": 68, "z": -8 }, "scale_band": "S" },
+    { "name": "west_shallows_edge", "kind": "system", "sequence": 0, "position": { "x": 285, "y": 63, "z": 65 }, "scale_band": "S" }
+  ],
+  "relations": [
+    { "target_reef": "understory:drift_beach", "direction": "west", "distance": 301 },
+    { "target_reef": "understory:moonlit_islet", "direction": "south", "distance": 100 },
+    { "target_reef": "understory:unread_harbor", "direction": "northeast", "distance": 262 }
+  ],
+  "connections": [
+    {
+      "id": "moon_forest_to_moonlit_islet",
+      "connection_type": "swim_shallows",
+      "from_reef": "understory:moon_forest",
+      "from_anchor": "west_shallows_edge",
+      "to_reef": "understory:moonlit_islet",
+      "to_anchor": "islet_shallow_landing",
+      "from_position": { "x": 285, "y": 63, "z": 65 },
+      "to_position": { "x": 315, "y": 63, "z": 100 },
+      "waypoints": [
+        { "x": 300, "y": 61, "z": 84 }
+      ],
+      "direction": "southeast",
+      "distance": 46
+    }
+  ],
+  "spaces": [
+    {
+      "id": "moonlit_islet_shallows",
+      "space_type": "shallows",
+      "center": { "x": 300, "y": 61, "z": 88 },
+      "radius": 45,
+      "connection_ids": [ "moon_forest_to_moonlit_islet" ]
+    }
+  ]
+}

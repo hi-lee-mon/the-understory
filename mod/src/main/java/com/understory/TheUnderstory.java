@@ -44,6 +44,8 @@ public class TheUnderstory {
         // VS-11：静的コンテンツ JSON のデータ駆動ロードとスキーマ検証
         NeoForge.EVENT_BUS.addListener(com.understory.content.UnderstoryContentManager::onAddReloadListener);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs11SchemaVerification::onServerStarted);
+        // VS-06：環礁アンカー配置表の検証
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs06LayoutVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
         // H-06 案A2——偽地形オーバーレイの送信制御
         NeoForge.EVENT_BUS.addListener(OverlayService::onChunkWatch);
