@@ -1,0 +1,17 @@
+{
+  "place_sequence": [
+    "moon_forest",
+    "orchard",
+    "moon_viewing_hut",
+    "moon_reading_hill"
+  ],
+  "progression": "mainline",
+  "primary_channel": "C1",
+  "rescuer": "old_man_of_the_moon",
+  "ending_choices": [
+    "return_the_moon",
+    "witness",
+    "pick_up"
+  ],
+  "preview_page": "understory:chapter01/preview"
+}

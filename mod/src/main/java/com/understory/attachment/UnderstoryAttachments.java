@@ -9,7 +9,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import java.util.function.Supplier;
 
 /**
- * H-15 スパイク：個別層プレイヤーデータの登録。
+ * VS-11：個別層プレイヤーデータの登録。
  * 非漏洩の中核——sync の送信先を「データの持ち主本人のみ」に制限する（BiPredicate）。
  * 他プレイヤーのクライアントには他人の個別層データは送られない（M-3/M-4 の成立条件）。
  * copyOnDeath＝個別層は肉体ではなく魂に紐付く正典モデル（docs/32 §2.1）に従い死亡後も引き継ぐ。

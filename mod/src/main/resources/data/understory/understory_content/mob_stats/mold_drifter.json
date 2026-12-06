@@ -1,0 +1,9 @@
+{
+  "entity_id": "understory:mold_drifter",
+  "hp": 16.0,
+  "multiplayer_coefficient": 0.25,
+  "phase_thresholds": [],
+  "rewards": [
+    "understory:mold_scrap"
+  ]
+}

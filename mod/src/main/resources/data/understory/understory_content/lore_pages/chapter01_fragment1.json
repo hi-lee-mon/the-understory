@@ -1,0 +1,10 @@
+{
+  "salvage_item_id": "understory:ending_fragment",
+  "origin_flag": true,
+  "page_data": {
+    "title": "月に届かなかった手紙",
+    "body": "満月の夜、籠は一度も使われなかった。",
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter01/end_record"
+}
