@@ -31,7 +31,7 @@
     {
       "name": "player_discard_site_slots",
       "purpose": "player_discard_site",
-      "origin": { "x": -42, "y": 63, "z": -50 },
+      "origin": { "x": -96, "y": 63, "z": -88 },
       "slot_size": { "x": 8, "y": 8, "z": 8 },
       "columns": 7,
       "rows": 7

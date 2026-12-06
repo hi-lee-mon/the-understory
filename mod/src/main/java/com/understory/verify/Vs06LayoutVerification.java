@@ -142,13 +142,22 @@ public final class Vs06LayoutVerification {
                         && allocation.slotSize().x() > 0 && allocation.slotSize().z() > 0,
                 "自分の捨て場: UUID割当に使えるスロット領域を浜区画内へ定義");
         if (allocation != null && communalHeap != null) {
+            boolean sharedAnchorsClear = true;
+            for (LayoutAnchor anchor : beach.anchors()) {
+                sharedAnchorsClear &= !contains(allocation, anchor.position());
+            }
+            check.expect(sharedAnchorsClear && (village == null || !overlaps(allocation, village)),
+                    "自分の捨て場: 共有地点・村区画と重複しない割当領域");
+            double heapClearance = horizontalDistanceToRectangle(allocation, communalHeap.position());
+            int inlandEdge = allocation.origin().x() + allocation.columns() * allocation.slotSize().x();
             Position allocationCenter = new Position(
                     allocation.origin().x() + allocation.columns() * allocation.slotSize().x() / 2,
                     allocation.origin().y(),
                     allocation.origin().z() + allocation.rows() * allocation.slotSize().z() / 2);
-            check.expect(allocationCenter.horizontalDistanceTo(communalHeap.position()) <= 40
+            check.expect(inlandEdge < communalHeap.position().x()
+                            && heapClearance >= 20 && heapClearance <= 80
                             && allocationCenter.horizontalDistanceTo(beach.center()) <= 130,
-                    "自分の捨て場: 共同堆積の丘に接した浜内側の割当領域");
+                    "自分の捨て場: 共同堆積の丘の生成域を避けた浜内側の近接領域");
             int slotIndex = Math.floorMod(ALLOCATION_TEST_PLAYER.hashCode(), allocation.slotCount());
             Position slotOrigin = allocation.slotOrigin(slotIndex);
             check.expect(slotIndex >= 0 && slotIndex < allocation.slotCount() && contains(allocation, slotOrigin),
@@ -362,6 +371,25 @@ public final class Vs06LayoutVerification {
     private static boolean contains(AllocationRegion region, Position position) {
         return position.x() >= region.origin().x() && position.x() < region.origin().x() + region.columns() * region.slotSize().x()
                 && position.z() >= region.origin().z() && position.z() < region.origin().z() + region.rows() * region.slotSize().z();
+    }
+
+    private static boolean overlaps(AllocationRegion allocation, LayoutRegion region) {
+        int allocationMaxX = allocation.origin().x() + allocation.columns() * allocation.slotSize().x();
+        int allocationMaxZ = allocation.origin().z() + allocation.rows() * allocation.slotSize().z();
+        int regionMaxX = region.origin().x() + region.size().x();
+        int regionMaxZ = region.origin().z() + region.size().z();
+        return allocation.origin().x() < regionMaxX && allocationMaxX > region.origin().x()
+                && allocation.origin().z() < regionMaxZ && allocationMaxZ > region.origin().z();
+    }
+
+    private static double horizontalDistanceToRectangle(AllocationRegion region, Position position) {
+        int maxX = region.origin().x() + region.columns() * region.slotSize().x();
+        int maxZ = region.origin().z() + region.rows() * region.slotSize().z();
+        int dx = position.x() < region.origin().x() ? region.origin().x() - position.x()
+                : position.x() >= maxX ? position.x() - maxX + 1 : 0;
+        int dz = position.z() < region.origin().z() ? region.origin().z() - position.z()
+                : position.z() >= maxZ ? position.z() - maxZ + 1 : 0;
+        return Math.hypot(dx, dz);
     }
 
     private static final class Checker {
