@@ -1,0 +1,81 @@
+{
+  "chapter_id": "prologue",
+  "reef_type": "mainline",
+  "generation_status": "slice_layout",
+  "center": { "x": 0, "y": 64, "z": 0 },
+  "scale_band": "L",
+  "anchors": [
+    { "name": "landing_point", "kind": "critical_path", "sequence": 1, "position": { "x": 25, "y": 64, "z": -120 }, "scale_band": "S" },
+    { "name": "nomi_seat_rock", "kind": "critical_path", "sequence": 2, "position": { "x": 18, "y": 66, "z": -90 }, "scale_band": "S" },
+    { "name": "tidepool_scatter", "kind": "critical_path", "sequence": 3, "position": { "x": 10, "y": 64, "z": -60 }, "scale_band": "M" },
+    { "name": "communal_heap", "kind": "critical_path", "sequence": 4, "position": { "x": 0, "y": 68, "z": -20 }, "scale_band": "L" },
+    { "name": "predecessor_shore", "kind": "critical_path", "sequence": 5, "position": { "x": -15, "y": 64, "z": 20 }, "scale_band": "M" },
+    { "name": "stagnant_hollow", "kind": "critical_path", "sequence": 6, "position": { "x": -5, "y": 62, "z": 55 }, "scale_band": "S" },
+    { "name": "scenic_cape", "kind": "critical_path", "sequence": 7, "position": { "x": 15, "y": 78, "z": 105 }, "scale_band": "S" },
+    { "name": "return_point", "kind": "critical_path", "sequence": 8, "position": { "x": 25, "y": 64, "z": -120 }, "scale_band": "S" },
+    { "name": "rocky_shadow", "kind": "branch", "sequence": 0, "position": { "x": 55, "y": 63, "z": -45 }, "scale_band": "S" },
+    { "name": "cape_foot_rune_fragment", "kind": "branch", "sequence": 0, "position": { "x": 18, "y": 66, "z": 112 }, "scale_band": "S" },
+    { "name": "forest_crossing_start", "kind": "system", "sequence": 0, "position": { "x": 42, "y": 63, "z": 96 }, "scale_band": "S" },
+    { "name": "village_path", "kind": "system", "sequence": 0, "position": { "x": -28, "y": 65, "z": 2 }, "scale_band": "S" },
+    { "name": "village_center", "kind": "system", "sequence": 0, "position": { "x": -78, "y": 65, "z": 8 }, "scale_band": "M" }
+  ],
+  "regions": [
+    {
+      "name": "village_district",
+      "region_type": "village",
+      "origin": { "x": -105, "y": 62, "z": -25 },
+      "size": { "x": 55, "y": 22, "z": 65 }
+    }
+  ],
+  "allocation_regions": [
+    {
+      "name": "player_discard_site_slots",
+      "purpose": "player_discard_site",
+      "origin": { "x": -42, "y": 63, "z": -50 },
+      "slot_size": { "x": 8, "y": 8, "z": 8 },
+      "columns": 7,
+      "rows": 7
+    }
+  ],
+  "relations": [
+    { "target_reef": "understory:moon_forest", "direction": "east", "distance": 301 },
+    { "target_reef": "understory:unread_harbor", "direction": "east_northeast", "distance": 509 },
+    { "target_reef": "understory:unheld_square", "direction": "east_southeast", "distance": 589 },
+    { "target_reef": "understory:unchosen_mine", "direction": "east_southeast", "distance": 558 },
+    { "target_reef": "understory:unsung_tower", "direction": "east", "distance": 700 },
+    { "target_reef": "understory:final_seat", "direction": "east", "distance": 906 }
+  ],
+  "connections": [
+    {
+      "id": "drift_beach_to_moon_forest",
+      "connection_type": "banked_bridge_flow",
+      "from_reef": "understory:drift_beach",
+      "from_anchor": "forest_crossing_start",
+      "to_reef": "understory:moon_forest",
+      "to_anchor": "letter_path_entrance",
+      "from_position": { "x": 42, "y": 63, "z": 96 },
+      "to_position": { "x": 250, "y": 66, "z": 80 },
+      "waypoints": [
+        { "x": 140, "y": 61, "z": 88 }
+      ],
+      "direction": "east",
+      "distance": 209
+    }
+  ],
+  "spaces": [
+    {
+      "id": "sea_between_beach_and_forest",
+      "space_type": "sea",
+      "center": { "x": 150, "y": 60, "z": 70 },
+      "radius": 120,
+      "connection_ids": [ "drift_beach_to_moon_forest" ]
+    },
+    {
+      "id": "stagnant_approach_space",
+      "space_type": "stagnation",
+      "center": { "x": 80, "y": 61, "z": 70 },
+      "radius": 55,
+      "connection_ids": [ "drift_beach_to_moon_forest" ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "chapter_id": "chapter04_unchosen_mine",
+  "reef_type": "mainline",
+  "generation_status": "distant_silhouette",
+  "center": { "x": 485, "y": 64, "z": 276 },
+  "scale_band": "L",
+  "anchors": [
+    { "name": "mine_mouth_silhouette", "kind": "view_landmark", "sequence": 0, "position": { "x": 485, "y": 66, "z": 276 }, "scale_band": "L" }
+  ]
+}

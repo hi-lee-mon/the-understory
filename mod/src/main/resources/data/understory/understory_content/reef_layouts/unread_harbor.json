@@ -1,0 +1,10 @@
+{
+  "chapter_id": "chapter02_unread_harbor",
+  "reef_type": "mainline",
+  "generation_status": "distant_silhouette",
+  "center": { "x": 480, "y": 64, "z": -170 },
+  "scale_band": "L",
+  "anchors": [
+    { "name": "harbor_lights_silhouette", "kind": "view_landmark", "sequence": 0, "position": { "x": 480, "y": 70, "z": -170 }, "scale_band": "L" }
+  ]
+}

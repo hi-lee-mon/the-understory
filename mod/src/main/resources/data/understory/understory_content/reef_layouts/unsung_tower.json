@@ -1,0 +1,10 @@
+{
+  "chapter_id": "chapter05_unsung_tower",
+  "reef_type": "mainline",
+  "generation_status": "distant_silhouette",
+  "center": { "x": 700, "y": 70, "z": 0 },
+  "scale_band": "L",
+  "anchors": [
+    { "name": "tower_shadow_silhouette", "kind": "view_landmark", "sequence": 0, "position": { "x": 700, "y": 88, "z": 0 }, "scale_band": "L" }
+  ]
+}

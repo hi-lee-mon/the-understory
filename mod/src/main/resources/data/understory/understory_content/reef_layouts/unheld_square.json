@@ -1,0 +1,10 @@
+{
+  "chapter_id": "chapter03_unheld_square",
+  "reef_type": "mainline",
+  "generation_status": "distant_silhouette",
+  "center": { "x": 560, "y": 64, "z": 182 },
+  "scale_band": "L",
+  "anchors": [
+    { "name": "decorated_square_silhouette", "kind": "view_landmark", "sequence": 0, "position": { "x": 560, "y": 68, "z": 182 }, "scale_band": "L" }
+  ]
+}

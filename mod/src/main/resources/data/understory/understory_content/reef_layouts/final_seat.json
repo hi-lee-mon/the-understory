@@ -1,0 +1,10 @@
+{
+  "chapter_id": "final_seat",
+  "reef_type": "final",
+  "generation_status": "distant_silhouette",
+  "center": { "x": 900, "y": 80, "z": 105 },
+  "scale_band": "L",
+  "anchors": [
+    { "name": "white_seat_presence", "kind": "view_landmark", "sequence": 0, "position": { "x": 900, "y": 86, "z": 105 }, "scale_band": "L" }
+  ]
+}
