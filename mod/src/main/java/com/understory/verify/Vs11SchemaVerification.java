@@ -106,12 +106,15 @@ public final class Vs11SchemaVerification {
     private static void verifyPortableContainer(Checker check) {
         ItemStack bundle = new ItemStack(Items.BUNDLE);
         bundle.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(
-                new ItemStack(Items.FLINT, 4),
+                new ItemStack(Items.FLINT, 3),
+                new ItemStack(Items.PAPER, 3),
                 new ItemStack(Items.DIAMOND, 12))));
         check.expect(CarrySchema.portableContainerCapacity(bundle) == 6,
                 "携行品容量定義: bundle=6 を JSON から引ける");
-        check.expect(CarrySchema.countUnregisteredUnprocessedContents(bundle) == 4,
+        check.expect(CarrySchema.countUnregisteredUnprocessedContents(bundle) == 6,
                 "動的検査: 器内の未登録・未加工の収め物だけを計上");
+        check.expect(CarrySchema.countUnregisteredUnprocessedContents(bundle, stack -> stack.is(Items.PAPER)) == 3,
+                "動的検査: 登録済み判定を注入すると登録済みの収め物を容量計上から外せる");
         check.expect(CarrySchema.fitsPortableContainerCapacity(bundle),
                 "動的検査: 容量内判定");
 

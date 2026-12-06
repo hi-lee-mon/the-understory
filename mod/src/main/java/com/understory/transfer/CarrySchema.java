@@ -15,6 +15,7 @@ import net.minecraft.world.item.component.ItemContainerContents;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * VS-11：持ち帰り五分類の2層スキーマ。
@@ -88,16 +89,19 @@ public final class CarrySchema {
         return contents;
     }
 
-    /**
-     * 未登録・未加工の収め物の動的検査。
-     * 現段階では「未加工候補タグに入っている実スタック」を未加工とみなし、登録状態は
-     * 個別層の拾得履歴側で判定する。スタックの中身を実際に展開するため、アイテム種別だけの
-     * 静的フラグ判定とは分離されている。
-     */
+    /** 登録判定が未接続の既定形——全件を未登録として数える。 */
     public static int countUnregisteredUnprocessedContents(ItemStack containerStack) {
+        return countUnregisteredUnprocessedContents(containerStack, stack -> false);
+    }
+
+    /**
+     * 未登録・未加工の収め物の動的検査。登録済み判定は gameplay 側の台帳/状態に依存するため、
+     * スキーマ層では predicate として注入する。既定では全件未登録として扱う。
+     */
+    public static int countUnregisteredUnprocessedContents(ItemStack containerStack, Predicate<ItemStack> registered) {
         int count = 0;
         for (ItemStack inner : containedItems(containerStack)) {
-            if (inner.is(UNPROCESSED_SALVAGE)) {
+            if (inner.is(UNPROCESSED_SALVAGE) && !registered.test(inner)) {
                 count += inner.getCount();
             }
         }
@@ -106,9 +110,14 @@ public final class CarrySchema {
 
     /** 器の容量判定——未登録・未加工の収め物のみを容量へ計上する。 */
     public static boolean fitsPortableContainerCapacity(ItemStack containerStack) {
+        return fitsPortableContainerCapacity(containerStack, stack -> false);
+    }
+
+    /** 登録済み判定つきの器容量判定。 */
+    public static boolean fitsPortableContainerCapacity(ItemStack containerStack, Predicate<ItemStack> registered) {
         if (!isPortableContainer(containerStack)) {
             return false;
         }
-        return countUnregisteredUnprocessedContents(containerStack) <= portableContainerCapacity(containerStack);
+        return countUnregisteredUnprocessedContents(containerStack, registered) <= portableContainerCapacity(containerStack);
     }
 }
