@@ -86,6 +86,22 @@ The Understory — 棄てられたものの国。Phase 1 技術検証スパイ�
     ordering="NONE"
     side="BOTH"
 
+# JEI —— 必須依存（docs/32 §9 D-4。GeckoLib は jarJar 同梱のためここには宣言しない）
+[[dependencies.${mod_id}]]
+    modId="jei"
+    type="required"
+    versionRange="${jei_version_range}"
+    ordering="AFTER"
+    side="BOTH"
+
+# Patchouli —— soft dependency。未導入でも起動できる必須でない依存として宣言する
+[[dependencies.${mod_id}]]
+    modId="patchouli"
+    type="optional"
+    versionRange="${patchouli_version_range}"
+    ordering="AFTER"
+    side="BOTH"
+
 # Features are specific properties of the game environment, that you may want to declare you require. This example declares
 # that your mod requires GL version 3.2 or higher. Other features will be added. They are side aware so declaring this won't
 # stop your mod loading on the server for example.

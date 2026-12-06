@@ -11,6 +11,7 @@ import com.understory.item.UnderstoryDataComponents;
 import com.understory.verify.DataLayerVerification;
 import com.understory.verify.TransferVerification;
 import com.understory.verify.DimensionVerification;
+import com.understory.verify.GeckoLibVerification;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -29,6 +30,8 @@ public class TheUnderstory {
         // スパイク検証用の開発コマンド（/understory ...）——クライアント実機検証で使用
         NeoForge.EVENT_BUS.addListener(DebugCommands::register);
         modEventBus.addListener(UnderstoryDataGenerators::gatherData);
+        // VS-01：GeckoLib jarJar 同梱の API 初期化ログ（受入れ条件⑤）
+        NeoForge.EVENT_BUS.addListener(GeckoLibVerification::onServerStarted);
         // H-01 検証フック（次元登録・チャンク生成の実機確認）は NeoForge バス側
         NeoForge.EVENT_BUS.addListener(DimensionVerification::onServerStarted);
         // H-15/H-04 検証フック（データ層の機構成立確認）
