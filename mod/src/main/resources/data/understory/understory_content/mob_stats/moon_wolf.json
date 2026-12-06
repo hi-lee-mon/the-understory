@@ -1,0 +1,10 @@
+{
+  "entity_id": "understory:moon_wolf",
+  "hp": 180.0,
+  "multiplayer_coefficient": 0.5,
+  "phase_thresholds": [0.66, 0.33],
+  "rewards": [
+    "understory:moon_fragment",
+    "understory:ending_fragment"
+  ]
+}

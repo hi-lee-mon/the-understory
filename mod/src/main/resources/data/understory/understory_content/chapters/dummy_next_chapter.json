@@ -1,0 +1,13 @@
+{
+  "place_sequence": [
+    "dummy_atoll",
+    "dummy_landmark"
+  ],
+  "progression": "side",
+  "primary_channel": "C5",
+  "rescuer": "dummy_rescuer",
+  "ending_choices": [
+    "dummy_end"
+  ],
+  "preview_page": "understory:dummy/preview"
+}

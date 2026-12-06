@@ -91,7 +91,9 @@ public final class DataLayerVerification {
         // --- B. プレイヤーアタッチメント読み書き（FakePlayer）---
         try {
             var fake = FakePlayerFactory.getMinecraft(level);
-            PlayerDiscards stats = new PlayerDiscards(7, "検証用の捨て物", 2);
+            PlayerDiscards stats = PlayerDiscards.EMPTY
+                    .withDiscard(new PlayerDiscards.DiscardRecord("minecraft:paper", 7, 0L, "がらくた", "prologue"))
+                    .withMolderDegree(2);
             fake.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), stats);
             PlayerDiscards readBack = fake.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
             boolean b1 = stats.equals(readBack);

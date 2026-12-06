@@ -1,0 +1,6 @@
+{
+  "importance": "critical",
+  "strength": "明示",
+  "primary_channels": ["C1", "C2", "C5"],
+  "secondary_channels": ["C6", "C7"]
+}

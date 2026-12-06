@@ -1,0 +1,14 @@
+{
+  "place_sequence": [
+    "drift_beach",
+    "common_deposit",
+    "gatherers_village"
+  ],
+  "progression": "mainline",
+  "primary_channel": "C2",
+  "rescuer": "nomi",
+  "ending_choices": [
+    "enter"
+  ],
+  "preview_page": "understory:prologue/preview"
+}

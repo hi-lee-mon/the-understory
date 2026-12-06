@@ -1,10 +1,6 @@
 package com.understory.transfer;
 
-import com.understory.item.UnderstoryDataComponents;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +29,7 @@ public final class CarryFilter {
     /** 持ち帰り分類（docs/32 §1.2 の区分） */
     public enum CarryClass {
         SALVAGE,          // 拾得物——可
+        PORTABLE_CONTAINER, // 拾得の携行品——器として可。収め物の容量判定は動的検査
         ORDINARY,         // 通常持ち物（装備・道具・食料等）——可
         BUILDING_BULK,    // 汎用建材・大量資源——不可
         CREATURE,         // 生き物——不可
@@ -50,38 +47,15 @@ public final class CarryFilter {
     private CarryFilter() {
     }
 
-    /** 単一アイテムの分類（中身の再帰は行わない——器自体の区分） */
+    /** 単一アイテムの分類（中身の再帰は行わない——器自体の区分）。VS-11 以降は CarrySchema の2層判定を使う。 */
     public static CarryClass classify(ItemStack stack) {
-        if (stack.has(UnderstoryDataComponents.ORIGIN.get())) {
-            return CarryClass.SALVAGE;
-        }
-        if (stack.getItem() instanceof net.minecraft.world.item.SpawnEggItem
-                || stack.is(net.minecraft.world.item.Items.AXOLOTL_BUCKET)
-                || stack.is(net.minecraft.world.item.Items.TADPOLE_BUCKET)
-                || stack.is(net.minecraft.world.item.Items.TROPICAL_FISH_BUCKET)
-                || stack.is(net.minecraft.world.item.Items.PUFFERFISH_BUCKET)
-                || stack.is(net.minecraft.world.item.Items.COD_BUCKET)
-                || stack.is(net.minecraft.world.item.Items.SALMON_BUCKET)) {
-            return CarryClass.CREATURE;
-        }
-        // 汎用建材のスパイク近似——無差別量産できる基材（本実装は台帳の区分フラグで判定）
-        if (stack.is(net.minecraft.world.item.Items.DIRT)
-                || stack.is(net.minecraft.world.item.Items.COBBLESTONE)
-                || stack.is(net.minecraft.world.item.Items.STONE)
-                || stack.is(net.minecraft.world.item.Items.SAND)
-                || stack.is(net.minecraft.world.item.Items.GRAVEL)
-                || stack.is(net.minecraft.world.item.Items.NETHERRACK)
-                || stack.is(ItemTags.PLANKS)
-                || stack.is(ItemTags.LOGS)) {
-            return CarryClass.BUILDING_BULK;
-        }
-        return CarryClass.ORDINARY;
+        return CarrySchema.classify(stack);
     }
 
     /** 復路の持ち出し可否——分類表どおり */
     public static boolean canCarryOut(CarryClass carryClass) {
         return switch (carryClass) {
-            case SALVAGE, ORDINARY -> true;
+            case SALVAGE, PORTABLE_CONTAINER, ORDINARY -> true;
             case BUILDING_BULK, CREATURE, MOLD_CONTAMINATED -> false;
         };
     }
@@ -94,12 +68,9 @@ public final class CarryFilter {
      */
     public static List<ItemStack> nestedContents(ItemStack stack) {
         List<ItemStack> found = new ArrayList<>();
-        ItemContainerContents contents = stack.get(DataComponents.CONTAINER);
-        if (contents != null) {
-            for (ItemStack inner : contents.nonEmptyItems()) {
-                found.add(inner);
-                found.addAll(nestedContents(inner)); // 入れ子の再帰
-            }
+        for (ItemStack inner : CarrySchema.containedItems(stack)) {
+            found.add(inner);
+            found.addAll(nestedContents(inner)); // 入れ子の再帰
         }
         return found;
     }

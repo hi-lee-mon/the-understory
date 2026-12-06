@@ -1,0 +1,10 @@
+{
+  "salvage_item_id": "understory:invitation_card",
+  "origin_flag": true,
+  "page_data": {
+    "title": "案内人の招待状",
+    "body": "あんたが入れる箱の作り方",
+    "page_type": "guide"
+  },
+  "bind_target": "understory:prologue/preview"
+}

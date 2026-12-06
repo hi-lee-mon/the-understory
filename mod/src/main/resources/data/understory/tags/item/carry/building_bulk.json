@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:dirt",
+    "minecraft:cobblestone",
+    "minecraft:stone",
+    "minecraft:sand",
+    "minecraft:gravel",
+    "#minecraft:planks",
+    "#minecraft:logs"
+  ]
+}
