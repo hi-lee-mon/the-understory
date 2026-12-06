@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# The Understory ビルド/実行の共通ラッパー——JAVA_HOME 前置を保証する
+# 使い方: scripts/gradle-run.sh <gradlewタスク> [追加引数...]
+#   例: scripts/gradle-run.sh build
+#   例: VERIFY=h05 scripts/gradle-run.sh runServer   （検証ハーネス有効化つき）
+set -euo pipefail
+cd "$(dirname "$0")/../mod"
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+if [ -n "${VERIFY:-}" ]; then
+  export JAVA_TOOL_OPTIONS="-Dunderstory.${VERIFY}verify=true ${JAVA_TOOL_OPTIONS:-}"
+fi
+exec ./gradlew "$@" --console=plain
