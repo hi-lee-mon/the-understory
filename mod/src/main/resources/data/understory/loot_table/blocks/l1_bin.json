@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "understory:l1_bin"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ]
+}

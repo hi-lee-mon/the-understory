@@ -2,6 +2,8 @@ package com.understory;
 
 import com.mojang.logging.LogUtils;
 import com.understory.attachment.UnderstoryAttachments;
+import com.understory.bin.UnderstoryBlockEntities;
+import com.understory.bin.UnderstoryMenus;
 import com.understory.block.UnderstoryBlocks;
 import com.understory.data.UnderstoryDataGenerators;
 import com.understory.foreign.OverlayService;
@@ -15,6 +17,7 @@ import com.understory.verify.VisibilityVerification;
 import com.understory.verify.TransferVerification;
 import com.understory.verify.DimensionVerification;
 import com.understory.verify.GeckoLibVerification;
+import com.understory.verify.Vs15Verification;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -31,7 +34,10 @@ public class TheUnderstory {
         UnderstoryAttachments.ATTACHMENTS.register(modEventBus);
         UnderstoryEntities.ENTITIES.register(modEventBus);
         UnderstoryBlocks.BLOCKS.register(modEventBus);
+        UnderstoryBlockEntities.BLOCK_ENTITIES.register(modEventBus);
+        UnderstoryMenus.MENUS.register(modEventBus);
         UnderstoryItems.ITEMS.register(modEventBus);
+        modEventBus.addListener(UnderstoryItems::addCreative);
         // スパイク検証用の開発コマンド（/understory ...）——クライアント実機検証で使用
         NeoForge.EVENT_BUS.addListener(DebugCommands::register);
         modEventBus.addListener(UnderstoryDataGenerators::gatherData);
@@ -53,6 +59,9 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs06LayoutVerification::onServerStarted);
         // VS-12：自分の捨て場の割当・生成・着弾解決の検証
         NeoForge.EVENT_BUS.addListener(DiscardSiteVerification::onServerStarted);
+        // VS-15：L1 ゴミ箱の投入分類・記録・招待状通知・ポスト受取の検証
+        NeoForge.EVENT_BUS.addListener(Vs15Verification::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(Vs15Verification::onInvitationTrigger);
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
         // H-06 案A2——偽地形オーバーレイの送信制御
         NeoForge.EVENT_BUS.addListener(OverlayService::onChunkWatch);

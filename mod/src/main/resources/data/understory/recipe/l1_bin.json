@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "P P",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "understory:forsaken_planks"
+    }
+  },
+  "result": {
+    "id": "understory:l1_bin",
+    "count": 1
+  }
+}

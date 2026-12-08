@@ -1,7 +1,6 @@
 package com.understory.verify;
 
 import com.mojang.authlib.GameProfile;
-import com.mojang.serialization.JsonOps;
 import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.UnderstoryAttachments;
@@ -15,7 +14,9 @@ import com.understory.world.SharedWorldStateData;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -177,24 +178,38 @@ public final class Vs11SchemaVerification {
     }
 
     private static void verifyPlayerSchema(Checker check, ServerLevel level) {
+        ItemStack namedPaper = new ItemStack(Items.PAPER, 3);
+        namedPaper.set(DataComponents.CUSTOM_NAME, Component.literal("往復確認の手紙"));
         PlayerDiscards value = PlayerDiscards.EMPTY
                 .withDiscardSiteGenerated(true)
                 .withMolderDegree(3)
                 .withDiscoveredForeignObject("understory:foreign/test")
-                .withDiscard(new PlayerDiscards.DiscardRecord("minecraft:paper", 3, 1200L, "named", "chapter01"))
+                .withDiscard(new PlayerDiscards.DiscardRecord(
+                        "minecraft:paper",
+                        3,
+                        1200L,
+                        "named",
+                        "chapter01",
+                        (CompoundTag) namedPaper.save(level.registryAccess())))
                 .withAcquiredLore(LORE_CH01.toString());
 
-        var encoded = PlayerDiscards.CODEC.encodeStart(JsonOps.INSTANCE, value).result().orElseThrow();
-        PlayerDiscards roundTrip = PlayerDiscards.CODEC.parse(JsonOps.INSTANCE, encoded)
+        CompoundTag encoded = (CompoundTag) PlayerDiscards.CODEC.encodeStart(NbtOps.INSTANCE, value).result().orElseThrow();
+        PlayerDiscards roundTrip = PlayerDiscards.CODEC.parse(NbtOps.INSTANCE, encoded)
                 .result()
                 .orElse(PlayerDiscards.EMPTY);
         check.expect(value.equals(roundTrip),
                 "個別層スキーマ: Codec セーブ/ロード往復で同じ値を読める");
         check.expect(roundTrip.schemaVersion() == PlayerDiscards.CURRENT_SCHEMA_VERSION
-                        && encoded.getAsJsonObject().has("schema_version"),
+                        && encoded.contains("schema_version"),
                 "個別層スキーマ: schema_version が記録される");
         check.expect(roundTrip.discardHistory().size() == 1
                         && roundTrip.discardStatistics().getOrDefault("total_count", 0) == 3
+                        && ItemStack.parse(level.registryAccess(), roundTrip.discardHistory().getFirst().itemNbt())
+                                .map(restored -> restored.is(Items.PAPER)
+                                        && restored.getCount() == 3
+                                        && restored.has(DataComponents.CUSTOM_NAME)
+                                        && restored.get(DataComponents.CUSTOM_NAME).getString().equals("往復確認の手紙"))
+                                .orElse(false)
                         && roundTrip.acquiredLoreIds().contains(LORE_CH01.toString()),
                 "個別層スキーマ: 投棄履歴/投棄統計・拾得履歴を書込み/読出しできる");
 

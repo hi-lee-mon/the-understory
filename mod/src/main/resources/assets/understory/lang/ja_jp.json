@@ -1,3 +1,9 @@
 {
-  "block.understory.discard_site_core": "捨て場の中心の箱"
+  "block.understory.discard_site_core": "捨て場の中心の箱",
+  "block.understory.l1_bin": "ゴミ箱",
+  "item.understory.forsaken_planks": "没の板材",
+  "container.understory.l1_bin": "ゴミ箱",
+  "container.understory.l1_bin.named": "%sのゴミ箱",
+  "container.understory.l1_bin.input": "投入口",
+  "container.understory.l1_bin.post": "届きもの"
 }

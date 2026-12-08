@@ -1,3 +1,9 @@
 {
-  "block.understory.discard_site_core": "Discard Site Core"
+  "block.understory.discard_site_core": "Discard Site Core",
+  "block.understory.l1_bin": "Trash Bin",
+  "item.understory.forsaken_planks": "Forsaken Planks",
+  "container.understory.l1_bin": "Trash Bin",
+  "container.understory.l1_bin.named": "%s's Trash Bin",
+  "container.understory.l1_bin.input": "Input",
+  "container.understory.l1_bin.post": "Post"
 }

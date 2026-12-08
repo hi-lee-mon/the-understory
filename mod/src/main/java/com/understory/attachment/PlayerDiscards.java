@@ -9,6 +9,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,7 @@ public record PlayerDiscards(
         boolean discardSiteGenerated,
         int molderDegree,
         int expansionStage,
+        boolean invitationTriggered,
         Set<String> discoveredForeignObjects,
         List<DiscardRecord> discardHistory,
         Map<String, Integer> discardStatistics,
@@ -41,6 +43,7 @@ public record PlayerDiscards(
             false,
             0,
             0,
+            false,
             Set.of(),
             List.of(),
             Map.of(),
@@ -51,13 +54,29 @@ public record PlayerDiscards(
             int count,
             long gameTime,
             String originType,
-            String chapterAffinity) {
+            String chapterAffinity,
+            CompoundTag itemNbt) {
+        public DiscardRecord {
+            itemNbt = itemNbt.copy();
+        }
+
+        /** VS-15 より前の検証・旧データ向けの五項コンストラクタ。 */
+        public DiscardRecord(String itemId, int count, long gameTime, String originType, String chapterAffinity) {
+            this(itemId, count, gameTime, originType, chapterAffinity, new CompoundTag());
+        }
+
+        @Override
+        public CompoundTag itemNbt() {
+            return itemNbt.copy();
+        }
+
         public static final Codec<DiscardRecord> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("item_id").forGetter(DiscardRecord::itemId),
                 Codec.INT.fieldOf("count").forGetter(DiscardRecord::count),
                 Codec.LONG.fieldOf("game_time").forGetter(DiscardRecord::gameTime),
                 Codec.STRING.optionalFieldOf("origin_type", "").forGetter(DiscardRecord::originType),
-                Codec.STRING.optionalFieldOf("chapter_affinity", "").forGetter(DiscardRecord::chapterAffinity)
+                Codec.STRING.optionalFieldOf("chapter_affinity", "").forGetter(DiscardRecord::chapterAffinity),
+                CompoundTag.CODEC.optionalFieldOf("item_nbt", new CompoundTag()).forGetter(DiscardRecord::itemNbt)
         ).apply(instance, DiscardRecord::new));
     }
 
@@ -74,6 +93,7 @@ public record PlayerDiscards(
             Codec.BOOL.optionalFieldOf("discard_site_generated", false).forGetter(PlayerDiscards::discardSiteGenerated),
             Codec.INT.optionalFieldOf("molder_degree", 0).forGetter(PlayerDiscards::molderDegree),
             Codec.INT.optionalFieldOf("expansion_stage", 0).forGetter(PlayerDiscards::expansionStage),
+            Codec.BOOL.optionalFieldOf("invitation_triggered", false).forGetter(PlayerDiscards::invitationTriggered),
             STRING_SET_CODEC.optionalFieldOf("discovered_foreign_objects", Set.of()).forGetter(PlayerDiscards::discoveredForeignObjects),
             DiscardRecord.CODEC.listOf().optionalFieldOf("discard_history", List.of()).forGetter(PlayerDiscards::discardHistory),
             Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("discard_statistics", Map.of()).forGetter(PlayerDiscards::discardStatistics),
@@ -93,6 +113,7 @@ public record PlayerDiscards(
                 value.discardSiteGenerated(),
                 value.molderDegree(),
                 value.expansionStage(),
+                value.invitationTriggered(),
                 value.discoveredForeignObjects(),
                 value.discardHistory(),
                 value.discardStatistics(),
@@ -123,48 +144,62 @@ public record PlayerDiscards(
     };
 
     public PlayerDiscards withDiscardSiteGenerated(boolean generated) {
-        return copy(generated, molderDegree, expansionStage, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds);
+        return copy(generated, molderDegree, expansionStage, invitationTriggered, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds);
     }
 
     public PlayerDiscards withMolderDegree(int value) {
-        return copy(discardSiteGenerated, value, expansionStage, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds);
+        return copy(discardSiteGenerated, value, expansionStage, invitationTriggered, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds);
     }
 
     public PlayerDiscards withExpansionStage(int value) {
-        return copy(discardSiteGenerated, molderDegree, value, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds);
+        return copy(discardSiteGenerated, molderDegree, value, invitationTriggered, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds);
     }
 
     public PlayerDiscards withDiscoveredForeignObject(String foreignObjectId) {
         Set<String> next = new HashSet<>(discoveredForeignObjects);
         next.add(foreignObjectId);
-        return copy(discardSiteGenerated, molderDegree, expansionStage, Set.copyOf(next), discardHistory, discardStatistics, acquiredLoreIds);
+        return copy(discardSiteGenerated, molderDegree, expansionStage, invitationTriggered, Set.copyOf(next), discardHistory, discardStatistics, acquiredLoreIds);
     }
 
     public PlayerDiscards withDiscard(DiscardRecord record) {
         List<DiscardRecord> nextHistory = new ArrayList<>(discardHistory);
         nextHistory.add(record);
-        Map<String, Integer> nextStats = new java.util.HashMap<>(discardStatistics);
+        Map<String, Integer> nextStats = new HashMap<>(discardStatistics);
         nextStats.merge("total_count", record.count(), Integer::sum);
         if (!record.chapterAffinity().isEmpty()) {
             nextStats.merge("chapter_affinity:" + record.chapterAffinity(), record.count(), Integer::sum);
         }
-        return copy(discardSiteGenerated, molderDegree, expansionStage, discoveredForeignObjects, List.copyOf(nextHistory), Map.copyOf(nextStats), acquiredLoreIds);
+        return copy(discardSiteGenerated, molderDegree, expansionStage, invitationTriggered, discoveredForeignObjects, List.copyOf(nextHistory), Map.copyOf(nextStats), acquiredLoreIds);
+    }
+
+    /** ガラクタは個別履歴へ残さず、正典どおり種類×量の集約統計だけへ記録する。 */
+    public PlayerDiscards withGarbage(String itemId, int count) {
+        Map<String, Integer> nextStats = new HashMap<>(discardStatistics);
+        nextStats.merge("total_count", count, Integer::sum);
+        nextStats.merge("garbage_count", count, Integer::sum);
+        nextStats.merge("garbage_item:" + itemId, count, Integer::sum);
+        return copy(discardSiteGenerated, molderDegree, expansionStage, invitationTriggered, discoveredForeignObjects, discardHistory, Map.copyOf(nextStats), acquiredLoreIds);
+    }
+
+    public PlayerDiscards withInvitationTriggered() {
+        return copy(discardSiteGenerated, molderDegree, expansionStage, true, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds);
     }
 
     public PlayerDiscards withAcquiredLore(String loreId) {
         Set<String> next = new HashSet<>(acquiredLoreIds);
         next.add(loreId);
-        return copy(discardSiteGenerated, molderDegree, expansionStage, discoveredForeignObjects, discardHistory, discardStatistics, Set.copyOf(next));
+        return copy(discardSiteGenerated, molderDegree, expansionStage, invitationTriggered, discoveredForeignObjects, discardHistory, discardStatistics, Set.copyOf(next));
     }
 
     private PlayerDiscards copy(
             boolean generated,
             int degree,
             int expansionStage,
+            boolean invitationTriggered,
             Set<String> foreignObjects,
             List<DiscardRecord> history,
             Map<String, Integer> stats,
             Set<String> loreIds) {
-        return new PlayerDiscards(CURRENT_SCHEMA_VERSION, generated, degree, expansionStage, foreignObjects, history, stats, loreIds);
+        return new PlayerDiscards(CURRENT_SCHEMA_VERSION, generated, degree, expansionStage, invitationTriggered, foreignObjects, history, stats, loreIds);
     }
 }

@@ -8,13 +8,19 @@ import com.understory.item.OriginData;
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.foreign.ForeignOverlayData;
 import com.understory.foreign.OverlayService;
+import com.understory.attachment.PlayerDiscards;
+import com.understory.attachment.UnderstoryAttachments;
+import com.understory.bin.L1BinBlockEntity;
 import com.understory.discard.DiscardSiteService;
+import com.understory.item.UnderstoryItems;
 import com.understory.transfer.TransferService;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -30,6 +36,11 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   /understory discard_generate  ゴミ箱投入イベントを実行し、自分の捨て場を生成する
  *   /understory discard_status    自分の捨て場生成状態と着弾/届き先解決を表示する
  *   /understory transfer          箱転移の往路を実行（国へ）
+ *   /understory bin_test_kit      L1 ゴミ箱検証用に没の板材16個とゴミ箱1個を付与
+ *   /understory bin_insert_origin 近くのL1へ名付き紙を投入し由来物経路を検証
+ *   /understory bin_insert_garbage 近くのL1へ土65個を投入しフォールバック経路を検証
+ *   /understory bin_deliver       近くのL1へ返礼検証用の紙を届ける
+ *   /understory bin_status        自分の投入統計・個別記憶・招待状トリガー状態を表示
  */
 public final class DebugCommands {
 
@@ -38,7 +49,7 @@ public final class DebugCommands {
 
     public static void register(RegisterCommandsEvent event) {
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("understory")
-                .requires(src -> src.hasPermission(0))
+                .requires(src -> src.hasPermission(2))
 
                 .then(Commands.literal("foreign").executes(ctx -> {
                     ServerPlayer player = ctx.getSource().getPlayerOrException();
@@ -144,9 +155,110 @@ public final class DebugCommands {
                     ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
                             "転移実行——口ID: " + id.map(String::valueOf).orElse("失敗")), false);
                     return 1;
+                }))
+
+                .then(Commands.literal("bin_test_kit").executes(ctx -> {
+                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                    player.getInventory().add(new ItemStack(UnderstoryItems.FORSAKEN_PLANKS.get(), 16));
+                    player.getInventory().add(new ItemStack(UnderstoryItems.L1_BIN_ITEM.get(), 1));
+                    ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
+                            "L1検証セットを付与——没の板材16個（クラフト確認用）とゴミ箱1個"), false);
+                    return 1;
+                }))
+
+                .then(Commands.literal("bin_insert_origin").executes(ctx -> {
+                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                    ItemStack paper = new ItemStack(Items.PAPER);
+                    paper.set(DataComponents.CUSTOM_NAME, Component.literal("検証用の手紙"));
+                    boolean inserted = insertIntoNearestBin(player, paper);
+                    if (inserted) {
+                        ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
+                                "近くのL1へ名付き紙を投入——由来物記録と初投入トリガーを確認"), false);
+                    } else {
+                        ctx.getSource().sendFailure(net.minecraft.network.chat.Component.literal("近くに投入可能なL1ゴミ箱がない"));
+                    }
+                    return inserted ? 1 : 0;
+                }))
+
+                .then(Commands.literal("bin_insert_garbage").executes(ctx -> {
+                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                    boolean inserted = insertIntoNearestBin(player, new ItemStack(Items.DIRT, 65));
+                    if (inserted) {
+                        ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
+                                "近くのL1へ土65個を投入——次回開封でフォールバックトリガーを確認"), false);
+                    } else {
+                        ctx.getSource().sendFailure(net.minecraft.network.chat.Component.literal("近くに投入可能なL1ゴミ箱がない"));
+                    }
+                    return inserted ? 1 : 0;
+                }))
+
+                .then(Commands.literal("bin_deliver").executes(ctx -> {
+                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                    L1BinBlockEntity bin = findNearestBin(player);
+                    if (bin == null) {
+                        ctx.getSource().sendFailure(net.minecraft.network.chat.Component.literal("近くにL1ゴミ箱がない"));
+                        return 0;
+                    }
+                    ItemStack delivered = new ItemStack(Items.PAPER);
+                    delivered.set(DataComponents.CUSTOM_NAME, Component.literal("返礼の検証"));
+                    bin.deliverPost(delivered);
+                    ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
+                            "近くのL1へ返礼検証用の紙を配達——開いて届きもの欄を確認"), false);
+                    return 1;
+                }))
+
+                .then(Commands.literal("bin_status").executes(ctx -> {
+                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                    PlayerDiscards data = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
+                    String latest = data.discardHistory().isEmpty()
+                            ? "なし"
+                            : data.discardHistory().getLast().itemId() + "×" + data.discardHistory().getLast().count()
+                                    + " (" + data.discardHistory().getLast().originType() + ")";
+                    ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
+                            "投入統計: total=" + data.discardStatistics().getOrDefault("total_count", 0)
+                                    + " garbage=" + data.discardStatistics().getOrDefault("garbage_count", 0)
+                                    + " / 個別記憶=" + data.discardHistory().size() + "件"
+                                    + " / 最新=" + latest
+                                    + " / 招待状トリガー=" + data.invitationTriggered()), false);
+                    return 1;
                 }));
 
         event.getDispatcher().register(root);
+    }
+
+    private static boolean insertIntoNearestBin(ServerPlayer player, ItemStack stack) {
+        L1BinBlockEntity bin = findNearestBin(player);
+        if (bin == null) {
+            return false;
+        }
+        for (int slot = 0; slot < L1BinBlockEntity.INPUT_SLOTS; slot++) {
+            if (bin.inputHandler().getStackInSlot(slot).isEmpty()) {
+                bin.inputHandler().setStackInSlot(slot, stack.copy());
+                bin.attributeInput(slot, player);
+                if (bin.getLevel() instanceof ServerLevel serverLevel) {
+                    L1BinBlockEntity.serverTick(serverLevel, bin.getBlockPos(), bin.getBlockState(), bin);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static L1BinBlockEntity findNearestBin(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        BlockPos center = player.blockPosition();
+        L1BinBlockEntity nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-5, -3, -5), center.offset(5, 3, 5))) {
+            if (level.getBlockEntity(pos) instanceof L1BinBlockEntity bin) {
+                double distance = pos.distSqr(center);
+                if (distance < nearestDistance) {
+                    nearest = bin;
+                    nearestDistance = distance;
+                }
+            }
+        }
+        return nearest;
     }
 
     private static String formatPos(BlockPos pos) {

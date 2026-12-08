@@ -1,6 +1,7 @@
 package com.understory.client;
 
 import com.understory.TheUnderstory;
+import com.understory.bin.client.UnderstoryClientRegistration;
 import com.understory.foreign.UnderstoryEntities;
 import net.minecraft.client.renderer.entity.DisplayRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -16,6 +17,7 @@ public class UnderstoryClient {
     public UnderstoryClient(IEventBus modEventBus) {
         NeoForge.EVENT_BUS.addListener(OriginTooltipHandler::onItemTooltip);
         modEventBus.addListener(UnderstoryClient::registerRenderers);
+        modEventBus.addListener(UnderstoryClientRegistration::registerScreens);
     }
 
     /** H-06：異物ブロック表示はバニラ BlockDisplayRenderer をそのまま流用 */
