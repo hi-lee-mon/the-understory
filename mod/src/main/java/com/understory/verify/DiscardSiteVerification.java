@@ -103,6 +103,9 @@ public final class DiscardSiteVerification {
 
             // --- 2. 位置割当：同じ UUID は保存往復後も同じ座標へ解決される ---
             BlockPos preview = DiscardSiteService.assignSite(server, OWNER);
+            if (containsBlockEntity(country, preview)) {
+                throw new IllegalStateException("検証区画に既存のブロックエンティティがあるため、内容物喪失を避けて検証を中止します: " + preview);
+            }
             blockSnapshot.putAll(snapshotSite(country, preview));
             shared.restoreFrom(sharedBefore, server.registryAccess()); // 実生成イベントを未生成状態から通すためデータだけ戻す
             GenerationResult generated = DiscardSiteService.onObjectDiscarded(server, ownerFake, DiscardObjectKind.L1_BIN)
@@ -251,6 +254,19 @@ public final class DiscardSiteVerification {
         attachments.put(PLAYER_DISCARDS_KEY, encoded);
         root.put(ATTACHMENTS_KEY, attachments);
         NbtIo.writeCompressed(root, path);
+    }
+
+    private static boolean containsBlockEntity(ServerLevel level, BlockPos center) {
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                for (int dy = -1; dy <= 2; dy++) {
+                    if (level.getBlockEntity(center.offset(dx, dy, dz)) != null) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     private static Map<BlockPos, BlockState> snapshotSite(ServerLevel level, BlockPos center) {
