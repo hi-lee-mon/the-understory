@@ -189,6 +189,34 @@ public final class DiscardSiteService {
         return new ArrivalTarget(requiredAnchor("communal_heap"), ArrivalZone.COMMUNAL_HEAP_PERSONAL_PLOT);
     }
 
+    /**
+     * 捨て場内の実着地点。割当座標は中心の箱の位置なので、プレイヤーは区画内の隣接位置へ置く。
+     * 高さマップではなく割当座標の設計高を使い、上に屋根があっても区画内へ着弾する。
+     */
+    public static BlockPos resolveSiteArrival(ServerLevel level, BlockPos center) {
+        level.getChunkSource().getChunk(center.getX() >> 4, center.getZ() >> 4, true);
+        for (int radius = 1; radius <= 2; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                        continue;
+                    }
+                    BlockPos candidate = center.offset(dx, 0, dz);
+                    if (hasStandingSpace(level, candidate)) {
+                        return candidate;
+                    }
+                }
+            }
+        }
+        return center.above();
+    }
+
+    private static boolean hasStandingSpace(ServerLevel level, BlockPos pos) {
+        return level.isEmptyBlock(pos)
+                && level.isEmptyBlock(pos.above())
+                && !level.isEmptyBlock(pos.below());
+    }
+
     /** VS-04 が消費するリスポーン解決の基礎——村優先は村成立状態と共に後続チケットで接続する。 */
     public static BlockPos resolveRespawnBase(MinecraftServer server, UUID owner) {
         if (isSiteGenerated(server, owner)) {

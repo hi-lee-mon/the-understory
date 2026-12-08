@@ -175,6 +175,20 @@ public final class DiscardSiteVerification {
                     && !intruderInOwnerBin.equals(intruderInOwnBin);
             pass += ownerResolution ? 1 : 0; fail += ownerResolution ? 0 : 1;
             TheUnderstory.LOGGER.info("[VS-12][6] 他人の箱では侵入者でなく箱所有者の捨て場へ解決: {}", ownerResolution ? "PASS" : "FAIL");
+
+            // --- 6b. 実着地点は高さマップの屋根でなく区画内の設計高から解決する ---
+            BlockPos roofPos = preview.above(2);
+            country.setBlock(roofPos, Blocks.STONE.defaultBlockState(), 3);
+            BlockPos arrival = DiscardSiteService.resolveSiteArrival(country, preview);
+            int arrivalDx = Math.abs(arrival.getX() - preview.getX());
+            int arrivalDz = Math.abs(arrival.getZ() - preview.getZ());
+            boolean arrivalInside = !arrival.equals(preview)
+                    && arrival.getY() == preview.getY()
+                    && Math.max(arrivalDx, arrivalDz) <= 2
+                    && country.isEmptyBlock(arrival)
+                    && country.isEmptyBlock(arrival.above());
+            pass += arrivalInside ? 1 : 0; fail += arrivalInside ? 0 : 1;
+            TheUnderstory.LOGGER.info("[VS-12][6b] 屋根があっても区画内の設計高へ着弾解決: {} (arrival={})", arrivalInside ? "PASS" : "FAIL", arrival);
         } catch (Exception e) {
             fail++;
             TheUnderstory.LOGGER.error("[VS-12] 検証で例外: FAIL", e);

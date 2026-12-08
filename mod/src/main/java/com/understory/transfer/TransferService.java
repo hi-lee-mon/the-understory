@@ -83,7 +83,9 @@ public final class TransferService {
         // VS-12：着弾先は箱の所有者の捨て場生成状態から解決する。
         // 侵入したプレイヤー自身ではなく箱所有者を見るため、他人の箱では他人の捨て場へ落ちる。
         BlockPos base = DiscardSiteService.resolveBinTransferLanding(server, traveler.getUUID(), binOwner);
-        BlockPos landing = surfacePos(country, base);
+        BlockPos landing = DiscardSiteService.isSiteGenerated(server, binOwner)
+                ? DiscardSiteService.resolveSiteArrival(country, base)
+                : surfacePos(country, base);
 
         // 転移実行——PLACE_PORTAL_TICKET で着弾チャンクの読み込みチケットを置く
         Vec3 dest = Vec3.atBottomCenterOf(landing);
