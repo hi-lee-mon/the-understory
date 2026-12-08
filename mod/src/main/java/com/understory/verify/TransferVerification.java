@@ -2,6 +2,7 @@ package com.understory.verify;
 
 import com.understory.TheUnderstory;
 import com.understory.transfer.BinBindingsData;
+import com.understory.discard.DiscardSiteService;
 import com.understory.transfer.TransferService;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
@@ -30,6 +31,7 @@ import java.util.UUID;
 public final class TransferVerification {
     private static final UUID UUID_A = UUID.fromString("11111111-1111-4111-8111-111111111111");
     private static final UUID UUID_B = UUID.fromString("22222222-2222-4222-8222-222222222222");
+    private static final UUID UUID_H03_UNGENERATED = UUID.fromString("33333333-3333-4333-8333-333333333333");
     private static final BlockPos BIN_POS = new BlockPos(16, 80, 16);
 
     private TransferVerification() {
@@ -50,17 +52,17 @@ public final class TransferVerification {
             Pig pig = EntityType.PIG.create(overworld);
             pig.setPos(BIN_POS.getX() + 0.5, BIN_POS.getY(), BIN_POS.getZ() + 0.5);
             overworld.addFreshEntity(pig);
-            BlockPos siteA = TransferService.discardSiteCenter(UUID_A);
-            int y = country.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, siteA.getX(), siteA.getZ());
-            Vec3 dest = Vec3.atBottomCenterOf(new BlockPos(siteA.getX(), Math.max(y + 1, country.getMinBuildHeight() + 1), siteA.getZ()));
+            BlockPos landingA = DiscardSiteService.resolveTransferLanding(server, UUID_H03_UNGENERATED);
+            int y = country.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, landingA.getX(), landingA.getZ());
+            Vec3 dest = Vec3.atBottomCenterOf(new BlockPos(landingA.getX(), Math.max(y + 1, country.getMinBuildHeight() + 1), landingA.getZ()));
             var moved = pig.changeDimension(new DimensionTransition(country, dest, Vec3.ZERO, 0f, 0f,
                     DimensionTransition.PLACE_PORTAL_TICKET));
             boolean m1 = moved != null
                     && moved.level().dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)
-                    && horizontalDistance(moved.blockPosition(), siteA) < 8.0;
+                    && horizontalDistance(moved.blockPosition(), landingA) < 8.0;
             pass += m1 ? 1 : 0; fail += m1 ? 0 : 1;
             TheUnderstory.LOGGER.info("[H-03][M1] DimensionTransition で国へ転移・着弾: {} (pos={}, site={})",
-                    m1 ? "PASS" : "FAIL", moved != null ? moved.blockPosition() : null, siteA);
+                    m1 ? "PASS" : "FAIL", moved != null ? moved.blockPosition() : null, landingA);
 
             // --- M2 機構層：復路——同じエンティティが現実へ戻れるか（往復完結） ---
             boolean m2 = false;
@@ -73,19 +75,19 @@ public final class TransferVerification {
             pass += m2 ? 1 : 0; fail += m2 ? 0 : 1;
             TheUnderstory.LOGGER.info("[H-03][M2] 復路転移——往復完結: {}", m2 ? "PASS" : "FAIL");
 
-            // --- R1 解決層：往路着弾先は箱の所有者由来——自分の箱=自分の捨て場／他人の箱=他人の捨て場 ---
-            boolean r1 = TransferService.resolveOutboundLanding(UUID_A, true).equals(TransferService.discardSiteCenter(UUID_A))
-                    && TransferService.resolveOutboundLanding(UUID_A, false).equals(TransferService.resolveOutboundLanding(UUID_B, false))
-                    && !TransferService.resolveOutboundLanding(UUID_A, true).equals(TransferService.discardSiteCenter(UUID_B));
+            // --- R1 解決層：未生成所有者は共通の漂着浜着弾点へ解決される ---
+            // 生成済み所有者・他人の箱所有者の分岐は VS-12 ハーネスが専用に検証する。
+            boolean r1 = DiscardSiteService.resolveTransferLanding(server, UUID_H03_UNGENERATED)
+                    .equals(DiscardSiteService.resolveTransferLanding(server, UUID_B));
             pass += r1 ? 1 : 0; fail += r1 ? 0 : 1;
-            TheUnderstory.LOGGER.info("[H-03][R1] 往路着弾先＝所有者由来（捨て場/漂着浜の分岐）: {}", r1 ? "PASS" : "FAIL");
+            TheUnderstory.LOGGER.info("[H-03][R1] 往路着弾先——未生成時の共通フォールバック: {}", r1 ? "PASS" : "FAIL");
 
             // --- R2 解決層：紐付ライフサイクル——開通・複数口同居・閉塞 ---
             BinBindingsData bindings = overworld.getDataStorage()
                     .computeIfAbsent(BinBindingsData.factory(), "understory_bin_bindings");
             int before = bindings.all().size();
-            int id1 = bindings.openMouth(UUID_A, BIN_POS.asLong(), siteA.asLong());
-            int id2 = bindings.openMouth(UUID_A, BIN_POS.asLong(), siteA.asLong());
+            int id1 = bindings.openMouth(UUID_A, BIN_POS.asLong(), landingA.asLong());
+            int id2 = bindings.openMouth(UUID_A, BIN_POS.asLong(), landingA.asLong());
             boolean multiple = id1 != id2 && bindings.all().size() == before + 2;
             bindings.closeMouth(id1);
             boolean closed = bindings.find(id1).map(b -> !b.open()).orElse(false);
@@ -101,12 +103,11 @@ public final class TransferVerification {
             pass += r3 ? 1 : 0; fail += r3 ? 0 : 1;
             TheUnderstory.LOGGER.info("[H-03][R3] 復路解決——元箱/消失フォールバック（帰れない状態なし）: {}", r3 ? "PASS" : "FAIL");
 
-            // --- R4 解決層：リスポーン優先順位 4セル（T-U2-05e 表） ---
-            boolean r4 = TransferService.resolveRespawn(true, UUID_A).equals(TransferService.discardSiteCenter(UUID_A))
-                    && TransferService.resolveRespawn(true, UUID_B).equals(TransferService.discardSiteCenter(UUID_B))
-                    && TransferService.resolveRespawn(false, UUID_A).equals(TransferService.resolveRespawn(false, UUID_B));
+            // --- R4 解決層：リスポーンの未生成フォールバック（生成済み分岐は VS-12 が検証） ---
+            boolean r4 = TransferService.resolveRespawn(server, UUID_H03_UNGENERATED)
+                    .equals(TransferService.resolveRespawn(server, UUID_B));
             pass += r4 ? 1 : 0; fail += r4 ? 0 : 1;
-            TheUnderstory.LOGGER.info("[H-03][R4] リスポーン優先順位 4セル解決: {}", r4 ? "PASS" : "FAIL");
+            TheUnderstory.LOGGER.info("[H-03][R4] リスポーン——未生成時の共同堆積フォールバック: {}", r4 ? "PASS" : "FAIL");
 
         } catch (Exception e) {
             fail++;

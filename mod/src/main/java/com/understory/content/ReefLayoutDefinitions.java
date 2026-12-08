@@ -91,6 +91,15 @@ public final class ReefLayoutDefinitions {
                     origin.y(),
                     origin.z() + row * slotSize.z());
         }
+
+        /** 区画の北西端でなく、利用者が立つ中心位置。Y は配置表の区画基準面の1段上。 */
+        public Position slotCenter(int index) {
+            Position slotOrigin = slotOrigin(index);
+            return new Position(
+                    slotOrigin.x() + slotSize.x() / 2,
+                    slotOrigin.y() + 1,
+                    slotOrigin.z() + slotSize.z() / 2);
+        }
     }
 
     public record ReefRelation(

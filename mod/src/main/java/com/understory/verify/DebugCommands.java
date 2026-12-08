@@ -8,6 +8,7 @@ import com.understory.item.OriginData;
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.foreign.ForeignOverlayData;
 import com.understory.foreign.OverlayService;
+import com.understory.discard.DiscardSiteService;
 import com.understory.transfer.TransferService;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -26,6 +27,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   /understory foreign           足元に異物表示ブロックを出す（初期は誰にも見えない）
  *   /understory discover          自分を発見者に登録し、実体を再スポーンして追跡を再評価
  *   /understory origin_paper      由来付きの紙を手に入れる（由来札ツールチップの確認用）
+ *   /understory discard_generate  ゴミ箱投入イベントを実行し、自分の捨て場を生成する
+ *   /understory discard_status    自分の捨て場生成状態と着弾/届き先解決を表示する
  *   /understory transfer          箱転移の往路を実行（国へ）
  */
 public final class DebugCommands {
@@ -111,6 +114,30 @@ public final class DebugCommands {
                     return 1;
                 }))
 
+                .then(Commands.literal("discard_generate").executes(ctx -> {
+                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                    var result = DiscardSiteService.onObjectDiscarded(
+                            player.getServer(), player, DiscardSiteService.DiscardObjectKind.L1_BIN);
+                    ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
+                            result.map(r -> "ゴミ箱投入イベントを実行——捨て場: " + formatPos(r.position())
+                                    + " / 新規生成: " + r.newlyGenerated()
+                                    + " / 中心の箱を確認してください")
+                                    .orElse("捨て場生成イベントとして処理されませんでした")), false);
+                    return result.isPresent() ? 1 : 0;
+                }))
+
+                .then(Commands.literal("discard_status").executes(ctx -> {
+                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                    boolean generated = DiscardSiteService.isSiteGenerated(player.getServer(), player.getUUID());
+                    BlockPos landing = DiscardSiteService.resolveTransferLanding(player.getServer(), player.getUUID());
+                    var garbage = DiscardSiteService.resolveGarbageArrival(player.getServer(), player.getUUID());
+                    ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
+                            "捨て場生成: " + generated
+                                    + " / 着弾解決: " + formatPos(landing)
+                                    + " / ガラクタ届き先: " + garbage.zone() + " " + formatPos(garbage.position())), false);
+                    return 1;
+                }))
+
                 .then(Commands.literal("transfer").executes(ctx -> {
                     ServerPlayer player = ctx.getSource().getPlayerOrException();
                     var id = TransferService.enterBin(player, player.getUUID(), player.blockPosition(), player.getServer());
@@ -120,5 +147,9 @@ public final class DebugCommands {
                 }));
 
         event.getDispatcher().register(root);
+    }
+
+    private static String formatPos(BlockPos pos) {
+        return pos.getX() + "," + pos.getY() + "," + pos.getZ();
     }
 }

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "understory:block/discard_site_core"
+    }
+  }
+}

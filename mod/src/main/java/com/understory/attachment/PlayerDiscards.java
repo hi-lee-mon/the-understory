@@ -130,6 +130,10 @@ public record PlayerDiscards(
         return copy(discardSiteGenerated, value, expansionStage, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds);
     }
 
+    public PlayerDiscards withExpansionStage(int value) {
+        return copy(discardSiteGenerated, molderDegree, value, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds);
+    }
+
     public PlayerDiscards withDiscoveredForeignObject(String foreignObjectId) {
         Set<String> next = new HashSet<>(discoveredForeignObjects);
         next.add(foreignObjectId);
