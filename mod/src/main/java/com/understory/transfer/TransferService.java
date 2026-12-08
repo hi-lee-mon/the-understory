@@ -1,7 +1,6 @@
 package com.understory.transfer;
 
-import com.understory.attachment.PlayerDiscards;
-import com.understory.attachment.UnderstoryAttachments;
+import com.understory.discard.DiscardSiteService;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -24,26 +23,17 @@ import java.util.UUID;
  *  - リスポーン優先順位＝①自分の捨て場→②拾い人の村→③漂着浜の共同堆積（57-U2-Q7）
  *    ——②村は③が常時成立するため厳格適用では実質到達不能（57 T-U2-05e 表の注記）
  *
- * スパイクの簡略化（本実装で置き換える部分）：
- *  - 捨て場の位置＝所有者 UUID からの決定論的導出（本実装では環礁アンカー配置表＝12-U1-Q2 から来る）
- *  - 捨て場の「生成済み」判定＝アタッチメントの expansionStage>0 をプロキシに使用
- *  - 口はデータ上の位置のみ（物理ブロック・インタラクションはクライアント実装工程で）
+ * VS-12 で本実装化済み：
+ *  - 捨て場の位置＝VS-06 の環礁アンカー配置表にある割当領域と共有層の UUID→座標割当
+ *  - 捨て場の「生成済み」判定＝個別層の discard_site_generated（オフライン時は playerdata 保存値）
+ *
+ * 残るスパイクの簡略化：
+ *  - 口はデータ上の位置のみ（物理ブロック・インタラクションは VS-03）
  *  - 現実側の箱消失時フォールバック＝オーバーワールドのスポーン（村共同箱は村機構の実装待ち）
  */
 public final class TransferService {
 
-    /** 漂着浜の共同堆積——常時フォールバック着弾点（スパイク固定値。本実装では配置表から） */
-    private static final BlockPos BEACH_DEPOSIT = new BlockPos(0, 0, 0); // Y は着弾時に地表解決
-
     private TransferService() {
-    }
-
-    /** 所有者 UUID から捨て場の区画中心を決定論的に導出（スパイク——本実装は 12-U1-Q2 の配置表） */
-    public static BlockPos discardSiteCenter(UUID owner) {
-        long h = owner.getMostSignificantBits() ^ owner.getLeastSignificantBits();
-        int gx = (int) (Math.abs(h % 9) - 4);   // -4..4
-        int gz = (int) (Math.abs((h / 9) % 9) - 4);
-        return new BlockPos(gx * 96 + 48, 0, gz * 96 + 48);
     }
 
     /**
@@ -74,16 +64,6 @@ public final class TransferService {
         return new BlockPos(base.getX(), seaLevel + 1, base.getZ());
     }
 
-    /** 捨て場が生成済みか（スパイク——expansionStage>0 をプロキシに） */
-    public static boolean isSiteGenerated(ServerPlayer siteOwner) {
-        return siteOwner.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).expansionStage() > 0;
-    }
-
-    /** 往路着弾先の純粋解決——箱の所有者の捨て場（生成済みなら）か漂着浜。検証用に分離 */
-    public static BlockPos resolveOutboundLanding(UUID binOwner, boolean ownerSiteGenerated) {
-        return ownerSiteGenerated ? discardSiteCenter(binOwner) : BEACH_DEPOSIT;
-    }
-
     /** 復路着弾先の純粋解決——元の箱。消失時はフォールバック（スパイク＝スポーン） */
     public static BlockPos resolveReturnTarget(long overworldBinPos, boolean binMissing, BlockPos spawnPos) {
         return binMissing ? spawnPos : BlockPos.of(overworldBinPos);
@@ -100,17 +80,9 @@ public final class TransferService {
             return Optional.empty();
         }
 
-        // 着弾先の解決——箱の所有者の捨て場。所有者の捨て場が未生成なら漂着浜の共同堆積
-        ServerPlayer ownerPlayer = server.getPlayerList().getPlayer(binOwner);
-        boolean siteGenerated = ownerPlayer != null && isSiteGenerated(ownerPlayer);
-        // 所有者がオフラインでも決定論的に同じ結論になるよう、所有者本人のアタッチメントを直接読む設計は
-        // 本実装の課題——スパイクでは所有者がオンライン（または本人転移）のケースを検証する
-        boolean selfTransfer = traveler.getUUID().equals(binOwner);
-        if (selfTransfer) {
-            siteGenerated = isSiteGenerated(traveler);
-        }
-
-        BlockPos base = siteGenerated ? discardSiteCenter(binOwner) : BEACH_DEPOSIT;
+        // VS-12：着弾先は箱の所有者の捨て場生成状態から解決する。
+        // 侵入したプレイヤー自身ではなく箱所有者を見るため、他人の箱では他人の捨て場へ落ちる。
+        BlockPos base = DiscardSiteService.resolveBinTransferLanding(server, traveler.getUUID(), binOwner);
         BlockPos landing = surfacePos(country, base);
 
         // 転移実行——PLACE_PORTAL_TICKET で着弾チャンクの読み込みチケットを置く
@@ -163,10 +135,7 @@ public final class TransferService {
      * ①自分の捨て場（生成済みなら村の有無に関わらず）→③漂着浜の共同堆積。
      * ②村は③が常時成立するため厳格適用では到達不能（カード表の注記どおり）。
      */
-    public static BlockPos resolveRespawn(boolean siteGenerated, UUID playerUuid) {
-        if (siteGenerated) {
-            return discardSiteCenter(playerUuid); // ①
-        }
-        return BEACH_DEPOSIT; // ③（②村は常時成立する③に吸収される）
+    public static BlockPos resolveRespawn(MinecraftServer server, UUID playerUuid) {
+        return DiscardSiteService.resolveRespawnBase(server, playerUuid);
     }
 }
