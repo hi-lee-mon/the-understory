@@ -25,6 +25,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -130,6 +131,17 @@ public final class DiscardSiteVerification {
                     && corePlaced;
             pass += generationTransition ? 1 : 0; fail += generationTransition ? 0 : 1;
             TheUnderstory.LOGGER.info("[VS-12][3] ゴミ箱生成遷移と中心の箱の実配置: {}", generationTransition ? "PASS" : "FAIL");
+
+            // --- 3b. 再生成補修はプレイヤー設置ブロックを壊さない ---
+            BlockPos playerBuildPos = preview.offset(1, 1, 1);
+            country.setBlock(playerBuildPos, Blocks.BRICKS.defaultBlockState(), 3);
+            var secondGeneration = DiscardSiteService.onObjectDiscarded(server, ownerFake, DiscardObjectKind.L1_BIN);
+            boolean preservesPlayerBlocks = secondGeneration.isPresent()
+                    && !secondGeneration.get().newlyGenerated()
+                    && country.getBlockState(playerBuildPos).is(Blocks.BRICKS)
+                    && country.getBlockState(preview).is(UnderstoryBlocks.DISCARD_SITE_CORE.get());
+            pass += preservesPlayerBlocks ? 1 : 0; fail += preservesPlayerBlocks ? 0 : 1;
+            TheUnderstory.LOGGER.info("[VS-12][3b] 再生成補修がプレイヤー設置ブロックを保持: {}", preservesPlayerBlocks ? "PASS" : "FAIL");
 
             // --- 4. 生成済み時：着弾とガラクタは自分の捨て場へ分岐する ---
             BlockPos landingAfter = DiscardSiteService.resolveTransferLanding(server, OWNER);

@@ -118,7 +118,7 @@ public final class DiscardSiteService {
 
         if (existing != null) {
             BlockPos center = BlockPos.of(existing);
-            boolean repaired = materializeSite(country, center);
+            boolean repaired = repairSite(country, center);
             return new GenerationResult(center, !alreadyGenerated, repaired);
         }
 
@@ -204,6 +204,24 @@ public final class DiscardSiteService {
                 .withDiscardSiteGenerated(true)
                 .withExpansionStage(Math.max(1, current.expansionStage()));
         owner.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), next);
+    }
+
+    /** 生成後の補修——空いた場所だけを埋め、プレイヤーが置いたブロックは壊さない。 */
+    private static boolean repairSite(ServerLevel level, BlockPos center) {
+        level.getChunkSource().getChunk(center.getX() >> 4, center.getZ() >> 4, true);
+        boolean changed = false;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                BlockPos floorPos = center.offset(dx, -1, dz);
+                if (level.isEmptyBlock(floorPos)) {
+                    changed |= level.setBlock(floorPos, floorMarker(dx, dz), 3);
+                }
+            }
+        }
+        if (level.isEmptyBlock(center)) {
+            changed |= level.setBlock(center, UnderstoryBlocks.DISCARD_SITE_CORE.get().defaultBlockState(), 3);
+        }
+        return changed;
     }
 
     /** 最小区画の最小実体化——中心の箱と、将来の地形生成まで区画を読める目印だけを置く。 */
