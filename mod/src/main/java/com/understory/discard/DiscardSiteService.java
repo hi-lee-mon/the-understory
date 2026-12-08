@@ -195,14 +195,34 @@ public final class DiscardSiteService {
      */
     public static BlockPos resolveSiteArrival(ServerLevel level, BlockPos center) {
         level.getChunkSource().getChunk(center.getX() >> 4, center.getZ() >> 4, true);
-        for (int radius = 1; radius <= 2; radius++) {
-            for (int dx = -radius; dx <= radius; dx++) {
-                for (int dz = -radius; dz <= radius; dz++) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+        int maxY = level.getMaxBuildHeight() - 2;
+        for (int y = center.getY(); y <= maxY; y++) {
+            for (int radius = 1; radius <= 2; radius++) {
+                for (int dx = -radius; dx <= radius; dx++) {
+                    for (int dz = -radius; dz <= radius; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                            continue;
+                        }
+                        BlockPos candidate = new BlockPos(center.getX() + dx, y, center.getZ() + dz);
+                        if (hasStandingSpace(level, candidate)) {
+                            return candidate;
+                        }
+                    }
+                }
+            }
+        }
+        if (hasStandingSpace(level, center.above())) {
+            return center.above();
+        }
+        // 床そのものが失われた異常状態でも、窒息させないことを優先して空き空間へ置く。
+        for (int y = center.getY(); y <= maxY; y++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    if (dx == 0 && dz == 0) {
                         continue;
                     }
-                    BlockPos candidate = center.offset(dx, 0, dz);
-                    if (hasStandingSpace(level, candidate)) {
+                    BlockPos candidate = new BlockPos(center.getX() + dx, y, center.getZ() + dz);
+                    if (level.isEmptyBlock(candidate) && level.isEmptyBlock(candidate.above())) {
                         return candidate;
                     }
                 }

@@ -189,6 +189,25 @@ public final class DiscardSiteVerification {
                     && country.isEmptyBlock(arrival.above());
             pass += arrivalInside ? 1 : 0; fail += arrivalInside ? 0 : 1;
             TheUnderstory.LOGGER.info("[VS-12][6b] 屋根があっても区画内の設計高へ着弾解決: {} (arrival={})", arrivalInside ? "PASS" : "FAIL", arrival);
+
+            // --- 6c. 床が嵩上げされ中央柱があっても、埋まらない高さを探す ---
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    country.setBlock(preview.offset(dx, 0, dz), Blocks.STONE.defaultBlockState(), 3);
+                }
+            }
+            country.setBlock(preview.above(), Blocks.STONE.defaultBlockState(), 3);
+            BlockPos raisedArrival = DiscardSiteService.resolveSiteArrival(country, preview);
+            int raisedDx = Math.abs(raisedArrival.getX() - preview.getX());
+            int raisedDz = Math.abs(raisedArrival.getZ() - preview.getZ());
+            boolean raisedFloorSafe = !raisedArrival.equals(preview)
+                    && raisedArrival.getY() == preview.getY() + 1
+                    && Math.max(raisedDx, raisedDz) <= 2
+                    && country.isEmptyBlock(raisedArrival)
+                    && country.isEmptyBlock(raisedArrival.above())
+                    && !country.isEmptyBlock(raisedArrival.below());
+            pass += raisedFloorSafe ? 1 : 0; fail += raisedFloorSafe ? 0 : 1;
+            TheUnderstory.LOGGER.info("[VS-12][6c] 嵩上げ床と中央柱でも埋まらない着弾解決: {} (arrival={})", raisedFloorSafe ? "PASS" : "FAIL", raisedArrival);
         } catch (Exception e) {
             fail++;
             TheUnderstory.LOGGER.error("[VS-12] 検証で例外: FAIL", e);
@@ -240,11 +259,9 @@ public final class DiscardSiteVerification {
             for (int dz = -2; dz <= 2; dz++) {
                 BlockPos floorPos = center.offset(dx, -1, dz);
                 snapshot.put(floorPos, level.getBlockState(floorPos));
-                if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) {
-                    for (int dy = 0; dy <= 2; dy++) {
-                        BlockPos pos = center.offset(dx, dy, dz);
-                        snapshot.put(pos, level.getBlockState(pos));
-                    }
+                for (int dy = 0; dy <= 2; dy++) {
+                    BlockPos pos = center.offset(dx, dy, dz);
+                    snapshot.put(pos, level.getBlockState(pos));
                 }
             }
         }
