@@ -34,8 +34,12 @@ public class TheUnderstory {
         UnderstoryBlocks.BLOCKS.register(modEventBus);
         UnderstoryBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         UnderstoryItems.ITEMS.register(modEventBus);
-        // スパイク検証用の開発コマンド（/understory ...）——クライアント実機検証で使用
-        NeoForge.EVENT_BUS.addListener(DebugCommands::register);
+        // スパイク検証用の開発コマンド（/understory ...）。
+        // 製品環境では登録しない——検証用の生成・転移・世界改変コマンドを公開サーバーへ残さない。
+        if (!net.neoforged.fml.loading.FMLEnvironment.production
+                || Boolean.parseBoolean(System.getProperty("understory.debugCommands", "false"))) {
+            NeoForge.EVENT_BUS.addListener(DebugCommands::register);
+        }
         modEventBus.addListener(UnderstoryDataGenerators::gatherData);
         // VS-01：GeckoLib jarJar 同梱の API 初期化ログ（受入れ条件⑤）
         NeoForge.EVENT_BUS.addListener(GeckoLibVerification::onServerStarted);

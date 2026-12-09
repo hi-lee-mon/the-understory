@@ -1,0 +1,49 @@
+name: build-security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # 月曜 03:00 JST（日曜 18:00 UTC）——コード変更がなくても新規 CVE を検出する。
+    - cron: "0 18 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # ビルド中に実行される依存コードへ GitHub token を渡さない。
+          persist-credentials: false
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Build
+        run: scripts/gradle-run.sh build
+
+      - name: VS-15 startup verification
+        run: scripts/gradle-run.sh runServer
+        env:
+          VERIFY: vs15
+
+      - name: OSV dependency audit
+        run: scripts/security-audit.py
