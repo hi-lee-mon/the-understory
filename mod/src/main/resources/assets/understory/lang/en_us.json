@@ -1,5 +1,6 @@
 {
   "block.understory.discard_site_core": "Discard Site Core",
   "block.understory.l1_trash_bin": "Trash Bin",
-  "message.understory.l1_trash_bin.not_for_you": "This is addressed to %s"
+  "message.understory.l1_trash_bin.not_for_you": "This is addressed to %s",
+  "block.understory.l1_trash_bin.named": "%s's Trash Bin"
 }

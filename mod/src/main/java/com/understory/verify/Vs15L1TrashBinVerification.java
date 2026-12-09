@@ -282,7 +282,10 @@ public final class Vs15L1TrashBinVerification {
         CompoundTag saved = bin.saveCustomOnly(level.registryAccess());
         L1TrashBinBlockEntity restored = new L1TrashBinBlockEntity(BIN_POS, bin.getBlockState());
         restored.loadCustomOnly(saved, level.registryAccess());
-        check.expect(restored.postItemCount() == 3, "ポスト欄の届きものがセーブ/ロードで保持される");
+        check.expect(restored.postItemCount() == 3
+                        && restored.ownerUuid().equals(bin.ownerUuid())
+                        && restored.ownerName().equals(bin.ownerName()),
+                "ポスト欄の届きものと所有者がセーブ/ロードで保持される");
 
         var menuPlayer = FakePlayerFactory.get(level, new GameProfile(UUID.fromString("55175517-5517-4517-8517-551755175517"), "vs15_menu"));
         menuPlayer.getInventory().setItem(9, new ItemStack(Items.PAPER, 2));

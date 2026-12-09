@@ -9,6 +9,8 @@ import com.understory.item.UnderstoryDataComponents;
 import com.understory.foreign.ForeignOverlayData;
 import com.understory.foreign.OverlayService;
 import com.understory.discard.DiscardSiteService;
+import com.understory.trashbin.L1TrashBinBlockEntity;
+import com.understory.trashbin.L1TrashBinService;
 import com.understory.transfer.TransferService;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -29,6 +31,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   /understory origin_paper      由来付きの紙を手に入れる（由来札ツールチップの確認用）
  *   /understory discard_generate  ゴミ箱投入イベントを実行し、自分の捨て場を生成する
  *   /understory discard_status    自分の捨て場生成状態と着弾/届き先解決を表示する
+ *   /understory post_test         近くのL1ゴミ箱へ検証用の届きものを入れる
  *   /understory transfer          箱転移の往路を実行（国へ）
  */
 public final class DebugCommands {
@@ -136,6 +139,30 @@ public final class DebugCommands {
                                     + " / 着弾解決: " + formatPos(landing)
                                     + " / ガラクタ届き先: " + garbage.zone() + " " + formatPos(garbage.position())), false);
                     return 1;
+                }))
+
+                .then(Commands.literal("post_test").executes(ctx -> {
+                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                    ServerLevel level = player.serverLevel();
+                    BlockPos center = player.blockPosition();
+                    L1TrashBinBlockEntity found = null;
+                    for (BlockPos pos : BlockPos.betweenClosed(center.offset(-5, -3, -5), center.offset(5, 3, 5))) {
+                        if (level.getBlockEntity(pos) instanceof L1TrashBinBlockEntity bin) {
+                            found = bin;
+                            break;
+                        }
+                    }
+                    if (found == null) {
+                        ctx.getSource().sendFailure(net.minecraft.network.chat.Component.literal("近くにL1ゴミ箱がない"));
+                        return 0;
+                    }
+                    ItemStack post = new ItemStack(Items.PAPER, 1);
+                    post.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                            net.minecraft.network.chat.Component.literal("検証用の届きもの"));
+                    int inserted = L1TrashBinService.depositPostItem(found, post);
+                    ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
+                            "検証用の届きものをポストへ投入——開いて受け取れるはず"), false);
+                    return inserted;
                 }))
 
                 .then(Commands.literal("transfer").executes(ctx -> {

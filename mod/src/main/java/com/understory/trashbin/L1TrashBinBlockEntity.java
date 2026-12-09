@@ -79,6 +79,9 @@ public class L1TrashBinBlockEntity extends RandomizableContainerBlockEntity {
 
     @Override
     protected Component getDefaultName() {
+        if (!ownerName.isEmpty()) {
+            return Component.translatable("block.understory.l1_trash_bin.named", ownerName);
+        }
         return Component.translatable("block.understory.l1_trash_bin");
     }
 

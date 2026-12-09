@@ -20,6 +20,8 @@ import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.component.WritableBookContent;
 import net.neoforged.neoforge.common.NeoForge;
 
 /**
@@ -187,8 +189,19 @@ public final class L1TrashBinService {
                 || stack.isEnchanted()
                 || stack.is(Items.WRITTEN_BOOK)
                 || stack.is(Items.ENCHANTED_BOOK)
-                || stack.has(DataComponents.CONTAINER)
+                || hasWrittenPages(stack)
+                || hasContainerContents(stack)
                 || hasPackedContents(stack);
+    }
+
+    private static boolean hasWrittenPages(ItemStack stack) {
+        WritableBookContent contents = stack.get(DataComponents.WRITABLE_BOOK_CONTENT);
+        return contents != null && contents.getPages(true).anyMatch(page -> !page.isBlank());
+    }
+
+    private static boolean hasContainerContents(ItemStack stack) {
+        ItemContainerContents contents = stack.get(DataComponents.CONTAINER);
+        return contents != null && contents.nonEmptyStream().findAny().isPresent();
     }
 
     private static boolean hasPackedContents(ItemStack stack) {
