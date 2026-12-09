@@ -54,7 +54,11 @@ public class L1TrashBinBlockEntity extends RandomizableContainerBlockEntity {
         if (!this.tryLoadLootTable(tag)) {
             ContainerHelper.loadAllItems(tag, this.items, registries);
         }
-        ownerUuid = tag.contains("owner_uuid") ? UUID.fromString(tag.getString("owner_uuid")) : null;
+        try {
+            ownerUuid = tag.contains("owner_uuid") ? UUID.fromString(tag.getString("owner_uuid")) : null;
+        } catch (IllegalArgumentException ignored) {
+            ownerUuid = null;
+        }
         ownerName = tag.getString("owner_name");
     }
 
@@ -85,6 +89,12 @@ public class L1TrashBinBlockEntity extends RandomizableContainerBlockEntity {
 
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
+        return false;
+    }
+
+    /** 所有者専用の届きものをホッパー等の自動搬出で読み取られないようにする。GUIでの手動取出は妨げない。 */
+    @Override
+    public boolean canTakeItem(net.minecraft.world.Container target, int slot, ItemStack stack) {
         return false;
     }
 

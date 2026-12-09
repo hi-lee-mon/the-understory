@@ -297,11 +297,22 @@ public final class Vs15L1TrashBinVerification {
                 && bin.postItemCount() == 3;
         check.expect(noReverseShiftInsert, "シフト移動でもプレイヤー欄からポスト欄へ同種アイテムを混入させない");
 
+        boolean noAutomationExtraction = !bin.canTakeItem(new net.minecraft.world.SimpleContainer(1), 0, bin.getItem(0));
+        check.expect(noAutomationExtraction, "ポスト欄の届きものをホッパー等の自動搬出から保護する");
+
         ItemStack extracted = menu.quickMoveStack(menuPlayer, 0);
         boolean quickTake = extracted.getCount() == 3
                 && bin.postItemCount() == 0
                 && menuPlayer.getInventory().getItem(9).getCount() == 5;
         check.expect(quickTake, "ポスト欄の返礼をシフト移動で受け取れる");
+
+        L1TrashBinService.depositPostItem(bin, new ItemStack(Items.STICK, 2));
+        L1TrashBinService.PostTransferResult transfer = L1TrashBinService.transferPostContentsToCountry(level, bin);
+        boolean breakTransfer = transfer.movedCount() == 2
+                && transfer.spawnedEntities().size() == 1
+                && bin.postItemCount() == 0;
+        transfer.spawnedEntities().forEach(entity -> entity.discard());
+        check.expect(breakTransfer, "破壊時の残存届きものは現実側へ落とさず国へ転送できる");
     }
 
     private static BlockPos prepareSiteSnapshot(

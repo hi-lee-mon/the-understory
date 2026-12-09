@@ -3,6 +3,7 @@ package com.understory.trashbin;
 import com.understory.TheUnderstory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -97,8 +98,13 @@ public class L1TrashBinBlock extends Block implements EntityBlock {
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        // docs/23 §8.6 では中身は国へ転送される。国側の実配置は後続スコープのため、
-        // VS-15 では届きものを失わない vanilla 互換の限定動作として現実側へ落とす。
+        if (!state.is(newState.getBlock())
+                && level instanceof ServerLevel serverLevel
+                && level.getBlockEntity(pos) instanceof L1TrashBinBlockEntity bin) {
+            L1TrashBinService.transferPostContentsToCountry(serverLevel, bin);
+        }
+        // 所有者不明・次元未登録など転送できなかった残りだけを失わないよう落とす。
+        // 正常系では transferPostContentsToCountry がスロットを空にするため現実側へは出ない。
         Containers.dropContentsOnDestroy(state, newState, level, pos);
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

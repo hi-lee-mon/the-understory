@@ -6,8 +6,10 @@ import com.understory.attachment.UnderstoryAttachments;
 import com.understory.discard.DiscardSiteService;
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.item.UnderstoryItems;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ArmorItem;
@@ -16,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TieredItem;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.component.BundleContents;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -34,6 +37,9 @@ public final class L1TrashBinService {
             boolean primaryInvitationTriggered,
             boolean fallbackInvitationPending,
             boolean siteGenerationLinked) {
+    }
+
+    public record PostTransferResult(int movedCount, java.util.List<ItemEntity> spawnedEntities) {
     }
 
     private L1TrashBinService() {
@@ -115,6 +121,54 @@ public final class L1TrashBinService {
     /** VS-02 などが届きものをポストへ入れる受け口。実際に入った個数を返す。 */
     public static int depositPostItem(L1TrashBinBlockEntity bin, ItemStack stack) {
         return bin.addPostItem(stack);
+    }
+
+    /**
+     * docs/23 §8.6 の破壊転送——ポスト欄に残った届きものを現実側へ落とさず、
+     * 所有者の捨て場（未生成なら共同堆積側）へ実体として落とす。
+     * 実配置システムが入るまでの最小形として、消えないアイテムエンティティで残す。
+     */
+    public static PostTransferResult transferPostContentsToCountry(ServerLevel sourceLevel, L1TrashBinBlockEntity bin) {
+        if (bin.ownerUuid().isEmpty()) {
+            return new PostTransferResult(0, java.util.List.of());
+        }
+        ServerLevel country = sourceLevel.getServer().getLevel(com.understory.worldgen.UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (country == null) {
+            return new PostTransferResult(0, java.util.List.of());
+        }
+
+        DiscardSiteService.ArrivalTarget arrival = DiscardSiteService.resolveGarbageArrival(sourceLevel.getServer(), bin.ownerUuid().orElseThrow());
+        BlockPos target = arrival.zone() == DiscardSiteService.ArrivalZone.OWN_DISCARD_SITE
+                ? DiscardSiteService.resolveSiteArrival(country, arrival.position())
+                : arrival.position().above();
+        country.getChunkSource().getChunk(target.getX() >> 4, target.getZ() >> 4, true);
+
+        int moved = 0;
+        java.util.List<ItemEntity> spawnedEntities = new java.util.ArrayList<>();
+        for (int slot = 0; slot < bin.getContainerSize(); slot++) {
+            ItemStack stack = bin.getItem(slot);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            ItemEntity entity = new ItemEntity(
+                    country,
+                    target.getX() + 0.5,
+                    target.getY() + 0.2,
+                    target.getZ() + 0.5,
+                    stack.copy());
+            entity.setDefaultPickUpDelay();
+            entity.setUnlimitedLifetime();
+            entity.setDeltaMovement(
+                    (country.random.nextDouble() - 0.5) * 0.08,
+                    0.18,
+                    (country.random.nextDouble() - 0.5) * 0.08);
+            if (country.addFreshEntity(entity)) {
+                moved += stack.getCount();
+                spawnedEntities.add(entity);
+                bin.setItem(slot, ItemStack.EMPTY);
+            }
+        }
+        return new PostTransferResult(moved, java.util.List.copyOf(spawnedEntities));
     }
 
     public static DiscardSiteService.DiscardObjectKind classify(ItemStack stack) {
