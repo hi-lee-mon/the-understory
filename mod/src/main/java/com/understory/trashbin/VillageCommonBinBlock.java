@@ -19,22 +19,22 @@ public class VillageCommonBinBlock extends PassageBlock {
 
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        tryEnter(level, entity);
+        tryEnter(level, pos, entity);
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        tryEnter(level, player);
+        tryEnter(level, pos, player);
         return InteractionResult.CONSUME;
     }
 
-    private static void tryEnter(Level level, Entity entity) {
+    private static void tryEnter(Level level, BlockPos pos, Entity entity) {
         if (level.isClientSide
                 || !level.dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)
                 || !(entity instanceof ServerPlayer player)
                 || level.getServer() == null) {
             return;
         }
-        TransferService.enterVillageCommonBin(player, level.getServer());
+        TransferService.enterVillageCommonBin(player, level.getServer(), pos);
     }
 }

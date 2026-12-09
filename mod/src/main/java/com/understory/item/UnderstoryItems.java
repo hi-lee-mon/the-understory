@@ -2,9 +2,12 @@ package com.understory.item;
 
 import com.understory.TheUnderstory;
 import com.understory.block.UnderstoryBlocks;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BundleItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.component.BundleContents;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -17,6 +20,9 @@ public final class UnderstoryItems {
 
     public static final DeferredItem<BlockItem> DISCARD_SITE_CORE_ITEM = ITEMS.registerSimpleBlockItem(
             "discard_site_core", UnderstoryBlocks.DISCARD_SITE_CORE);
+
+    public static final DeferredItem<BlockItem> STRANDED_ITEMS_ITEM = ITEMS.registerSimpleBlockItem(
+            "stranded_items", UnderstoryBlocks.STRANDED_ITEMS);
 
     /** VS-02：ノミの手紙と L2 レシピ案内を兼ねた固定所持品。 */
     public static final DeferredItem<InvitationCardItem> INVITATION_CARD = ITEMS.registerItem(
@@ -32,6 +38,18 @@ public final class UnderstoryItems {
             "closed_mouth",
             Item::new,
             new Item.Properties().stacksTo(1));
+
+    /** VS-05：未登録・未加工の収め物を容量つきで持ち帰る携行品の最小実体。 */
+    public static final DeferredItem<BundleItem> SALVAGE_POUCH = ITEMS.registerItem(
+            "salvage_pouch",
+            BundleItem::new,
+            new Item.Properties().stacksTo(1).component(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY));
+
+    /** VS-05：N-ITEM-027「名の残る部位」の検証用最小実体。拾い直し完了品だけが例外的に持ち帰れる。 */
+    public static final DeferredItem<Item> NAMED_REMNANT = ITEMS.registerItem(
+            "named_remnant",
+            Item::new,
+            new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 
     private UnderstoryItems() {
     }

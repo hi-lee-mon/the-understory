@@ -21,6 +21,14 @@ public final class UnderstoryDataComponents {
     public static final Supplier<DataComponentType<Boolean>> SALVAGE_REGISTERED = COMPONENTS.registerComponentType("salvage_registered",
             builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
 
+    /** VS-05 の検証用状態——没腐汚染が浄化済みかどうかをスタック単位で持つ。 */
+    public static final Supplier<DataComponentType<Boolean>> MOLD_PURIFIED = COMPONENTS.registerComponentType("mold_purified",
+            builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+
+    /** VS-05 の検証用状態——N-ITEM-027 が拾い直し完了（使用済み）かどうかをスタック単位で持つ。 */
+    public static final Supplier<DataComponentType<Boolean>> RECLAIM_COMPLETED = COMPONENTS.registerComponentType("reclaim_completed",
+            builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+
     private UnderstoryDataComponents() {
     }
 }

@@ -9,5 +9,8 @@
   "block.understory.return_mouth": "Trash Bin Mouth",
   "block.understory.village_common_bin": "Village Common Bin",
   "item.understory.closed_mouth": "Closed Mouth Remnant",
-  "block.understory.molder_remains": "Moldered Remains"
+  "block.understory.molder_remains": "Moldered Remains",
+  "block.understory.stranded_items": "Stranded Items",
+  "item.understory.salvage_pouch": "Salvage Pouch",
+  "item.understory.named_remnant": "Named Remnant"
 }
