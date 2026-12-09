@@ -1,6 +1,7 @@
 package com.understory.block;
 
 import com.understory.TheUnderstory;
+import com.understory.death.MolderRemainsBlockEntity;
 import com.understory.trashbin.L1TrashBinBlockEntity;
 import com.understory.trashbin.L2TrashBinBlockEntity;
 import net.minecraft.core.registries.Registries;
@@ -20,6 +21,10 @@ public final class UnderstoryBlockEntities {
     public static final Supplier<BlockEntityType<L2TrashBinBlockEntity>> L2_TRASH_BIN = BLOCK_ENTITIES.register(
             "l2_trash_bin",
             () -> BlockEntityType.Builder.of(L2TrashBinBlockEntity::new, UnderstoryBlocks.L2_TRASH_BIN.get()).build(null));
+
+    public static final Supplier<BlockEntityType<MolderRemainsBlockEntity>> MOLDER_REMAINS = BLOCK_ENTITIES.register(
+            "molder_remains",
+            () -> BlockEntityType.Builder.of(MolderRemainsBlockEntity::new, UnderstoryBlocks.MOLDER_REMAINS.get()).build(null));
 
     private UnderstoryBlockEntities() {
     }

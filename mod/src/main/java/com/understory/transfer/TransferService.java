@@ -23,8 +23,7 @@ import java.util.UUID;
  *  - 自分の箱に入る→自分の捨て場（未生成なら漂着浜）
  *  - 他人の箱から入ると他人の捨て場に落ちる（面白い事故）
  *  - 国側の口は着弾点に現れ、現実側の箱と 1 対 1 紐付——帰りは口から元の箱へ
- *  - リスポーン優先順位＝①自分の捨て場→②拾い人の村→③漂着浜の共同堆積（57-U2-Q7）
- *    ——②村は③が常時成立するため厳格適用では実質到達不能（57 T-U2-05e 表の注記）
+ *  - リスポーン優先順位＝①自分の捨て場→②村成立時は拾い人の村→③漂着浜の共同堆積（57-U2-Q7）
  *
  * VS-12 で本実装化済み：
  *  - 捨て場の位置＝VS-06 の環礁アンカー配置表にある割当領域と共有層の UUID→座標割当
@@ -315,5 +314,18 @@ public final class TransferService {
      */
     public static BlockPos resolveRespawn(MinecraftServer server, UUID playerUuid) {
         return DiscardSiteService.resolveRespawnBase(server, playerUuid);
+    }
+
+    /** リスポーンの実着地点。生成済み捨て場は区画内、村/共同堆積はアンカー周辺の立てる地表へ置く。 */
+    public static BlockPos resolveRespawnArrival(MinecraftServer server, UUID playerUuid) {
+        ServerLevel country = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (country == null) {
+            return server.overworld().getSharedSpawnPos();
+        }
+        BlockPos base = resolveRespawn(server, playerUuid);
+        if (DiscardSiteService.isSiteGenerated(server, playerUuid)) {
+            return DiscardSiteService.resolveSiteArrival(country, base);
+        }
+        return surfaceArrival(country, base);
     }
 }

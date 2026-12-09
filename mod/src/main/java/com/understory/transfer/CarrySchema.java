@@ -89,6 +89,11 @@ public final class CarrySchema {
         return contents;
     }
 
+    /** VS-04/VS-05 の検証用状態——スタック単位の登録フラグ。本物の図鑑機構は後続チケットが接続する。 */
+    public static boolean isRegisteredSalvage(ItemStack stack) {
+        return Boolean.TRUE.equals(stack.get(UnderstoryDataComponents.SALVAGE_REGISTERED.get()));
+    }
+
     /** 登録判定が未接続の既定形——全件を未登録として数える。 */
     public static int countUnregisteredUnprocessedContents(ItemStack containerStack) {
         return countUnregisteredUnprocessedContents(containerStack, stack -> false);

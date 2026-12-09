@@ -71,6 +71,12 @@ public class TheUnderstory {
         // VS-03：村の共同箱の最小実体化（アンカーへの機能接触点配置）と帰還検証
         NeoForge.EVENT_BUS.addListener(com.understory.transfer.VillageCommonBinService::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs03ReturnMouthVerification::onServerStarted);
+        // VS-04：国での死亡喪失・没腐遺留物・3点リスポーン制御
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, com.understory.death.DeathRespawnService::onLivingDeath);
+        NeoForge.EVENT_BUS.addListener(com.understory.death.DeathRespawnService::onLivingDrops);
+        NeoForge.EVENT_BUS.addListener(com.understory.death.DeathRespawnService::onPlayerClone);
+        NeoForge.EVENT_BUS.addListener(com.understory.death.DeathRespawnService::onRespawnPosition);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs04DeathRespawnVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
         // H-06 案A2——偽地形オーバーレイの送信制御
         NeoForge.EVENT_BUS.addListener(OverlayService::onChunkWatch);

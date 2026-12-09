@@ -237,10 +237,13 @@ public final class DiscardSiteService {
                 && !level.isEmptyBlock(pos.below());
     }
 
-    /** VS-04 が消費するリスポーン解決の基礎——村優先は村成立状態と共に後続チケットで接続する。 */
+    /** 57-U2-Q7 の3点優先順位——①自分の捨て場、②村成立時は村、③共同堆積。 */
     public static BlockPos resolveRespawnBase(MinecraftServer server, UUID owner) {
         if (isSiteGenerated(server, owner)) {
             return assignSite(server, owner);
+        }
+        if (sharedData(server).villageEstablished()) {
+            return requiredAnchor("village_center");
         }
         return requiredAnchor("communal_heap");
     }
