@@ -3,6 +3,8 @@ package com.understory.block;
 import com.understory.TheUnderstory;
 import com.understory.trashbin.L1TrashBinBlock;
 import com.understory.trashbin.L2TrashBinBlock;
+import com.understory.trashbin.ReturnMouthBlock;
+import com.understory.trashbin.VillageCommonBinBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -28,6 +30,24 @@ public final class UnderstoryBlocks {
             () -> new L2TrashBinBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_BROWN)
                     .strength(2.0F, 6.0F)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion()));
+
+    /** VS-03：着弾点に現れ、対応する現実側の箱へ返す国側の口。 */
+    public static final DeferredBlock<ReturnMouthBlock> RETURN_MOUTH = BLOCKS.register(
+            "return_mouth",
+            () -> new ReturnMouthBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BROWN)
+                    .strength(2.0F, 6.0F)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion()));
+
+    /** VS-03：村の共同箱。帰れない状態を作らない公共フォールバックなので破壊不可にする。 */
+    public static final DeferredBlock<VillageCommonBinBlock> VILLAGE_COMMON_BIN = BLOCKS.register(
+            "village_common_bin",
+            () -> new VillageCommonBinBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BROWN)
+                    .strength(-1.0F, 3600000.0F)
                     .sound(SoundType.WOOD)
                     .noOcclusion()));
 

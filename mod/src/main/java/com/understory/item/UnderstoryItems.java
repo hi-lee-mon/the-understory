@@ -27,6 +27,12 @@ public final class UnderstoryItems {
     public static final DeferredItem<BlockItem> L2_TRASH_BIN_ITEM = ITEMS.registerSimpleBlockItem(
             "l2_trash_bin", UnderstoryBlocks.L2_TRASH_BIN);
 
+    /** VS-03：閉じた口の回収残滓。再設置・再転移はできない。 */
+    public static final DeferredItem<Item> CLOSED_MOUTH = ITEMS.registerItem(
+            "closed_mouth",
+            Item::new,
+            new Item.Properties().stacksTo(1));
+
     private UnderstoryItems() {
     }
 }

@@ -5,5 +5,8 @@
   "block.understory.l1_trash_bin.named": "%sのゴミ箱",
   "block.understory.l2_trash_bin": "デカいゴミ箱",
   "item.understory.invitation_card": "招待状",
-  "message.understory.invitation.arrived": "ゴミ箱の中に、何か届いている"
+  "message.understory.invitation.arrived": "ゴミ箱の中に、何か届いている",
+  "block.understory.return_mouth": "ゴミ箱の口",
+  "block.understory.village_common_bin": "村の共同ゴミ箱",
+  "item.understory.closed_mouth": "閉じた口の残滓"
 }

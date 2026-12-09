@@ -5,5 +5,8 @@
   "block.understory.l1_trash_bin.named": "%s's Trash Bin",
   "block.understory.l2_trash_bin": "Large Trash Bin",
   "item.understory.invitation_card": "Invitation",
-  "message.understory.invitation.arrived": "Something has arrived inside the trash bin"
+  "message.understory.invitation.arrived": "Something has arrived inside the trash bin",
+  "block.understory.return_mouth": "Trash Bin Mouth",
+  "block.understory.village_common_bin": "Village Common Bin",
+  "item.understory.closed_mouth": "Closed Mouth Remnant"
 }

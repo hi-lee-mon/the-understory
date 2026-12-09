@@ -68,6 +68,9 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.trashbin.InvitationRewardService::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(com.understory.trashbin.InvitationRewardService::onAdvancementProgressed);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs02LargeTrashBinVerification::onServerStarted);
+        // VS-03：村の共同箱の最小実体化（アンカーへの機能接触点配置）と帰還検証
+        NeoForge.EVENT_BUS.addListener(com.understory.transfer.VillageCommonBinService::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs03ReturnMouthVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
         // H-06 案A2——偽地形オーバーレイの送信制御
         NeoForge.EVENT_BUS.addListener(OverlayService::onChunkWatch);
