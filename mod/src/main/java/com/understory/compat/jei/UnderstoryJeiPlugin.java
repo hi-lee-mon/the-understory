@@ -40,6 +40,9 @@ public class UnderstoryJeiPlugin implements IModPlugin {
     @Override
     public void onRuntimeUnavailable() {
         runtime = null;
+        // 別ワールド/別サーバーへ入り直した時に前回の解禁状態が残らないよう、
+        // 権威であるサーバーからの次回同期までは非表示へ戻す。
+        unlocked = false;
     }
 
     public static void setL2RecipeUnlocked(boolean value) {

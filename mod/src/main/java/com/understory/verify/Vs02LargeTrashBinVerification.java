@@ -103,12 +103,17 @@ public final class Vs02LargeTrashBinVerification {
             ServerPlayer fallback = fake(level, "vs02_fallback");
             ServerPlayer outsider = fake(level, "vs02_outsider");
             ServerPlayer legacy = fake(level, "vs02_legacy");
+            ServerPlayer reader = fake(level, "vs02_reader");
+            List<ServerPlayer> fakePlayers = List.of(owner, fallback, outsider, legacy, reader);
+            fakePlayers.stream()
+                    .map(player -> server.getWorldPath(LevelResource.PLAYER_ADVANCEMENTS_DIR).resolve(player.getUUID() + ".json"))
+                    .forEach(temporaryPlayerFiles::add);
 
             verifyRecipe(check, server, level);
             verifyInitialLocked(check, owner);
 
             L1TrashBinBlockEntity ownerBin = placeL1(level, owner, OWNER_BIN_POS);
-            verifyInvitationRejectedAndPrimaryReward(check, level, owner, ownerBin);
+            verifyInvitationRejectedAndPrimaryReward(check, level, owner, reader, ownerBin);
             verifyFallbackReward(check, level, fallback);
             verifyMultiplayerPendingDelivery(check, level, outsider, ownerBin);
             verifyTriggeredRewardRecovery(check, level, legacy, ownerBin);
@@ -198,6 +203,7 @@ public final class Vs02LargeTrashBinVerification {
             Checker check,
             ServerLevel level,
             ServerPlayer owner,
+            ServerPlayer reader,
             L1TrashBinBlockEntity bin) {
         int historyBefore = owner.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).discardHistory().size();
         ItemStack looseInvitation = new ItemStack(UnderstoryItems.INVITATION_CARD.get(), 1);
@@ -221,11 +227,7 @@ public final class Vs02LargeTrashBinVerification {
                 && !owner.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).invitationTriggers().deliveryPending();
         check.expect(deliveredToOwner, "由来物初投入で本人のL1へ招待状が届き進行実績・レシピ・JEI同期が解禁");
 
-        verifyInvitationItemRules(check, level, owner, fallbacklessPlayer(level), delivered);
-    }
-
-    private static ServerPlayer fallbacklessPlayer(ServerLevel level) {
-        return fake(level, "vs02_reader");
+        verifyInvitationItemRules(check, level, owner, reader, delivered);
     }
 
     private static void verifyInvitationItemRules(Checker check, ServerLevel level, ServerPlayer owner, ServerPlayer other, ItemStack delivered) {
