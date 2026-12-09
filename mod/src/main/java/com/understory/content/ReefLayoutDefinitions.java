@@ -156,6 +156,27 @@ public final class ReefLayoutDefinitions {
         ).apply(instance, InterstitialSpace::new));
     }
 
+    /** VS-07：骨格コードが読む島体パラメータ。半径0は配置アンカーから自動推定する。 */
+    public record TerrainParameters(
+            String shape,
+            int radiusX,
+            int radiusZ,
+            int baseHeight,
+            double relief,
+            double edgeNoise,
+            int shoreWidth) {
+        public static final TerrainParameters DEFAULT = new TerrainParameters("generic", 0, 0, 64, 1.0, 0.12, 28);
+        public static final Codec<TerrainParameters> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.optionalFieldOf("shape", "generic").forGetter(TerrainParameters::shape),
+                Codec.INT.optionalFieldOf("radius_x", 0).forGetter(TerrainParameters::radiusX),
+                Codec.INT.optionalFieldOf("radius_z", 0).forGetter(TerrainParameters::radiusZ),
+                Codec.INT.optionalFieldOf("base_height", 64).forGetter(TerrainParameters::baseHeight),
+                Codec.DOUBLE.optionalFieldOf("relief", 1.0).forGetter(TerrainParameters::relief),
+                Codec.DOUBLE.optionalFieldOf("edge_noise", 0.12).forGetter(TerrainParameters::edgeNoise),
+                Codec.INT.optionalFieldOf("shore_width", 28).forGetter(TerrainParameters::shoreWidth)
+        ).apply(instance, TerrainParameters::new));
+    }
+
     public record ReefLayoutDefinition(
             String chapterId,
             String reefType,
@@ -167,7 +188,8 @@ public final class ReefLayoutDefinitions {
             List<AllocationRegion> allocationRegions,
             List<ReefRelation> relations,
             List<ReefConnection> connections,
-            List<InterstitialSpace> spaces) {
+            List<InterstitialSpace> spaces,
+            TerrainParameters terrain) {
         public static final Codec<ReefLayoutDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("chapter_id").forGetter(ReefLayoutDefinition::chapterId),
                 Codec.STRING.fieldOf("reef_type").forGetter(ReefLayoutDefinition::reefType),
@@ -179,7 +201,8 @@ public final class ReefLayoutDefinitions {
                 AllocationRegion.CODEC.listOf().optionalFieldOf("allocation_regions", List.of()).forGetter(ReefLayoutDefinition::allocationRegions),
                 ReefRelation.CODEC.listOf().optionalFieldOf("relations", List.of()).forGetter(ReefLayoutDefinition::relations),
                 ReefConnection.CODEC.listOf().optionalFieldOf("connections", List.of()).forGetter(ReefLayoutDefinition::connections),
-                InterstitialSpace.CODEC.listOf().optionalFieldOf("spaces", List.of()).forGetter(ReefLayoutDefinition::spaces)
+                InterstitialSpace.CODEC.listOf().optionalFieldOf("spaces", List.of()).forGetter(ReefLayoutDefinition::spaces),
+                TerrainParameters.CODEC.optionalFieldOf("terrain", TerrainParameters.DEFAULT).forGetter(ReefLayoutDefinition::terrain)
         ).apply(instance, ReefLayoutDefinition::new));
 
         public LayoutAnchor anchor(String name) {

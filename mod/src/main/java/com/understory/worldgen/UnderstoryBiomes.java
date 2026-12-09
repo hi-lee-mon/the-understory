@@ -14,9 +14,9 @@ import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
 /**
- * H-01 スパイク用の最小バイオーム2件。
- * 漂着浜（drift_beach）＝かすれた朝靄の浜、満ちなかった月の林（moon_forest）＝常夜の林。
- * 色彩値は実装初期値であり正典ではない——環境色の決定は H-01 フィールド実験と美術設計の結合で行う。
+ * 国の最小バイオーム3件。
+ * 漂着浜（drift_beach）＝かすれた朝靄の浜、満ちなかった月の林（moon_forest）＝常夜の林、
+ * understory_sea＝環礁間の停滞した海。色彩値は実装初期値であり正典ではない。
  */
 public final class UnderstoryBiomes {
     public static final ResourceKey<Biome> DRIFT_BEACH = ResourceKey.create(
@@ -25,6 +25,9 @@ public final class UnderstoryBiomes {
     public static final ResourceKey<Biome> MOON_FOREST = ResourceKey.create(
             Registries.BIOME,
             ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "moon_forest"));
+    public static final ResourceKey<Biome> UNDERSTORY_SEA = ResourceKey.create(
+            Registries.BIOME,
+            ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "understory_sea"));
 
     private UnderstoryBiomes() {
     }
@@ -48,6 +51,14 @@ public final class UnderstoryBiomes {
                 0x30455e, // waterColor
                 0x223244, // waterFogColor
                 0.5f, 0.8f));
+
+        context.register(UNDERSTORY_SEA, biome(placedFeatures, carvers,
+                // 環礁間の停滞した海：浜より暗く、林より浅い灰青
+                0x516472,
+                0x5f7482,
+                0x334f5e,
+                0x263d49,
+                0.65f, 0.7f));
     }
 
     private static Biome biome(HolderGetter<PlacedFeature> placedFeatures,

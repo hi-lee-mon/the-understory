@@ -45,5 +45,6 @@
       "radius": 45,
       "connection_ids": [ "moon_forest_to_moonlit_islet" ]
     }
-  ]
+  ],
+  "terrain": { "shape": "moon_forest", "radius_x": 125, "radius_z": 105, "base_height": 66, "relief": 1.25, "edge_noise": 0.18, "shore_width": 26 }
 }

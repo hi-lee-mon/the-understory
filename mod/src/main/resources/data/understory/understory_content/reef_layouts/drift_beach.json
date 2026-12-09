@@ -78,5 +78,6 @@
       "radius": 55,
       "connection_ids": [ "drift_beach_to_moon_forest" ]
     }
-  ]
+  ],
+  "terrain": { "shape": "drift_beach", "radius_x": 105, "radius_z": 160, "base_height": 64, "relief": 0.9, "edge_noise": 0.13, "shore_width": 22 }
 }
