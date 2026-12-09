@@ -2,14 +2,14 @@
   "chapter_id": "chapter01_moon_forest",
   "reef_type": "auxiliary",
   "generation_status": "slice_layout",
-  "center": { "x": 330, "y": 63, "z": 115 },
+  "center": { "x": 330, "y": 63, "z": 125 },
   "scale_band": "S",
   "anchors": [
-    { "name": "islet_shallow_landing", "kind": "system", "sequence": 0, "position": { "x": 315, "y": 63, "z": 100 }, "scale_band": "S" },
-    { "name": "moonlit_trial_hollow", "kind": "branch", "sequence": 0, "position": { "x": 332, "y": 63, "z": 118 }, "scale_band": "S" }
+    { "name": "islet_shallow_landing", "kind": "system", "sequence": 0, "position": { "x": 317, "y": 63, "z": 114 }, "scale_band": "S" },
+    { "name": "moonlit_trial_hollow", "kind": "branch", "sequence": 0, "position": { "x": 332, "y": 63, "z": 128 }, "scale_band": "S" }
   ],
   "relations": [
-    { "target_reef": "understory:moon_forest", "direction": "north", "distance": 100 }
+    { "target_reef": "understory:moon_forest", "direction": "north", "distance": 110 }
   ],
-  "terrain": { "shape": "small_islet", "radius_x": 45, "radius_z": 35, "base_height": 64, "relief": 0.7, "edge_noise": 0.1, "shore_width": 16 }
+  "terrain": { "shape": "small_islet", "radius_x": 45, "radius_z": 28, "base_height": 64, "relief": 0.7, "edge_noise": 0.1, "shore_width": 16 }
 }

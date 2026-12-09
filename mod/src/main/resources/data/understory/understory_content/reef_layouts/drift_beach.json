@@ -68,7 +68,7 @@
       "id": "sea_between_beach_and_forest",
       "space_type": "sea",
       "center": { "x": 150, "y": 60, "z": 70 },
-      "radius": 120,
+      "radius": 100,
       "connection_ids": [ "drift_beach_to_moon_forest" ]
     },
     {
