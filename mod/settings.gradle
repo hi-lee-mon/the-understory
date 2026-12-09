@@ -2,7 +2,11 @@ pluginManagement {
     repositories {
         // NeoForged の公式リポジトリは Maven Central 相当の依存も配信する。
         // plugin portal 経由で Central が rate limit される環境でも、既に信頼している配布元で解決できるようにする。
-        maven { url = 'https://maven.neoforged.net/releases/' }
+        maven {
+            url = 'https://maven.neoforged.net/releases/'
+            // 信頼境界は必要最小限に絞り、Central 由来の gson だけをこのリポジトリから引く。
+            content { includeModule('com.google.code.gson', 'gson') }
+        }
         gradlePluginPortal()
     }
 }
