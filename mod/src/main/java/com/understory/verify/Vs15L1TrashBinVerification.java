@@ -67,6 +67,9 @@ public final class Vs15L1TrashBinVerification {
         CompoundTag sharedBefore = new CompoundTag();
         shared.save(sharedBefore, server.registryAccess());
         BlockState binPosBefore = level.getBlockState(BIN_POS);
+        CompoundTag binEntityBefore = level.getBlockEntity(BIN_POS) != null
+                ? level.getBlockEntity(BIN_POS).saveCustomOnly(level.registryAccess())
+                : null;
         Map<BlockPos, BlockState> siteSnapshot = new LinkedHashMap<>();
         BlockPos sitePreview = null;
 
@@ -107,6 +110,9 @@ public final class Vs15L1TrashBinVerification {
                     }
                 }
                 level.setBlock(BIN_POS, binPosBefore, 3);
+                if (binEntityBefore != null && level.getBlockEntity(BIN_POS) != null) {
+                    level.getBlockEntity(BIN_POS).loadCustomOnly(binEntityBefore, level.registryAccess());
+                }
                 shared.restoreFrom(sharedBefore, server.registryAccess());
                 if (sitePreview != null) {
                     ServerLevel country = server.getLevel(com.understory.worldgen.UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
