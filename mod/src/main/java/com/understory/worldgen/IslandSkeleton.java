@@ -39,6 +39,13 @@ public final class IslandSkeleton {
             "communal_heap",
             "village_path",
             "village_center");
+    private static final List<String> MOON_FOREST_CRITICAL_ROUTE = List.of(
+            "letter_path_entrance",
+            "approach_path",
+            "unwritten_orchard",
+            "moon_view_hut",
+            "moon_reading_hill",
+            "picking_hill");
     private static volatile Map<ResourceLocation, ReefLayoutDefinition> cachedLayoutSource;
     private static volatile List<ReefLayoutDefinition> cachedSliceLayouts = List.of();
     private static volatile List<ReefLayoutDefinition> heightCacheVersion = List.of();
@@ -151,7 +158,16 @@ public final class IslandSkeleton {
         double dz = (z - layout.center().z()) / radius.z();
         double distance = Math.sqrt(dx * dx + dz * dz);
         double edge = fbm(x, z, 61.0, saltFor(layout) + 11, 2) * layout.terrain().edgeNoise();
-        return distance * (1.0 + edge);
+        double shapedDistance = distance * (1.0 + edge);
+        if ("moon_forest".equals(layout.terrain().shape())) {
+            LayoutAnchor arena = layout.anchor("picking_hill");
+            if (arena != null) {
+                double arenaDistance = Math.hypot(x - arena.position().x(), z - arena.position().z());
+                double bulge = 1.0 - smoothstep(40.0, 58.0, arenaDistance);
+                shapedDistance *= lerp(1.0, 0.72, bulge);
+            }
+        }
+        return shapedDistance;
     }
 
     public static List<ReefLayoutDefinition> sliceLayouts() {
@@ -201,7 +217,21 @@ public final class IslandSkeleton {
             return Double.NEGATIVE_INFINITY;
         }
         double interior = interiorHeight(layout, x, z, radius);
-        return seaFloor + (interior - seaFloor) * falloff;
+        double island = seaFloor + (interior - seaFloor) * falloff;
+        return applyPostFalloffSkeleton(island, layout, x, z);
+    }
+
+    /**
+     * 林の入口と摘み取りの丘は島の裾野へ近く、海岸線の falloff だけでは
+     * 歩行路・アリーナ盤・外周壁の標高が圧縮される。場所系列として意味を持つ
+     * 地形だけは島内へ入れた後で再度着座させる。
+     */
+    private static double applyPostFalloffSkeleton(double height, ReefLayoutDefinition layout, int x, int z) {
+        if (!"moon_forest".equals(layout.terrain().shape())) {
+            return height;
+        }
+        double result = applyMoonForestWalkingSpine(height, layout, x, z);
+        return applyPickingHillArena(result, layout, x, z);
     }
 
     private static double interiorHeight(ReefLayoutDefinition layout, int x, int z, Radius radius) {
@@ -226,6 +256,8 @@ public final class IslandSkeleton {
         double baseNoise = fbm(x, z, 48.0, saltFor(layout) + 23, 3) * undulation;
         double interior = terrain.baseHeight() + (weighted / denominator) * terrain.relief() + baseNoise;
         interior = applyDriftBeachSkeleton(interior, layout, x, z);
+        interior = applyMoonForestSkeleton(interior, layout, x, z);
+        interior = applySmallIsletSkeleton(interior, layout, x, z);
 
         LayoutAnchor nearest = null;
         double nearestDistance = Double.MAX_VALUE;
@@ -249,6 +281,22 @@ public final class IslandSkeleton {
                     case "cape_foot_rune_fragment" -> 12.0;
                     default -> 24.0;
                 };
+            } else if ("moon_forest".equals(layout.terrain().shape())) {
+                anchorBlendEnd = switch (nearest.name()) {
+                    case "letter_path_entrance" -> 9.0;
+                    case "approach_path" -> 7.0;
+                    case "unwritten_orchard" -> 11.0;
+                    case "moon_view_hut" -> 7.0;
+                    case "moon_reading_hill" -> 7.0;
+                    case "picking_hill" -> 5.0;
+                    case "twice_discarded_storage", "predecessor_camp" -> 6.0;
+                    default -> 12.0;
+                };
+            } else if ("small_islet".equals(layout.terrain().shape())) {
+                anchorBlendEnd = switch (nearest.name()) {
+                    case "islet_shallow_landing", "moonlit_trial_hollow" -> 7.0;
+                    default -> 10.0;
+                };
             }
             double anchorBlendStart = Math.min(7.0, anchorBlendEnd * 0.45);
             double anchorWeight = 1.0 - smoothstep(anchorBlendStart, anchorBlendEnd, nearestDistance);
@@ -256,7 +304,8 @@ public final class IslandSkeleton {
             // 骨格を変えない範囲の座席マージンで、着水点を1ブロック陸側へ保つ。
             interior = lerp(interior, nearest.position().y() + 0.45, anchorWeight);
         }
-        return applyDriftBeachWalkingSpine(interior, layout, x, z);
+        double result = applyDriftBeachWalkingSpine(interior, layout, x, z);
+        return applyMoonForestWalkingSpine(result, layout, x, z);
     }
 
     /**
@@ -279,6 +328,186 @@ public final class IslandSkeleton {
         result = applyScenicCape(result, layout, x, z);
         result = applyBranchShelves(result, layout, x, z);
         return result;
+    }
+
+    /**
+     * VS-09：月の林の場所系列を地形だけで作る。
+     * 木・小屋・物置・月光の根は後続チケットの構造物/装飾なので置かず、
+     * 径・果樹園の平場・丘・アリーナ盤・外周壁だけを配置表から決定論的に作る。
+     */
+    private static double applyMoonForestSkeleton(double interior, ReefLayoutDefinition layout, int x, int z) {
+        if (!"moon_forest".equals(layout.terrain().shape())) {
+            return interior;
+        }
+        double result = interior;
+        result = applyPathInfluence(result, layout, x, z, MOON_FOREST_CRITICAL_ROUTE, 4.2, 14.0, 0.7, 0.12, 501);
+        result = applyLetterEntranceClearing(result, layout, x, z);
+        result = applyUnwrittenOrchardFloor(result, layout, x, z);
+        result = applyMoonViewHutShelf(result, layout, x, z);
+        result = applyMoonReadingHill(result, layout, x, z);
+        result = applyMoonForestBranchShelves(result, layout, x, z);
+        return result;
+    }
+
+    private static double applyLetterEntranceClearing(double height, ReefLayoutDefinition layout, int x, int z) {
+        LayoutAnchor entrance = layout.anchor("letter_path_entrance");
+        if (entrance == null) {
+            return height;
+        }
+        double normalized = ellipseDistance(x, z, entrance.position(), 14.0, 12.0);
+        double influence = 1.0 - smoothstep(0.32, 1.0, normalized);
+        if (influence <= 0.0) {
+            return height;
+        }
+        double target = entrance.position().y() + fbm(x, z, 7.0, saltFor(layout) + 511, 2) * 0.12;
+        return lerp(height, target, influence * 0.72);
+    }
+
+    private static double applyUnwrittenOrchardFloor(double height, ReefLayoutDefinition layout, int x, int z) {
+        LayoutAnchor orchard = layout.anchor("unwritten_orchard");
+        if (orchard == null) {
+            return height;
+        }
+        double normalized = ellipseDistance(x, z, orchard.position(), 27.0, 21.0);
+        double influence = 1.0 - smoothstep(0.42, 1.0, normalized);
+        if (influence <= 0.0) {
+            return height;
+        }
+        double target = orchard.position().y() + fbm(x, z, 11.0, saltFor(layout) + 521, 2) * 0.14;
+        return lerp(height, target, influence * 0.62);
+    }
+
+    private static double applyMoonViewHutShelf(double height, ReefLayoutDefinition layout, int x, int z) {
+        LayoutAnchor hut = layout.anchor("moon_view_hut");
+        if (hut == null) {
+            return height;
+        }
+        double normalized = ellipseDistance(x, z, hut.position(), 11.0, 10.0);
+        double influence = 1.0 - smoothstep(0.26, 1.0, normalized);
+        if (influence <= 0.0) {
+            return height;
+        }
+        double target = hut.position().y() + fbm(x, z, 5.0, saltFor(layout) + 531, 2) * 0.1;
+        return lerp(height, target, influence * 0.78);
+    }
+
+    private static double applyMoonReadingHill(double height, ReefLayoutDefinition layout, int x, int z) {
+        LayoutAnchor hill = layout.anchor("moon_reading_hill");
+        if (hill == null) {
+            return height;
+        }
+        double normalized = ellipseDistance(x, z, hill.position(), 19.0, 17.0);
+        double influence = 1.0 - smoothstep(0.36, 1.0, normalized);
+        if (influence <= 0.0) {
+            return height;
+        }
+        double crown = 1.0 - smoothstep(0.0, 0.86, normalized);
+        double baseHeight = layout.terrain().baseHeight() + 1.0;
+        double target = baseHeight + (hill.position().y() + 0.35 - baseHeight) * crown;
+        target += fbm(x, z, 8.0, saltFor(layout) + 541, 2) * 0.18;
+        return lerp(height, Math.max(height, target), influence * 0.86);
+    }
+
+    private static double applyPickingHillArena(double height, ReefLayoutDefinition layout, int x, int z) {
+        LayoutAnchor arena = layout.anchor("picking_hill");
+        LayoutAnchor entranceHill = layout.anchor("moon_reading_hill");
+        if (arena == null) {
+            return height;
+        }
+        double dx = x - arena.position().x();
+        double dz = z - arena.position().z();
+        double radius = Math.hypot(dx, dz);
+        if (radius >= 43.0) {
+            return height;
+        }
+        double result = height;
+        double floorY = arena.position().y() + fbm(x, z, 13.0, saltFor(layout) + 551, 2) * 0.08;
+        double floorInfluence = 1.0 - smoothstep(31.0, 33.5, radius);
+        if (floorInfluence > 0.0) {
+            result = lerp(result, floorY, floorInfluence);
+        }
+
+        if (entranceHill == null) {
+            return result;
+        }
+        double entranceAngle = Math.atan2(
+                entranceHill.position().z() - arena.position().z(),
+                entranceHill.position().x() - arena.position().x());
+        double angleDifference = Math.abs(wrapAngle(Math.atan2(dz, dx) - entranceAngle));
+        double entranceOpen = 1.0 - smoothstep(Math.toRadians(9.0), Math.toRadians(20.0), angleDifference);
+        double ring = smoothstep(31.5, 34.5, radius) * (1.0 - smoothstep(39.0, 42.0, radius));
+        double wallInfluence = ring * (1.0 - entranceOpen);
+        if (wallInfluence > 0.0) {
+            double wallHeight = 3.15 + fbm(x, z, 6.5, saltFor(layout) + 561, 2) * 0.45;
+            double target = arena.position().y() + wallHeight;
+            result = lerp(result, Math.max(result, target), Math.min(1.0, wallInfluence * 1.15));
+        }
+
+        return result;
+    }
+
+    private static double applyMoonForestBranchShelves(double height, ReefLayoutDefinition layout, int x, int z) {
+        double result = height;
+        LayoutAnchor storage = layout.anchor("twice_discarded_storage");
+        if (storage != null) {
+            double normalized = ellipseDistance(x, z, storage.position(), 8.0, 7.0);
+            double influence = 1.0 - smoothstep(0.24, 1.0, normalized);
+            if (influence > 0.0) {
+                double target = storage.position().y() + fbm(x, z, 4.5, saltFor(layout) + 571, 2) * 0.08;
+                result = lerp(result, target, influence * 0.78);
+            }
+        }
+        LayoutAnchor camp = layout.anchor("predecessor_camp");
+        if (camp != null) {
+            double normalized = ellipseDistance(x, z, camp.position(), 9.0, 8.0);
+            double influence = 1.0 - smoothstep(0.24, 1.0, normalized);
+            if (influence > 0.0) {
+                double target = camp.position().y() + fbm(x, z, 4.5, saltFor(layout) + 581, 2) * 0.1;
+                result = lerp(result, target, influence * 0.76);
+            }
+        }
+        return result;
+    }
+
+    /** VS-09：月下の小島は浅瀬に沈む島でなく、北西の着岸棚と小試練の窪みを持つ独立した小環礁にする。 */
+    private static double applySmallIsletSkeleton(double interior, ReefLayoutDefinition layout, int x, int z) {
+        if (!"small_islet".equals(layout.terrain().shape())) {
+            return interior;
+        }
+        double result = interior;
+        LayoutAnchor landing = layout.anchor("islet_shallow_landing");
+        if (landing != null) {
+            double normalized = ellipseDistance(x, z, landing.position(), 10.0, 8.0);
+            double influence = 1.0 - smoothstep(0.28, 1.0, normalized);
+            if (influence > 0.0) {
+                double target = landing.position().y() + fbm(x, z, 4.5, saltFor(layout) + 591, 2) * 0.1;
+                result = lerp(result, Math.max(result, target), influence * 0.82);
+            }
+        }
+        LayoutAnchor hollow = layout.anchor("moonlit_trial_hollow");
+        if (hollow != null) {
+            double normalized = ellipseDistance(x, z, hollow.position(), 13.0, 11.0);
+            double depression = 1.0 - smoothstep(0.12, 0.5, normalized);
+            if (depression > 0.0) {
+                double bottom = hollow.position().y() - 0.55
+                        + fbm(x, z, 4.5, saltFor(layout) + 601, 2) * 0.08;
+                result = lerp(result, bottom, depression * 0.75);
+            }
+            double rim = smoothstep(0.45, 0.65, normalized) * (1.0 - smoothstep(0.9, 1.05, normalized));
+            if (rim > 0.0) {
+                double rimTarget = hollow.position().y() + 1.8
+                        + fbm(x, z, 4.5, saltFor(layout) + 611, 2) * 0.2;
+                result = lerp(result, Math.max(result, rimTarget), rim * 0.85);
+            }
+        }
+        return result;
+    }
+
+    private static double applyMoonForestWalkingSpine(double height, ReefLayoutDefinition layout, int x, int z) {
+        if (!"moon_forest".equals(layout.terrain().shape())) {
+            return height;
+        }
+        return applyPathInfluence(height, layout, x, z, MOON_FOREST_CRITICAL_ROUTE, 3.5, 8.0, 1.0, 0.02, 503);
     }
 
     private static double applyDriftBeachWalkingSpine(double height, ReefLayoutDefinition layout, int x, int z) {
@@ -452,6 +681,16 @@ public final class IslandSkeleton {
             }
         }
         return result;
+    }
+
+    private static double wrapAngle(double angle) {
+        while (angle > Math.PI) {
+            angle -= Math.PI * 2.0;
+        }
+        while (angle < -Math.PI) {
+            angle += Math.PI * 2.0;
+        }
+        return angle;
     }
 
     private static double ellipseDistance(int x, int z, Position center, double radiusX, double radiusZ) {
