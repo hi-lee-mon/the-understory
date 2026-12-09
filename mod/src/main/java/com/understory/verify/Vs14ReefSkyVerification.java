@@ -125,6 +125,10 @@ public final class Vs14ReefSkyVerification {
                 "月の林の停止月は欠けた月相を使う");
         check.expect(forest.starBrightness() > 0.3f,
                 "常夜では星が読める明るさを持つ");
+        check.expect(beach.starBrightness() == 0.0f && sea.starBrightness() == 0.0f,
+                "浜・海は常夜の星を出さない");
+        check.expect(brightness(beach.skyColor()) > brightness(forest.skyColor()),
+                "浜の空は月の林より明るい");
         check.expect(beach.useWorldMoonPhase() && sea.useWorldMoonPhase() && !forest.useWorldMoonPhase(),
                 "浜・海はワールドの共有月相を使い、月の林だけ停止月相を使う");
         check.expect(beach.moonAlpha() < forest.moonAlpha(),
