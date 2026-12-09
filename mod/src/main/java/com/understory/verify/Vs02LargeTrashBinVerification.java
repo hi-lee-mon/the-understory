@@ -322,7 +322,7 @@ public final class Vs02LargeTrashBinVerification {
         check.expect(recovered, "通知済みだが保留フラグのない古い状態でも自分のL1へ返礼を再配送できる");
     }
 
-    private static void verifyL2Block(Checker check, ServerLevel level, ServerPlayer owner, List<BinEntryEvent> entryEvents) {
+    private static void verifyL2Block(Checker check, ServerLevel level, ServerPlayer owner, List<BinEntryEvent> entryEvents) throws ReflectiveOperationException {
         level.setBlock(L2_POS, UnderstoryBlocks.L2_TRASH_BIN.get().defaultBlockState(), 3);
         UnderstoryBlocks.L2_TRASH_BIN.get().setPlacedBy(level, L2_POS, level.getBlockState(L2_POS), owner,
                 new ItemStack(UnderstoryItems.L2_TRASH_BIN_ITEM.get()));
@@ -337,7 +337,10 @@ public final class Vs02LargeTrashBinVerification {
         check.expect(ownerKept, "L2ゴミ箱の設置者が所有者として保持される");
 
         int entryEventsBefore = entryEvents.size();
-        state.entityInside(level, L2_POS, owner);
+        owner.setPos(L2_POS.getX() + 0.5, L2_POS.getY() + 0.1, L2_POS.getZ() + 0.5);
+        var checkInsideBlocks = net.minecraft.world.entity.Entity.class.getDeclaredMethod("checkInsideBlocks");
+        checkInsideBlocks.setAccessible(true);
+        checkInsideBlocks.invoke(owner);
         InteractionResult interaction = state.useWithoutItem(level, owner,
                 new BlockHitResult(Vec3.atCenterOf(L2_POS), Direction.UP, L2_POS, false));
         boolean entryWired = interaction == InteractionResult.CONSUME
@@ -345,7 +348,7 @@ public final class Vs02LargeTrashBinVerification {
                 && entryEvents.stream().anyMatch(event -> event.binPos().equals(L2_POS)
                         && event.binOwner().equals(owner.getUUID())
                         && event.player().equals(owner));
-        check.expect(entryWired, "接触進入と能動使用が転移サービス側へ結線される");
+        check.expect(entryWired, "実エンジンの接触走査と能動使用が転移サービス側へ結線される");
 
         List<ItemStack> loot = Block.getDrops(state, level, L2_POS, level.getBlockEntity(L2_POS));
         int looted = loot.stream().filter(stack -> stack.is(UnderstoryItems.L2_TRASH_BIN_ITEM.get()))

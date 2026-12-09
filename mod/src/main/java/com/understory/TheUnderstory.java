@@ -68,6 +68,10 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.trashbin.InvitationRewardService::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(com.understory.trashbin.InvitationRewardService::onAdvancementProgressed);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs02LargeTrashBinVerification::onServerStarted);
+        if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
+            NeoForge.EVENT_BUS.addListener(com.understory.client.ClientInvitationHooks::onRecipesUpdated);
+            NeoForge.EVENT_BUS.addListener(com.understory.client.ClientInvitationHooks::onLoggedOut);
+        }
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
         // H-06 案A2——偽地形オーバーレイの送信制御
         NeoForge.EVENT_BUS.addListener(OverlayService::onChunkWatch);

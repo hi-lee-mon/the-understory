@@ -8,6 +8,8 @@ import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;
 
 /** 招待状パケットのクライアント反映。 */
 @OnlyIn(Dist.CLIENT)
@@ -23,5 +25,15 @@ public final class ClientInvitationHooks {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.setScreen(new BookViewScreen(new BookViewScreen.BookAccess(
                 payload.pages().stream().<Component>map(Component::literal).toList())));
+    }
+
+    /** レシピ同期完了時に hidden 状態を再適用し、初回ログイン時の表示競合を防ぐ。 */
+    public static void onRecipesUpdated(RecipesUpdatedEvent event) {
+        UnderstoryJeiPlugin.refreshVisibility();
+    }
+
+    /** ワールド/サーバーを抜けたら前回の解禁状態を持ち越さない。 */
+    public static void onLoggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        UnderstoryJeiPlugin.resetVisibility();
     }
 }

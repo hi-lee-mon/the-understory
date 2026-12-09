@@ -50,6 +50,17 @@ public class UnderstoryJeiPlugin implements IModPlugin {
         applyVisibility();
     }
 
+    /** レシピ同期・再接続などクライアント側の再評価契機から現在値を再適用する。 */
+    public static void refreshVisibility() {
+        applyVisibility();
+    }
+
+    /** ログアウト時は前ワールドの解禁状態を残さず、次回ログイン時のサーバー同期まで隠す。 */
+    public static void resetVisibility() {
+        unlocked = false;
+        applyVisibility();
+    }
+
     @SuppressWarnings("unchecked")
     private static void applyVisibility() {
         if (runtime == null) {
