@@ -90,6 +90,9 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs08BeachSkeletonVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs14ReefSkyVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs09MoonForestVerification::onServerStarted);
+        // VS-10：村区画の灯り・共同箱着座・村成立状態の結線
+        NeoForge.EVENT_BUS.addListener(com.understory.village.VillageDistrictService::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs10VillageSkeletonVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
         // H-06 案A2——偽地形オーバーレイの送信制御
         NeoForge.EVENT_BUS.addListener(OverlayService::onChunkWatch);

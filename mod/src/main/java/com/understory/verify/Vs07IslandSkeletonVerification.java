@@ -316,7 +316,8 @@ public final class Vs07IslandSkeletonVerification {
             check.expect(biomeAt(-78, 8).is(UnderstoryBiomes.DRIFT_BEACH), "村を含む浜区画が漂着浜バイオームになる");
             check.expect(biomeAt(286, 33).is(UnderstoryBiomes.MOON_FOREST), "月の林のクリティカルパスが林バイオームになる");
             check.expect(biomeAt(150, 70).is(UnderstoryBiomes.UNDERSTORY_SEA), "環礁間海域が海バイオームになる");
-            var beachSurface = surfaceBlock(0, -20);
+            // VS-10 で共同堆積の足下は村道の固めた土へ変わるため、浜材の基準は村道の外にある着水点で見る。
+            var beachSurface = surfaceBlock(25, -120);
             check.expect(beachSurface.is(Blocks.SAND) || beachSurface.is(Blocks.GRAVEL), "浜の地表が砂浜系になる");
             var forestSurface = surfaceBlock(286, 33);
             check.expect(forestSurface.is(Blocks.GRASS_BLOCK) || forestSurface.is(Blocks.PODZOL), "林の地表が林地系になる");
