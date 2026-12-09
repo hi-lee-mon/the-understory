@@ -12,7 +12,7 @@
 | 依存の古さ | JEI を `19.76.1.484`、GeckoLib を `4.9.6` へ更新。公開から3日以上経過した版を採用 |
 | 依存固定 | GeckoLib を厳密版固定へ変更。依存解決が意図せず浮かないようにする |
 | 更新自動化 | Dependabot を Gradle / GitHub Actions に設定。通常更新は公開後3日の冷却期間付き。GitHub 仕様上、既知脆弱性の security update には冷却期間が適用されないため、脆弱性解消は冷却を待たずに扱う |
-| 依存検証 | `mod/gradle/verification-metadata.xml` で解決成果物の SHA-256 を固定。依存更新時は `scripts/update-verification-metadata.sh` で再生成する |
+| 依存検証 | `mod/gradle/verification-metadata.xml` で解決成果物の SHA-256 を固定。依存更新時は `scripts/update-verification-metadata.sh` で再生成する。LWJGL 実行成果物は OS ごとに分かれるため、Linux 用だけでなく Windows / macOS / ARM 系の SHA-256 も登録し、別OSでの初回ビルドが検証失敗で止まらないようにする |
 | CI | `.github/workflows/build-security.yml` で Gradle wrapper 検証・ビルド・VS-15 起動時検証・OSV 監査を実行。push/PR に加え週1回実行し、コード変更がなくても新規 CVE を検出する。外部 Action はコミット SHA 固定、GitHub token は読み取り専用 |
 | 実行成果物の混入 | `mod/run-client-*` を git 管理から除外。ログ・サーバー接続情報・起動設定を今後コミットしない |
 
