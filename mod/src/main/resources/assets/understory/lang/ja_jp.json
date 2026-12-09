@@ -9,5 +9,8 @@
   "block.understory.return_mouth": "ゴミ箱の口",
   "block.understory.village_common_bin": "村の共同ゴミ箱",
   "item.understory.closed_mouth": "閉じた口の残滓",
-  "block.understory.molder_remains": "没腐した遺留物"
+  "block.understory.molder_remains": "没腐した遺留物",
+  "block.understory.stranded_items": "取り残された品",
+  "item.understory.salvage_pouch": "拾得の携行品",
+  "item.understory.named_remnant": "名の残る部位"
 }

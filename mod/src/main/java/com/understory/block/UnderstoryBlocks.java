@@ -72,6 +72,15 @@ public final class UnderstoryBlocks {
                     .sound(SoundType.SCULK)
                     .noOcclusion()));
 
+    /** VS-05：復路で持ち出せず、国側口の足下に期限なく残る品。 */
+    public static final DeferredBlock<com.understory.transfer.StrandedItemsBlock> STRANDED_ITEMS = BLOCKS.register(
+            "stranded_items",
+            () -> new com.understory.transfer.StrandedItemsBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BROWN)
+                    .strength(1.0F, 4.0F)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion()));
+
     private UnderstoryBlocks() {
     }
 }

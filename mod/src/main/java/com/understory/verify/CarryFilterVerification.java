@@ -87,7 +87,9 @@ public final class CarryFilterVerification {
 
         // --- F1 仕分け：混在インベントリを通過/拒否に分ける ---
         inv.clearContent();
-        inv.setItem(0, withOrigin(new ItemStack(Items.PAPER)));      // 拾得物→可
+        ItemStack registeredEmerald = withOrigin(new ItemStack(Items.EMERALD));
+        registeredEmerald.set(UnderstoryDataComponents.SALVAGE_REGISTERED.get(), true);
+        inv.setItem(0, registeredEmerald);                            // 登録済みの拾得物→可
         inv.setItem(1, new ItemStack(Items.IRON_SWORD));             // 通常→可
         inv.setItem(2, new ItemStack(Items.DIRT, 64));               // 建材→不可
         inv.setItem(3, new ItemStack(Items.AXOLOTL_BUCKET));         // 生き物→不可
@@ -99,15 +101,16 @@ public final class CarryFilterVerification {
         pass += f1 ? 1 : 0; fail += f1 ? 0 : 1;
         TheUnderstory.LOGGER.info("[H-05][F1] 復路フィルタ——不可区分の仕分け: {}", f1 ? "PASS" : "FAIL");
 
-        // --- F2 仕分け：不可品入りの器は器ごと拒否（スパイク措置） ---
+        // --- F2 仕分け：不可品入りの器は品目単位で残置し、器ごと拒否しない（VS-05 確定） ---
         inv.clearContent();
-        inv.setItem(0, shulker.copy());                              // DIRT 入りシュルカー→不可
+        inv.setItem(0, shulker.copy());                              // DIRT 入りシュルカー→中身だけ不可
         inv.setItem(1, new ItemStack(Items.IRON_SWORD));             // 通常→可
         var result2 = CarryFilter.filterReturn(inv);
-        boolean f2 = result2.rejected().size() == 1 && result2.rejected().get(0).stack().is(Items.SHULKER_BOX)
-                && result2.passed().size() == 1;
+        boolean f2 = result2.rejected().size() == 1 && result2.rejected().get(0).stack().is(Items.DIRT)
+                && result2.passed().stream().anyMatch(scanned -> scanned.stack().is(Items.SHULKER_BOX))
+                && result2.passed().stream().anyMatch(scanned -> scanned.stack().is(Items.IRON_SWORD));
         pass += f2 ? 1 : 0; fail += f2 ? 0 : 1;
-        TheUnderstory.LOGGER.info("[H-05][F2] 不可品入りの器は器ごと拒否: {}", f2 ? "PASS" : "FAIL");
+        TheUnderstory.LOGGER.info("[H-05][F2] 不可品だけを器から残置: {}", f2 ? "PASS" : "FAIL");
 
         // --- F3 往路は全許可——フィルタを通さない設計の確認（分類に関係なく全品通過扱い） ---
         // 往路にはフィルタを適用しない＝機構として「走査結果の全件通過」が自明に成立することを確認
@@ -150,5 +153,7 @@ public final class CarryFilterVerification {
         TheUnderstory.LOGGER.info("[H-05][D3] 死亡喪失 5個→切捨1個: {}", d3 ? "PASS" : "FAIL");
 
         TheUnderstory.LOGGER.info("[H-05] verification end: pass={} fail={}", pass, fail);
+        TheUnderstory.LOGGER.info("[H-05] verification complete — halting server");
+        server.halt(false);
     }
 }

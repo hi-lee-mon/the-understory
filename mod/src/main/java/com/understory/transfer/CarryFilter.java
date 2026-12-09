@@ -1,58 +1,58 @@
 package com.understory.transfer;
 
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.item.component.ItemContainerContents;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * H-05 スパイク：転移持ち込み可否——インベントリ走査と持ち帰り分類フィルタ。
+ * H-05/VS-05：転移持ち込み可否——インベントリ走査と持ち帰り分類フィルタ。
  *
- * 正典（docs/32 §1.2・§2.1、承認値 57-U2-Q2/Q3/Q4/Q5）：
- *  - 往路＝全持ち込み可（フィルタなし——docs/23 §12 D2）
- *  - 復路＝持ち帰り分類どおり：
- *      可＝拾得物・携行品の収め物・N-ITEM-027（拾い直し完了品）・通常持ち物
- *      不可＝汎用建材・大量資源（携行品にも入らない）・生き物・住人・没腐汚染物（浄化すれば可）
- *  - 復路拒否品は国側口の足下に残置物として留まる（57-U2-Q5(ii)）
- *  - 死亡時：未登録拾得物の25%（小数切捨・最大8個）＋携行品の中身が没腐遺留物化（57-U2-Q3——期限なく残置）
- *  - 異物経由（片道）は不安定：装備・バインド呪い・既登録拾得物は必ず届き、消費・素材系は減損、
- *    届かなかった品は現実側の異物内に取り残される（57-U2-Q2）
- *
- * スパイクの分類プロキシ（本実装ではアイテム台帳 docs/14・没腐コンポーネントで確定分類）：
- *  - 拾得物＝由来コンポーネント（understory:origin）付き
- *  - 生き物＝スポーンエッグ・mob bucket 系
- *  - 汎用建材＝「建材的な無差別量産ブロック」（スパイク＝タグではなく個別リスト近似——本実装は台帳側の区分フラグ）
- *  - 没腐汚染物＝未実装コンポーネントのためスパイク対象外（機構上は同じ分類パイプラインに載る）
+ * 往路はフィルタなし。復路は docs/32 §1.2 の分類で仕分けし、不可品を国側へ残す。
+ * 器ごと拒否せず、器の中身を品目単位で仕分ける。未登録・未加工の収め物は携行品の容量内だけ通し、
+ * 容量超過分と器の外にある分は残置する。不可区分は器へ入れ直しても不可のままとする。
  */
 public final class CarryFilter {
 
     /** 持ち帰り分類（docs/32 §1.2 の区分） */
     public enum CarryClass {
-        SALVAGE,          // 拾得物——可
-        PORTABLE_CONTAINER, // 拾得の携行品——器として可。収め物の容量判定は動的検査
-        ORDINARY,         // 通常持ち物（装備・道具・食料等）——可
-        BUILDING_BULK,    // 汎用建材・大量資源——不可
-        CREATURE,         // 生き物——不可
-        MOLD_CONTAMINATED // 没腐汚染物——不可（浄化すれば可）
+        SALVAGE,
+        PORTABLE_CONTAINER,
+        ORDINARY,
+        BUILDING_BULK,
+        CREATURE,
+        MOLD_CONTAMINATED
     }
 
     /** インベントリ内の1アイテムの判定結果——位置と分類 */
     public record ScannedItem(int slot, ItemStack stack, CarryClass carryClass) {
     }
 
-    /** フィルタ結果——通過品と拒否品（残置物）の仕分け */
+    /** スパイク互換の仕分け結果。VS-05 の実転移では ReturnFilterResult を使う。 */
     public record FilterResult(List<ScannedItem> passed, List<ScannedItem> rejected) {
+    }
+
+    /** 復路フィルタ適用結果——国側へ残す品。スタックは由来コンポーネントを保つ。 */
+    public record ReturnFilterResult(List<ItemStack> leftovers) {
+        public boolean hasLeftovers() {
+            return !leftovers.isEmpty();
+        }
     }
 
     private CarryFilter() {
     }
 
-    /** 単一アイテムの分類（中身の再帰は行わない——器自体の区分）。VS-11 以降は CarrySchema の2層判定を使う。 */
+    /** 単一アイテムの分類（中身の再帰は行わない——器自体の区分）。 */
     public static CarryClass classify(ItemStack stack) {
         return CarrySchema.classify(stack);
     }
 
-    /** 復路の持ち出し可否——分類表どおり */
+    /** 分類だけの概算。N-ITEM-027・浄化・容量は実転移側の動的判定で処理する。 */
     public static boolean canCarryOut(CarryClass carryClass) {
         return switch (carryClass) {
             case SALVAGE, PORTABLE_CONTAINER, ORDINARY -> true;
@@ -60,62 +60,155 @@ public final class CarryFilter {
         };
     }
 
-    /**
-     * コンテナ系アイテム（シュルカー・梱包器）の中身を再帰走査するか——
-     * DataComponents.CONTAINER（ItemContainerContents）を読む。入れ子は再帰で網羅。
-     * 中身の判定は個々のアイテムに対し classify を適用——不可品が入った器ごと持ち出そうとした場合、
-     * 本実装では器中身を検査して不可品だけ残置する（スパイクでは検査能力の実証が目的）。
-     */
+    /** 器の中身を器形式差を吸収して再帰的に返す。 */
     public static List<ItemStack> nestedContents(ItemStack stack) {
         List<ItemStack> found = new ArrayList<>();
         for (ItemStack inner : CarrySchema.containedItems(stack)) {
             found.add(inner);
-            found.addAll(nestedContents(inner)); // 入れ子の再帰
+            found.addAll(nestedContents(inner));
         }
         return found;
     }
 
     /**
-     * 復路フィルタ——インベントリ全スロットを走査し、通過品と拒否品に仕分ける。
-     * 器（CONTAINER 付き）の中身は再帰検査し、不可品を含む器は器ごと拒否とする
-     * （スパイクの簡易措置——本実装では中身だけを残置し器は通すかの挙動を台帳側で確定する）。
+     * 復路フィルタをインベントリへ適用する。通らない品は取り出して leftovers へ返す。
+     * 転移が失敗した場合は呼び出し側がインベントリのスナップショットから復元する。
      */
-    public static FilterResult filterReturn(net.minecraft.world.entity.player.Inventory inventory) {
+    public static ReturnFilterResult applyReturnFilter(Container inventory) {
+        List<ItemStack> leftovers = new ArrayList<>();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack original = inventory.getItem(slot);
+            if (original.isEmpty()) {
+                continue;
+            }
+            ItemStack filtered = filterTopLevel(original.copy(), leftovers);
+            inventory.setItem(slot, filtered);
+        }
+        return new ReturnFilterResult(List.copyOf(leftovers));
+    }
+
+    /** スパイク互換の非破壊仕分け。細かい残置位置より、通過/拒否の観測を優先する。 */
+    public static FilterResult filterReturn(Inventory inventory) {
+        Inventory copy = new Inventory(null);
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            copy.setItem(slot, inventory.getItem(slot).copy());
+        }
+        ReturnFilterResult result = applyReturnFilter(copy);
         List<ScannedItem> passed = new ArrayList<>();
         List<ScannedItem> rejected = new ArrayList<>();
-        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-            ItemStack stack = inventory.getItem(slot);
-            if (stack.isEmpty()) {
-                continue;
+        for (int slot = 0; slot < copy.getContainerSize(); slot++) {
+            ItemStack stack = copy.getItem(slot);
+            if (!stack.isEmpty()) {
+                passed.add(new ScannedItem(slot, stack, classify(stack)));
             }
-            CarryClass own = classify(stack);
-            boolean rejectedByNested = false;
-            if (!canCarryOut(own)) {
-                rejected.add(new ScannedItem(slot, stack, own));
-                continue;
-            }
-            // 器の中身の再帰検査——不可品が1つでもあれば器ごと拒否（スパイク措置）
-            for (ItemStack inner : nestedContents(stack)) {
-                if (!canCarryOut(classify(inner))) {
-                    rejectedByNested = true;
-                    break;
-                }
-            }
-            if (rejectedByNested) {
-                rejected.add(new ScannedItem(slot, stack, own));
-            } else {
-                passed.add(new ScannedItem(slot, stack, own));
-            }
+        }
+        for (ItemStack stack : result.leftovers()) {
+            rejected.add(new ScannedItem(-1, stack, classify(stack)));
         }
         return new FilterResult(passed, rejected);
     }
 
-    /**
-     * 死亡時喪失の計算（docs/32 §2.1）——未登録拾得物の25%（小数切捨・最大8個）に
-     * 携行品の中身を加えて選ぶ。登録判定は VS-04 の検証用コンポーネントを使う。
-     * 戻り値＝喪失対象のスタック一覧（没腐遺留物化する品）。
-     */
-    public static List<ItemStack> computeDeathLoss(net.minecraft.world.entity.player.Inventory inventory) {
+    private static ItemStack filterTopLevel(ItemStack stack, List<ItemStack> leftovers) {
+        if (mustLeaveWhole(stack) || CarrySchema.isUnregisteredUnprocessedSalvage(stack)) {
+            leftovers.add(stack.copy());
+            return ItemStack.EMPTY;
+        }
+        if (!CarrySchema.containedItems(stack).isEmpty()) {
+            CapacityTracker budget = new CapacityTracker(
+                    CarrySchema.isPortableContainer(stack) ? CarrySchema.portableContainerCapacity(stack) : 0,
+                    CarrySchema.isPortableContainer(stack));
+            filterContainerContentsInPlace(stack, budget, leftovers);
+        }
+        return stack;
+    }
+
+    private static void filterContainerContentsInPlace(ItemStack container, CapacityTracker budget, List<ItemStack> leftovers) {
+        ItemContainerContents itemContainer = container.get(DataComponents.CONTAINER);
+        if (itemContainer != null) {
+            List<ItemStack> direct = new ArrayList<>();
+            itemContainer.nonEmptyItems().forEach(stack -> direct.add(stack.copy()));
+            container.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(filterContentList(direct, budget, leftovers)));
+        }
+
+        BundleContents bundle = container.get(DataComponents.BUNDLE_CONTENTS);
+        if (bundle != null) {
+            List<ItemStack> direct = new ArrayList<>();
+            bundle.items().forEach(stack -> direct.add(stack.copy()));
+            container.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(filterContentList(direct, budget, leftovers)));
+        }
+    }
+
+    private static List<ItemStack> filterContentList(List<ItemStack> contents, CapacityTracker budget, List<ItemStack> leftovers) {
+        List<ItemStack> kept = new ArrayList<>();
+        for (ItemStack original : contents) {
+            ItemStack inner = original.copy();
+            if (mustLeaveWhole(inner)) {
+                leftovers.add(inner.copy());
+                continue;
+            }
+            if (CarrySchema.isUnregisteredUnprocessedSalvage(inner)) {
+                int allowed = Math.min(inner.getCount(), budget.remaining());
+                int excess = inner.getCount() - allowed;
+                if (allowed > 0) {
+                    ItemStack passing = inner.copy();
+                    passing.setCount(allowed);
+                    kept.add(passing);
+                    budget.consume(allowed);
+                }
+                if (excess > 0) {
+                    ItemStack leaving = inner.copy();
+                    leaving.setCount(excess);
+                    leftovers.add(leaving);
+                }
+                continue;
+            }
+            if (!CarrySchema.containedItems(inner).isEmpty()) {
+                CapacityTracker nestedBudget = CarrySchema.isPortableContainer(inner) && !budget.inPortableContainer()
+                        ? new CapacityTracker(CarrySchema.portableContainerCapacity(inner), true)
+                        : budget;
+                filterContainerContentsInPlace(inner, nestedBudget, leftovers);
+            }
+            kept.add(inner);
+        }
+        return kept;
+    }
+
+    /** 入れ直しで変わらない不可区分。浄化・拾い直し完了だけが正典の例外。 */
+    private static boolean mustLeaveWhole(ItemStack stack) {
+        if (CarrySchema.isNamedRemnant(stack)) {
+            return !CarrySchema.isReclaimCompleted(stack);
+        }
+        CarryClass staticClass = CarrySchema.staticClass(stack);
+        if (staticClass == CarryClass.MOLD_CONTAMINATED) {
+            return !CarrySchema.isMoldPurified(stack);
+        }
+        return staticClass == CarryClass.BUILDING_BULK || staticClass == CarryClass.CREATURE;
+    }
+
+    private static final class CapacityTracker {
+        private int remaining;
+        private final boolean inPortableContainer;
+
+        private CapacityTracker(int capacity, boolean inPortableContainer) {
+            this.remaining = Math.max(0, capacity);
+            this.inPortableContainer = inPortableContainer;
+        }
+
+        private boolean inPortableContainer() {
+            return inPortableContainer;
+        }
+
+        private int remaining() {
+            return remaining;
+        }
+
+        private void consume(int count) {
+            remaining = Math.max(0, remaining - count);
+        }
+    }
+
+    /** VS-04 互換の死亡時喪失計算。本処理は DeathLossCalculator 側。 */
+    public static List<ItemStack> computeDeathLoss(Inventory inventory) {
         return DeathLossCalculator.compute(inventory).lostItems();
     }
 }

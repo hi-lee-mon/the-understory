@@ -10,6 +10,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.MobBucketItem;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.ItemContainerContents;
 
@@ -20,8 +22,8 @@ import java.util.function.Predicate;
 /**
  * VS-11：持ち帰り五分類の2層スキーマ。
  *
- * 静的層＝アイテムタグ（building_bulk/creature/mold_contaminated/portable_container）と
- * 携行品容量 JSON。動的層＝由来コンポーネント・器のスタック内容を見る分類。
+ * 静的層＝アイテムタグ（building_bulk/creature/mold_contaminated/portable_container/unprocessed_salvage）と
+ * 携行品容量 JSON。動的層＝由来コンポーネント・検証用状態フラグ・器のスタック内容を見る分類。
  * 器容量は「未登録・未加工の収め物」だけに効く。登録済み拾得物は容量計算に入れない。
  */
 public final class CarrySchema {
@@ -30,6 +32,7 @@ public final class CarrySchema {
     public static final TagKey<Item> MOLD_CONTAMINATED = tag("mold_contaminated");
     public static final TagKey<Item> PORTABLE_CONTAINER = tag("portable_container");
     public static final TagKey<Item> UNPROCESSED_SALVAGE = tag("unprocessed_salvage");
+    public static final TagKey<Item> NAMED_REMNANT = tag("named_remnant");
 
     private CarrySchema() {
     }
@@ -43,7 +46,7 @@ public final class CarrySchema {
         if (stack.is(MOLD_CONTAMINATED)) {
             return CarryFilter.CarryClass.MOLD_CONTAMINATED;
         }
-        if (stack.is(CREATURE)) {
+        if (stack.is(CREATURE) || stack.getItem() instanceof SpawnEggItem || stack.getItem() instanceof MobBucketItem) {
             return CarryFilter.CarryClass.CREATURE;
         }
         if (stack.is(BUILDING_BULK)) {
@@ -55,12 +58,19 @@ public final class CarrySchema {
         return CarryFilter.CarryClass.ORDINARY;
     }
 
-    /** 動的層——由来コンポーネントを優先し、静的区分へフォールバックする。 */
+    /**
+     * 動的層——不可区分の静的判定を優先し、通常品/携行品だけ由来による拾得物判定へ進める。
+     * 国の建材や生き物へ由来が付いても持ち出し不可区分をすり抜けないための順序。
+     */
     public static CarryFilter.CarryClass classify(ItemStack stack) {
+        CarryFilter.CarryClass staticClass = staticClass(stack);
+        if (staticClass != CarryFilter.CarryClass.ORDINARY && staticClass != CarryFilter.CarryClass.PORTABLE_CONTAINER) {
+            return staticClass;
+        }
         if (stack.has(UnderstoryDataComponents.ORIGIN.get())) {
             return CarryFilter.CarryClass.SALVAGE;
         }
-        return staticClass(stack);
+        return staticClass;
     }
 
     /** 携行品かどうかは静的タグで判定する。 */
@@ -94,6 +104,27 @@ public final class CarrySchema {
         return Boolean.TRUE.equals(stack.get(UnderstoryDataComponents.SALVAGE_REGISTERED.get()));
     }
 
+    /** VS-05 の検証用状態——没腐汚染が浄化済みなら持ち出し可。 */
+    public static boolean isMoldPurified(ItemStack stack) {
+        return Boolean.TRUE.equals(stack.get(UnderstoryDataComponents.MOLD_PURIFIED.get()));
+    }
+
+    /** VS-05 の検証用状態——名の残る部位が拾い直し完了（使用済み）なら例外的に持ち出し可。 */
+    public static boolean isReclaimCompleted(ItemStack stack) {
+        return Boolean.TRUE.equals(stack.get(UnderstoryDataComponents.RECLAIM_COMPLETED.get()));
+    }
+
+    public static boolean isNamedRemnant(ItemStack stack) {
+        return stack.is(NAMED_REMNANT);
+    }
+
+    /** 未登録・未加工の収め物。通常品の誤計上を避けるため、スプリント1では由来確定も条件にする。 */
+    public static boolean isUnregisteredUnprocessedSalvage(ItemStack stack) {
+        return stack.is(UNPROCESSED_SALVAGE)
+                && stack.has(UnderstoryDataComponents.ORIGIN.get())
+                && !isRegisteredSalvage(stack);
+    }
+
     /** 登録判定が未接続の既定形——全件を未登録として数える。 */
     public static int countUnregisteredUnprocessedContents(ItemStack containerStack) {
         return countUnregisteredUnprocessedContents(containerStack, stack -> false);
@@ -106,7 +137,10 @@ public final class CarrySchema {
     public static int countUnregisteredUnprocessedContents(ItemStack containerStack, Predicate<ItemStack> registered) {
         int count = 0;
         for (ItemStack inner : containedItems(containerStack)) {
-            if (inner.is(UNPROCESSED_SALVAGE) && !registered.test(inner)) {
+            if (inner.is(UNPROCESSED_SALVAGE)
+                    && inner.has(UnderstoryDataComponents.ORIGIN.get())
+                    && !registered.test(inner)
+                    && !isRegisteredSalvage(inner)) {
                 count += inner.getCount();
             }
         }

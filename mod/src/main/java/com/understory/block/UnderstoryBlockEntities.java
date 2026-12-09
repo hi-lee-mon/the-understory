@@ -26,6 +26,10 @@ public final class UnderstoryBlockEntities {
             "molder_remains",
             () -> BlockEntityType.Builder.of(MolderRemainsBlockEntity::new, UnderstoryBlocks.MOLDER_REMAINS.get()).build(null));
 
+    public static final Supplier<BlockEntityType<com.understory.transfer.StrandedItemsBlockEntity>> STRANDED_ITEMS = BLOCK_ENTITIES.register(
+            "stranded_items",
+            () -> BlockEntityType.Builder.of(com.understory.transfer.StrandedItemsBlockEntity::new, UnderstoryBlocks.STRANDED_ITEMS.get()).build(null));
+
     private UnderstoryBlockEntities() {
     }
 }

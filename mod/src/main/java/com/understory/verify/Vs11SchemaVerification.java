@@ -103,11 +103,16 @@ public final class Vs11SchemaVerification {
                 "2層分類: 静的フラグと由来を見る動的分類が分離");
     }
 
+    private static ItemStack unprocessedSalvage(ItemStack stack) {
+        stack.set(UnderstoryDataComponents.ORIGIN.get(), OriginData.of(PLAYER_A, "検証者", "検証用の浜", "がらくた", "未加工の収め物"));
+        return stack;
+    }
+
     private static void verifyPortableContainer(Checker check) {
         ItemStack bundle = new ItemStack(Items.BUNDLE);
         bundle.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(
-                new ItemStack(Items.FLINT, 3),
-                new ItemStack(Items.PAPER, 3),
+                unprocessedSalvage(new ItemStack(Items.FLINT, 3)),
+                unprocessedSalvage(new ItemStack(Items.PAPER, 3)),
                 new ItemStack(Items.DIAMOND, 12))));
         check.expect(CarrySchema.portableContainerCapacity(bundle) == 6,
                 "携行品容量定義: bundle=6 を JSON から引ける");
@@ -119,7 +124,7 @@ public final class Vs11SchemaVerification {
                 "動的検査: 容量内判定");
 
         ItemStack overfilled = new ItemStack(Items.BUNDLE);
-        overfilled.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(new ItemStack(Items.FLINT, 7))));
+        overfilled.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(unprocessedSalvage(new ItemStack(Items.FLINT, 7)))));
         check.expect(!CarrySchema.fitsPortableContainerCapacity(overfilled),
                 "動的検査: 容量超過判定");
     }

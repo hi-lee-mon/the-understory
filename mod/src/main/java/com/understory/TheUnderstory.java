@@ -77,6 +77,8 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.death.DeathRespawnService::onPlayerClone);
         NeoForge.EVENT_BUS.addListener(com.understory.death.DeathRespawnService::onRespawnPosition);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs04DeathRespawnVerification::onServerStarted);
+        // VS-05：復路の持ち込みフィルタ・器容量・残置検証
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs05CarryFilterVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
         // H-06 案A2——偽地形オーバーレイの送信制御
         NeoForge.EVENT_BUS.addListener(OverlayService::onChunkWatch);

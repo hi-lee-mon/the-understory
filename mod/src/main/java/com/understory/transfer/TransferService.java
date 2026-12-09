@@ -10,9 +10,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -133,24 +136,148 @@ public final class TransferService {
             return false;
         }
 
+        ServerLevel country = (ServerLevel) traveler.level();
+        BlockPos mouthPos = BlockPos.of(binding.mouthPos());
+        ReturnFilterPreparation filter = applyReturnFilter(traveler);
         BlockPos target = findAdjacentArrival(overworld, binPos);
         DimensionTransition transition = new DimensionTransition(
                 overworld, Vec3.atBottomCenterOf(target), Vec3.ZERO, traveler.getYRot(), traveler.getXRot(),
                 DimensionTransition.PLACE_PORTAL_TICKET);
-        return traveler.changeDimension(transition) != null;
+        boolean transferred = traveler.changeDimension(transition) != null;
+        if (!transferred) {
+            rollbackReturnFilter(traveler, filter);
+            return false;
+        }
+        placeStrandedItems(country, mouthPos, filter.leftovers());
+        return true;
     }
 
     /** 村の共同箱からの公共フォールバック。スプリント1の現実側着地は共有スポーンの安全な地表。 */
     public static boolean enterVillageCommonBin(ServerPlayer traveler, MinecraftServer server) {
+        return enterVillageCommonBin(traveler, server, traveler.blockPosition());
+    }
+
+    /** 村の共同箱からの公共フォールバック。残置位置は接触した共同箱そのものの足下とする。 */
+    public static boolean enterVillageCommonBin(ServerPlayer traveler, MinecraftServer server, BlockPos sourcePos) {
         if (traveler.isFakePlayer() || !traveler.level().dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)) {
             return false;
         }
+        ServerLevel country = (ServerLevel) traveler.level();
         ServerLevel overworld = server.overworld();
+        ReturnFilterPreparation filter = applyReturnFilter(traveler);
         BlockPos target = surfaceArrival(overworld, overworld.getSharedSpawnPos());
         DimensionTransition transition = new DimensionTransition(
                 overworld, Vec3.atBottomCenterOf(target), Vec3.ZERO, traveler.getYRot(), traveler.getXRot(),
                 DimensionTransition.PLACE_PORTAL_TICKET);
-        return traveler.changeDimension(transition) != null;
+        boolean transferred = traveler.changeDimension(transition) != null;
+        if (!transferred) {
+            rollbackReturnFilter(traveler, filter);
+            return false;
+        }
+        placeStrandedItems(country, sourcePos, filter.leftovers());
+        return true;
+    }
+
+    private record ReturnFilterPreparation(
+            List<ItemStack> inventoryBefore,
+            List<ItemStack> enderChestBefore,
+            List<ItemStack> leftovers) {
+    }
+
+    private static ReturnFilterPreparation applyReturnFilter(ServerPlayer traveler) {
+        List<ItemStack> inventoryBefore = snapshotContainer(traveler.getInventory());
+        List<ItemStack> enderChestBefore = snapshotContainer(traveler.getEnderChestInventory());
+        List<ItemStack> leftovers = new ArrayList<>(CarryFilter.applyReturnFilter(traveler.getInventory()).leftovers());
+        leftovers.addAll(CarryFilter.applyReturnFilter(traveler.getEnderChestInventory()).leftovers());
+        return new ReturnFilterPreparation(inventoryBefore, enderChestBefore, List.copyOf(leftovers));
+    }
+
+    private static void rollbackReturnFilter(ServerPlayer traveler, ReturnFilterPreparation filter) {
+        restoreContainer(traveler.getInventory(), filter.inventoryBefore());
+        restoreContainer(traveler.getEnderChestInventory(), filter.enderChestBefore());
+    }
+
+    private static List<ItemStack> snapshotContainer(net.minecraft.world.Container container) {
+        List<ItemStack> snapshot = new ArrayList<>();
+        for (int slot = 0; slot < container.getContainerSize(); slot++) {
+            snapshot.add(container.getItem(slot).copy());
+        }
+        return snapshot;
+    }
+
+    private static void restoreContainer(net.minecraft.world.Container container, List<ItemStack> snapshot) {
+        for (int slot = 0; slot < container.getContainerSize() && slot < snapshot.size(); slot++) {
+            container.setItem(slot, snapshot.get(slot).copy());
+        }
+    }
+
+    /** 復路で弾かれた品を口の足下の残置キャッシュへ入れる。置けない異常地形だけ期限なし物品へ退かす。 */
+    private static void placeStrandedItems(ServerLevel level, BlockPos sourcePos, List<ItemStack> leftovers) {
+        if (leftovers.isEmpty()) {
+            return;
+        }
+        level.getChunkSource().getChunk(sourcePos.getX() >> 4, sourcePos.getZ() >> 4, true);
+        Optional<BlockPos> cachePos = findStrandedCachePosition(level, sourcePos);
+        if (cachePos.isPresent()) {
+            BlockPos pos = cachePos.get();
+            if (!level.getBlockState(pos).is(UnderstoryBlocks.STRANDED_ITEMS.get())) {
+                level.setBlock(pos, UnderstoryBlocks.STRANDED_ITEMS.get().defaultBlockState(), 3);
+            }
+            if (level.getBlockEntity(pos) instanceof StrandedItemsBlockEntity stranded) {
+                List<ItemStack> overflow = stranded.addItems(leftovers);
+                overflow.forEach(stack -> com.understory.itemcache.PersistentItemCaches.spawnForever(level, pos, stack));
+                return;
+            }
+        }
+        leftovers.forEach(stack -> com.understory.itemcache.PersistentItemCaches.spawnForever(level, sourcePos, stack));
+    }
+
+    private static Optional<BlockPos> findStrandedCachePosition(ServerLevel level, BlockPos sourcePos) {
+        for (int radius = 1; radius <= 3; radius++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dx = -radius; dx <= radius; dx++) {
+                    for (int dz = -radius; dz <= radius; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                            continue;
+                        }
+                        BlockPos candidate = sourcePos.offset(dx, dy, dz);
+                        if (level.getBlockState(candidate).is(UnderstoryBlocks.STRANDED_ITEMS.get())) {
+                            return Optional.of(candidate);
+                        }
+                    }
+                }
+            }
+        }
+        for (int radius = 1; radius <= 3; radius++) {
+            for (int dy = 0; dy >= -1; dy--) {
+                for (int dx = -radius; dx <= radius; dx++) {
+                    for (int dz = -radius; dz <= radius; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                            continue;
+                        }
+                        BlockPos candidate = sourcePos.offset(dx, dy, dz);
+                        if (isInsideWorld(level, candidate)
+                                && (level.isEmptyBlock(candidate) || level.getBlockState(candidate).canBeReplaced())) {
+                            return Optional.of(candidate);
+                        }
+                    }
+                }
+            }
+        }
+        for (int radius = 1; radius <= 3; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                        continue;
+                    }
+                    BlockPos candidate = sourcePos.offset(dx, 1, dz);
+                    if (isInsideWorld(level, candidate) && level.isEmptyBlock(candidate)) {
+                        return Optional.of(candidate);
+                    }
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     /** スプリント1の現実側箱の生存判定——同じ所有者の L2 が同じ座標にあること。 */

@@ -41,40 +41,16 @@ public class MolderRemainsBlock extends Block implements EntityBlock {
 
     /** インベントリへ入る分だけ返し、入らない分は遺留物へ残す。空になれば遺留物自体を消す。 */
     public static void collect(ServerLevel level, BlockPos pos, ServerPlayer player) {
-        if (!(level.getBlockEntity(pos) instanceof MolderRemainsBlockEntity remains)) {
-            return;
-        }
-        for (int slot = 0; slot < remains.getContainerSize(); slot++) {
-            ItemStack stored = remains.getItem(slot);
-            if (stored.isEmpty()) {
-                continue;
-            }
-            int before = stored.getCount();
-            ItemStack moving = stored.copy();
-            player.getInventory().add(moving);
-            if (moving.isEmpty()) {
-                remains.setItem(slot, ItemStack.EMPTY);
-            } else if (moving.getCount() != before) {
-                remains.setItem(slot, moving);
-            }
-        }
-        if (remains.isEmpty()) {
-            level.removeBlock(pos, false);
+        if (level.getBlockEntity(pos) instanceof MolderRemainsBlockEntity remains) {
+            com.understory.itemcache.PersistentItemCaches.collect(level, pos, player, remains);
         }
     }
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel
+        if (!state.is(newState.getBlock()) && level instanceof ServerLevel
                 && level.getBlockEntity(pos) instanceof MolderRemainsBlockEntity remains) {
-            for (int slot = 0; slot < remains.getContainerSize(); slot++) {
-                ItemStack stack = remains.getItem(slot);
-                if (!stack.isEmpty()) {
-                    ItemEntity entity = new ItemEntity(serverLevel, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack.copy());
-                    entity.setUnlimitedLifetime();
-                    serverLevel.addFreshEntity(entity);
-                }
-            }
+            com.understory.itemcache.PersistentItemCaches.dropContentsForever(level, pos, remains);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
