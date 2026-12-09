@@ -3,6 +3,7 @@ package com.understory.worldgen;
 import com.understory.content.ReefLayoutDefinitions.InterstitialSpace;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
 import com.understory.content.ReefLayoutDefinitions.Position;
+import com.understory.content.ReefLayoutDefinitions.ReefConnection;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import com.understory.content.ReefLayoutDefinitions.TerrainParameters;
 import com.understory.content.UnderstoryContentManager;
@@ -23,6 +24,9 @@ public final class IslandSkeleton {
     private static final double SEA_DEPTH = 46.0;
     private static final double STAGNATION_DEPTH = 41.0;
     private static final double SHALLOWS_DEPTH = 58.0;
+    private static final double BANK_CORE_WIDTH = 3.4;
+    private static final double BANK_EDGE_WIDTH = 8.8;
+    private static final double BANK_MIN_DECK_HEIGHT = 64.2;
     private static volatile Map<ResourceLocation, ReefLayoutDefinition> cachedLayoutSource;
     private static volatile List<ReefLayoutDefinition> cachedSliceLayouts = List.of();
     private static volatile List<ReefLayoutDefinition> heightCacheVersion = List.of();
@@ -51,7 +55,81 @@ public final class IslandSkeleton {
         for (ReefLayoutDefinition layout : layouts) {
             height = Math.max(height, islandHeight(layout, x, z, seaFloor));
         }
-        return carveInterstitialSpaces(height, x, z, layouts);
+        return applyReefConnections(carveInterstitialSpaces(height, x, z, layouts), x, z, layouts);
+    }
+
+    /**
+     * VS-13：配置表の banked_bridge_flow を、海を泳がず越えられる細い土手として
+     * 骨格へ重ねる。海域/淀みの掘り込みより後に適用し、接続だけは連続して海面より上へ残す。
+     */
+    private static double applyReefConnections(double height, int x, int z, List<ReefLayoutDefinition> layouts) {
+        double result = height;
+        for (ReefLayoutDefinition layout : layouts) {
+            for (ReefConnection connection : layout.connections()) {
+                if (!"banked_bridge_flow".equals(connection.connectionType())) {
+                    continue;
+                }
+                ConnectionSample sample = sampleConnection(connection, x, z);
+                if (sample == null) {
+                    continue;
+                }
+                double influence = 1.0 - smoothstep(BANK_CORE_WIDTH, BANK_EDGE_WIDTH, sample.horizontalDistance());
+                if (influence <= 0.0) {
+                    continue;
+                }
+                double deckHeight = Math.max(sample.pathHeight(), BANK_MIN_DECK_HEIGHT);
+                deckHeight += fbm(x, z, 14.0, connection.id().hashCode() * 31L + 17, 2) * 0.16;
+                double raised = Math.max(result, deckHeight);
+                result = lerp(result, raised, influence);
+            }
+        }
+        return result;
+    }
+
+    /** VS-13検証用：接続中心線までの水平距離。接続でない場合は負値。 */
+    public static double bankedConnectionDistance(ReefConnection connection, int x, int z) {
+        ConnectionSample sample = sampleConnection(connection, x, z);
+        return sample == null ? -1.0 : sample.horizontalDistance();
+    }
+
+    private static ConnectionSample sampleConnection(ReefConnection connection, int x, int z) {
+        double bestDistance = Double.MAX_VALUE;
+        double bestHeight = Double.NaN;
+        Position from = connection.fromPosition();
+        for (Position waypoint : connection.waypoints()) {
+            SegmentSample sample = sampleSegment(from, waypoint, x, z);
+            if (sample.distance() < bestDistance) {
+                bestDistance = sample.distance();
+                bestHeight = sample.height();
+            }
+            from = waypoint;
+        }
+        SegmentSample sample = sampleSegment(from, connection.toPosition(), x, z);
+        if (sample.distance() < bestDistance) {
+            bestDistance = sample.distance();
+            bestHeight = sample.height();
+        }
+        return Double.isNaN(bestHeight) ? null : new ConnectionSample(bestDistance, bestHeight);
+    }
+
+    private static SegmentSample sampleSegment(Position a, Position b, int x, int z) {
+        double vx = b.x() - a.x();
+        double vz = b.z() - a.z();
+        double lengthSquared = vx * vx + vz * vz;
+        if (lengthSquared <= 1.0E-6) {
+            return new SegmentSample(Double.MAX_VALUE, Double.NaN);
+        }
+        double t = ((x - a.x()) * vx + (z - a.z()) * vz) / lengthSquared;
+        t = Math.max(0.0, Math.min(1.0, t));
+        double px = a.x() + vx * t;
+        double pz = a.z() + vz * t;
+        return new SegmentSample(Math.hypot(x - px, z - pz), lerp(a.y(), b.y(), t));
+    }
+
+    private record SegmentSample(double distance, double height) {
+    }
+
+    private record ConnectionSample(double horizontalDistance, double pathHeight) {
     }
 
     /** 骨格上で島として扱う正規化距離。1以下が海岸線内の目安。 */

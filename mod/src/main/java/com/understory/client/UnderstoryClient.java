@@ -17,6 +17,8 @@ public class UnderstoryClient {
         NeoForge.EVENT_BUS.addListener(OriginTooltipHandler::onItemTooltip);
         NeoForge.EVENT_BUS.addListener(ClientInvitationHooks::onRecipesUpdated);
         NeoForge.EVENT_BUS.addListener(ClientInvitationHooks::onLoggedOut);
+        NeoForge.EVENT_BUS.addListener(DistantSilhouetteRenderer::onRenderLevelStage);
+        NeoForge.EVENT_BUS.addListener(DistantSilhouetteRenderer::onLoggedOut);
         modEventBus.addListener(UnderstoryClient::registerRenderers);
     }
 
