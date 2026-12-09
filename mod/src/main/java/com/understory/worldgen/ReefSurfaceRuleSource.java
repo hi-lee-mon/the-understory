@@ -42,6 +42,7 @@ public final class ReefSurfaceRuleSource implements SurfaceRules.RuleSource {
         private int lastX = Integer.MIN_VALUE;
         private int lastZ = Integer.MIN_VALUE;
         private boolean forest;
+        private int villageSurface;
         private double textureNoise;
 
         private ReefSurfaceRule(SurfaceRules.Context context) {
@@ -59,18 +60,30 @@ public final class ReefSurfaceRuleSource implements SurfaceRules.RuleSource {
                     case "moon_forest", "small_islet" -> true;
                     default -> false;
                 };
+                villageSurface = IslandSkeleton.driftBeachVillageSurfaceKind(layout, x, z);
+                if (villageSurface > 0 && IslandSkeleton.heightAt(x, z) < 63.0) {
+                    // 村区画 rectangle の西端は海へ抜ける。水面下の海底まで草地化すると
+                    // 緑の海床が見えるため、村の地表材は骨格上の陸地へ限定する。
+                    villageSurface = 0;
+                }
                 textureNoise = textureValue(randomState, x, z);
             }
             // SurfaceSystem は列を上から走査し、stoneDepthAbove=1 が最初の石材＝地表。
             // 骨格高さを再推定せず、この深度だけを見るため肌ノイズで盛り上がった実地形へも正確に乗る。
             if (context.stoneDepthAbove == 1) {
+                if (villageSurface == 2) {
+                    return Blocks.COARSE_DIRT.defaultBlockState();
+                }
+                if (villageSurface == 1) {
+                    return Blocks.GRASS_BLOCK.defaultBlockState();
+                }
                 if (forest) {
                     return (textureNoise > 0.35 ? Blocks.PODZOL : Blocks.GRASS_BLOCK).defaultBlockState();
                 }
                 return (textureNoise > 0.45 ? Blocks.GRAVEL : Blocks.SAND).defaultBlockState();
             }
             if (context.stoneDepthAbove <= 4) {
-                return (forest ? Blocks.DIRT : Blocks.SAND).defaultBlockState();
+                return (forest || villageSurface > 0 ? Blocks.DIRT : Blocks.SAND).defaultBlockState();
             }
             return null;
         }

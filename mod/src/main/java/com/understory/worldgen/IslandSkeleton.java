@@ -2,6 +2,7 @@ package com.understory.worldgen;
 
 import com.understory.content.ReefLayoutDefinitions.InterstitialSpace;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
+import com.understory.content.ReefLayoutDefinitions.LayoutRegion;
 import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.ReefLayoutDefinitions.ReefConnection;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
@@ -39,6 +40,21 @@ public final class IslandSkeleton {
             "communal_heap",
             "village_path",
             "village_center");
+    private static final List<String> DRIFT_BEACH_VILLAGE_PLOTS = List.of(
+            "village_archive_plot",
+            "village_board_plot",
+            "village_listening_plot",
+            "village_forge_plot",
+            "village_naming_plot",
+            "village_visitor_plot",
+            "village_farm_expansion_plot");
+    private static final List<List<String>> DRIFT_BEACH_VILLAGE_LANES = List.of(
+            List.of("village_center", "village_archive_plot"),
+            List.of("village_center", "village_board_plot"),
+            List.of("village_center", "village_listening_plot"),
+            List.of("village_center", "village_forge_plot"),
+            List.of("village_center", "village_naming_plot"),
+            List.of("village_center", "village_visitor_plot"));
     private static final List<String> MOON_FOREST_CRITICAL_ROUTE = List.of(
             "letter_path_entrance",
             "approach_path",
@@ -222,11 +238,15 @@ public final class IslandSkeleton {
     }
 
     /**
-     * 林の入口と摘み取りの丘は島の裾野へ近く、海岸線の falloff だけでは
-     * 歩行路・アリーナ盤・外周壁の標高が圧縮される。場所系列として意味を持つ
+     * 浜の村区画・林の入口・摘み取りの丘は島の裾野へ近く、海岸線の falloff だけでは
+     * 歩行路・建物用地・アリーナ盤・外周壁の標高が圧縮される。場所系列として意味を持つ
      * 地形だけは島内へ入れた後で再度着座させる。
      */
     private static double applyPostFalloffSkeleton(double height, ReefLayoutDefinition layout, int x, int z) {
+        if ("drift_beach".equals(layout.terrain().shape())) {
+            double result = applyVillageDistrictSkeleton(height, layout, x, z);
+            return applyPathInfluence(result, layout, x, z, DRIFT_BEACH_VILLAGE_ROUTE, 3.0, 6.5, 1.0, 0.02, 404);
+        }
         if (!"moon_forest".equals(layout.terrain().shape())) {
             return height;
         }
@@ -240,6 +260,9 @@ public final class IslandSkeleton {
         double denominator = 0.35;
         double weighted = 0.0;
         for (LayoutAnchor anchor : layout.anchors()) {
+            if ("detail".equals(anchor.kind())) {
+                continue;
+            }
             Position p = anchor.position();
             double dx = x - p.x();
             double dz = z - p.z();
@@ -262,6 +285,9 @@ public final class IslandSkeleton {
         LayoutAnchor nearest = null;
         double nearestDistance = Double.MAX_VALUE;
         for (LayoutAnchor anchor : layout.anchors()) {
+            if ("detail".equals(anchor.kind())) {
+                continue;
+            }
             double distance = Math.hypot(x - anchor.position().x(), z - anchor.position().z());
             if (distance < nearestDistance) {
                 nearest = anchor;
@@ -279,6 +305,10 @@ public final class IslandSkeleton {
                     case "scenic_cape" -> 4.0;
                     case "rocky_shadow" -> 14.0;
                     case "cape_foot_rune_fragment" -> 12.0;
+                    case "village_path", "village_center", "village_common_bin" -> 7.0;
+                    case "village_archive_plot", "village_board_plot", "village_listening_plot",
+                            "village_forge_plot", "village_naming_plot", "village_visitor_plot",
+                            "village_farm_expansion_plot" -> 5.0;
                     default -> 24.0;
                 };
             } else if ("moon_forest".equals(layout.terrain().shape())) {
@@ -327,6 +357,45 @@ public final class IslandSkeleton {
         result = applyStagnantHollow(result, layout, x, z);
         result = applyScenicCape(result, layout, x, z);
         result = applyBranchShelves(result, layout, x, z);
+        result = applyVillageDistrictSkeleton(result, layout, x, z);
+        return result;
+    }
+
+    /**
+     * VS-10：村は浜の奥にある地続きの拠点区画。建物そのものは建てず、
+     * 中央広場・将来の中核棟の平坦な建物用地・それらへ収束する歩行面だけを地形で作る。
+     */
+    private static double applyVillageDistrictSkeleton(double height, ReefLayoutDefinition layout, int x, int z) {
+        LayoutAnchor center = layout.anchor("village_center");
+        if (center == null) {
+            return height;
+        }
+        double result = height;
+        for (String plotName : DRIFT_BEACH_VILLAGE_PLOTS) {
+            LayoutAnchor plot = layout.anchor(plotName);
+            if (plot == null) {
+                continue;
+            }
+            boolean expansion = "village_farm_expansion_plot".equals(plotName);
+            double normalized = ellipseDistance(x, z, plot.position(), expansion ? 10.0 : 8.0, expansion ? 8.0 : 6.5);
+            double influence = 1.0 - smoothstep(0.55, 1.0, normalized);
+            if (influence > 0.0) {
+                double target = plot.position().y() + 0.45 + fbm(x, z, 8.0, saltFor(layout) + 610 + plotName.hashCode(), 2) * 0.02;
+                result = lerp(result, target, influence);
+            }
+        }
+
+        double plazaNormalized = ellipseDistance(x, z, center.position(), 13.0, 11.0);
+        double plazaInfluence = 1.0 - smoothstep(0.36, 1.0, plazaNormalized);
+        if (plazaInfluence > 0.0) {
+            double target = center.position().y() + 0.45 + fbm(x, z, 7.0, saltFor(layout) + 621, 2) * 0.02;
+            result = lerp(result, target, plazaInfluence * 0.84);
+        }
+
+        for (int laneIndex = 0; laneIndex < DRIFT_BEACH_VILLAGE_LANES.size(); laneIndex++) {
+            result = applyPathInfluence(result, layout, x, z, DRIFT_BEACH_VILLAGE_LANES.get(laneIndex),
+                    1.8, 5.0, 0.66, 0.04, 631 + laneIndex);
+        }
         return result;
     }
 
@@ -516,8 +585,49 @@ public final class IslandSkeleton {
         }
         double result = height;
         result = applyPathInfluence(result, layout, x, z, DRIFT_BEACH_CRITICAL_ROUTE, 3.0, 8.0, 1.0, 0.02, 403);
-        result = applyPathInfluence(result, layout, x, z, DRIFT_BEACH_VILLAGE_ROUTE, 2.5, 6.0, 0.62, 0.05, 404);
+        result = applyPathInfluence(result, layout, x, z, DRIFT_BEACH_VILLAGE_ROUTE, 3.0, 6.5, 1.0, 0.02, 404);
         return result;
+    }
+
+    /**
+     * VS-10 の地表材判定。0=浜の既存地表、1=村区画の草地、2=歩行面/広場の固めた土。
+     * 道は村区画の外側へ続く入口路も含め、浜の奥へ向かう一次導線として判定する。
+     */
+    public static int driftBeachVillageSurfaceKind(ReefLayoutDefinition layout, int x, int z) {
+        if (layout == null || !"drift_beach".equals(layout.terrain().shape())) {
+            return 0;
+        }
+        double bestPathDistance = Double.MAX_VALUE;
+        PathSample main = sampleAnchorPath(layout, DRIFT_BEACH_VILLAGE_ROUTE, x, z);
+        if (main != null) {
+            bestPathDistance = main.horizontalDistance();
+        }
+        for (List<String> lane : DRIFT_BEACH_VILLAGE_LANES) {
+            PathSample sample = sampleAnchorPath(layout, lane, x, z);
+            if (sample != null) {
+                bestPathDistance = Math.min(bestPathDistance, sample.horizontalDistance());
+            }
+        }
+        LayoutAnchor center = layout.anchor("village_center");
+        if (center != null && ellipseDistance(x, z, center.position(), 10.0, 9.0) <= 0.78) {
+            return 2;
+        }
+        if (bestPathDistance <= 2.15) {
+            return 2;
+        }
+        for (LayoutRegion region : layout.regions()) {
+            if (!"village".equals(region.regionType())) {
+                continue;
+            }
+            boolean inside = x >= region.origin().x()
+                    && x < region.origin().x() + region.size().x()
+                    && z >= region.origin().z()
+                    && z < region.origin().z() + region.size().z();
+            if (inside) {
+                return 1;
+            }
+        }
+        return 0;
     }
 
     private static double applyPathInfluence(
