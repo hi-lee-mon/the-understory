@@ -76,7 +76,8 @@ public final class TransferService {
      */
     public static Optional<Integer> enterBin(ServerPlayer traveler, UUID binOwner, BlockPos overworldBinPos, MinecraftServer server) {
         ServerLevel country = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
-        if (country == null) {
+        // FakePlayer はクライアント主導の次元転移手続きを踏めないため、自動化/検証由来の疑似プレイヤーは転移させない。
+        if (country == null || traveler.isFakePlayer()) {
             return Optional.empty();
         }
 

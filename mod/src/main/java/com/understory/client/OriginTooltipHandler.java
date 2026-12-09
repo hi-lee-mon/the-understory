@@ -2,6 +2,7 @@ package com.understory.client;
 
 import com.understory.item.OriginData;
 import com.understory.item.UnderstoryDataComponents;
+import com.understory.item.UnderstoryItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
@@ -36,7 +37,8 @@ public final class OriginTooltipHandler {
         if (origin.ownerUuid().isPresent()) {
             UUID viewer = event.getEntity() != null ? event.getEntity().getUUID() : null;
             if (origin.ownerUuid().get().equals(viewer)) {
-                main = "あんたの物";
+                // TX-00-LET01：招待状だけは一般の由来札でなく、所有者へ向けた確定表示を出す。
+                main = event.getItemStack().is(UnderstoryItems.INVITATION_CARD.get()) ? "あんた宛だ" : "あんたの物";
                 style = new ChatFormatting[]{ChatFormatting.AQUA};
             } else {
                 main = origin.ownerName() + "の物";

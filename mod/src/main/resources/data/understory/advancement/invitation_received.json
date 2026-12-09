@@ -1,0 +1,12 @@
+{
+  "criteria": {
+    "grant": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "understory:l2_trash_bin"
+    ]
+  }
+}

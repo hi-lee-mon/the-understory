@@ -15,6 +15,8 @@ import net.neoforged.neoforge.common.NeoForge;
 public class UnderstoryClient {
     public UnderstoryClient(IEventBus modEventBus) {
         NeoForge.EVENT_BUS.addListener(OriginTooltipHandler::onItemTooltip);
+        NeoForge.EVENT_BUS.addListener(ClientInvitationHooks::onRecipesUpdated);
+        NeoForge.EVENT_BUS.addListener(ClientInvitationHooks::onLoggedOut);
         modEventBus.addListener(UnderstoryClient::registerRenderers);
     }
 

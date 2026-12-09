@@ -52,6 +52,10 @@ public final class L1TrashBinService {
         if (stack.isEmpty()) {
             return emptyResult();
         }
+        // VS-02：招待状は固定所持品。L1へ再投棄して意味ある物扱いへ逆流させない。
+        if (stack.is(UnderstoryItems.INVITATION_CARD.get())) {
+            return emptyResult();
+        }
 
         DiscardSiteService.DiscardObjectKind kind = classify(stack);
         String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
@@ -112,6 +116,7 @@ public final class L1TrashBinService {
 
     /** 累積64個超過後の次回開封でフォールバック通知を発火する。 */
     public static void onOpened(ServerPlayer player, L1TrashBinBlockEntity bin) {
+        InvitationRewardService.tryDeliverPending(player, bin);
         PlayerDiscards current = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
         if (!current.invitationTriggers().fallbackPending() || current.invitationTriggers().fallbackTriggered()) {
             return;
@@ -176,6 +181,9 @@ public final class L1TrashBinService {
     public static DiscardSiteService.DiscardObjectKind classify(ItemStack stack) {
         if (stack.is(UnderstoryItems.L1_TRASH_BIN_ITEM.get())) {
             return DiscardSiteService.DiscardObjectKind.L1_BIN;
+        }
+        if (stack.is(UnderstoryItems.L2_TRASH_BIN_ITEM.get())) {
+            return DiscardSiteService.DiscardObjectKind.L2_BIN;
         }
         if (isOriginObject(stack)) {
             return DiscardSiteService.DiscardObjectKind.ORIGIN_OBJECT;

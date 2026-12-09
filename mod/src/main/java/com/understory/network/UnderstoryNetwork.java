@@ -1,0 +1,25 @@
+package com.understory.network;
+
+import com.understory.client.ClientInvitationHooks;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+/** VS-02：返礼表示とレシピ解禁同期のネットワーク登録。 */
+public final class UnderstoryNetwork {
+    private static final String VERSION = "1";
+
+    private UnderstoryNetwork() {
+    }
+
+    public static void register(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar(VERSION);
+        registrar.playToClient(
+                InvitationVisibilityPayload.TYPE,
+                InvitationVisibilityPayload.STREAM_CODEC,
+                (payload, context) -> ClientInvitationHooks.handleVisibility(payload));
+        registrar.playToClient(
+                OpenInvitationPayload.TYPE,
+                OpenInvitationPayload.STREAM_CODEC,
+                (payload, context) -> ClientInvitationHooks.openInvitation(payload));
+    }
+}

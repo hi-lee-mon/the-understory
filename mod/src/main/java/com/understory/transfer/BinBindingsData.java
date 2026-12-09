@@ -83,6 +83,15 @@ public class BinBindingsData extends SavedData {
         }
     }
 
+    /** 検証や移行で、保存済みスナップショットの内容をこのインスタンスへ復元する。 */
+    public void restoreFrom(CompoundTag tag, HolderLookup.Provider registries) {
+        BinBindingsData snapshot = load(tag, registries);
+        nextId = snapshot.nextId;
+        bindings.clear();
+        bindings.addAll(snapshot.bindings);
+        setDirty();
+    }
+
     public Optional<Binding> find(int id) {
         return bindings.stream().filter(b -> b.id == id).findFirst();
     }
