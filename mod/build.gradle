@@ -142,8 +142,8 @@ dependencies {
     // implementation を内側に置くことで、開発時のコンパイル依存と本番 jar への同梱を一本化する。
     jarJar(implementation(group: 'software.bernie.geckolib', name: 'geckolib-neoforge-1.21.1')) {
         version {
-            strictly '[4.7,5.0)'
-            prefer project.geckolib_version
+            // サプライチェーン耐性のため厳密固定——更新は Dependabot の3日冷却付きPRで行う。
+            strictly project.geckolib_version
         }
     }
 
@@ -201,6 +201,7 @@ sourceSets.main.resources.srcDir generateModMetadata
 // To avoid having to run "generateModMetadata" manually, make it run on every project reload
 neoForge.ideSyncTask generateModMetadata
 
+// セキュリティ監査は scripts/security-audit.py が Gradle の依存レポートを解析して行う。
 // Example configuration to allow publishing using the maven-publish plugin
 publishing {
     publications {

@@ -1,0 +1,65 @@
+# 76. セキュリティ・サプライチェーン運用
+
+> **位置づけ**：MOD 本体・ビルド・依存更新のセキュリティ運用を1箇所にまとめる。2026-12-09 の初回レビュー結果と、以後の更新手順を記録する。
+
+## 1. 初回レビュー結果（2026-12-09）
+
+### 対応済み
+
+| 領域 | 対応 |
+|---|---|
+| 開発コマンド公開 | `/understory` 系の検証コマンドを製品環境では登録しない。開発環境でも権限レベル2以上を要求。検証コマンドは世界改変・転移・アイテム生成を行うため、公開サーバーへ残さない |
+| 依存の古さ | JEI を `19.76.1.484`、GeckoLib を `4.9.6` へ更新。公開から3日以上経過した版を採用 |
+| 依存固定 | GeckoLib を厳密版固定へ変更。依存解決が意図せず浮かないようにする |
+| 更新自動化 | Dependabot を Gradle / GitHub Actions に設定。通常更新は公開後3日の冷却期間付き。GitHub 仕様上、既知脆弱性の security update には冷却期間が適用されないため、脆弱性解消は冷却を待たずに扱う |
+| 依存検証 | `mod/gradle/verification-metadata.xml` で解決成果物の SHA-256 を固定。依存更新時は `scripts/update-verification-metadata.sh` で再生成する |
+| CI | `.github/workflows/build-security.yml` で Gradle wrapper 検証・ビルド・VS-15 起動時検証・OSV 監査を実行。外部 Action はコミット SHA 固定、GitHub token は読み取り専用 |
+| 実行成果物の混入 | `mod/run-client-*` を git 管理から除外。ログ・サーバー接続情報・起動設定を今後コミットしない |
+
+### スキャン結果
+
+`scripts/security-audit.py` の直接依存スキャンは **0件**。CI では直接依存に既知脆弱性が出た場合だけ失敗させる。
+
+推移的依存では 30件の OSV ヒットがある。いずれも MOD が直接選んだ依存ではなく、NeoForge/Minecraft/Gradle 実行系から来る上流依存である。
+
+| 依存 | 現在 | 件数 | 主な修正版 |
+|---|---:|---:|---|
+| io.netty:netty-handler | 4.1.97.Final | 6 | 4.1.137.Final 系 |
+| io.netty:netty-codec | 4.1.97.Final | 3 | 4.1.136.Final 系 |
+| io.netty:netty-common | 4.1.97.Final | 2 | 4.1.118.Final 系 |
+| io.netty:netty-transport-native-epoll | 4.1.97.Final | 1 | 4.1.135.Final 系 |
+| org.lz4:lz4-java | 1.8.0 | 8 | 1.8.1 |
+| org.apache.logging.log4j:log4j-core | 2.22.1 | 5 | 2.25.4 系 |
+| org.apache.logging.log4j:log4j-api | 2.22.1 | 1 | 2.26.1 系 |
+| com.google.guava:guava | 32.1.2-jre | 1 | 33.7.2 系 |
+| org.apache.commons:commons-lang3 | 3.14.0 | 1 | 3.18.0 |
+| org.codehaus.plexus:plexus-utils | 3.3.0 | 1 | 3.6.1 / 4.0.3 |
+| org.jline:jline-reader | 3.20.0 | 1 | 3.30.15 / 4.3.1 |
+
+これらの多くは、公開サーバーで悪用できるかどうかが NeoForge/Minecraft 側の使い方に依存する。MOD 側で勝手に Netty や Log4j を差し替えると、NeoForge 本体や他MODとの互換性を壊す恐れがある。そのため既定監査では警告扱いとし、上流の NeoForge 更新を追う。詳細調査や厳格運用が必要な場合は `scripts/security-audit.py --strict` を使う。
+
+## 2. 依存更新手順
+
+1. Dependabot の PR または手動で依存を更新する。
+2. 通常更新は公開から3日以上経った版だけ採用する。脆弱性修正は被害の大きさを見て冷却期間より安全側を優先する。
+3. 変更内容と互換性を確認し、`scripts/update-verification-metadata.sh` を実行する。
+4. `scripts/gradle-run.sh build`・`VERIFY=vs15 scripts/gradle-run.sh runServer`・`scripts/security-audit.py` を通す。
+5. `mod/gradle/verification-metadata.xml` の差分が、今回更新した依存と必要な推移的依存だけに収まっているか確認する。
+
+Maven Central からの取得が一時的に rate limit されることがある。ミラーを無承認で追加しない。不明なミラーは依存差し替えの入口になるため、利用する場合は正規性と運用を別途決める。
+
+## 3. 運用ルール
+
+- 検証ハーネスや `understory.debugCommands=true` を公開サーバーで有効化しない。開発・検証専用とする。
+- `mod/run-*`・ログ・`servers.dat`・ローカル設定はコミットしない。
+- 秘密情報はリポジトリへ入れない。GitHub Actions の権限は必要最小限に保つ。
+- Gradle wrapper は CI の wrapper validation で検証する。手動で wrapper jar が差し替わった PR は通常依存更新より慎重に見る。
+- 上流推移的依存の既知脆弱性は、NeoForge/Minecraft の修正版が出たら優先して追従する。MOD 側で無理に強制版へ上げない。
+
+## 4. 残存リスクと今後
+
+- Netty・Log4j・lz4 等の上流依存は、MOD 単独で安全な修正版へ統一できない。上流更新待ちの間は公開サーバー運用側で、不要な外部公開・無制限アクセスを避ける。
+- `DiscardSiteService` がローカル playerdata を読む際に `NbtAccounter.unlimitedHeap()` を使っている。これは信頼できるサーバーローカルデータ前提で受容するが、将来プレイヤー入力由来の NBT を読む経路が増えた場合は上限付きへ変更する。
+- Dependabot は Gradle wrapper 自体の更新を十分に扱えない可能性がある。wrapper/Gradle の更新は定期確認し、CI wrapper validation と併せて扱う。
+- 現時点では実クライアント配布物の署名・公開手順が未整備。公開フェーズでは配布チャネル、再現性、署名、脆弱性報告窓口を決める。
+- GitHub 側の dependency alerts・Dependabot security updates・private vulnerability reporting は API 権限不足で有効化できなかった。リポジトリ所有者が GitHub の Settings > Advanced Security から有効化する。

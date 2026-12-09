@@ -5,7 +5,9 @@
 #   例: VERIFY=h05 scripts/gradle-run.sh runServer   （検証ハーネス有効化つき）
 set -euo pipefail
 cd "$(dirname "$0")/../mod"
-export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+if [ -d /usr/lib/jvm/java-21-openjdk-amd64 ]; then
+  export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+fi
 if [ -n "${VERIFY:-}" ]; then
   export JAVA_TOOL_OPTIONS="-Dunderstory.${VERIFY}verify=true ${JAVA_TOOL_OPTIONS:-}"
 fi
