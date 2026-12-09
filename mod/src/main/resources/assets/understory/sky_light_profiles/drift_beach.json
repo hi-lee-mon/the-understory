@@ -1,0 +1,15 @@
+{
+  "biome": "understory:drift_beach",
+  "custom_sky": true,
+  "sky_color": "#6f838b",
+  "star_brightness": 0.0,
+  "moon_phase": 5,
+  "moon_rotation_degrees": 112.0,
+  "sky_light_scale": {
+    "red": 1.04,
+    "green": 1.0,
+    "blue": 0.96
+  },
+  "moon_alpha": 0.46,
+  "use_world_moon_phase": true
+}

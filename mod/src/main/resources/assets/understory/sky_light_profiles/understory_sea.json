@@ -1,0 +1,15 @@
+{
+  "biome": "understory:understory_sea",
+  "custom_sky": true,
+  "sky_color": "#435661",
+  "star_brightness": 0.0,
+  "moon_phase": 5,
+  "moon_rotation_degrees": 112.0,
+  "sky_light_scale": {
+    "red": 0.92,
+    "green": 0.96,
+    "blue": 1.0
+  },
+  "moon_alpha": 0.28,
+  "use_world_moon_phase": true
+}
