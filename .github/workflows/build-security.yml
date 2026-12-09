@@ -50,5 +50,10 @@ jobs:
         env:
           VERIFY: vs02
 
+      - name: VS-03 startup verification
+        run: scripts/gradle-run.sh runServer
+        env:
+          VERIFY: vs03
+
       - name: OSV dependency audit
         run: scripts/security-audit.py

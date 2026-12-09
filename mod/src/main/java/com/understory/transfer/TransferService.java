@@ -1,12 +1,15 @@
 package com.understory.transfer;
 
+import com.understory.block.UnderstoryBlocks;
 import com.understory.discard.DiscardSiteService;
+import com.understory.trashbin.L2TrashBinBlockEntity;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
 
@@ -14,7 +17,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * H-03 スパイク：転移骨格——デカいゴミ箱往復（系統A）の転移解決ロジック。
+ * 転移サービス——デカいゴミ箱往復（系統A）と公共フォールバックの転移解決ロジック。
  *
  * 正典（docs/23 §5.1）：
  *  - 自分の箱に入る→自分の捨て場（未生成なら漂着浜）
@@ -27,9 +30,8 @@ import java.util.UUID;
  *  - 捨て場の位置＝VS-06 の環礁アンカー配置表にある割当領域と共有層の UUID→座標割当
  *  - 捨て場の「生成済み」判定＝個別層の discard_site_generated（オフライン時は playerdata 保存値）
  *
- * 残るスパイクの簡略化：
- *  - 口はデータ上の位置のみ（物理ブロック・インタラクションは VS-03）
- *  - 現実側の箱消失時フォールバック＝オーバーワールドのスポーン（村共同箱は村機構の実装待ち）
+ * VS-03 で口の物理ブロック化・冪等紐付・村共同箱フォールバックを本実装化した。
+ * 現実側の箱消失時は口を自動リダイレクトせず不通にする。村共同箱だけが公共の帰還経路。
  */
 public final class TransferService {
 
@@ -64,11 +66,6 @@ public final class TransferService {
         return new BlockPos(base.getX(), seaLevel + 1, base.getZ());
     }
 
-    /** 復路着弾先の純粋解決——元の箱。消失時はフォールバック（スパイク＝スポーン） */
-    public static BlockPos resolveReturnTarget(long overworldBinPos, boolean binMissing, BlockPos spawnPos) {
-        return binMissing ? spawnPos : BlockPos.of(overworldBinPos);
-    }
-
     /**
      * 系統A 往路：現実側のデカいゴミ箱に入る→国の捨て場（または漂着浜）へ。
      * binOwner＝箱の所有者（自分の箱なら自分——他人の箱なら他人の捨て場に落ちる＝正典の事故）。
@@ -77,7 +74,9 @@ public final class TransferService {
     public static Optional<Integer> enterBin(ServerPlayer traveler, UUID binOwner, BlockPos overworldBinPos, MinecraftServer server) {
         ServerLevel country = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         // FakePlayer はクライアント主導の次元転移手続きを踏めないため、自動化/検証由来の疑似プレイヤーは転移させない。
-        if (country == null || traveler.isFakePlayer()) {
+        if (country == null
+                || traveler.isFakePlayer()
+                || !traveler.level().dimension().equals(server.overworld().dimension())) {
             return Optional.empty();
         }
 
@@ -87,6 +86,18 @@ public final class TransferService {
         BlockPos landing = DiscardSiteService.isSiteGenerated(server, binOwner)
                 ? DiscardSiteService.resolveSiteArrival(country, base)
                 : surfacePos(country, base);
+
+        // 口の設置先は転移前に決める。設置不能が分かってからプレイヤーだけを送り込み、
+        // 帰還口のない着弾を作らないため。既存の口そのものも再配置候補に含める。
+        BinBindingsData bindings = server.overworld().getDataStorage()
+                .computeIfAbsent(BinBindingsData.factory(), "understory_bin_bindings");
+        long existingMouthPos = bindings.findByBin(binOwner, overworldBinPos.asLong())
+                .map(BinBindingsData.Binding::mouthPos)
+                .orElse(0L);
+        Optional<BlockPos> placement = findMouthPlacement(country, landing, existingMouthPos);
+        if (placement.isEmpty()) {
+            return Optional.empty();
+        }
 
         // 転移実行——PLACE_PORTAL_TICKET で着弾チャンクの読み込みチケットを置く
         Vec3 dest = Vec3.atBottomCenterOf(landing);
@@ -98,39 +109,203 @@ public final class TransferService {
             return Optional.empty();
         }
 
-        // 国側の口を開通——着弾点に現れ、現実側の箱と 1 対 1 紐付（複数回で複数口が並ぶ＝T-U2-05c）
-        BinBindingsData bindings = server.overworld().getDataStorage()
-                .computeIfAbsent(BinBindingsData.factory(), "understory_bin_bindings");
-        int id = bindings.openMouth(binOwner, overworldBinPos.asLong(), landing.asLong());
-        return Optional.of(id);
+        // 国側の口を着弾点の隣へ物理生成する。真下へ置くと接触進入で即座に現実へ戻るため、
+        // プレイヤーの立つ位置とは重ねない。同一箱では台帳レコードを再利用し、旧い口を畳む。
+        return materializeMouth(country, bindings, binOwner, overworldBinPos, placement.get());
     }
 
     /**
-     * 系統A 復路：国側の口に入る→元の現実側の箱へ。
-     * 現実側の箱が消失している場合はフォールバック（スパイク＝オーバーワールドスポーン——村共同箱は村機構待ち）。
-     * 「帰れない状態を作らない」（docs/32 §2.2）——いかなる状態でも必ずどこかへ着地させる。
+     * 系統A 復路：国側の口に入る→元の現実側の箱の隣へ。
+     * 現実側の箱が消失している場合は不通として何もしない。自動リダイレクトはしない（docs/23 §5.1③）。
      */
-    public static boolean enterMouth(ServerPlayer traveler, int bindingId, MinecraftServer server, boolean overworldBinMissing) {
+    public static boolean enterMouth(ServerPlayer traveler, int bindingId, MinecraftServer server) {
+        if (traveler.isFakePlayer() || !traveler.level().dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)) {
+            return false;
+        }
         BinBindingsData bindings = server.overworld().getDataStorage().computeIfAbsent(BinBindingsData.factory(), "understory_bin_bindings");
         Optional<BinBindingsData.Binding> found = bindings.find(bindingId);
-        if (found.isEmpty() || !found.get().open()) {
-            return false; // 閉塞済みの口は機能しない（T-U2-05g）
+        if (found.isEmpty()) {
+            return false;
         }
         BinBindingsData.Binding binding = found.get();
-
         ServerLevel overworld = server.overworld();
-        BlockPos target;
-        if (overworldBinMissing) {
-            // フォールバック——帰れない状態を作らない（スパイク＝スポーン。本実装＝村共同箱）
-            target = surfacePos(overworld, overworld.getSharedSpawnPos());
-        } else {
-            target = surfacePos(overworld, BlockPos.of(binding.overworldBinPos()));
+        BlockPos binPos = BlockPos.of(binding.overworldBinPos());
+        if (!isRealityBinPresent(overworld, binding)) {
+            return false;
         }
 
+        BlockPos target = findAdjacentArrival(overworld, binPos);
         DimensionTransition transition = new DimensionTransition(
                 overworld, Vec3.atBottomCenterOf(target), Vec3.ZERO, traveler.getYRot(), traveler.getXRot(),
                 DimensionTransition.PLACE_PORTAL_TICKET);
         return traveler.changeDimension(transition) != null;
+    }
+
+    /** 村の共同箱からの公共フォールバック。スプリント1の現実側着地は共有スポーンの安全な地表。 */
+    public static boolean enterVillageCommonBin(ServerPlayer traveler, MinecraftServer server) {
+        if (traveler.isFakePlayer() || !traveler.level().dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)) {
+            return false;
+        }
+        ServerLevel overworld = server.overworld();
+        BlockPos target = surfaceArrival(overworld, overworld.getSharedSpawnPos());
+        DimensionTransition transition = new DimensionTransition(
+                overworld, Vec3.atBottomCenterOf(target), Vec3.ZERO, traveler.getYRot(), traveler.getXRot(),
+                DimensionTransition.PLACE_PORTAL_TICKET);
+        return traveler.changeDimension(transition) != null;
+    }
+
+    /** スプリント1の現実側箱の生存判定——同じ所有者の L2 が同じ座標にあること。 */
+    public static boolean isRealityBinPresent(ServerLevel overworld, BinBindingsData.Binding binding) {
+        BlockPos binPos = BlockPos.of(binding.overworldBinPos());
+        overworld.getChunkSource().getChunk(binPos.getX() >> 4, binPos.getZ() >> 4, true);
+        if (!overworld.getBlockState(binPos).is(UnderstoryBlocks.L2_TRASH_BIN.get())) {
+            return false;
+        }
+        return overworld.getBlockEntity(binPos) instanceof L2TrashBinBlockEntity bin
+                && bin.ownerUuid().map(binding.binOwner()::equals).orElse(false);
+    }
+
+    private static Optional<Integer> materializeMouth(ServerLevel country, BinBindingsData bindings, UUID binOwner, BlockPos overworldBinPos, BlockPos mouthPos) {
+        Optional<BinBindingsData.Binding> existing = bindings.findByBin(binOwner, overworldBinPos.asLong());
+        boolean alreadyThere = country.getBlockState(mouthPos).is(UnderstoryBlocks.RETURN_MOUTH.get());
+        if (!alreadyThere && !country.setBlock(mouthPos, UnderstoryBlocks.RETURN_MOUTH.get().defaultBlockState(), 3)) {
+            return Optional.empty();
+        }
+        BinBindingsData.MouthOpenResult opened = bindings.openOrReuseMouth(binOwner, overworldBinPos.asLong(), mouthPos.asLong());
+
+        // 先に台帳を新しい口へ付け替えてから旧ブロックを畳む。逆順だと onRemove が
+        // 再利用中のレコードを一度閉じてしまい、冪等な付け替えが閉塞/再開の往復になる。
+        if (existing.isPresent() && existing.get().mouthPos() != mouthPos.asLong()) {
+            BlockPos oldPos = BlockPos.of(existing.get().mouthPos());
+            country.getChunkSource().getChunk(oldPos.getX() >> 4, oldPos.getZ() >> 4, true);
+            if (country.getBlockState(oldPos).is(UnderstoryBlocks.RETURN_MOUTH.get())) {
+                country.removeBlock(oldPos, false);
+            }
+        }
+        return Optional.of(opened.id());
+    }
+
+    /** 着弾者と重ならない隣接位置を探す。床・2ブロック分の空間がある場所を優先する。 */
+    private static Optional<BlockPos> findMouthPlacement(ServerLevel level, BlockPos landing, long reusableMouthPos) {
+        for (int radius = 1; radius <= 3; radius++) {
+            for (int dy = 0; dy <= 1; dy++) {
+                for (int dx = -radius; dx <= radius; dx++) {
+                    for (int dz = -radius; dz <= radius; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                            continue;
+                        }
+                        BlockPos candidate = landing.offset(dx, dy, dz);
+                        if (hasStandingSpace(level, candidate, reusableMouthPos)) {
+                            return Optional.of(candidate);
+                        }
+                    }
+                }
+            }
+        }
+        // 床の条件だけでは置けない洞窟・増築済み捨て場でも、既存ブロックは壊さず空気だけを使う。
+        for (int radius = 1; radius <= 4; radius++) {
+            for (int dy = 0; dy <= 2; dy++) {
+                for (int dx = -radius; dx <= radius; dx++) {
+                    for (int dz = -radius; dz <= radius; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                            continue;
+                        }
+                        BlockPos candidate = landing.offset(dx, dy, dz);
+                        if (isInsideWorld(level, candidate)
+                                && (level.isEmptyBlock(candidate) || isReusableMouthAt(level, candidate, reusableMouthPos))
+                                && level.isEmptyBlock(candidate.above())) {
+                            return Optional.of(candidate);
+                        }
+                    }
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** 村共同箱の現実側着地点。水上や別の箱の中へ直接落とさず、立てる地表を優先する。 */
+    private static BlockPos surfaceArrival(ServerLevel level, BlockPos base) {
+        for (int radius = 0; radius <= 16; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                        continue;
+                    }
+                    int x = base.getX() + dx;
+                    int z = base.getZ() + dz;
+                    level.getChunkSource().getChunk(x >> 4, z >> 4, true);
+                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                    BlockPos candidate = findColumnArrival(level, x, z, y + 1);
+                    if (candidate != null) {
+                        return candidate;
+                    }
+                }
+            }
+        }
+        return surfacePos(level, base);
+    }
+
+    private static BlockPos findColumnArrival(ServerLevel level, int x, int z, int startY) {
+        int top = Math.min(startY, level.getMaxBuildHeight() - 2);
+        for (int y = top; y > level.getMinBuildHeight() + 1; y--) {
+            BlockPos candidate = new BlockPos(x, y, z);
+            if (hasStandingSpace(level, candidate)) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    /** 元の箱と重ならない帰還位置。接触進入での即時往復ループを防ぐ。 */
+    private static BlockPos findAdjacentArrival(ServerLevel level, BlockPos center) {
+        level.getChunkSource().getChunk(center.getX() >> 4, center.getZ() >> 4, true);
+        for (int radius = 1; radius <= 3; radius++) {
+            for (int dy = 0; dy <= 1; dy++) {
+                for (int dx = -radius; dx <= radius; dx++) {
+                    for (int dz = -radius; dz <= radius; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                            continue;
+                        }
+                        BlockPos candidate = center.offset(dx, dy, dz);
+                        if (hasStandingSpace(level, candidate)) {
+                            return candidate;
+                        }
+                    }
+                }
+            }
+        }
+        return surfaceArrival(level, center.offset(1, 0, 0));
+    }
+
+    private static boolean hasStandingSpace(ServerLevel level, BlockPos pos, long reusableMouthPos) {
+        return isInsideWorld(level, pos)
+                && (level.isEmptyBlock(pos) || isReusableMouthAt(level, pos, reusableMouthPos))
+                && level.isEmptyBlock(pos.above())
+                && hasFloor(level, pos);
+    }
+
+    private static boolean isReusableMouthAt(ServerLevel level, BlockPos pos, long reusableMouthPos) {
+        return pos.asLong() == reusableMouthPos
+                && level.getBlockState(pos).is(UnderstoryBlocks.RETURN_MOUTH.get());
+    }
+
+    private static boolean hasStandingSpace(ServerLevel level, BlockPos pos) {
+        return isInsideWorld(level, pos)
+                && level.isEmptyBlock(pos)
+                && level.isEmptyBlock(pos.above())
+                && hasFloor(level, pos);
+    }
+
+    private static boolean hasFloor(ServerLevel level, BlockPos pos) {
+        BlockState floor = level.getBlockState(pos.below());
+        return !floor.getCollisionShape(level, pos.below()).isEmpty()
+                && floor.getFluidState().isEmpty();
+    }
+
+    private static boolean isInsideWorld(ServerLevel level, BlockPos pos) {
+        return pos.getY() > level.getMinBuildHeight()
+                && pos.getY() + 1 < level.getMaxBuildHeight()
+                && level.getWorldBorder().isWithinBounds(pos);
     }
 
     /**

@@ -1,0 +1,92 @@
+package com.understory.verify;
+
+import com.mojang.authlib.GameProfile;
+import com.understory.network.InvitationVisibilityPayload;
+import com.understory.network.OpenInvitationPayload;
+import io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.network.Connection;
+import net.minecraft.network.PacketSendListener;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/** 検証用プレイヤー生成。通常 ServerPlayer の次元転移に必要な接続を内向きチャンネルで用意する。 */
+final class VerificationPlayers {
+    private VerificationPlayers() {
+    }
+
+    static ServerPlayer realPlayer(ServerLevel level, String name) {
+        ServerPlayer player = new ServerPlayer(
+                level.getServer(),
+                level,
+                new GameProfile(UUID.randomUUID(), name),
+                ClientInformation.createDefault());
+        CapturingPackets.install(level.getServer(), player);
+        return player;
+    }
+
+    static final class CapturingPackets extends ServerGamePacketListenerImpl {
+        private final List<Packet<?>> packets = new ArrayList<>();
+
+        private CapturingPackets(MinecraftServer server, ServerPlayer player) {
+            super(server, memoryConnection(), player,
+                    CommonListenerCookie.createInitial(player.getGameProfile(), false));
+        }
+
+        private static Connection memoryConnection() {
+            try {
+                Connection connection = new Connection(PacketFlow.SERVERBOUND);
+                java.lang.reflect.Field channel = Connection.class.getDeclaredField("channel");
+                channel.setAccessible(true);
+                channel.set(connection, new EmbeddedChannel());
+                return connection;
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("検証用の内向き接続を作れませんでした", e);
+            }
+        }
+
+        static CapturingPackets install(MinecraftServer server, ServerPlayer player) {
+            return new CapturingPackets(server, player);
+        }
+
+        @Override
+        public void send(Packet<?> packet) {
+            packets.add(packet);
+        }
+
+        @Override
+        public void send(Packet<?> packet, @javax.annotation.Nullable PacketSendListener sendListener) {
+            packets.add(packet);
+        }
+
+        InvitationVisibilityPayload lastInvitationVisibility() {
+            for (int i = packets.size() - 1; i >= 0; i--) {
+                if (packets.get(i) instanceof ClientboundCustomPayloadPacket packet
+                        && packet.payload() instanceof InvitationVisibilityPayload visibility) {
+                    return visibility;
+                }
+            }
+            return null;
+        }
+
+        OpenInvitationPayload lastOpenInvitation() {
+            for (int i = packets.size() - 1; i >= 0; i--) {
+                if (packets.get(i) instanceof ClientboundCustomPayloadPacket packet
+                        && packet.payload() instanceof OpenInvitationPayload open) {
+                    return open;
+                }
+            }
+            return null;
+        }
+    }
+}

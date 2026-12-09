@@ -21,7 +21,6 @@ import com.understory.trashbin.L1TrashBinService;
 import com.understory.trashbin.L2TrashBinBlockEntity;
 import com.understory.world.SharedWorldStateData;
 import com.understory.worldgen.UnderstoryLevelStems;
-import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -29,20 +28,12 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.Connection;
-import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.PlayerAdvancements;
-import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
-import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -111,7 +102,7 @@ public final class Vs02LargeTrashBinVerification {
             ServerPlayer outsider = fake(level, "vs02_outsider");
             ServerPlayer legacy = fake(level, "vs02_legacy");
             ServerPlayer reader = fake(level, "vs02_reader");
-            ServerPlayer traveler = realPlayer(level, "vs02_traveler");
+            ServerPlayer traveler = VerificationPlayers.realPlayer(level, "vs02_traveler");
             List<ServerPlayer> fakePlayers = List.of(owner, fallback, outsider, legacy, reader, traveler);
             fakePlayers.stream()
                     .map(player -> server.getWorldPath(LevelResource.PLAYER_ADVANCEMENTS_DIR).resolve(player.getUUID() + ".json"))
@@ -178,17 +169,6 @@ public final class Vs02LargeTrashBinVerification {
         }
     }
 
-    /** 通常の ServerPlayer コンストラクタを使う検証専用プレイヤー。FakePlayer では次元転移が意図的に止まるため、転移実経路だけこれで確認する。 */
-    private static ServerPlayer realPlayer(ServerLevel level, String name) {
-        ServerPlayer player = new ServerPlayer(
-                level.getServer(),
-                level,
-                new GameProfile(UUID.randomUUID(), name),
-                ClientInformation.createDefault());
-        CapturingPackets.install(level.getServer(), player);
-        return player;
-    }
-
     private static void verifyRecipe(Checker check, MinecraftServer server, ServerLevel level) {
         boolean registered = server.getRecipeManager().byKey(L2_RECIPE_ID).isPresent()
                 && server.getRecipeManager().byKey(L2_RECIPE_ID).orElseThrow().value()
@@ -237,7 +217,7 @@ public final class Vs02LargeTrashBinVerification {
 
         ItemStack namedPaper = new ItemStack(Items.PAPER, 1);
         namedPaper.set(DataComponents.CUSTOM_NAME, Component.literal("VS-02の名付き紙"));
-        CapturingPackets rewardPackets = CapturingPackets.install(level.getServer(), owner);
+        VerificationPlayers.CapturingPackets rewardPackets = VerificationPlayers.CapturingPackets.install(level.getServer(), owner);
         useL1(level, owner, namedPaper, bin.getBlockPos());
         ItemStack delivered = findInvitation(bin, owner.getUUID());
         boolean deliveredToOwner = !delivered.isEmpty()
@@ -266,7 +246,7 @@ public final class Vs02LargeTrashBinVerification {
                 && otherTooltip.stream().noneMatch(line -> line.getString().equals("あんた宛だ"));
         check.expect(ownership, "招待状の宛先を所有者と他人で区別し所有者へ確定表示を出す");
 
-        CapturingPackets ownerPackets = CapturingPackets.install(level.getServer(), owner);
+        VerificationPlayers.CapturingPackets ownerPackets = VerificationPlayers.CapturingPackets.install(level.getServer(), owner);
         owner.setItemInHand(InteractionHand.MAIN_HAND, delivered.copy());
         var useResult = UnderstoryItems.INVITATION_CARD.get().use(level, owner, InteractionHand.MAIN_HAND);
         owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -280,7 +260,7 @@ public final class Vs02LargeTrashBinVerification {
                 && ownerPayload.pages().stream().noneMatch(page -> page.contains("ノミ"));
         check.expect(readable, "所有者が招待状を使うと匿名の4頁本文で作り方を読める");
 
-        CapturingPackets otherPackets = CapturingPackets.install(level.getServer(), other);
+        VerificationPlayers.CapturingPackets otherPackets = VerificationPlayers.CapturingPackets.install(level.getServer(), other);
         other.setItemInHand(InteractionHand.MAIN_HAND, delivered.copy());
         UnderstoryItems.INVITATION_CARD.get().use(level, other, InteractionHand.MAIN_HAND);
         other.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -387,6 +367,7 @@ public final class Vs02LargeTrashBinVerification {
         CompoundTag bindingsBefore = new CompoundTag();
         bindings.save(bindingsBefore, level.registryAccess());
         int transferEventsBefore = entryEvents.size();
+        final long[] createdMouthPos = {0L};
         try {
             traveler.setPos(L2_POS.getX() + 0.5, L2_POS.getY() + 0.1, L2_POS.getZ() + 0.5);
             checkInsideBlocks.invoke(traveler);
@@ -400,12 +381,23 @@ public final class Vs02LargeTrashBinVerification {
                     && traveler.level().dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)
                     && bindings.find(transferEvent.mouthId().orElseThrow())
                             .map(binding -> binding.binOwner().equals(owner.getUUID())
-                                    && binding.overworldBinPos() == L2_POS.asLong()
-                                    && binding.open())
+                                    && binding.overworldBinPos() == L2_POS.asLong())
                             .orElse(false);
+            if (transferred) {
+                createdMouthPos[0] = bindings.find(transferEvent.mouthId().orElseThrow())
+                        .map(BinBindingsData.Binding::mouthPos)
+                        .orElse(0L);
+            }
             check.expect(transferred, "通常プレイヤーの接触進入は国ディメンションへの実転移と口紐付を完了する");
         } finally {
             traveler.discard();
+            if (createdMouthPos[0] != 0L) {
+                ServerLevel country = level.getServer().getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+                BlockPos mouthPos = BlockPos.of(createdMouthPos[0]);
+                if (country != null && country.getBlockState(mouthPos).is(UnderstoryBlocks.RETURN_MOUTH.get())) {
+                    country.removeBlock(mouthPos, false);
+                }
+            }
             bindings.restoreFrom(bindingsBefore, level.registryAccess());
         }
 
@@ -481,62 +473,6 @@ public final class Vs02LargeTrashBinVerification {
                 player,
                 InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
-    }
-
-    /** FakePlayer の送信 no-op を差し替え、返礼パケットの実内容を検証する。 */
-    private static final class CapturingPackets extends ServerGamePacketListenerImpl {
-        private final List<Packet<?>> packets = new ArrayList<>();
-
-        private CapturingPackets(MinecraftServer server, ServerPlayer player) {
-            super(server, memoryConnection(), player,
-                    CommonListenerCookie.createInitial(player.getGameProfile(), false));
-        }
-
-        private static Connection memoryConnection() {
-            try {
-                Connection connection = new Connection(PacketFlow.SERVERBOUND);
-                java.lang.reflect.Field channel = Connection.class.getDeclaredField("channel");
-                channel.setAccessible(true);
-                channel.set(connection, new EmbeddedChannel());
-                return connection;
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("検証用の内向き接続を作れませんでした", e);
-            }
-        }
-
-        private static CapturingPackets install(MinecraftServer server, ServerPlayer player) {
-            return new CapturingPackets(server, player);
-        }
-
-        @Override
-        public void send(Packet<?> packet) {
-            packets.add(packet);
-        }
-
-        @Override
-        public void send(Packet<?> packet, @javax.annotation.Nullable PacketSendListener sendListener) {
-            packets.add(packet);
-        }
-
-        private InvitationVisibilityPayload lastInvitationVisibility() {
-            for (int i = packets.size() - 1; i >= 0; i--) {
-                if (packets.get(i) instanceof ClientboundCustomPayloadPacket packet
-                        && packet.payload() instanceof InvitationVisibilityPayload visibility) {
-                    return visibility;
-                }
-            }
-            return null;
-        }
-
-        private OpenInvitationPayload lastOpenInvitation() {
-            for (int i = packets.size() - 1; i >= 0; i--) {
-                if (packets.get(i) instanceof ClientboundCustomPayloadPacket packet
-                        && packet.payload() instanceof OpenInvitationPayload open) {
-                    return open;
-                }
-            }
-            return null;
-        }
     }
 
     private static final class Checker {

@@ -12,15 +12,20 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * H-03 スパイク：デカいゴミ箱の両側口——現実側の箱と国側の口の 1 対 1 紐付台帳。
+ * デカいゴミ箱の両側口——現実側の箱と国側の口の 1 対 1 紐付台帳。
  * 正典（docs/23 §5.1）：箱は現実側に残り、国側に「こちら側の口」が着弾点に現れる——同一の箱が両側に口を持つ。
- * 複数回転移で同一捨て場に複数の口が並ぶ（T-U2-05c）ため、紐付は複数件保持する。
- * 口の状態遷移＝開通→閉塞（拾い上げ/破壊/持ち去りで閉じる——T-U2-05g）。
+ * VS-03 本実装では、複数の口が並ぶのは複数の別箱で転移した場合だけに限る。
+ * 同一箱では既存レコードを再利用して最新の着弾点へ付け替え、転移回数だけ台帳が育たないようにする。
+ * 口は拾い上げ/破壊/持ち去りで閉じる（T-U2-05g）。閉塞は除去で表し、台帳には開いた口だけを残す。
  */
 public class BinBindingsData extends SavedData {
 
     /** 紐付1件——現実側の箱位置と国側の口位置の対 */
-    public record Binding(int id, UUID binOwner, long overworldBinPos, long mouthPos, boolean open) {
+    public record Binding(int id, UUID binOwner, long overworldBinPos, long mouthPos) {
+    }
+
+    /** 口を開いた結果。previousMouthPos は同一箱の付け替え前の位置、なければ 0。 */
+    public record MouthOpenResult(int id, long previousMouthPos, boolean reused) {
     }
 
     private final List<Binding> bindings = new ArrayList<>();
@@ -36,12 +41,14 @@ public class BinBindingsData extends SavedData {
         ListTag list = tag.getList("bindings", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
             CompoundTag e = list.getCompound(i);
-            data.bindings.add(new Binding(
-                    e.getInt("id"),
-                    e.getUUID("owner"),
-                    e.getLong("overworld_bin"),
-                    e.getLong("mouth"),
-                    e.getBoolean("open")));
+            boolean open = !e.contains("open") || e.getBoolean("open");
+            if (open) {
+                data.bindings.add(new Binding(
+                        e.getInt("id"),
+                        e.getUUID("owner"),
+                        e.getLong("overworld_bin"),
+                        e.getLong("mouth")));
+            }
         }
         return data;
     }
@@ -56,31 +63,72 @@ public class BinBindingsData extends SavedData {
             e.putUUID("owner", b.binOwner);
             e.putLong("overworld_bin", b.overworldBinPos);
             e.putLong("mouth", b.mouthPos);
-            e.putBoolean("open", b.open);
             list.add(e);
         }
         tag.put("bindings", list);
         return tag;
     }
 
-    /** 新しい口を開通させる——戻り値は紐付 ID */
-    public int openMouth(UUID binOwner, long overworldBinPos, long mouthPos) {
+    private int createMouth(UUID binOwner, long overworldBinPos, long mouthPos) {
         int id = nextId++;
-        bindings.add(new Binding(id, binOwner, overworldBinPos, mouthPos, true));
+        bindings.add(new Binding(id, binOwner, overworldBinPos, mouthPos));
         setDirty();
         return id;
     }
 
-    /** 口を閉塞させる（拾い上げ/破壊/持ち去り） */
-    public void closeMouth(int id) {
+    /**
+     * 同一箱では既存レコードを再利用して口を開く。VS-02 以前の重複が残っていれば先頭へ畳み込む。
+     * これにより往復反復で台帳が無制限へ増えない（docs/42 R-46）。
+     */
+    public MouthOpenResult openOrReuseMouth(UUID binOwner, long overworldBinPos, long mouthPos) {
+        int index = -1;
+        long previous = 0;
         for (int i = 0; i < bindings.size(); i++) {
             Binding b = bindings.get(i);
-            if (b.id == id && b.open) {
-                bindings.set(i, new Binding(b.id, b.binOwner, b.overworldBinPos, b.mouthPos, false));
-                setDirty();
-                return;
+            if (b.binOwner.equals(binOwner) && b.overworldBinPos == overworldBinPos) {
+                if (index < 0) {
+                    index = i;
+                    previous = b.mouthPos;
+                } else {
+                    bindings.remove(i);
+                    i--;
+                }
             }
         }
+        if (index >= 0) {
+            Binding existing = bindings.get(index);
+            bindings.set(index, new Binding(existing.id, binOwner, overworldBinPos, mouthPos));
+            setDirty();
+            return new MouthOpenResult(existing.id, previous, true);
+        }
+        int id = createMouth(binOwner, overworldBinPos, mouthPos);
+        return new MouthOpenResult(id, 0, false);
+    }
+
+    /** 口を閉塞させる（拾い上げ/破壊/持ち去り）。閉塞レコードは残さず除去する。 */
+    public void closeMouth(int id) {
+        boolean removed = bindings.removeIf(b -> b.id == id);
+        if (removed) {
+            setDirty();
+        }
+    }
+
+    /** 指定座標にあった開通済みの口を閉塞させる。 */
+    public void closeMouthAt(long mouthPos) {
+        boolean removed = bindings.removeIf(b -> b.mouthPos == mouthPos);
+        if (removed) {
+            setDirty();
+        }
+    }
+
+    public Optional<Binding> findByMouthPos(long mouthPos) {
+        return bindings.stream().filter(b -> b.mouthPos == mouthPos).findFirst();
+    }
+
+    public Optional<Binding> findByBin(UUID binOwner, long overworldBinPos) {
+        return bindings.stream()
+                .filter(b -> b.binOwner.equals(binOwner) && b.overworldBinPos == overworldBinPos)
+                .findFirst();
     }
 
     /** 検証や移行で、保存済みスナップショットの内容をこのインスタンスへ復元する。 */

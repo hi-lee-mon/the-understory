@@ -322,6 +322,11 @@ public final class DiscardSiteService {
         throw new IllegalStateException("漂着浜に player_discard_site 割当領域がありません");
     }
 
+    /** 漂着浜配置表のアンカーを読む。村共同箱など、配置表を正とする機能接触点向け。 */
+    public static BlockPos resolveDriftBeachAnchor(String name) {
+        return requiredAnchor(name);
+    }
+
     private static BlockPos requiredAnchor(String name) {
         ReefLayoutDefinition beach = UnderstoryContentManager.reefLayout(DRIFT_BEACH);
         if (beach == null) {

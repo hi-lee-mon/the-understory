@@ -17,7 +17,8 @@
     { "name": "cape_foot_rune_fragment", "kind": "branch", "sequence": 0, "position": { "x": 18, "y": 66, "z": 112 }, "scale_band": "S" },
     { "name": "forest_crossing_start", "kind": "system", "sequence": 0, "position": { "x": 42, "y": 63, "z": 96 }, "scale_band": "S" },
     { "name": "village_path", "kind": "system", "sequence": 0, "position": { "x": -28, "y": 65, "z": 2 }, "scale_band": "S" },
-    { "name": "village_center", "kind": "system", "sequence": 0, "position": { "x": -78, "y": 65, "z": 8 }, "scale_band": "M" }
+    { "name": "village_center", "kind": "system", "sequence": 0, "position": { "x": -78, "y": 65, "z": 8 }, "scale_band": "M" },
+    { "name": "village_common_bin", "kind": "system", "sequence": 0, "position": { "x": -80, "y": 65, "z": 12 }, "scale_band": "S" }
   ],
   "regions": [
     {
