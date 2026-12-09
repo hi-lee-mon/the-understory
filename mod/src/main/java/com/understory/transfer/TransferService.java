@@ -180,6 +180,8 @@ public final class TransferService {
     }
 
     private static ReturnFilterPreparation applyReturnFilter(ServerPlayer traveler) {
+        // カーソル上の品やクラフト欄は通常インベントリに入らないため、先に画面を閉じて所持品へ戻す。
+        traveler.closeContainer();
         List<ItemStack> inventoryBefore = snapshotContainer(traveler.getInventory());
         List<ItemStack> enderChestBefore = snapshotContainer(traveler.getEnderChestInventory());
         List<ItemStack> leftovers = new ArrayList<>(CarryFilter.applyReturnFilter(traveler.getInventory()).leftovers());

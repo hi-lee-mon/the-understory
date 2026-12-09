@@ -2,10 +2,12 @@ package com.understory.item;
 
 import com.understory.TheUnderstory;
 import com.understory.block.UnderstoryBlocks;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BundleItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.component.BundleContents;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -41,7 +43,7 @@ public final class UnderstoryItems {
     public static final DeferredItem<BundleItem> SALVAGE_POUCH = ITEMS.registerItem(
             "salvage_pouch",
             BundleItem::new,
-            new Item.Properties().stacksTo(1));
+            new Item.Properties().stacksTo(1).component(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY));
 
     /** VS-05：N-ITEM-027「名の残る部位」の検証用最小実体。拾い直し完了品だけが例外的に持ち帰れる。 */
     public static final DeferredItem<Item> NAMED_REMNANT = ITEMS.registerItem(

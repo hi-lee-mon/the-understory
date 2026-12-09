@@ -175,13 +175,7 @@ public final class CarryFilter {
 
     /** 入れ直しで変わらない不可区分。浄化・拾い直し完了だけが正典の例外。 */
     private static boolean mustLeaveWhole(ItemStack stack) {
-        if (CarrySchema.isNamedRemnant(stack)) {
-            return !CarrySchema.isReclaimCompleted(stack);
-        }
-        if (CarrySchema.isBuildingBulk(stack) || CarrySchema.isCreature(stack)) {
-            return true;
-        }
-        return CarrySchema.isMoldContaminated(stack) && !CarrySchema.isMoldPurified(stack);
+        return CarrySchema.isReturnProhibited(stack);
     }
 
     private static final class CapacityTracker {

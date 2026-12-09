@@ -130,6 +130,17 @@ public final class CarrySchema {
         return stack.is(NAMED_REMNANT);
     }
 
+    /** 現在状態で復路を通れない不可区分。浄化・拾い直し完了だけが正典の例外。 */
+    public static boolean isReturnProhibited(ItemStack stack) {
+        if (isNamedRemnant(stack)) {
+            return !isReclaimCompleted(stack);
+        }
+        if (isBuildingBulk(stack) || isCreature(stack)) {
+            return true;
+        }
+        return isMoldContaminated(stack) && !isMoldPurified(stack);
+    }
+
     /** 未登録・未加工の収め物。通常品の誤計上を避けるため、スプリント1では由来確定も条件にする。 */
     public static boolean isUnregisteredUnprocessedSalvage(ItemStack stack) {
         return stack.is(UNPROCESSED_SALVAGE)

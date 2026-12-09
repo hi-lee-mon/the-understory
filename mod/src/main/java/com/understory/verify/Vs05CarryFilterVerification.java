@@ -7,6 +7,7 @@ import com.understory.item.UnderstoryDataComponents;
 import com.understory.item.UnderstoryItems;
 import com.understory.transfer.BinBindingsData;
 import com.understory.transfer.CarryFilter;
+import com.understory.transfer.CarryInteractionGuard;
 import com.understory.transfer.CarrySchema;
 import com.understory.transfer.StrandedItemsBlock;
 import com.understory.transfer.StrandedItemsBlockEntity;
@@ -20,6 +21,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -125,6 +127,20 @@ public final class Vs05CarryFilterVerification {
         CarryFilter.ReturnFilterResult secondRetry = CarryFilter.applyReturnFilter(retry);
         check.expect(count(firstRetry.leftovers(), Items.DIRT) == 3 && count(secondRetry.leftovers(), Items.DIRT) == 3,
                 "汎用建材は由来付きでも器へ入れ直しても残置される");
+
+        check.expect(new ItemStack(UnderstoryItems.SALVAGE_POUCH.get()).has(DataComponents.BUNDLE_CONTENTS),
+                "新品の拾得の携行品は空の束として操作できる");
+
+        ItemStack emptyPouch = bundle(List.of());
+        ItemStack filledPouch = bundle(List.of(unprocessed(Items.FLINT, 5)));
+        check.expect(CarryInteractionGuard.shouldBlockPortableContainerInsertion(new ItemStack(Items.DIRT), emptyPouch, ClickAction.SECONDARY)
+                        && CarryInteractionGuard.shouldBlockPortableContainerInsertion(emptyPouch, new ItemStack(Items.DIRT), ClickAction.SECONDARY)
+                        && !CarryInteractionGuard.shouldBlockPortableContainerInsertion(unprocessed(Items.FLINT, 1), emptyPouch, ClickAction.SECONDARY)
+                        && !CarryInteractionGuard.shouldBlockPortableContainerInsertion(unprocessed(Items.FLINT, 1), filledPouch, ClickAction.SECONDARY)
+                        && CarryInteractionGuard.shouldBlockPortableContainerInsertion(unprocessed(Items.FLINT, 2), filledPouch, ClickAction.SECONDARY)
+                        && CarryInteractionGuard.shouldBlockPortableContainerInsertion(unprocessed(Items.FLINT, 7), emptyPouch, ClickAction.SECONDARY)
+                        && !CarryInteractionGuard.shouldBlockPortableContainerInsertion(new ItemStack(Items.DIRT), emptyPouch, ClickAction.PRIMARY),
+                "不可区分と容量超過は携行品へ入れず容量内の未登録収め物だけ入れられる");
 
         inv.clearContent();
         inv.setItem(0, new ItemStack(Items.NETHER_WART_BLOCK));
@@ -240,6 +256,7 @@ public final class Vs05CarryFilterVerification {
             player.getInventory().setItem(7, new ItemStack(Items.BREAD));
             player.getEnderChestInventory().setItem(0, new ItemStack(Items.DIRT, 2));
             player.getEnderChestInventory().setItem(1, unprocessed(Items.FLINT, 2));
+            player.containerMenu.setCarried(new ItemStack(Items.CREEPER_SPAWN_EGG));
 
             moveAndContact(player, mouthPos, checkInsideBlocks);
             boolean returned = player.level().dimension().equals(Level.OVERWORLD);
@@ -279,6 +296,8 @@ public final class Vs05CarryFilterVerification {
                     && count(cacheItems, Items.NETHER_WART_BLOCK) == 1
                     && count(cacheItems, UnderstoryItems.NAMED_REMNANT.get()) == 1;
             check.expect(strandedShape, "不可品と容量超過分が国側口の足下の残置キャッシュへ残る");
+            check.expect(player.containerMenu.getCarried().isEmpty() && count(cacheItems, Items.CREEPER_SPAWN_EGG) == 1,
+                    "カーソルやクラフト欄経由でも不可区分を持ち出せない");
             boolean originKept = cacheItems.stream()
                     .filter(stack -> stack.is(Items.PAPER) || stack.is(Items.FLINT))
                     .allMatch(stack -> stack.has(UnderstoryDataComponents.ORIGIN.get()));
