@@ -283,6 +283,10 @@ public final class Vs15L1TrashBinVerification {
     }
 
     private static void verifyPostAndMenu(Checker check, ServerLevel level, L1TrashBinBlockEntity bin) {
+        // VS-02 結線後はトリガー検証中に招待状が届く。ここでは VS-15 本来のポスト欄機構だけを隔離して確認する。
+        for (int slot = 0; slot < bin.getContainerSize(); slot++) {
+            bin.setItem(slot, ItemStack.EMPTY);
+        }
         int deposited = L1TrashBinService.depositPostItem(bin, new ItemStack(Items.PAPER, 3));
         check.expect(deposited == 3 && bin.postItemCount() == 3,
                 "返礼アイテムをポスト欄へ出現させられる");

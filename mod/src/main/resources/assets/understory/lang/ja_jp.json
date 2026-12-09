@@ -2,5 +2,8 @@
   "block.understory.discard_site_core": "捨て場の中心の箱",
   "block.understory.l1_trash_bin": "ゴミ箱",
   "message.understory.l1_trash_bin.not_for_you": "これは %s 宛だ",
-  "block.understory.l1_trash_bin.named": "%sのゴミ箱"
+  "block.understory.l1_trash_bin.named": "%sのゴミ箱",
+  "block.understory.l2_trash_bin": "デカいゴミ箱",
+  "item.understory.invitation_card": "招待状",
+  "message.understory.invitation.arrived": "ゴミ箱の中に、何か届いている"
 }

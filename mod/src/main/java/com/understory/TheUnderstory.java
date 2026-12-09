@@ -9,6 +9,7 @@ import com.understory.foreign.OverlayService;
 import com.understory.foreign.UnderstoryEntities;
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.item.UnderstoryItems;
+import com.understory.network.UnderstoryNetwork;
 import com.understory.verify.DataLayerVerification;
 import com.understory.verify.DebugCommands;
 import com.understory.verify.DiscardSiteVerification;
@@ -41,6 +42,7 @@ public class TheUnderstory {
             NeoForge.EVENT_BUS.addListener(DebugCommands::register);
         }
         modEventBus.addListener(UnderstoryDataGenerators::gatherData);
+        modEventBus.addListener(UnderstoryNetwork::register);
         // VS-01：GeckoLib jarJar 同梱の API 初期化ログ（受入れ条件⑤）
         NeoForge.EVENT_BUS.addListener(GeckoLibVerification::onServerStarted);
         // H-01 検証フック（次元登録・チャンク生成の実機確認）は NeoForge バス側
@@ -61,6 +63,11 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(DiscardSiteVerification::onServerStarted);
         // VS-15：L1 ゴミ箱の投入・記録・通知・ポスト検証
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs15L1TrashBinVerification::onServerStarted);
+        // VS-02：招待状トリガーから返礼配送・レシピ解禁へ結線
+        NeoForge.EVENT_BUS.addListener(com.understory.trashbin.InvitationRewardService::onInvitationTrigger);
+        NeoForge.EVENT_BUS.addListener(com.understory.trashbin.InvitationRewardService::onPlayerLoggedIn);
+        NeoForge.EVENT_BUS.addListener(com.understory.trashbin.InvitationRewardService::onAdvancementProgressed);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs02LargeTrashBinVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
         // H-06 案A2——偽地形オーバーレイの送信制御
         NeoForge.EVENT_BUS.addListener(OverlayService::onChunkWatch);

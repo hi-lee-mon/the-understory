@@ -64,20 +64,22 @@ public record PlayerDiscards(
     }
 
     /**
-     * VS-15：招待状トリガー通知の発火状態。
-     * 返礼アイテム自体の付与は VS-02 が担うため、ここでは通知が一度だけ発火したことと、
-     * 累積64個超過後の次回開封待ちだけを永続化する。
+     * VS-15/VS-02：招待状トリガー通知と返礼配送の状態。
+     * 通知が一度だけ発火したこと、累積64個超過後の次回開封待ち、
+     * 他人の箱で発火した返礼を本人の箱へ届ける保留配送を永続化する。
      */
     public record InvitationTriggerState(
             boolean primaryTriggered,
             boolean fallbackPending,
-            boolean fallbackTriggered) {
-        public static final InvitationTriggerState EMPTY = new InvitationTriggerState(false, false, false);
+            boolean fallbackTriggered,
+            boolean deliveryPending) {
+        public static final InvitationTriggerState EMPTY = new InvitationTriggerState(false, false, false, false);
 
         public static final Codec<InvitationTriggerState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.BOOL.optionalFieldOf("primary_triggered", false).forGetter(InvitationTriggerState::primaryTriggered),
                 Codec.BOOL.optionalFieldOf("fallback_pending", false).forGetter(InvitationTriggerState::fallbackPending),
-                Codec.BOOL.optionalFieldOf("fallback_triggered", false).forGetter(InvitationTriggerState::fallbackTriggered)
+                Codec.BOOL.optionalFieldOf("fallback_triggered", false).forGetter(InvitationTriggerState::fallbackTriggered),
+                Codec.BOOL.optionalFieldOf("delivery_pending", false).forGetter(InvitationTriggerState::deliveryPending)
         ).apply(instance, InvitationTriggerState::new));
     }
 
@@ -188,7 +190,8 @@ public record PlayerDiscards(
         InvitationTriggerState next = new InvitationTriggerState(
                 true,
                 false,
-                invitationTriggers.fallbackTriggered());
+                invitationTriggers.fallbackTriggered(),
+                invitationTriggers.deliveryPending());
         return copy(discardSiteGenerated, molderDegree, expansionStage, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds, next);
     }
 
@@ -196,7 +199,8 @@ public record PlayerDiscards(
         InvitationTriggerState next = new InvitationTriggerState(
                 invitationTriggers.primaryTriggered(),
                 true,
-                invitationTriggers.fallbackTriggered());
+                invitationTriggers.fallbackTriggered(),
+                invitationTriggers.deliveryPending());
         return copy(discardSiteGenerated, molderDegree, expansionStage, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds, next);
     }
 
@@ -204,7 +208,17 @@ public record PlayerDiscards(
         InvitationTriggerState next = new InvitationTriggerState(
                 invitationTriggers.primaryTriggered(),
                 false,
-                true);
+                true,
+                invitationTriggers.deliveryPending());
+        return copy(discardSiteGenerated, molderDegree, expansionStage, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds, next);
+    }
+
+    public PlayerDiscards withInvitationDeliveryPending(boolean pending) {
+        InvitationTriggerState next = new InvitationTriggerState(
+                invitationTriggers.primaryTriggered(),
+                invitationTriggers.fallbackPending(),
+                invitationTriggers.fallbackTriggered(),
+                pending);
         return copy(discardSiteGenerated, molderDegree, expansionStage, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds, next);
     }
 
