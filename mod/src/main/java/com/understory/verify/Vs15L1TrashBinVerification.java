@@ -61,7 +61,8 @@ public final class Vs15L1TrashBinVerification {
         ServerLevel level = server.overworld();
         Checker check = new Checker();
         List<InvitationTriggerEvent.Type> triggerEvents = new ArrayList<>();
-        NeoForge.EVENT_BUS.addListener(InvitationTriggerEvent.class, triggerEvent -> triggerEvents.add(triggerEvent.type()));
+        java.util.function.Consumer<InvitationTriggerEvent> triggerListener = triggerEvent -> triggerEvents.add(triggerEvent.type());
+        NeoForge.EVENT_BUS.addListener(InvitationTriggerEvent.class, triggerListener);
 
         SharedWorldStateData shared = DiscardSiteService.sharedData(server);
         CompoundTag sharedBefore = new CompoundTag();
@@ -126,6 +127,7 @@ public final class Vs15L1TrashBinVerification {
                 check.fail++;
                 TheUnderstory.LOGGER.error("[VS-15] 検証状態の復元で例外: FAIL", e);
             }
+            NeoForge.EVENT_BUS.unregister(triggerListener);
         }
 
         TheUnderstory.LOGGER.info("[VS-15] verification end: pass={} fail={}", check.pass, check.fail);
