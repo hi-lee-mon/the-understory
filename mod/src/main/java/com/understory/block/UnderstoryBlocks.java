@@ -1,6 +1,7 @@
 package com.understory.block;
 
 import com.understory.TheUnderstory;
+import com.understory.death.MolderRemainsBlock;
 import com.understory.trashbin.L1TrashBinBlock;
 import com.understory.trashbin.L2TrashBinBlock;
 import com.understory.trashbin.ReturnMouthBlock;
@@ -61,6 +62,15 @@ public final class UnderstoryBlocks {
                     .mapColor(MapColor.COLOR_BROWN)
                     .strength(1.5F, 6.0F)
                     .sound(SoundType.WOOD));
+
+    /** VS-04：死亡地点に期限なく残り、失われた品を拾い直せる没腐遺留物。 */
+    public static final DeferredBlock<MolderRemainsBlock> MOLDER_REMAINS = BLOCKS.register(
+            "molder_remains",
+            () -> new MolderRemainsBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_PURPLE)
+                    .strength(1.0F, 4.0F)
+                    .sound(SoundType.SCULK)
+                    .noOcclusion()));
 
     private UnderstoryBlocks() {
     }

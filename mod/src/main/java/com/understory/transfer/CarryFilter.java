@@ -111,21 +111,11 @@ public final class CarryFilter {
     }
 
     /**
-     * 死亡時喪失の計算（docs/32 §2.1）——未登録拾得物の25%（小数切捨・最大8個）を選ぶ。
-     * スパイクでは「未登録」＝由来コンポーネント付きの全拾得物を対象とする
-     * （本実装の「登録」＝拾得図鑑登録フラグ——実装後に差し替え）。
+     * 死亡時喪失の計算（docs/32 §2.1）——未登録拾得物の25%（小数切捨・最大8個）に
+     * 携行品の中身を加えて選ぶ。登録判定は VS-04 の検証用コンポーネントを使う。
      * 戻り値＝喪失対象のスタック一覧（没腐遺留物化する品）。
      */
     public static List<ItemStack> computeDeathLoss(net.minecraft.world.entity.player.Inventory inventory) {
-        List<ItemStack> unregistered = new ArrayList<>();
-        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-            ItemStack stack = inventory.getItem(slot);
-            if (!stack.isEmpty() && classify(stack) == CarryClass.SALVAGE) {
-                unregistered.add(stack);
-            }
-        }
-        int lossCount = Math.min(8, unregistered.size() / 4); // 25%・小数切捨・最大8
-        // 決定論的選択——スロット順の先頭から（本実装はランダム性の所在を台帳で確定）
-        return new ArrayList<>(unregistered.subList(0, Math.min(lossCount, unregistered.size())));
+        return DeathLossCalculator.compute(inventory).lostItems();
     }
 }
