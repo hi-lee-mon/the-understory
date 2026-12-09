@@ -304,6 +304,13 @@ public final class Vs05CarryFilterVerification {
             check.expect(originKept, "残置物は由来コンポーネントを保持する");
 
             moveAndContact(player, BIN, checkInsideBlocks);
+            // 再入時の着弾面は既設の口や残置キャッシュでわずかにずれ、口が半径内で置き直されることがある。
+            // VS-07 の起伏ある地形ではこの差が出やすいので、初回の座標へ固執せず台帳の現在地を読む。
+            var rebound = bindings.findByBin(player.getUUID(), BIN.asLong());
+            if (rebound.isPresent()) {
+                mouthPos = BlockPos.of(rebound.get().mouthPos());
+                createdCountryBlocks.add(mouthPos);
+            }
             boolean backInCountry = player.level().dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
             if (backInCountry && cachePos.isPresent()) {
                 StrandedItemsBlock.collect(country, cachePos.get(), player);

@@ -10,5 +10,6 @@
   ],
   "relations": [
     { "target_reef": "understory:moon_forest", "direction": "north", "distance": 100 }
-  ]
+  ],
+  "terrain": { "shape": "small_islet", "radius_x": 45, "radius_z": 35, "base_height": 64, "relief": 0.7, "edge_noise": 0.1, "shore_width": 16 }
 }

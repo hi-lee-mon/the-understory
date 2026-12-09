@@ -35,6 +35,9 @@ public class TheUnderstory {
         UnderstoryBlocks.BLOCKS.register(modEventBus);
         UnderstoryBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         UnderstoryItems.ITEMS.register(modEventBus);
+        com.understory.worldgen.UnderstoryWorldgenCodecs.DENSITY_FUNCTIONS.register(modEventBus);
+        com.understory.worldgen.UnderstoryWorldgenCodecs.BIOME_SOURCES.register(modEventBus);
+        com.understory.worldgen.UnderstoryWorldgenCodecs.SURFACE_RULES.register(modEventBus);
         // スパイク検証用の開発コマンド（/understory ...）。
         // 製品環境では登録しない——検証用の生成・転移・世界改変コマンドを公開サーバーへ残さない。
         if (!net.neoforged.fml.loading.FMLEnvironment.production
@@ -80,6 +83,7 @@ public class TheUnderstory {
         // VS-05：復路の持ち込みフィルタ・器容量・残置検証。不可区分の器への事前封じ込めも行う
         NeoForge.EVENT_BUS.addListener(com.understory.transfer.CarryInteractionGuard::onItemStackedOnOther);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs05CarryFilterVerification::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs07IslandSkeletonVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
         // H-06 案A2——偽地形オーバーレイの送信制御
         NeoForge.EVENT_BUS.addListener(OverlayService::onChunkWatch);
