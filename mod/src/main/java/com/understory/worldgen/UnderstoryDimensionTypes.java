@@ -39,7 +39,7 @@ public final class UnderstoryDimensionTypes {
                 384,   // height
                 384,   // logicalHeight
                 BlockTags.INFINIBURN_OVERWORLD,
-                ResourceLocation.withDefaultNamespace("overworld"), // effects：太陽・月・星の描画系（月が主題装置）
+                ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "the_understory"), // effects：環礁別に空光を切り替える国専用描画系
                 0.1f,  // ambientLight：実験初期値（薄暮感——視認性との両立をフィールド実験で確認）
                 new DimensionType.MonsterSettings(false, false, UniformInt.of(0, 7), 0)
         ));
