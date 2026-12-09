@@ -87,6 +87,7 @@ public class TheUnderstory {
         // VS-13：遠望シルエット配置のクライアント同期
         NeoForge.EVENT_BUS.addListener(com.understory.worldgen.DistantSilhouetteSyncService::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs13ReefConnectionVerification::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs08BeachSkeletonVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
         // H-06 案A2——偽地形オーバーレイの送信制御
         NeoForge.EVENT_BUS.addListener(OverlayService::onChunkWatch);
