@@ -231,10 +231,29 @@ public final class Vs06LayoutVerification {
         final InterstitialSpace seaSpace = sea;
         final InterstitialSpace stagnationSpace = stagnation;
         if (connection != null && seaSpace != null && stagnationSpace != null) {
-            check.expect(contains(seaSpace, connection.fromPosition()) && contains(seaSpace, connection.toPosition())
-                            && contains(stagnationSpace, connection.fromPosition())
+            boolean crossesSea = false;
+            boolean crossesStagnation = false;
+            List<Position> path = new ArrayList<>();
+            path.add(connection.fromPosition());
+            path.addAll(connection.waypoints());
+            path.add(connection.toPosition());
+            for (int i = 0; i + 1 < path.size(); i++) {
+                Position start = path.get(i);
+                Position end = path.get(i + 1);
+                int steps = Math.max(1, (int) Math.ceil(start.horizontalDistanceTo(end)));
+                for (int step = 0; step <= steps; step++) {
+                    double ratio = (double) step / steps;
+                    Position sample = new Position(
+                            (int) Math.round(start.x() + (end.x() - start.x()) * ratio),
+                            (int) Math.round(start.y() + (end.y() - start.y()) * ratio),
+                            (int) Math.round(start.z() + (end.z() - start.z()) * ratio));
+                    crossesSea |= contains(seaSpace, sample);
+                    crossesStagnation |= contains(stagnationSpace, sample);
+                }
+            }
+            check.expect(crossesSea && crossesStagnation
                             && connection.waypoints().stream().allMatch(point -> contains(seaSpace, point) || contains(stagnationSpace, point)),
-                    "環礁間空間: 接続着点・中継点が海域/淀み空間に属する");
+                    "環礁間空間: 接続路が海域/淀み空間を通り、中継点はいずれかに属する");
         }
     }
 
