@@ -205,7 +205,7 @@ def main() -> int:
     print(f"direct依存の既知脆弱性: {len(direct_findings)}件")
     print_findings(direct_findings)
     print(f"推移依存を含む既知脆弱性: {len(runtime_findings)}件（NeoForge/Minecraft側依存。既定では警告）")
-    print_findings(runtime_findings, limit=20)
+    print_findings(runtime_findings, limit=None if args.strict else 20)
 
     if direct_findings:
         return 1

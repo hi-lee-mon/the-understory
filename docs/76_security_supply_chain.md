@@ -13,7 +13,7 @@
 | 依存固定 | GeckoLib を厳密版固定へ変更。依存解決が意図せず浮かないようにする |
 | 更新自動化 | Dependabot を Gradle / GitHub Actions に設定。通常更新は公開後3日の冷却期間付き。GitHub 仕様上、既知脆弱性の security update には冷却期間が適用されないため、脆弱性解消は冷却を待たずに扱う |
 | 依存検証 | `mod/gradle/verification-metadata.xml` で解決成果物の SHA-256 を固定。依存更新時は `scripts/update-verification-metadata.sh` で再生成する |
-| CI | `.github/workflows/build-security.yml` で Gradle wrapper 検証・ビルド・VS-15 起動時検証・OSV 監査を実行。外部 Action はコミット SHA 固定、GitHub token は読み取り専用 |
+| CI | `.github/workflows/build-security.yml` で Gradle wrapper 検証・ビルド・VS-15 起動時検証・OSV 監査を実行。push/PR に加え週1回実行し、コード変更がなくても新規 CVE を検出する。外部 Action はコミット SHA 固定、GitHub token は読み取り専用 |
 | 実行成果物の混入 | `mod/run-client-*` を git 管理から除外。ログ・サーバー接続情報・起動設定を今後コミットしない |
 
 ### スキャン結果
@@ -46,7 +46,7 @@
 4. `scripts/gradle-run.sh build`・`VERIFY=vs15 scripts/gradle-run.sh runServer`・`scripts/security-audit.py` を通す。
 5. `mod/gradle/verification-metadata.xml` の差分が、今回更新した依存と必要な推移的依存だけに収まっているか確認する。
 
-Maven Central からの取得が一時的に rate limit されることがある。ミラーを無承認で追加しない。不明なミラーは依存差し替えの入口になるため、利用する場合は正規性と運用を別途決める。
+Maven Central からの取得が一時的に rate limit されることがある。不明なミラーは依存差し替えの入口になるため追加しない。プラグイン解決では、既にビルド基盤として信頼している NeoForged 公式リポジトリを plugin portal の手前に置き、Central 経由の一時的な rate limit を回避する。それ以外の第三者ミラーは利用する場合に正規性と運用を別途決める。
 
 ## 3. 運用ルール
 
