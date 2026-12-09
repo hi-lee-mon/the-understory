@@ -32,9 +32,10 @@ public record PlayerDiscards(
         Set<String> discoveredForeignObjects,
         List<DiscardRecord> discardHistory,
         Map<String, Integer> discardStatistics,
-        Set<String> acquiredLoreIds) {
+        Set<String> acquiredLoreIds,
+        InvitationTriggerState invitationTriggers) {
 
-    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
 
     public static final PlayerDiscards EMPTY = new PlayerDiscards(
             CURRENT_SCHEMA_VERSION,
@@ -44,7 +45,8 @@ public record PlayerDiscards(
             Set.of(),
             List.of(),
             Map.of(),
-            Set.of());
+            Set.of(),
+            InvitationTriggerState.EMPTY);
 
     public record DiscardRecord(
             String itemId,
@@ -59,6 +61,24 @@ public record PlayerDiscards(
                 Codec.STRING.optionalFieldOf("origin_type", "").forGetter(DiscardRecord::originType),
                 Codec.STRING.optionalFieldOf("chapter_affinity", "").forGetter(DiscardRecord::chapterAffinity)
         ).apply(instance, DiscardRecord::new));
+    }
+
+    /**
+     * VS-15：招待状トリガー通知の発火状態。
+     * 返礼アイテム自体の付与は VS-02 が担うため、ここでは通知が一度だけ発火したことと、
+     * 累積64個超過後の次回開封待ちだけを永続化する。
+     */
+    public record InvitationTriggerState(
+            boolean primaryTriggered,
+            boolean fallbackPending,
+            boolean fallbackTriggered) {
+        public static final InvitationTriggerState EMPTY = new InvitationTriggerState(false, false, false);
+
+        public static final Codec<InvitationTriggerState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.BOOL.optionalFieldOf("primary_triggered", false).forGetter(InvitationTriggerState::primaryTriggered),
+                Codec.BOOL.optionalFieldOf("fallback_pending", false).forGetter(InvitationTriggerState::fallbackPending),
+                Codec.BOOL.optionalFieldOf("fallback_triggered", false).forGetter(InvitationTriggerState::fallbackTriggered)
+        ).apply(instance, InvitationTriggerState::new));
     }
 
     private static final Codec<Set<String>> STRING_SET_CODEC = Codec.STRING.listOf().xmap(
@@ -77,16 +97,21 @@ public record PlayerDiscards(
             STRING_SET_CODEC.optionalFieldOf("discovered_foreign_objects", Set.of()).forGetter(PlayerDiscards::discoveredForeignObjects),
             DiscardRecord.CODEC.listOf().optionalFieldOf("discard_history", List.of()).forGetter(PlayerDiscards::discardHistory),
             Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("discard_statistics", Map.of()).forGetter(PlayerDiscards::discardStatistics),
-            STRING_SET_CODEC.optionalFieldOf("acquired_lore_ids", Set.of()).forGetter(PlayerDiscards::acquiredLoreIds)
+            STRING_SET_CODEC.optionalFieldOf("acquired_lore_ids", Set.of()).forGetter(PlayerDiscards::acquiredLoreIds),
+            InvitationTriggerState.CODEC.optionalFieldOf("invitation_triggers", InvitationTriggerState.EMPTY).forGetter(PlayerDiscards::invitationTriggers)
     ).apply(instance, PlayerDiscards::new));
 
     public static final Codec<PlayerDiscards> CODEC = BASE_CODEC.xmap(
-            PlayerDiscards::normalizeMissingSchemaVersion,
+            PlayerDiscards::normalizeSchemaVersion,
             value -> value);
 
-    private static PlayerDiscards normalizeMissingSchemaVersion(PlayerDiscards value) {
-        if (value.schemaVersion() != MISSING_SCHEMA_VERSION) {
+    private static PlayerDiscards normalizeSchemaVersion(PlayerDiscards value) {
+        if (value.schemaVersion() >= CURRENT_SCHEMA_VERSION) {
             return value;
+        }
+        Map<String, Integer> migratedStatistics = new java.util.HashMap<>(value.discardStatistics());
+        for (DiscardRecord record : value.discardHistory()) {
+            migratedStatistics.merge("item:" + record.itemId(), record.count(), Integer::sum);
         }
         return new PlayerDiscards(
                 CURRENT_SCHEMA_VERSION,
@@ -95,8 +120,9 @@ public record PlayerDiscards(
                 value.expansionStage(),
                 value.discoveredForeignObjects(),
                 value.discardHistory(),
-                value.discardStatistics(),
-                value.acquiredLoreIds());
+                Map.copyOf(migratedStatistics),
+                value.acquiredLoreIds(),
+                value.invitationTriggers());
     }
 
     /**
@@ -123,21 +149,21 @@ public record PlayerDiscards(
     };
 
     public PlayerDiscards withDiscardSiteGenerated(boolean generated) {
-        return copy(generated, molderDegree, expansionStage, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds);
+        return copy(generated, molderDegree, expansionStage, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds, invitationTriggers);
     }
 
     public PlayerDiscards withMolderDegree(int value) {
-        return copy(discardSiteGenerated, value, expansionStage, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds);
+        return copy(discardSiteGenerated, value, expansionStage, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds, invitationTriggers);
     }
 
     public PlayerDiscards withExpansionStage(int value) {
-        return copy(discardSiteGenerated, molderDegree, value, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds);
+        return copy(discardSiteGenerated, molderDegree, value, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds, invitationTriggers);
     }
 
     public PlayerDiscards withDiscoveredForeignObject(String foreignObjectId) {
         Set<String> next = new HashSet<>(discoveredForeignObjects);
         next.add(foreignObjectId);
-        return copy(discardSiteGenerated, molderDegree, expansionStage, Set.copyOf(next), discardHistory, discardStatistics, acquiredLoreIds);
+        return copy(discardSiteGenerated, molderDegree, expansionStage, Set.copyOf(next), discardHistory, discardStatistics, acquiredLoreIds, invitationTriggers);
     }
 
     public PlayerDiscards withDiscard(DiscardRecord record) {
@@ -145,16 +171,41 @@ public record PlayerDiscards(
         nextHistory.add(record);
         Map<String, Integer> nextStats = new java.util.HashMap<>(discardStatistics);
         nextStats.merge("total_count", record.count(), Integer::sum);
+        nextStats.merge("item:" + record.itemId(), record.count(), Integer::sum);
         if (!record.chapterAffinity().isEmpty()) {
             nextStats.merge("chapter_affinity:" + record.chapterAffinity(), record.count(), Integer::sum);
         }
-        return copy(discardSiteGenerated, molderDegree, expansionStage, discoveredForeignObjects, List.copyOf(nextHistory), Map.copyOf(nextStats), acquiredLoreIds);
+        return copy(discardSiteGenerated, molderDegree, expansionStage, discoveredForeignObjects, List.copyOf(nextHistory), Map.copyOf(nextStats), acquiredLoreIds, invitationTriggers);
     }
 
     public PlayerDiscards withAcquiredLore(String loreId) {
         Set<String> next = new HashSet<>(acquiredLoreIds);
         next.add(loreId);
-        return copy(discardSiteGenerated, molderDegree, expansionStage, discoveredForeignObjects, discardHistory, discardStatistics, Set.copyOf(next));
+        return copy(discardSiteGenerated, molderDegree, expansionStage, discoveredForeignObjects, discardHistory, discardStatistics, Set.copyOf(next), invitationTriggers);
+    }
+
+    public PlayerDiscards withPrimaryInvitationTriggered() {
+        InvitationTriggerState next = new InvitationTriggerState(
+                true,
+                false,
+                invitationTriggers.fallbackTriggered());
+        return copy(discardSiteGenerated, molderDegree, expansionStage, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds, next);
+    }
+
+    public PlayerDiscards withFallbackInvitationPending() {
+        InvitationTriggerState next = new InvitationTriggerState(
+                invitationTriggers.primaryTriggered(),
+                true,
+                invitationTriggers.fallbackTriggered());
+        return copy(discardSiteGenerated, molderDegree, expansionStage, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds, next);
+    }
+
+    public PlayerDiscards withFallbackInvitationTriggered() {
+        InvitationTriggerState next = new InvitationTriggerState(
+                invitationTriggers.primaryTriggered(),
+                false,
+                true);
+        return copy(discardSiteGenerated, molderDegree, expansionStage, discoveredForeignObjects, discardHistory, discardStatistics, acquiredLoreIds, next);
     }
 
     private PlayerDiscards copy(
@@ -164,7 +215,8 @@ public record PlayerDiscards(
             Set<String> foreignObjects,
             List<DiscardRecord> history,
             Map<String, Integer> stats,
-            Set<String> loreIds) {
-        return new PlayerDiscards(CURRENT_SCHEMA_VERSION, generated, degree, expansionStage, foreignObjects, history, stats, loreIds);
+            Set<String> loreIds,
+            InvitationTriggerState invitationTriggers) {
+        return new PlayerDiscards(CURRENT_SCHEMA_VERSION, generated, degree, expansionStage, foreignObjects, history, stats, loreIds, invitationTriggers);
     }
 }
