@@ -152,12 +152,7 @@ public final class TransferService {
         return true;
     }
 
-    /** 村の共同箱からの公共フォールバック。スプリント1の現実側着地は共有スポーンの安全な地表。 */
-    public static boolean enterVillageCommonBin(ServerPlayer traveler, MinecraftServer server) {
-        return enterVillageCommonBin(traveler, server, traveler.blockPosition());
-    }
-
-    /** 村の共同箱からの公共フォールバック。残置位置は接触した共同箱そのものの足下とする。 */
+    /** 村の共同箱からの公共フォールバック。現実側着地は共有スポーンの安全な地表で、残置位置は接触した共同箱の足下。 */
     public static boolean enterVillageCommonBin(ServerPlayer traveler, MinecraftServer server, BlockPos sourcePos) {
         if (traveler.isFakePlayer() || !traveler.level().dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)) {
             return false;

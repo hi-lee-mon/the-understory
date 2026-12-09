@@ -178,11 +178,10 @@ public final class CarryFilter {
         if (CarrySchema.isNamedRemnant(stack)) {
             return !CarrySchema.isReclaimCompleted(stack);
         }
-        CarryClass staticClass = CarrySchema.staticClass(stack);
-        if (staticClass == CarryClass.MOLD_CONTAMINATED) {
-            return !CarrySchema.isMoldPurified(stack);
+        if (CarrySchema.isBuildingBulk(stack) || CarrySchema.isCreature(stack)) {
+            return true;
         }
-        return staticClass == CarryClass.BUILDING_BULK || staticClass == CarryClass.CREATURE;
+        return CarrySchema.isMoldContaminated(stack) && !CarrySchema.isMoldPurified(stack);
     }
 
     private static final class CapacityTracker {

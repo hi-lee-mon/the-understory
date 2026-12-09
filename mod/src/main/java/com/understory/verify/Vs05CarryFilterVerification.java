@@ -10,7 +10,6 @@ import com.understory.transfer.CarryFilter;
 import com.understory.transfer.CarrySchema;
 import com.understory.transfer.StrandedItemsBlock;
 import com.understory.transfer.StrandedItemsBlockEntity;
-import com.understory.transfer.TransferService;
 import com.understory.transfer.VillageCommonBinService;
 import com.understory.trashbin.L2TrashBinBlockEntity;
 import com.understory.worldgen.UnderstoryLevelStems;
@@ -324,7 +323,8 @@ public final class Vs05CarryFilterVerification {
             player.getInventory().clearContent();
             player.getInventory().setItem(0, new ItemStack(Items.DIRT, 2));
             player.getInventory().setItem(1, new ItemStack(Items.BREAD));
-            boolean commonTransferred = TransferService.enterVillageCommonBin(player, server, VillageCommonBinService.anchorPos());
+            moveAndContact(player, VillageCommonBinService.anchorPos(), checkInsideBlocks);
+            boolean commonTransferred = player.level().dimension().equals(Level.OVERWORLD);
             Optional<BlockPos> villageCachePos = findStranded(country, VillageCommonBinService.anchorPos(), 3);
             villageCachePos.ifPresent(pos -> {
                 if (!villageAreaSnapshots.containsKey(pos) || !villageAreaSnapshots.get(pos).state().is(UnderstoryBlocks.STRANDED_ITEMS.get())) {

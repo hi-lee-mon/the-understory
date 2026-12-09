@@ -43,13 +43,13 @@ public final class CarrySchema {
 
     /** 静的層——アイテム種別だけから引ける区分。由来や入れ子状態は見ない。 */
     public static CarryFilter.CarryClass staticClass(ItemStack stack) {
-        if (stack.is(MOLD_CONTAMINATED)) {
+        if (isMoldContaminated(stack)) {
             return CarryFilter.CarryClass.MOLD_CONTAMINATED;
         }
-        if (stack.is(CREATURE) || stack.getItem() instanceof SpawnEggItem || stack.getItem() instanceof MobBucketItem) {
+        if (isCreature(stack)) {
             return CarryFilter.CarryClass.CREATURE;
         }
-        if (stack.is(BUILDING_BULK)) {
+        if (isBuildingBulk(stack)) {
             return CarryFilter.CarryClass.BUILDING_BULK;
         }
         if (stack.is(PORTABLE_CONTAINER)) {
@@ -71,6 +71,18 @@ public final class CarrySchema {
             return CarryFilter.CarryClass.SALVAGE;
         }
         return staticClass;
+    }
+
+    public static boolean isMoldContaminated(ItemStack stack) {
+        return stack.is(MOLD_CONTAMINATED);
+    }
+
+    public static boolean isCreature(ItemStack stack) {
+        return stack.is(CREATURE) || stack.getItem() instanceof SpawnEggItem || stack.getItem() instanceof MobBucketItem;
+    }
+
+    public static boolean isBuildingBulk(ItemStack stack) {
+        return stack.is(BUILDING_BULK);
     }
 
     /** 携行品かどうかは静的タグで判定する。 */
