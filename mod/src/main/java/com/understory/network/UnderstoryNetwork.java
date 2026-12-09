@@ -1,6 +1,7 @@
 package com.understory.network;
 
 import com.understory.client.ClientInvitationHooks;
+import com.understory.client.DistantSilhouetteRenderer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -21,5 +22,9 @@ public final class UnderstoryNetwork {
                 OpenInvitationPayload.TYPE,
                 OpenInvitationPayload.STREAM_CODEC,
                 (payload, context) -> ClientInvitationHooks.openInvitation(payload));
+        registrar.playToClient(
+                DistantSilhouetteSyncPayload.TYPE,
+                DistantSilhouetteSyncPayload.STREAM_CODEC,
+                (payload, context) -> DistantSilhouetteRenderer.handlePayload(payload));
     }
 }
