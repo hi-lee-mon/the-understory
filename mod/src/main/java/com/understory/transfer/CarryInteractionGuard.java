@@ -31,7 +31,17 @@ public final class CarryInteractionGuard {
         if (moving.isEmpty() || !CarrySchema.isPortableContainer(possibleContainer)) {
             return false;
         }
+        if (possibleContainer.is(com.understory.item.UnderstoryItems.PICKING_BASKET.get())) {
+            return !moving.has(com.understory.item.UnderstoryDataComponents.SALVAGE_OBJECT.get())
+                    || exceedsPickingBasketCapacity(moving, possibleContainer);
+        }
         return CarrySchema.isReturnProhibited(moving) || exceedsUnprocessedCapacity(moving, possibleContainer);
+    }
+
+    /** 摘み籠は拾得物だけを数える容量4の器。通常アイテムの無制限所持へ使わせない。 */
+    private static boolean exceedsPickingBasketCapacity(ItemStack moving, ItemStack container) {
+        int current = CarrySchema.containedItems(container).stream().mapToInt(ItemStack::getCount).sum();
+        return current + moving.getCount() > CarrySchema.portableContainerCapacity(container);
     }
 
     /** 容量超過の操作は最小実装では部分収納を作らず、操作ごと止める。 */

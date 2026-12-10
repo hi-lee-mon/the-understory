@@ -1,9 +1,11 @@
 {
   "place_sequence": [
-    "moon_forest",
-    "orchard",
-    "moon_viewing_hut",
-    "moon_reading_hill"
+    "letter_path_entrance",
+    "approach_path",
+    "unwritten_orchard",
+    "moon_view_hut",
+    "moon_reading_hill",
+    "picking_hill"
   ],
   "progression": "mainline",
   "primary_channel": "C1",

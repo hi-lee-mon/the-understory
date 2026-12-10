@@ -1,0 +1,14 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "隠された最終頁の草稿群",
+    "pages": [
+      "「……そして、満月の夜。実は、ついに熟して——」（ここで止まっている）",
+      "「摘みに来る人は、丘の上で、実を手に——」（同じ行が何度も書き直されている）",
+      "（書き始めだけが何枚もある——「結末は」の三字で止まった頁ばかり）"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter01/lore"
+}

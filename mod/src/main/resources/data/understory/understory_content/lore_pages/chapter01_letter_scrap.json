@@ -1,0 +1,10 @@
+{
+  "salvage_item_id": "minecraft:paper",
+  "origin_flag": false,
+  "page_data": {
+    "title": "摘みに来る人へ　もうすぐですよ",
+    "body": "摘みに来る人へ　もうすぐですよ",
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter01/lore"
+}

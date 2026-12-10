@@ -1,0 +1,13 @@
+{
+  "type": "loot_chest",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:moon_forest",
+    "name": "letter_path_entrance",
+    "offset": {
+      "x": -2,
+      "y": 0,
+      "z": 2
+    }
+  }
+}

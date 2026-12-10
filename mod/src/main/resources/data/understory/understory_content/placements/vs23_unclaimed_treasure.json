@@ -1,0 +1,18 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:moon_forest",
+    "name": "unwritten_orchard",
+    "offset": {
+      "x": -4,
+      "y": 1,
+      "z": 2
+    }
+  },
+  "item_id": "minecraft:clock",
+  "layer": "shared_origin",
+  "origin_type": "origin_object",
+  "flavor": "持ち主の分からない宝物",
+  "discarded_location": "現実"
+}

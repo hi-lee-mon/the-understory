@@ -1,0 +1,12 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "絵本の頁2",
+    "pages": [
+      "ある日、参道のむこうに、誰かの影が見えました。お翁さんは思いました。——摘みに来る人だ。"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter01/lore"
+}

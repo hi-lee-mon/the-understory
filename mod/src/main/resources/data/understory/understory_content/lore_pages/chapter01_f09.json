@@ -1,0 +1,13 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "読みかけの暦",
+    "pages": [
+      "（日付の刻印が頁いっぱいに連なっている。何百日分も、一日も欠けずに）",
+      "（最後の刻印の下、次の日の欄だけが真白いまま残っている——刻印は、ある日ぱったり止まっている）"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter01/lore"
+}

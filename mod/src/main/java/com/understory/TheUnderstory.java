@@ -109,6 +109,9 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageContentService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageContentService::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageContentService::onRightClickBlock);
+        NeoForge.EVENT_BUS.addListener(com.understory.village.MoonForestContentService::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.village.MoonForestContentService::onEntityInteract);
+        NeoForge.EVENT_BUS.addListener(com.understory.village.MoonForestContentService::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs19NomiVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs19NomiVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs20PrologueVerification::onServerStarted);
@@ -117,6 +120,8 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs21SmallEncounterVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs22VillageCoreVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs22VillageCoreVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs23MoonForestVerification::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs23MoonForestVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.discard.DiscardHeapService::onServerStopping);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> com.understory.discard.DiscardHeapService.onServerTick(event));
         // VS-18：由来物スナップショットの未配達キューと章内配達

@@ -1,0 +1,12 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "絵本の頁3",
+    "pages": [
+      "お翁さんは木の葉に手紙を書きます。「摘みに来る人へ　もうすぐですよ」。何百枚も、同じ文です。"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter01/lore"
+}

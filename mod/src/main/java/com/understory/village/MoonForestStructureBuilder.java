@@ -1,0 +1,238 @@
+package com.understory.village;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** VS-23：月の林の場所骨格を決定論的に組み立てる。最終的な樹形・内装・劣化表現は後続チケット。 */
+public final class MoonForestStructureBuilder {
+    private MoonForestStructureBuilder() {
+    }
+
+    public static BlockPos build(ServerLevel level, BlockPos anchor, String kind) {
+        BlockPos floor = new BlockPos(anchor.getX(), anchor.getY(), anchor.getZ());
+        switch (kind) {
+            case "moon_letter_entrance" -> buildLetterEntrance(level, floor);
+            case "moon_approach_path" -> buildApproachPath(level, floor);
+            case "moon_orchard" -> buildOrchard(level, floor);
+            case "moon_view_hut" -> buildMoonViewHut(level, floor);
+            case "moon_twice_storage" -> buildTwiceStorage(level, floor);
+            case "moon_predecessor_camp" -> buildPredecessorCamp(level, floor);
+            case "moon_reading_hill_stone" -> buildReadingHillStone(level, floor);
+            case "moon_arena_pedestal" -> buildArenaPedestal(level, floor);
+            default -> throw new IllegalStateException("未知の月の林構造種別です: " + kind);
+        }
+        return floor;
+    }
+
+    private static void buildLetterEntrance(ServerLevel level, BlockPos center) {
+        clear(level, center.getX() - 4, center.getX() + 4, center.getY() + 1, center.getY() + 7,
+                center.getZ() - 4, center.getZ() + 4);
+        fill(level, center.getX() - 4, center.getX() + 4, center.getY(), center.getY(),
+                center.getZ() - 4, center.getZ() + 4, Blocks.COARSE_DIRT.defaultBlockState());
+        for (int x : new int[]{center.getX() - 2, center.getX() + 2}) {
+            fill(level, x, x, center.getY() + 1, center.getY() + 3, center.getZ(), center.getZ(),
+                    Blocks.SPRUCE_LOG.defaultBlockState());
+        }
+        fill(level, center.getX() - 2, center.getX() + 2, center.getY() + 4, center.getY() + 4,
+                center.getZ(), center.getZ(), Blocks.SPRUCE_LOG.defaultBlockState());
+        set(level, center.getX(), center.getY() + 3, center.getZ(), Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));
+
+        int treeX = center.getX() + 3;
+        int treeZ = center.getZ() - 2;
+        fill(level, treeX, treeX, center.getY() + 1, center.getY() + 4, treeZ, treeZ, Blocks.OAK_LOG.defaultBlockState());
+        for (int x = treeX - 2; x <= treeX + 2; x++) {
+            for (int z = treeZ - 2; z <= treeZ + 2; z++) {
+                for (int y = center.getY() + 3; y <= center.getY() + 5; y++) {
+                    if (!(x == treeX && z == treeZ && y <= center.getY() + 4)
+                            && Math.abs(x - treeX) + Math.abs(z - treeZ) + Math.max(0, y - center.getY() - 4) <= 3) {
+                        set(level, x, y, z, Blocks.OAK_LEAVES.defaultBlockState());
+                    }
+                }
+            }
+        }
+    }
+
+    private static void buildApproachPath(ServerLevel level, BlockPos center) {
+        clear(level, center.getX() - 4, center.getX() + 4, center.getY() + 1, center.getY() + 4,
+                center.getZ() - 3, center.getZ() + 3);
+        fill(level, center.getX() - 4, center.getX() + 4, center.getY(), center.getY(),
+                center.getZ() - 1, center.getZ() + 1, Blocks.COARSE_DIRT.defaultBlockState());
+        for (int x = center.getX() - 3; x <= center.getX() + 3; x += 3) {
+            for (int z : new int[]{center.getZ() - 2, center.getZ() + 2}) {
+                fill(level, x, x, center.getY() + 1, center.getY() + 2, z, z, Blocks.STONE_BRICK_WALL.defaultBlockState());
+            }
+        }
+        set(level, center.getX(), center.getY() + 3, center.getZ() - 2, Blocks.LANTERN.defaultBlockState());
+    }
+
+    private static void buildOrchard(ServerLevel level, BlockPos center) {
+        clear(level, center.getX() - 6, center.getX() + 6, center.getY() + 1, center.getY() + 7,
+                center.getZ() - 5, center.getZ() + 5);
+        fill(level, center.getX() - 6, center.getX() + 6, center.getY(), center.getY(),
+                center.getZ() - 5, center.getZ() + 5, Blocks.GRASS_BLOCK.defaultBlockState());
+        // 南北の入口から中央へ抜ける歩行線を残しつつ、行ごとに木をずらす。
+        for (int z : new int[]{center.getZ() - 3, center.getZ() + 3}) {
+            for (int x : new int[]{center.getX() - 4, center.getX() + 4}) {
+                buildSmallTree(level, x, center.getY(), z);
+            }
+        }
+        for (int x : new int[]{center.getX() - 2, center.getX() + 2}) {
+            buildSmallTree(level, x, center.getY(), center.getZ());
+        }
+        for (int x = center.getX() - 6; x <= center.getX() + 6; x++) {
+            for (int z : new int[]{center.getZ() - 5, center.getZ() + 5}) {
+                if (x != center.getX()) {
+                    set(level, x, center.getY() + 1, z, Blocks.OAK_FENCE.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    private static void buildSmallTree(ServerLevel level, int x, int floorY, int z) {
+        fill(level, x, x, floorY + 1, floorY + 3, z, z, Blocks.OAK_LOG.defaultBlockState());
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                for (int dy = 3; dy <= 4; dy++) {
+                    if (!(dx == 0 && dz == 0 && dy == 3)
+                            && Math.abs(dx) + Math.abs(dz) + (dy - 3) <= 2) {
+                        set(level, x + dx, floorY + dy, z + dz, Blocks.OAK_LEAVES.defaultBlockState());
+                    }
+                }
+            }
+        }
+    }
+
+    private static void buildMoonViewHut(ServerLevel level, BlockPos center) {
+        int halfX = 3;
+        int halfZ = 2;
+        clear(level, center.getX() - halfX, center.getX() + halfX, center.getY() + 1, center.getY() + 5,
+                center.getZ() - halfZ, center.getZ() + halfZ);
+        fill(level, center.getX() - halfX, center.getX() + halfX, center.getY(), center.getY(),
+                center.getZ() - halfZ, center.getZ() + halfZ, Blocks.SPRUCE_PLANKS.defaultBlockState());
+        fillAirFoundation(level, center.getX() - halfX, center.getX() + halfX, center.getY() - 1,
+                center.getZ() - halfZ, center.getZ() + halfZ);
+        for (int y = center.getY() + 1; y <= center.getY() + 3; y++) {
+            for (int x = center.getX() - halfX; x <= center.getX() + halfX; x++) {
+                for (int z = center.getZ() - halfZ; z <= center.getZ() + halfZ; z++) {
+                    boolean edge = x == center.getX() - halfX || x == center.getX() + halfX
+                            || z == center.getZ() - halfZ || z == center.getZ() + halfZ;
+                    boolean door = z == center.getZ() + halfZ && x == center.getX() && y <= center.getY() + 2;
+                    if (edge && !door) {
+                        boolean corner = (x == center.getX() - halfX || x == center.getX() + halfX)
+                                && (z == center.getZ() - halfZ || z == center.getZ() + halfZ);
+                        boolean window = y == center.getY() + 2 && !corner && (x == center.getX() - 2 || x == center.getX() + 2);
+                        set(level, x, y, z, (window ? Blocks.GLASS : corner ? Blocks.SPRUCE_LOG : Blocks.OAK_PLANKS).defaultBlockState());
+                    } else {
+                        set(level, x, y, z, Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+        }
+        fill(level, center.getX() - halfX - 1, center.getX() + halfX + 1, center.getY() + 4, center.getY() + 4,
+                center.getZ() - halfZ - 1, center.getZ() + halfZ + 1, Blocks.SPRUCE_SLAB.defaultBlockState());
+        set(level, center.getX() - 1, center.getY() + 1, center.getZ() - 1, Blocks.BOOKSHELF.defaultBlockState());
+        set(level, center.getX() + 1, center.getY() + 1, center.getZ() - 1, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
+        set(level, center.getX() + 2, center.getY() + 1, center.getZ(), Blocks.BARREL.defaultBlockState());
+        set(level, center.getX(), center.getY() + 3, center.getZ(), Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));
+    }
+
+    private static void buildTwiceStorage(ServerLevel level, BlockPos center) {
+        clear(level, center.getX() - 2, center.getX() + 2, center.getY() + 1, center.getY() + 4,
+                center.getZ() - 2, center.getZ() + 2);
+        fill(level, center.getX() - 2, center.getX() + 2, center.getY(), center.getY(),
+                center.getZ() - 2, center.getZ() + 2, Blocks.COARSE_DIRT.defaultBlockState());
+        for (int x : new int[]{center.getX() - 2, center.getX() + 2}) {
+            for (int z : new int[]{center.getZ() - 2, center.getZ() + 2}) {
+                fill(level, x, x, center.getY() + 1, center.getY() + 3, z, z, Blocks.SPRUCE_FENCE.defaultBlockState());
+            }
+        }
+        fill(level, center.getX() - 2, center.getX() + 2, center.getY() + 4, center.getY() + 4,
+                center.getZ() - 2, center.getZ() + 2, Blocks.SPRUCE_SLAB.defaultBlockState());
+        set(level, center.getX(), center.getY() + 1, center.getZ(), Blocks.BARREL.defaultBlockState());
+        set(level, center.getX() - 1, center.getY() + 1, center.getZ() - 1, Blocks.BARREL.defaultBlockState());
+        set(level, center.getX() + 1, center.getY() + 1, center.getZ() - 1, Blocks.BARREL.defaultBlockState());
+    }
+
+    private static void buildPredecessorCamp(ServerLevel level, BlockPos center) {
+        clear(level, center.getX() - 3, center.getX() + 3, center.getY() + 1, center.getY() + 4,
+                center.getZ() - 3, center.getZ() + 3);
+        fill(level, center.getX() - 3, center.getX() + 3, center.getY(), center.getY(),
+                center.getZ() - 3, center.getZ() + 3, Blocks.COARSE_DIRT.defaultBlockState());
+        set(level, center.getX(), center.getY() + 1, center.getZ(), Blocks.CAMPFIRE.defaultBlockState());
+        set(level, center.getX() - 2, center.getY() + 1, center.getZ() + 1, Blocks.HAY_BLOCK.defaultBlockState());
+        set(level, center.getX() + 2, center.getY() + 1, center.getZ() - 1, Blocks.BARREL.defaultBlockState());
+        for (int z = center.getZ() - 2; z <= center.getZ() + 2; z += 4) {
+            fill(level, center.getX() - 1, center.getX() + 1, center.getY() + 1, center.getY() + 1,
+                    z, z, Blocks.SPRUCE_FENCE.defaultBlockState());
+        }
+    }
+
+    private static void buildReadingHillStone(ServerLevel level, BlockPos center) {
+        clear(level, center.getX() - 3, center.getX() + 3, center.getY() + 1, center.getY() + 3,
+                center.getZ() - 3, center.getZ() + 3);
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                if (Math.abs(dx) + Math.abs(dz) <= 5) {
+                    set(level, center.getX() + dx, center.getY(), center.getZ() + dz, Blocks.STONE_BRICKS.defaultBlockState());
+                }
+            }
+        }
+        for (int dx : new int[]{-2, 2}) {
+            for (int dz : new int[]{-2, 2}) {
+                set(level, center.getX() + dx, center.getY() + 1, center.getZ() + dz, Blocks.STONE_BRICK_WALL.defaultBlockState());
+            }
+        }
+        set(level, center.getX(), center.getY() + 1, center.getZ(), Blocks.STONE_BRICK_SLAB.defaultBlockState());
+    }
+
+    private static void buildArenaPedestal(ServerLevel level, BlockPos center) {
+        clear(level, center.getX() - 3, center.getX() + 3, center.getY() + 1, center.getY() + 4,
+                center.getZ() - 3, center.getZ() + 3);
+        fill(level, center.getX() - 3, center.getX() + 3, center.getY(), center.getY(),
+                center.getZ() - 3, center.getZ() + 3, Blocks.STONE_BRICKS.defaultBlockState());
+        fill(level, center.getX() - 1, center.getX() + 1, center.getY() + 1, center.getY() + 1,
+                center.getZ() - 1, center.getZ() + 1, Blocks.STONE_BRICK_SLAB.defaultBlockState());
+        set(level, center.getX(), center.getY() + 2, center.getZ(), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+    }
+
+    private static void fillAirFoundation(ServerLevel level, int x1, int x2, int y, int z1, int z2) {
+        for (int x = x1; x <= x2; x++) {
+            for (int z = z1; z <= z2; z++) {
+                for (int depth = 0; depth < 3; depth++) {
+                    BlockPos pos = new BlockPos(x, y - depth, z);
+                    if (!level.getBlockState(pos).isAir() && !level.getBlockState(pos).canBeReplaced()) {
+                        break;
+                    }
+                    set(level, x, y - depth, z, Blocks.SPRUCE_PLANKS.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    private static void clear(ServerLevel level, int x1, int x2, int y1, int y2, int z1, int z2) {
+        fill(level, x1, x2, y1, y2, z1, z2, Blocks.AIR.defaultBlockState());
+    }
+
+    private static void fill(ServerLevel level, int x1, int x2, int y1, int y2, int z1, int z2, BlockState state) {
+        for (int x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) {
+            for (int y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) {
+                for (int z = Math.min(z1, z2); z <= Math.max(z1, z2); z++) {
+                    set(level, x, y, z, state);
+                }
+            }
+        }
+    }
+
+    private static void set(ServerLevel level, int x, int y, int z, BlockState state) {
+        BlockPos pos = new BlockPos(x, y, z);
+        BlockState existing = level.getBlockState(pos);
+        // コンテンツ配置の実体（宝箱・看板）を後から建つ骨格で消さない。
+        // 逆順で実体化しても探索物が残り、台帳喪失後の再構成でも同じ見え方へ戻る。
+        if (!state.is(existing.getBlock()) && (existing.is(Blocks.CHEST) || existing.is(Blocks.OAK_SIGN))) {
+            return;
+        }
+        level.setBlock(pos, state, 3);
+    }
+}

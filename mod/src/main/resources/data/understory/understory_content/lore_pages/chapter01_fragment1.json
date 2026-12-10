@@ -3,7 +3,9 @@
   "origin_flag": false,
   "page_data": {
     "title": "絵本の頁1",
-    "body": "むかしむかし、林の中にお翁さんがいました。お翁さんは、満月の夜にだけ実る実の木を、毎日見ていました。",
+    "pages": [
+      "むかしむかし、林の中にお翁さんがいました。お翁さんは、満月の夜にだけ実る実の木を、毎日見ていました。"
+    ],
     "page_type": "lore_fragment"
   },
   "bind_target": "understory:chapter01/end_record"

@@ -1,0 +1,20 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:moon_forest",
+    "name": "predecessor_camp",
+    "offset": {
+      "x": 2,
+      "y": 1,
+      "z": 0
+    }
+  },
+  "item_id": "understory:worn_farm_tool",
+  "layer": "shared_origin",
+  "owner_uuid": "8f2c1f48-7d1f-4f39-9a19-cdbb6e6d1234",
+  "owner_name": "先達",
+  "origin_type": "origin_object",
+  "flavor": "先達が残していった農具",
+  "discarded_location": "現実"
+}

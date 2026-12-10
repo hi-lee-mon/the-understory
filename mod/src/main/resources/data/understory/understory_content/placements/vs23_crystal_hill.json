@@ -1,0 +1,16 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:moon_forest",
+    "name": "moon_reading_hill",
+    "offset": {
+      "x": 2,
+      "y": 1,
+      "z": -1
+    }
+  },
+  "item_id": "understory:moon_crystal_shard",
+  "layer": "world_unique",
+  "lore_page_id": "understory:chapter01_flv04"
+}

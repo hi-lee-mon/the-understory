@@ -126,7 +126,7 @@ public final class ContentPlacementService {
     }
 
     private static boolean shouldHandle(ServerLevel level, PlacementDefinition placement) {
-        if (!Set.of("salvage_object", "environment_text", "structure", "npc").contains(placement.type())) {
+        if (!Set.of("salvage_object", "environment_text", "structure", "npc", "loot_chest").contains(placement.type())) {
             return false;
         }
         if (placement.verificationOnly() && !verificationPlacementsActive()) {
@@ -157,6 +157,9 @@ public final class ContentPlacementService {
         }
         if ("npc".equals(placement.type())) {
             return materializeNpc(level, placementId, placement, pos, state);
+        }
+        if ("loot_chest".equals(placement.type())) {
+            return materializeLootChest(level, placementId, pos, state);
         }
         if ((SalvageObjectData.WORLD_UNIQUE.equals(placement.layer()) || SalvageObjectData.SHARED_ORIGIN.equals(placement.layer()))
                 && state.isTaken(placementId)) {
@@ -210,9 +213,23 @@ public final class ContentPlacementService {
         if (placement.subject().isEmpty() || state.isMaterialized(placementId)) {
             return false;
         }
-        BlockPos built = com.understory.village.VillageStructureBuilder.build(
-                level, blockPos(pos), placement.subject().orElseThrow());
+        String kind = placement.subject().orElseThrow();
+        BlockPos built = kind.startsWith("moon_")
+                ? com.understory.village.MoonForestStructureBuilder.build(level, blockPos(pos), kind)
+                : com.understory.village.VillageStructureBuilder.build(level, blockPos(pos), kind);
         state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, built.asLong());
+        return true;
+    }
+
+
+    /** VS-23：個別層抽選へ接続する宝箱。中身はブロックへ置かず、開封者ごとに都度生成する。 */
+    private static boolean materializeLootChest(ServerLevel level, String placementId, Position pos, ContentPlacementData state) {
+        if (state.isMaterialized(placementId)) {
+            return false;
+        }
+        BlockPos chestPos = new BlockPos(pos.x(), pos.y() + 1, pos.z());
+        level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+        state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, chestPos.asLong());
         return true;
     }
 
@@ -236,6 +253,10 @@ public final class ContentPlacementService {
         return switch (role) {
             case "village_elder" -> java.util.Optional.of("拾い人の翁");
             case "scrap_child" -> java.util.Optional.of("拾い子");
+            case "moon_viewing_elder" -> java.util.Optional.of("月見翁");
+            case "reef_resident_flee" -> java.util.Optional.of("逃げる住人");
+            case "reef_resident_watch" -> java.util.Optional.of("眺める住人");
+            case "reef_resident_pick" -> java.util.Optional.of("拾う住人");
             default -> java.util.Optional.empty();
         };
     }
@@ -263,9 +284,10 @@ public final class ContentPlacementService {
     }
 
     private static BlockPos environmentTextPosition(ServerLevel level, Position pos) {
-        int heightY = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.x(), pos.z());
-        BlockPos candidate = new BlockPos(pos.x(), Math.max(pos.y() + 1, heightY), pos.z());
-        for (int i = 0; i < 4 && !level.isEmptyBlock(candidate) && !level.getBlockState(candidate).canBeReplaced(); i++) {
+        // 環境文字は配置アンカー高さを正本にする。Heightmap を使うと、先に建つ骨格の床や梁を
+        // 地表と誤認し、台帳喪失後の再配置で看板が構造物の上へ乗り上がる。
+        BlockPos candidate = new BlockPos(pos.x(), pos.y() + 1, pos.z());
+        for (int i = 0; i < 8 && !level.isEmptyBlock(candidate) && !level.getBlockState(candidate).canBeReplaced(); i++) {
             candidate = candidate.above();
         }
         return candidate;

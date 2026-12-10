@@ -1,0 +1,14 @@
+{
+  "type": "structure",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:moon_forest",
+    "name": "letter_path_entrance",
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  },
+  "subject": "moon_letter_entrance"
+}

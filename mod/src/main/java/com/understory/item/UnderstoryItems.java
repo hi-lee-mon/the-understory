@@ -70,6 +70,34 @@ public final class UnderstoryItems {
             VillageJournalItem::new,
             new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.RARE));
 
+
+    /** VS-23：満月の夜のために編まれ、一度も使われなかった摘み籠。容量4の拾得物専用容器。 */
+    public static final DeferredItem<BundleItem> PICKING_BASKET = ITEMS.registerItem(
+            "picking_basket",
+            BundleItem::new,
+            new Item.Properties().stacksTo(1).component(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY));
+
+    /** VS-23：第1章の代表素材。骨格なので本格的な用途は後続チケットで足す。 */
+    public static final DeferredItem<Item> MOON_CRYSTAL_SHARD = ITEMS.registerItem(
+            "moon_crystal_shard",
+            Item::new,
+            new Item.Properties().stacksTo(16));
+
+    public static final DeferredItem<Item> EVE_FRUIT = ITEMS.registerItem(
+            "eve_fruit",
+            Item::new,
+            new Item.Properties().stacksTo(16));
+
+    public static final DeferredItem<Item> MOON_DEW = ITEMS.registerItem(
+            "moon_dew",
+            Item::new,
+            new Item.Properties().stacksTo(16));
+
+    public static final DeferredItem<Item> EVE_FRUIT_SEED = ITEMS.registerItem(
+            "eve_fruit_seed",
+            Item::new,
+            new Item.Properties().stacksTo(16));
+
     /** VS-20：N-ITEM-090 の骨格品。本格的な武器性能は小遭遇実装で調整する。 */
     public static final DeferredItem<Item> WORN_FARM_TOOL = ITEMS.registerItem(
             "worn_farm_tool",

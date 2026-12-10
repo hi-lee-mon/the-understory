@@ -1,0 +1,14 @@
+{
+  "type": "npc",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:moon_forest",
+    "name": "unwritten_orchard",
+    "offset": {
+      "x": -3,
+      "y": 0,
+      "z": 1
+    }
+  },
+  "subject": "reef_resident_flee"
+}

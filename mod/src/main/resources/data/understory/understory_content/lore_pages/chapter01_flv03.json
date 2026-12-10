@@ -1,0 +1,12 @@
+{
+  "salvage_item_id": "understory:worn_farm_tool",
+  "origin_flag": false,
+  "page_data": {
+    "title": "没の農具",
+    "pages": [
+      "使われることを、待ち続けていた道具"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter01/lore"
+}
