@@ -64,6 +64,12 @@ public final class UnderstoryItems {
             new Item.Properties());
 
 
+    /** VS-22：村到達で拾い人の翁から渡される読み返しの器。 */
+    public static final DeferredItem<VillageJournalItem> VILLAGE_JOURNAL = ITEMS.registerItem(
+            "village_journal",
+            VillageJournalItem::new,
+            new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.RARE));
+
     /** VS-20：N-ITEM-090 の骨格品。本格的な武器性能は小遭遇実装で調整する。 */
     public static final DeferredItem<Item> WORN_FARM_TOOL = ITEMS.registerItem(
             "worn_farm_tool",

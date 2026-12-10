@@ -1,0 +1,13 @@
+{
+  "type": "structure",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "village_common_bin",
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  },
+  "subject": "common_bin_shelter"
+}

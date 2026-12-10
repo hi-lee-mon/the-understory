@@ -26,17 +26,22 @@
     { "name": "village_naming_plot", "kind": "system", "sequence": 0, "position": { "x": -79, "y": 67, "z": 30 }, "scale_band": "S" },
     { "name": "village_visitor_plot", "kind": "system", "sequence": 0, "position": { "x": -57, "y": 65, "z": 9 }, "scale_band": "S" },
     { "name": "village_farm_expansion_plot", "kind": "system", "sequence": 0, "position": { "x": -89, "y": 64, "z": 33 }, "scale_band": "M" },
+    { "name": "village_common_discard_plot", "kind": "system", "sequence": 0, "position": { "x": -84, "y": 65, "z": -6 }, "scale_band": "S" },
+    { "name": "village_newspaper_plot", "kind": "system", "sequence": 0, "position": { "x": -72, "y": 66, "z": -10 }, "scale_band": "S" },
+    { "name": "village_resident_home_plot", "kind": "system", "sequence": 0, "position": { "x": -99, "y": 66, "z": 8 }, "scale_band": "S" },
+    { "name": "village_elder_post", "kind": "system", "sequence": 0, "position": { "x": -79, "y": 65, "z": 6 }, "scale_band": "S" },
+    { "name": "village_scrap_child_post", "kind": "system", "sequence": 0, "position": { "x": -74, "y": 66, "z": 2 }, "scale_band": "S" },
     { "name": "village_light_route_entry", "kind": "detail", "sequence": 0, "position": { "x": -31, "y": 66, "z": 0 }, "scale_band": "S" },
     { "name": "village_light_route_mid", "kind": "detail", "sequence": 0, "position": { "x": -51, "y": 66, "z": 3 }, "scale_band": "S" },
     { "name": "village_light_route_gate", "kind": "detail", "sequence": 0, "position": { "x": -66, "y": 66, "z": 5 }, "scale_band": "S" },
     { "name": "village_light_plaza_north", "kind": "detail", "sequence": 0, "position": { "x": -78, "y": 66, "z": 4 }, "scale_band": "S" },
     { "name": "village_light_plaza_south", "kind": "detail", "sequence": 0, "position": { "x": -82, "y": 66, "z": 16 }, "scale_band": "S" },
-    { "name": "village_light_archive", "kind": "detail", "sequence": 0, "position": { "x": -89, "y": 67, "z": 0 }, "scale_band": "S" },
-    { "name": "village_light_board", "kind": "detail", "sequence": 0, "position": { "x": -69, "y": 67, "z": -2 }, "scale_band": "S" },
-    { "name": "village_light_listening", "kind": "detail", "sequence": 0, "position": { "x": -89, "y": 67, "z": 21 }, "scale_band": "S" },
-    { "name": "village_light_forge", "kind": "detail", "sequence": 0, "position": { "x": -68, "y": 67, "z": 21 }, "scale_band": "S" },
-    { "name": "village_light_naming", "kind": "detail", "sequence": 0, "position": { "x": -79, "y": 68, "z": 29 }, "scale_band": "S" },
-    { "name": "village_light_visitor", "kind": "detail", "sequence": 0, "position": { "x": -58, "y": 66, "z": 10 }, "scale_band": "S" }
+    { "name": "village_light_archive", "kind": "detail", "sequence": 0, "position": { "x": -95, "y": 67, "z": 0 }, "scale_band": "S" },
+    { "name": "village_light_board", "kind": "detail", "sequence": 0, "position": { "x": -66, "y": 67, "z": -6 }, "scale_band": "S" },
+    { "name": "village_light_listening", "kind": "detail", "sequence": 0, "position": { "x": -95, "y": 67, "z": 21 }, "scale_band": "S" },
+    { "name": "village_light_forge", "kind": "detail", "sequence": 0, "position": { "x": -62, "y": 67, "z": 21 }, "scale_band": "S" },
+    { "name": "village_light_naming", "kind": "detail", "sequence": 0, "position": { "x": -75, "y": 68, "z": 30 }, "scale_band": "S" },
+    { "name": "village_light_visitor", "kind": "detail", "sequence": 0, "position": { "x": -52, "y": 66, "z": 9 }, "scale_band": "S" }
   ],
   "regions": [
     {

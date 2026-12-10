@@ -1,0 +1,12 @@
+{
+  "name": "結末の記録",
+  "category": "understory:records",
+  "icon": "minecraft:paper",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "text",
+      "text": "選んだ結末と、選ばなかった結末。両方が、ここに残る。"
+    }
+  ]
+}

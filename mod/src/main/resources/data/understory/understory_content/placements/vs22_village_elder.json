@@ -1,0 +1,13 @@
+{
+  "type": "npc",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "village_elder_post",
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  },
+  "subject": "village_elder"
+}

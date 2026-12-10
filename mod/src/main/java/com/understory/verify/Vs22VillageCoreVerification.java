@@ -1,0 +1,413 @@
+package com.understory.verify;
+
+import com.understory.TheUnderstory;
+import com.understory.attachment.PlayerDiscards;
+import com.understory.attachment.UnderstoryAttachments;
+import com.understory.content.ContentDefinitions.PlacementDefinition;
+import com.understory.content.ReefLayoutDefinitions.Position;
+import com.understory.content.UnderstoryContentManager;
+import com.understory.item.UnderstoryDataComponents;
+import com.understory.item.UnderstoryItems;
+import com.understory.network.OpenBookPayload;
+import com.understory.salvage.ContentPlacementService;
+import com.understory.salvage.SalvageObjectEntity;
+import com.understory.salvage.SalvagePickupService;
+import com.understory.transfer.CarryFilter;
+import com.understory.transfer.CarrySchema;
+import com.understory.village.VillageBookService;
+import com.understory.village.VillageContentService;
+import com.understory.village.VillageNpcService;
+import com.understory.village.VillageProgressData;
+import com.understory.worldgen.UnderstoryLevelStems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/** VS-22 自動検証——構造物配置基盤と村の中核棟骨格。実行：-Dunderstory.vs22verify=true */
+public final class Vs22VillageCoreVerification {
+    private static boolean tickStarted = false;
+
+    private static final List<String> STRUCTURES = List.of(
+            "vs22_village_common_bin_shelter",
+            "vs22_village_common_discard_site",
+            "vs22_village_archive",
+            "vs22_village_newspaper_office",
+            "vs22_village_bulletin_board",
+            "vs22_village_listening_place",
+            "vs22_village_resident_home",
+            "vs22_village_visitor_lodging",
+            "vs22_village_training_hall",
+            "vs22_village_naming_stand");
+
+    private Vs22VillageCoreVerification() {
+    }
+
+    public static void onServerStarted(ServerStartedEvent event) {
+        if (!Boolean.parseBoolean(System.getProperty("understory.vs22verify", "false"))) {
+            return;
+        }
+        ServerLevel level = event.getServer().getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (level == null) {
+            return;
+        }
+        // 保存済みNPCはチャンクが FULL になるまで実体問い合わせへ出ないことがある。
+        // tick20 の検証開始前に村のチャンクだけを先に FULL 化し、再読込時の重複判定を実際の経路に近づける。
+        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
+            if (!entry.getKey().getPath().startsWith("vs22_village_")) {
+                continue;
+            }
+            Optional<Position> position = ContentPlacementService.resolvePosition(entry.getValue());
+            position.ifPresent(pos -> level.getChunkSource().getChunk(pos.x() >> 4, pos.z() >> 4, true));
+        }
+    }
+
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (!Boolean.parseBoolean(System.getProperty("understory.vs22verify", "false")) || tickStarted) {
+            return;
+        }
+        if (event.getServer().getTickCount() < 20) {
+            return;
+        }
+        tickStarted = true;
+        runVerification(event.getServer());
+    }
+
+    private static void runVerification(MinecraftServer server) {
+        Checker check = new Checker();
+        ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (level == null) {
+            check.expect(false, "国次元が存在する");
+            finish(server, check);
+            return;
+        }
+        VillageProgressData progress = VillageProgressData.get(server);
+        CompoundTag progressBefore = progress.save(new CompoundTag(), server.overworld().registryAccess());
+        List<ServerPlayer> players = new ArrayList<>();
+        List<SalvageObjectEntity> testCopies = new ArrayList<>();
+        try {
+            verifyDefinitions(check);
+            materializeVillage(check, level);
+            verifyStructures(check, level);
+            verifyNpcs(check, level);
+            verifyBooksAndArrival(check, level, players);
+            verifyJournalCopy(check, server, level, players, testCopies, progress);
+            verifyExistingVillageFeatures(check, level);
+        } catch (Exception e) {
+            check.expect(false, "検証で例外が発生しない");
+            TheUnderstory.LOGGER.error("[VS-22] verification exception", e);
+        } finally {
+            try {
+                for (SalvageObjectEntity copy : testCopies) {
+                    if (!copy.isRemoved()) {
+                        copy.discard();
+                    }
+                    ContentPlacementService.placementData(server).clearPlacement(copy.placementId());
+                }
+                for (ServerPlayer player : players) {
+                    player.discard();
+                }
+                progress.restoreFrom(progressBefore, server.overworld().registryAccess());
+            } catch (Exception e) {
+                check.expect(false, "検証状態を復元できる");
+                TheUnderstory.LOGGER.error("[VS-22] restore exception", e);
+            }
+        }
+        finish(server, check);
+    }
+
+    private static void verifyDefinitions(Checker check) {
+        int structures = 0;
+        int npcs = 0;
+        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
+            String path = entry.getKey().getPath();
+            if (!path.startsWith("vs22_village_")) {
+                continue;
+            }
+            PlacementDefinition placement = entry.getValue();
+            if ("structure".equals(placement.type())) {
+                structures++;
+            }
+            if ("npc".equals(placement.type())) {
+                npcs++;
+            }
+            Optional<Position> position = ContentPlacementService.resolvePosition(placement);
+            check.expect(position.isPresent(), "VS-22配置のアンカーを解決できる: " + path);
+            position.ifPresent(pos -> check.expect(
+                    pos.x() >= -105 && pos.x() <= -50 && pos.z() >= -25 && pos.z() <= 40,
+                    "VS-22配置が村区画内にある: " + path));
+        }
+        check.expect(structures == 10, "村の中核棟10件が配置定義される");
+        check.expect(npcs == 2, "村の長と雑貨屋が別人として配置定義される");
+    }
+
+    private static void materializeVillage(Checker check, ServerLevel level) {
+        int total = 0;
+        int handled = 0;
+        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
+            if (!entry.getKey().getPath().startsWith("vs22_village_")) {
+                continue;
+            }
+            total++;
+            Optional<Position> position = ContentPlacementService.resolvePosition(entry.getValue());
+            if (position.isEmpty()) {
+                continue;
+            }
+            Position pos = position.get();
+            level.getChunkSource().getChunk(pos.x() >> 4, pos.z() >> 4, true);
+            boolean first = ContentPlacementService.materialize(level, entry.getKey().toString(), entry.getValue(), pos);
+            boolean second = ContentPlacementService.materialize(level, entry.getKey().toString(), entry.getValue(), pos);
+            if (first || second || ContentPlacementService.placementData(level.getServer()).isMaterialized(entry.getKey().toString())) {
+                handled++;
+            }
+        }
+        check.expect(total == 12 && handled == total, "構造物/NPC配置が冪等に実体化または再着座できる");
+    }
+
+    private static void verifyStructures(Checker check, ServerLevel level) {
+        checkStructure(check, level, "village_common_bin", com.understory.block.UnderstoryBlocks.VILLAGE_COMMON_BIN.get(), "共同ゴミ箱が残る");
+        checkFeatureAt(check, level, "vs22_village_common_discard_site", 0, 1, 0, Blocks.COMPOSTER, "共同の捨て場がある");
+        checkFeatureAt(check, level, "vs22_village_archive", 0, 1, 0, Blocks.LECTERN, "図鑑部屋がある");
+        checkStructure(check, level, "village_archive_plot", Blocks.BOOKSHELF, "図鑑部屋に書架がある");
+        checkFeatureAt(check, level, "vs22_village_newspaper_office", -1, 1, 0, Blocks.CARTOGRAPHY_TABLE, "村報発行所がある");
+        checkFeatureAt(check, level, "vs22_village_bulletin_board", 0, 1, 1, Blocks.LECTERN, "掲示板がある");
+        checkFeatureAt(check, level, "vs22_village_listening_place", 0, 1, 0, Blocks.JUKEBOX, "聞き役の場に再生器がある");
+        checkFeatureAt(check, level, "vs22_village_resident_home", -1, 1, 0, Blocks.CHEST, "縁の民の住処がある");
+        checkFeatureAt(check, level, "vs22_village_visitor_lodging", 0, 1, -1, Blocks.CHEST, "訪問客の滞在場がある");
+        checkFeatureAt(check, level, "vs22_village_training_hall", 0, 1, 0, Blocks.SMITHING_TABLE, "共同鍛錬場がある");
+        checkFeatureAt(check, level, "vs22_village_naming_stand", 0, 1, 0, Blocks.ENCHANTING_TABLE, "名付けの台がある");
+    }
+
+    private static void checkFeatureAt(
+            Checker check,
+            ServerLevel level,
+            String placementId,
+            int dx,
+            int dy,
+            int dz,
+            Block block,
+            String label) {
+        String fullPlacementId = placementId.contains(":") ? placementId : "understory:" + placementId;
+        var floor = ContentPlacementService.placementData(level.getServer()).materializedPosition(fullPlacementId);
+        boolean present = floor.isPresent() && level.getBlockState(BlockPos.of(floor.orElseThrow()).offset(dx, dy, dz)).is(block);
+        if (!present) {
+            BlockPos featurePos = floor.isPresent() ? BlockPos.of(floor.orElseThrow()).offset(dx, dy, dz) : null;
+            TheUnderstory.LOGGER.warn("[VS-22] feature missing placement={} floor={} featurePos={} actual={}",
+                    placementId,
+                    floor.map(BlockPos::of).map(BlockPos::toShortString).orElse("missing"),
+                    featurePos,
+                    featurePos == null ? "none" : level.getBlockState(featurePos).toString());
+        }
+        check.expect(present, label);
+        if (floor.isPresent()) {
+            var definition = UnderstoryContentManager.placements().get(ResourceLocation.parse(fullPlacementId));
+            Optional<Position> resolved = definition == null ? Optional.empty() : ContentPlacementService.resolvePosition(definition);
+            check.expect(resolved.isPresent() && Math.abs(BlockPos.of(floor.orElseThrow()).getY() - resolved.orElseThrow().y()) <= 1,
+                    label + "の床は村プロットの高さから浮かない");
+        }
+    }
+
+    private static void checkStructure(Checker check, ServerLevel level, String anchorName, Block block, String label) {
+        Position anchor = anchor(anchorName);
+        check.expect(anchor != null && hasBlockNear(level, anchor, block), label);
+    }
+
+    private static boolean hasBlockNear(ServerLevel level, Position anchor, Block block) {
+        for (int x = anchor.x() - 5; x <= anchor.x() + 5; x++) {
+            for (int y = anchor.y() - 2; y <= anchor.y() + 8; y++) {
+                for (int z = anchor.z() - 5; z <= anchor.z() + 5; z++) {
+                    if (level.getBlockState(new BlockPos(x, y, z)).is(block)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void verifyNpcs(Checker check, ServerLevel level) {
+        checkNpc(check, level, "village_elder_post", "village_elder", "拾い人の翁");
+        checkNpc(check, level, "village_scrap_child_post", "scrap_child", "拾い子");
+    }
+
+    private static void checkNpc(Checker check, ServerLevel level, String anchorName, String role, String displayName) {
+        Position anchor = anchor(anchorName);
+        if (anchor == null) {
+            check.expect(false, displayName + "のアンカーがある");
+            return;
+        }
+        List<Villager> matches = level.getEntitiesOfClass(Villager.class,
+                new AABB(new BlockPos(anchor.x(), anchor.y(), anchor.z())).inflate(8.0D, 6.0D, 8.0D),
+                villager -> role.equals(VillageNpcService.roleOf(villager)) && !villager.isRemoved());
+        check.expect(matches.size() == 1, displayName + "が重複せず1体存在する");
+        if (!matches.isEmpty()) {
+            check.expect(matches.getFirst().getCustomName() != null
+                    && displayName.equals(matches.getFirst().getCustomName().getString()), displayName + "の表示名が正しい");
+        }
+    }
+
+    private static void verifyBooksAndArrival(Checker check, ServerLevel level, List<ServerPlayer> players) {
+        Position center = anchor("village_center");
+        ServerPlayer player = VerificationPlayers.realPlayer(level, "vs22_arrival");
+        players.add(player);
+        VerificationPlayers.CapturingPackets packets = VerificationPlayers.CapturingPackets.install(level.getServer(), player);
+        player.setPos(center.x() + 0.5D, center.y() + 1.0D, center.z() + 0.5D);
+        VillageContentService.handleVillageArrival(player);
+        check.expect(player.getInventory().countItem(UnderstoryItems.VILLAGE_JOURNAL.get()) == 1,
+                "村初到達で拾い人の手記を受け取る");
+
+        PlayerDiscards discards = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get())
+                .withAcquiredLore("understory:prologue_f01_moon_picture");
+        player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), discards);
+        VillageBookService.openJournal(player);
+        OpenBookPayload journal = packets.lastOpenBook();
+        check.expect(journal != null, "手記はサーバー生成の書物として開ける");
+        if (journal != null) {
+            String all = String.join("\n", journal.pages());
+            check.expect(all.contains("序章節") && all.contains("第一章節") && all.contains("あんた宛ての手紙節") && all.contains("結末節"),
+                    "手記が最小の節構成を持つ");
+            check.expect(all.contains("月の写し絵の頁"), "取得済みの序章頁を読める");
+            check.expect(all.contains("綴じ目の空き"), "未取得頁が欠頁表示になる");
+        }
+
+        VillageBookService.openBulletinBoard(player);
+        OpenBookPayload board = packets.lastOpenBook();
+        check.expect(board != null && String.join("\n", board.pages()).contains("雑貨は交換ね。持ってきた物は棚に並べるよ")
+                        && String.join("\n", board.pages()).contains("共同箱に入れるものは、自分の物だけにしましょう"),
+                "掲示板告知2件をdocs/52の実文で読める");
+
+        VillageBookService.openNamingStand(player);
+        OpenBookPayload naming = packets.lastOpenBook();
+        check.expect(naming != null && String.join("\n", naming.pages()).contains("名を持たないものに、名を与える"),
+                "名付けの台は導入だけ開き命名変換を解禁しない");
+
+        if (ModList.get().isLoaded("patchouli")) {
+            boolean bookResource = level.getServer().getResourceManager()
+                    .getResource(ResourceLocation.fromNamespaceAndPath("understory", "patchouli_books/salvage_guide/book.json"))
+                    .isPresent();
+            check.expect(bookResource, "Patchouli形の拾得図鑑定義が同梱される");
+            VillageBookService.openGuidebook(player);
+        } else {
+            VillageBookService.openGuidebook(player);
+            OpenBookPayload guide = packets.lastOpenBook();
+            check.expect(guide != null, "Patchouliなしでも自前書物形で拾得図鑑を開ける");
+            if (guide != null) {
+                String all = String.join("\n", guide.pages());
+                check.expect(all.contains("拾得物項") && all.contains("あなたが捨てたもの") && all.contains("結末の記録") && all.contains("村報"),
+                        "自前書物形で拾得図鑑の最小項を閲覧できる");
+            }
+        }
+    }
+
+    private static void verifyJournalCopy(Checker check, MinecraftServer server, ServerLevel level,
+                                          List<ServerPlayer> players, List<SalvageObjectEntity> testCopies,
+                                          VillageProgressData progress) {
+        ServerPlayer completer = VerificationPlayers.realPlayer(level, "vs22_completer");
+        ServerPlayer latecomer = VerificationPlayers.realPlayer(level, "vs22_latecomer");
+        players.add(completer);
+        players.add(latecomer);
+        progress.markChapterCompleted("chapter01", completer);
+        Position archive = anchor("village_archive_plot");
+        latecomer.setPos(archive.x() + 0.5D, archive.y() + 1.0D, archive.z() + 0.5D);
+        VillageContentService.syncJournalCopies(latecomer);
+        String placementId = "journal_copy:chapter01:" + latecomer.getUUID();
+        List<SalvageObjectEntity> copies = level.getEntitiesOfClass(SalvageObjectEntity.class,
+                new AABB(new BlockPos(archive.x(), archive.y(), archive.z())).inflate(10.0D, 7.0D, 10.0D),
+                entity -> placementId.equals(entity.placementId()) && !entity.isRemoved());
+        check.expect(copies.size() == 1, "後発加入者へ手記の写しが図鑑部屋へ出る");
+        if (copies.isEmpty()) {
+            return;
+        }
+        testCopies.add(copies.getFirst());
+        ItemStack shown = copies.getFirst().carriedItem();
+        check.expect(shown.getDisplayName().getString().contains("の手記より"), "写しの表題に由来が付く");
+        boolean picked = SalvagePickupService.tryPickup(latecomer, copies.getFirst());
+        check.expect(picked, "写しを接触拾得できる");
+        ItemStack carried = findWrittenBook(latecomer);
+        check.expect(!carried.isEmpty(), "写しをインベントリへ持てる");
+        if (!carried.isEmpty()) {
+            check.expect(!carried.has(UnderstoryDataComponents.ORIGIN.get())
+                            && CarrySchema.classify(carried) == CarryFilter.CarryClass.ORDINARY,
+                    "写しは死亡ロスト対象外の普通品として扱われる");
+            check.expect(carried.has(UnderstoryDataComponents.JOURNAL_COPY.get()), "写しに記録アイテム印が付く");
+            ItemStack pouch = new ItemStack(UnderstoryItems.SALVAGE_POUCH.get());
+            pouch.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(carried.copy(), new ItemStack(Items.FLINT, 4))));
+            latecomer.getInventory().add(pouch);
+            var loss = com.understory.transfer.DeathLossCalculator.compute(latecomer.getInventory());
+            boolean copyRetainedInPouch = loss.retainedSlots().stream()
+                    .filter(stack -> stack.is(UnderstoryItems.SALVAGE_POUCH.get()))
+                    .flatMap(stack -> CarrySchema.containedItems(stack).stream())
+                    .anyMatch(stack -> stack.has(UnderstoryDataComponents.JOURNAL_COPY.get()));
+            boolean flintStripped = loss.retainedSlots().stream()
+                    .filter(stack -> stack.is(UnderstoryItems.SALVAGE_POUCH.get()))
+                    .flatMap(stack -> CarrySchema.containedItems(stack).stream())
+                    .noneMatch(stack -> stack.is(Items.FLINT));
+            check.expect(copyRetainedInPouch && flintStripped, "写しは携行品へ入れても死亡ロスト対象外になる");
+        }
+    }
+
+    private static ItemStack findWrittenBook(ServerPlayer player) {
+        for (ItemStack stack : player.getInventory().items) {
+            if (stack.is(net.minecraft.world.item.Items.WRITTEN_BOOK)) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private static void verifyExistingVillageFeatures(Checker check, ServerLevel level) {
+        Position bin = anchor("village_common_bin");
+        check.expect(bin != null && level.getBlockState(new BlockPos(bin.x(), bin.y(), bin.z()))
+                .is(com.understory.block.UnderstoryBlocks.VILLAGE_COMMON_BIN.get()), "VS-10の共同箱が壊れず残る");
+    }
+
+    private static Position anchor(String name) {
+        var reef = UnderstoryContentManager.reefLayout(ResourceLocation.fromNamespaceAndPath("understory", "drift_beach"));
+        if (reef == null || reef.anchor(name) == null) {
+            return null;
+        }
+        return reef.anchor(name).position();
+    }
+
+    private static void finish(MinecraftServer server, Checker check) {
+        check.finish(server, "vs22");
+    }
+
+    private static final class Checker {
+        private int pass = 0;
+        private int fail = 0;
+
+        void expect(boolean condition, String label) {
+            if (condition) {
+                pass++;
+                TheUnderstory.LOGGER.info("[VS-22] PASS: {}", label);
+            } else {
+                fail++;
+                TheUnderstory.LOGGER.error("[VS-22] FAIL: {}", label);
+            }
+        }
+
+        void finish(MinecraftServer server, String name) {
+            TheUnderstory.LOGGER.info("[UnderstoryVerify] {} verification end pass={} fail={}", name, pass, fail);
+        }
+    }
+}

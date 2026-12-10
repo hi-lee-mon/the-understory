@@ -19,7 +19,7 @@ import java.util.UUID;
  * 静的な配置定義は JSON に置き、ここには実体化済み/取得済みだけを置く。
  */
 public class ContentPlacementData extends SavedData {
-    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
     public static final String DATA_NAME = "understory_content_placements";
 
     private int schemaVersion = CURRENT_SCHEMA_VERSION;

@@ -1,0 +1,13 @@
+{
+  "type": "structure",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "village_naming_plot",
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  },
+  "subject": "naming_stand"
+}

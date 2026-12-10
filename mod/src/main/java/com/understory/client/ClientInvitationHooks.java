@@ -2,6 +2,7 @@ package com.understory.client;
 
 import com.understory.compat.jei.UnderstoryJeiPlugin;
 import com.understory.network.InvitationVisibilityPayload;
+import com.understory.network.OpenBookPayload;
 import com.understory.network.OpenInvitationPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
@@ -22,6 +23,12 @@ public final class ClientInvitationHooks {
     }
 
     public static void openInvitation(OpenInvitationPayload payload) {
+        Minecraft minecraft = Minecraft.getInstance();
+        minecraft.setScreen(new BookViewScreen(new BookViewScreen.BookAccess(
+                payload.pages().stream().<Component>map(Component::literal).toList())));
+    }
+
+    public static void openBook(OpenBookPayload payload) {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.setScreen(new BookViewScreen(new BookViewScreen.BookAccess(
                 payload.pages().stream().<Component>map(Component::literal).toList())));

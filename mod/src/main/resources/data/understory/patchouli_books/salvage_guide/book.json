@@ -1,0 +1,8 @@
+{
+  "name": "拾得図鑑",
+  "landing_text": "あんたが拾ったものを記す本。——拾得図鑑。拾うたび、頁が増える。",
+  "version": "0",
+  "subtitle": "拾い人の村",
+  "show_progress": false,
+  "use_resource_pack": true
+}

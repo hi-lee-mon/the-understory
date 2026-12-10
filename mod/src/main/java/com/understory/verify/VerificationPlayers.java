@@ -2,6 +2,7 @@ package com.understory.verify;
 
 import com.mojang.authlib.GameProfile;
 import com.understory.network.InvitationVisibilityPayload;
+import com.understory.network.OpenBookPayload;
 import com.understory.network.OpenInvitationPayload;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.network.Connection;
@@ -74,6 +75,16 @@ final class VerificationPlayers {
                 if (packets.get(i) instanceof ClientboundCustomPayloadPacket packet
                         && packet.payload() instanceof InvitationVisibilityPayload visibility) {
                     return visibility;
+                }
+            }
+            return null;
+        }
+
+        OpenBookPayload lastOpenBook() {
+            for (int i = packets.size() - 1; i >= 0; i--) {
+                if (packets.get(i) instanceof ClientboundCustomPayloadPacket packet
+                        && packet.payload() instanceof OpenBookPayload open) {
+                    return open;
                 }
             }
             return null;
