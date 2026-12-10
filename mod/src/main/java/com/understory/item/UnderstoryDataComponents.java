@@ -25,6 +25,10 @@ public final class UnderstoryDataComponents {
     public static final Supplier<DataComponentType<Boolean>> MOLD_PURIFIED = COMPONENTS.registerComponentType("mold_purified",
             builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
 
+    /** VS-16：拾得実体・拾得後アイテムを配置ID・層・ロア安定IDへ結ぶ。 */
+    public static final Supplier<DataComponentType<com.understory.salvage.SalvageObjectData>> SALVAGE_OBJECT = COMPONENTS.registerComponentType("salvage_object",
+            builder -> builder.persistent(com.understory.salvage.SalvageObjectData.CODEC).networkSynchronized(com.understory.salvage.SalvageObjectData.STREAM_CODEC));
+
     /** VS-05 の検証用状態——N-ITEM-027 が拾い直し完了（使用済み）かどうかをスタック単位で持つ。 */
     public static final Supplier<DataComponentType<Boolean>> RECLAIM_COMPLETED = COMPONENTS.registerComponentType("reclaim_completed",
             builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));

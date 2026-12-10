@@ -20,6 +20,7 @@ public class UnderstoryClient {
         NeoForge.EVENT_BUS.addListener(ClientInvitationHooks::onRecipesUpdated);
         NeoForge.EVENT_BUS.addListener(ClientInvitationHooks::onLoggedOut);
         NeoForge.EVENT_BUS.addListener(DistantSilhouetteRenderer::onRenderLevelStage);
+        NeoForge.EVENT_BUS.addListener(SalvagePickupHud::onRenderGui);
         NeoForge.EVENT_BUS.addListener(DistantSilhouetteRenderer::onLoggedOut);
         modEventBus.addListener(UnderstoryClient::registerRenderers);
         modEventBus.addListener(UnderstoryClient::registerDimensionSpecialEffects);
@@ -40,6 +41,14 @@ public class UnderstoryClient {
     /** H-06：異物ブロック表示はバニラ BlockDisplayRenderer をそのまま流用 */
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(UnderstoryEntities.FOREIGN_BLOCK_DISPLAY.get(), ForeignBlockDisplayRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.SALVAGE_OBJECT.get(), SalvageObjectRenderer::new);
+    }
+
+    /** VS-16：拾得物はバニラ ItemDisplayRenderer を使い、個別層の可視性はサーバー側 broadcast 制御で絞る。 */
+    public static class SalvageObjectRenderer extends DisplayRenderer.ItemDisplayRenderer {
+        public SalvageObjectRenderer(EntityRendererProvider.Context context) {
+            super(context);
+        }
     }
 
     /** バニラ BlockDisplayRenderer のコンストラクタは protected——公開するだけの薄い子クラス */

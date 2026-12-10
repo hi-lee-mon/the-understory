@@ -3,7 +3,11 @@ package com.understory.content;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
+import net.minecraft.core.UUIDUtil;
+
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * VS-11：章量産のための静的コンテンツ定義スキーマ。
@@ -87,5 +91,52 @@ public final class ContentDefinitions {
                 Codec.STRING.fieldOf("item_id").forGetter(PortableContainerDefinition::itemId),
                 Codec.INT.fieldOf("capacity").forGetter(PortableContainerDefinition::capacity)
         ).apply(instance, PortableContainerDefinition::new));
+    }
+
+    /** VS-16：`salvage_object` 配置のアンカー参照。position か anchor のどちらか一方を使う。 */
+    public record PlacementAnchor(String reef, String name, ReefLayoutDefinitions.Position offset) {
+        public static final Codec<PlacementAnchor> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("reef").forGetter(PlacementAnchor::reef),
+                Codec.STRING.fieldOf("name").forGetter(PlacementAnchor::name),
+                ReefLayoutDefinitions.Position.CODEC.optionalFieldOf("offset", new ReefLayoutDefinitions.Position(0, 0, 0)).forGetter(PlacementAnchor::offset)
+        ).apply(instance, PlacementAnchor::new));
+    }
+
+    /**
+     * VS-16：コンテンツ配置層の最初の型 `salvage_object`。
+     * 定点の世界一意品・個別層コピー・由来実体共有を同じ配置スキーマで宣言し、
+     * 取得状態は配置データへ、ロア既読は個別層へ分ける。
+     */
+    public record PlacementDefinition(
+            String type,
+            String dimension,
+            Optional<ReefLayoutDefinitions.Position> position,
+            Optional<PlacementAnchor> anchor,
+            String itemId,
+            String layer,
+            Optional<String> lorePageId,
+            Optional<UUID> targetUuid,
+            Optional<UUID> ownerUuid,
+            String ownerName,
+            String discardedLocation,
+            String originType,
+            String flavor,
+            boolean verificationOnly) {
+        public static final Codec<PlacementDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("type").forGetter(PlacementDefinition::type),
+                Codec.STRING.optionalFieldOf("dimension", "understory:the_understory").forGetter(PlacementDefinition::dimension),
+                ReefLayoutDefinitions.Position.CODEC.optionalFieldOf("position").forGetter(PlacementDefinition::position),
+                PlacementAnchor.CODEC.optionalFieldOf("anchor").forGetter(PlacementDefinition::anchor),
+                Codec.STRING.fieldOf("item_id").forGetter(PlacementDefinition::itemId),
+                Codec.STRING.fieldOf("layer").forGetter(PlacementDefinition::layer),
+                Codec.STRING.optionalFieldOf("lore_page_id").forGetter(PlacementDefinition::lorePageId),
+                UUIDUtil.STRING_CODEC.optionalFieldOf("target_uuid").forGetter(PlacementDefinition::targetUuid),
+                UUIDUtil.STRING_CODEC.optionalFieldOf("owner_uuid").forGetter(PlacementDefinition::ownerUuid),
+                Codec.STRING.optionalFieldOf("owner_name", "").forGetter(PlacementDefinition::ownerName),
+                Codec.STRING.optionalFieldOf("discarded_location", "").forGetter(PlacementDefinition::discardedLocation),
+                Codec.STRING.optionalFieldOf("origin_type", "").forGetter(PlacementDefinition::originType),
+                Codec.STRING.optionalFieldOf("flavor", "").forGetter(PlacementDefinition::flavor),
+                Codec.BOOL.optionalFieldOf("verification_only", false).forGetter(PlacementDefinition::verificationOnly)
+        ).apply(instance, PlacementDefinition::new));
     }
 }

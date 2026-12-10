@@ -1,0 +1,17 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "tidepool_scatter",
+    "offset": {"x": 4, "y": 2, "z": 0}
+  },
+  "item_id": "minecraft:paper",
+  "layer": "shared_origin",
+  "owner_uuid": "16160000-0000-4000-8000-00000000000a",
+  "owner_name": "vs16_owner",
+  "discarded_location": "現実の台所",
+  "origin_type": "origin_object",
+  "flavor": "検証用の由来物",
+  "verification_only": true
+}

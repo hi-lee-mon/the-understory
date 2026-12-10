@@ -9,6 +9,7 @@ import com.understory.content.ContentDefinitions.ChapterDefinition;
 import com.understory.content.ContentDefinitions.GuidanceChannelDefinition;
 import com.understory.content.ContentDefinitions.LorePageDefinition;
 import com.understory.content.ContentDefinitions.MobStatsDefinition;
+import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.ContentDefinitions.PortableContainerDefinition;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import net.minecraft.resources.ResourceLocation;
@@ -20,6 +21,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 静的コンテンツのデータ駆動ローダー。
@@ -61,6 +63,10 @@ public final class UnderstoryContentManager {
         return data.portableContainers();
     }
 
+    public static Map<ResourceLocation, PlacementDefinition> placements() {
+        return data.placements();
+    }
+
     public static Map<ResourceLocation, ReefLayoutDefinition> reefLayouts() {
         return data.reefLayouts();
     }
@@ -93,8 +99,9 @@ public final class UnderstoryContentManager {
             Map<ResourceLocation, MobStatsDefinition> mobStats,
             Map<ResourceLocation, GuidanceChannelDefinition> guidanceChannels,
             Map<ResourceLocation, PortableContainerDefinition> portableContainers,
+            Map<ResourceLocation, PlacementDefinition> placements,
             Map<ResourceLocation, ReefLayoutDefinition> reefLayouts) {
-        private static final ContentData EMPTY = new ContentData(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+        private static final ContentData EMPTY = new ContentData(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
     }
 
     private record Prepared(Map<String, Map<ResourceLocation, JsonElement>> raw) {
@@ -109,6 +116,7 @@ public final class UnderstoryContentManager {
             scan(resourceManager, "mob_stats", raw);
             scan(resourceManager, "guidance_channels", raw);
             scan(resourceManager, "portable_containers", raw);
+            scan(resourceManager, "placements", raw);
             scan(resourceManager, "reef_layouts", raw);
             return new Prepared(raw);
         }
@@ -121,18 +129,67 @@ public final class UnderstoryContentManager {
 
         @Override
         protected void apply(Prepared prepared, ResourceManager resourceManager, ProfilerFiller profiler) {
+            Map<ResourceLocation, LorePageDefinition> lorePages = decode(
+                    prepared.raw().getOrDefault("lore_pages", Map.of()), LorePageDefinition.CODEC);
+            Map<ResourceLocation, PlacementDefinition> placements = decode(
+                    prepared.raw().getOrDefault("placements", Map.of()), PlacementDefinition.CODEC);
+            Map<ResourceLocation, ReefLayoutDefinition> reefLayouts = decode(
+                    prepared.raw().getOrDefault("reef_layouts", Map.of()), ReefLayoutDefinition.CODEC);
+            validatePlacements(placements, lorePages, reefLayouts);
             ContentData loaded = new ContentData(
                     decode(prepared.raw().getOrDefault("chapters", Map.of()), ChapterDefinition.CODEC),
-                    decode(prepared.raw().getOrDefault("lore_pages", Map.of()), LorePageDefinition.CODEC),
+                    lorePages,
                     decode(prepared.raw().getOrDefault("mob_stats", Map.of()), MobStatsDefinition.CODEC),
                     decode(prepared.raw().getOrDefault("guidance_channels", Map.of()), GuidanceChannelDefinition.CODEC),
                     decode(prepared.raw().getOrDefault("portable_containers", Map.of()), PortableContainerDefinition.CODEC),
-                    decode(prepared.raw().getOrDefault("reef_layouts", Map.of()), ReefLayoutDefinition.CODEC));
+                    placements,
+                    reefLayouts);
             data = loaded;
             TheUnderstory.LOGGER.info(
-                    "[UnderstoryContent] loaded: chapters={} lorePages={} mobStats={} guidance={} portableContainers={} reefLayouts={}",
+                    "[UnderstoryContent] loaded: chapters={} lorePages={} mobStats={} guidance={} portableContainers={} placements={} reefLayouts={}",
                     loaded.chapters().size(), loaded.lorePages().size(), loaded.mobStats().size(),
-                    loaded.guidanceChannels().size(), loaded.portableContainers().size(), loaded.reefLayouts().size());
+                    loaded.guidanceChannels().size(), loaded.portableContainers().size(), loaded.placements().size(), loaded.reefLayouts().size());
+        }
+
+
+        private static void validatePlacements(
+                Map<ResourceLocation, PlacementDefinition> placements,
+                Map<ResourceLocation, LorePageDefinition> lorePages,
+                Map<ResourceLocation, ReefLayoutDefinition> reefLayouts) {
+            Set<String> layers = Set.of("world_unique", "individual", "shared_origin");
+            for (Map.Entry<ResourceLocation, PlacementDefinition> entry : placements.entrySet()) {
+                PlacementDefinition placement = entry.getValue();
+                if (!layers.contains(placement.layer())) {
+                    throw new IllegalStateException("salvage_object の layer が不正です: " + entry.getKey() + " layer=" + placement.layer());
+                }
+                if (placement.position().isPresent() == placement.anchor().isPresent()) {
+                    throw new IllegalStateException("salvage_object は position か anchor のどちらか一方だけが必要です: " + entry.getKey());
+                }
+                if ("individual".equals(placement.layer()) && placement.targetUuid().isEmpty()) {
+                    throw new IllegalStateException("individual の salvage_object には target_uuid が必要です: " + entry.getKey());
+                }
+                requireResourceLocation(entry.getKey(), "dimension", placement.dimension());
+                requireResourceLocation(entry.getKey(), "item_id", placement.itemId());
+                placement.lorePageId().ifPresent(lore -> {
+                    requireResourceLocation(entry.getKey(), "lore_page_id", lore);
+                    if (!lorePages.containsKey(ResourceLocation.parse(lore))) {
+                        throw new IllegalStateException("salvage_object の lore_page_id が未定義です: " + entry.getKey() + " value=" + lore);
+                    }
+                });
+                placement.anchor().ifPresent(anchor -> {
+                    requireResourceLocation(entry.getKey(), "anchor.reef", anchor.reef());
+                    ReefLayoutDefinition reef = reefLayouts.get(ResourceLocation.parse(anchor.reef()));
+                    if (reef == null || reef.anchor(anchor.name()) == null) {
+                        throw new IllegalStateException("salvage_object の anchor が未定義です: " + entry.getKey() + " anchor=" + anchor.reef() + "/" + anchor.name());
+                    }
+                });
+            }
+        }
+
+        private static void requireResourceLocation(ResourceLocation placementId, String field, String value) {
+            if (ResourceLocation.tryParse(value) == null) {
+                throw new IllegalStateException("salvage_object の " + field + " がResourceLocationではありません: " + placementId + " value=" + value);
+            }
         }
 
         private static <T> Map<ResourceLocation, T> decode(Map<ResourceLocation, JsonElement> raw, Codec<T> codec) {

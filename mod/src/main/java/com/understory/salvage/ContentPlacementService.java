@@ -1,0 +1,219 @@
+package com.understory.salvage;
+
+import com.understory.TheUnderstory;
+import com.understory.content.ContentDefinitions.PlacementAnchor;
+import com.understory.content.ContentDefinitions.PlacementDefinition;
+import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
+import com.understory.content.ReefLayoutDefinitions.Position;
+import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
+import com.understory.content.UnderstoryContentManager;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.level.ChunkEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * VS-16：静的配置定義をチャンク読込時に冪等へ実体化する最小サービス。
+ * 配置の正本は JSON、動的状態は ContentPlacementData、実体は SalvageObjectEntity に分ける。
+ */
+public final class ContentPlacementService {
+    public static final int PLACEMENT_SCHEMA_VERSION = 1;
+
+    private ContentPlacementService() {
+    }
+
+    public static ContentPlacementData placementData(MinecraftServer server) {
+        return server.overworld().getDataStorage()
+                .computeIfAbsent(ContentPlacementData.factory(), ContentPlacementData.DATA_NAME);
+    }
+
+    public static void onChunkLoad(ChunkEvent.Load event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || level.isClientSide) {
+            return;
+        }
+        ChunkPos chunkPos = event.getChunk().getPos();
+        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
+            PlacementDefinition placement = entry.getValue();
+            if (!shouldHandle(level, placement)) {
+                continue;
+            }
+            Optional<Position> resolved = resolvePosition(placement);
+            if (resolved.isEmpty()) {
+                TheUnderstory.LOGGER.warn("[VS-16] 配置座標を解決できません: {}", entry.getKey());
+                continue;
+            }
+            Position pos = resolved.get();
+            if ((pos.x() >> 4) == chunkPos.x && (pos.z() >> 4) == chunkPos.z) {
+                queueMaterialization(level, entry.getKey().toString(), chunkPos);
+            }
+        }
+    }
+
+    /**
+     * チャンク読込イベント直後は、そのチャンクへ保存済み実体がまだ visible になっていない。
+     * 1 tick 後へ実体化を遅らせ、永続化済み実体を二重生成しないようにする。
+     */
+    private static void queueMaterialization(ServerLevel level, String placementId, ChunkPos chunkPos) {
+        PendingKey key = new PendingKey(level.getServer(), level.dimension().location().toString(), chunkPos.x, chunkPos.z);
+        synchronized (PENDING) {
+            PENDING.computeIfAbsent(key, unused -> new java.util.HashSet<>()).add(placementId);
+        }
+    }
+
+    public static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+        processPending(event.getServer());
+    }
+
+    public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
+        synchronized (PENDING) {
+            PENDING.clear();
+        }
+    }
+
+    public static void processPending(MinecraftServer server) {
+        Map<PendingKey, Set<String>> batch;
+        synchronized (PENDING) {
+            if (PENDING.isEmpty()) {
+                return;
+            }
+            batch = new java.util.HashMap<>();
+            PENDING.entrySet().removeIf(entry -> {
+                if (entry.getKey().server() == server) {
+                    batch.put(entry.getKey(), new java.util.HashSet<>(entry.getValue()));
+                    return true;
+                }
+                return false;
+            });
+        }
+        if (batch.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<PendingKey, Set<String>> entry : batch.entrySet()) {
+            PendingKey key = entry.getKey();
+            ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.DIMENSION,
+                    ResourceLocation.parse(key.dimension())));
+            if (level == null) {
+                continue;
+            }
+            for (String placementId : entry.getValue()) {
+                PlacementDefinition placement = UnderstoryContentManager.placements().get(ResourceLocation.parse(placementId));
+                if (placement == null || !shouldHandle(level, placement)) {
+                    continue;
+                }
+                Optional<Position> resolved = resolvePosition(placement);
+                if (resolved.isEmpty()) {
+                    continue;
+                }
+                Position pos = resolved.get();
+                materialize(level, placementId, placement, pos);
+            }
+        }
+    }
+
+    private static boolean shouldHandle(ServerLevel level, PlacementDefinition placement) {
+        if (!"salvage_object".equals(placement.type())) {
+            return false;
+        }
+        if (placement.verificationOnly() && !verificationPlacementsActive()) {
+            return false;
+        }
+        return placement.dimension().equals(level.dimension().location().toString());
+    }
+
+    /** 実機確認では vs16verify の自動検証を止めつつ、検証配置だけを有効化できる。 */
+    private static boolean verificationPlacementsActive() {
+        return Boolean.parseBoolean(System.getProperty("understory.vs16verify", "false"))
+                || Boolean.parseBoolean(System.getProperty("understory.vs16placements", "false"));
+    }
+
+    private record PendingKey(MinecraftServer server, String dimension, int x, int z) {
+    }
+
+    private static final Map<PendingKey, Set<String>> PENDING = new java.util.HashMap<>();
+
+    /** 検証・後続の動的生成からも使える実体化処理。戻り値は新規実体化または既存再利用があったか。 */
+    public static boolean materialize(ServerLevel level, String placementId, PlacementDefinition placement, Position pos) {
+        ContentPlacementData state = placementData(level.getServer());
+        if ((SalvageObjectData.WORLD_UNIQUE.equals(placement.layer()) || SalvageObjectData.SHARED_ORIGIN.equals(placement.layer()))
+                && state.isTaken(placementId)) {
+            return false;
+        }
+        if (SalvageObjectData.INDIVIDUAL.equals(placement.layer())) {
+            if (placement.targetUuid().isEmpty()) {
+                TheUnderstory.LOGGER.warn("[VS-16] individual 配置には target_uuid が必要です: {}", placementId);
+                return false;
+            }
+            if (state.hasAcquired(placementId, placement.targetUuid().orElseThrow())) {
+                return false;
+            }
+        }
+
+        AABB chunkBox = chunkBox(level, pos);
+        List<SalvageObjectEntity> matches = new ArrayList<>(level.getEntitiesOfClass(
+                SalvageObjectEntity.class,
+                chunkBox,
+                entity -> !entity.isRemoved()
+                        && placementId.equals(entity.placementId())
+                        && entity.targetUuid().equals(placement.targetUuid())));
+        SalvageObjectEntity kept = matches.isEmpty() ? null : matches.getFirst();
+        for (int i = 1; i < matches.size(); i++) {
+            matches.get(i).discard();
+        }
+        if (kept == null) {
+            var lorePage = placement.lorePageId()
+                    .map(ResourceLocation::parse)
+                    .map(UnderstoryContentManager::lorePage)
+                    .orElse(null);
+            var stack = SalvageObjectFactory.createStack(placementId, placement, lorePage);
+            kept = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
+            kept.configure(placementId, placement.layer(), placement.lorePageId(), placement.targetUuid(), stack);
+            kept.setPos(pos.x() + 0.5D, pos.y(), pos.z() + 0.5D);
+            if (!level.addFreshEntity(kept)) {
+                return false;
+            }
+        }
+        state.markMaterialized(placementId, PLACEMENT_SCHEMA_VERSION);
+        return true;
+    }
+
+    public static Optional<Position> resolvePosition(PlacementDefinition placement) {
+        if (placement.position().isPresent() == placement.anchor().isPresent()) {
+            return Optional.empty();
+        }
+        if (placement.position().isPresent()) {
+            return placement.position();
+        }
+        PlacementAnchor anchorRef = placement.anchor().orElseThrow();
+        ReefLayoutDefinition reef = UnderstoryContentManager.reefLayout(ResourceLocation.parse(anchorRef.reef()));
+        if (reef == null) {
+            return Optional.empty();
+        }
+        LayoutAnchor anchor = reef.anchor(anchorRef.name());
+        if (anchor == null) {
+            return Optional.empty();
+        }
+        Position base = anchor.position();
+        Position offset = anchorRef.offset();
+        return Optional.of(new Position(base.x() + offset.x(), base.y() + offset.y(), base.z() + offset.z()));
+    }
+
+    private static AABB chunkBox(ServerLevel level, Position pos) {
+        int minX = (pos.x() >> 4) << 4;
+        int minZ = (pos.z() >> 4) << 4;
+        return new AABB(minX, level.getMinBuildHeight(), minZ, minX + 16.0D, level.getMaxBuildHeight(), minZ + 16.0D);
+    }
+
+    public static BlockPos blockPos(Position pos) {
+        return new BlockPos(pos.x(), pos.y(), pos.z());
+    }
+}
