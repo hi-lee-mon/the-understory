@@ -149,6 +149,7 @@ public final class TransferService {
             return false;
         }
         placeStrandedItems(country, mouthPos, filter.leftovers());
+        com.understory.prologue.PrologueService.onReturned(traveler, "own_mouth");
         return true;
     }
 
@@ -170,6 +171,7 @@ public final class TransferService {
             return false;
         }
         placeStrandedItems(country, sourcePos, filter.leftovers());
+        com.understory.prologue.PrologueService.onReturned(traveler, "village_common_bin");
         return true;
     }
 
@@ -370,7 +372,10 @@ public final class TransferService {
 
     private static BlockPos findColumnArrival(ServerLevel level, int x, int z, int startY) {
         int top = Math.min(startY, level.getMaxBuildHeight() - 2);
-        for (int y = top; y > level.getMinBuildHeight() + 1; y--) {
+        // 深部まで掘り進むと地表の隣接列より先に洞窟へ着地してしまう。
+        // 高さ表のずれや低い垂れ下がりだけを吸収し、地下空間は帰還先にしない。
+        int bottom = Math.max(level.getMinBuildHeight() + 2, top - 6);
+        for (int y = top; y >= bottom; y--) {
             BlockPos candidate = new BlockPos(x, y, z);
             if (hasStandingSpace(level, candidate)) {
                 return candidate;

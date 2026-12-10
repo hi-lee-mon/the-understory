@@ -1,0 +1,13 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "作業日誌の破片",
+    "pages": [
+      "—月—日　晴　坑道、深部を測る。筋は細いが、まだ続いている。　公の棚の発注は、また棚上げ。——来週に持ち越し。",
+      "—月—日　公の発注：本日も入らず。　私的な打ち物は一件仕上げた。誰のものでもない、小さな金具。　（次頁以降、紙が失われている）"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:prologue/lore"
+}

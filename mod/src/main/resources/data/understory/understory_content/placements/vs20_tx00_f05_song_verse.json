@@ -1,0 +1,16 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "rocky_shadow",
+    "offset": {
+      "x": 0,
+      "y": 1,
+      "z": 0
+    }
+  },
+  "item_id": "minecraft:written_book",
+  "layer": "world_unique",
+  "lore_page_id": "understory:prologue_f05_song_verse"
+}

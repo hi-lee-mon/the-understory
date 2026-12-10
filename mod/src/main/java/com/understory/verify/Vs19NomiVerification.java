@@ -247,6 +247,7 @@ public final class Vs19NomiVerification {
         NomiService.evaluatePlayer(playerA, 300L);
         CompoundTag state = playerA.getData(UnderstoryAttachments.PLAYER_NOMI.get());
         check.expect(state.getBoolean("said_stagnation"), "淀みの窪地へ近づくと場所反応の短い台詞が出る");
+        NomiService.evaluatePlayer(playerA, 320L);
         check.expect(state.getBoolean("said_discard_site"), "自分の捨て場生成済みという進行へ反応する");
     }
 

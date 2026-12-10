@@ -15,5 +15,9 @@
   "item.understory.named_remnant": "名の残る部位",
   "item.understory.molder_plank": "没の板材",
   "item.understory.unclassifiable_object": "不可分類の物",
-  "entity.understory.nomi": "ノミ"
+  "entity.understory.nomi": "ノミ",
+  "item.understory.worn_farm_tool": "使い古した農具",
+  "item.understory.driftwood_club": "流木の棍棒",
+  "item.understory.mold_blade_shard": "没の刃片の破片",
+  "item.understory.rune_fragment": "幻想文字のかけら"
 }

@@ -104,8 +104,11 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs18OriginDeliveryVerification::onServerStarted);
         // VS-19：ノミの随伴・出会い・迷子リカバリ
         NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.prologue.PrologueService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs19NomiVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs19NomiVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs20PrologueVerification::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs20PrologueVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.discard.DiscardHeapService::onServerStopping);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> com.understory.discard.DiscardHeapService.onServerTick(event));
         // VS-18：由来物スナップショットの未配達キューと章内配達

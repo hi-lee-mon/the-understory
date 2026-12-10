@@ -1,0 +1,14 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "village_path",
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": -2
+    }
+  },
+  "text": "迷ったら、灯りのある方へ。　その先に、人の集う場所がある。　おれは、そこへ向かう。"
+}

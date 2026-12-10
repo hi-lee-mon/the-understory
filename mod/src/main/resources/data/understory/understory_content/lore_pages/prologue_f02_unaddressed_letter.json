@@ -1,0 +1,13 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "宛名のない手紙",
+    "pages": [
+      "宛名：——（ここだけ、紙がすり切れて読めない）　拝啓　誰に書こうとしたのかを、今は思い出せません。それでも、書くことはやめませんでした。",
+      "読んでくださった方へ。　どなたかが読むなら、この手紙は届いています。どなたも読まなければ——まだ、届いていません。どちらか、教えてください。"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:prologue/lore"
+}

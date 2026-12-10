@@ -1,0 +1,513 @@
+package com.understory.verify;
+
+import com.understory.TheUnderstory;
+import com.understory.attachment.PlayerDiscards;
+import com.understory.attachment.UnderstoryAttachments;
+import com.understory.block.UnderstoryBlocks;
+import com.understory.content.ContentDefinitions.PlacementDefinition;
+import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
+import com.understory.content.ReefLayoutDefinitions.Position;
+import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
+import com.understory.content.UnderstoryContentManager;
+import com.understory.item.OriginData;
+import com.understory.item.UnderstoryDataComponents;
+import com.understory.item.UnderstoryItems;
+import com.understory.nomi.NomiService;
+import com.understory.prologue.PrologueService;
+import com.understory.salvage.ContentPlacementData;
+import com.understory.salvage.ContentPlacementService;
+import com.understory.salvage.SalvageObjectData;
+import com.understory.salvage.SalvageObjectEntity;
+import com.understory.salvage.SalvagePickupService;
+import com.understory.transfer.BinBindingsData;
+import com.understory.transfer.TransferService;
+import com.understory.transfer.VillageCommonBinService;
+import com.understory.trashbin.L2TrashBinBlockEntity;
+import com.understory.worldgen.UnderstoryLevelStems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.WrittenBookContent;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/** VS-20 自動検証——序章体験骨格。実行：-Dunderstory.vs20verify=true */
+public final class Vs20PrologueVerification {
+    private static final List<String> ROUTE = List.of(
+            "landing_point", "nomi_seat_rock", "tidepool_scatter", "communal_heap",
+            "predecessor_shore", "stagnant_hollow", "scenic_cape");
+    private static final List<String> BOOKS = List.of(
+            "vs20_tx00_f01_moon_picture", "vs20_tx00_f02_unaddressed_letter", "vs20_tx00_f03_festival_ticket",
+            "vs20_tx00_f04_work_log", "vs20_tx00_f05_song_verse", "vs20_tx00_f06_design_note");
+    private static final List<String> GRAFFITI = List.of(
+            "vs20_tx00_grf01_return_note", "vs20_tx00_grf02_do_not_lose_bin", "vs20_tx00_grf03_same_discard_gather",
+            "vs20_tx00_grf04_toward_lights", "vs20_tx00_grf05_hollow_warning");
+    private static final Map<String, List<String>> EXPECTED_PAGES = Map.of(
+            "understory:prologue_f01_moon_picture", List.of(
+                    "むかし、木に、ひとつだけ実がなりました。",
+                    "「まんまるの月の夜に、摘みに来る人が来るよ。」　木は、そう言われました。",
+                    "けれど、月は、その夜を、ずっと忘れたまま。　実は今日も、かたいままです。"),
+            "understory:prologue_f02_unaddressed_letter", List.of(
+                    "宛名：——（ここだけ、紙がすり切れて読めない）　拝啓　誰に書こうとしたのかを、今は思い出せません。それでも、書くことはやめませんでした。",
+                    "読んでくださった方へ。　どなたかが読むなら、この手紙は届いています。どなたも読まなければ——まだ、届いていません。どちらか、教えてください。"),
+            "understory:prologue_f03_festival_ticket", List.of(
+                    "〔半券〕祭りの入場券——半券。　（裏に小さく）ご案内：本公演は延期となりました。",
+                    "（台本の一部——上角が欠けている）　歌い手「客席は、まだ？」　合図係「空っぽ、だね。」　歌い手「じゃあ、もう一度。——『せーの』」",
+                    "（ト書き：開幕の合図だけが、くり返し鳴る）"),
+            "understory:prologue_f04_work_log", List.of(
+                    "—月—日　晴　坑道、深部を測る。筋は細いが、まだ続いている。　公の棚の発注は、また棚上げ。——来週に持ち越し。",
+                    "—月—日　公の発注：本日も入らず。　私的な打ち物は一件仕上げた。誰のものでもない、小さな金具。　（次頁以降、紙が失われている）"),
+            "understory:prologue_f05_song_verse", List.of(
+                    "——聞こえますか。　届かなかった鐘の音を、ひとつぶん、　ここに置いてゆきます。　——聞こえますか。　あなたの隣に、歌を置いてゆきます。　返事のかわりに、目覚めてください。"),
+            "understory:prologue_f06_design_note", List.of(
+                    "案：入口の箱　・箱は両側に口を持つものとする。　・入る者は、自分の箱から入ること。　・返礼は、届きしだい箱に入れて返すものとする。",
+                    "案：淀みの窪地　・届かなかったものは、窪地へ置く。　・窪地は増やさない。——滲むことは、止められない。　（補遺：本件は——）［以下かすれて読めない］"));
+    private static final Map<String, String> EXPECTED_GRAFFITI = Map.of(
+            "vs20_tx00_grf01_return_note", "次の者へ——　帰りは、自分の箱の口からだ。　口は浜に残る。持ち去ると、閉まる。",
+            "vs20_tx00_grf02_do_not_lose_bin", "箱を見失うな。　見える箱は、帰りの口だ。　分からなくなったら、打ち上がった浜に戻れ。",
+            "vs20_tx00_grf03_same_discard_gather", "気づいたことを書く。　紙は紙のほうへ、鉄は鉄のほうへ集まる。　同じ捨て方の物は、同じ場所に集まる——理由は分からない。",
+            "vs20_tx00_grf04_toward_lights", "迷ったら、灯りのある方へ。　その先に、人の集う場所がある。　おれは、そこへ向かう。",
+            "vs20_tx00_grf05_hollow_warning", "気をつけろ——窪地の物は淀んでいる。　長く淀んだものは、動き出す。　おれも、ひとつ置いていった。");
+    private static final BlockPos TEST_BIN = new BlockPos(6200, 80, 6200);
+    private static final BlockPos TEST_MOUTH = new BlockPos(6204, 65, 6200);
+
+    private static boolean tickStarted = false;
+    private static Map<Long, Boolean> forcedBefore = new HashMap<>();
+
+    private Vs20PrologueVerification() {
+    }
+
+    public static void onServerStarted(ServerStartedEvent event) {
+        if (!Boolean.parseBoolean(System.getProperty("understory.vs20verify", "false"))) {
+            return;
+        }
+        ServerLevel level = event.getServer().getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (level != null) {
+            forcedBefore = forceBeachChunks(level);
+        }
+    }
+
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (!Boolean.parseBoolean(System.getProperty("understory.vs20verify", "false")) || tickStarted) {
+            return;
+        }
+        if (event.getServer().getTickCount() < 20) {
+            return;
+        }
+        tickStarted = true;
+        runVerification(event.getServer());
+    }
+
+    private static void runVerification(MinecraftServer server) {
+        Checker check = new Checker();
+        ServerLevel country = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        ServerLevel overworld = server.overworld();
+        if (country == null) {
+            check.expect(false, "国次元が存在する");
+            finish(server, check);
+            return;
+        }
+        ContentPlacementData placementData = ContentPlacementService.placementData(server);
+        CompoundTag placementsBefore = placementData.save(new CompoundTag(), overworld.registryAccess());
+        BinBindingsData bindings = overworld.getDataStorage().computeIfAbsent(BinBindingsData.factory(), "understory_bin_bindings");
+        CompoundTag bindingsBefore = bindings.save(new CompoundTag(), overworld.registryAccess());
+        Map<BlockPos, BlockState> binBlocksBefore = snapshotBinArea(overworld);
+        List<ServerPlayer> players = new ArrayList<>();
+        try {
+            prepareIsolatedPlacements(country, placementData);
+            verifyDefinitions(check);
+            materializeAll(check, country);
+            verifyRoute(check, country);
+            verifyObjectsAndTexts(check, server, country, players);
+            verifySmallChoiceAndVillageReturn(check, server, country, players);
+            verifyOwnMouthReturn(check, server, country, overworld, bindings, players);
+        } catch (Exception e) {
+            check.expect(false, "検証で例外が発生しない");
+            TheUnderstory.LOGGER.error("[VS-20] verification exception", e);
+        } finally {
+            try {
+                for (ServerPlayer player : players) {
+                    player.discard();
+                }
+                removePrologueEntities(country);
+                placementData.restoreFrom(placementsBefore, overworld.registryAccess());
+                bindings.restoreFrom(bindingsBefore, overworld.registryAccess());
+                restoreBinArea(overworld, binBlocksBefore);
+                restoreForcedChunks(country, forcedBefore);
+            } catch (Exception e) {
+                check.expect(false, "検証状態を復元できる");
+                TheUnderstory.LOGGER.error("[VS-20] restore exception", e);
+            }
+        }
+        finish(server, check);
+    }
+
+    private static void verifyDefinitions(Checker check) {
+        int molder = 0;
+        int improvised = 0;
+        int books = 0;
+        int graffiti = 0;
+        int rune = 0;
+        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
+            String path = entry.getKey().getPath();
+            if (!path.startsWith("vs20_")) {
+                continue;
+            }
+            if (path.startsWith("vs20_molder_material_")) {
+                molder++;
+            } else if (path.startsWith("vs20_improvised_")) {
+                improvised++;
+            } else if (BOOKS.contains(path)) {
+                books++;
+            } else if (GRAFFITI.contains(path)) {
+                graffiti++;
+            } else if ("vs20_tx00_cip01_rune_fragment".equals(path)) {
+                rune++;
+            }
+        }
+        check.expect(molder == 6, "没素材が5〜8個の範囲で6個配置される");
+        check.expect(improvised == 3, "即興武装素材が3〜4点の範囲で3点配置される");
+        check.expect(books == 6 && graffiti == 5 && rune == 1, "漂着文書6篇・落書き5点・幻想文字かけら1が配置定義される");
+        for (Map.Entry<String, List<String>> entry : EXPECTED_PAGES.entrySet()) {
+            var lore = UnderstoryContentManager.lorePage(ResourceLocation.parse(entry.getKey()));
+            check.expect(lore != null && lore.pageData().pages().equals(entry.getValue()),
+                    "docs/52実文: " + entry.getKey() + " が頁構成どおり保持される");
+        }
+    }
+
+    private static void materializeAll(Checker check, ServerLevel country) {
+        int materialized = 0;
+        int total = 0;
+        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
+            if (!entry.getKey().getPath().startsWith("vs20_")) {
+                continue;
+            }
+            total++;
+            Optional<Position> pos = ContentPlacementService.resolvePosition(entry.getValue());
+            if (pos.isPresent() && ContentPlacementService.materialize(country, entry.getKey().toString(), entry.getValue(), pos.get())) {
+                materialized++;
+            }
+        }
+        check.expect(total == 21 && materialized == total, "VS-20配置21件が冪等に実体化される");
+    }
+
+    private static void verifyRoute(Checker check, ServerLevel country) {
+        ReefLayoutDefinition beach = UnderstoryContentManager.reefLayout(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "drift_beach"));
+        check.expect(beach != null, "漂着浜の配置表を読める");
+        if (beach == null) {
+            return;
+        }
+        List<Position> positions = new ArrayList<>();
+        for (String name : ROUTE) {
+            LayoutAnchor anchor = beach.anchor(name);
+            if (anchor != null) {
+                positions.add(anchor.position());
+            }
+        }
+        int samples = 0;
+        int walkable = 0;
+        int maxUp = 0;
+        int maxDrop = 0;
+        Integer previous = null;
+        for (int i = 0; i + 1 < positions.size(); i++) {
+            Position a = positions.get(i);
+            Position b = positions.get(i + 1);
+            int steps = Math.max(1, (int)Math.ceil(Math.hypot(b.x() - a.x(), b.z() - a.z()) / 2.0));
+            for (int step = i == 0 ? 0 : 1; step <= steps; step++) {
+                double t = step / (double)steps;
+                int x = (int)Math.round(a.x() + (b.x() - a.x()) * t);
+                int z = (int)Math.round(a.z() + (b.z() - a.z()) * t);
+                country.getChunkSource().getChunk(x >> 4, z >> 4, true);
+                Integer ground = groundAt(country, x, z);
+                samples++;
+                if (ground != null && ground >= 61) {
+                    walkable++;
+                }
+                if (ground != null && previous != null) {
+                    int diff = ground - previous;
+                    maxUp = Math.max(maxUp, diff);
+                    maxDrop = Math.max(maxDrop, -diff);
+                }
+                if (ground != null) {
+                    previous = ground;
+                }
+            }
+        }
+        check.expect(samples >= 100 && walkable == samples, "場所1→7の主線を2m間隔の全試料で歩ける");
+        check.expect(maxUp <= 1 && maxDrop <= 3, "場所1→7の主線は通常の徒歩で越えられる");
+    }
+
+    private static void verifyObjectsAndTexts(Checker check, MinecraftServer server, ServerLevel country, List<ServerPlayer> players) {
+        int salvageObjects = countPrologueSalvageObjects(country);
+        check.expect(salvageObjects == 16, "漂着文書・素材・幻想文字かけらが拾得実体として見える");
+        for (String id : GRAFFITI) {
+            BlockPos pos = signPos(server, id);
+            check.expect(pos != null && signText(country, pos).equals(EXPECTED_GRAFFITI.get(id)),
+                    "docs/52実文: 落書き " + id + " が表面→裏面連結で一致する");
+        }
+
+        ServerPlayer player = VerificationPlayers.realPlayer(country, "vs20_pickup");
+        players.add(player);
+        country.addNewPlayer(player);
+        BlockPos seat = anchorPos("nomi_seat_rock");
+        player.moveTo(seat.getX() + 4.5, seat.getY() + 1.0, seat.getZ() + 0.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(player, 100L);
+        CompoundTag nomi = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        check.expect(nomi.getBoolean("met") && "ノミ「来たか。待っていた」".equals(nomi.getString("last_message")),
+                "座り岩でノミの確定文による出会いが始まる");
+
+        SalvageObjectEntity firstBook = findObject(country, "understory:vs20_tx00_f01_moon_picture");
+        check.expect(firstBook != null, "潮溜まりに拾得トークンの漂着文書がある");
+        if (firstBook == null) {
+            return;
+        }
+        boolean picked = SalvagePickupService.tryPickup(player, firstBook);
+        ItemStack book = findInventoryStack(player, Items.WRITTEN_BOOK);
+        WrittenBookContent content = book.get(DataComponents.WRITTEN_BOOK_CONTENT);
+        boolean exact = content != null && content.getPages(false).size() == 3;
+        if (exact) {
+            List<String> expected = EXPECTED_PAGES.get("understory:prologue_f01_moon_picture");
+            for (int i = 0; i < 3; i++) {
+                exact &= content.getPages(false).get(i).getString().equals(expected.get(i));
+            }
+        }
+        PlayerDiscards discards = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
+        check.expect(picked && discards.acquiredLoreIds().contains("understory:prologue_f01_moon_picture"),
+                "潮溜まりで拾得トークンを拾うとロア取得記録が始まる");
+        check.expect(exact, "拾った漂着文書をdocs/52の実文のまま読み返せる");
+        check.expect(player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).getBoolean("salvage_log_started"),
+                "拾得後にノミの記録が始まる");
+    }
+
+    private static void verifySmallChoiceAndVillageReturn(Checker check, MinecraftServer server, ServerLevel country, List<ServerPlayer> players) {
+        ServerPlayer player = VerificationPlayers.realPlayer(country, "vs20_return_village");
+        players.add(player);
+        PlayerDiscards data = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get())
+                .withDiscard(new PlayerDiscards.DiscardRecord("understory:molder_plank", 1, 0L, "molder_material", ""))
+                .withDiscard(new PlayerDiscards.DiscardRecord("understory:unclassifiable_object", 1, 0L, "unclassifiable", ""));
+        player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), data);
+        CompoundTag nomiState = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        nomiState.putBoolean("met", true);
+        player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), nomiState);
+
+        String placementId = "discard_object:" + player.getUUID() + ":molder_material:understory:molder_plank:1";
+        ItemStack stack = new ItemStack(UnderstoryItems.MOLDER_PLANK.get(), 1);
+        stack.set(UnderstoryDataComponents.ORIGIN.get(), OriginData.of(player.getUUID(), "vs20_return_village", "現実", "molder_material", "自分の区画に届いた物"));
+        SalvageObjectEntity object = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), country);
+        object.configure(placementId, SalvageObjectData.WORLD_UNIQUE, Optional.empty(), Optional.empty(), stack);
+        object.setPos(player.getX() + 1.0, player.getY(), player.getZ());
+        country.addFreshEntity(object);
+        boolean picked = SalvagePickupService.tryPickup(player, object);
+        object.discard();
+        check.expect(picked && player.getData(UnderstoryAttachments.PLAYER_PROLOGUE.get()).getString("reclaimed_types").contains("molder_material"),
+                "自分の没素材を拾い直すと個人層へ選択が残る");
+        check.expect(picked && player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).getBoolean("sniffed_own"),
+                "自分の物を拾い直すとノミが自分の捨て物として反応する");
+
+        boolean returned = TransferService.enterVillageCommonBin(player, server, VillageCommonBinService.anchorPos());
+        CompoundTag prologue = player.getData(UnderstoryAttachments.PLAYER_PROLOGUE.get());
+        check.expect(returned && player.level().dimension().equals(Level.OVERWORLD), "村共同箱から現実へ帰還できる");
+        ServerLevel arrivalLevel = server.overworld();
+        BlockPos arrival = player.blockPosition();
+        boolean safeArrival = arrivalLevel.isEmptyBlock(arrival)
+                && arrivalLevel.isEmptyBlock(arrival.above())
+                && !arrivalLevel.getBlockState(arrival.below()).getCollisionShape(arrivalLevel, arrival.below()).isEmpty();
+        check.expect(returned && safeArrival, "村共同箱の現実側着地点が地表の立てる空間になる");
+        check.expect(prologue.getBoolean("completed")
+                        && "village_common_bin".equals(prologue.getString("first_return_route"))
+                        && prologue.getString("left_types").contains("unclassifiable")
+                        && !prologue.getBoolean("name_tag_available_at_completion"),
+                "名札がなくても村共同箱の初回帰還で序章完了と置いていった種別が記録される");
+    }
+
+    private static void verifyOwnMouthReturn(
+            Checker check,
+            MinecraftServer server,
+            ServerLevel country,
+            ServerLevel overworld,
+            BinBindingsData bindings,
+            List<ServerPlayer> players) {
+        ServerPlayer player = VerificationPlayers.realPlayer(country, "vs20_return_mouth");
+        players.add(player);
+        prepareBinSite(overworld);
+        overworld.setBlock(TEST_BIN, UnderstoryBlocks.L2_TRASH_BIN.get().defaultBlockState(), 3);
+        if (overworld.getBlockEntity(TEST_BIN) instanceof L2TrashBinBlockEntity bin) {
+            bin.setOwner(player.getUUID(), "vs20_return_mouth");
+        }
+        var opened = bindings.openOrReuseMouth(player.getUUID(), TEST_BIN.asLong(), TEST_MOUTH.asLong());
+        player.getInventory().add(new ItemStack(Items.NAME_TAG, 1));
+        PrologueService.evaluatePlayer(player);
+        boolean returned = TransferService.enterMouth(player, opened.id(), server);
+        CompoundTag prologue = player.getData(UnderstoryAttachments.PLAYER_PROLOGUE.get());
+        check.expect(returned && player.level().dimension().equals(Level.OVERWORLD), "浜の箱の口から現実へ帰還できる");
+        check.expect(prologue.getBoolean("completed")
+                        && "own_mouth".equals(prologue.getString("first_return_route"))
+                        && prologue.getBoolean("name_tag_opportunity")
+                        && prologue.getBoolean("name_tag_available_at_completion"),
+                "名札所持機会が浜の箱ルートの序章完了へ記録される");
+    }
+
+    private static void prepareIsolatedPlacements(ServerLevel country, ContentPlacementData placementData) {
+        for (String key : placementData.takenView().keySet().stream().filter(key -> key.startsWith("understory:vs20_")).toList()) {
+            placementData.clearPlacement(key);
+        }
+        removePrologueEntities(country);
+    }
+
+    private static void removePrologueEntities(ServerLevel country) {
+        List<SalvageObjectEntity> entities = country.getEntitiesOfClass(
+                SalvageObjectEntity.class,
+                new AABB(-160.0, 0.0, -180.0, 180.0, 160.0, 180.0),
+                entity -> entity.placementId().startsWith("understory:vs20_"));
+        entities.forEach(entity -> entity.discard());
+    }
+
+    private static int countPrologueSalvageObjects(ServerLevel country) {
+        return country.getEntitiesOfClass(
+                SalvageObjectEntity.class,
+                new AABB(-160.0, 0.0, -180.0, 180.0, 160.0, 180.0),
+                entity -> entity.placementId().startsWith("understory:vs20_")).size();
+    }
+
+    private static SalvageObjectEntity findObject(ServerLevel country, String placementId) {
+        for (SalvageObjectEntity entity : country.getEntitiesOfClass(
+                SalvageObjectEntity.class,
+                new AABB(-160.0, 0.0, -180.0, 180.0, 160.0, 180.0),
+                entity -> placementId.equals(entity.placementId()))) {
+            return entity;
+        }
+        return null;
+    }
+
+    private static BlockPos signPos(MinecraftServer server, String path) {
+        return ContentPlacementService.placementData(server)
+                .materializedPosition("understory:" + path)
+                .map(BlockPos::of)
+                .orElse(null);
+    }
+
+    private static String signText(ServerLevel level, BlockPos pos) {
+        if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) {
+            return "";
+        }
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < 4; i++) {
+            result.append(sign.getFrontText().getMessage(i, false).getString());
+        }
+        for (int i = 0; i < 4; i++) {
+            result.append(sign.getBackText().getMessage(i, false).getString());
+        }
+        return result.toString();
+    }
+
+    private static ItemStack findInventoryStack(ServerPlayer player, net.minecraft.world.item.Item item) {
+        for (ItemStack stack : player.getInventory().items) {
+            if (stack.is(item)) {
+                return stack;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private static BlockPos anchorPos(String name) {
+        ReefLayoutDefinition beach = UnderstoryContentManager.reefLayout(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "drift_beach"));
+        LayoutAnchor anchor = beach == null ? null : beach.anchor(name);
+        Position p = anchor == null ? null : anchor.position();
+        return p == null ? BlockPos.ZERO : new BlockPos(p.x(), p.y(), p.z());
+    }
+
+    private static Integer groundAt(ServerLevel level, int x, int z) {
+        for (int y = 95; y >= 35; y--) {
+            BlockState state = level.getBlockState(new BlockPos(x, y, z));
+            if (!state.isAir() && state.getFluidState().isEmpty()) {
+                return y;
+            }
+        }
+        return null;
+    }
+
+    private static Map<Long, Boolean> forceBeachChunks(ServerLevel level) {
+        Map<Long, Boolean> forced = new HashMap<>();
+        for (int x = -16; x <= 32; x += 4) {
+            for (int z = -16; z <= 16; z += 4) {
+                long key = ChunkPos.asLong(x, z);
+                forced.putIfAbsent(key, level.getForcedChunks().contains(key));
+                level.setChunkForced(x, z, true);
+            }
+        }
+        return forced;
+    }
+
+    private static void restoreForcedChunks(ServerLevel level, Map<Long, Boolean> forced) {
+        for (Map.Entry<Long, Boolean> entry : forced.entrySet()) {
+            level.setChunkForced(ChunkPos.getX(entry.getKey()), ChunkPos.getZ(entry.getKey()), entry.getValue());
+        }
+    }
+
+    private static Map<BlockPos, BlockState> snapshotBinArea(ServerLevel level) {
+        Map<BlockPos, BlockState> result = new HashMap<>();
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                for (int dy = -1; dy <= 2; dy++) {
+                    BlockPos pos = TEST_BIN.offset(dx, dy, dz);
+                    level.getChunkSource().getChunk(pos.getX() >> 4, pos.getZ() >> 4, true);
+                    result.put(pos, level.getBlockState(pos));
+                }
+            }
+        }
+        return result;
+    }
+
+    private static void restoreBinArea(ServerLevel level, Map<BlockPos, BlockState> snapshot) {
+        snapshot.forEach((pos, state) -> level.setBlock(pos, state, 3));
+    }
+
+    private static void prepareBinSite(ServerLevel level) {
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                level.setBlock(TEST_BIN.offset(dx, -1, dz), Blocks.COARSE_DIRT.defaultBlockState(), 3);
+                for (int dy = 0; dy <= 2; dy++) {
+                    level.setBlock(TEST_BIN.offset(dx, dy, dz), Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+        }
+    }
+
+    private static void finish(MinecraftServer server, Checker check) {
+        TheUnderstory.LOGGER.info("[VS-20] verification end: pass={} fail={}", check.pass, check.fail);
+        if (Boolean.parseBoolean(System.getProperty("understory.vs20halt", "true"))) {
+            server.halt(false);
+        }
+    }
+
+    private static final class Checker {
+        private int pass;
+        private int fail;
+
+        private void expect(boolean ok, String label) {
+            pass += ok ? 1 : 0;
+            fail += ok ? 0 : 1;
+            TheUnderstory.LOGGER.info("[VS-20] {}: {}", label, ok ? "PASS" : "FAIL");
+        }
+    }
+}

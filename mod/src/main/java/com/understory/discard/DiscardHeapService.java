@@ -171,14 +171,9 @@ public final class DiscardHeapService {
         return new SyncResult(center, communal, stage, aggregateBlocks, physicalObjects, absenceMarked);
     }
 
-    /** ガラクタ・実物残存区分・ゴミ箱類のどれかを捨てた履歴があるか。由来物だけでは仮区画を作らない。 */
+    /** 最小投棄履歴があるか。由来物1点だけでも最小区画を作る（docs/32 §1.2・51-U1-Q5）。 */
     public static boolean hasPersonalDiscardHistory(PlayerDiscards data) {
-        for (PlayerDiscards.DiscardRecord record : data.discardHistory()) {
-            if (!isOriginRecord(record) || isAggregateOriginFallback(record)) {
-                return true;
-            }
-        }
-        return false;
+        return !data.discardHistory().isEmpty();
     }
 
     public static boolean hasOriginDiscard(PlayerDiscards data) {

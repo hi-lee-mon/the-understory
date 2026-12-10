@@ -159,23 +159,35 @@ public final class UnderstoryContentManager {
             Set<String> layers = Set.of("world_unique", "individual", "shared_origin");
             for (Map.Entry<ResourceLocation, PlacementDefinition> entry : placements.entrySet()) {
                 PlacementDefinition placement = entry.getValue();
-                if (!layers.contains(placement.layer())) {
-                    throw new IllegalStateException("salvage_object の layer が不正です: " + entry.getKey() + " layer=" + placement.layer());
+                boolean salvageObject = "salvage_object".equals(placement.type());
+                boolean environmentText = "environment_text".equals(placement.type());
+                if (!salvageObject && !environmentText) {
+                    throw new IllegalStateException("配置 type が不正です: " + entry.getKey() + " type=" + placement.type());
                 }
                 if (placement.position().isPresent() == placement.anchor().isPresent()) {
-                    throw new IllegalStateException("salvage_object は position か anchor のどちらか一方だけが必要です: " + entry.getKey());
-                }
-                if ("individual".equals(placement.layer()) && placement.targetUuid().isEmpty()) {
-                    throw new IllegalStateException("individual の salvage_object には target_uuid が必要です: " + entry.getKey());
+                    throw new IllegalStateException("配置は position か anchor のどちらか一方だけが必要です: " + entry.getKey());
                 }
                 requireResourceLocation(entry.getKey(), "dimension", placement.dimension());
-                requireResourceLocation(entry.getKey(), "item_id", placement.itemId());
-                placement.lorePageId().ifPresent(lore -> {
-                    requireResourceLocation(entry.getKey(), "lore_page_id", lore);
-                    if (!lorePages.containsKey(ResourceLocation.parse(lore))) {
-                        throw new IllegalStateException("salvage_object の lore_page_id が未定義です: " + entry.getKey() + " value=" + lore);
+                if (environmentText) {
+                    if (placement.text().isEmpty() || placement.text().orElseThrow().isEmpty()) {
+                        throw new IllegalStateException("environment_text には text が必要です: " + entry.getKey());
                     }
-                });
+                }
+                if (salvageObject) {
+                    if (!layers.contains(placement.layer())) {
+                        throw new IllegalStateException("salvage_object の layer が不正です: " + entry.getKey() + " layer=" + placement.layer());
+                    }
+                    if ("individual".equals(placement.layer()) && placement.targetUuid().isEmpty()) {
+                        throw new IllegalStateException("individual の salvage_object には target_uuid が必要です: " + entry.getKey());
+                    }
+                    requireResourceLocation(entry.getKey(), "item_id", placement.itemId());
+                    placement.lorePageId().ifPresent(lore -> {
+                        requireResourceLocation(entry.getKey(), "lore_page_id", lore);
+                        if (!lorePages.containsKey(ResourceLocation.parse(lore))) {
+                            throw new IllegalStateException("salvage_object の lore_page_id が未定義です: " + entry.getKey() + " value=" + lore);
+                        }
+                    });
+                }
                 placement.anchor().ifPresent(anchor -> {
                     requireResourceLocation(entry.getKey(), "anchor.reef", anchor.reef());
                     ReefLayoutDefinition reef = reefLayouts.get(ResourceLocation.parse(anchor.reef()));

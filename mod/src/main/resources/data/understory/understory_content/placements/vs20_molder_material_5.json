@@ -1,0 +1,15 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "tidepool_scatter",
+    "offset": {
+      "x": 2,
+      "y": 1,
+      "z": -1
+    }
+  },
+  "item_id": "understory:molder_plank",
+  "layer": "world_unique"
+}

@@ -1,0 +1,14 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "predecessor_shore",
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": -2
+    }
+  },
+  "text": "次の者へ——　帰りは、自分の箱の口からだ。　口は浜に残る。持ち去ると、閉まる。"
+}

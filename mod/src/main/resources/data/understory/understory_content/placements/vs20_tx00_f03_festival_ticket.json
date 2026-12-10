@@ -1,0 +1,16 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "communal_heap",
+    "offset": {
+      "x": 4,
+      "y": 1,
+      "z": 3
+    }
+  },
+  "item_id": "minecraft:written_book",
+  "layer": "world_unique",
+  "lore_page_id": "understory:prologue_f03_festival_ticket"
+}
