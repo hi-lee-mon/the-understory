@@ -21,6 +21,12 @@ public final class UnderstoryItems {
     public static final DeferredItem<BlockItem> DISCARD_SITE_CORE_ITEM = ITEMS.registerSimpleBlockItem(
             "discard_site_core", UnderstoryBlocks.DISCARD_SITE_CORE);
 
+    public static final DeferredItem<BlockItem> MOONLIGHT_THREAD_ITEM = ITEMS.registerSimpleBlockItem(
+            "moonlight_thread", UnderstoryBlocks.MOONLIGHT_THREAD);
+
+    public static final DeferredItem<BlockItem> MOLDER_ROOT_ITEM = ITEMS.registerSimpleBlockItem(
+            "molder_root", UnderstoryBlocks.MOLDER_ROOT);
+
     public static final DeferredItem<BlockItem> STRANDED_ITEMS_ITEM = ITEMS.registerSimpleBlockItem(
             "stranded_items", UnderstoryBlocks.STRANDED_ITEMS);
 

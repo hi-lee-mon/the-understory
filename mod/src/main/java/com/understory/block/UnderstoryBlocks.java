@@ -81,6 +81,28 @@ public final class UnderstoryBlocks {
                     .sound(SoundType.WOOD)
                     .noOcclusion()));
 
+    /**
+     * VS-24：月光の筋を構成する光源ブロック。通過できる形にし、
+     * シェーダーOFFでもブロック列そのものが径を示す一次導線にする。
+     */
+    public static final DeferredBlock<Block> MOONLIGHT_THREAD = BLOCKS.registerSimpleBlock(
+            "moonlight_thread",
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_LIGHT_BLUE)
+                    .lightLevel(state -> 15)
+                    .noCollission()
+                    .noOcclusion()
+                    .strength(0.1F)
+                    .sound(SoundType.AMETHYST));
+
+    /** VS-24：没腐の根。遮光時は径を塞ぎ、月光の筋に当たると開く遮光節の壁。 */
+    public static final DeferredBlock<Block> MOLDER_ROOT = BLOCKS.registerSimpleBlock(
+            "molder_root",
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_PURPLE)
+                    .strength(2.0F, 6.0F)
+                    .sound(SoundType.MANGROVE_ROOTS));
+
     private UnderstoryBlocks() {
     }
 }

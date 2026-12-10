@@ -80,6 +80,11 @@ public final class UnderstorySkyEffects extends DimensionSpecialEffects.Overworl
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, profile.moonAlpha() * rainClearance);
         int moonPhase = profile.useWorldMoonPhase() ? level.getMoonPhase() : profile.moonPhase();
+        // VS-24：戦闘スコープの月齢は VS-14 のプロファイルを書き換えず、月の林でのみ上へ重ねる。
+        // 浜側の朝靄・共有月のプロファイルには触れない。
+        if (!profile.useWorldMoonPhase() && MoonAgeClientState.active() && MoonAgeClientState.moonTexturePhase() >= 0) {
+            moonPhase = MoonAgeClientState.moonTexturePhase();
+        }
         drawMoon(celestialMatrix, moonPhase);
 
         float starBrightness = profile.starBrightness() * rainClearance;

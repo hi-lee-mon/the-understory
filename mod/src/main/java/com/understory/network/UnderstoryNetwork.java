@@ -30,5 +30,9 @@ public final class UnderstoryNetwork {
                 DistantSilhouetteSyncPayload.TYPE,
                 DistantSilhouetteSyncPayload.STREAM_CODEC,
                 (payload, context) -> DistantSilhouetteRenderer.handlePayload(payload));
+        registrar.playToClient(
+                MoonAgeSyncPayload.TYPE,
+                MoonAgeSyncPayload.STREAM_CODEC,
+                (payload, context) -> com.understory.client.MoonAgeClientState.handle(payload));
     }
 }
