@@ -8,6 +8,6 @@
   },
   "item_id": "minecraft:written_book",
   "layer": "world_unique",
-  "lore_page_id": "understory:prologue_invitation",
+  "lore_page_id": "understory:chapter01_fragment1",
   "verification_only": true
 }

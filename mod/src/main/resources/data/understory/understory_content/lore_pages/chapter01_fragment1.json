@@ -1,9 +1,9 @@
 {
-  "salvage_item_id": "understory:ending_fragment",
-  "origin_flag": true,
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
   "page_data": {
-    "title": "月に届かなかった手紙",
-    "body": "満月の夜、籠は一度も使われなかった。",
+    "title": "絵本の頁1",
+    "body": "むかしむかし、林の中にお翁さんがいました。お翁さんは、満月の夜にだけ実る実の木を、毎日見ていました。",
     "page_type": "lore_fragment"
   },
   "bind_target": "understory:chapter01/end_record"

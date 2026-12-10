@@ -48,7 +48,7 @@ public final class Vs16SalvageObjectVerification {
     private static final String INDIVIDUAL_A = "understory:vs16_individual_copy_a";
     private static final String INDIVIDUAL_B = "understory:vs16_individual_copy_b";
     private static final String SHARED_ORIGIN = "understory:vs16_shared_origin";
-    private static final String LORE_ID = "understory:prologue_invitation";
+    private static final String LORE_ID = "understory:chapter01_fragment1";
 
     private Vs16SalvageObjectVerification() {
     }
@@ -215,8 +215,8 @@ public final class Vs16SalvageObjectVerification {
                 "頁記録: ロア安定IDが個人層へ記録される");
         check.expect(!book.isEmpty()
                         && content != null
-                        && "案内人の招待状".equals(content.title().raw())
-                        && content.getPages(false).getFirst().getString().contains("あんたが入れる箱の作り方"),
+                        && "絵本の頁1".equals(content.title().raw())
+                        && content.getPages(false).getFirst().getString().contains("満月の夜にだけ実る実の木"),
                 "頁記録: 拾った頁そのものを書物として読み返せる");
 
         var encoded = PlayerDiscards.CODEC.encodeStart(NbtOps.INSTANCE, data).result().orElseThrow();
