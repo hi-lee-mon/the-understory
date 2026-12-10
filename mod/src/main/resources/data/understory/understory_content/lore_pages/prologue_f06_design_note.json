@@ -1,0 +1,13 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "設計書めいた頁",
+    "pages": [
+      "案：入口の箱　・箱は両側に口を持つものとする。　・入る者は、自分の箱から入ること。　・返礼は、届きしだい箱に入れて返すものとする。",
+      "案：淀みの窪地　・届かなかったものは、窪地へ置く。　・窪地は増やさない。——滲むことは、止められない。　（補遺：本件は——）［以下かすれて読めない］"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:prologue/lore"
+}

@@ -8,10 +8,14 @@ import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import com.understory.content.UnderstoryContentManager;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 
@@ -121,7 +125,7 @@ public final class ContentPlacementService {
     }
 
     private static boolean shouldHandle(ServerLevel level, PlacementDefinition placement) {
-        if (!"salvage_object".equals(placement.type())) {
+        if (!"salvage_object".equals(placement.type()) && !"environment_text".equals(placement.type())) {
             return false;
         }
         if (placement.verificationOnly() && !verificationPlacementsActive()) {
@@ -144,6 +148,9 @@ public final class ContentPlacementService {
     /** 検証・後続の動的生成からも使える実体化処理。戻り値は新規実体化または既存再利用があったか。 */
     public static boolean materialize(ServerLevel level, String placementId, PlacementDefinition placement, Position pos) {
         ContentPlacementData state = placementData(level.getServer());
+        if ("environment_text".equals(placement.type())) {
+            return materializeEnvironmentText(level, placementId, placement, pos, state);
+        }
         if ((SalvageObjectData.WORLD_UNIQUE.equals(placement.layer()) || SalvageObjectData.SHARED_ORIGIN.equals(placement.layer()))
                 && state.isTaken(placementId)) {
             return false;
@@ -184,6 +191,64 @@ public final class ContentPlacementService {
         }
         state.markMaterialized(placementId, PLACEMENT_SCHEMA_VERSION);
         return true;
+    }
+
+    /** VS-20：前任落書きを看板の表面→裏面へ実文順で置く。 */
+    private static boolean materializeEnvironmentText(
+            ServerLevel level,
+            String placementId,
+            PlacementDefinition placement,
+            Position pos,
+            ContentPlacementData state) {
+        if (placement.text().isEmpty() || placement.text().orElseThrow().isEmpty() || state.isMaterialized(placementId)) {
+            return false;
+        }
+        BlockPos signPos = environmentTextPosition(level, pos);
+        if (!level.getBlockState(signPos).is(Blocks.OAK_SIGN)) {
+            if (!level.isEmptyBlock(signPos) && !level.getBlockState(signPos).canBeReplaced()) {
+                return false;
+            }
+            level.setBlock(signPos, Blocks.OAK_SIGN.defaultBlockState(), 3);
+        }
+        writeSignText(level, signPos, placement.text().orElseThrow());
+        state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, signPos.asLong());
+        return true;
+    }
+
+    private static BlockPos environmentTextPosition(ServerLevel level, Position pos) {
+        int heightY = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.x(), pos.z());
+        BlockPos candidate = new BlockPos(pos.x(), Math.max(pos.y() + 1, heightY), pos.z());
+        for (int i = 0; i < 4 && !level.isEmptyBlock(candidate) && !level.getBlockState(candidate).canBeReplaced(); i++) {
+            candidate = candidate.above();
+        }
+        return candidate;
+    }
+
+    private static void writeSignText(ServerLevel level, BlockPos pos, String fullText) {
+        if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) {
+            return;
+        }
+        List<String> lines = wrapSignText(fullText, 10);
+        SignText front = sign.getFrontText();
+        SignText back = sign.getBackText();
+        for (int i = 0; i < 4; i++) {
+            front = front.setMessage(i, Component.literal(i < lines.size() ? lines.get(i) : ""));
+            back = back.setMessage(i, Component.literal(i + 4 < lines.size() ? lines.get(i + 4) : ""));
+        }
+        sign.setText(front, true);
+        sign.setText(back, false);
+        sign.setChanged();
+    }
+
+    private static List<String> wrapSignText(String text, int width) {
+        List<String> lines = new ArrayList<>();
+        for (int start = 0; start < text.length(); start += width) {
+            lines.add(text.substring(start, Math.min(text.length(), start + width)));
+            if (lines.size() == 8) {
+                break;
+            }
+        }
+        return lines;
     }
 
     public static Optional<Position> resolvePosition(PlacementDefinition placement) {

@@ -1,0 +1,12 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "歌詞の一節",
+    "pages": [
+      "——聞こえますか。　届かなかった鐘の音を、ひとつぶん、　ここに置いてゆきます。　——聞こえますか。　あなたの隣に、歌を置いてゆきます。　返事のかわりに、目覚めてください。"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:prologue/lore"
+}

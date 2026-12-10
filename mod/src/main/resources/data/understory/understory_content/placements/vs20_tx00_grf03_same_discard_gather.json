@@ -1,0 +1,14 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "communal_heap",
+    "offset": {
+      "x": 7,
+      "y": 0,
+      "z": -5
+    }
+  },
+  "text": "気づいたことを書く。　紙は紙のほうへ、鉄は鉄のほうへ集まる。　同じ捨て方の物は、同じ場所に集まる——理由は分からない。"
+}

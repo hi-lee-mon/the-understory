@@ -1,0 +1,15 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "tidepool_scatter",
+    "offset": {
+      "x": -4,
+      "y": 1,
+      "z": 2
+    }
+  },
+  "item_id": "understory:worn_farm_tool",
+  "layer": "world_unique"
+}

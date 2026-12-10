@@ -1,0 +1,14 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "stagnant_hollow",
+    "offset": {
+      "x": -2,
+      "y": 0,
+      "z": -5
+    }
+  },
+  "text": "気をつけろ——窪地の物は淀んでいる。　長く淀んだものは、動き出す。　おれも、ひとつ置いていった。"
+}

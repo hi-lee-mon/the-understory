@@ -63,6 +63,29 @@ public final class UnderstoryItems {
             Item::new,
             new Item.Properties());
 
+
+    /** VS-20：N-ITEM-090 の骨格品。本格的な武器性能は小遭遇実装で調整する。 */
+    public static final DeferredItem<Item> WORN_FARM_TOOL = ITEMS.registerItem(
+            "worn_farm_tool",
+            Item::new,
+            new Item.Properties().stacksTo(1));
+
+    public static final DeferredItem<Item> DRIFTWOOD_CLUB = ITEMS.registerItem(
+            "driftwood_club",
+            Item::new,
+            new Item.Properties().stacksTo(1));
+
+    public static final DeferredItem<Item> MOLD_BLADE_SHARD = ITEMS.registerItem(
+            "mold_blade_shard",
+            Item::new,
+            new Item.Properties().stacksTo(1));
+
+    /** VS-20：TX-00-CIP01。 */
+    public static final DeferredItem<RuneFragmentItem> RUNE_FRAGMENT = ITEMS.registerItem(
+            "rune_fragment",
+            RuneFragmentItem::new,
+            new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+
     private UnderstoryItems() {
     }
 }

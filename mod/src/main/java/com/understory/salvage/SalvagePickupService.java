@@ -52,11 +52,12 @@ public final class SalvagePickupService {
         }
 
         ItemStack stack = entity.carriedItem();
+        OriginData origin = stack.get(UnderstoryDataComponents.ORIGIN.get());
         if (entity.placementId().startsWith("discard_object:")) {
             // 区画表示のための由来札は分類へ影響させず、拾って持ち帰る物へは残さない。
+            // ノミの嗅ぎ分けには除去前の由来を渡す。
             stack.remove(UnderstoryDataComponents.ORIGIN.get());
         }
-        OriginData origin = stack.get(UnderstoryDataComponents.ORIGIN.get());
         boolean ownerPickedOriginDelivery = false;
         if (entity.placementId().startsWith("origin_delivery:") && origin != null) {
             ownerPickedOriginDelivery = origin.ownerUuid().map(owner -> owner.equals(player.getUUID())).orElse(false);
@@ -84,6 +85,7 @@ public final class SalvagePickupService {
             com.understory.discard.OriginDeliveryService.onPicked(
                     player.getServer(), entity.placementId(), player, origin.ownerUuid());
         }
+        com.understory.prologue.PrologueService.onSalvagePicked(player, entity.placementId());
         com.understory.nomi.NomiService.onSalvagePicked(player, stack, origin);
         player.playNotifySound(
                 entity.lorePageId().isPresent() ? SoundEvents.BOOK_PAGE_TURN : SoundEvents.ITEM_PICKUP,

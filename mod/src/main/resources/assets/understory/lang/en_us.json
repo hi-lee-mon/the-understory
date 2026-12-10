@@ -15,5 +15,9 @@
   "item.understory.named_remnant": "Named Remnant",
   "item.understory.molder_plank": "Molder Plank",
   "item.understory.unclassifiable_object": "Unclassifiable Object",
-  "entity.understory.nomi": "Nomi"
+  "entity.understory.nomi": "Nomi",
+  "item.understory.worn_farm_tool": "Worn Farm Tool",
+  "item.understory.driftwood_club": "Driftwood Club",
+  "item.understory.mold_blade_shard": "Mold Blade Shard",
+  "item.understory.rune_fragment": "Rune Fragment"
 }

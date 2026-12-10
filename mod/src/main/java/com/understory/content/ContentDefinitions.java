@@ -48,10 +48,11 @@ public final class ContentDefinitions {
         ).apply(instance, LorePageDefinition::new));
     }
 
-    public record PageData(String title, String body, String pageType) {
+    public record PageData(String title, String body, List<String> pages, String pageType) {
         public static final Codec<PageData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("title").forGetter(PageData::title),
-                Codec.STRING.fieldOf("body").forGetter(PageData::body),
+                Codec.STRING.optionalFieldOf("body", "").forGetter(PageData::body),
+                Codec.STRING.listOf().optionalFieldOf("pages", List.of()).forGetter(PageData::pages),
                 Codec.STRING.fieldOf("page_type").forGetter(PageData::pageType)
         ).apply(instance, PageData::new));
     }
@@ -121,14 +122,15 @@ public final class ContentDefinitions {
             String discardedLocation,
             String originType,
             String flavor,
+            Optional<String> text,
             boolean verificationOnly) {
         public static final Codec<PlacementDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("type").forGetter(PlacementDefinition::type),
                 Codec.STRING.optionalFieldOf("dimension", "understory:the_understory").forGetter(PlacementDefinition::dimension),
                 ReefLayoutDefinitions.Position.CODEC.optionalFieldOf("position").forGetter(PlacementDefinition::position),
                 PlacementAnchor.CODEC.optionalFieldOf("anchor").forGetter(PlacementDefinition::anchor),
-                Codec.STRING.fieldOf("item_id").forGetter(PlacementDefinition::itemId),
-                Codec.STRING.fieldOf("layer").forGetter(PlacementDefinition::layer),
+                Codec.STRING.optionalFieldOf("item_id", "minecraft:paper").forGetter(PlacementDefinition::itemId),
+                Codec.STRING.optionalFieldOf("layer", "world_unique").forGetter(PlacementDefinition::layer),
                 Codec.STRING.optionalFieldOf("lore_page_id").forGetter(PlacementDefinition::lorePageId),
                 UUIDUtil.STRING_CODEC.optionalFieldOf("target_uuid").forGetter(PlacementDefinition::targetUuid),
                 UUIDUtil.STRING_CODEC.optionalFieldOf("owner_uuid").forGetter(PlacementDefinition::ownerUuid),
@@ -136,6 +138,7 @@ public final class ContentDefinitions {
                 Codec.STRING.optionalFieldOf("discarded_location", "").forGetter(PlacementDefinition::discardedLocation),
                 Codec.STRING.optionalFieldOf("origin_type", "").forGetter(PlacementDefinition::originType),
                 Codec.STRING.optionalFieldOf("flavor", "").forGetter(PlacementDefinition::flavor),
+                Codec.STRING.optionalFieldOf("text").forGetter(PlacementDefinition::text),
                 Codec.BOOL.optionalFieldOf("verification_only", false).forGetter(PlacementDefinition::verificationOnly)
         ).apply(instance, PlacementDefinition::new));
     }

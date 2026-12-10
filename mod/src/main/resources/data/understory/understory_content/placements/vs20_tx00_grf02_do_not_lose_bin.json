@@ -1,0 +1,14 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "landing_point",
+    "offset": {
+      "x": -2,
+      "y": 0,
+      "z": 2
+    }
+  },
+  "text": "箱を見失うな。　見える箱は、帰りの口だ。　分からなくなったら、打ち上がった浜に戻れ。"
+}

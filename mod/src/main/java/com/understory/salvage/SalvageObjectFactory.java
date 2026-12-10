@@ -21,6 +21,15 @@ public final class SalvageObjectFactory {
     private SalvageObjectFactory() {
     }
 
+    private static List<Filterable<Component>> lorePages(LorePageDefinition lorePage) {
+        List<String> pages = lorePage.pageData().pages().isEmpty()
+                ? List.of(lorePage.pageData().body())
+                : lorePage.pageData().pages();
+        return pages.stream()
+                .map(page -> Filterable.passThrough((Component) Component.literal(page)))
+                .toList();
+    }
+
     public static ItemStack createStack(String placementId, PlacementDefinition placement, LorePageDefinition lorePage) {
         ResourceLocation itemId = ResourceLocation.parse(placement.itemId());
         Item item = BuiltInRegistries.ITEM.get(itemId);
@@ -35,7 +44,7 @@ public final class SalvageObjectFactory {
                         Filterable.passThrough(lorePage.pageData().title()),
                         "",
                         0,
-                        List.of(Filterable.passThrough(Component.literal(lorePage.pageData().body()))),
+                        lorePages(lorePage),
                         true));
             }
         }

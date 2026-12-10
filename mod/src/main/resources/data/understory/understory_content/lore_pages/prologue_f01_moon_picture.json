@@ -1,0 +1,14 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "月の写し絵の頁",
+    "pages": [
+      "むかし、木に、ひとつだけ実がなりました。",
+      "「まんまるの月の夜に、摘みに来る人が来るよ。」　木は、そう言われました。",
+      "けれど、月は、その夜を、ずっと忘れたまま。　実は今日も、かたいままです。"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:prologue/lore"
+}

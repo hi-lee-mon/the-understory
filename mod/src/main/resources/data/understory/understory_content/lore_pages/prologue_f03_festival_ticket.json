@@ -1,0 +1,14 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "祭りの半券／台本の断片",
+    "pages": [
+      "〔半券〕祭りの入場券——半券。　（裏に小さく）ご案内：本公演は延期となりました。",
+      "（台本の一部——上角が欠けている）　歌い手「客席は、まだ？」　合図係「空っぽ、だね。」　歌い手「じゃあ、もう一度。——『せーの』」",
+      "（ト書き：開幕の合図だけが、くり返し鳴る）"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:prologue/lore"
+}

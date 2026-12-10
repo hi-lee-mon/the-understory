@@ -1,0 +1,16 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "scenic_cape",
+    "offset": {
+      "x": 2,
+      "y": 1,
+      "z": 2
+    }
+  },
+  "item_id": "minecraft:written_book",
+  "layer": "world_unique",
+  "lore_page_id": "understory:prologue_f06_design_note"
+}
