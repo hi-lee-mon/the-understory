@@ -35,6 +35,9 @@ public final class SalvagePickupService {
         if (entity.placementId().isEmpty() || entity.isRemoved()) {
             return false;
         }
+        if (com.understory.encounter.MolderMassService.isPickupLocked(player.server, entity.placementId())) {
+            return false;
+        }
         ContentPlacementData state = ContentPlacementService.placementData(player.server);
         if ((SalvageObjectData.WORLD_UNIQUE.equals(entity.layer()) || SalvageObjectData.SHARED_ORIGIN.equals(entity.layer()))
                 && state.isTaken(entity.placementId())) {
@@ -53,6 +56,8 @@ public final class SalvagePickupService {
 
         ItemStack stack = entity.carriedItem();
         OriginData origin = stack.get(UnderstoryDataComponents.ORIGIN.get());
+        boolean smallEncounterExposed = stack.has(UnderstoryDataComponents.SMALL_ENCOUNTER_EXPOSED.get());
+        stack.remove(UnderstoryDataComponents.SMALL_ENCOUNTER_EXPOSED.get());
         if (entity.placementId().startsWith("discard_object:")) {
             // 区画表示のための由来札は分類へ影響させず、拾って持ち帰る物へは残さない。
             // ノミの嗅ぎ分けには除去前の由来を渡す。
@@ -86,7 +91,10 @@ public final class SalvagePickupService {
                     player.getServer(), entity.placementId(), player, origin.ownerUuid());
         }
         com.understory.prologue.PrologueService.onSalvagePicked(player, entity.placementId());
-        com.understory.nomi.NomiService.onSalvagePicked(player, stack, origin);
+        if (smallEncounterExposed) {
+            com.understory.encounter.MolderMassService.onOriginPicked(player, entity.placementId());
+        }
+        com.understory.nomi.NomiService.onSalvagePicked(player, stack, origin, smallEncounterExposed);
         player.playNotifySound(
                 entity.lorePageId().isPresent() ? SoundEvents.BOOK_PAGE_TURN : SoundEvents.ITEM_PICKUP,
                 SoundSource.PLAYERS,

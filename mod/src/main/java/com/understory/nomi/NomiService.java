@@ -251,6 +251,11 @@ public final class NomiService {
         return dx * dx + dz * dz;
     }
 
+    /** VS-21：未完の小遭遇でも同じ没腐コンパス演出を再利用する。 */
+    public static void showStagnationCue(ServerPlayer player, double length) {
+        showDirectionCue(player, length);
+    }
+
     private static void showDirectionCue(ServerPlayer player, double length) {
         BlockPos stagnation = anchor("stagnant_hollow");
         if (stagnation == null) {
@@ -344,6 +349,11 @@ public final class NomiService {
 
     /** 拾得確定後の記録開始と由来の嗅ぎ分け。冊子の器自体は VS-22 へ残す。 */
     public static void onSalvagePicked(ServerPlayer player, ItemStack stack, OriginData origin) {
+        onSalvagePicked(player, stack, origin, false);
+    }
+
+    /** VS-21：窪地で露出した由来物だけ、待ち続けた時間を終わらせた説明へ分岐する。 */
+    public static void onSalvagePicked(ServerPlayer player, ItemStack stack, OriginData origin, boolean smallEncounterExposed) {
         CompoundTag state = state(player);
         state.putInt("schema_version", 1);
         recordSalvage(player, state, stack, origin);
@@ -375,6 +385,17 @@ public final class NomiService {
             return;
         }
         boolean own = origin.ownerUuid().map(owner -> owner.equals(player.getUUID())).orElse(false);
+        if (smallEncounterExposed) {
+            state.putLong("last_sniff_game_time", gameTime);
+            if (own) {
+                state.putBoolean("sniffed_encounter_own", true);
+                say(player, state, "sniff_encounter_own", "ノミ「届くはずだった場所があったんだ。……あんたを、待ってた。」");
+            } else {
+                state.putBoolean("sniffed_encounter_other", true);
+                say(player, state, "sniff_encounter_other", "ノミ「届くはずだった場所があったんだ。……届くのを、ずっと待ってた。」");
+            }
+            return;
+        }
         boolean firstOfKind = own ? !state.getBoolean("sniffed_own") : !state.getBoolean("sniffed_other");
         if (!firstOfKind && throttled) {
             return;

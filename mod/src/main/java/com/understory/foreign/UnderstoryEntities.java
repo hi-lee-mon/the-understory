@@ -36,9 +36,18 @@ public final class UnderstoryEntities {
                     .updateInterval(2)
                     .build("nomi"));
 
-    /** VS-19：LivingEntity属性は実体登録と対で必要。生死ルールは持たせず、追従移動だけに使う。 */
+    /** VS-21：淀みの窪地に固定される没腐の塊。 */
+    public static final Supplier<EntityType<com.understory.encounter.MolderMassEntity>> MOLDER_MASS = ENTITIES.register("molder_mass",
+            () -> EntityType.Builder.<com.understory.encounter.MolderMassEntity>of(com.understory.encounter.MolderMassEntity::new, MobCategory.MONSTER)
+                    .sized(1.35F, 0.75F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build("molder_mass"));
+
+    /** LivingEntity属性は実体登録と対で必要。 */
     public static void registerAttributes(net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) {
         event.put(NOMI.get(), com.understory.nomi.NomiEntity.createAttributes().build());
+        event.put(MOLDER_MASS.get(), com.understory.encounter.MolderMassEntity.createAttributes().build());
     }
 
     private UnderstoryEntities() {

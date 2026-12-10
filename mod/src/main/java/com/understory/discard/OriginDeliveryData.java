@@ -218,6 +218,13 @@ public class OriginDeliveryData extends SavedData {
         setDirty();
     }
 
+    /** 検証が他プレイヤーの配達待ちに影響されないよう、保存前後で復元する前提で全行を隔離する。 */
+    public void clearAllForTest() {
+        records.clear();
+        nextSequence = 1;
+        setDirty();
+    }
+
     /** 検証が汎用ワールドで繰り返し立つよう、対象所有者の行だけを隔離して消す。 */
     public void clearOwnerRecords(UUID owner) {
         java.util.List<String> keys = records.values().stream()
