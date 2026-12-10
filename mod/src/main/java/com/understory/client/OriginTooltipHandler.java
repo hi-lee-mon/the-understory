@@ -57,5 +57,13 @@ public final class OriginTooltipHandler {
         // アイテム名直下（index 1）に由来行を挿入——docs/18 §5.4「ツールチップ内に由来行1行（アイテム名直下）」
         int insertAt = Math.min(1, event.getToolTip().size());
         event.getToolTip().add(insertAt, Component.literal(text).withStyle(style));
+
+        String deliveryState = event.getItemStack().get(UnderstoryDataComponents.ORIGIN_DELIVERY_STATE.get());
+        if ("held_for_return".equals(deliveryState) && origin.ownerUuid().isPresent()) {
+            String returnText = origin.ownerUuid().get().equals(event.getEntity() != null ? event.getEntity().getUUID() : null)
+                    ? "あんたへ返る物"
+                    : origin.ownerName() + "へ返す物";
+            event.getToolTip().add(insertAt + 1, Component.literal(returnText).withStyle(ChatFormatting.GOLD));
+        }
     }
 }

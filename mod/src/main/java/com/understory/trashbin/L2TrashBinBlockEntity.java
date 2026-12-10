@@ -16,6 +16,7 @@ public class L2TrashBinBlockEntity extends BlockEntity {
     @Nullable
     private UUID ownerUuid;
     private String ownerName = "";
+    private boolean namedDevice;
 
     public L2TrashBinBlockEntity(BlockPos pos, BlockState blockState) {
         super(UnderstoryBlockEntities.L2_TRASH_BIN.get(), pos, blockState);
@@ -30,6 +31,7 @@ public class L2TrashBinBlockEntity extends BlockEntity {
         if (!ownerName.isEmpty()) {
             tag.putString("owner_name", ownerName);
         }
+        tag.putBoolean("named_device", namedDevice);
     }
 
     @Override
@@ -41,6 +43,7 @@ public class L2TrashBinBlockEntity extends BlockEntity {
             ownerUuid = null;
         }
         ownerName = tag.getString("owner_name");
+        namedDevice = tag.getBoolean("named_device");
     }
 
     public void setOwner(UUID uuid, String name) {
@@ -55,5 +58,14 @@ public class L2TrashBinBlockEntity extends BlockEntity {
 
     public String ownerName() {
         return ownerName;
+    }
+
+    public void setNamedDevice(boolean namedDevice) {
+        this.namedDevice = namedDevice;
+        setChanged();
+    }
+
+    public boolean namedDevice() {
+        return namedDevice;
     }
 }

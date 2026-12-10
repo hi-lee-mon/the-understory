@@ -4,6 +4,7 @@ import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.discard.DiscardSiteService;
+import com.understory.discard.OriginDeliveryService;
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.item.UnderstoryItems;
 import net.minecraft.core.BlockPos;
@@ -48,7 +49,10 @@ public final class L1TrashBinService {
             String chapterAffinity,
             boolean primaryInvitationTriggered,
             boolean fallbackInvitationPending,
-            boolean siteGenerationLinked) {
+            boolean siteGenerationLinked,
+            String deliveryId,
+            String deliveryOutcome,
+            int deliverySnapshotBytes) {
     }
 
     public record PostTransferResult(int movedCount, java.util.List<ItemEntity> spawnedEntities) {
@@ -59,6 +63,21 @@ public final class L1TrashBinService {
 
     /** 手持ちスタック全体を投入として消費し、個別層へ記録する。 */
     public static DiscardResult discard(ServerPlayer player, L1TrashBinBlockEntity bin, ItemStack stack) {
+        return discardCore(player, bin, bin.getBlockPos(), "l1", bin.namedDevice(), stack);
+    }
+
+    /** デカいゴミ箱でも、由来物の個別記憶だけは L1 と同じ配達骨格へ入れる。 */
+    public static DiscardResult discard(ServerPlayer player, L2TrashBinBlockEntity bin, ItemStack stack) {
+        return discardCore(player, bin, bin.getBlockPos(), "l2", bin.namedDevice(), stack);
+    }
+
+    private static DiscardResult discardCore(
+            ServerPlayer player,
+            net.minecraft.world.level.block.entity.BlockEntity invitationSource,
+            net.minecraft.core.BlockPos devicePos,
+            String deviceType,
+            boolean namedDevice,
+            ItemStack stack) {
         if (stack.isEmpty()) {
             return emptyResult();
         }
@@ -74,19 +93,48 @@ public final class L1TrashBinService {
         long gameTime = player.serverLevel().getGameTime();
 
         PlayerDiscards before = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
+        boolean primaryTriggered = kind == DiscardSiteService.DiscardObjectKind.ORIGIN_OBJECT
+                && !before.invitationTriggers().primaryTriggered()
+                && !before.invitationTriggers().fallbackTriggered();
+
+        String deliveryId = "";
+        String deliveryOutcome = "";
+        int deliverySnapshotBytes = 0;
+        int deliveryOverflowCount = 0;
+        if (kind == DiscardSiteService.DiscardObjectKind.ORIGIN_OBJECT) {
+            try {
+                String deviceKey = OriginDeliveryService.deviceKey(player.serverLevel(), devicePos, deviceType);
+                OriginDeliveryService.EnqueueResult delivery = OriginDeliveryService.enqueue(
+                        player,
+                        deviceKey,
+                        deviceType,
+                        namedDevice,
+                        stack,
+                        primaryTriggered,
+                        gameTime);
+                deliveryId = delivery.deliveryId();
+                deliveryOutcome = delivery.outcome();
+                deliverySnapshotBytes = delivery.serializedBytes();
+                deliveryOverflowCount = delivery.overflowCount();
+            } catch (Exception e) {
+                deliveryOutcome = OriginDeliveryService.OUTCOME_AGGREGATE_FALLBACK;
+                deliveryOverflowCount = count;
+                TheUnderstory.LOGGER.warn("[VS-18] 由来物スナップショットを作れず集約漂着へ縮退: {}", player.getGameProfile().getName(), e);
+            }
+        }
+
         PlayerDiscards recorded = before.withDiscard(new PlayerDiscards.DiscardRecord(
                 itemId,
                 count,
                 gameTime,
                 originType(kind),
-                affinity));
+                affinity,
+                deliveryOutcome,
+                deliveryOverflowCount,
+                deliveryId));
 
-        boolean primaryTriggered = false;
-        if (kind == DiscardSiteService.DiscardObjectKind.ORIGIN_OBJECT
-                && !recorded.invitationTriggers().primaryTriggered()
-                && !recorded.invitationTriggers().fallbackTriggered()) {
+        if (primaryTriggered) {
             recorded = recorded.withPrimaryInvitationTriggered();
-            primaryTriggered = true;
         }
 
         int totalCount = recorded.discardStatistics().getOrDefault("total_count", 0);
@@ -102,7 +150,7 @@ public final class L1TrashBinService {
         player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), recorded);
 
         if (primaryTriggered) {
-            NeoForge.EVENT_BUS.post(new InvitationTriggerEvent(player, InvitationTriggerEvent.Type.PRIMARY_ORIGIN_OBJECT, bin));
+            NeoForge.EVENT_BUS.post(new InvitationTriggerEvent(player, InvitationTriggerEvent.Type.PRIMARY_ORIGIN_OBJECT, invitationSource));
         }
         if (fallbackPending) {
             TheUnderstory.LOGGER.debug("[VS-15] 累積投入{}個超過——次回開封で招待状フォールバック通知: {}", FALLBACK_ACCUMULATED_THRESHOLD, player.getGameProfile().getName());
@@ -117,7 +165,10 @@ public final class L1TrashBinService {
                 affinity,
                 primaryTriggered,
                 fallbackPending,
-                siteGenerationLinked);
+                siteGenerationLinked,
+                deliveryId,
+                deliveryOutcome,
+                deliverySnapshotBytes);
     }
 
     /** ポストは箱の所有者だけが開ける。投入そのものは他人の箱へもできる正典を維持する。 */
@@ -289,6 +340,6 @@ public final class L1TrashBinService {
     }
 
     private static DiscardResult emptyResult() {
-        return new DiscardResult("", 0, DiscardSiteService.DiscardObjectKind.GARBAGE, "", false, false, false);
+        return new DiscardResult("", 0, DiscardSiteService.DiscardObjectKind.GARBAGE, "", false, false, false, "", "", 0);
     }
 }

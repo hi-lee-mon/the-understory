@@ -34,11 +34,11 @@ public final class InvitationRewardService {
         if (hasInvitationAdvancement(player)) {
             return;
         }
-        if (canDeliverTo(player, event.sourceBin())) {
-            tryDeliver(player, event.sourceBin());
+        if (event.sourceBin() instanceof L1TrashBinBlockEntity sourceL1 && canDeliverTo(player, sourceL1)) {
+            tryDeliver(player, sourceL1);
         } else {
             setDeliveryPending(player, true);
-            TheUnderstory.LOGGER.debug("[VS-02] 他人のL1で発火——本人のL1への保留配送へ: {}", player.getGameProfile().getName());
+            TheUnderstory.LOGGER.debug("[VS-02] 即時配送できる自分のL1がない——本人のL1への保留配送へ: {}", player.getGameProfile().getName());
         }
     }
 

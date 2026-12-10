@@ -1,6 +1,7 @@
 package com.understory.trashbin;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.bus.api.Event;
 
 /**
@@ -15,9 +16,9 @@ public class InvitationTriggerEvent extends Event {
 
     private final ServerPlayer player;
     private final Type type;
-    private final L1TrashBinBlockEntity sourceBin;
+    private final BlockEntity sourceBin;
 
-    public InvitationTriggerEvent(ServerPlayer player, Type type, L1TrashBinBlockEntity sourceBin) {
+    public InvitationTriggerEvent(ServerPlayer player, Type type, BlockEntity sourceBin) {
         this.player = player;
         this.type = type;
         this.sourceBin = sourceBin;
@@ -32,7 +33,7 @@ public class InvitationTriggerEvent extends Event {
     }
 
     /** 発火の起点になった箱。返礼をどの所有者の箱へ届けるかの判断は VS-02 側で行う。 */
-    public L1TrashBinBlockEntity sourceBin() {
+    public BlockEntity sourceBin() {
         return sourceBin;
     }
 }
