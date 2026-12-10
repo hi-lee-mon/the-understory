@@ -42,6 +42,7 @@ public class L1TrashBinBlock extends Block implements EntityBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         if (placer instanceof Player player && level.getBlockEntity(pos) instanceof L1TrashBinBlockEntity bin) {
             bin.setOwner(player.getUUID(), player.getGameProfile().getName());
+            bin.setNamedDevice(stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME));
             if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
                 InvitationRewardService.tryDeliverPending(serverPlayer, bin);
             }

@@ -29,6 +29,10 @@ public final class UnderstoryDataComponents {
     public static final Supplier<DataComponentType<com.understory.salvage.SalvageObjectData>> SALVAGE_OBJECT = COMPONENTS.registerComponentType("salvage_object",
             builder -> builder.persistent(com.understory.salvage.SalvageObjectData.CODEC).networkSynchronized(com.understory.salvage.SalvageObjectData.STREAM_CODEC));
 
+    /** VS-18：由来物を誰が返却のために持っているか。アイテムへ永続化する最小状態。 */
+    public static final Supplier<DataComponentType<String>> ORIGIN_DELIVERY_STATE = COMPONENTS.registerComponentType("origin_delivery_state",
+            builder -> builder.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
+
     /** VS-05 の検証用状態——N-ITEM-027 が拾い直し完了（使用済み）かどうかをスタック単位で持つ。 */
     public static final Supplier<DataComponentType<Boolean>> RECLAIM_COMPLETED = COMPONENTS.registerComponentType("reclaim_completed",
             builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));

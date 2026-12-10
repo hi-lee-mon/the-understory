@@ -28,6 +28,7 @@ public class L1TrashBinBlockEntity extends RandomizableContainerBlockEntity {
     @Nullable
     private UUID ownerUuid;
     private String ownerName = "";
+    private boolean namedDevice;
 
     public L1TrashBinBlockEntity(BlockPos pos, BlockState blockState) {
         super(UnderstoryBlockEntities.L1_TRASH_BIN.get(), pos, blockState);
@@ -45,6 +46,7 @@ public class L1TrashBinBlockEntity extends RandomizableContainerBlockEntity {
         if (!ownerName.isEmpty()) {
             tag.putString("owner_name", ownerName);
         }
+        tag.putBoolean("named_device", namedDevice);
     }
 
     @Override
@@ -60,6 +62,7 @@ public class L1TrashBinBlockEntity extends RandomizableContainerBlockEntity {
             ownerUuid = null;
         }
         ownerName = tag.getString("owner_name");
+        namedDevice = tag.getBoolean("named_device");
     }
 
     @Override
@@ -113,6 +116,15 @@ public class L1TrashBinBlockEntity extends RandomizableContainerBlockEntity {
 
     public String ownerName() {
         return ownerName;
+    }
+
+    public void setNamedDevice(boolean namedDevice) {
+        this.namedDevice = namedDevice;
+        setChanged();
+    }
+
+    public boolean namedDevice() {
+        return namedDevice;
     }
 
     /** 返礼・届きものをポスト欄へ入れる。入り切った数を返す。 */

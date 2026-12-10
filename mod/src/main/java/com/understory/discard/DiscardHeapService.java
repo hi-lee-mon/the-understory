@@ -174,7 +174,7 @@ public final class DiscardHeapService {
     /** ガラクタ・実物残存区分・ゴミ箱類のどれかを捨てた履歴があるか。由来物だけでは仮区画を作らない。 */
     public static boolean hasPersonalDiscardHistory(PlayerDiscards data) {
         for (PlayerDiscards.DiscardRecord record : data.discardHistory()) {
-            if (!isOriginRecord(record)) {
+            if (!isOriginRecord(record) || isAggregateOriginFallback(record)) {
                 return true;
             }
         }
@@ -183,7 +183,12 @@ public final class DiscardHeapService {
 
     public static boolean hasOriginDiscard(PlayerDiscards data) {
         for (PlayerDiscards.DiscardRecord record : data.discardHistory()) {
-            if (isOriginRecord(record)) {
+            if (!isOriginRecord(record)) {
+                continue;
+            }
+            // 全量が集約漂着へ落ちた由来物は「ここにない」のでなく、名前を失って自分の捨て場側へある。
+            // 一部でも個別配達へ入った場合は不在表現を残す。VS-18以前の履歴は outcome 空なので不在扱いを維持する。
+            if (!"aggregate_fallback".equals(record.deliveryOutcome()) || !record.deliveryId().isEmpty()) {
                 return true;
             }
         }
@@ -200,8 +205,8 @@ public final class DiscardHeapService {
     private static int nonOriginDiscardCount(PlayerDiscards data) {
         int count = 0;
         for (PlayerDiscards.DiscardRecord record : data.discardHistory()) {
-            if (!isOriginRecord(record)) {
-                count += Math.max(0, record.count());
+            if (!isOriginRecord(record) || isAggregateOriginFallback(record)) {
+                count += Math.max(0, isAggregateOriginFallback(record) ? record.deliveryOverflowCount() : record.count());
             }
         }
         return count;
@@ -209,6 +214,11 @@ public final class DiscardHeapService {
 
     private static boolean isOriginRecord(PlayerDiscards.DiscardRecord record) {
         return "origin_object".equals(record.originType());
+    }
+
+    /** 個別記憶へ入らなかった由来物は、名前を失ったガラクタとして集約の量へ戻す。 */
+    private static boolean isAggregateOriginFallback(PlayerDiscards.DiscardRecord record) {
+        return isOriginRecord(record) && record.deliveryOverflowCount() > 0;
     }
 
     private static boolean isPhysicalRecord(PlayerDiscards.DiscardRecord record) {
@@ -293,11 +303,12 @@ public final class DiscardHeapService {
             counts.put(category, 0);
         }
         for (PlayerDiscards.DiscardRecord record : data.discardHistory()) {
-            if (isOriginRecord(record) || isPhysicalRecord(record)) {
+            if ((isOriginRecord(record) && !isAggregateOriginFallback(record)) || isPhysicalRecord(record)) {
                 continue;
             }
             HeapCategory category = categoryOf(record.itemId());
-            counts.merge(category, Math.max(0, record.count()), Integer::sum);
+            int count = isAggregateOriginFallback(record) ? record.deliveryOverflowCount() : record.count();
+            counts.merge(category, Math.max(0, count), Integer::sum);
         }
         return counts;
     }

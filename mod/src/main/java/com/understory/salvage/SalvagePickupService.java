@@ -2,6 +2,7 @@ package com.understory.salvage;
 
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.UnderstoryAttachments;
+import com.understory.item.OriginData;
 import com.understory.item.UnderstoryDataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -55,6 +56,13 @@ public final class SalvagePickupService {
             // 区画表示のための由来札は分類へ影響させず、拾って持ち帰る物へは残さない。
             stack.remove(UnderstoryDataComponents.ORIGIN.get());
         }
+        OriginData origin = stack.get(UnderstoryDataComponents.ORIGIN.get());
+        boolean ownerPickedOriginDelivery = false;
+        if (entity.placementId().startsWith("origin_delivery:") && origin != null) {
+            ownerPickedOriginDelivery = origin.ownerUuid().map(owner -> owner.equals(player.getUUID())).orElse(false);
+            stack.set(UnderstoryDataComponents.ORIGIN_DELIVERY_STATE.get(),
+                    ownerPickedOriginDelivery ? "returned_to_owner" : "held_for_return");
+        }
         if (stack.isEmpty() || !canInsertAll(player, stack)) {
             return false;
         }
@@ -71,6 +79,10 @@ public final class SalvagePickupService {
             state.markAcquired(entity.placementId(), player.getUUID(), ContentPlacementService.PLACEMENT_SCHEMA_VERSION);
         } else {
             state.markTaken(entity.placementId(), player.getUUID(), gameTime, ContentPlacementService.PLACEMENT_SCHEMA_VERSION);
+        }
+        if (entity.placementId().startsWith("origin_delivery:") && origin != null) {
+            com.understory.discard.OriginDeliveryService.onPicked(
+                    player.getServer(), entity.placementId(), player, origin.ownerUuid());
         }
         player.playNotifySound(
                 entity.lorePageId().isPresent() ? SoundEvents.BOOK_PAGE_TURN : SoundEvents.ITEM_PICKUP,

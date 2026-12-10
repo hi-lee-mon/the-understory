@@ -53,13 +53,31 @@ public record PlayerDiscards(
             int count,
             long gameTime,
             String originType,
-            String chapterAffinity) {
+            String chapterAffinity,
+            String deliveryOutcome,
+            int deliveryOverflowCount,
+            String deliveryId) {
+        public DiscardRecord(String itemId, int count, long gameTime, String originType, String chapterAffinity) {
+            this(itemId, count, gameTime, originType, chapterAffinity, "", 0, "");
+        }
+
+        public DiscardRecord(String itemId, int count, long gameTime, String originType, String chapterAffinity, String deliveryOutcome) {
+            this(itemId, count, gameTime, originType, chapterAffinity, deliveryOutcome, 0, "");
+        }
+
+        public DiscardRecord(String itemId, int count, long gameTime, String originType, String chapterAffinity, String deliveryOutcome, int deliveryOverflowCount) {
+            this(itemId, count, gameTime, originType, chapterAffinity, deliveryOutcome, deliveryOverflowCount, "");
+        }
+
         public static final Codec<DiscardRecord> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("item_id").forGetter(DiscardRecord::itemId),
                 Codec.INT.fieldOf("count").forGetter(DiscardRecord::count),
                 Codec.LONG.fieldOf("game_time").forGetter(DiscardRecord::gameTime),
                 Codec.STRING.optionalFieldOf("origin_type", "").forGetter(DiscardRecord::originType),
-                Codec.STRING.optionalFieldOf("chapter_affinity", "").forGetter(DiscardRecord::chapterAffinity)
+                Codec.STRING.optionalFieldOf("chapter_affinity", "").forGetter(DiscardRecord::chapterAffinity),
+                Codec.STRING.optionalFieldOf("delivery_outcome", "").forGetter(DiscardRecord::deliveryOutcome),
+                Codec.INT.optionalFieldOf("delivery_overflow_count", 0).forGetter(DiscardRecord::deliveryOverflowCount),
+                Codec.STRING.optionalFieldOf("delivery_id", "").forGetter(DiscardRecord::deliveryId)
         ).apply(instance, DiscardRecord::new));
     }
 

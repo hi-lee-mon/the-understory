@@ -100,8 +100,13 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs16SalvageObjectVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs16SalvageObjectVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs17DiscardHeapVerification::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs18OriginDeliveryVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.discard.DiscardHeapService::onServerStopping);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> com.understory.discard.DiscardHeapService.onServerTick(event));
+        // VS-18：由来物スナップショットの未配達キューと章内配達
+        NeoForge.EVENT_BUS.addListener(com.understory.discard.OriginDeliveryService::onChunkLoad);
+        NeoForge.EVENT_BUS.addListener(com.understory.discard.OriginDeliveryService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.discard.OriginDeliveryService::onServerStopping);
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
         // H-06 案A2——偽地形オーバーレイの送信制御
         NeoForge.EVENT_BUS.addListener(OverlayService::onChunkWatch);
