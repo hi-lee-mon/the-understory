@@ -1,0 +1,12 @@
+{
+  "name": "村報（むらだより）",
+  "category": "understory:records",
+  "icon": "minecraft:paper",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "text",
+      "text": "村のできごと、小さな良いこと。号は掲示板にも貼られる。"
+    }
+  ]
+}

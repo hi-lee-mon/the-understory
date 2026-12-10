@@ -161,7 +161,9 @@ public final class UnderstoryContentManager {
                 PlacementDefinition placement = entry.getValue();
                 boolean salvageObject = "salvage_object".equals(placement.type());
                 boolean environmentText = "environment_text".equals(placement.type());
-                if (!salvageObject && !environmentText) {
+                boolean structure = "structure".equals(placement.type());
+                boolean npc = "npc".equals(placement.type());
+                if (!salvageObject && !environmentText && !structure && !npc) {
                     throw new IllegalStateException("配置 type が不正です: " + entry.getKey() + " type=" + placement.type());
                 }
                 if (placement.position().isPresent() == placement.anchor().isPresent()) {
@@ -171,6 +173,21 @@ public final class UnderstoryContentManager {
                 if (environmentText) {
                     if (placement.text().isEmpty() || placement.text().orElseThrow().isEmpty()) {
                         throw new IllegalStateException("environment_text には text が必要です: " + entry.getKey());
+                    }
+                }
+                if (structure) {
+                    Set<String> structureKinds = Set.of(
+                            "common_bin_shelter", "common_discard_site", "archive", "newspaper_office",
+                            "bulletin_board", "listening_place", "edge_resident_home", "visitor_lodging",
+                            "training_hall", "training_ground", "naming_stand");
+                    if (placement.subject().isEmpty() || !structureKinds.contains(placement.subject().orElseThrow())) {
+                        throw new IllegalStateException("structure の subject が未定義の構造種別です: " + entry.getKey());
+                    }
+                }
+                if (npc) {
+                    Set<String> npcRoles = Set.of("village_elder", "scrap_child");
+                    if (placement.subject().isEmpty() || !npcRoles.contains(placement.subject().orElseThrow())) {
+                        throw new IllegalStateException("npc の subject が未定義の役割です: " + entry.getKey());
                     }
                 }
                 if (salvageObject) {

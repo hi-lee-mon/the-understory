@@ -93,11 +93,18 @@ public final class DeathLossCalculator {
     }
 
     private static void stripContents(ItemStack container) {
+        // 「◯◯の手記の写し」だけは思い出の記録なので、器の中へ入っていても死亡で失わせない。
+        List<ItemStack> retained = CarrySchema.containedItems(container).stream()
+                .filter(stack -> stack.has(com.understory.item.UnderstoryDataComponents.JOURNAL_COPY.get()))
+                .map(ItemStack::copy)
+                .toList();
         if (container.has(DataComponents.CONTAINER)) {
-            container.set(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
+            container.set(DataComponents.CONTAINER,
+                    retained.isEmpty() ? ItemContainerContents.EMPTY : ItemContainerContents.fromItems(retained));
         }
         if (container.has(DataComponents.BUNDLE_CONTENTS)) {
-            container.set(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
+            container.set(DataComponents.BUNDLE_CONTENTS,
+                    retained.isEmpty() ? BundleContents.EMPTY : new BundleContents(retained));
         }
     }
 }

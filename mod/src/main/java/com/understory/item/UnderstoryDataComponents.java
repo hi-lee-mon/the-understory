@@ -37,6 +37,10 @@ public final class UnderstoryDataComponents {
     public static final Supplier<DataComponentType<Boolean>> RECLAIM_COMPLETED = COMPONENTS.registerComponentType("reclaim_completed",
             builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
 
+    /** VS-22：追体験の写し。記録アイテムなので器に入っていても死亡喪失へ巻き込まない。 */
+    public static final Supplier<DataComponentType<Boolean>> JOURNAL_COPY = COMPONENTS.registerComponentType("journal_copy",
+            builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+
     /** VS-21：没腐の塊が静まった後にだけ付く露出印。拾得時にインベントリへは残さない。 */
     public static final Supplier<DataComponentType<Boolean>> SMALL_ENCOUNTER_EXPOSED = COMPONENTS.registerComponentType("small_encounter_exposed",
             builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));

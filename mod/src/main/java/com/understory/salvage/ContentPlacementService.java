@@ -30,7 +30,7 @@ import java.util.Set;
  * 配置の正本は JSON、動的状態は ContentPlacementData、実体は SalvageObjectEntity に分ける。
  */
 public final class ContentPlacementService {
-    public static final int PLACEMENT_SCHEMA_VERSION = 1;
+    public static final int PLACEMENT_SCHEMA_VERSION = 2;
 
     private ContentPlacementService() {
     }
@@ -81,6 +81,7 @@ public final class ContentPlacementService {
         synchronized (PENDING) {
             PENDING.clear();
         }
+        com.understory.village.VillageNpcService.clearRuntimeState(event.getServer());
     }
 
     public static void processPending(MinecraftServer server) {
@@ -125,7 +126,7 @@ public final class ContentPlacementService {
     }
 
     private static boolean shouldHandle(ServerLevel level, PlacementDefinition placement) {
-        if (!"salvage_object".equals(placement.type()) && !"environment_text".equals(placement.type())) {
+        if (!Set.of("salvage_object", "environment_text", "structure", "npc").contains(placement.type())) {
             return false;
         }
         if (placement.verificationOnly() && !verificationPlacementsActive()) {
@@ -150,6 +151,12 @@ public final class ContentPlacementService {
         ContentPlacementData state = placementData(level.getServer());
         if ("environment_text".equals(placement.type())) {
             return materializeEnvironmentText(level, placementId, placement, pos, state);
+        }
+        if ("structure".equals(placement.type())) {
+            return materializeStructure(level, placementId, placement, pos, state);
+        }
+        if ("npc".equals(placement.type())) {
+            return materializeNpc(level, placementId, placement, pos, state);
         }
         if ((SalvageObjectData.WORLD_UNIQUE.equals(placement.layer()) || SalvageObjectData.SHARED_ORIGIN.equals(placement.layer()))
                 && state.isTaken(placementId)) {
@@ -191,6 +198,46 @@ public final class ContentPlacementService {
         }
         state.markMaterialized(placementId, PLACEMENT_SCHEMA_VERSION);
         return true;
+    }
+
+    /** VS-22：固定構造物は一度だけ骨格配置し、以後の再起動では重複生成しない。 */
+    private static boolean materializeStructure(
+            ServerLevel level,
+            String placementId,
+            PlacementDefinition placement,
+            Position pos,
+            ContentPlacementData state) {
+        if (placement.subject().isEmpty() || state.isMaterialized(placementId)) {
+            return false;
+        }
+        BlockPos built = com.understory.village.VillageStructureBuilder.build(
+                level, blockPos(pos), placement.subject().orElseThrow());
+        state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, built.asLong());
+        return true;
+    }
+
+    /** VS-22：固定NPCは常に実体を探索し、欠損時だけ再構成・重複時は1体へ畳む。 */
+    private static boolean materializeNpc(
+            ServerLevel level,
+            String placementId,
+            PlacementDefinition placement,
+            Position pos,
+            ContentPlacementData state) {
+        if (placement.subject().isEmpty()) {
+            return false;
+        }
+        boolean present = com.understory.village.VillageNpcService.materialize(
+                level, placementId, placement.subject().orElseThrow(), displayNameForRole(placement.subject().orElseThrow()), blockPos(pos));
+        state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, blockPos(pos).asLong());
+        return present;
+    }
+
+    private static java.util.Optional<String> displayNameForRole(String role) {
+        return switch (role) {
+            case "village_elder" -> java.util.Optional.of("拾い人の翁");
+            case "scrap_child" -> java.util.Optional.of("拾い子");
+            default -> java.util.Optional.empty();
+        };
     }
 
     /** VS-20：前任落書きを看板の表面→裏面へ実文順で置く。 */

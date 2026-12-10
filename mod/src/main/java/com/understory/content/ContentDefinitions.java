@@ -123,6 +123,7 @@ public final class ContentDefinitions {
             String originType,
             String flavor,
             Optional<String> text,
+            Optional<String> subject,
             boolean verificationOnly) {
         public static final Codec<PlacementDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("type").forGetter(PlacementDefinition::type),
@@ -139,6 +140,7 @@ public final class ContentDefinitions {
                 Codec.STRING.optionalFieldOf("origin_type", "").forGetter(PlacementDefinition::originType),
                 Codec.STRING.optionalFieldOf("flavor", "").forGetter(PlacementDefinition::flavor),
                 Codec.STRING.optionalFieldOf("text").forGetter(PlacementDefinition::text),
+                Codec.STRING.optionalFieldOf("subject").forGetter(PlacementDefinition::subject),
                 Codec.BOOL.optionalFieldOf("verification_only", false).forGetter(PlacementDefinition::verificationOnly)
         ).apply(instance, PlacementDefinition::new));
     }

@@ -105,12 +105,18 @@ public class TheUnderstory {
         // VS-19：ノミの随伴・出会い・迷子リカバリ
         NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.prologue.PrologueService::onPlayerTick);
+        // VS-22：村初到達・固定NPC対話・器の接触点・手記写し
+        NeoForge.EVENT_BUS.addListener(com.understory.village.VillageContentService::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.village.VillageContentService::onEntityInteract);
+        NeoForge.EVENT_BUS.addListener(com.understory.village.VillageContentService::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs19NomiVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs19NomiVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs20PrologueVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs20PrologueVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs21SmallEncounterVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs21SmallEncounterVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs22VillageCoreVerification::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs22VillageCoreVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.discard.DiscardHeapService::onServerStopping);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> com.understory.discard.DiscardHeapService.onServerTick(event));
         // VS-18：由来物スナップショットの未配達キューと章内配達

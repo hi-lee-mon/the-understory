@@ -1,0 +1,12 @@
+{
+  "name": "拾得物項",
+  "category": "understory:records",
+  "icon": "minecraft:paper",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "text",
+      "text": "あんたが拾ったもの。由来は、物が覚えている。"
+    }
+  ]
+}

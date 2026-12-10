@@ -1,0 +1,12 @@
+{
+  "name": "あなたが捨てたもの",
+  "category": "understory:records",
+  "icon": "minecraft:paper",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "text",
+      "text": "あんたが捨てたもの。捨てた側の記録も、ここにある。"
+    }
+  ]
+}

@@ -23,6 +23,10 @@ public final class UnderstoryNetwork {
                 OpenInvitationPayload.STREAM_CODEC,
                 (payload, context) -> ClientInvitationHooks.openInvitation(payload));
         registrar.playToClient(
+                OpenBookPayload.TYPE,
+                OpenBookPayload.STREAM_CODEC,
+                (payload, context) -> ClientInvitationHooks.openBook(payload));
+        registrar.playToClient(
                 DistantSilhouetteSyncPayload.TYPE,
                 DistantSilhouetteSyncPayload.STREAM_CODEC,
                 (payload, context) -> DistantSilhouetteRenderer.handlePayload(payload));
