@@ -1,0 +1,16 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:moon_forest",
+    "name": "letter_path_entrance",
+    "offset": {
+      "x": 2,
+      "y": 1,
+      "z": -1
+    }
+  },
+  "item_id": "minecraft:paper",
+  "layer": "world_unique",
+  "lore_page_id": "understory:chapter01_letter_scrap"
+}

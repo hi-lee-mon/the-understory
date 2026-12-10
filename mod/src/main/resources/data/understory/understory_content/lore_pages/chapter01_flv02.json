@@ -1,0 +1,12 @@
+{
+  "salvage_item_id": "understory:eve_fruit_seed",
+  "origin_flag": false,
+  "page_data": {
+    "title": "宵の実の種",
+    "pages": [
+      "書かれないまま実ったものの、種"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter01/lore"
+}

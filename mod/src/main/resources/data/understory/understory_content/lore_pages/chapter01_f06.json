@@ -1,0 +1,12 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "絵本の頁5",
+    "pages": [
+      "（下書き——満月の夜。摘みに来る人が丘へ登り、お翁さんは実を摘みました。そして——）（構図だけ描かれ、頁はそこで終わっています）"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter01/lore"
+}

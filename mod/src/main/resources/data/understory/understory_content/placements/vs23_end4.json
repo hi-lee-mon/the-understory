@@ -1,0 +1,16 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:moon_forest",
+    "name": "predecessor_camp",
+    "offset": {
+      "x": 0,
+      "y": 1,
+      "z": 1
+    }
+  },
+  "item_id": "minecraft:written_book",
+  "layer": "world_unique",
+  "lore_page_id": "understory:chapter01_end04"
+}

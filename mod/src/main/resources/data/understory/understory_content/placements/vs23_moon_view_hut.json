@@ -1,0 +1,14 @@
+{
+  "type": "structure",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:moon_forest",
+    "name": "moon_view_hut",
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  },
+  "subject": "moon_view_hut"
+}

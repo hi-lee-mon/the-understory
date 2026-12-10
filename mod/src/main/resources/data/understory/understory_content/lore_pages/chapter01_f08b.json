@@ -1,0 +1,12 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "最新の手紙",
+    "pages": [
+      "摘みに来る人へ　もうすぐです（「よ」の一字だけ、まだ書かれていない——机の上の書きかけ）"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter01/lore"
+}

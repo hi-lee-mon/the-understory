@@ -1,0 +1,14 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:moon_forest",
+    "name": "moon_reading_hill",
+    "offset": {
+      "x": -2,
+      "y": 0,
+      "z": -1
+    }
+  },
+  "text": "この翁、何百年も月を見てる"
+}

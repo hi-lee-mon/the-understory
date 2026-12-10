@@ -45,6 +45,14 @@ public final class UnderstoryAttachments {
                     .copyOnDeath()
                     .build());
 
+
+    /** VS-23：月の林の宝箱開封と探索進行。サーバー権威のため同期しない。 */
+    public static final Supplier<AttachmentType<net.minecraft.nbt.CompoundTag>> PLAYER_CHAPTER01 = ATTACHMENTS.register("player_chapter01",
+            () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(() -> new net.minecraft.nbt.CompoundTag())
+                    .serialize(net.minecraft.nbt.CompoundTag.CODEC)
+                    .copyOnDeath()
+                    .build());
+
     /** VS-21：没腐の塊の小選択と未完の頁。サーバー権威のため同期しない。 */
     public static final Supplier<AttachmentType<net.minecraft.nbt.CompoundTag>> PLAYER_SMALL_ENCOUNTER = ATTACHMENTS.register("player_small_encounter",
             () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(() -> new net.minecraft.nbt.CompoundTag())

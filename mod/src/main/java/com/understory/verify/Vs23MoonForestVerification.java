@@ -1,0 +1,462 @@
+package com.understory.verify;
+
+import com.understory.TheUnderstory;
+import com.understory.attachment.UnderstoryAttachments;
+import com.understory.content.ContentDefinitions.PlacementDefinition;
+import com.understory.content.ReefLayoutDefinitions.Position;
+import com.understory.content.UnderstoryContentManager;
+import com.understory.discard.OriginDeliveryData;
+import com.understory.discard.OriginDeliveryService;
+import com.understory.item.UnderstoryDataComponents;
+import com.understory.item.UnderstoryItems;
+import com.understory.salvage.ContentPlacementData;
+import com.understory.salvage.ContentPlacementService;
+import com.understory.salvage.SalvageObjectEntity;
+import com.understory.salvage.SalvagePickupService;
+import com.understory.transfer.CarryInteractionGuard;
+import com.understory.transfer.CarrySchema;
+import com.understory.village.MoonForestContentService;
+import com.understory.village.TwiceDiscardedData;
+import com.understory.village.VillageNpcService;
+import com.understory.worldgen.UnderstoryLevelStems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.WrittenBookContent;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/** VS-23 自動検証——月の林探索骨格。実行：-Dunderstory.vs23verify=true */
+public final class Vs23MoonForestVerification {
+    private static boolean tickStarted = false;
+
+    private static final List<String> EXPECTED_SEQUENCE = List.of(
+            "letter_path_entrance", "approach_path", "unwritten_orchard",
+            "moon_view_hut", "moon_reading_hill", "picking_hill");
+
+    private static final List<String> STRUCTURES = List.of(
+            "vs23_moon_letter_entrance", "vs23_moon_approach_path", "vs23_moon_orchard",
+            "vs23_moon_view_hut", "vs23_moon_twice_storage", "vs23_moon_predecessor_camp",
+            "vs23_moon_reading_hill_stone", "vs23_moon_arena_pedestal");
+
+    private static final Map<String, String> WRITTEN_FRAGMENTS = new LinkedHashMap<>();
+    static {
+        WRITTEN_FRAGMENTS.put("vs23_page1", "満月の夜にだけ実る実の木");
+        WRITTEN_FRAGMENTS.put("vs23_page2", "摘みに来る人だ");
+        WRITTEN_FRAGMENTS.put("vs23_page3", "何百枚も、同じ文です");
+        WRITTEN_FRAGMENTS.put("vs23_page4", "今日も書いています");
+        WRITTEN_FRAGMENTS.put("vs23_page5", "頁はそこで終わっています");
+        WRITTEN_FRAGMENTS.put("vs23_drafts", "結末は");
+        WRITTEN_FRAGMENTS.put("vs23_newest_letter", "まだ書かれていない");
+        WRITTEN_FRAGMENTS.put("vs23_oldest_letter", "樹皮に食い込みかけ");
+        WRITTEN_FRAGMENTS.put("vs23_calendar", "次の日の欄だけが真白いまま");
+        WRITTEN_FRAGMENTS.put("vs23_end1", "実は、摘まれて終わるのか");
+        WRITTEN_FRAGMENTS.put("vs23_end2", "手紙は、届いて終わるのか");
+        WRITTEN_FRAGMENTS.put("vs23_end3", "月は、満ちて終わるのか");
+        WRITTEN_FRAGMENTS.put("vs23_end4", "欠けたまま、終われるのか");
+    }
+
+    private static final Map<String, String> ENVIRONMENT_TEXTS = new LinkedHashMap<>();
+    static {
+        ENVIRONMENT_TEXTS.put("vs23_tx01_grf01a", "見回りの径");
+        ENVIRONMENT_TEXTS.put("vs23_tx01_grf01b", "実はまだ実っていません");
+        ENVIRONMENT_TEXTS.put("vs23_tx01_grf01c", "見回り中　間もなく戻ります");
+        ENVIRONMENT_TEXTS.put("vs23_tx01_grf01d", "帰り道　→");
+        ENVIRONMENT_TEXTS.put("vs23_tx01_grf02", "何百年も月を見てる");
+        ENVIRONMENT_TEXTS.put("vs23_tx01_grf03", "狼は翁の見回りをしてる");
+        ENVIRONMENT_TEXTS.put("vs23_tx01_grf04", "全部集めれば、月は直る");
+        ENVIRONMENT_TEXTS.put("vs23_tx01_grf05", "実を守る番犬らしい");
+    }
+
+    private Vs23MoonForestVerification() {
+    }
+
+    public static void onServerStarted(ServerStartedEvent event) {
+        if (!Boolean.parseBoolean(System.getProperty("understory.vs23verify", "false"))) {
+            return;
+        }
+        ServerLevel level = event.getServer().getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (level == null) {
+            return;
+        }
+        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
+            if (!entry.getKey().getPath().startsWith("vs23_")) {
+                continue;
+            }
+            Optional<Position> position = ContentPlacementService.resolvePosition(entry.getValue());
+            position.ifPresent(pos -> level.getChunkSource().getChunk(pos.x() >> 4, pos.z() >> 4, true));
+        }
+    }
+
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (!Boolean.parseBoolean(System.getProperty("understory.vs23verify", "false")) || tickStarted) {
+            return;
+        }
+        if (event.getServer().getTickCount() < 60) {
+            return;
+        }
+        tickStarted = true;
+        runVerification(event.getServer());
+    }
+
+    private static void runVerification(MinecraftServer server) {
+        Checker check = new Checker();
+        ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (level == null) {
+            check.expect(false, "国次元が存在する");
+            check.finish(server, "vs23");
+            return;
+        }
+        ContentPlacementData placements = ContentPlacementService.placementData(server);
+        OriginDeliveryData deliveries = OriginDeliveryService.deliveryData(server);
+        TwiceDiscardedData twice = TwiceDiscardedData.get(server);
+        CompoundTag placementsBefore = placements.save(new CompoundTag(), server.overworld().registryAccess());
+        CompoundTag deliveriesBefore = deliveries.save(new CompoundTag(), server.overworld().registryAccess());
+        CompoundTag twiceBefore = twice.save(new CompoundTag(), server.overworld().registryAccess());
+        List<ServerPlayer> players = new ArrayList<>();
+        try {
+            // 手動確認で拾われた世界一意品が残っていても、検証入力はVS-23配置単位で隔離する。
+            // 終了時は全体スナップショットへ戻すため、本番側の取得済み状態は失われない。
+            for (ResourceLocation id : UnderstoryContentManager.placements().keySet()) {
+                if (id.getPath().startsWith("vs23_")) {
+                    placements.clearPlacement(id.toString());
+                }
+            }
+            verifyDefinitions(check);
+            materializeAll(level);
+            verifyStructures(check, level);
+            verifyFragmentsAndTexts(check, level, players);
+            verifyPickingBasket(check, players);
+            verifyLootChests(check, level, players);
+            verifyNpcsAndGestures(check, level, players);
+            verifyOriginAffinity(check, server, level, players);
+            verifyTwiceDiscarding(check, server, players);
+        } catch (Exception e) {
+            check.expect(false, "検証で例外が発生しない");
+            TheUnderstory.LOGGER.error("[VS-23] verification exception", e);
+        } finally {
+            try {
+                for (ServerPlayer player : players) {
+                    player.discard();
+                }
+                placements.restoreFrom(placementsBefore, server.overworld().registryAccess());
+                deliveries.restoreFrom(deliveriesBefore, server.overworld().registryAccess());
+                twice.restoreFrom(twiceBefore, server.overworld().registryAccess());
+                materializeAll(level);
+            } catch (Exception e) {
+                check.expect(false, "検証状態を復元できる");
+                TheUnderstory.LOGGER.error("[VS-23] restore exception", e);
+            }
+        }
+        check.finish(server, "vs23");
+    }
+
+    private static void verifyDefinitions(Checker check) {
+        var chapter = UnderstoryContentManager.chapter(ResourceLocation.fromNamespaceAndPath("understory", "chapter01_moon_forest"));
+        check.expect(chapter != null && EXPECTED_SEQUENCE.equals(chapter.placeSequence()),
+                "chapter01の場所列が径口→参道→果樹園→小屋→月読みの丘→摘み丘の正典順");
+        var reef = UnderstoryContentManager.reefLayout(ResourceLocation.fromNamespaceAndPath("understory", "moon_forest"));
+        boolean anchors = reef != null;
+        if (reef != null) {
+            for (String name : List.of("letter_path_entrance", "approach_path", "unwritten_orchard", "moon_view_hut",
+                    "twice_discarded_storage", "predecessor_camp", "moon_reading_hill", "picking_hill")) {
+                anchors &= reef.anchor(name) != null;
+            }
+        }
+        check.expect(anchors, "月の林の探索アンカーがVS-09地形配置表へ揃っている");
+        long placements = UnderstoryContentManager.placements().keySet().stream()
+                .filter(id -> id.getPath().startsWith("vs23_")).count();
+        check.expect(placements >= 45, "VS-23の構造物・断片・宝箱・環境文字配置が定義されている");
+    }
+
+    private static void materializeAll(ServerLevel level) {
+        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
+            if (!entry.getKey().getPath().startsWith("vs23_")) {
+                continue;
+            }
+            Optional<Position> position = ContentPlacementService.resolvePosition(entry.getValue());
+            if (position.isEmpty()) {
+                continue;
+            }
+            Position pos = position.get();
+            level.getChunkSource().getChunk(pos.x() >> 4, pos.z() >> 4, true);
+            ContentPlacementService.materialize(level, entry.getKey().toString(), entry.getValue(), pos);
+        }
+    }
+
+    private static void verifyStructures(Checker check, ServerLevel level) {
+        checkFeatureAt(check, level, "vs23_moon_letter_entrance", 0, 4, 0, Blocks.SPRUCE_LOG, "手紙の径口の門がある");
+        checkFeatureAt(check, level, "vs23_moon_letter_entrance", 3, 1, -2, Blocks.OAK_LOG, "手紙の葉を載せる木がある");
+        checkFeatureAt(check, level, "vs23_moon_letter_entrance", 4, 3, -2, Blocks.OAK_LEAVES, "径口の葉の塊が視認できる");
+        checkFeatureAt(check, level, "vs23_moon_approach_path", -3, 1, -2, Blocks.STONE_BRICK_WALL, "参道の石標がある");
+        checkFeatureAt(check, level, "vs23_moon_orchard", -4, 1, -3, Blocks.OAK_LOG, "果樹園の木列がある");
+        checkFeatureAt(check, level, "vs23_moon_orchard", 4, 1, 3, Blocks.OAK_LOG, "宝箱や立て札が果樹園の木を食い替えない");
+        checkFeatureAt(check, level, "vs23_moon_orchard", 1, 1, 5, Blocks.OAK_FENCE, "果樹園の囲いがある");
+        checkFeatureAt(check, level, "vs23_moon_view_hut", 1, 1, -1, Blocks.CARTOGRAPHY_TABLE, "月見翁の書き机がある");
+        checkFeatureAt(check, level, "vs23_moon_view_hut", -1, 1, -1, Blocks.BOOKSHELF, "小屋の書架がある");
+        checkFeatureAt(check, level, "vs23_moon_twice_storage", 0, 1, 0, Blocks.BARREL, "二度棄ての物置がある");
+        checkFeatureAt(check, level, "vs23_moon_predecessor_camp", 0, 1, 0, Blocks.CAMPFIRE, "前任の露営がある");
+        checkFeatureAt(check, level, "vs23_moon_reading_hill_stone", 0, 1, 0, Blocks.STONE_BRICK_SLAB, "月読みの丘の石座がある");
+        checkFeatureAt(check, level, "vs23_moon_arena_pedestal", 0, 2, 0, Blocks.CHISELED_STONE_BRICKS, "アリーナ台座がある");
+        for (String chest : List.of("vs23_loot_chest_entrance", "vs23_loot_chest_orchard", "vs23_loot_chest_camp", "vs23_loot_chest_hill")) {
+            checkFeatureAt(check, level, chest, 0, 0, 0, Blocks.CHEST, chest + " が宝箱として置かれる");
+        }
+    }
+
+    private static void checkFeatureAt(Checker check, ServerLevel level, String placementId, int dx, int dy, int dz, Block block, String label) {
+        String fullId = "understory:" + placementId;
+        Optional<Long> floor = ContentPlacementService.placementData(level.getServer()).materializedPosition(fullId);
+        boolean present = floor.isPresent() && level.getBlockState(BlockPos.of(floor.orElseThrow()).offset(dx, dy, dz)).is(block);
+        check.expect(present, label);
+    }
+
+    private static void verifyFragmentsAndTexts(Checker check, ServerLevel level, List<ServerPlayer> players) {
+        ServerPlayer player = VerificationPlayers.realPlayer(level, "vs23_pick");
+        players.add(player);
+        player.getInventory().clearContent();
+        int visibleScraps = 0;
+        for (String scrapId : List.of("vs23_letter_scrap_entrance_1", "vs23_letter_scrap_entrance_2", "vs23_letter_scrap_approach")) {
+            SalvageObjectEntity scrap = salvageEntity(level, scrapId);
+            if (scrap != null && scrap.carriedItem().is(Items.PAPER)
+                    && scrap.carriedItem().getDisplayName().getString().contains("摘みに来る人へ　もうすぐですよ")) {
+                visibleScraps++;
+            }
+        }
+        check.expect(visibleScraps == 3, "手紙の葉の最低表現として同文の紙片が視認できる");
+        int pickedWritten = 0;
+        for (String id : WRITTEN_FRAGMENTS.keySet()) {
+            SalvageObjectEntity entity = salvageEntity(level, id);
+            check.expect(entity != null, id + " が拾い物として配置される");
+            if (entity != null && SalvagePickupService.tryPickup(player, entity)) {
+                pickedWritten++;
+            }
+        }
+        check.expect(pickedWritten == WRITTEN_FRAGMENTS.size(), "頁1〜5・草稿・手紙・暦・結末の欠片4個を拾える");
+        StringBuilder allPages = new StringBuilder();
+        int writtenBooks = 0;
+        for (ItemStack stack : player.getInventory().items) {
+            if (!stack.is(Items.WRITTEN_BOOK)) {
+                continue;
+            }
+            writtenBooks++;
+            WrittenBookContent content = stack.get(DataComponents.WRITTEN_BOOK_CONTENT);
+            if (content != null) {
+                content.getPages(false).forEach(page -> allPages.append(page.getString()).append('\n'));
+            }
+        }
+        check.expect(writtenBooks == WRITTEN_FRAGMENTS.size(), "拾った断片が読める書物になる");
+        for (Map.Entry<String, String> fragment : WRITTEN_FRAGMENTS.entrySet()) {
+            check.expect(allPages.toString().contains(fragment.getValue()), fragment.getKey() + " の実文を読める");
+        }
+
+        for (Map.Entry<String, String> sign : ENVIRONMENT_TEXTS.entrySet()) {
+            String fullId = "understory:" + sign.getKey();
+            Optional<Long> pos = ContentPlacementService.placementData(level.getServer()).materializedPosition(fullId);
+            boolean readable = false;
+            StringBuilder text = new StringBuilder();
+            if (pos.isPresent() && level.getBlockEntity(BlockPos.of(pos.orElseThrow())) instanceof SignBlockEntity signEntity) {
+                for (int i = 0; i < 4; i++) {
+                    text.append(signEntity.getFrontText().getMessage(i, false).getString());
+                    text.append(signEntity.getBackText().getMessage(i, false).getString());
+                }
+                readable = text.toString().contains(sign.getValue());
+            }
+            if (!readable) {
+                TheUnderstory.LOGGER.warn("[VS-23] sign unreadable id={} pos={} block={} text={}",
+                        sign.getKey(), pos.map(BlockPos::of).map(BlockPos::toShortString).orElse("missing"),
+                        pos.map(BlockPos::of).map(blockPos -> level.getBlockState(blockPos).toString()).orElse("none"), text);
+            }
+            check.expect(readable, sign.getKey() + " を看板/落書きとして世界内で読める");
+            SalvageObjectEntity pickup = salvageEntity(level, sign.getKey());
+            check.expect(pickup == null, sign.getKey() + " は拾い物ではない");
+        }
+    }
+
+    private static SalvageObjectEntity salvageEntity(ServerLevel level, String shortId) {
+        String fullId = "understory:" + shortId;
+        List<SalvageObjectEntity> matches = level.getEntitiesOfClass(SalvageObjectEntity.class,
+                new AABB(220, 50, -45, 395, 105, 105),
+                entity -> fullId.equals(entity.placementId()) && !entity.isRemoved());
+        return matches.isEmpty() ? null : matches.getFirst();
+    }
+
+    private static void verifyPickingBasket(Checker check, List<ServerPlayer> players) {
+        ServerPlayer player = players.stream().filter(p -> "vs23_pick".equals(p.getGameProfile().getName())).findFirst().orElseThrow();
+        ItemStack basket = player.getInventory().items.stream()
+                .filter(stack -> stack.is(UnderstoryItems.PICKING_BASKET.get())).findFirst().orElse(ItemStack.EMPTY);
+        if (basket.isEmpty()) {
+            SalvageObjectEntity entity = salvageEntity((ServerLevel) player.level(), "vs23_picking_basket");
+            if (entity != null) {
+                SalvagePickupService.tryPickup(player, entity);
+                basket = player.getInventory().items.stream()
+                        .filter(stack -> stack.is(UnderstoryItems.PICKING_BASKET.get())).findFirst().orElse(ItemStack.EMPTY);
+            }
+        }
+        check.expect(!basket.isEmpty() && CarrySchema.portableContainerCapacity(basket) == 4,
+                "摘み籠が容量4の携行品として拾える");
+        if (!basket.isEmpty()) {
+            check.expect(CarryInteractionGuard.shouldBlockPortableContainerInsertion(
+                    new ItemStack(Items.DIRT), basket, ClickAction.SECONDARY),
+                    "摘み籠へ通常アイテムを入れられない");
+            ItemStack salvageBook = player.getInventory().items.stream()
+                    .filter(stack -> stack.is(Items.WRITTEN_BOOK) && stack.has(UnderstoryDataComponents.SALVAGE_OBJECT.get()))
+                    .findFirst().orElse(ItemStack.EMPTY);
+            check.expect(!salvageBook.isEmpty() && !CarryInteractionGuard.shouldBlockPortableContainerInsertion(
+                    salvageBook.copyWithCount(1), basket, ClickAction.SECONDARY),
+                    "摘み籠へ拾得物は入れられる");
+            if (!salvageBook.isEmpty()) {
+                ItemStack fullBasket = basket.copy();
+                fullBasket.set(DataComponents.BUNDLE_CONTENTS, new net.minecraft.world.item.component.BundleContents(List.of(
+                        salvageBook.copyWithCount(1), salvageBook.copyWithCount(1), salvageBook.copyWithCount(1), salvageBook.copyWithCount(1))));
+                check.expect(CarryInteractionGuard.shouldBlockPortableContainerInsertion(
+                        salvageBook.copyWithCount(1), fullBasket, ClickAction.SECONDARY),
+                        "摘み籠は拾得物4個を超えて入らない");
+            }
+        }
+    }
+
+    private static void verifyLootChests(Checker check, ServerLevel level, List<ServerPlayer> players) {
+        ServerPlayer first = VerificationPlayers.realPlayer(level, "vs23_chesta");
+        ServerPlayer second = VerificationPlayers.realPlayer(level, "vs23_chestb");
+        players.add(first);
+        players.add(second);
+        first.getInventory().clearContent();
+        second.getInventory().clearContent();
+        String chestId = "understory:vs23_loot_chest_entrance";
+        MoonForestContentService.openLootChest(first, chestId);
+        int firstCount = first.getInventory().items.stream().mapToInt(ItemStack::getCount).sum();
+        MoonForestContentService.openLootChest(first, chestId);
+        int firstAgain = first.getInventory().items.stream().mapToInt(ItemStack::getCount).sum();
+        CompoundTag firstState = first.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
+        CompoundTag secondState = second.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
+        check.expect(firstCount > 0 && firstCount == firstAgain, "宝箱は開封ごとに材料/フレーバー品を返し再開封で増えない");
+        check.expect(firstState.getBoolean("chest:" + chestId) && !secondState.getBoolean("chest:" + chestId),
+                "宝箱開封は開けた者ごとの個別層へ記録される");
+        MoonForestContentService.openLootChest(second, chestId);
+        int secondCount = second.getInventory().items.stream().mapToInt(ItemStack::getCount).sum();
+        check.expect(secondCount > 0 && second.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).getBoolean("chest:" + chestId),
+                "先に開けた者がいても後の者へ全員分の宝箱が用意される");
+        boolean noEndFragments = first.getInventory().items.stream().noneMatch(stack -> stack.is(Items.WRITTEN_BOOK))
+                && second.getInventory().items.stream().noneMatch(stack -> stack.is(Items.WRITTEN_BOOK));
+        check.expect(noEndFragments, "結末の欠片は宝箱から出ない");
+    }
+
+    private static void verifyNpcsAndGestures(Checker check, ServerLevel level, List<ServerPlayer> players) {
+        checkNpc(check, level, "moon_viewing_elder", "月見翁");
+        checkNpc(check, level, "reef_resident_flee", "逃げる住人");
+        checkNpc(check, level, "reef_resident_watch", "眺める住人");
+        checkNpc(check, level, "reef_resident_pick", "拾う住人");
+        ServerPlayer player = VerificationPlayers.realPlayer(level, "vs23_npc");
+        players.add(player);
+        for (String role : List.of("reef_resident_flee", "reef_resident_watch", "reef_resident_pick")) {
+            Villager resident = findRole(level, role);
+            if (resident == null) {
+                continue;
+            }
+            player.setPos(resident.getX() + 2.0D, resident.getY(), resident.getZ() + 2.0D);
+            MoonForestContentService.applyResidentGestures(player);
+        }
+        Villager flee = findRole(level, "reef_resident_flee");
+        Villager watch = findRole(level, "reef_resident_watch");
+        Villager pick = findRole(level, "reef_resident_pick");
+        check.expect(flee != null && flee.getPersistentData().contains("understory_last_flee_tick"), "逃げる住人が逃げる仕草だけを行う");
+        check.expect(watch != null && watch.getPersistentData().contains("understory_last_watch_tick"), "眺める住人が眺める仕草だけを行う");
+        check.expect(pick != null && pick.getPersistentData().contains("understory_last_pick_tick"), "拾う住人が拾う仕草だけを行う");
+    }
+
+    private static void checkNpc(Checker check, ServerLevel level, String role, String name) {
+        Villager resident = findRole(level, role);
+        List<Villager> all = level.getEntitiesOfClass(Villager.class, new AABB(220, 50, -45, 395, 105, 105),
+                villager -> role.equals(VillageNpcService.roleOf(villager)) && !villager.isRemoved());
+        check.expect(all.size() == 1 && resident != null
+                        && resident.getCustomName() != null && name.equals(resident.getCustomName().getString())
+                        && !"拾い人の翁".equals(resident.getCustomName().getString()),
+                name + " が最小実体として重複せず配置される");
+    }
+
+    private static Villager findRole(ServerLevel level, String role) {
+        List<Villager> matches = level.getEntitiesOfClass(Villager.class, new AABB(220, 50, -45, 395, 105, 105),
+                villager -> role.equals(VillageNpcService.roleOf(villager)) && !villager.isRemoved());
+        return matches.isEmpty() ? null : matches.getFirst();
+    }
+
+    private static void verifyOriginAffinity(Checker check, MinecraftServer server, ServerLevel level, List<ServerPlayer> players) {
+        ServerPlayer owner = VerificationPlayers.realPlayer(level, "vs23_owner");
+        players.add(owner);
+        var seedResult = OriginDeliveryService.enqueue(owner, "vs23test|l1", "l1", false,
+                new ItemStack(Items.WHEAT_SEEDS), false, level.getGameTime());
+        var stoneResult = OriginDeliveryService.enqueue(owner, "vs23test|l1", "l1", false,
+                new ItemStack(Items.COBBLESTONE), false, level.getGameTime());
+        check.expect(seedResult.queued() && stoneResult.queued(), "検証用の由来物を未配達キューへ入れられる");
+        int materialized = OriginDeliveryService.syncNow(server);
+        check.expect(materialized >= 2, "由来物が月の林へ動的着地する");
+        Optional<OriginDeliveryData.DeliveryRecord> seed = OriginDeliveryService.deliveryData(server).record(seedResult.deliveryId());
+        Optional<OriginDeliveryData.DeliveryRecord> stone = OriginDeliveryService.deliveryData(server).record(stoneResult.deliveryId());
+        check.expect(seed.isPresent() && OriginDeliveryService.DESTINATION_ORCHARD.equals(seed.orElseThrow().destination)
+                        && stone.isPresent() && OriginDeliveryService.DESTINATION_PATH_CORNER.equals(stone.orElseThrow().destination),
+                "由来物がアフィニティどおり果樹園/径の隅へ分かれる");
+        check.expect(seed.isPresent() && OriginDeliveryData.STATUS_MATERIALIZED.equals(seed.orElseThrow().status)
+                        && stone.isPresent() && OriginDeliveryData.STATUS_MATERIALIZED.equals(stone.orElseThrow().status)
+                        && seed.orElseThrow().hasPosition && stone.orElseThrow().hasPosition,
+                "由来物が配達台帳へ実体化済みの着地点を残す");
+        boolean originKept = seed.isPresent() && stone.isPresent()
+                && seed.orElseThrow().ownerUuid.equals(owner.getUUID())
+                && stone.orElseThrow().ownerUuid.equals(owner.getUUID());
+        check.expect(originKept, "由来札に所有者が残り表示分岐へ使える");
+    }
+
+    private static void verifyTwiceDiscarding(Checker check, MinecraftServer server, List<ServerPlayer> players) {
+        ServerPlayer player = VerificationPlayers.realPlayer((ServerLevel) players.getFirst().level(), "vs23_twice");
+        players.add(player);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIRT, 3));
+        int before = TwiceDiscardedData.get(server).records().size();
+        MoonForestContentService.acceptTwiceDiscarded(player, InteractionHand.MAIN_HAND);
+        List<TwiceDiscardedData.Record> rows = TwiceDiscardedData.get(server).records();
+        check.expect(rows.size() == before + 1
+                        && rows.getLast().itemId().equals("minecraft:dirt")
+                        && rows.getLast().destination().equals("draft_seat")
+                        && player.getItemInHand(InteractionHand.MAIN_HAND).getCount() == 2,
+                "物置へ二度棄てすると受理・記録される");
+        boolean noSeatDelivery = OriginDeliveryService.deliveryData(server).recordsView().values().stream()
+                .noneMatch(record -> "draft_seat".equals(record.destination));
+        check.expect(noSeatDelivery, "二度棄ての着点へ実体配達しない");
+    }
+
+    private static final class Checker {
+        private int pass = 0;
+        private int fail = 0;
+
+        void expect(boolean condition, String label) {
+            if (condition) {
+                pass++;
+                TheUnderstory.LOGGER.info("[VS-23] PASS: {}", label);
+            } else {
+                fail++;
+                TheUnderstory.LOGGER.error("[VS-23] FAIL: {}", label);
+            }
+        }
+
+        void finish(MinecraftServer server, String name) {
+            TheUnderstory.LOGGER.info("[UnderstoryVerify] {} verification end pass={} fail={}", name, pass, fail);
+        }
+    }
+}

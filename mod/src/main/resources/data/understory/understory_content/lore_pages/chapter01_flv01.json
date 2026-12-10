@@ -1,0 +1,12 @@
+{
+  "salvage_item_id": "understory:picking_basket",
+  "origin_flag": false,
+  "page_data": {
+    "title": "摘み籠",
+    "pages": [
+      "満月の夜のために編まれた、一度も使われなかった籠"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter01/lore"
+}

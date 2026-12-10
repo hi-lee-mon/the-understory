@@ -1,0 +1,13 @@
+{
+  "type": "loot_chest",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:moon_forest",
+    "name": "unwritten_orchard",
+    "offset": {
+      "x": 5,
+      "y": 0,
+      "z": 4
+    }
+  }
+}

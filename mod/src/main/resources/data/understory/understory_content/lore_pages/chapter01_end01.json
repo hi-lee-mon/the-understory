@@ -1,0 +1,12 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "結末の欠片1",
+    "pages": [
+      "あの……実は、摘まれて終わるのか。摘まれないまま残るのか"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter01/end_record"
+}

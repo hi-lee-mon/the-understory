@@ -382,7 +382,33 @@ public final class OriginDeliveryService {
         TargetColumn column = targetColumn(record);
         level.getChunkSource().getChunk(column.x() >> 4, column.z() >> 4, true);
         int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.x(), column.z());
+        // 果樹園の幹・囲い・骨格床の上を地表と誤認しない。由来物は章の地面へ落ちるのが正しく、
+        // 構造物の上へ乗ると探索時に届かない宝物に見える。
+        while (surfaceY > level.getMinBuildHeight() + 1) {
+            BlockPos supportPos = new BlockPos(column.x(), surfaceY - 1, column.z());
+            var support = level.getBlockState(supportPos);
+            if (!isArtificialSupport(support)) {
+                break;
+            }
+            surfaceY--;
+        }
         return new BlockPos(column.x(), Math.max(level.getMinBuildHeight() + 1, surfaceY), column.z());
+    }
+
+    private static boolean isArtificialSupport(net.minecraft.world.level.block.state.BlockState state) {
+        return state.is(net.minecraft.world.level.block.Blocks.OAK_LOG)
+                || state.is(net.minecraft.world.level.block.Blocks.SPRUCE_LOG)
+                || state.is(net.minecraft.world.level.block.Blocks.OAK_PLANKS)
+                || state.is(net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS)
+                || state.is(net.minecraft.world.level.block.Blocks.OAK_FENCE)
+                || state.is(net.minecraft.world.level.block.Blocks.SPRUCE_FENCE)
+                || state.is(net.minecraft.world.level.block.Blocks.STONE_BRICK_WALL)
+                || state.is(net.minecraft.world.level.block.Blocks.STONE_BRICK_SLAB)
+                || state.is(net.minecraft.world.level.block.Blocks.SPRUCE_SLAB)
+                || state.is(net.minecraft.world.level.block.Blocks.STONE_BRICKS)
+                || state.is(net.minecraft.world.level.block.Blocks.CHISELED_STONE_BRICKS)
+                || state.is(net.minecraft.world.level.block.Blocks.CHEST)
+                || state.is(net.minecraft.world.level.block.Blocks.BARREL);
     }
 
     private static Position anchorPosition(String destination) {

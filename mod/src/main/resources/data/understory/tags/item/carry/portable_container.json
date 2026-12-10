@@ -3,6 +3,7 @@
   "values": [
     "minecraft:bundle",
     "minecraft:white_shulker_box",
-    "understory:salvage_pouch"
+    "understory:salvage_pouch",
+    "understory:picking_basket"
   ]
 }
