@@ -1,0 +1,125 @@
+package com.understory.salvage;
+
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import org.joml.Vector3f;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * VS-16：拾得物の表示・接触拾得を担う永続表示実体。
+ * ItemDisplay 系なので自然消滅・アイテム吸収合併・ホッパー回収の対象にならない。
+ */
+public class SalvageObjectEntity extends Display.ItemDisplay {
+    private static final DustParticleOptions VERMILION_DUST = new DustParticleOptions(new Vector3f(0.710F, 0.267F, 0.173F), 0.65F);
+
+    private String placementId = "";
+    private String layer = SalvageObjectData.WORLD_UNIQUE;
+    private String lorePageId = "";
+    private UUID targetUuid;
+
+    public SalvageObjectEntity(EntityType<? extends SalvageObjectEntity> type, Level level) {
+        super(type, level);
+        setNoGravity(true);
+        setInvulnerable(true);
+        setGlowingTag(true);
+    }
+
+    public void configure(String placementId, String layer, Optional<String> lorePageId, Optional<UUID> targetUuid, ItemStack displayStack) {
+        this.placementId = placementId;
+        this.layer = layer;
+        this.lorePageId = lorePageId.orElse("");
+        this.targetUuid = targetUuid.orElse(null);
+        getSlot(0).set(displayStack.copy());
+    }
+
+    public String placementId() {
+        return placementId;
+    }
+
+    public String layer() {
+        return layer;
+    }
+
+    public Optional<String> lorePageId() {
+        return lorePageId.isEmpty() ? Optional.empty() : Optional.of(lorePageId);
+    }
+
+    public Optional<UUID> targetUuid() {
+        return Optional.ofNullable(targetUuid);
+    }
+
+    public ItemStack carriedItem() {
+        return getSlot(0).get().copy();
+    }
+
+    @Override
+    public int getTeamColor() {
+        return 0xB5442C;
+    }
+
+    @Override
+    public boolean isPickable() {
+        return true;
+    }
+
+    @Override
+    public boolean broadcastToPlayer(ServerPlayer player) {
+        if (!SalvageObjectData.INDIVIDUAL.equals(layer)) {
+            return true;
+        }
+        return targetUuid != null && targetUuid.equals(player.getUUID());
+    }
+
+    @Override
+    public void playerTouch(Player player) {
+        if (!level().isClientSide && player instanceof ServerPlayer serverPlayer) {
+            SalvagePickupService.tryPickup(serverPlayer, this);
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide && tickCount % 7 == 0) {
+            double angle = (tickCount % 40) / 40.0D * Math.PI * 2.0D;
+            double radius = 0.24D;
+            level().addParticle(
+                    VERMILION_DUST,
+                    getX() + Math.cos(angle) * radius,
+                    getY() + 0.28D + (tickCount % 3) * 0.025D,
+                    getZ() + Math.sin(angle) * radius,
+                    0.0D, 0.012D, 0.0D);
+        }
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        placementId = tag.getString("understory_placement_id");
+        layer = tag.getString("understory_layer");
+        if (layer.isEmpty()) {
+            layer = SalvageObjectData.WORLD_UNIQUE;
+        }
+        lorePageId = tag.getString("understory_lore_page_id");
+        targetUuid = tag.hasUUID("understory_target_uuid") ? tag.getUUID("understory_target_uuid") : null;
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putString("understory_placement_id", placementId);
+        tag.putString("understory_layer", layer);
+        tag.putString("understory_lore_page_id", lorePageId);
+        if (targetUuid != null) {
+            tag.putUUID("understory_target_uuid", targetUuid);
+        }
+    }
+}

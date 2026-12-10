@@ -1,0 +1,13 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "tidepool_scatter",
+    "offset": {"x": 2, "y": 2, "z": 0}
+  },
+  "item_id": "minecraft:paper",
+  "layer": "individual",
+  "target_uuid": "16160000-0000-4000-8000-00000000000b",
+  "verification_only": true
+}

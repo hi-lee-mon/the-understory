@@ -1,0 +1,78 @@
+package com.understory.salvage;
+
+import com.understory.attachment.PlayerDiscards;
+import com.understory.attachment.UnderstoryAttachments;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
+
+/** VS-16：接触拾得のサーバー権威処理。 */
+public final class SalvagePickupService {
+    private SalvagePickupService() {
+    }
+
+    /** 部分だけ入って残りが消えることを防ぐ。Inventory#add は一部だけ入っても true を返しうる。 */
+    private static boolean canInsertAll(ServerPlayer player, ItemStack stack) {
+        int remaining = stack.getCount();
+        int maxStack = stack.getMaxStackSize();
+        for (ItemStack slot : player.getInventory().items) {
+            if (slot.isEmpty()) {
+                remaining -= maxStack;
+            } else if (ItemStack.isSameItemSameComponents(slot, stack) && slot.getCount() < Math.min(maxStack, slot.getMaxStackSize())) {
+                remaining -= Math.min(maxStack, slot.getMaxStackSize()) - slot.getCount();
+            }
+            if (remaining <= 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean tryPickup(ServerPlayer player, SalvageObjectEntity entity) {
+        if (entity.placementId().isEmpty() || entity.isRemoved()) {
+            return false;
+        }
+        ContentPlacementData state = ContentPlacementService.placementData(player.server);
+        if ((SalvageObjectData.WORLD_UNIQUE.equals(entity.layer()) || SalvageObjectData.SHARED_ORIGIN.equals(entity.layer()))
+                && state.isTaken(entity.placementId())) {
+            entity.discard();
+            return false;
+        }
+        if (SalvageObjectData.INDIVIDUAL.equals(entity.layer())) {
+            if (entity.targetUuid().isEmpty() || !entity.targetUuid().orElseThrow().equals(player.getUUID())) {
+                return false;
+            }
+            if (state.hasAcquired(entity.placementId(), player.getUUID())) {
+                entity.discard();
+                return false;
+            }
+        }
+
+        ItemStack stack = entity.carriedItem();
+        if (stack.isEmpty() || !canInsertAll(player, stack)) {
+            return false;
+        }
+        if (!player.getInventory().add(stack.copy())) {
+            return false;
+        }
+
+        entity.lorePageId().ifPresent(loreId -> {
+            PlayerDiscards current = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
+            player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), current.withAcquiredLore(loreId));
+        });
+        long gameTime = player.serverLevel().getGameTime();
+        if (SalvageObjectData.INDIVIDUAL.equals(entity.layer())) {
+            state.markAcquired(entity.placementId(), player.getUUID(), ContentPlacementService.PLACEMENT_SCHEMA_VERSION);
+        } else {
+            state.markTaken(entity.placementId(), player.getUUID(), gameTime, ContentPlacementService.PLACEMENT_SCHEMA_VERSION);
+        }
+        player.playNotifySound(
+                entity.lorePageId().isPresent() ? SoundEvents.BOOK_PAGE_TURN : SoundEvents.ITEM_PICKUP,
+                SoundSource.PLAYERS,
+                0.55F,
+                0.9F);
+        entity.discard();
+        return true;
+    }
+}

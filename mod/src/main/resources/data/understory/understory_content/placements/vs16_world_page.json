@@ -1,0 +1,13 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "tidepool_scatter",
+    "offset": {"x": 0, "y": 2, "z": 0}
+  },
+  "item_id": "minecraft:written_book",
+  "layer": "world_unique",
+  "lore_page_id": "understory:chapter01_fragment1",
+  "verification_only": true
+}
