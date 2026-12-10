@@ -26,5 +26,8 @@
   "item.understory.moon_crystal_shard": "Chipped Moon Crystal",
   "item.understory.eve_fruit": "Eve Fruit",
   "item.understory.moon_dew": "Moon Dew",
-  "item.understory.eve_fruit_seed": "Eve Fruit Seed"
+  "item.understory.eve_fruit_seed": "Eve Fruit Seed",
+  "block.understory.molder_root": "Molder Root",
+  "block.understory.moonlight_streak": "Moonlight Streak",
+  "entity.understory.waiting_beast": "Waiting Beast"
 }

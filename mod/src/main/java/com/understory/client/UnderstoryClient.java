@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
@@ -22,6 +23,7 @@ public class UnderstoryClient {
         NeoForge.EVENT_BUS.addListener(DistantSilhouetteRenderer::onRenderLevelStage);
         NeoForge.EVENT_BUS.addListener(SalvagePickupHud::onRenderGui);
         NeoForge.EVENT_BUS.addListener(DistantSilhouetteRenderer::onLoggedOut);
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MoonlightClientState.clear());
         modEventBus.addListener(UnderstoryClient::registerRenderers);
         modEventBus.addListener(UnderstoryClient::registerDimensionSpecialEffects);
         modEventBus.addListener(UnderstoryClient::registerClientReloadListeners);
@@ -44,6 +46,7 @@ public class UnderstoryClient {
         event.registerEntityRenderer(UnderstoryEntities.SALVAGE_OBJECT.get(), SalvageObjectRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.NOMI.get(), NomiRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.MOLDER_MASS.get(), MolderMassRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.WAITING_BEAST.get(), net.minecraft.client.renderer.entity.WolfRenderer::new);
     }
 
     /** VS-19：最終モデル前の骨格表示。欠けた頁の精霊へ寄せて、発光する紙片として描く。 */

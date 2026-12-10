@@ -1,0 +1,10 @@
+{
+  "type": "molder_root",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:moon_forest",
+    "name": "approach_path",
+    "offset": { "x": 0, "y": 0, "z": -1 }
+  },
+  "subject": "forced_x"
+}

@@ -26,5 +26,8 @@
   "item.understory.moon_crystal_shard": "欠けた月の結晶",
   "item.understory.eve_fruit": "宵の実",
   "item.understory.moon_dew": "月の露",
-  "item.understory.eve_fruit_seed": "宵の実の種"
+  "item.understory.eve_fruit_seed": "宵の実の種",
+  "block.understory.molder_root": "没腐の根",
+  "block.understory.moonlight_streak": "月光の筋",
+  "entity.understory.waiting_beast": "待ちぼうけの獣"
 }

@@ -1,0 +1,10 @@
+{
+  "type": "waiting_beast",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:moon_forest",
+    "name": "unwritten_orchard",
+    "offset": { "x": -4, "y": 0, "z": 1 }
+  },
+  "subject": "orchard_patrol"
+}

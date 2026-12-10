@@ -6,6 +6,7 @@ import com.understory.trashbin.L1TrashBinBlock;
 import com.understory.trashbin.L2TrashBinBlock;
 import com.understory.trashbin.ReturnMouthBlock;
 import com.understory.trashbin.VillageCommonBinBlock;
+import com.understory.moonlight.MoonlightStreakBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -80,6 +81,26 @@ public final class UnderstoryBlocks {
                     .strength(1.0F, 4.0F)
                     .sound(SoundType.WOOD)
                     .noOcclusion()));
+
+    /** VS-24：月光で開くまで通行を塞ぐ、破壊で抜けられない没腐の根。 */
+    public static final DeferredBlock<Block> MOLDER_ROOT = BLOCKS.registerSimpleBlock(
+            "molder_root",
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BROWN)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.MANGROVE_ROOTS)
+                    .noOcclusion());
+
+    /** VS-24：シェーダーOFFでも径を示す一次導線の月光。 */
+    public static final DeferredBlock<MoonlightStreakBlock> MOONLIGHT_STREAK = BLOCKS.register(
+            "moonlight_streak",
+            () -> new MoonlightStreakBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_LIGHT_BLUE)
+                    .strength(-1.0F, 3600000.0F)
+                    .sound(SoundType.GLASS)
+                    .noOcclusion()
+                    .noCollission()
+                    .lightLevel(state -> 15)));
 
     private UnderstoryBlocks() {
     }

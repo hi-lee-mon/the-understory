@@ -10,6 +10,7 @@ import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
@@ -98,6 +99,26 @@ final class VerificationPlayers {
                 }
             }
             return null;
+        }
+
+        com.understory.network.MoonlightCycleSyncPayload lastMoonlightCycleSync() {
+            for (int i = packets.size() - 1; i >= 0; i--) {
+                if (packets.get(i) instanceof ClientboundCustomPayloadPacket packet
+                        && packet.payload() instanceof com.understory.network.MoonlightCycleSyncPayload sync) {
+                    return sync;
+                }
+            }
+            return null;
+        }
+
+        int soundPacketCount() {
+            int count = 0;
+            for (Packet<?> packet : packets) {
+                if (packet instanceof ClientboundSoundPacket) {
+                    count++;
+                }
+            }
+            return count;
         }
     }
 }

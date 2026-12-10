@@ -164,7 +164,11 @@ public final class UnderstoryContentManager {
                 boolean structure = "structure".equals(placement.type());
                 boolean npc = "npc".equals(placement.type());
                 boolean lootChest = "loot_chest".equals(placement.type());
-                if (!salvageObject && !environmentText && !structure && !npc && !lootChest) {
+                boolean moonlightStreak = "moonlight_streak".equals(placement.type());
+                boolean molderRoot = "molder_root".equals(placement.type());
+                boolean waitingBeast = "waiting_beast".equals(placement.type());
+                if (!salvageObject && !environmentText && !structure && !npc && !lootChest
+                        && !moonlightStreak && !molderRoot && !waitingBeast) {
                     throw new IllegalStateException("配置 type が不正です: " + entry.getKey() + " type=" + placement.type());
                 }
                 if (placement.position().isPresent() == placement.anchor().isPresent()) {

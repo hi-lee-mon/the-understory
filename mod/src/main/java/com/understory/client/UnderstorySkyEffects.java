@@ -80,6 +80,9 @@ public final class UnderstorySkyEffects extends DimensionSpecialEffects.Overworl
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, profile.moonAlpha() * rainClearance);
         int moonPhase = profile.useWorldMoonPhase() ? level.getMoonPhase() : profile.moonPhase();
+        if (ResourceLocation.fromNamespaceAndPath("understory", "moon_forest").equals(profile.biome())) {
+            moonPhase = MoonlightClientState.displayMoonPhase(moonPhase);
+        }
         drawMoon(celestialMatrix, moonPhase);
 
         float starBrightness = profile.starBrightness() * rainClearance;

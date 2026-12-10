@@ -1,0 +1,351 @@
+package com.understory.moonlight;
+
+import com.understory.block.UnderstoryBlocks;
+import com.understory.content.ContentDefinitions.PlacementDefinition;
+import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
+import com.understory.content.ReefLayoutDefinitions.Position;
+import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
+import com.understory.content.UnderstoryContentManager;
+import com.understory.foreign.UnderstoryEntities;
+import com.understory.network.MoonlightCycleSyncPayload;
+import com.understory.salvage.ContentPlacementData;
+import com.understory.salvage.ContentPlacementService;
+import com.understory.worldgen.UnderstoryLevelStems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/** VS-24：月光の筋・没腐の根・待ちぼうけの獣・45秒月齢のサーバー権威サービス。 */
+public final class MoonlightEnvironmentService {
+    private static final String ROOT_PREFIX = "understory:vs24_molder_root_";
+    private static final String BEAST_PREFIX = "understory:vs24_waiting_beast_";
+
+    private MoonlightEnvironmentService() {
+    }
+
+    public static MoonlightCycleData cycleData(MinecraftServer server) {
+        return server.overworld().getDataStorage()
+                .computeIfAbsent(MoonlightCycleData.factory(), MoonlightCycleData.DATA_NAME);
+    }
+
+    /** 月光の筋は主径へ沿って実光源ブロックとして置く。間隔は骨格の読み取り優先で約4m。 */
+    public static List<BlockPos> streakPositions() {
+        ReefLayoutDefinition reef = UnderstoryContentManager.reefLayout(
+                ResourceLocation.fromNamespaceAndPath("understory", "moon_forest"));
+        if (reef == null) {
+            return List.of();
+        }
+        List<Position> spine = List.of(
+                anchorPosition(reef, "letter_path_entrance"),
+                anchorPosition(reef, "approach_path"),
+                anchorPosition(reef, "unwritten_orchard"),
+                anchorPosition(reef, "moon_view_hut"),
+                anchorPosition(reef, "moon_reading_hill"),
+                anchorPosition(reef, "picking_hill"));
+        Set<BlockPos> positions = new LinkedHashSet<>();
+        for (int i = 0; i + 1 < spine.size(); i++) {
+            Position from = spine.get(i);
+            Position to = spine.get(i + 1);
+            double distance = Math.sqrt(Math.pow(to.x() - from.x(), 2) + Math.pow(to.y() - from.y(), 2) + Math.pow(to.z() - from.z(), 2));
+            int steps = Math.max(1, (int) Math.floor(distance / 4.0D));
+            for (int step = 0; step <= steps; step++) {
+                double t = step / (double) steps;
+                int x = (int) Math.round(from.x() + (to.x() - from.x()) * t);
+                int y = (int) Math.round(from.y() + (to.y() - from.y()) * t) + 1;
+                int z = (int) Math.round(from.z() + (to.z() - from.z()) * t);
+                positions.add(new BlockPos(x, y, z));
+            }
+        }
+        return List.copyOf(positions);
+    }
+
+    private static Position anchorPosition(ReefLayoutDefinition reef, String name) {
+        LayoutAnchor anchor = reef.anchor(name);
+        if (anchor == null) {
+            throw new IllegalStateException("月の林アンカーが不足: " + name);
+        }
+        return anchor.position();
+    }
+
+    public static boolean materializeStreak(ServerLevel level, String placementId, Position pos, ContentPlacementData state) {
+        if (state.isMaterialized(placementId)) {
+            return false;
+        }
+        BlockState streak = UnderstoryBlocks.MOONLIGHT_STREAK.get().defaultBlockState();
+        for (BlockPos lightPos : streakPositions()) {
+            BlockState current = level.getBlockState(lightPos);
+            if (current.is(UnderstoryBlocks.MOONLIGHT_STREAK.get()) || current.isAir() || current.canBeReplaced()) {
+                level.setBlock(lightPos, streak, 3);
+            }
+        }
+        state.markMaterializedAt(placementId, ContentPlacementService.PLACEMENT_SCHEMA_VERSION,
+                new BlockPos(pos.x(), pos.y(), pos.z()).asLong());
+        return true;
+    }
+
+    /** 根の節は床+1/+2の二段壁。開放時は中央列を抜き、左右の根残りで開いたことを造形で示す。 */
+    public static boolean materializeRoot(ServerLevel level, String placementId, PlacementDefinition placement, Position pos, ContentPlacementData state) {
+        if (state.isMaterialized(placementId)) {
+            return false;
+        }
+        BlockPos base = new BlockPos(pos.x(), pos.y(), pos.z());
+        for (BlockPos rootPos : rootWallPositions(base, rootAxis(placement), rootRadius(placement))) {
+            BlockState current = level.getBlockState(rootPos);
+            if (current.is(UnderstoryBlocks.MOONLIGHT_STREAK.get()) || current.is(Blocks.CHEST) || current.is(Blocks.OAK_SIGN)) {
+                continue;
+            }
+            level.setBlock(rootPos, UnderstoryBlocks.MOLDER_ROOT.get().defaultBlockState(), 3);
+        }
+        state.markMaterializedAt(placementId, ContentPlacementService.PLACEMENT_SCHEMA_VERSION, base.asLong());
+        return true;
+    }
+
+    public static String rootAxis(PlacementDefinition placement) {
+        return placement.subject().orElse("x").endsWith("_z") ? "z" : "x";
+    }
+
+    /** teach の強制節は参道のクリア幅いっぱいへ張り、近道/寄り道は枝口らしい狭さへ留める。 */
+    public static int rootRadius(PlacementDefinition placement) {
+        return placement.subject().orElse("").startsWith("forced") ? 4 : 2;
+    }
+
+    public static List<BlockPos> rootWallPositions(BlockPos base, String axis, int radius) {
+        List<BlockPos> positions = new ArrayList<>();
+        for (int side = -radius; side <= radius; side++) {
+            for (int dy = 1; dy <= 2; dy++) {
+                positions.add("z".equals(axis)
+                        ? new BlockPos(base.getX(), base.getY() + dy, base.getZ() + side)
+                        : new BlockPos(base.getX() + side, base.getY() + dy, base.getZ()));
+            }
+        }
+        return positions;
+    }
+
+    public static List<BlockPos> rootPassagePositions(BlockPos base) {
+        return List.of(base.above(), base.above(2));
+    }
+
+    public static boolean rootIsOpen(ServerLevel level, BlockPos base) {
+        return rootPassagePositions(base).stream().anyMatch(pos -> level.getBlockState(pos).isAir());
+    }
+
+    /** 獣は配置台帳を正本に一度だけ湧かせ、検証用隔離や旧ワールドでは配置ID付きの既存実体を再利用する。 */
+    public static boolean materializeBeast(ServerLevel level, String placementId, Position pos, ContentPlacementData state) {
+        if (state.isMaterialized(placementId)) {
+            return false;
+        }
+        BlockPos base = new BlockPos(pos.x(), pos.y() + 1, pos.z());
+        List<WaitingBeastEntity> matches = level.getEntitiesOfClass(WaitingBeastEntity.class, moonForestBox(),
+                entity -> placementId.equals(entity.placementId()) && !entity.isRemoved());
+        WaitingBeastEntity kept = matches.isEmpty() ? null : matches.getFirst();
+        for (int i = 1; i < matches.size(); i++) {
+            matches.get(i).discard();
+        }
+        if (kept == null) {
+            kept = new WaitingBeastEntity(UnderstoryEntities.WAITING_BEAST.get(), level);
+            kept.setPos(base.getX() + 0.5D, base.getY(), base.getZ() + 0.5D);
+            kept.configure(placementId, patrolPoints(base, placementId));
+            if (!level.addFreshEntity(kept)) {
+                return false;
+            }
+        } else {
+            kept.configure(placementId, patrolPoints(base, placementId));
+        }
+        state.markMaterializedAt(placementId, ContentPlacementService.PLACEMENT_SCHEMA_VERSION, base.asLong());
+        return true;
+    }
+
+    private static List<BlockPos> patrolPoints(BlockPos base, String placementId) {
+        int variant = Math.floorMod(placementId.hashCode(), 3);
+        return switch (variant) {
+            case 0 -> List.of(base.offset(-4, 0, -2), base.offset(4, 0, 2), base.offset(1, 0, -4));
+            case 1 -> List.of(base.offset(3, 0, -3), base.offset(-3, 0, 3), base.offset(4, 0, 1));
+            default -> List.of(base.offset(-3, 0, 3), base.offset(3, 0, -3), base.offset(0, 0, 4));
+        };
+    }
+
+    public static void onServerTick(ServerTickEvent.Post event) {
+        MinecraftServer server = event.getServer();
+        ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (level == null) {
+            return;
+        }
+        MoonlightCycleData cycle = cycleData(server);
+        boolean wasActive = cycle.active();
+        for (ServerPlayer player : level.players()) {
+            if (shouldActivateCombatCycle(player)) {
+                cycle.activate();
+                break;
+            }
+        }
+        long gameTime = level.getGameTime();
+        if (!wasActive && cycle.active()) {
+            syncCycle(server, level, cycle);
+        }
+        if (cycle.tick(gameTime)) {
+            firePhaseCue(level, cycle);
+            syncCycle(server, level, cycle);
+        }
+        if (server.getTickCount() % 10 == 0) {
+            updateRoots(level);
+            updatePassiveProvocation(level);
+        }
+        if (server.getTickCount() % 20 == 0) {
+            syncCycle(server, level, cycle);
+        }
+    }
+
+    private static void updateRoots(ServerLevel level) {
+        for (ServerPlayer player : level.players()) {
+            if (isInMoonForest(player.blockPosition())) {
+                tryOpenRootsForPlayer(level, player);
+            }
+        }
+    }
+
+    /** 月が止まっている骨格では、月光の筋へ乗った根へ近づくことを照射発火の再現として使う。 */
+    public static void tryOpenRootsForPlayer(ServerLevel level, ServerPlayer player) {
+        ContentPlacementData placements = ContentPlacementService.placementData(level.getServer());
+        for (ResourceLocation id : com.understory.content.UnderstoryContentManager.placements().keySet()) {
+            String placementId = id.toString();
+            if (!placementId.startsWith(ROOT_PREFIX)) {
+                continue;
+            }
+            Optional<Long> materialized = placements.materializedPosition(placementId);
+            if (materialized.isEmpty()) {
+                continue;
+            }
+            BlockPos base = BlockPos.of(materialized.orElseThrow());
+            if (!level.isLoaded(base) || rootIsOpen(level, base) || player.distanceToSqr(base.getCenter()) > 4.0D * 4.0D) {
+                continue;
+            }
+            if (!isMoonlit(level, base)) {
+                continue;
+            }
+            openRoot(level, base);
+        }
+    }
+
+    public static void openRoot(ServerLevel level, BlockPos base) {
+        for (BlockPos passage : rootPassagePositions(base)) {
+            if (level.getBlockState(passage).is(com.understory.block.UnderstoryBlocks.MOLDER_ROOT.get())) {
+                level.setBlock(passage, Blocks.AIR.defaultBlockState(), 3);
+            }
+        }
+        level.playSound(null, base, SoundEvents.BARREL_OPEN, SoundSource.BLOCKS, 0.65F, 0.72F);
+    }
+
+    private static void updatePassiveProvocation(ServerLevel level) {
+        updatePassiveProvocation(level, level.players());
+    }
+
+    /** 検証では通常接続へ乗らない ServerPlayer を明示的に渡せるようにする。 */
+    public static void updatePassiveProvocation(ServerLevel level, List<ServerPlayer> players) {
+        List<WaitingBeastEntity> beasts = level.getEntitiesOfClass(WaitingBeastEntity.class, moonForestBox(),
+                entity -> !entity.isRemoved() && !entity.isProvoked());
+        for (WaitingBeastEntity beast : beasts) {
+            Optional<ServerPlayer> nearest = players.stream()
+                    .filter(player -> isInMoonForest(player.blockPosition()) && player.isAlive() && !player.isSpectator())
+                    .filter(beast::isBlockingPatrol)
+                    .min(Comparator.comparingDouble(player -> player.distanceToSqr(beast)));
+            nearest.ifPresent(player -> beast.provoke(player, "path_passage"));
+        }
+    }
+
+    public static void onEveFruitPicked(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel level) || !isInMoonForest(player.blockPosition())) {
+            return;
+        }
+        level.getEntitiesOfClass(WaitingBeastEntity.class,
+                        AABB.ofSize(player.position(), 48.0D, 12.0D, 48.0D),
+                        entity -> !entity.isRemoved() && !entity.isProvoked())
+                .stream()
+                .min(Comparator.comparingDouble(entity -> entity.distanceToSqr(player)))
+                .ifPresent(beast -> beast.provoke(player, "fruit_pick"));
+    }
+
+    public static boolean isMoonlit(ServerLevel level, BlockPos pos) {
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dy = -2; dy <= 2; dy++) {
+                for (int dz = -3; dz <= 3; dz++) {
+                    if (level.getBlockState(pos.offset(dx, dy, dz)).is(UnderstoryBlocks.MOONLIGHT_STREAK.get())) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void firePhaseCue(ServerLevel level, MoonlightCycleData cycle) {
+        firePhaseCue(level, cycle, level.players());
+    }
+
+    /** 月齢転相は戦闘スコープの共有イベントなので、国次元にいる全員へ同じ層で届ける。 */
+    public static void firePhaseCue(ServerLevel level, MoonlightCycleData cycle, List<ServerPlayer> players) {
+        boolean fullWindow = cycle.phase() == MoonlightCycleData.Phase.FULL_MOON_WINDOW;
+        for (ServerPlayer player : players) {
+            if (player.level() != level) {
+                continue;
+            }
+            player.playNotifySound(
+                    fullWindow ? SoundEvents.ITEM_PICKUP : SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM,
+                    SoundSource.AMBIENT,
+                    fullWindow ? 0.9F : 0.65F,
+                    fullWindow ? 1.15F : 0.72F);
+        }
+    }
+
+    public static void syncCycle(MinecraftServer server, ServerLevel level, MoonlightCycleData cycle) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (player.level() == level) {
+                syncCycleToPlayer(player, cycle);
+            }
+        }
+    }
+
+    public static void syncCycleToPlayer(ServerPlayer player, MoonlightCycleData cycle) {
+        PacketDistributor.sendToPlayer(player, new MoonlightCycleSyncPayload(
+                cycle.active(), cycle.phase().ordinal(), cycle.phaseTicks(), cycle.cycleTicks()));
+    }
+
+    public static boolean isInMoonForest(BlockPos pos) {
+        return pos.getX() >= 220 && pos.getX() <= 420 && pos.getZ() >= -60 && pos.getZ() <= 110;
+    }
+
+    /** VS-25 の対峙開始へ渡す骨格条件。素通しでは止まった月を動かさず、摘み籠を持った対峙だけが戦闘月齢を起こす。 */
+    public static boolean shouldActivateCombatCycle(ServerPlayer player) {
+        return isInPickingHillCombatScope(player.blockPosition()) && player.getInventory().contains(
+                stack -> stack.is(com.understory.item.UnderstoryItems.PICKING_BASKET.get()));
+    }
+
+    public static boolean isInPickingHillCombatScope(BlockPos pos) {
+        ReefLayoutDefinition reef = UnderstoryContentManager.reefLayout(
+                ResourceLocation.fromNamespaceAndPath("understory", "moon_forest"));
+        if (reef == null) {
+            return false;
+        }
+        Position hill = anchorPosition(reef, "picking_hill");
+        return pos.distSqr(new BlockPos(hill.x(), hill.y(), hill.z())) <= 38.0D * 38.0D;
+    }
+
+    private static AABB moonForestBox() {
+        return new AABB(220, 45, -60, 420, 110, 110);
+    }
+}

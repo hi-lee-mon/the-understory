@@ -91,6 +91,9 @@ public final class SalvagePickupService {
                     player.getServer(), entity.placementId(), player, origin.ownerUuid());
         }
         com.understory.prologue.PrologueService.onSalvagePicked(player, entity.placementId());
+        if (stack.is(com.understory.item.UnderstoryItems.EVE_FRUIT.get())) {
+            com.understory.moonlight.MoonlightEnvironmentService.onEveFruitPicked(player);
+        }
         if (smallEncounterExposed) {
             com.understory.encounter.MolderMassService.onOriginPicked(player, entity.placementId());
         }

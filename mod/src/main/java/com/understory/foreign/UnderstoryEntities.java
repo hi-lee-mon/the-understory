@@ -44,10 +44,19 @@ public final class UnderstoryEntities {
                     .updateInterval(2)
                     .build("molder_mass"));
 
+    /** VS-24：月光で弱る待ちぼうけの獣。 */
+    public static final Supplier<EntityType<com.understory.moonlight.WaitingBeastEntity>> WAITING_BEAST = ENTITIES.register("waiting_beast",
+            () -> EntityType.Builder.<com.understory.moonlight.WaitingBeastEntity>of(com.understory.moonlight.WaitingBeastEntity::new, MobCategory.CREATURE)
+                    .sized(0.7F, 0.9F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build("waiting_beast"));
+
     /** LivingEntity属性は実体登録と対で必要。 */
     public static void registerAttributes(net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) {
         event.put(NOMI.get(), com.understory.nomi.NomiEntity.createAttributes().build());
         event.put(MOLDER_MASS.get(), com.understory.encounter.MolderMassEntity.createAttributes().build());
+        event.put(WAITING_BEAST.get(), com.understory.moonlight.WaitingBeastEntity.createAttributes().build());
     }
 
     private UnderstoryEntities() {

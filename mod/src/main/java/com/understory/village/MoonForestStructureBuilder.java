@@ -228,9 +228,13 @@ public final class MoonForestStructureBuilder {
     private static void set(ServerLevel level, int x, int y, int z, BlockState state) {
         BlockPos pos = new BlockPos(x, y, z);
         BlockState existing = level.getBlockState(pos);
-        // コンテンツ配置の実体（宝箱・看板）を後から建つ骨格で消さない。
-        // 逆順で実体化しても探索物が残り、台帳喪失後の再構成でも同じ見え方へ戻る。
-        if (!state.is(existing.getBlock()) && (existing.is(Blocks.CHEST) || existing.is(Blocks.OAK_SIGN))) {
+        // コンテンツ配置の実体（宝箱・看板・没腐の根）を後から建つ骨格で消さない。
+        // 月光の筋はクリアの空気では残し、石座や床など実体骨格が同じ列を使う時は骨格を優先する。
+        boolean streakProtectedFromClear = state.isAir()
+                && existing.is(com.understory.block.UnderstoryBlocks.MOONLIGHT_STREAK.get());
+        if (!state.is(existing.getBlock()) && (existing.is(Blocks.CHEST) || existing.is(Blocks.OAK_SIGN)
+                || existing.is(com.understory.block.UnderstoryBlocks.MOLDER_ROOT.get())
+                || streakProtectedFromClear)) {
             return;
         }
         level.setBlock(pos, state, 3);

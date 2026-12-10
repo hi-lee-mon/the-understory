@@ -126,7 +126,8 @@ public final class ContentPlacementService {
     }
 
     private static boolean shouldHandle(ServerLevel level, PlacementDefinition placement) {
-        if (!Set.of("salvage_object", "environment_text", "structure", "npc", "loot_chest").contains(placement.type())) {
+        if (!Set.of("salvage_object", "environment_text", "structure", "npc", "loot_chest",
+                "moonlight_streak", "molder_root", "waiting_beast").contains(placement.type())) {
             return false;
         }
         if (placement.verificationOnly() && !verificationPlacementsActive()) {
@@ -160,6 +161,15 @@ public final class ContentPlacementService {
         }
         if ("loot_chest".equals(placement.type())) {
             return materializeLootChest(level, placementId, pos, state);
+        }
+        if ("moonlight_streak".equals(placement.type())) {
+            return com.understory.moonlight.MoonlightEnvironmentService.materializeStreak(level, placementId, pos, state);
+        }
+        if ("molder_root".equals(placement.type())) {
+            return com.understory.moonlight.MoonlightEnvironmentService.materializeRoot(level, placementId, placement, pos, state);
+        }
+        if ("waiting_beast".equals(placement.type())) {
+            return com.understory.moonlight.MoonlightEnvironmentService.materializeBeast(level, placementId, pos, state);
         }
         if ((SalvageObjectData.WORLD_UNIQUE.equals(placement.layer()) || SalvageObjectData.SHARED_ORIGIN.equals(placement.layer()))
                 && state.isTaken(placementId)) {

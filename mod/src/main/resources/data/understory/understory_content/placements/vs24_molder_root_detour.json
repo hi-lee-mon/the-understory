@@ -1,0 +1,14 @@
+{
+  "type": "molder_root",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:moon_forest",
+    "name": "predecessor_camp",
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 16
+    }
+  },
+  "subject": "detour_x"
+}
