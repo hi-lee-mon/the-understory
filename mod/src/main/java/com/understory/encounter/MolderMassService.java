@@ -103,6 +103,14 @@ public final class MolderMassService {
                 return;
             }
         } else if (data.fallbackCore() && !data.fallbackCompleted()) {
+            Optional<OriginDeliveryData.DeliveryRecord> preempting = nextStagnationRecord(server);
+            if (preempting.isEmpty() || !data.participants().isEmpty()) {
+                return;
+            }
+            // 代理の誰かの物は、本物の呼び水由来物が届く前だけの核にする。
+            // まだ誰も触れていないなら、通常経路でも自分の物が最初の核になるよう差し替える。
+            data.selectDeliveryCore(preempting.get().id);
+            data.transition(EncounterStateMachine.Phase.WAITING);
             return;
         }
 
@@ -178,6 +186,8 @@ public final class MolderMassService {
         if (data.fallbackCore()) {
             // 誰かの由来物も遭遇前から窪地中心に見える。拾えるのは静まった後だけ。
             findCoreObject(level, data, true);
+        } else {
+            discardFallbackCoreObjects(level);
         }
         if (!mass.isAlive() && data.phase() != EncounterStateMachine.Phase.COMPLETED) {
             mass.setHealth(Math.max(1.0F, data.scaledMaxHealth()));
@@ -479,6 +489,18 @@ public final class MolderMassService {
         ItemStack stack = core.carriedItem();
         stack.remove(UnderstoryDataComponents.SMALL_ENCOUNTER_EXPOSED.get());
         core.configure(core.placementId(), core.layer(), core.lorePageId(), core.targetUuid(), stack);
+    }
+
+    private static void discardFallbackCoreObjects(ServerLevel level) {
+        BlockPos anchor = hollowAnchor();
+        if (anchor == null) {
+            return;
+        }
+        for (SalvageObjectEntity object : level.getEntitiesOfClass(SalvageObjectEntity.class,
+                new AABB(anchor).inflate(10.0D, 8.0D, 10.0D),
+                entity -> FALLBACK_PLACEMENT_ID.equals(entity.placementId()) && !entity.isRemoved())) {
+            object.discard();
+        }
     }
 
     private static SalvageObjectEntity findCoreObject(ServerLevel level, SmallEncounterData data, boolean createFallback) {

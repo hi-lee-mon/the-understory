@@ -189,6 +189,9 @@ public final class Vs21SmallEncounterVerification {
         resetScenario(server, level);
         player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).putBoolean("met", true);
         player.getInventory().clearContent();
+        MolderMassEntity fallbackMass = MolderMassService.syncNow(level);
+        check.expect(fallbackMass != null && MolderMassService.data(server).fallbackCore(),
+                "呼び水が届く前は誰かの由来物を仮の核にできる");
         ItemStack bait = new ItemStack(Items.WHEAT_SEEDS);
         bait.set(DataComponents.CUSTOM_NAME, Component.literal("呼び水の種"));
         OriginDeliveryService.EnqueueResult result = OriginDeliveryService.enqueue(
@@ -200,6 +203,8 @@ public final class Vs21SmallEncounterVerification {
         String deliveryId = result.deliveryId();
         check.expect(mass != null && deliveryId.equals(data.coreDeliveryId()),
                 "呼び水由来物が誰かの由来物より優先して遭遇の核になる");
+        check.expect(findObject(level, MolderMassService.FALLBACK_PLACEMENT_ID) == null,
+                "本物の核へ切り替わると仮の誰かの物は窪地へ残さない");
         SalvageObjectEntity object = findObject(level, "origin_delivery:" + deliveryId);
         check.expect(object != null && !SalvagePickupService.tryPickup(player, object),
                 "呼び水由来物も静まる前は拾えない");
