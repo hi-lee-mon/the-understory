@@ -448,8 +448,10 @@ public final class Vs20PrologueVerification {
 
     private static Map<Long, Boolean> forceBeachChunks(ServerLevel level) {
         Map<Long, Boolean> forced = new HashMap<>();
-        for (int x = -16; x <= 32; x += 4) {
-            for (int z = -16; z <= 16; z += 4) {
+        // 浜の主線と配置帯を覆う最小限だけを強制読み込みする。
+        // 広く間引いて強制すると、性能検証の未生成帯まで汚して空振りさせる。
+        for (int x = -8; x <= 8; x++) {
+            for (int z = -8; z <= 8; z++) {
                 long key = ChunkPos.asLong(x, z);
                 forced.putIfAbsent(key, level.getForcedChunks().contains(key));
                 level.setChunkForced(x, z, true);
