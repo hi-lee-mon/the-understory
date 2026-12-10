@@ -42,6 +42,24 @@ public class UnderstoryClient {
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(UnderstoryEntities.FOREIGN_BLOCK_DISPLAY.get(), ForeignBlockDisplayRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.SALVAGE_OBJECT.get(), SalvageObjectRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.NOMI.get(), NomiRenderer::new);
+    }
+
+    /** VS-19：最終モデル前の骨格表示。欠けた頁の精霊へ寄せて、発光する紙片として描く。 */
+    public static class NomiRenderer extends net.minecraft.client.renderer.entity.ThrownItemRenderer<com.understory.nomi.NomiEntity> {
+        public NomiRenderer(EntityRendererProvider.Context context) {
+            super(context, 0.75F, true);
+        }
+
+        @Override
+        public void render(com.understory.nomi.NomiEntity entity, float entityYaw, float partialTicks,
+                           com.mojang.blaze3d.vertex.PoseStack poseStack,
+                           net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight) {
+            poseStack.pushPose();
+            poseStack.translate(0.0, 0.45, 0.0);
+            super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+            poseStack.popPose();
+        }
     }
 
     /** VS-16：拾得物はバニラ ItemDisplayRenderer を使い、個別層の可視性はサーバー側 broadcast 制御で絞る。 */

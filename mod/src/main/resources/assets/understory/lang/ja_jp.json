@@ -14,5 +14,6 @@
   "item.understory.salvage_pouch": "拾得の携行品",
   "item.understory.named_remnant": "名の残る部位",
   "item.understory.molder_plank": "没の板材",
-  "item.understory.unclassifiable_object": "不可分類の物"
+  "item.understory.unclassifiable_object": "不可分類の物",
+  "entity.understory.nomi": "ノミ"
 }

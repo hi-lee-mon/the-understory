@@ -84,6 +84,7 @@ public final class SalvagePickupService {
             com.understory.discard.OriginDeliveryService.onPicked(
                     player.getServer(), entity.placementId(), player, origin.ownerUuid());
         }
+        com.understory.nomi.NomiService.onSalvagePicked(player, stack, origin);
         player.playNotifySound(
                 entity.lorePageId().isPresent() ? SoundEvents.BOOK_PAGE_TURN : SoundEvents.ITEM_PICKUP,
                 SoundSource.PLAYERS,
