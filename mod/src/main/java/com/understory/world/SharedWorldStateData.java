@@ -24,6 +24,7 @@ public class SharedWorldStateData extends SavedData {
     private int schemaVersion = CURRENT_SCHEMA_VERSION;
     private final Map<String, String> mouthLinks = new HashMap<>();
     private final Map<UUID, Long> discardSiteAssignments = new HashMap<>();
+    private final Map<UUID, Long> communalPlotAssignments = new HashMap<>();
     private boolean villageEstablished;
     private int villageLevel;
 
@@ -48,6 +49,16 @@ public class SharedWorldStateData extends SavedData {
                 data.discardSiteAssignments.put(UUID.fromString(entry.getString("player_uuid")), entry.getLong("pos"));
             } catch (IllegalArgumentException ignored) {
                 // 壊れた1行だけで全体を読み落とさない。後続バージョンで移行対象にする。
+            }
+        }
+
+        ListTag communalPlots = tag.getList("communal_plot_assignments", Tag.TAG_COMPOUND);
+        for (int i = 0; i < communalPlots.size(); i++) {
+            CompoundTag entry = communalPlots.getCompound(i);
+            try {
+                data.communalPlotAssignments.put(UUID.fromString(entry.getString("player_uuid")), entry.getLong("pos"));
+            } catch (IllegalArgumentException ignored) {
+                // 壊れた1行だけで全体を読み落とさない。
             }
         }
 
@@ -78,6 +89,15 @@ public class SharedWorldStateData extends SavedData {
         }
         tag.put("discard_site_assignments", assignments);
 
+        ListTag communalPlots = new ListTag();
+        for (Map.Entry<UUID, Long> entry : communalPlotAssignments.entrySet()) {
+            CompoundTag row = new CompoundTag();
+            row.putString("player_uuid", entry.getKey().toString());
+            row.putLong("pos", entry.getValue());
+            communalPlots.add(row);
+        }
+        tag.put("communal_plot_assignments", communalPlots);
+
         tag.putBoolean("village_established", villageEstablished);
         tag.putInt("village_level", villageLevel);
         return tag;
@@ -91,6 +111,8 @@ public class SharedWorldStateData extends SavedData {
         mouthLinks.putAll(snapshot.mouthLinks);
         discardSiteAssignments.clear();
         discardSiteAssignments.putAll(snapshot.discardSiteAssignments);
+        communalPlotAssignments.clear();
+        communalPlotAssignments.putAll(snapshot.communalPlotAssignments);
         villageEstablished = snapshot.villageEstablished;
         villageLevel = snapshot.villageLevel;
         setDirty();
@@ -104,6 +126,18 @@ public class SharedWorldStateData extends SavedData {
     public void assignDiscardSite(UUID playerId, long packedPos) {
         discardSiteAssignments.put(playerId, packedPos);
         setDirty();
+    }
+
+    public void assignCommunalPlot(UUID playerId, long packedPos) {
+        communalPlotAssignments.put(playerId, packedPos);
+        setDirty();
+    }
+
+    /** 検証が汚れた開発ワールドで繰り返し立つよう、対象者の区画割当だけを隔離して消す。 */
+    public void clearPlayerDiscardAssignments(UUID playerId) {
+        if (discardSiteAssignments.remove(playerId) != null || communalPlotAssignments.remove(playerId) != null) {
+            setDirty();
+        }
     }
 
     public void setVillageState(boolean established, int level) {
@@ -122,6 +156,10 @@ public class SharedWorldStateData extends SavedData {
 
     public Map<UUID, Long> discardSiteAssignments() {
         return Map.copyOf(discardSiteAssignments);
+    }
+
+    public Map<UUID, Long> communalPlotAssignments() {
+        return Map.copyOf(communalPlotAssignments);
     }
 
     public boolean villageEstablished() {

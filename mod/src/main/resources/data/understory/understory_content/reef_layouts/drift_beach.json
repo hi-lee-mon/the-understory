@@ -54,6 +54,14 @@
       "slot_size": { "x": 8, "y": 8, "z": 8 },
       "columns": 7,
       "rows": 7
+    },
+    {
+      "name": "communal_heap_personal_plots",
+      "purpose": "communal_heap_personal_plot",
+      "origin": { "x": 4, "y": 68, "z": -14 },
+      "slot_size": { "x": 6, "y": 6, "z": 6 },
+      "columns": 8,
+      "rows": 8
     }
   ],
   "relations": [

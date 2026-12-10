@@ -88,6 +88,14 @@ public class SalvageObjectEntity extends Display.ItemDisplay {
     @Override
     public void tick() {
         super.tick();
+        if (!level().isClientSide
+                && tickCount % 20 == 0
+                && placementId.startsWith("discard_object:")
+                && level() instanceof net.minecraft.server.level.ServerLevel serverLevel
+                && ContentPlacementService.placementData(serverLevel.getServer()).isSuperseded(placementId)) {
+            discard();
+            return;
+        }
         if (level().isClientSide && tickCount % 7 == 0) {
             double angle = (tickCount % 40) / 40.0D * Math.PI * 2.0D;
             double radius = 0.24D;

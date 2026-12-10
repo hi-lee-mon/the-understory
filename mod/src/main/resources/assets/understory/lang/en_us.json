@@ -12,5 +12,7 @@
   "block.understory.molder_remains": "Moldered Remains",
   "block.understory.stranded_items": "Stranded Items",
   "item.understory.salvage_pouch": "Salvage Pouch",
-  "item.understory.named_remnant": "Named Remnant"
+  "item.understory.named_remnant": "Named Remnant",
+  "item.understory.molder_plank": "Molder Plank",
+  "item.understory.unclassifiable_object": "Unclassifiable Object"
 }

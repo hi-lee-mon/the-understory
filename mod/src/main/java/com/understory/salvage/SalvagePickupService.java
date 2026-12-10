@@ -2,6 +2,7 @@ package com.understory.salvage;
 
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.UnderstoryAttachments;
+import com.understory.item.UnderstoryDataComponents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -50,6 +51,10 @@ public final class SalvagePickupService {
         }
 
         ItemStack stack = entity.carriedItem();
+        if (entity.placementId().startsWith("discard_object:")) {
+            // 区画表示のための由来札は分類へ影響させず、拾って持ち帰る物へは残さない。
+            stack.remove(UnderstoryDataComponents.ORIGIN.get());
+        }
         if (stack.isEmpty() || !canInsertAll(player, stack)) {
             return false;
         }
