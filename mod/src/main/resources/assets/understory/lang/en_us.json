@@ -14,5 +14,6 @@
   "item.understory.salvage_pouch": "Salvage Pouch",
   "item.understory.named_remnant": "Named Remnant",
   "item.understory.molder_plank": "Molder Plank",
-  "item.understory.unclassifiable_object": "Unclassifiable Object"
+  "item.understory.unclassifiable_object": "Unclassifiable Object",
+  "entity.understory.nomi": "Nomi"
 }

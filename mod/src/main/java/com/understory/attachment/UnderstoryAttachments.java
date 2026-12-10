@@ -24,6 +24,13 @@ public final class UnderstoryAttachments {
                     .sync((holder, recipient) -> holder == recipient, PlayerDiscards.STREAM_CODEC)
                     .build());
 
+    /** VS-19：ノミの出会い・嗅ぎ分け・迷子リカバリ進行。サーバー権威のため同期しない。 */
+    public static final Supplier<AttachmentType<net.minecraft.nbt.CompoundTag>> PLAYER_NOMI = ATTACHMENTS.register("player_nomi",
+            () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(() -> new net.minecraft.nbt.CompoundTag())
+                    .serialize(net.minecraft.nbt.CompoundTag.CODEC)
+                    .copyOnDeath()
+                    .build());
+
     /** 非漏洩判定ロジックの単体確認用——持ち主本人にのみ送る */
     public static boolean shouldSyncTo(Object holder, ServerPlayer recipient) {
         return holder == recipient;

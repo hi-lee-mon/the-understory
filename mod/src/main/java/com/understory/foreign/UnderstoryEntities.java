@@ -28,6 +28,19 @@ public final class UnderstoryEntities {
                     .updateInterval(2)
                     .build("salvage_object"));
 
+    /** VS-19：プレイヤーごとに1体だけ随伴するノミ。 */
+    public static final Supplier<EntityType<com.understory.nomi.NomiEntity>> NOMI = ENTITIES.register("nomi",
+            () -> EntityType.Builder.<com.understory.nomi.NomiEntity>of(com.understory.nomi.NomiEntity::new, MobCategory.CREATURE)
+                    .sized(0.45F, 0.55F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build("nomi"));
+
+    /** VS-19：LivingEntity属性は実体登録と対で必要。生死ルールは持たせず、追従移動だけに使う。 */
+    public static void registerAttributes(net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) {
+        event.put(NOMI.get(), com.understory.nomi.NomiEntity.createAttributes().build());
+    }
+
     private UnderstoryEntities() {
     }
 }

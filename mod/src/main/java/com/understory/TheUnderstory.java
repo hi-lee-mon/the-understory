@@ -46,6 +46,7 @@ public class TheUnderstory {
         }
         modEventBus.addListener(UnderstoryDataGenerators::gatherData);
         modEventBus.addListener(UnderstoryNetwork::register);
+        modEventBus.addListener(UnderstoryEntities::registerAttributes);
         // VS-01：GeckoLib jarJar 同梱の API 初期化ログ（受入れ条件⑤）
         NeoForge.EVENT_BUS.addListener(GeckoLibVerification::onServerStarted);
         // H-01 検証フック（次元登録・チャンク生成の実機確認）は NeoForge バス側
@@ -101,6 +102,10 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs16SalvageObjectVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs17DiscardHeapVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs18OriginDeliveryVerification::onServerStarted);
+        // VS-19：ノミの随伴・出会い・迷子リカバリ
+        NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs19NomiVerification::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs19NomiVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.discard.DiscardHeapService::onServerStopping);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> com.understory.discard.DiscardHeapService.onServerTick(event));
         // VS-18：由来物スナップショットの未配達キューと章内配達
