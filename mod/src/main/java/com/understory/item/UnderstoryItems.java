@@ -51,6 +51,18 @@ public final class UnderstoryItems {
             Item::new,
             new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 
+    /** VS-17：没素材判定接口を通す最小の没素材。本格な材質群は後続チケットで足す。 */
+    public static final DeferredItem<Item> MOLDER_PLANK = ITEMS.registerItem(
+            "molder_plank",
+            Item::new,
+            new Item.Properties());
+
+    /** VS-17：章アフィニティへ送らず、実物として浜へ残す不可分類品の最小実体。 */
+    public static final DeferredItem<Item> UNCLASSIFIABLE_OBJECT = ITEMS.registerItem(
+            "unclassifiable_object",
+            Item::new,
+            new Item.Properties());
+
     private UnderstoryItems() {
     }
 }

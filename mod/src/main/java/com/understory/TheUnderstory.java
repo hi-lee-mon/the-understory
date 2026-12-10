@@ -99,6 +99,9 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs10VillageSkeletonVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs16SalvageObjectVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs16SalvageObjectVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs17DiscardHeapVerification::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.discard.DiscardHeapService::onServerStopping);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> com.understory.discard.DiscardHeapService.onServerTick(event));
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
         // H-06 案A2——偽地形オーバーレイの送信制御
         NeoForge.EVENT_BUS.addListener(OverlayService::onChunkWatch);

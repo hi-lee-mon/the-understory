@@ -37,8 +37,13 @@ public class ContentPlacementData extends SavedData {
             CompoundTag row = rows.getCompound(i);
             PlacementState state = new PlacementState();
             state.materialized = row.getBoolean("materialized");
+            state.superseded = row.getBoolean("superseded");
             state.schemaVersion = row.contains("schema_version") ? row.getInt("schema_version") : 0;
             state.takenAt = row.getLong("taken_at");
+            if (row.contains("position")) {
+                state.hasPosition = true;
+                state.position = row.getLong("position");
+            }
             if (row.hasUUID("taken_by")) {
                 state.takenBy = row.getUUID("taken_by");
             }
@@ -64,8 +69,12 @@ public class ContentPlacementData extends SavedData {
             row.putString("placement_id", entry.getKey());
             PlacementState state = entry.getValue();
             row.putBoolean("materialized", state.materialized);
+            row.putBoolean("superseded", state.superseded);
             row.putInt("schema_version", state.schemaVersion);
             row.putLong("taken_at", state.takenAt);
+            if (state.hasPosition) {
+                row.putLong("position", state.position);
+            }
             if (state.takenBy != null) {
                 row.putUUID("taken_by", state.takenBy);
             }
@@ -94,11 +103,67 @@ public class ContentPlacementData extends SavedData {
         return state != null && state.materialized;
     }
 
+    /** 世代つき動配置で、実体化された最新世代の数値を返す。世代はprefix直後の整数。 */
+    public Optional<Integer> latestMaterializedGeneration(String placementIdPrefix) {
+        int latest = -1;
+        for (Map.Entry<String, PlacementState> entry : placements.entrySet()) {
+            if (!entry.getKey().startsWith(placementIdPrefix) || !entry.getValue().materialized || entry.getValue().superseded) {
+                continue;
+            }
+            try {
+                latest = Math.max(latest, Integer.parseInt(entry.getKey().substring(placementIdPrefix.length())));
+            } catch (NumberFormatException ignored) {
+                // 世代でない配置IDは読み捨てる。
+            }
+        }
+        return latest >= 0 ? Optional.of(latest) : Optional.empty();
+    }
+
+    public boolean isSuperseded(String placementId) {
+        PlacementState state = placements.get(placementId);
+        return state != null && state.superseded;
+    }
+
+    /** 古い実体が後から読み込まれても残らないよう、指定世代以外の同系統実体化を無効化する。 */
+    public void supersedeMaterializedPrefixExcept(String placementIdPrefix, String keepPlacementId, int schemaVersion) {
+        boolean changed = false;
+        for (Map.Entry<String, PlacementState> entry : placements.entrySet()) {
+            PlacementState state = entry.getValue();
+            if (entry.getKey().startsWith(placementIdPrefix)
+                    && !entry.getKey().equals(keepPlacementId)
+                    && state.materialized
+                    && state.takenBy == null
+                    && !state.superseded) {
+                state.superseded = true;
+                state.schemaVersion = schemaVersion;
+                changed = true;
+            }
+        }
+        if (changed) {
+            setDirty();
+        }
+    }
+
     public void markMaterialized(String placementId, int schemaVersion) {
         PlacementState state = placements.computeIfAbsent(placementId, key -> new PlacementState());
         state.materialized = true;
         state.schemaVersion = schemaVersion;
         setDirty();
+    }
+
+    /** 動的実体について、最後に実体化した中心位置も記録する。 */
+    public void markMaterializedAt(String placementId, int schemaVersion, long position) {
+        PlacementState state = placements.computeIfAbsent(placementId, key -> new PlacementState());
+        state.materialized = true;
+        state.schemaVersion = schemaVersion;
+        state.hasPosition = true;
+        state.position = position;
+        setDirty();
+    }
+
+    public Optional<Long> materializedPosition(String placementId) {
+        PlacementState state = placements.get(placementId);
+        return state != null && state.hasPosition ? Optional.of(state.position) : Optional.empty();
     }
 
     public boolean isTaken(String placementId) {
@@ -109,6 +174,22 @@ public class ContentPlacementData extends SavedData {
     public Optional<UUID> takenBy(String placementId) {
         PlacementState state = placements.get(placementId);
         return state == null ? Optional.empty() : Optional.ofNullable(state.takenBy);
+    }
+
+    /** 世代つき動配置で、拾われた最新世代の数値を返す。世代はprefix直後の整数。 */
+    public Optional<Integer> latestTakenGeneration(String placementIdPrefix) {
+        int latest = -1;
+        for (Map.Entry<String, PlacementState> entry : placements.entrySet()) {
+            if (!entry.getKey().startsWith(placementIdPrefix) || entry.getValue().takenBy == null) {
+                continue;
+            }
+            try {
+                latest = Math.max(latest, Integer.parseInt(entry.getKey().substring(placementIdPrefix.length())));
+            } catch (NumberFormatException ignored) {
+                // 世代でない配置IDは読み捨てる。
+            }
+        }
+        return latest >= 0 ? Optional.of(latest) : Optional.empty();
     }
 
     public void markTaken(String placementId, UUID playerId, long gameTime, int schemaVersion) {
@@ -140,6 +221,19 @@ public class ContentPlacementData extends SavedData {
         }
     }
 
+    /** 世代つき動的配置の検証用隔離。対象prefixにぶら下がる世代をまとめて消す。 */
+    public void clearPlacementPrefix(String placementIdPrefix) {
+        java.util.List<String> keys = placements.keySet().stream()
+                .filter(key -> key.startsWith(placementIdPrefix))
+                .toList();
+        for (String key : keys) {
+            placements.remove(key);
+        }
+        if (!keys.isEmpty()) {
+            setDirty();
+        }
+    }
+
     public int schemaVersion() {
         return schemaVersion;
     }
@@ -154,9 +248,12 @@ public class ContentPlacementData extends SavedData {
 
     private static final class PlacementState {
         private boolean materialized;
+        private boolean superseded;
         private int schemaVersion;
         private UUID takenBy;
         private long takenAt;
+        private boolean hasPosition;
+        private long position;
         private final Set<UUID> acquiredBy = new HashSet<>();
     }
 

@@ -9,9 +9,13 @@ import com.understory.item.UnderstoryItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.ItemStack;
@@ -30,6 +34,12 @@ import net.neoforged.neoforge.common.NeoForge;
  */
 public final class L1TrashBinService {
     public static final int FALLBACK_ACCUMULATED_THRESHOLD = 64;
+    private static final TagKey<Item> MOLDER_MATERIALS = TagKey.create(
+            Registries.ITEM,
+            ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "molder_materials"));
+    private static final TagKey<Item> UNCLASSIFIABLE_OBJECTS = TagKey.create(
+            Registries.ITEM,
+            ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "unclassifiable_objects"));
 
     public record DiscardResult(
             String itemId,
@@ -99,6 +109,7 @@ public final class L1TrashBinService {
         }
 
         boolean siteGenerationLinked = DiscardSiteService.onObjectDiscarded(player.getServer(), player, kind).isPresent();
+        com.understory.discard.DiscardHeapService.onDiscardRecorded(player, kind);
         return new DiscardResult(
                 itemId,
                 count,
@@ -188,6 +199,12 @@ public final class L1TrashBinService {
         if (isOriginObject(stack)) {
             return DiscardSiteService.DiscardObjectKind.ORIGIN_OBJECT;
         }
+        if (stack.is(MOLDER_MATERIALS)) {
+            return DiscardSiteService.DiscardObjectKind.MOLDER_MATERIAL;
+        }
+        if (stack.is(UNCLASSIFIABLE_OBJECTS)) {
+            return DiscardSiteService.DiscardObjectKind.UNCLASSIFIABLE;
+        }
         return DiscardSiteService.DiscardObjectKind.GARBAGE;
     }
 
@@ -221,6 +238,8 @@ public final class L1TrashBinService {
         return switch (kind) {
             case ORIGIN_OBJECT -> "origin_object";
             case GARBAGE -> "garbage";
+            case MOLDER_MATERIAL -> "molder_material";
+            case UNCLASSIFIABLE -> "unclassifiable";
             case L1_BIN -> "l1_bin";
             case L2_BIN -> "l2_bin";
         };
@@ -228,7 +247,10 @@ public final class L1TrashBinService {
 
     /** docs/23 §6 の章アフィニティの最小分類。実配置は後続スコープなので、記録用の届き先だけを安定して付ける。 */
     public static String chapterAffinity(ItemStack stack, DiscardSiteService.DiscardObjectKind kind) {
-        if (kind == DiscardSiteService.DiscardObjectKind.L1_BIN || kind == DiscardSiteService.DiscardObjectKind.L2_BIN) {
+        if (kind == DiscardSiteService.DiscardObjectKind.L1_BIN
+                || kind == DiscardSiteService.DiscardObjectKind.L2_BIN
+                || kind == DiscardSiteService.DiscardObjectKind.MOLDER_MATERIAL
+                || kind == DiscardSiteService.DiscardObjectKind.UNCLASSIFIABLE) {
             return "drift_beach";
         }
         if (kind == DiscardSiteService.DiscardObjectKind.GARBAGE) {
