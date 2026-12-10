@@ -350,19 +350,23 @@ public final class TransferService {
 
     /** 村共同箱の現実側着地点。水上や別の箱の中へ直接落とさず、立てる地表を優先する。 */
     private static BlockPos surfaceArrival(ServerLevel level, BlockPos base) {
-        for (int radius = 0; radius <= 16; radius++) {
-            for (int dx = -radius; dx <= radius; dx++) {
-                for (int dz = -radius; dz <= radius; dz++) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
-                        continue;
-                    }
-                    int x = base.getX() + dx;
-                    int z = base.getZ() + dz;
-                    level.getChunkSource().getChunk(x >> 4, z >> 4, true);
-                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
-                    BlockPos candidate = findColumnArrival(level, x, z, y + 1);
-                    if (candidate != null) {
-                        return candidate;
+        // まず高さ表どおりの地表だけを広く探す。最初の列を下へ掘って洞窟へ入るより、
+        // 隣の安全な地表を選ぶ方が帰還として自然なため、浅い探索は地表がない時だけにする。
+        for (int scanDepth = 0; scanDepth <= 6; scanDepth += 6) {
+            for (int radius = 0; radius <= 16; radius++) {
+                for (int dx = -radius; dx <= radius; dx++) {
+                    for (int dz = -radius; dz <= radius; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                            continue;
+                        }
+                        int x = base.getX() + dx;
+                        int z = base.getZ() + dz;
+                        level.getChunkSource().getChunk(x >> 4, z >> 4, true);
+                        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+                        BlockPos candidate = findColumnArrival(level, x, z, y + 1, scanDepth);
+                        if (candidate != null) {
+                            return candidate;
+                        }
                     }
                 }
             }
@@ -370,11 +374,9 @@ public final class TransferService {
         return surfacePos(level, base);
     }
 
-    private static BlockPos findColumnArrival(ServerLevel level, int x, int z, int startY) {
+    private static BlockPos findColumnArrival(ServerLevel level, int x, int z, int startY, int scanDepth) {
         int top = Math.min(startY, level.getMaxBuildHeight() - 2);
-        // 深部まで掘り進むと地表の隣接列より先に洞窟へ着地してしまう。
-        // 高さ表のずれや低い垂れ下がりだけを吸収し、地下空間は帰還先にしない。
-        int bottom = Math.max(level.getMinBuildHeight() + 2, top - 6);
+        int bottom = Math.max(level.getMinBuildHeight() + 2, top - scanDepth);
         for (int y = top; y >= bottom; y--) {
             BlockPos candidate = new BlockPos(x, y, z);
             if (hasStandingSpace(level, candidate)) {
