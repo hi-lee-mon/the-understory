@@ -1,0 +1,40 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.molder_mass",
+        "texture_width": 64,
+        "texture_height": 64,
+        "visible_bounds_width": 3.0,
+        "visible_bounds_height": 2.0,
+        "visible_bounds_offset": [0, 0.5, 0]
+      },
+      "bones": [
+        {
+          "name": "body",
+          "pivot": [0, 4, 0],
+          "cubes": [
+            {"origin": [-8, 0, -8], "size": [16, 7, 16], "uv": [0, 0], "inflate": 0.15}
+          ]
+        },
+        {
+          "name": "core",
+          "parent": "body",
+          "pivot": [0, 7, 0],
+          "cubes": [
+            {"origin": [-5, 6, -5], "size": [10, 4, 10], "uv": [0, 27], "inflate": 0.1}
+          ]
+        },
+        {
+          "name": "lip",
+          "parent": "body",
+          "pivot": [0, 3, 0],
+          "cubes": [
+            {"origin": [-9, 1, -6], "size": [18, 3, 12], "uv": [32, 0], "inflate": -0.05}
+          ]
+        }
+      ]
+    }
+  ]
+}

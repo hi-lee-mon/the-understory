@@ -19,5 +19,6 @@
   "item.understory.worn_farm_tool": "Worn Farm Tool",
   "item.understory.driftwood_club": "Driftwood Club",
   "item.understory.mold_blade_shard": "Mold Blade Shard",
-  "item.understory.rune_fragment": "Rune Fragment"
+  "item.understory.rune_fragment": "Rune Fragment",
+  "entity.understory.molder_mass": "Moldered Drifted Object"
 }

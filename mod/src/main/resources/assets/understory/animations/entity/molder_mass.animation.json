@@ -1,0 +1,63 @@
+{
+  "format_version": "1.10.0",
+  "animations": {
+    "animation.molder_mass.idle": {
+      "loop": true,
+      "animation_length": 2.0,
+      "bones": {
+        "body": {
+          "scale": {
+            "0.0": [1.0, 1.0, 1.0],
+            "1.0": [1.05, 0.94, 1.05],
+            "2.0": [1.0, 1.0, 1.0]
+          }
+        },
+        "core": {
+          "position": {
+            "0.0": [0, 0, 0],
+            "1.0": [0, 0.3, 0],
+            "2.0": [0, 0, 0]
+          }
+        }
+      }
+    },
+    "animation.molder_mass.windup": {
+      "loop": true,
+      "animation_length": 1.5,
+      "bones": {
+        "body": {
+          "scale": {
+            "0.0": [1.0, 1.0, 1.0],
+            "1.2": [1.18, 1.12, 1.18],
+            "1.5": [1.0, 0.9, 1.0]
+          }
+        },
+        "core": {
+          "scale": {
+            "0.0": [1.0, 1.0, 1.0],
+            "1.2": [1.3, 1.3, 1.3],
+            "1.5": [1.0, 1.0, 1.0]
+          }
+        }
+      }
+    },
+    "animation.molder_mass.stilled": {
+      "loop": true,
+      "animation_length": 4.0,
+      "bones": {
+        "body": {
+          "scale": {
+            "0.0": [1.12, 0.72, 1.12],
+            "4.0": [1.12, 0.72, 1.12]
+          }
+        },
+        "core": {
+          "position": {
+            "0.0": [0, -2.0, 0],
+            "4.0": [0, -2.0, 0]
+          }
+        }
+      }
+    }
+  }
+}

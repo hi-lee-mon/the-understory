@@ -43,6 +43,7 @@ public class UnderstoryClient {
         event.registerEntityRenderer(UnderstoryEntities.FOREIGN_BLOCK_DISPLAY.get(), ForeignBlockDisplayRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.SALVAGE_OBJECT.get(), SalvageObjectRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.NOMI.get(), NomiRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.MOLDER_MASS.get(), MolderMassRenderer::new);
     }
 
     /** VS-19：最終モデル前の骨格表示。欠けた頁の精霊へ寄せて、発光する紙片として描く。 */

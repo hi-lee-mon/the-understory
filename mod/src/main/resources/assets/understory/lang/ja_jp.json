@@ -19,5 +19,6 @@
   "item.understory.worn_farm_tool": "使い古した農具",
   "item.understory.driftwood_club": "流木の棍棒",
   "item.understory.mold_blade_shard": "没の刃片の破片",
-  "item.understory.rune_fragment": "幻想文字のかけら"
+  "item.understory.rune_fragment": "幻想文字のかけら",
+  "entity.understory.molder_mass": "没腐した漂着物"
 }
