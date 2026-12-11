@@ -30,10 +30,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
@@ -479,8 +481,13 @@ public final class DiscardHeapService {
             return false;
         }
         BlockPos pedestal = center.offset(1, 0, -1);
+        BlockState pedestalState = level.getBlockState(pedestal);
+        BlockState topSlab = Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP);
         if (level.isEmptyBlock(pedestal)) {
-            level.setBlock(pedestal, Blocks.SMOOTH_STONE_SLAB.defaultBlockState(), 3);
+            level.setBlock(pedestal, topSlab, 3);
+        } else if (pedestalState.is(Blocks.SMOOTH_STONE_SLAB)
+                && pedestalState.getValue(SlabBlock.TYPE) != SlabType.TOP) {
+            level.setBlock(pedestal, topSlab, 3);
         }
         BlockPos signPos = center.offset(1, 1, -1);
         if (!level.getBlockState(signPos).is(Blocks.OAK_SIGN)) {

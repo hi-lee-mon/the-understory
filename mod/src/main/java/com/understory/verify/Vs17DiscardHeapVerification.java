@@ -29,9 +29,11 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -245,7 +247,7 @@ public final class Vs17DiscardHeapVerification {
             boolean physicalAtCommunal = communalResult.physicalObjects() >= 2;
             check.expect(physicalAtCommunal, "没素材と不可分類が集約へ溶かされず実物として残る");
 
-            boolean absenceOnlyAfterOrigin = !absenceBeforeOrigin && hasAbsenceSign(siteCenter);
+            boolean absenceOnlyAfterOrigin = !absenceBeforeOrigin && hasSupportedAbsenceSign(siteCenter);
             check.expect(absenceOnlyAfterOrigin, "由来物の投棄履歴がある場合だけ名付き品の不在表現が出る");
             check.expect(communalMainSignReadable && siteMainSignReadable,
                     "共同区画と定着した捨て場の看板文が通常の接近方向から読める");
@@ -452,6 +454,13 @@ public final class Vs17DiscardHeapVerification {
         private boolean hasAbsenceSign(BlockPos center) {
             return country.getBlockState(center.offset(1, 1, -1)).is(Blocks.OAK_SIGN)
                     && country.getBlockEntity(center.offset(1, 1, -1)) instanceof SignBlockEntity;
+        }
+
+        private boolean hasSupportedAbsenceSign(BlockPos center) {
+            BlockState pedestal = country.getBlockState(center.offset(1, 0, -1));
+            return hasAbsenceSign(center)
+                    && pedestal.is(Blocks.SMOOTH_STONE_SLAB)
+                    && pedestal.getValue(SlabBlock.TYPE) == SlabType.TOP;
         }
 
         private boolean hasReadableMainSign(BlockPos center, String ownerName, String stageLabel) {
