@@ -62,6 +62,31 @@ public final class InvitationRewardService {
         return holder != null && player.getAdvancements().getOrStartProgress(holder).isDone();
     }
 
+    /**
+     * S2-01：異物片道経由で招待状の配送経路を踏めなかった人へ、ノミが直接レシピ解禁だけを渡す。
+     * レシピ解禁の権威は従来どおり invitation_received 実績に集約し、招待状アイテム自体は複製しない。
+     */
+    public static boolean grantDirectRecipe(ServerPlayer player) {
+        if (hasInvitationAdvancement(player)) {
+            sendVisibility(player, true);
+            return true;
+        }
+        AdvancementHolder advancement = player.getServer().getAdvancements().get(ADVANCEMENT_ID);
+        if (advancement == null) {
+            TheUnderstory.LOGGER.error("[S2-01] 直接レシピ付与先の実績 {} が見つからない", ADVANCEMENT_ID);
+            return false;
+        }
+        boolean awarded = player.getAdvancements().award(advancement, ADVANCEMENT_CRITERION)
+                || player.getAdvancements().getOrStartProgress(advancement).isDone();
+        if (!awarded) {
+            TheUnderstory.LOGGER.error("[S2-01] 進行実績 {} の直接付与に失敗", ADVANCEMENT_ID);
+            return false;
+        }
+        setDeliveryPending(player, false);
+        sendVisibility(player, true);
+        return true;
+    }
+
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             sendVisibility(player, hasInvitationAdvancement(player));

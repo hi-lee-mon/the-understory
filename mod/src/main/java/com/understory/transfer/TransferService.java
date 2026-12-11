@@ -47,7 +47,7 @@ public final class TransferService {
      * 周囲を螺旋走査して海面より上の陸地を探す。見つからなければ海面+1に置く（スパイクの簡易措置——
      * 本実装では着弾点は漂着浜の設計地形であり固定着地点として整備される）。
      */
-    private static BlockPos surfacePos(ServerLevel level, BlockPos base) {
+    public static BlockPos surfacePos(ServerLevel level, BlockPos base) {
         int seaLevel = level.getChunkSource().getGenerator().getSeaLevel();
         for (int radius = 0; radius <= 32; radius += 4) {
             for (int dx = -radius; dx <= radius; dx += 4) {

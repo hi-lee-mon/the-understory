@@ -6,8 +6,6 @@ import com.understory.foreign.ForeignBlockDisplay;
 import com.understory.foreign.UnderstoryEntities;
 import com.understory.item.OriginData;
 import com.understory.item.UnderstoryDataComponents;
-import com.understory.foreign.ForeignOverlayData;
-import com.understory.foreign.OverlayService;
 import com.understory.discard.DiscardSiteService;
 import com.understory.trashbin.L1TrashBinBlockEntity;
 import com.understory.trashbin.L1TrashBinService;
@@ -93,27 +91,6 @@ public final class DebugCommands {
                     player.getInventory().add(unknown);
                     ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
                             "由来付き紙3件（自分/他人/不明）を付与——ホバーで由来札を確認"), false);
-                    return 1;
-                }))
-
-                .then(Commands.literal("overlay").executes(ctx -> {
-                    ServerPlayer player = ctx.getSource().getPlayerOrException();
-                    ForeignOverlayData data = OverlayService.data(player.getServer());
-                    // 目視判別しやすい異質パッチ——足元前方に色抜け/歪みの試験ブロック列（ガラス＝仮の異物質感）
-                    BlockPos base = player.blockPosition().offset(3, 0, 3);
-                    data.clear();
-                    for (int dx = 0; dx < 4; dx++) {
-                        for (int dz = 0; dz < 4; dz++) {
-                            for (int dy = 0; dy < 3; dy++) {
-                                data.putFake(base.offset(dx, dy, dz),
-                                        dy == 2 ? Blocks.PURPUR_BLOCK.defaultBlockState() : Blocks.GLASS.defaultBlockState());
-                            }
-                        }
-                    }
-                    data.addDiscoverer(player.getUUID());
-                    OverlayService.sendOverlay(player, data);
-                    ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
-                            "偽地形オーバーレイを定義・送信——発見者のあなたにだけ見えるはず"), false);
                     return 1;
                 }))
 

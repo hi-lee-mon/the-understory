@@ -137,6 +137,12 @@ public final class UnderstoryItems {
             RuneFragmentItem::new,
             new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 
+    /** S2-01：N-GEAR-011。現実側で縁の地・異物を指す序盤の案内器。 */
+    public static final DeferredItem<EdgeCompassItem> EDGE_COMPASS = ITEMS.registerItem(
+            "edge_compass",
+            EdgeCompassItem::new,
+            new Item.Properties().stacksTo(1).durability(256).rarity(Rarity.UNCOMMON));
+
     private UnderstoryItems() {
     }
 }

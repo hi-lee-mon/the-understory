@@ -77,6 +77,16 @@ public final class NomiService {
         }
 
         if (state.getBoolean("met")) {
+            // S2-01：異物片道経由者は招待状を受け取らないまま浜へ落ちる。
+            // ノミとの初接点でレシピ解禁だけを直接渡し、戻るための回路を詰まらせない。
+            if (state.getBoolean("foreign_route") && state.getBoolean("foreign_recipe_pending")) {
+                boolean granted = com.understory.trashbin.InvitationRewardService.hasInvitationAdvancement(player)
+                        || com.understory.trashbin.InvitationRewardService.grantDirectRecipe(player);
+                if (granted) {
+                    state.putBoolean("foreign_recipe_pending", false);
+                    say(player, state, "foreign_recipe", "ノミ「急いで落ちてきたな。帰る箱の作り方だけは教えておく」");
+                }
+            }
             if (!justMet) {
                 emitPlaceAndProgressLines(player, state);
             }

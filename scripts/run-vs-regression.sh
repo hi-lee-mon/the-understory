@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# VS-02〜VS-28の起動時検証を、検証ごとに隔離した使い捨てワールドで順に実行する。
+# VS-02〜VS-29の起動時検証を、検証ごとに隔離した使い捨てワールドで順に実行する。
 # 使い方: scripts/run-vs-regression.sh [vs02 ...]
 # 集計行が出た時点で検証は完了している。R-48の停止遅延で残る使い捨てサーバーは、
 # runディレクトリをcwdに持つdevlaunchプロセスだけを特定して止める。
@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."
 if [ "$#" -gt 0 ]; then
   verifications=("$@")
 else
-  verifications=(vs02 vs03 vs04 vs05 vs06 vs07 vs08 vs09 vs10 vs11 vs13 vs14 vs15 vs16 vs17 vs18 vs19 vs20 vs21 vs22 vs23 vs24 vs25 vs26 vs27 vs28)
+  verifications=(vs02 vs03 vs04 vs05 vs06 vs07 vs08 vs09 vs10 vs11 vs12 vs13 vs14 vs15 vs16 vs17 vs18 vs19 vs20 vs21 vs22 vs23 vs24 vs25 vs26 vs27 vs28 vs29)
 fi
 
 root="$PWD/mod/run-regression"
