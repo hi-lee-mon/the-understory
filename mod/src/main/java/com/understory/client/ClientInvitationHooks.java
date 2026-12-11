@@ -30,8 +30,12 @@ public final class ClientInvitationHooks {
 
     public static void openBook(OpenBookPayload payload) {
         Minecraft minecraft = Minecraft.getInstance();
-        minecraft.setScreen(new BookViewScreen(new BookViewScreen.BookAccess(
-                payload.pages().stream().<Component>map(Component::literal).toList())));
+        BookViewScreen screen = new BookViewScreen(new BookViewScreen.BookAccess(
+                payload.pages().stream().<Component>map(Component::literal).toList()));
+        if (!payload.pages().isEmpty()) {
+            screen.setPage(payload.initialPage());
+        }
+        minecraft.setScreen(screen);
     }
 
     /** レシピ同期完了時に hidden 状態を再適用し、初回ログイン時の表示競合を防ぐ。 */

@@ -463,7 +463,7 @@ public final class ChapterEndingService {
         state.putString("forecast_harbor_line", "封を切られなかった手紙が積もる港へ");
         player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), state);
         player.sendSystemMessage(Component.literal("ノミ「……東だ。手紙の気配が、淀んでいる」"));
-        com.understory.village.VillageBookService.openGuidebook(player);
+        com.understory.village.VillageBookService.openGuidebookAtForecastPage(player);
         showHarborCue(player);
     }
 

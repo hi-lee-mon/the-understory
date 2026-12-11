@@ -71,6 +71,15 @@ public final class VillageBookService {
     }
 
     public static void openGuidebook(ServerPlayer player) {
+        openGuidebook(player, false);
+    }
+
+    /** Y-12：交付時は図鑑の1頁目でなく、綴じられた予告頁そのものを開いて提示する。 */
+    public static void openGuidebookAtForecastPage(ServerPlayer player) {
+        openGuidebook(player, true);
+    }
+
+    private static void openGuidebook(ServerPlayer player, boolean openForecastPage) {
         // VS-26骨格：章の結末・村報・予告頁は進行依存の動的頁。Patchouli側の雛形へ
         // 後続で移植するまで、第1章完了後は自前書物器へフォールバックして確実に載せる。
         boolean chapter01Reported = com.understory.chapter.ChapterProgressData.get(player.server)
@@ -79,7 +88,9 @@ public final class VillageBookService {
             openPatchouliGuidebook(player);
             return;
         }
-        PacketDistributor.sendToPlayer(player, new OpenBookPayload(fallbackGuidebookPages(player)));
+        List<String> pages = fallbackGuidebookPages(player);
+        int initialPage = openForecastPage ? Math.max(0, pages.indexOf("予告頁")) : 0;
+        PacketDistributor.sendToPlayer(player, new OpenBookPayload(pages, initialPage));
     }
 
     /** Patchouli API への参照を分離し、Patchouli 非導入環境でクラス解決されないようにする。 */

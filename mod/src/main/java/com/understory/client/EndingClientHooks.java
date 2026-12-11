@@ -47,6 +47,17 @@ public final class EndingClientHooks {
         }
     }
 
+    /** 幕切れ中は新規に始まる音を止め、サーバーが刻む綴じ音だけを通す。 */
+    public static void onPlaySound(net.neoforged.neoforge.client.event.sound.PlaySoundEvent event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || blackoutEndsAt < 0L || minecraft.level.getGameTime() > blackoutEndsAt) {
+            return;
+        }
+        if (!net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN.getLocation().equals(event.getOriginalSound().getLocation())) {
+            event.setSound(null);
+        }
+    }
+
     public static void onRenderGui(RenderGuiEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null) {

@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** VS-22：手記・図鑑・掲示板など、サーバー生成の可変書物を開かせる汎用パケット。 */
-public record OpenBookPayload(List<String> pages) implements CustomPacketPayload {
+public record OpenBookPayload(List<String> pages, int initialPage) implements CustomPacketPayload {
     public static final Type<OpenBookPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "open_book"));
 
@@ -25,18 +25,30 @@ public record OpenBookPayload(List<String> pages) implements CustomPacketPayload
             for (int i = 0; i < count; i++) {
                 pages.add(buf.readUtf(2048));
             }
-            return new OpenBookPayload(List.copyOf(pages));
+            int initialPage = buf.readVarInt();
+            return new OpenBookPayload(List.copyOf(pages), initialPage);
         }
 
         @Override
         public void encode(RegistryFriendlyByteBuf buf, OpenBookPayload value) {
             buf.writeVarInt(value.pages.size());
             value.pages.forEach(page -> buf.writeUtf(page, 2048));
+            buf.writeVarInt(value.initialPage);
         }
     };
 
+    public OpenBookPayload(List<String> pages) {
+        this(pages, 0);
+    }
+
     public OpenBookPayload {
         pages = List.copyOf(pages);
+        if (initialPage < 0) {
+            initialPage = 0;
+        }
+        if (!pages.isEmpty() && initialPage >= pages.size()) {
+            initialPage = pages.size() - 1;
+        }
     }
 
     @Override

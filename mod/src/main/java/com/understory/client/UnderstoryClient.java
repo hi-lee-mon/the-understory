@@ -24,11 +24,23 @@ public class UnderstoryClient {
         NeoForge.EVENT_BUS.addListener(SalvagePickupHud::onRenderGui);
         NeoForge.EVENT_BUS.addListener(DistantSilhouetteRenderer::onLoggedOut);
         NeoForge.EVENT_BUS.addListener(EndingClientHooks::onRenderGui);
+        NeoForge.EVENT_BUS.addListener(EndingClientHooks::onPlaySound);
         NeoForge.EVENT_BUS.addListener(EndingClientHooks::clear);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MoonlightClientState.clear());
+        modEventBus.addListener(UnderstoryClient::onClientSetup);
         modEventBus.addListener(UnderstoryClient::registerRenderers);
         modEventBus.addListener(UnderstoryClient::registerDimensionSpecialEffects);
         modEventBus.addListener(UnderstoryClient::registerClientReloadListeners);
+    }
+
+    /** VS-26：借用した草本植物テクスチャの透明部分を黒い板へ変えない。 */
+    private static void onClientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
+                    com.understory.block.UnderstoryBlocks.FULL_MOON_CROP.get(), net.minecraft.client.renderer.RenderType.cutout());
+            net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
+                    com.understory.block.UnderstoryBlocks.EVE_FRUIT_CROP.get(), net.minecraft.client.renderer.RenderType.cutout());
+        });
     }
 
     /** VS-14：国次元の環礁別空光制御。登録キーは dimension_type の effects 名と一致させる。 */
