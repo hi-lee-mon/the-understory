@@ -52,11 +52,20 @@ public final class UnderstoryEntities {
                     .updateInterval(2)
                     .build("waiting_beast"));
 
+    /** VS-25：摘み取りの丘で月齢を読ませる月欠狼。 */
+    public static final Supplier<EntityType<com.understory.encounter.MoonWolfEntity>> MOON_WOLF = ENTITIES.register("moon_wolf",
+            () -> EntityType.Builder.<com.understory.encounter.MoonWolfEntity>of(com.understory.encounter.MoonWolfEntity::new, MobCategory.MONSTER)
+                    .sized(1.15F, 1.45F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build("moon_wolf"));
+
     /** LivingEntity属性は実体登録と対で必要。 */
     public static void registerAttributes(net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) {
         event.put(NOMI.get(), com.understory.nomi.NomiEntity.createAttributes().build());
         event.put(MOLDER_MASS.get(), com.understory.encounter.MolderMassEntity.createAttributes().build());
         event.put(WAITING_BEAST.get(), com.understory.moonlight.WaitingBeastEntity.createAttributes().build());
+        event.put(MOON_WOLF.get(), com.understory.encounter.MoonWolfEntity.createAttributes().build());
     }
 
     private UnderstoryEntities() {

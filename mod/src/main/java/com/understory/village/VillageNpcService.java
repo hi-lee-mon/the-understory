@@ -67,7 +67,9 @@ public final class VillageNpcService {
             kept.addTag("understory_npc");
             kept.addTag(roleTag(role));
             kept.addTag(placementTag(placementId));
-            kept.setPos(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D);
+            if (!kept.getTags().contains("understory_npc_manual_position")) {
+                kept.setPos(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D);
+            }
             RECENTLY_SEATED.computeIfAbsent(level.getServer(), unused -> new java.util.HashMap<>()).put(placementId, kept);
         }
         return true;

@@ -114,6 +114,12 @@ public final class UnderstoryItems {
             Item::new,
             new Item.Properties().stacksTo(1));
 
+    /** VS-25：N-ITEM-088。月欠狼を翁へ返した参加者へ届く上位没素材。 */
+    public static final DeferredItem<Item> MOON_FRAGMENT = ITEMS.registerItem(
+            "moon_fragment",
+            Item::new,
+            new Item.Properties().stacksTo(16).rarity(Rarity.RARE));
+
     /** VS-20：TX-00-CIP01。 */
     public static final DeferredItem<RuneFragmentItem> RUNE_FRAGMENT = ITEMS.registerItem(
             "rune_fragment",

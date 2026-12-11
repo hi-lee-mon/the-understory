@@ -187,21 +187,8 @@ public final class MoonlightEnvironmentService {
             return;
         }
         MoonlightCycleData cycle = cycleData(server);
-        boolean wasActive = cycle.active();
-        for (ServerPlayer player : level.players()) {
-            if (shouldActivateCombatCycle(player)) {
-                cycle.activate();
-                break;
-            }
-        }
-        long gameTime = level.getGameTime();
-        if (!wasActive && cycle.active()) {
-            syncCycle(server, level, cycle);
-        }
-        if (cycle.tick(gameTime)) {
-            firePhaseCue(level, cycle);
-            syncCycle(server, level, cycle);
-        }
+        // VS-25 が戦闘月齢の開始・幕間・巻き戻し・停止を所有する。
+        // ここでは環境側の根・獣と、VS-14表示への定期補正だけを面倒見る。
         if (server.getTickCount() % 10 == 0) {
             updateRoots(level);
             updatePassiveProvocation(level);

@@ -6,7 +6,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /** VS-24：戦闘スコープの45秒月齢状態機械。ワールド時刻ではなく共有層の戦闘状態として保持する。 */
 public class MoonlightCycleData extends SavedData {
-    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
     public static final String DATA_NAME = "understory_moonlight_cycle";
 
     public enum Phase {
@@ -45,6 +45,7 @@ public class MoonlightCycleData extends SavedData {
 
     private int schemaVersion = CURRENT_SCHEMA_VERSION;
     private boolean active;
+    private boolean paused;
     private Phase phase = Phase.WANING;
     private int phaseTicks;
     private int cyclesCompleted;
@@ -61,6 +62,7 @@ public class MoonlightCycleData extends SavedData {
         MoonlightCycleData data = new MoonlightCycleData();
         data.schemaVersion = tag.contains("schema_version") ? tag.getInt("schema_version") : CURRENT_SCHEMA_VERSION;
         data.active = tag.getBoolean("active");
+        data.paused = tag.getBoolean("paused");
         data.phase = Phase.byName(tag.getString("phase"));
         data.phaseTicks = tag.getInt("phase_ticks");
         data.cyclesCompleted = tag.getInt("cycles_completed");
@@ -75,6 +77,7 @@ public class MoonlightCycleData extends SavedData {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("schema_version", schemaVersion);
         tag.putBoolean("active", active);
+        tag.putBoolean("paused", paused);
         tag.putString("phase", phase.name().toLowerCase(java.util.Locale.ROOT));
         tag.putInt("phase_ticks", phaseTicks);
         tag.putInt("cycles_completed", cyclesCompleted);
@@ -90,6 +93,7 @@ public class MoonlightCycleData extends SavedData {
     }
 
     public boolean active() { return active; }
+    public boolean paused() { return paused; }
     public Phase phase() { return phase; }
     public int phaseTicks() { return phaseTicks; }
     public int cyclesCompleted() { return cyclesCompleted; }
@@ -109,15 +113,34 @@ public class MoonlightCycleData extends SavedData {
     }
 
     public void activate() {
-        if (!active) {
+        if (!active || paused) {
             active = true;
+            paused = false;
             setDirty();
         }
     }
 
+    /** 幕間では進行を保持したまま演出だけ止める。表示は同じ相へ止め、再入で activate が続きを再開する。 */
+    public void pause() {
+        if (!paused) {
+            active = true;
+            paused = true;
+            setDirty();
+        }
+    }
+
+    /** 撃破後は「満ちる一歩手前」で止める。VS-26 の結末選択まで動かさない。 */
+    public void completeNearFullMoon() {
+        active = true;
+        paused = true;
+        phase = Phase.WAXING;
+        phaseTicks = Math.max(0, Phase.WAXING.durationTicks() - 1);
+        setDirty();
+    }
+
     /** @return 転相が起きた場合 true。 */
     public boolean tick(long gameTime) {
-        if (!active) {
+        if (!active || paused) {
             return false;
         }
         phaseTicks++;
@@ -147,6 +170,7 @@ public class MoonlightCycleData extends SavedData {
         MoonlightCycleData snapshot = load(tag, registries);
         schemaVersion = snapshot.schemaVersion;
         active = snapshot.active;
+        paused = snapshot.paused;
         phase = snapshot.phase;
         phaseTicks = snapshot.phaseTicks;
         cyclesCompleted = snapshot.cyclesCompleted;
@@ -157,9 +181,11 @@ public class MoonlightCycleData extends SavedData {
         setDirty();
     }
 
-    public void resetForTest() {
+    /** 対峙のたびに月齢を最初の欠け相へ戻す。検証隔離でも同じ初期化を使う。 */
+    public void resetForCombat() {
         schemaVersion = CURRENT_SCHEMA_VERSION;
         active = false;
+        paused = false;
         phase = Phase.WANING;
         phaseTicks = 0;
         cyclesCompleted = 0;
@@ -168,6 +194,10 @@ public class MoonlightCycleData extends SavedData {
         lastTransitionGameTime = -1L;
         lastFullMoonWindowGameTime = -1L;
         setDirty();
+    }
+
+    public void resetForTest() {
+        resetForCombat();
     }
 
     public static Factory<MoonlightCycleData> factory() {

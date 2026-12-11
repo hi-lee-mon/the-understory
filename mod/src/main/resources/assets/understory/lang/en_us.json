@@ -29,5 +29,7 @@
   "item.understory.eve_fruit_seed": "Eve Fruit Seed",
   "block.understory.molder_root": "Molder Root",
   "block.understory.moonlight_streak": "Moonlight Streak",
-  "entity.understory.waiting_beast": "Waiting Beast"
+  "entity.understory.waiting_beast": "Waiting Beast",
+  "item.understory.moon_fragment": "Moon Fragment",
+  "entity.understory.moon_wolf": "Moon-waning Wolf"
 }

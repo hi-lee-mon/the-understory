@@ -29,5 +29,7 @@
   "item.understory.eve_fruit_seed": "宵の実の種",
   "block.understory.molder_root": "没腐の根",
   "block.understory.moonlight_streak": "月光の筋",
-  "entity.understory.waiting_beast": "待ちぼうけの獣"
+  "entity.understory.waiting_beast": "待ちぼうけの獣",
+  "item.understory.moon_fragment": "月の欠片",
+  "entity.understory.moon_wolf": "月欠狼"
 }

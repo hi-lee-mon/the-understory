@@ -38,6 +38,9 @@ public final class SalvagePickupService {
         if (com.understory.encounter.MolderMassService.isPickupLocked(player.server, entity.placementId())) {
             return false;
         }
+        if (com.understory.encounter.MoonWolfService.isPickupSuppressed(player, entity.blockPosition())) {
+            return false;
+        }
         ContentPlacementData state = ContentPlacementService.placementData(player.server);
         if ((SalvageObjectData.WORLD_UNIQUE.equals(entity.layer()) || SalvageObjectData.SHARED_ORIGIN.equals(entity.layer()))
                 && state.isTaken(entity.placementId())) {

@@ -47,6 +47,7 @@ public class UnderstoryClient {
         event.registerEntityRenderer(UnderstoryEntities.NOMI.get(), NomiRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.MOLDER_MASS.get(), MolderMassRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.WAITING_BEAST.get(), net.minecraft.client.renderer.entity.WolfRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.MOON_WOLF.get(), MoonWolfRenderer::new);
     }
 
     /** VS-19：最終モデル前の骨格表示。欠けた頁の精霊へ寄せて、発光する紙片として描く。 */
@@ -70,6 +71,19 @@ public class UnderstoryClient {
     public static class SalvageObjectRenderer extends DisplayRenderer.ItemDisplayRenderer {
         public SalvageObjectRenderer(EntityRendererProvider.Context context) {
             super(context);
+        }
+    }
+
+    /** VS-25：最終モデル前の骨格表示。狼の輪郭を大きくし、通常の獣と区別する。 */
+    public static class MoonWolfRenderer extends net.minecraft.client.renderer.entity.WolfRenderer {
+        public MoonWolfRenderer(EntityRendererProvider.Context context) {
+            super(context);
+            this.shadowRadius = 0.85F;
+        }
+
+        @Override
+        protected void scale(net.minecraft.world.entity.animal.Wolf entity, com.mojang.blaze3d.vertex.PoseStack poseStack, float partialTick) {
+            poseStack.scale(1.55F, 1.55F, 1.55F);
         }
     }
 
