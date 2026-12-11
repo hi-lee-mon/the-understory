@@ -25,6 +25,11 @@ public class UnderstoryClient {
         NeoForge.EVENT_BUS.addListener(DistantSilhouetteRenderer::onLoggedOut);
         NeoForge.EVENT_BUS.addListener(EndingClientHooks::onRenderGui);
         NeoForge.EVENT_BUS.addListener(EndingClientHooks::onPlaySound);
+        NeoForge.EVENT_BUS.addListener(TransferFxClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(TransferFxClient::onComputeFov);
+        NeoForge.EVENT_BUS.addListener(TransferFxClient::onRenderFog);
+        NeoForge.EVENT_BUS.addListener(TransferFxClient::onRenderGui);
+        NeoForge.EVENT_BUS.addListener(TransferFxClient::clear);
         NeoForge.EVENT_BUS.addListener(EndingClientHooks::clear);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MoonlightClientState.clear());
         modEventBus.addListener(UnderstoryClient::onClientSetup);

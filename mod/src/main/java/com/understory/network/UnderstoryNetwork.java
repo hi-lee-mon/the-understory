@@ -46,6 +46,10 @@ public final class UnderstoryNetwork {
                 EndingVisualPayload.TYPE,
                 EndingVisualPayload.STREAM_CODEC,
                 (payload, context) -> com.understory.client.EndingClientHooks.handleVisual(payload));
+        registrar.playToClient(
+                TransferFxPayload.TYPE,
+                TransferFxPayload.STREAM_CODEC,
+                (payload, context) -> com.understory.client.TransferFxClient.handlePayload(payload));
         registrar.playToServer(
                 SelectEndingPayload.TYPE,
                 SelectEndingPayload.STREAM_CODEC,

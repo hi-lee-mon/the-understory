@@ -294,7 +294,7 @@ public final class ContentPlacementService {
             }
             level.setBlock(signPos, Blocks.OAK_SIGN.defaultBlockState(), 3);
         }
-        writeSignText(level, signPos, placement.text().orElseThrow());
+        writeSignText(level, signPos, placement.text().orElseThrow(), placementId.contains("_grf"));
         state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, signPos.asLong());
         return true;
     }
@@ -309,7 +309,13 @@ public final class ContentPlacementService {
         return candidate;
     }
 
-    private static void writeSignText(ServerLevel level, BlockPos pos, String fullText) {
+
+    /** VS-27：前任の書き入れだけをかすれ文字へ分ける。検証からも同じ分岐を見る。 */
+    public static Component environmentTextComponent(String text, boolean faded) {
+        return faded ? com.understory.font.UnderstoryFonts.faded(text) : Component.literal(text);
+    }
+
+    private static void writeSignText(ServerLevel level, BlockPos pos, String fullText, boolean faded) {
         if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) {
             return;
         }
@@ -317,8 +323,10 @@ public final class ContentPlacementService {
         SignText front = sign.getFrontText();
         SignText back = sign.getBackText();
         for (int i = 0; i < 4; i++) {
-            front = front.setMessage(i, Component.literal(i < lines.size() ? lines.get(i) : ""));
-            back = back.setMessage(i, Component.literal(i + 4 < lines.size() ? lines.get(i + 4) : ""));
+            String frontLine = i < lines.size() ? lines.get(i) : "";
+            String backLine = i + 4 < lines.size() ? lines.get(i + 4) : "";
+            front = front.setMessage(i, environmentTextComponent(frontLine, faded));
+            back = back.setMessage(i, environmentTextComponent(backLine, faded));
         }
         sign.setText(front, true);
         sign.setText(back, false);

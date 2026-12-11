@@ -26,7 +26,7 @@ public final class SalvageObjectFactory {
                 ? List.of(lorePage.pageData().body())
                 : lorePage.pageData().pages();
         return pages.stream()
-                .map(page -> Filterable.passThrough((Component) Component.literal(page)))
+                .map(page -> Filterable.passThrough((Component) com.understory.font.UnderstoryFonts.body(page)))
                 .toList();
     }
 

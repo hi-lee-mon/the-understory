@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -106,6 +107,8 @@ public final class TransferService {
         DimensionTransition transition = new DimensionTransition(
                 country, dest, Vec3.ZERO, traveler.getYRot(), traveler.getXRot(),
                 DimensionTransition.PLACE_PORTAL_TICKET);
+        PacketDistributor.sendToPlayer(traveler, new com.understory.network.TransferFxPayload(
+                TransferFxTimeline.ENTER_UNDERSTORY, TransferFxTimeline.ENTER_DURATION_TICKS));
         var result = traveler.changeDimension(transition);
         if (result == null) {
             return Optional.empty();
@@ -143,6 +146,8 @@ public final class TransferService {
         DimensionTransition transition = new DimensionTransition(
                 overworld, Vec3.atBottomCenterOf(target), Vec3.ZERO, traveler.getYRot(), traveler.getXRot(),
                 DimensionTransition.PLACE_PORTAL_TICKET);
+        PacketDistributor.sendToPlayer(traveler, new com.understory.network.TransferFxPayload(
+                TransferFxTimeline.RETURN_OVERWORLD, TransferFxTimeline.RETURN_DURATION_TICKS));
         boolean transferred = traveler.changeDimension(transition) != null;
         if (!transferred) {
             rollbackReturnFilter(traveler, filter);
@@ -165,6 +170,8 @@ public final class TransferService {
         DimensionTransition transition = new DimensionTransition(
                 overworld, Vec3.atBottomCenterOf(target), Vec3.ZERO, traveler.getYRot(), traveler.getXRot(),
                 DimensionTransition.PLACE_PORTAL_TICKET);
+        PacketDistributor.sendToPlayer(traveler, new com.understory.network.TransferFxPayload(
+                TransferFxTimeline.RETURN_OVERWORLD, TransferFxTimeline.RETURN_DURATION_TICKS));
         boolean transferred = traveler.changeDimension(transition) != null;
         if (!transferred) {
             rollbackReturnFilter(traveler, filter);

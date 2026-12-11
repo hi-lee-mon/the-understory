@@ -21,6 +21,7 @@ public class RuneFragmentItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
-        DESCRIPTION.stream().map(Component::literal).forEach(tooltipComponents::add);
+        tooltipComponents.add(com.understory.font.UnderstoryFonts.cipher("あかあ"));
+        DESCRIPTION.stream().map(com.understory.font.UnderstoryFonts::body).forEach(tooltipComponents::add);
     }
 }

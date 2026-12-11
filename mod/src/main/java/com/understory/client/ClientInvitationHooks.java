@@ -25,13 +25,13 @@ public final class ClientInvitationHooks {
     public static void openInvitation(OpenInvitationPayload payload) {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.setScreen(new BookViewScreen(new BookViewScreen.BookAccess(
-                payload.pages().stream().<Component>map(Component::literal).toList())));
+                payload.pages().stream().<Component>map(com.understory.font.UnderstoryFonts::body).toList())));
     }
 
     public static void openBook(OpenBookPayload payload) {
         Minecraft minecraft = Minecraft.getInstance();
         BookViewScreen screen = new BookViewScreen(new BookViewScreen.BookAccess(
-                payload.pages().stream().<Component>map(Component::literal).toList()));
+                payload.pages().stream().<Component>map(com.understory.font.UnderstoryFonts::body).toList()));
         minecraft.setScreen(screen);
         if (!payload.pages().isEmpty()) {
             screen.setPage(payload.initialPage());

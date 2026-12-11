@@ -141,6 +141,17 @@ final class VerificationPlayers {
             return null;
         }
 
+
+        com.understory.network.TransferFxPayload lastTransferFx() {
+            for (int i = packets.size() - 1; i >= 0; i--) {
+                if (packets.get(i) instanceof ClientboundCustomPayloadPacket packet
+                        && packet.payload() instanceof com.understory.network.TransferFxPayload transferFx) {
+                    return transferFx;
+                }
+            }
+            return null;
+        }
+
         net.minecraft.sounds.SoundEvent lastSoundEvent() {
             for (int i = packets.size() - 1; i >= 0; i--) {
                 if (packets.get(i) instanceof ClientboundSoundPacket packet) {
