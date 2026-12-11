@@ -252,9 +252,18 @@ public final class Vs26ChapterEndingVerification {
                 choice.id() + "：読まれなかった港の予告頁が図鑑へ綴じられる");
         if (choice == ChapterProgressData.EndingChoice.FULL_MOON) {
             OpenBookPayload book = binderPackets.lastOpenBook();
-            int forecastIndex = book == null ? -1 : book.pages().indexOf("予告頁");
-            check.expect(book != null && forecastIndex >= 0 && book.initialPage() == forecastIndex,
-                    choice.id() + "：予告頁が直接開いて提示され閉じて読み返せる");
+            int forecastIndex = -1;
+            if (book != null) {
+                for (int i = 0; i < book.pages().size(); i++) {
+                    if (book.pages().get(i).startsWith("予告頁")) {
+                        forecastIndex = i;
+                        break;
+                    }
+                }
+            }
+            check.expect(book != null && forecastIndex >= 0 && book.initialPage() == forecastIndex
+                            && book.pages().get(forecastIndex).contains("東の淀み"),
+                    choice.id() + "：予告頁本文が直接開いて提示され閉じて読み返せる");
         }
     }
 

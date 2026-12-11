@@ -89,7 +89,15 @@ public final class VillageBookService {
             return;
         }
         List<String> pages = fallbackGuidebookPages(player);
-        int initialPage = openForecastPage ? Math.max(0, pages.indexOf("予告頁")) : 0;
+        int initialPage = 0;
+        if (openForecastPage) {
+            for (int i = 0; i < pages.size(); i++) {
+                if (pages.get(i).startsWith("予告頁")) {
+                    initialPage = i;
+                    break;
+                }
+            }
+        }
         PacketDistributor.sendToPlayer(player, new OpenBookPayload(pages, initialPage));
     }
 
@@ -142,8 +150,7 @@ public final class VillageBookService {
         }
         var chapterState = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
         if (chapterState.getBoolean("forecast_harbor_written")) {
-            pages.add("予告頁");
-            pages.add("封を切られなかった手紙が積もっている。東の淀みに、港めいた灯りの気配がある。");
+            pages.add("予告頁\n\n封を切られなかった手紙が積もっている。東の淀みに、港めいた灯りの気配がある。");
         }
         return limitPages(pages);
     }
