@@ -52,7 +52,7 @@ public final class Vs27FontTransferFxVerification {
     }
 
     private static void runVerification(MinecraftServer server) {
-        Checker check = new Checker();
+        VerificationChecker check = new VerificationChecker("VS-27", VerificationChecker.Style.STATUS_THEN_LABEL_ERROR);
         try {
             verifyFontAssets(check);
             verifyFontUse(check);
@@ -65,7 +65,7 @@ public final class Vs27FontTransferFxVerification {
         check.finish("vs27");
     }
 
-    private static void verifyFontAssets(Checker check) throws Exception {
+    private static void verifyFontAssets(VerificationChecker check) throws Exception {
         byte[] bodyTtf = resourceBytes("/assets/understory/font/body.ttf");
         byte[] fadedTtf = resourceBytes("/assets/understory/font/faded.ttf");
         byte[] cipherTtf = resourceBytes("/assets/understory/font/cipher.ttf");
@@ -131,7 +131,7 @@ public final class Vs27FontTransferFxVerification {
         check.expect(puaCovered, "幻想文字フォントが部品6・記号6のPUA割当を持つ");
     }
 
-    private static void verifyFontUse(Checker check) {
+    private static void verifyFontUse(VerificationChecker check) {
         check.expect(UnderstoryFonts.BODY.equals(UnderstoryFonts.body("本文").getStyle().getFont())
                         && UnderstoryFonts.FADED.equals(UnderstoryFonts.faded("かすれ").getStyle().getFont())
                         && UnderstoryFonts.CIPHER.equals(UnderstoryFonts.cipher("あいう").getStyle().getFont()),
@@ -141,7 +141,7 @@ public final class Vs27FontTransferFxVerification {
                 "前任落書きだけがかすれ文字へ分かれ通常環境文字と混ざらない");
     }
 
-    private static void verifyTransferTimeline(Checker check) {
+    private static void verifyTransferTimeline(VerificationChecker check) {
         check.expect(TransferFxTimeline.validDirection(TransferFxTimeline.ENTER_UNDERSTORY)
                         && TransferFxTimeline.validDirection(TransferFxTimeline.RETURN_OVERWORLD)
                         && !TransferFxTimeline.validDirection("invalid"),
@@ -170,7 +170,7 @@ public final class Vs27FontTransferFxVerification {
                 "転調オーバーレイが黒だけでなくノイズ幕を支える十分な強度を持つ");
     }
 
-    private static void verifyTransferIntegration(Checker check, MinecraftServer server) {
+    private static void verifyTransferIntegration(VerificationChecker check, MinecraftServer server) {
         ServerLevel overworld = server.overworld();
         ServerLevel country = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         if (country == null) {
@@ -315,22 +315,4 @@ public final class Vs27FontTransferFxVerification {
         return missing.toString();
     }
 
-    private static final class Checker {
-        private int pass = 0;
-        private int fail = 0;
-
-        void expect(boolean condition, String label) {
-            if (condition) {
-                pass++;
-                TheUnderstory.LOGGER.info("[VS-27] PASS: {}", label);
-            } else {
-                fail++;
-                TheUnderstory.LOGGER.error("[VS-27] FAIL: {}", label);
-            }
-        }
-
-        void finish(String name) {
-            TheUnderstory.LOGGER.info("[UnderstoryVerify] {} verification end pass={} fail={}", name, pass, fail);
-        }
-    }
 }

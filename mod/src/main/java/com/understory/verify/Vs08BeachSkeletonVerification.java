@@ -82,7 +82,7 @@ public final class Vs08BeachSkeletonVerification {
     private static final class VerificationState {
         private final MinecraftServer server;
         private final ServerLevel level;
-        private final Checker check = new Checker();
+        private final VerificationChecker check = new VerificationChecker("VS-08", VerificationChecker.Style.LABEL_THEN_STATUS_ERROR);
         private final Queue<ChunkPos> chunks = new ArrayDeque<>();
         private final Set<Long> chunkKeys = new HashSet<>();
         private final List<PathPoint> routePoints = new ArrayList<>();
@@ -746,7 +746,7 @@ public final class Vs08BeachSkeletonVerification {
                 Position a = positions.get(i);
                 Position b = positions.get(i + 1);
                 double length = Math.hypot(b.x() - a.x(), b.z() - a.z());
-                int steps = Math.max(1, (int) Math.ceil(length / 2.0));
+                int steps = Math.max(1, (int) Math.ceil(length));
                 for (int step = i == 0 ? 0 : 1; step <= steps; step++) {
                     double t = step / (double) steps;
                     output.add(new PathPoint(
@@ -759,7 +759,7 @@ public final class Vs08BeachSkeletonVerification {
         private Surface groundAt(int x, int z) {
             for (int y = 95; y >= 35; y--) {
                 BlockState state = level.getBlockState(new BlockPos(x, y, z));
-                if (!state.isAir() && state.getFluidState().isEmpty()) {
+                if (VerificationWorld.isTerrainSurfaceBlock(state) && state.getFluidState().isEmpty()) {
                     return new Surface(y);
                 }
             }
@@ -836,18 +836,4 @@ public final class Vs08BeachSkeletonVerification {
     private record RouteSearch(boolean found, double horizontalLength, double minimumHeapDistance, List<PathPoint> path) {
     }
 
-    private static final class Checker {
-        private int pass;
-        private int fail;
-
-        private void expect(boolean condition, String label) {
-            if (condition) {
-                pass++;
-                TheUnderstory.LOGGER.info("[VS-08] {}: PASS", label);
-            } else {
-                fail++;
-                TheUnderstory.LOGGER.error("[VS-08] {}: FAIL", label);
-            }
-        }
-    }
 }

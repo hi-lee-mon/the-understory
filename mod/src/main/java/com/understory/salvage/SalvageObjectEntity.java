@@ -81,7 +81,7 @@ public class SalvageObjectEntity extends Display.ItemDisplay {
     @Override
     public void playerTouch(Player player) {
         if (!level().isClientSide && player instanceof ServerPlayer serverPlayer
-                && !placementId.startsWith("decor:")) {
+                && !ContentPlacementIds.isDecor(placementId)) {
             SalvagePickupService.tryPickup(serverPlayer, this);
         }
     }
@@ -91,7 +91,7 @@ public class SalvageObjectEntity extends Display.ItemDisplay {
         super.tick();
         if (!level().isClientSide
                 && tickCount % 20 == 0
-                && placementId.startsWith("discard_object:")
+                && ContentPlacementIds.isDiscardObject(placementId)
                 && level() instanceof net.minecraft.server.level.ServerLevel serverLevel
                 && ContentPlacementService.placementData(serverLevel.getServer()).isSuperseded(placementId)) {
             discard();

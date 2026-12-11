@@ -8,6 +8,7 @@ import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.item.UnderstoryItems;
+import com.understory.salvage.ContentPlacementIds;
 import com.understory.salvage.ContentPlacementData;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectData;
@@ -174,7 +175,7 @@ public final class VillageContentService {
             if (completion.completedBy().equals(player.getUUID())) {
                 continue;
             }
-            String placementId = "journal_copy:" + completion.chapterId() + ":" + player.getUUID();
+            String placementId = ContentPlacementIds.journalCopy(completion.chapterId(), player.getUUID());
             ContentPlacementData placements = ContentPlacementService.placementData(player.server);
             if (placements.hasAcquired(placementId, player.getUUID())) {
                 continue;

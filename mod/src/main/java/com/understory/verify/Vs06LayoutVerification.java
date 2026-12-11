@@ -50,7 +50,7 @@ public final class Vs06LayoutVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        Checker check = new Checker();
+        VerificationChecker check = new VerificationChecker("VS-06", VerificationChecker.Style.LABEL_THEN_STATUS_INFO);
 
         verifySchemaAndDataDrivenAddition(check);
         ReefLayoutDefinition beach = UnderstoryContentManager.reefLayout(DRIFT_BEACH);
@@ -74,7 +74,7 @@ public final class Vs06LayoutVerification {
         }
     }
 
-    private static void verifySchemaAndDataDrivenAddition(Checker check) {
+    private static void verifySchemaAndDataDrivenAddition(VerificationChecker check) {
         Map<ResourceLocation, ReefLayoutDefinition> layouts = UnderstoryContentManager.reefLayouts();
         check.expect(layouts.containsKey(DRIFT_BEACH) && layouts.containsKey(MOON_FOREST) && layouts.containsKey(MOONLIT_ISLET),
                 "配置表ロード: 漂着浜・月の林・月下の小島を JSON から読める");
@@ -94,7 +94,7 @@ public final class Vs06LayoutVerification {
         check.expect(uniqueAnchorNames, "配置表スキーマ: アンカー名は環礁内で一意");
     }
 
-    private static void verifyDriftBeach(Checker check, ReefLayoutDefinition beach) {
+    private static void verifyDriftBeach(VerificationChecker check, ReefLayoutDefinition beach) {
         List<String> expected = List.of(
                 "landing_point", "nomi_seat_rock", "tidepool_scatter", "communal_heap",
                 "predecessor_shore", "stagnant_hollow", "scenic_cape", "return_point");
@@ -165,7 +165,7 @@ public final class Vs06LayoutVerification {
         }
     }
 
-    private static void verifyMoonForestDistances(Checker check, ReefLayoutDefinition forest) {
+    private static void verifyMoonForestDistances(VerificationChecker check, ReefLayoutDefinition forest) {
         List<String> expected = List.of(
                 "letter_path_entrance", "approach_path", "unwritten_orchard",
                 "moon_view_hut", "moon_reading_hill", "picking_hill");
@@ -192,7 +192,7 @@ public final class Vs06LayoutVerification {
                 "距離照合: 01章の総歩距が150〜250m（計測値 " + Math.round(total) + "m）");
     }
 
-    private static void verifyConnectionsAndSpaces(Checker check, ReefLayoutDefinition beach, ReefLayoutDefinition forest) {
+    private static void verifyConnectionsAndSpaces(VerificationChecker check, ReefLayoutDefinition beach, ReefLayoutDefinition forest) {
         ReefConnection connection = null;
         for (ReefConnection candidate : beach.connections()) {
             if (candidate.id().equals("drift_beach_to_moon_forest")) {
@@ -257,7 +257,7 @@ public final class Vs06LayoutVerification {
         }
     }
 
-    private static void verifyScenicCapeComposition(Checker check, ReefLayoutDefinition beach) {
+    private static void verifyScenicCapeComposition(VerificationChecker check, ReefLayoutDefinition beach) {
         LayoutAnchor cape = beach.anchor("scenic_cape");
         check.expect(cape != null && cape.position().y() >= 75,
                 "見晴らしの岬: 環礁群を見渡す高台として定義");
@@ -306,7 +306,7 @@ public final class Vs06LayoutVerification {
                 "見通し構図: 未訪問環礁は遠望シルエットとして区別");
     }
 
-    private static void verifyRelationsAndConnectionMeasurements(Checker check) {
+    private static void verifyRelationsAndConnectionMeasurements(VerificationChecker check) {
         boolean relationDistances = true;
         boolean relationDirections = true;
         boolean connectionDistances = true;
@@ -411,14 +411,4 @@ public final class Vs06LayoutVerification {
         return Math.hypot(dx, dz);
     }
 
-    private static final class Checker {
-        private int pass;
-        private int fail;
-
-        private void expect(boolean ok, String label) {
-            pass += ok ? 1 : 0;
-            fail += ok ? 0 : 1;
-            TheUnderstory.LOGGER.info("[VS-06] {}: {}", label, ok ? "PASS" : "FAIL");
-        }
-    }
 }

@@ -54,6 +54,15 @@ public class SharedChronicleData extends SavedData {
         setDirty();
     }
 
+    /** 検証や移行で、保存済みスナップショットの内容をこのインスタンスへ復元する。 */
+    public void restoreFrom(CompoundTag tag, HolderLookup.Provider registries) {
+        SharedChronicleData snapshot = load(tag, registries);
+        entries.clear();
+        entries.addAll(snapshot.entries);
+        counter = snapshot.counter;
+        setDirty();
+    }
+
     public List<String> entries() {
         return List.copyOf(entries);
     }

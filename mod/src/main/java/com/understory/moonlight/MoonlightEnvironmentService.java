@@ -85,7 +85,7 @@ public final class MoonlightEnvironmentService {
 
     public static boolean materializeStreak(ServerLevel level, String placementId, Position pos, ContentPlacementData state) {
         if (state.isMaterialized(placementId)) {
-            return false;
+            return true;
         }
         BlockState streak = UnderstoryBlocks.MOONLIGHT_STREAK.get().defaultBlockState();
         for (BlockPos lightPos : streakPositions()) {
@@ -102,7 +102,7 @@ public final class MoonlightEnvironmentService {
     /** 根の節は床+1/+2の二段壁。開放時は中央列を抜き、左右の根残りで開いたことを造形で示す。 */
     public static boolean materializeRoot(ServerLevel level, String placementId, PlacementDefinition placement, Position pos, ContentPlacementData state) {
         if (state.isMaterialized(placementId)) {
-            return false;
+            return true;
         }
         BlockPos base = new BlockPos(pos.x(), pos.y(), pos.z());
         for (BlockPos rootPos : rootWallPositions(base, rootAxis(placement), rootRadius(placement))) {
@@ -148,7 +148,7 @@ public final class MoonlightEnvironmentService {
     /** 獣は配置台帳を正本に一度だけ湧かせ、検証用隔離や旧ワールドでは配置ID付きの既存実体を再利用する。 */
     public static boolean materializeBeast(ServerLevel level, String placementId, Position pos, ContentPlacementData state) {
         if (state.isMaterialized(placementId)) {
-            return false;
+            return true;
         }
         BlockPos base = new BlockPos(pos.x(), pos.y() + 1, pos.z());
         List<WaitingBeastEntity> matches = level.getEntitiesOfClass(WaitingBeastEntity.class, moonForestBox(),

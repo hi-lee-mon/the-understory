@@ -69,7 +69,7 @@ public final class Vs13ReefConnectionVerification {
     private static final class VerificationState {
         private final MinecraftServer server;
         private final ServerLevel level;
-        private final Checker check = new Checker();
+        private final VerificationChecker check = new VerificationChecker("VS-13", VerificationChecker.Style.LABEL_THEN_STATUS_ERROR);
         private final Queue<ChunkPos> chunks = new ArrayDeque<>();
         private final Set<Long> chunkKeys = new HashSet<>();
         private final List<PathPoint> pathPoints = new ArrayList<>();
@@ -322,8 +322,11 @@ public final class Vs13ReefConnectionVerification {
         private Surface surfaceAt(int x, int z) {
             for (int y = 90; y >= 38; y--) {
                 BlockState state = level.getBlockState(new BlockPos(x, y, z));
-                if (!state.isAir()) {
-                    return new Surface(y, state.getFluidState().isEmpty());
+                if (!state.getFluidState().isEmpty()) {
+                    return new Surface(y, false);
+                }
+                if (VerificationWorld.isTerrainSurfaceBlock(state)) {
+                    return new Surface(y, true);
                 }
             }
             return null;
@@ -332,7 +335,7 @@ public final class Vs13ReefConnectionVerification {
         private Surface groundAt(int x, int z) {
             for (int y = 90; y >= 30; y--) {
                 BlockState state = level.getBlockState(new BlockPos(x, y, z));
-                if (!state.isAir() && state.getFluidState().isEmpty()) {
+                if (VerificationWorld.isTerrainSurfaceBlock(state) && state.getFluidState().isEmpty()) {
                     return new Surface(y, true);
                 }
             }
@@ -391,18 +394,4 @@ public final class Vs13ReefConnectionVerification {
     private record Surface(int y, boolean solid) {
     }
 
-    private static final class Checker {
-        private int pass;
-        private int fail;
-
-        private void expect(boolean condition, String label) {
-            if (condition) {
-                pass++;
-                TheUnderstory.LOGGER.info("[VS-13] {}: PASS", label);
-            } else {
-                fail++;
-                TheUnderstory.LOGGER.error("[VS-13] {}: FAIL", label);
-            }
-        }
-    }
 }

@@ -434,7 +434,7 @@ public final class ChapterEndingService {
         level.setBlock(desk.above(), Blocks.LECTERN.defaultBlockState(), 3);
         ItemStack letters = new ItemStack(Items.WRITTEN_BOOK);
         letters.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("月見翁の手紙の束"));
-        spawnDisplayItem(level, "decor:chapter01_elder_letter_bundle", desk.above().north(), letters);
+        spawnDisplayItem(level, com.understory.salvage.ContentPlacementIds.decor("chapter01_elder_letter_bundle"), desk.above().north(), letters);
         record.lettersMoved = true;
     }
 

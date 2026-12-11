@@ -2,6 +2,7 @@ package com.understory.prologue;
 
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.UnderstoryAttachments;
+import com.understory.salvage.ContentPlacementIds;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -43,7 +44,7 @@ public final class PrologueService {
 
     /** 自分の区画から自分の物を拾い直した時点で、種別ごとの選択を残す。 */
     public static void onSalvagePicked(ServerPlayer player, String placementId) {
-        String prefix = "discard_object:" + player.getUUID() + ":";
+        String prefix = ContentPlacementIds.discardObjectOwnerPrefix(player.getUUID());
         if (!placementId.startsWith(prefix)) {
             return;
         }

@@ -91,7 +91,7 @@ public final class Vs16SalvageObjectVerification {
 
     private static void runVerification(MinecraftServer server) {
         ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
-        Checker check = new Checker();
+        VerificationChecker check = new VerificationChecker("VS-16", VerificationChecker.Style.LABEL_THEN_STATUS_INFO);
         if (level == null) {
             check.expect(false, "国次元が存在する");
             finish(server, check);
@@ -144,7 +144,7 @@ public final class Vs16SalvageObjectVerification {
         finish(server, check);
     }
 
-    private static void finish(MinecraftServer server, Checker check) {
+    private static void finish(MinecraftServer server, VerificationChecker check) {
         TheUnderstory.LOGGER.info("[VS-16] verification end: pass={} fail={}", check.pass, check.fail);
         if (Boolean.parseBoolean(System.getProperty("understory.vs16halt", "true"))) {
             TheUnderstory.LOGGER.info("[VS-16] verification complete — halting server");
@@ -152,7 +152,7 @@ public final class Vs16SalvageObjectVerification {
         }
     }
 
-    private static void verifySchema(Checker check) {
+    private static void verifySchema(VerificationChecker check) {
         PlacementDefinition world = placement(WORLD_PAGE);
         PlacementDefinition individualA = placement(INDIVIDUAL_A);
         PlacementDefinition individualB = placement(INDIVIDUAL_B);
@@ -182,7 +182,7 @@ public final class Vs16SalvageObjectVerification {
                 "配置スキーマ: ロア頁の安定IDを静的定義へ解決できる");
     }
 
-    private static void verifyWorldUnique(Checker check, MinecraftServer server, ServerLevel level, net.minecraft.server.level.ServerPlayer player) {
+    private static void verifyWorldUnique(VerificationChecker check, MinecraftServer server, ServerLevel level, net.minecraft.server.level.ServerPlayer player) {
         PlacementDefinition placement = placement(WORLD_PAGE);
         Position pos = ContentPlacementService.resolvePosition(placement).orElseThrow();
         materializeThroughChunkEvent(level, pos);
@@ -229,7 +229,7 @@ public final class Vs16SalvageObjectVerification {
                 "世界一意品: 取得済みの配置は再実体化せず全員の世界から消える");
     }
 
-    private static void verifyIndividualLayer(Checker check, MinecraftServer server, ServerLevel level,
+    private static void verifyIndividualLayer(VerificationChecker check, MinecraftServer server, ServerLevel level,
                                                net.minecraft.server.level.ServerPlayer playerA,
                                                net.minecraft.server.level.ServerPlayer playerB) {
         PlacementDefinition placementA = placement(INDIVIDUAL_A);
@@ -268,7 +268,7 @@ public final class Vs16SalvageObjectVerification {
                 "個別層: 両者が自分のコピーを1個ずつ受け取れる");
     }
 
-    private static void verifySharedOrigin(Checker check, MinecraftServer server, ServerLevel level, net.minecraft.server.level.ServerPlayer picker) {
+    private static void verifySharedOrigin(VerificationChecker check, MinecraftServer server, ServerLevel level, net.minecraft.server.level.ServerPlayer picker) {
         PlacementDefinition placement = placement(SHARED_ORIGIN);
         Position pos = ContentPlacementService.resolvePosition(placement).orElseThrow();
         materializeThroughChunkEvent(level, pos);
@@ -348,14 +348,4 @@ public final class Vs16SalvageObjectVerification {
         return count;
     }
 
-    private static final class Checker {
-        private int pass;
-        private int fail;
-
-        private void expect(boolean ok, String label) {
-            pass += ok ? 1 : 0;
-            fail += ok ? 0 : 1;
-            TheUnderstory.LOGGER.info("[VS-16] {}: {}", label, ok ? "PASS" : "FAIL");
-        }
-    }
 }

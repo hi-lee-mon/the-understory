@@ -93,7 +93,7 @@ public final class Vs22VillageCoreVerification {
     }
 
     private static void runVerification(MinecraftServer server) {
-        Checker check = new Checker();
+        VerificationChecker check = new VerificationChecker("VS-22", VerificationChecker.Style.STATUS_THEN_LABEL_ERROR);
         ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         if (level == null) {
             check.expect(false, "国次元が存在する");
@@ -135,7 +135,7 @@ public final class Vs22VillageCoreVerification {
         finish(server, check);
     }
 
-    private static void verifyDefinitions(Checker check) {
+    private static void verifyDefinitions(VerificationChecker check) {
         int structures = 0;
         int npcs = 0;
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
@@ -160,7 +160,7 @@ public final class Vs22VillageCoreVerification {
         check.expect(npcs == 2, "村の長と雑貨屋が別人として配置定義される");
     }
 
-    private static void materializeVillage(Checker check, ServerLevel level) {
+    private static void materializeVillage(VerificationChecker check, ServerLevel level) {
         int total = 0;
         int handled = 0;
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
@@ -183,7 +183,7 @@ public final class Vs22VillageCoreVerification {
         check.expect(total == 12 && handled == total, "構造物/NPC配置が冪等に実体化または再着座できる");
     }
 
-    private static void verifyStructures(Checker check, ServerLevel level) {
+    private static void verifyStructures(VerificationChecker check, ServerLevel level) {
         checkStructure(check, level, "village_common_bin", com.understory.block.UnderstoryBlocks.VILLAGE_COMMON_BIN.get(), "共同ゴミ箱が残る");
         checkFeatureAt(check, level, "vs22_village_common_discard_site", 0, 1, 0, Blocks.COMPOSTER, "共同の捨て場がある");
         checkFeatureAt(check, level, "vs22_village_archive", 0, 1, 0, Blocks.LECTERN, "図鑑部屋がある");
@@ -198,7 +198,7 @@ public final class Vs22VillageCoreVerification {
     }
 
     private static void checkFeatureAt(
-            Checker check,
+            VerificationChecker check,
             ServerLevel level,
             String placementId,
             int dx,
@@ -226,7 +226,7 @@ public final class Vs22VillageCoreVerification {
         }
     }
 
-    private static void checkStructure(Checker check, ServerLevel level, String anchorName, Block block, String label) {
+    private static void checkStructure(VerificationChecker check, ServerLevel level, String anchorName, Block block, String label) {
         Position anchor = anchor(anchorName);
         check.expect(anchor != null && hasBlockNear(level, anchor, block), label);
     }
@@ -244,12 +244,12 @@ public final class Vs22VillageCoreVerification {
         return false;
     }
 
-    private static void verifyNpcs(Checker check, ServerLevel level) {
+    private static void verifyNpcs(VerificationChecker check, ServerLevel level) {
         checkNpc(check, level, "village_elder_post", "village_elder", "拾い人の翁");
         checkNpc(check, level, "village_scrap_child_post", "scrap_child", "拾い子");
     }
 
-    private static void checkNpc(Checker check, ServerLevel level, String anchorName, String role, String displayName) {
+    private static void checkNpc(VerificationChecker check, ServerLevel level, String anchorName, String role, String displayName) {
         Position anchor = anchor(anchorName);
         if (anchor == null) {
             check.expect(false, displayName + "のアンカーがある");
@@ -265,7 +265,7 @@ public final class Vs22VillageCoreVerification {
         }
     }
 
-    private static void verifyBooksAndArrival(Checker check, ServerLevel level, List<ServerPlayer> players) {
+    private static void verifyBooksAndArrival(VerificationChecker check, ServerLevel level, List<ServerPlayer> players) {
         Position center = anchor("village_center");
         ServerPlayer player = VerificationPlayers.realPlayer(level, "vs22_arrival");
         players.add(player);
@@ -318,7 +318,7 @@ public final class Vs22VillageCoreVerification {
         }
     }
 
-    private static void verifyJournalCopy(Checker check, MinecraftServer server, ServerLevel level,
+    private static void verifyJournalCopy(VerificationChecker check, MinecraftServer server, ServerLevel level,
                                           List<ServerPlayer> players, List<SalvageObjectEntity> testCopies,
                                           VillageProgressData progress) {
         ServerPlayer completer = VerificationPlayers.realPlayer(level, "vs22_completer");
@@ -374,7 +374,7 @@ public final class Vs22VillageCoreVerification {
         return ItemStack.EMPTY;
     }
 
-    private static void verifyExistingVillageFeatures(Checker check, ServerLevel level) {
+    private static void verifyExistingVillageFeatures(VerificationChecker check, ServerLevel level) {
         Position bin = anchor("village_common_bin");
         check.expect(bin != null && level.getBlockState(new BlockPos(bin.x(), bin.y(), bin.z()))
                 .is(com.understory.block.UnderstoryBlocks.VILLAGE_COMMON_BIN.get()), "VS-10の共同箱が壊れず残る");
@@ -388,26 +388,8 @@ public final class Vs22VillageCoreVerification {
         return reef.anchor(name).position();
     }
 
-    private static void finish(MinecraftServer server, Checker check) {
-        check.finish(server, "vs22");
+    private static void finish(MinecraftServer server, VerificationChecker check) {
+        check.finish("vs22");
     }
 
-    private static final class Checker {
-        private int pass = 0;
-        private int fail = 0;
-
-        void expect(boolean condition, String label) {
-            if (condition) {
-                pass++;
-                TheUnderstory.LOGGER.info("[VS-22] PASS: {}", label);
-            } else {
-                fail++;
-                TheUnderstory.LOGGER.error("[VS-22] FAIL: {}", label);
-            }
-        }
-
-        void finish(MinecraftServer server, String name) {
-            TheUnderstory.LOGGER.info("[UnderstoryVerify] {} verification end pass={} fail={}", name, pass, fail);
-        }
-    }
 }

@@ -1,6 +1,7 @@
 package com.understory.client;
 
 import com.understory.item.OriginData;
+import com.understory.item.OriginLabel;
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.item.UnderstoryItems;
 import net.minecraft.ChatFormatting;
@@ -32,27 +33,13 @@ public final class OriginTooltipHandler {
             return; // 非由来物——由来札は出ない
         }
 
-        String main;
-        ChatFormatting[] style;
-        if (origin.ownerUuid().isPresent()) {
-            UUID viewer = event.getEntity() != null ? event.getEntity().getUUID() : null;
-            if (origin.ownerUuid().get().equals(viewer)) {
-                // TX-00-LET01：招待状だけは一般の由来札でなく、所有者へ向けた確定表示を出す。
-                main = event.getItemStack().is(UnderstoryItems.INVITATION_CARD.get()) ? "あんた宛だ" : "あんたの物";
-                style = new ChatFormatting[]{ChatFormatting.AQUA};
-            } else {
-                main = origin.ownerName() + "の物";
-                style = new ChatFormatting[]{ChatFormatting.YELLOW};
-            }
-        } else {
-            main = "誰かの物";
-            style = new ChatFormatting[]{ChatFormatting.GRAY, ChatFormatting.ITALIC}; // かすれ仮表現
-        }
-
-        String text = main;
-        if (!origin.discardedLocation().isEmpty()) {
-            text += " ——" + origin.discardedLocation() + "で捨てられた";
-        }
+        UUID viewer = event.getEntity() != null ? event.getEntity().getUUID() : null;
+        boolean own = origin.ownerUuid().isPresent() && origin.ownerUuid().orElseThrow().equals(viewer);
+        String main = OriginLabel.mainText(origin, viewer, event.getItemStack().is(UnderstoryItems.INVITATION_CARD.get()));
+        ChatFormatting[] style = origin.ownerUuid().isPresent()
+                ? own ? new ChatFormatting[]{ChatFormatting.AQUA} : new ChatFormatting[]{ChatFormatting.YELLOW}
+                : new ChatFormatting[]{ChatFormatting.GRAY, ChatFormatting.ITALIC}; // かすれ仮表現
+        String text = OriginLabel.withDiscardLocation(main, origin);
 
         // アイテム名直下（index 1）に由来行を挿入——docs/18 §5.4「ツールチップ内に由来行1行（アイテム名直下）」
         int insertAt = Math.min(1, event.getToolTip().size());
@@ -60,10 +47,7 @@ public final class OriginTooltipHandler {
 
         String deliveryState = event.getItemStack().get(UnderstoryDataComponents.ORIGIN_DELIVERY_STATE.get());
         if ("held_for_return".equals(deliveryState) && origin.ownerUuid().isPresent()) {
-            String returnText = origin.ownerUuid().get().equals(event.getEntity() != null ? event.getEntity().getUUID() : null)
-                    ? "あんたへ返る物"
-                    : origin.ownerName() + "へ返す物";
-            event.getToolTip().add(insertAt + 1, Component.literal(returnText).withStyle(ChatFormatting.GOLD));
+            event.getToolTip().add(insertAt + 1, Component.literal(OriginLabel.returnText(origin, viewer)).withStyle(ChatFormatting.GOLD));
         }
     }
 }

@@ -129,6 +129,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs25MoonWolfVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs26ChapterEndingVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs27FontTransferFxVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs28EndToEndVerification::onServerTick);
         // VS-24：月光環境・45秒月齢・待ちぼうけの獣
         NeoForge.EVENT_BUS.addListener(com.understory.moonlight.MoonlightEnvironmentService::onServerTick);
         // VS-25：月欠狼の対峙・幕間・巻き戻し・救出演出

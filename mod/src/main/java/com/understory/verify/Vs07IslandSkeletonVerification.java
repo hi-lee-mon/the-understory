@@ -88,7 +88,7 @@ public final class Vs07IslandSkeletonVerification {
     private static final class VerificationState {
         private final MinecraftServer server;
         private final ServerLevel level;
-        private final Checker check = new Checker();
+        private final VerificationChecker check = new VerificationChecker("VS-07", VerificationChecker.Style.LABEL_THEN_STATUS_ERROR);
         private final Queue<ChunkPos> chunks = new ArrayDeque<>();
         private final List<Double> chunkMillis = new ArrayList<>();
         private final Set<BlockPos> createdBlocks = new LinkedHashSet<>();
@@ -356,9 +356,9 @@ public final class Vs07IslandSkeletonVerification {
 
         private void finish() {
             List<Double> generationMillis = stopProfilerAndReadGenerationTimes();
-            double p95 = percentile(generationMillis, 0.95);
+            double p95 = VerificationWorld.percentile(generationMillis, 0.95);
             double worst = generationMillis.stream().mapToDouble(Double::doubleValue).max().orElse(-1.0);
-            double syncWaitP95 = percentile(chunkMillis, 0.95);
+            double syncWaitP95 = VerificationWorld.percentile(chunkMillis, 0.95);
             recordingGenerationTicks = false;
             double mspt = generationTickCount == 0 ? -1.0 : generationTickNanosTotal / (double) generationTickCount / 1_000_000.0;
             check.expect(!generationMillis.isEmpty(), "生成負荷をチャンク単位で計測できる");
@@ -496,16 +496,6 @@ public final class Vs07IslandSkeletonVerification {
         return UnderstoryContentManager.reefLayout(MOON_FOREST);
     }
 
-    private static double percentile(List<Double> values, double percentile) {
-        if (values.isEmpty()) {
-            return -1.0;
-        }
-        List<Double> sorted = new ArrayList<>(values);
-        sorted.sort(Double::compareTo);
-        int index = Math.min(sorted.size() - 1, (int) Math.ceil(sorted.size() * percentile) - 1);
-        return sorted.get(index);
-    }
-
     private static double stddev(List<Double> values) {
         double mean = values.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
         return Math.sqrt(values.stream().mapToDouble(v -> (v - mean) * (v - mean)).average().orElse(0.0));
@@ -524,18 +514,4 @@ public final class Vs07IslandSkeletonVerification {
         return String.format(java.util.Locale.ROOT, "%.2f", value);
     }
 
-    private static final class Checker {
-        private int pass;
-        private int fail;
-
-        private void expect(boolean condition, String label) {
-            if (condition) {
-                pass++;
-                TheUnderstory.LOGGER.info("[VS-07] {}: PASS", label);
-            } else {
-                fail++;
-                TheUnderstory.LOGGER.error("[VS-07] {}: FAIL", label);
-            }
-        }
-    }
 }

@@ -66,7 +66,7 @@ public final class Vs21SmallEncounterVerification {
     }
 
     private static void runVerification(MinecraftServer server) {
-        Checker check = new Checker();
+        VerificationChecker check = new VerificationChecker("VS-21", VerificationChecker.Style.LABEL_THEN_STATUS_INFO);
         ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         if (level == null) {
             check.expect(false, "国次元が存在する");
@@ -74,6 +74,10 @@ public final class Vs21SmallEncounterVerification {
             return;
         }
         ServerPlayer player = FakePlayerFactory.get(level, new GameProfile(PLAYER_A, "vs21_a"));
+        // 新規の隔離ワールドでも、経過時間依存の再対峙/コンパス判定を検証できるだけのワールド齢へ進める。
+        if (level.getGameTime() < 1000L) {
+            server.getWorldData().overworldData().setGameTime(1000L);
+        }
         SmallEncounterData encounter = MolderMassService.data(server);
         OriginDeliveryData deliveries = OriginDeliveryService.deliveryData(server);
         ContentPlacementData placements = ContentPlacementService.placementData(server);
@@ -111,7 +115,7 @@ public final class Vs21SmallEncounterVerification {
         finish(server, check);
     }
 
-    private static void verifyNumericContract(Checker check) {
+    private static void verifyNumericContract(VerificationChecker check) {
         check.expect(MolderMassEntity.BASE_MAX_HEALTH == 30.0F, "基準HPが30");
         check.expect(MolderMassEntity.WINDUP_TICKS == 30, "膨張予備が30tick=1.5秒");
         check.expect(MolderMassService.scaledMaxHealth(1) == 30.0F
@@ -138,7 +142,7 @@ public final class Vs21SmallEncounterVerification {
                 "中断保持に使う共有台帳が保存/読込を往復する");
     }
 
-    private static void verifyFallbackEndToEnd(Checker check, MinecraftServer server, ServerLevel level, ServerPlayer player) {
+    private static void verifyFallbackEndToEnd(VerificationChecker check, MinecraftServer server, ServerLevel level, ServerPlayer player) {
         resetScenario(server, level);
         player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).putBoolean("met", true);
         MolderMassEntity mass = MolderMassService.syncNow(level);
@@ -185,7 +189,7 @@ public final class Vs21SmallEncounterVerification {
                 "拾い直した後は塊が静まった殻として残る");
     }
 
-    private static void verifyBaitEndToEnd(Checker check, MinecraftServer server, ServerLevel level, ServerPlayer player) {
+    private static void verifyBaitEndToEnd(VerificationChecker check, MinecraftServer server, ServerLevel level, ServerPlayer player) {
         resetScenario(server, level);
         player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).putBoolean("met", true);
         player.getInventory().clearContent();
@@ -224,7 +228,7 @@ public final class Vs21SmallEncounterVerification {
                 "呼び水由来物でノミの説明が自分を待っていた物へ分岐する");
     }
 
-    private static void verifyInterruptionDeathAndLeftChoice(Checker check, MinecraftServer server, ServerLevel level, ServerPlayer player) {
+    private static void verifyInterruptionDeathAndLeftChoice(VerificationChecker check, MinecraftServer server, ServerLevel level, ServerPlayer player) {
         resetScenario(server, level);
         player.setData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get(), new CompoundTag());
         MolderMassEntity mass = MolderMassService.syncNow(level);
@@ -264,13 +268,20 @@ public final class Vs21SmallEncounterVerification {
                         && fallback != null
                         && !fallback.carriedItem().has(UnderstoryDataComponents.SMALL_ENCOUNTER_EXPOSED.get())
                         && mass.getHealth() == 30.0F,
-                "残すと由来物は再び塊へ閉じ、窪地が未完のまま再対峙できる");
+                "残すと由来物は再び塊へ閉じ、窪地が未完のまま再対峙できる"
+                        + " phase=" + data.phase() + " unfinished=" + data.unfinished()
+                        + " exposedAt=" + data.exposedAtGameTime() + " gameTime=" + level.getGameTime()
+                        + " object=" + (fallback != null) + " objectExposed=" + (fallback != null && fallback.carriedItem().has(UnderstoryDataComponents.SMALL_ENCOUNTER_EXPOSED.get()))
+                        + " health=" + mass.getHealth() + " massPhase=" + mass.stateMachine().phase());
         check.expect(small.getBoolean("unfinished_page") && "leave".equals(small.getString("choice")),
                 "残す選択で未完の頁が個人層へ記録される");
         boolean compass = MolderMassService.emitUnfinishedCompassForPlayer(player, data, level.getGameTime());
         check.expect(compass && data.lastCompassGameTime() == level.getGameTime()
                         && small.getLong("last_small_compass_game_time") == level.getGameTime(),
-                "未完の間は没腐コンパスの指示が継続する");
+                "未完の間は没腐コンパスの指示が継続する"
+                        + " emitted=" + compass + " sharedAt=" + data.lastCompassGameTime()
+                        + " personalAt=" + small.getLong("last_small_compass_game_time")
+                        + " gameTime=" + level.getGameTime());
     }
 
     private static void resetScenario(MinecraftServer server, ServerLevel level) {
@@ -341,7 +352,7 @@ public final class Vs21SmallEncounterVerification {
         }
     }
 
-    private static void finish(MinecraftServer server, Checker check) {
+    private static void finish(MinecraftServer server, VerificationChecker check) {
         TheUnderstory.LOGGER.info("[VS-21] verification end: pass={} fail={}", check.pass, check.fail);
         if (Boolean.parseBoolean(System.getProperty("understory.vs21halt", "true"))) {
             TheUnderstory.LOGGER.info("[VS-21] verification complete — halting server");
@@ -349,14 +360,4 @@ public final class Vs21SmallEncounterVerification {
         }
     }
 
-    private static final class Checker {
-        private int pass;
-        private int fail;
-
-        private void expect(boolean ok, String label) {
-            pass += ok ? 1 : 0;
-            fail += ok ? 0 : 1;
-            TheUnderstory.LOGGER.info("[VS-21] {}: {}", label, ok ? "PASS" : "FAIL");
-        }
-    }
 }

@@ -62,11 +62,11 @@ public final class Vs25MoonWolfVerification {
     }
 
     private static void runVerification(MinecraftServer server) {
-        Checker check = new Checker();
+        VerificationChecker check = new VerificationChecker("VS-25", VerificationChecker.Style.STATUS_THEN_LABEL_ERROR);
         ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         if (level == null) {
             check.expect(false, "国次元が存在する");
-            check.finish(server, "vs25");
+            check.finish("vs25");
             return;
         }
         MoonWolfData data = MoonWolfService.data(server);
@@ -146,10 +146,10 @@ public final class Vs25MoonWolfVerification {
                 TheUnderstory.LOGGER.error("[VS-25] restore exception", e);
             }
         }
-        check.finish(server, "vs25");
+        check.finish("vs25");
     }
 
-    private static void verifyNumericStaticValues(Checker check) {
+    private static void verifyNumericStaticValues(VerificationChecker check) {
         check.expect(MoonWolfEntity.CHARGE_WINDUP_TICKS == 30, "突進の予備は1.5秒");
         check.expect(MoonWolfEntity.CLAW_WINDUP_TICKS == 30, "引っ掻き連撃の予備は1.5秒");
         check.expect(MoonWolfEntity.ROAR_WINDUP_TICKS == 44, "月の咆哮の予備は2.2秒");
@@ -162,7 +162,7 @@ public final class Vs25MoonWolfVerification {
         check.expect(MoonWolfService.damageCoefficient(MoonlightCycleData.Phase.FULL_MOON_WINDOW) == 2.5F, "満月窓のダメ係数は2.5");
     }
 
-    private static void verifyAttackDamageBands(Checker check, MoonWolfEntity wolf) {
+    private static void verifyAttackDamageBands(VerificationChecker check, MoonWolfEntity wolf) {
         boolean charge = true;
         boolean claw = true;
         boolean roar = true;
@@ -179,13 +179,13 @@ public final class Vs25MoonWolfVerification {
         check.expect(roar, "月の咆哮ダメージは5〜6HP帯");
     }
 
-    private static void verifyAttackStateMachine(Checker check, ServerLevel level, ServerPlayer player,
+    private static void verifyAttackStateMachine(VerificationChecker check, ServerLevel level, ServerPlayer player,
                                                  MoonWolfEntity wolf, BlockPos center) {
         resetAttackFields(wolf, 0);
         wolf.setPos(center.getX() + 8.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
         player.setPos(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
         player.setHealth(20.0F);
-        clearInvulnerability(player);
+        VerificationWorld.clearInvulnerability(player);
         wolf.tick();
         check.expect(wolf.attackKind() == 1 && wolf.attackTicks() == MoonWolfEntity.CHARGE_WINDUP_TICKS,
                 "突進が実状態機械で1.5秒の予備へ入る");
@@ -195,7 +195,7 @@ public final class Vs25MoonWolfVerification {
         resetAttackFields(wolf, 1);
         wolf.setPos(center.getX() + 2.0D, center.getY() + 1.0D, center.getZ() + 0.5D);
         player.setHealth(20.0F);
-        clearInvulnerability(player);
+        VerificationWorld.clearInvulnerability(player);
         wolf.tick();
         check.expect(wolf.attackKind() == 2 && wolf.attackTicks() == MoonWolfEntity.CLAW_WINDUP_TICKS,
                 "引っ掻き連撃が実状態機械で1.5秒の予備へ入る");
@@ -203,7 +203,7 @@ public final class Vs25MoonWolfVerification {
         float afterFirstClaw = player.getHealth();
         // 検証用プレイヤーはサーバー tick で自然減少しないため、20tick経過分の被撃無敵だけを明示的に消す。
         tickWolf(wolf, 20);
-        clearInvulnerability(player);
+        VerificationWorld.clearInvulnerability(player);
         tickWolf(wolf, 3);
         check.expect(afterFirstClaw < 20.0F && player.getHealth() < afterFirstClaw,
                 "引っ掻き連撃が2回の実ダメージへ繋がる");
@@ -211,7 +211,7 @@ public final class Vs25MoonWolfVerification {
         resetAttackFields(wolf, 2);
         wolf.setPos(center.getX() + 4.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
         player.setHealth(20.0F);
-        clearInvulnerability(player);
+        VerificationWorld.clearInvulnerability(player);
         wolf.tick();
         check.expect(wolf.attackKind() == 3 && wolf.attackTicks() == MoonWolfEntity.ROAR_WINDUP_TICKS,
                 "月の咆哮が実状態機械で2.2秒の予備へ入る");
@@ -250,7 +250,7 @@ public final class Vs25MoonWolfVerification {
         field.setInt(target, value);
     }
 
-    private static void verifyInterruptionAndRewind(Checker check, MinecraftServer server, ServerLevel level,
+    private static void verifyInterruptionAndRewind(VerificationChecker check, MinecraftServer server, ServerLevel level,
                                                     MoonWolfData data, MoonlightCycleData cycle, ServerPlayer player,
                                                     MoonWolfEntity wolf, BlockPos center) {
         MoonlightCycleData.Phase beforePhase = cycle.phase();
@@ -273,7 +273,7 @@ public final class Vs25MoonWolfVerification {
                 "死亡でHP・充填・月齢が戦闘前へ巻き戻る");
     }
 
-    private static void verifyArenaControls(Checker check, MinecraftServer server, ServerLevel level, ServerPlayer player,
+    private static void verifyArenaControls(VerificationChecker check, MinecraftServer server, ServerLevel level, ServerPlayer player,
                                             MoonWolfEntity wolf, BlockPos center, List<ItemEntity> temporaryItems) {
         wolf.setPos(center.getX() + 42.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
         MoonWolfService.tickEncounter(server);
@@ -290,16 +290,16 @@ public final class Vs25MoonWolfVerification {
         check.expect(itemDistance <= 32.1D, "進行素材がアリーナ領域の外へ流出しない distance=" + itemDistance);
     }
 
-    private static void verifyHpZeroIsNotDefeat(Checker check, ServerLevel level, MoonWolfData data,
+    private static void verifyHpZeroIsNotDefeat(VerificationChecker check, ServerLevel level, MoonWolfData data,
                                                 ServerPlayer player, MoonWolfEntity wolf) {
-        clearInvulnerability(wolf);
+        VerificationWorld.clearInvulnerability(wolf);
         boolean hurt = wolf.hurt(level.damageSources().playerAttack(player), 1000.0F);
         check.expect(hurt && wolf.getHealth() == 1.0F && data.state() == MoonWolfData.CombatState.ENGAGED,
                 "HP削り切りは疲弊補助に留まり撃破にならない");
         check.expect(data.chargeStage() == 0, "満月窓外の着弾では充填が進まない");
     }
 
-    private static void verifyPickupSuppression(Checker check, ServerPlayer player, BlockPos center) {
+    private static void verifyPickupSuppression(VerificationChecker check, ServerPlayer player, BlockPos center) {
         SalvageObjectEntity object = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), player.serverLevel());
         object.configure("understory:vs25_test_pickup", SalvageObjectData.WORLD_UNIQUE,
                 Optional.empty(), Optional.empty(), new ItemStack(UnderstoryItems.MOON_CRYSTAL_SHARD.get()));
@@ -309,7 +309,7 @@ public final class Vs25MoonWolfVerification {
         check.expect(!picked, "戦闘中のアリーナ内では拾得・断片収穫が抑止される");
     }
 
-    private static void verifyMoonGateAndCompletion(Checker check, MinecraftServer server, ServerLevel level,
+    private static void verifyMoonGateAndCompletion(VerificationChecker check, MinecraftServer server, ServerLevel level,
                                                     MoonWolfData data, MoonlightCycleData cycle,
                                                     ServerPlayer player, ServerPlayer second, MoonWolfEntity wolf,
                                                     int[] elapsed) {
@@ -317,14 +317,14 @@ public final class Vs25MoonWolfVerification {
         check.expect(cycle.phase() == MoonlightCycleData.Phase.FULL_MOON_WINDOW
                         && elapsed[0] >= 795 && elapsed[0] <= 805,
                 "1窓目が戦闘開始から約40秒で開く");
-        clearInvulnerability(wolf);
+        VerificationWorld.clearInvulnerability(wolf);
         boolean firstHit = wolf.hurt(level.damageSources().playerAttack(player), 4.0F);
         check.expect(firstHit && data.chargeStage() == 1, "満月窓の着弾で空の月が1段充填する");
         MoonWolfService.registerFullWindowHit(level, wolf, player);
         check.expect(data.chargeStage() == 1, "同じ満月窓では1窓1段まで");
 
         advanceToNextFullWindow(server, cycle, elapsed);
-        clearInvulnerability(wolf);
+        VerificationWorld.clearInvulnerability(wolf);
         boolean secondHit = wolf.hurt(level.damageSources().playerAttack(player), 4.0F);
         check.expect(secondHit && data.chargeStage() == 2, "2窓目の着弾で2段充填する");
 
@@ -357,7 +357,7 @@ public final class Vs25MoonWolfVerification {
         advance(server, 95, elapsed);
         check.expect(elapsed[0] / 20.0D >= 134.0D && elapsed[0] / 20.0D <= 136.0D,
                 "満月窓を読んだ単独攻略が135秒前後になる");
-        clearInvulnerability(wolf);
+        VerificationWorld.clearInvulnerability(wolf);
         boolean finalHit = wolf.hurt(level.damageSources().playerAttack(player), 4.0F);
         check.expect(finalHit && data.state() == MoonWolfData.CombatState.RETURNING_LIGHT,
                 "3段目を満たす満月窓着弾だけが撃破確定になる");
@@ -457,23 +457,6 @@ public final class Vs25MoonWolfVerification {
         return ItemStack.EMPTY;
     }
 
-    private static void clearInvulnerability(net.minecraft.world.entity.LivingEntity wolf) {
-        try {
-            java.lang.reflect.Field invulnerable = net.minecraft.world.entity.Entity.class.getDeclaredField("invulnerableTime");
-            invulnerable.setAccessible(true);
-            invulnerable.setInt(wolf, 0);
-            java.lang.reflect.Field hurtTime = net.minecraft.world.entity.LivingEntity.class.getDeclaredField("hurtTime");
-            hurtTime.setAccessible(true);
-            hurtTime.setInt(wolf, 0);
-            if (wolf instanceof ServerPlayer player) {
-                java.lang.reflect.Field spawnInvulnerable = ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
-                spawnInvulnerable.setAccessible(true);
-                spawnInvulnerable.setInt(player, 0);
-            }
-        } catch (ReflectiveOperationException ignored) {
-            // 反射できない環境でも、窓が離れた実時間検証では自然に解除される。
-        }
-    }
 
     private static Map<CompoundTag, Boolean> captureAndDiscardWolves(ServerLevel level) {
         Map<CompoundTag, Boolean> snapshots = new HashMap<>();
@@ -516,22 +499,4 @@ public final class Vs25MoonWolfVerification {
         }
     }
 
-    private static final class Checker {
-        private int pass = 0;
-        private int fail = 0;
-
-        void expect(boolean condition, String label) {
-            if (condition) {
-                pass++;
-                TheUnderstory.LOGGER.info("[VS-25] PASS: {}", label);
-            } else {
-                fail++;
-                TheUnderstory.LOGGER.error("[VS-25] FAIL: {}", label);
-            }
-        }
-
-        void finish(MinecraftServer server, String name) {
-            TheUnderstory.LOGGER.info("[UnderstoryVerify] {} verification end pass={} fail={}", name, pass, fail);
-        }
-    }
 }

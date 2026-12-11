@@ -220,8 +220,11 @@ public final class ContentPlacementService {
             PlacementDefinition placement,
             Position pos,
             ContentPlacementData state) {
-        if (placement.subject().isEmpty() || state.isMaterialized(placementId)) {
+        if (placement.subject().isEmpty()) {
             return false;
+        }
+        if (state.isMaterialized(placementId)) {
+            return true;
         }
         String kind = placement.subject().orElseThrow();
         BlockPos built = kind.startsWith("moon_")
@@ -235,7 +238,7 @@ public final class ContentPlacementService {
     /** VS-23：個別層抽選へ接続する宝箱。中身はブロックへ置かず、開封者ごとに都度生成する。 */
     private static boolean materializeLootChest(ServerLevel level, String placementId, Position pos, ContentPlacementData state) {
         if (state.isMaterialized(placementId)) {
-            return false;
+            return true;
         }
         BlockPos chestPos = new BlockPos(pos.x(), pos.y() + 1, pos.z());
         level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
@@ -284,8 +287,11 @@ public final class ContentPlacementService {
             PlacementDefinition placement,
             Position pos,
             ContentPlacementData state) {
-        if (placement.text().isEmpty() || placement.text().orElseThrow().isEmpty() || state.isMaterialized(placementId)) {
+        if (placement.text().isEmpty() || placement.text().orElseThrow().isEmpty()) {
             return false;
+        }
+        if (state.isMaterialized(placementId)) {
+            return true;
         }
         BlockPos signPos = environmentTextPosition(level, pos);
         if (!level.getBlockState(signPos).is(Blocks.OAK_SIGN)) {

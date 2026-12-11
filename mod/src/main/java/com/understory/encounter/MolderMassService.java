@@ -8,6 +8,7 @@ import com.understory.discard.OriginDeliveryData;
 import com.understory.discard.OriginDeliveryService;
 import com.understory.item.OriginData;
 import com.understory.item.UnderstoryDataComponents;
+import com.understory.salvage.ContentPlacementIds;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectData;
 import com.understory.salvage.SalvageObjectEntity;
@@ -355,7 +356,7 @@ public final class MolderMassService {
         MinecraftServer server = player.getServer();
         SmallEncounterData data = data(server);
         boolean matches = data.phase() == EncounterStateMachine.Phase.STILLED
-                && ((data.hasCoreDelivery() && placementId.equals("origin_delivery:" + data.coreDeliveryId()))
+                && ((data.hasCoreDelivery() && placementId.equals(ContentPlacementIds.originDelivery(data.coreDeliveryId())))
                 || (data.fallbackCore() && FALLBACK_PLACEMENT_ID.equals(placementId)));
         if (!matches) {
             return;
@@ -456,10 +457,11 @@ public final class MolderMassService {
         if (FALLBACK_PLACEMENT_ID.equals(placementId)) {
             return !(data.fallbackCore() && data.phase() == EncounterStateMachine.Phase.STILLED);
         }
-        if (!placementId.startsWith("origin_delivery:")) {
+        Optional<String> parsedDeliveryId = ContentPlacementIds.originDeliveryId(placementId);
+        if (parsedDeliveryId.isEmpty()) {
             return false;
         }
-        String deliveryId = placementId.substring("origin_delivery:".length());
+        String deliveryId = parsedDeliveryId.orElseThrow();
         Optional<OriginDeliveryData.DeliveryRecord> record = OriginDeliveryService.deliveryData(server).record(deliveryId);
         if (record.isEmpty() || !OriginDeliveryService.DESTINATION_STAGNATION.equals(record.get().destination)) {
             return false;
@@ -509,7 +511,7 @@ public final class MolderMassService {
             return null;
         }
         String placementId = data.hasCoreDelivery()
-                ? "origin_delivery:" + data.coreDeliveryId()
+                ? ContentPlacementIds.originDelivery(data.coreDeliveryId())
                 : data.fallbackCore() ? FALLBACK_PLACEMENT_ID : "";
         if (placementId.isEmpty()) {
             return null;

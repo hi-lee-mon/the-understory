@@ -119,7 +119,7 @@ public final class Vs20PrologueVerification {
     }
 
     private static void runVerification(MinecraftServer server) {
-        Checker check = new Checker();
+        VerificationChecker check = new VerificationChecker("VS-20", VerificationChecker.Style.LABEL_THEN_STATUS_INFO);
         ServerLevel country = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         ServerLevel overworld = server.overworld();
         if (country == null) {
@@ -162,7 +162,7 @@ public final class Vs20PrologueVerification {
         finish(server, check);
     }
 
-    private static void verifyDefinitions(Checker check) {
+    private static void verifyDefinitions(VerificationChecker check) {
         int molder = 0;
         int improvised = 0;
         int books = 0;
@@ -195,23 +195,12 @@ public final class Vs20PrologueVerification {
         }
     }
 
-    private static void materializeAll(Checker check, ServerLevel country) {
-        int materialized = 0;
-        int total = 0;
-        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
-            if (!entry.getKey().getPath().startsWith("vs20_")) {
-                continue;
-            }
-            total++;
-            Optional<Position> pos = ContentPlacementService.resolvePosition(entry.getValue());
-            if (pos.isPresent() && ContentPlacementService.materialize(country, entry.getKey().toString(), entry.getValue(), pos.get())) {
-                materialized++;
-            }
-        }
-        check.expect(total == 21 && materialized == total, "VS-20配置21件が冪等に実体化される");
+    private static void materializeAll(VerificationChecker check, ServerLevel country) {
+        VerificationWorld.MaterializeResult result = VerificationWorld.materializePlacements(country, "vs20_");
+        check.expect(result.total() == 21 && result.materialized() == result.total(), "VS-20配置21件が冪等に実体化される");
     }
 
-    private static void verifyRoute(Checker check, ServerLevel country) {
+    private static void verifyRoute(VerificationChecker check, ServerLevel country) {
         ReefLayoutDefinition beach = UnderstoryContentManager.reefLayout(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "drift_beach"));
         check.expect(beach != null, "漂着浜の配置表を読める");
         if (beach == null) {
@@ -257,7 +246,7 @@ public final class Vs20PrologueVerification {
         check.expect(maxUp <= 1 && maxDrop <= 3, "場所1→7の主線は通常の徒歩で越えられる");
     }
 
-    private static void verifyObjectsAndTexts(Checker check, MinecraftServer server, ServerLevel country, List<ServerPlayer> players) {
+    private static void verifyObjectsAndTexts(VerificationChecker check, MinecraftServer server, ServerLevel country, List<ServerPlayer> players) {
         int salvageObjects = countPrologueSalvageObjects(country);
         check.expect(salvageObjects == 16, "漂着文書・素材・幻想文字かけらが拾得実体として見える");
         for (String id : GRAFFITI) {
@@ -299,7 +288,7 @@ public final class Vs20PrologueVerification {
                 "拾得後にノミの記録が始まる");
     }
 
-    private static void verifySmallChoiceAndVillageReturn(Checker check, MinecraftServer server, ServerLevel country, List<ServerPlayer> players) {
+    private static void verifySmallChoiceAndVillageReturn(VerificationChecker check, MinecraftServer server, ServerLevel country, List<ServerPlayer> players) {
         ServerPlayer player = VerificationPlayers.realPlayer(country, "vs20_return_village");
         players.add(player);
         PlayerDiscards data = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get())
@@ -341,7 +330,7 @@ public final class Vs20PrologueVerification {
     }
 
     private static void verifyOwnMouthReturn(
-            Checker check,
+            VerificationChecker check,
             MinecraftServer server,
             ServerLevel country,
             ServerLevel overworld,
@@ -495,21 +484,11 @@ public final class Vs20PrologueVerification {
         }
     }
 
-    private static void finish(MinecraftServer server, Checker check) {
+    private static void finish(MinecraftServer server, VerificationChecker check) {
         TheUnderstory.LOGGER.info("[VS-20] verification end: pass={} fail={}", check.pass, check.fail);
         if (Boolean.parseBoolean(System.getProperty("understory.vs20halt", "true"))) {
             server.halt(false);
         }
     }
 
-    private static final class Checker {
-        private int pass;
-        private int fail;
-
-        private void expect(boolean ok, String label) {
-            pass += ok ? 1 : 0;
-            fail += ok ? 0 : 1;
-            TheUnderstory.LOGGER.info("[VS-20] {}: {}", label, ok ? "PASS" : "FAIL");
-        }
-    }
 }

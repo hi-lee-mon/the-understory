@@ -119,11 +119,11 @@ public final class Vs23MoonForestVerification {
     }
 
     private static void runVerification(MinecraftServer server) {
-        Checker check = new Checker();
+        VerificationChecker check = new VerificationChecker("VS-23", VerificationChecker.Style.STATUS_THEN_LABEL_ERROR);
         ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         if (level == null) {
             check.expect(false, "国次元が存在する");
-            check.finish(server, "vs23");
+            check.finish("vs23");
             return;
         }
         ContentPlacementData placements = ContentPlacementService.placementData(server);
@@ -167,10 +167,10 @@ public final class Vs23MoonForestVerification {
                 TheUnderstory.LOGGER.error("[VS-23] restore exception", e);
             }
         }
-        check.finish(server, "vs23");
+        check.finish("vs23");
     }
 
-    private static void verifyDefinitions(Checker check) {
+    private static void verifyDefinitions(VerificationChecker check) {
         var chapter = UnderstoryContentManager.chapter(ResourceLocation.fromNamespaceAndPath("understory", "chapter01_moon_forest"));
         check.expect(chapter != null && EXPECTED_SEQUENCE.equals(chapter.placeSequence()),
                 "chapter01の場所列が径口→参道→果樹園→小屋→月読みの丘→摘み丘の正典順");
@@ -189,21 +189,10 @@ public final class Vs23MoonForestVerification {
     }
 
     private static void materializeAll(ServerLevel level) {
-        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
-            if (!entry.getKey().getPath().startsWith("vs23_")) {
-                continue;
-            }
-            Optional<Position> position = ContentPlacementService.resolvePosition(entry.getValue());
-            if (position.isEmpty()) {
-                continue;
-            }
-            Position pos = position.get();
-            level.getChunkSource().getChunk(pos.x() >> 4, pos.z() >> 4, true);
-            ContentPlacementService.materialize(level, entry.getKey().toString(), entry.getValue(), pos);
-        }
+        VerificationWorld.materializePlacements(level, "vs23_");
     }
 
-    private static void verifyStructures(Checker check, ServerLevel level) {
+    private static void verifyStructures(VerificationChecker check, ServerLevel level) {
         checkFeatureAt(check, level, "vs23_moon_letter_entrance", 0, 4, 0, Blocks.SPRUCE_LOG, "手紙の径口の門がある");
         checkFeatureAt(check, level, "vs23_moon_letter_entrance", 3, 1, -2, Blocks.OAK_LOG, "手紙の葉を載せる木がある");
         checkFeatureAt(check, level, "vs23_moon_letter_entrance", 4, 3, -2, Blocks.OAK_LEAVES, "径口の葉の塊が視認できる");
@@ -222,14 +211,14 @@ public final class Vs23MoonForestVerification {
         }
     }
 
-    private static void checkFeatureAt(Checker check, ServerLevel level, String placementId, int dx, int dy, int dz, Block block, String label) {
+    private static void checkFeatureAt(VerificationChecker check, ServerLevel level, String placementId, int dx, int dy, int dz, Block block, String label) {
         String fullId = "understory:" + placementId;
         Optional<Long> floor = ContentPlacementService.placementData(level.getServer()).materializedPosition(fullId);
         boolean present = floor.isPresent() && level.getBlockState(BlockPos.of(floor.orElseThrow()).offset(dx, dy, dz)).is(block);
         check.expect(present, label);
     }
 
-    private static void verifyFragmentsAndTexts(Checker check, ServerLevel level, List<ServerPlayer> players) {
+    private static void verifyFragmentsAndTexts(VerificationChecker check, ServerLevel level, List<ServerPlayer> players) {
         ServerPlayer player = VerificationPlayers.realPlayer(level, "vs23_pick");
         players.add(player);
         player.getInventory().clearContent();
@@ -299,7 +288,7 @@ public final class Vs23MoonForestVerification {
         return matches.isEmpty() ? null : matches.getFirst();
     }
 
-    private static void verifyPickingBasket(Checker check, List<ServerPlayer> players) {
+    private static void verifyPickingBasket(VerificationChecker check, List<ServerPlayer> players) {
         ServerPlayer player = players.stream().filter(p -> "vs23_pick".equals(p.getGameProfile().getName())).findFirst().orElseThrow();
         ItemStack basket = player.getInventory().items.stream()
                 .filter(stack -> stack.is(UnderstoryItems.PICKING_BASKET.get())).findFirst().orElse(ItemStack.EMPTY);
@@ -334,7 +323,7 @@ public final class Vs23MoonForestVerification {
         }
     }
 
-    private static void verifyLootChests(Checker check, ServerLevel level, List<ServerPlayer> players) {
+    private static void verifyLootChests(VerificationChecker check, ServerLevel level, List<ServerPlayer> players) {
         ServerPlayer first = VerificationPlayers.realPlayer(level, "vs23_chesta");
         ServerPlayer second = VerificationPlayers.realPlayer(level, "vs23_chestb");
         players.add(first);
@@ -360,7 +349,7 @@ public final class Vs23MoonForestVerification {
         check.expect(noEndFragments, "結末の欠片は宝箱から出ない");
     }
 
-    private static void verifyNpcsAndGestures(Checker check, ServerLevel level, List<ServerPlayer> players) {
+    private static void verifyNpcsAndGestures(VerificationChecker check, ServerLevel level, List<ServerPlayer> players) {
         checkNpc(check, level, "moon_viewing_elder", "月見翁");
         checkNpc(check, level, "reef_resident_flee", "逃げる住人");
         checkNpc(check, level, "reef_resident_watch", "眺める住人");
@@ -383,7 +372,7 @@ public final class Vs23MoonForestVerification {
         check.expect(pick != null && pick.getPersistentData().contains("understory_last_pick_tick"), "拾う住人が拾う仕草だけを行う");
     }
 
-    private static void checkNpc(Checker check, ServerLevel level, String role, String name) {
+    private static void checkNpc(VerificationChecker check, ServerLevel level, String role, String name) {
         Villager resident = findRole(level, role);
         List<Villager> all = level.getEntitiesOfClass(Villager.class, new AABB(220, 50, -45, 395, 105, 105),
                 villager -> role.equals(VillageNpcService.roleOf(villager)) && !villager.isRemoved());
@@ -399,7 +388,7 @@ public final class Vs23MoonForestVerification {
         return matches.isEmpty() ? null : matches.getFirst();
     }
 
-    private static void verifyOriginAffinity(Checker check, MinecraftServer server, ServerLevel level, List<ServerPlayer> players) {
+    private static void verifyOriginAffinity(VerificationChecker check, MinecraftServer server, ServerLevel level, List<ServerPlayer> players) {
         ServerPlayer owner = VerificationPlayers.realPlayer(level, "vs23_owner");
         players.add(owner);
         var seedResult = OriginDeliveryService.enqueue(owner, "vs23test|l1", "l1", false,
@@ -424,7 +413,7 @@ public final class Vs23MoonForestVerification {
         check.expect(originKept, "由来札に所有者が残り表示分岐へ使える");
     }
 
-    private static void verifyTwiceDiscarding(Checker check, MinecraftServer server, List<ServerPlayer> players) {
+    private static void verifyTwiceDiscarding(VerificationChecker check, MinecraftServer server, List<ServerPlayer> players) {
         ServerPlayer player = VerificationPlayers.realPlayer((ServerLevel) players.getFirst().level(), "vs23_twice");
         players.add(player);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIRT, 3));
@@ -441,22 +430,4 @@ public final class Vs23MoonForestVerification {
         check.expect(noSeatDelivery, "二度棄ての着点へ実体配達しない");
     }
 
-    private static final class Checker {
-        private int pass = 0;
-        private int fail = 0;
-
-        void expect(boolean condition, String label) {
-            if (condition) {
-                pass++;
-                TheUnderstory.LOGGER.info("[VS-23] PASS: {}", label);
-            } else {
-                fail++;
-                TheUnderstory.LOGGER.error("[VS-23] FAIL: {}", label);
-            }
-        }
-
-        void finish(MinecraftServer server, String name) {
-            TheUnderstory.LOGGER.info("[UnderstoryVerify] {} verification end pass={} fail={}", name, pass, fail);
-        }
-    }
 }

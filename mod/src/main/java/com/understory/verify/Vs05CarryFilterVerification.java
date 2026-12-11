@@ -59,7 +59,7 @@ public final class Vs05CarryFilterVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        Checker check = new Checker();
+        VerificationChecker check = new VerificationChecker("VS-05", VerificationChecker.Style.LABEL_THEN_STATUS_INFO);
         verifyPureLogic(check);
         verifyEndToEnd(check, server);
 
@@ -70,7 +70,7 @@ public final class Vs05CarryFilterVerification {
         }
     }
 
-    private static void verifyPureLogic(Checker check) {
+    private static void verifyPureLogic(VerificationChecker check) {
         Inventory inv = new Inventory(null);
 
         inv.clearContent();
@@ -131,6 +131,27 @@ public final class Vs05CarryFilterVerification {
         check.expect(new ItemStack(UnderstoryItems.SALVAGE_POUCH.get()).has(DataComponents.BUNDLE_CONTENTS),
                 "新品の拾得の携行品は空の束として操作できる");
 
+        ItemStack nestedUnprocessedBox = new ItemStack(Items.SHULKER_BOX);
+        nestedUnprocessedBox.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(unprocessed(Items.PAPER, 1))));
+        ItemStack displayPouch = bundle(List.of(unprocessed(Items.FLINT, 2), new ItemStack(Items.BREAD, 3), nestedUnprocessedBox));
+        List<net.minecraft.network.chat.Component> pouchTooltip = new ArrayList<>();
+        displayPouch.getItem().appendHoverText(displayPouch, Item.TooltipContext.EMPTY, pouchTooltip, net.minecraft.world.item.TooltipFlag.NORMAL);
+        check.expect(pouchTooltip.stream().anyMatch(line -> "拾得容量 3/6".equals(line.getString()))
+                        && pouchTooltip.stream().noneMatch(line -> line.getString().contains("/64"))
+                        && displayPouch.getItem().getBarWidth(displayPouch) == 7,
+                "拾得の携行品は vanilla /64 でなく入れ子を含む正典容量6を表示する");
+        ItemStack basketContent = new ItemStack(Items.BREAD, 2);
+        basketContent.set(UnderstoryDataComponents.SALVAGE_OBJECT.get(),
+                new com.understory.salvage.SalvageObjectData("test_basket_content", com.understory.salvage.SalvageObjectData.WORLD_UNIQUE,
+                        Optional.empty(), Optional.empty()));
+        ItemStack displayBasket = new ItemStack(UnderstoryItems.PICKING_BASKET.get());
+        displayBasket.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(basketContent)));
+        List<net.minecraft.network.chat.Component> basketTooltip = new ArrayList<>();
+        displayBasket.getItem().appendHoverText(displayBasket, Item.TooltipContext.EMPTY, basketTooltip, net.minecraft.world.item.TooltipFlag.NORMAL);
+        check.expect(basketTooltip.stream().anyMatch(line -> "拾得容量 2/4".equals(line.getString()))
+                        && displayBasket.getItem().getBarWidth(displayBasket) == 7,
+                "摘み籠は正典容量4と容量比のバーを表示する");
+
         ItemStack emptyPouch = bundle(List.of());
         ItemStack filledPouch = bundle(List.of(unprocessed(Items.FLINT, 5)));
         check.expect(CarryInteractionGuard.shouldBlockPortableContainerInsertion(new ItemStack(Items.DIRT), emptyPouch, ClickAction.SECONDARY)
@@ -188,7 +209,7 @@ public final class Vs05CarryFilterVerification {
                 "携行品の入れ子で容量を倍化できない");
     }
 
-    private static void verifyEndToEnd(Checker check, MinecraftServer server) {
+    private static void verifyEndToEnd(VerificationChecker check, MinecraftServer server) {
         ServerLevel overworld = server.overworld();
         ServerLevel country = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         if (country == null) {
@@ -533,14 +554,4 @@ public final class Vs05CarryFilterVerification {
         }
     }
 
-    private static final class Checker {
-        private int pass;
-        private int fail;
-
-        private void expect(boolean ok, String label) {
-            pass += ok ? 1 : 0;
-            fail += ok ? 0 : 1;
-            TheUnderstory.LOGGER.info("[VS-05] {}: {}", label, ok ? "PASS" : "FAIL");
-        }
-    }
 }

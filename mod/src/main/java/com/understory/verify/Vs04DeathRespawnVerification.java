@@ -66,7 +66,7 @@ public final class Vs04DeathRespawnVerification {
         MinecraftServer server = event.getServer();
         ServerLevel overworld = server.overworld();
         ServerLevel country = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
-        Checker check = new Checker();
+        VerificationChecker check = new VerificationChecker("VS-04", VerificationChecker.Style.LABEL_THEN_STATUS_INFO);
         List<ServerPlayer> players = new ArrayList<>();
         List<Path> temporaryPlayerFiles = new ArrayList<>();
         Map<BlockPos, Snapshot> countrySnapshot = snapshotArea(country, COUNTRY_DEATH, 4);
@@ -117,7 +117,7 @@ public final class Vs04DeathRespawnVerification {
         }
     }
 
-    private static void verifyDeathLossAndRemains(Checker check, MinecraftServer server, ServerLevel country, List<ServerPlayer> players) {
+    private static void verifyDeathLossAndRemains(VerificationChecker check, MinecraftServer server, ServerLevel country, List<ServerPlayer> players) {
         prepareFloor(country, COUNTRY_DEATH);
         ServerPlayer victim = VerificationPlayers.realPlayer(country, "vs04_death");
         players.add(victim);
@@ -184,7 +184,7 @@ public final class Vs04DeathRespawnVerification {
     }
 
     private static void verifyRespawnCells(
-            Checker check,
+            VerificationChecker check,
             MinecraftServer server,
             ServerLevel country,
             SharedWorldStateData shared,
@@ -236,7 +236,7 @@ public final class Vs04DeathRespawnVerification {
                 "4セル: 捨て場未生成×村未成立では漂着浜の共同堆積へリスポーンする");
     }
 
-    private static void verifyOverworldDeathStaysVanilla(Checker check, MinecraftServer server, ServerLevel overworld, List<ServerPlayer> players) {
+    private static void verifyOverworldDeathStaysVanilla(VerificationChecker check, MinecraftServer server, ServerLevel overworld, List<ServerPlayer> players) {
         prepareFloor(overworld, OVERWORLD_DEATH);
         ServerPlayer victim = VerificationPlayers.realPlayer(overworld, "vs04_reality");
         players.add(victim);
@@ -328,7 +328,7 @@ public final class Vs04DeathRespawnVerification {
         }
     }
 
-    private static void verifyCustodyPersistence(Checker check, ServerLevel level, UUID uuid) {
+    private static void verifyCustodyPersistence(VerificationChecker check, ServerLevel level, UUID uuid) {
         DeathCustodyData data = DeathCustodyData.create();
         NonNullList<ItemStack> slots = NonNullList.withSize(com.understory.transfer.DeathLossCalculator.PLAYER_INVENTORY_SLOTS, ItemStack.EMPTY);
         slots.set(3, new ItemStack(Items.DIAMOND_SWORD, 1));
@@ -344,7 +344,7 @@ public final class Vs04DeathRespawnVerification {
         check.expect(roundTrip, "死亡時保持品の預かりデータがSavedDataの保存/読込で失われない");
     }
 
-    private static void verifyEquipmentProtection(Checker check, ServerPlayer donor) {
+    private static void verifyEquipmentProtection(VerificationChecker check, ServerPlayer donor) {
         net.minecraft.world.entity.player.Inventory inventory = new net.minecraft.world.entity.player.Inventory(donor);
         ItemStack salvageArmor = salvage(new ItemStack(Items.DIAMOND_CHESTPLATE, 1), donor.getUUID(), false);
         inventory.setItem(36, salvageArmor);
@@ -452,14 +452,4 @@ public final class Vs04DeathRespawnVerification {
         }
     }
 
-    private static final class Checker {
-        private int pass;
-        private int fail;
-
-        private void expect(boolean ok, String label) {
-            pass += ok ? 1 : 0;
-            fail += ok ? 0 : 1;
-            TheUnderstory.LOGGER.info("[VS-04] {}: {}", label, ok ? "PASS" : "FAIL");
-        }
-    }
 }

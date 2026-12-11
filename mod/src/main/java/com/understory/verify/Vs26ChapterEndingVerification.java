@@ -60,11 +60,11 @@ public final class Vs26ChapterEndingVerification {
     }
 
     private static void runVerification(MinecraftServer server) {
-        Checker check = new Checker();
+        VerificationChecker check = new VerificationChecker("VS-26", VerificationChecker.Style.STATUS_THEN_LABEL_ERROR);
         ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         if (level == null) {
             check.expect(false, "国次元が存在する");
-            check.finish(server, "vs26");
+            check.finish("vs26");
             return;
         }
         var chapterDefinition = UnderstoryContentManager.chapter(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "chapter01_moon_forest"));
@@ -82,7 +82,7 @@ public final class Vs26ChapterEndingVerification {
         List<ServerPlayer> players = new ArrayList<>();
         Map<UUID, ElderSnapshot> elderSnapshots = captureElders(level);
         Set<UUID> endingDisplaysBefore = captureEndingDisplays(level);
-        Map<BlockPos, BlockSnapshot> blockSnapshots = snapshotVs26Areas(level);
+        Map<BlockPos, VerificationWorld.BlockSnapshot> blockSnapshots = snapshotVs26Areas(level);
         try {
             ServerPlayer binder = VerificationPlayers.realPlayer(level, "vs26_binder");
             ServerPlayer witness = VerificationPlayers.realPlayer(level, "vs26_witness");
@@ -111,7 +111,7 @@ public final class Vs26ChapterEndingVerification {
                 }
                 restoreElders(level, elderSnapshots);
                 restoreEndingDisplays(level, endingDisplaysBefore);
-                restoreBlocks(level, blockSnapshots);
+                VerificationWorld.restoreBlocks(level, blockSnapshots);
                 progress.restoreFrom(progressBefore, server.overworld().registryAccess());
                 wolfData.restoreFrom(wolfBefore, server.overworld().registryAccess());
                 cycle.restoreFrom(cycleBefore, server.overworld().registryAccess());
@@ -121,10 +121,10 @@ public final class Vs26ChapterEndingVerification {
                 TheUnderstory.LOGGER.error("[VS-26] restore exception", e);
             }
         }
-        check.finish(server, "vs26");
+        check.finish("vs26");
     }
 
-    private static void verifyScreenContract(Checker check, ServerPlayer binder, VerificationPlayers.CapturingPackets packets) {
+    private static void verifyScreenContract(VerificationChecker check, ServerPlayer binder, VerificationPlayers.CapturingPackets packets) {
         PlayerDiscards discards = binder.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
         for (int i = 1; i <= 3; i++) {
             discards = discards.withAcquiredLore("understory:chapter01_end0" + i);
@@ -150,7 +150,7 @@ public final class Vs26ChapterEndingVerification {
         check.expect(ChapterEndingService.BLACKOUT_TICKS == 200, "幕切れは約10秒=200tick");
     }
 
-    private static void verifyBindingAndRegistries(Checker check, MinecraftServer server, ChapterProgressData progress,
+    private static void verifyBindingAndRegistries(VerificationChecker check, MinecraftServer server, ChapterProgressData progress,
                                                    ServerPlayer binder, ServerPlayer witness,
                                                    VerificationPlayers.CapturingPackets binderPackets,
                                                    VerificationPlayers.CapturingPackets witnessPackets) {
@@ -197,7 +197,7 @@ public final class Vs26ChapterEndingVerification {
                 "淀み最大・同値昇順の結果として港を指す");
     }
 
-    private static void verifyEndingBranch(Checker check, MinecraftServer server, ServerLevel level,
+    private static void verifyEndingBranch(VerificationChecker check, MinecraftServer server, ServerLevel level,
                                            ChapterProgressData progress, MoonlightCycleData cycle,
                                            ServerPlayer binder, ServerPlayer witness,
                                            VerificationPlayers.CapturingPackets binderPackets,
@@ -267,7 +267,7 @@ public final class Vs26ChapterEndingVerification {
         }
     }
 
-    private static void verifyBooks(Checker check, MinecraftServer server, ServerPlayer binder,
+    private static void verifyBooks(VerificationChecker check, MinecraftServer server, ServerPlayer binder,
                                     VerificationPlayers.CapturingPackets packets) {
         List<String> guide = VillageBookService.fallbackGuidebookPages(binder);
         check.expect(guide.stream().anyMatch(page -> page.contains("村報 第1号")),
@@ -374,51 +374,15 @@ public final class Vs26ChapterEndingVerification {
         }
     }
 
-    private record BlockSnapshot(BlockState state, CompoundTag entityTag) {
-    }
-
-    private static BlockSnapshot snapshotBlock(ServerLevel level, BlockPos pos) {
-        BlockEntity entity = level.getBlockEntity(pos);
-        return new BlockSnapshot(level.getBlockState(pos), entity == null ? null : entity.saveWithFullMetadata(level.registryAccess()));
-    }
-
-    private static Map<BlockPos, BlockSnapshot> snapshotVs26Areas(ServerLevel level) {
-        Map<BlockPos, BlockSnapshot> snapshots = new LinkedHashMap<>();
+    private static Map<BlockPos, VerificationWorld.BlockSnapshot> snapshotVs26Areas(ServerLevel level) {
+        Map<BlockPos, VerificationWorld.BlockSnapshot> snapshots = new LinkedHashMap<>();
         BlockPos farm = driftAnchor("village_farm_expansion_plot").orElse(new BlockPos(-89, 64, 33));
         BlockPos orchard = moonAnchor("unwritten_orchard").orElse(new BlockPos(286, 66, 33));
         BlockPos hut = moonAnchor("moon_view_hut").orElse(new BlockPos(314, 65, 16));
-        snapshotBox(level, snapshots, farm.offset(-6, -1, -5), farm.offset(6, 4, 5));
-        snapshotBox(level, snapshots, orchard.offset(-8, -1, -8), orchard.offset(8, 14, 8));
-        snapshotBox(level, snapshots, hut.offset(-3, -1, -3), hut.offset(3, 4, 3));
+        snapshots.putAll(VerificationWorld.snapshotBox(level, farm.offset(-6, -1, -5), farm.offset(6, 4, 5)));
+        snapshots.putAll(VerificationWorld.snapshotBox(level, orchard.offset(-8, -1, -8), orchard.offset(8, 14, 8)));
+        snapshots.putAll(VerificationWorld.snapshotBox(level, hut.offset(-3, -1, -3), hut.offset(3, 4, 3)));
         return snapshots;
-    }
-
-    private static void snapshotBox(ServerLevel level, Map<BlockPos, BlockSnapshot> output, BlockPos min, BlockPos max) {
-        for (int chunkX = min.getX() >> 4; chunkX <= max.getX() >> 4; chunkX++) {
-            for (int chunkZ = min.getZ() >> 4; chunkZ <= max.getZ() >> 4; chunkZ++) {
-                level.getChunk(chunkX, chunkZ);
-            }
-        }
-        for (int x = min.getX(); x <= max.getX(); x++) {
-            for (int y = min.getY(); y <= max.getY(); y++) {
-                for (int z = min.getZ(); z <= max.getZ(); z++) {
-                    BlockPos pos = new BlockPos(x, y, z);
-                    output.putIfAbsent(pos.immutable(), snapshotBlock(level, pos));
-                }
-            }
-        }
-    }
-
-    private static void restoreBlocks(ServerLevel level, Map<BlockPos, BlockSnapshot> snapshots) {
-        snapshots.forEach((pos, snapshot) -> {
-            level.setBlock(pos, snapshot.state(), 3);
-            if (snapshot.entityTag() != null) {
-                BlockEntity restored = BlockEntity.loadStatic(pos, snapshot.state(), snapshot.entityTag(), level.registryAccess());
-                if (restored != null) {
-                    level.setBlockEntity(restored);
-                }
-            }
-        });
     }
 
     private static Optional<BlockPos> driftAnchor(String name) {
@@ -438,22 +402,4 @@ public final class Vs26ChapterEndingVerification {
         return anchor == null ? Optional.empty() : Optional.of(new BlockPos(anchor.position().x(), anchor.position().y(), anchor.position().z()));
     }
 
-    private static final class Checker {
-        private int pass = 0;
-        private int fail = 0;
-
-        void expect(boolean condition, String label) {
-            if (condition) {
-                pass++;
-                TheUnderstory.LOGGER.info("[VS-26] PASS: {}", label);
-            } else {
-                fail++;
-                TheUnderstory.LOGGER.error("[VS-26] FAIL: {}", label);
-            }
-        }
-
-        void finish(MinecraftServer server, String name) {
-            TheUnderstory.LOGGER.info("[UnderstoryVerify] {} verification end pass={} fail={}", name, pass, fail);
-        }
-    }
 }

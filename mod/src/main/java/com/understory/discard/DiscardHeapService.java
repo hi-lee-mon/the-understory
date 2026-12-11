@@ -10,6 +10,7 @@ import com.understory.content.UnderstoryContentManager;
 import com.understory.foreign.UnderstoryEntities;
 import com.understory.item.OriginData;
 import com.understory.item.UnderstoryDataComponents;
+import com.understory.salvage.ContentPlacementIds;
 import com.understory.salvage.ContentPlacementData;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectData;
@@ -487,7 +488,7 @@ public final class DiscardHeapService {
             if (item == null || item == net.minecraft.world.item.Items.AIR) {
                 continue;
             }
-            String placementBaseId = "discard_object:" + owner + ":" + type.originType() + ":" + type.itemId();
+            String placementBaseId = ContentPlacementIds.discardObjectBase(owner, type.originType(), type.itemId());
             String placementId = placementBaseId + ":" + type.count();
             if (placementData.isTaken(placementId)) {
                 continue;
@@ -554,7 +555,7 @@ public final class DiscardHeapService {
 
     /** 検証用——誰もいない環礁では実体が不可視チャンクへ保管されるため、生成済み実体参照を返す。 */
     public static List<SalvageObjectEntity> materializedPhysicalObjectsForTest(UUID owner) {
-        String ownerPrefix = "discard_object:" + owner + ":";
+        String ownerPrefix = ContentPlacementIds.discardObjectOwnerPrefix(owner);
         return MATERIALIZED_FOR_TEST.stream()
                 .filter(entity -> entity.placementId().startsWith(ownerPrefix))
                 .filter(entity -> !entity.isRemoved())

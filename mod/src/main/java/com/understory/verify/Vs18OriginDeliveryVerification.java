@@ -72,7 +72,7 @@ public final class Vs18OriginDeliveryVerification {
         private final MinecraftServer server;
         private final ServerLevel overworld;
         private final ServerLevel country;
-        private final Checker check = new Checker();
+        private final VerificationChecker check = new VerificationChecker("VS-18", VerificationChecker.Style.LABEL_THEN_STATUS_INFO);
         private ServerPlayer owner;
         private ServerPlayer visitor;
         private PlayerDiscards ownerBefore;
@@ -508,14 +508,4 @@ public final class Vs18OriginDeliveryVerification {
         }
     }
 
-    private static final class Checker {
-        private int pass;
-        private int fail;
-
-        private void expect(boolean ok, String label) {
-            pass += ok ? 1 : 0;
-            fail += ok ? 0 : 1;
-            TheUnderstory.LOGGER.info("[VS-18] {}: {}", label, ok ? "PASS" : "FAIL");
-        }
-    }
 }

@@ -67,7 +67,7 @@ public final class Vs03ReturnMouthVerification {
         MinecraftServer server = event.getServer();
         ServerLevel overworld = server.overworld();
         ServerLevel country = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
-        Checker check = new Checker();
+        VerificationChecker check = new VerificationChecker("VS-03", VerificationChecker.Style.LABEL_THEN_STATUS_INFO);
         Set<BlockPos> createdCountryBlocks = new LinkedHashSet<>();
         Map<BlockPos, Snapshot> overworldSnapshots = snapshotBinSites(overworld);
         Map<BlockPos, Snapshot> countrySnapshots = snapshotCountryTestColumns(country);
@@ -137,13 +137,13 @@ public final class Vs03ReturnMouthVerification {
         }
     }
 
-    private static void verifyCommonBin(Checker check, ServerLevel country) {
+    private static void verifyCommonBin(VerificationChecker check, ServerLevel country) {
         BlockPos anchor = VillageCommonBinService.anchorPos();
         boolean placed = country.getBlockState(anchor).is(UnderstoryBlocks.VILLAGE_COMMON_BIN.get());
         check.expect(placed, "村共同箱が配置表アンカーへ最小実体として登録・配置される");
     }
 
-    private static void verifyBindingPersistence(Checker check, ServerLevel level) {
+    private static void verifyBindingPersistence(VerificationChecker check, ServerLevel level) {
         BinBindingsData data = BinBindingsData.create();
         int id = data.openOrReuseMouth(UUID.randomUUID(), BIN_A.asLong(), 12345L).id();
         CompoundTag tag = new CompoundTag();
@@ -154,7 +154,7 @@ public final class Vs03ReturnMouthVerification {
     }
 
     private static void verifyRoundTripAndIdempotence(
-            Checker check,
+            VerificationChecker check,
             ServerLevel overworld,
             ServerLevel country,
             BinBindingsData bindings,
@@ -215,7 +215,7 @@ public final class Vs03ReturnMouthVerification {
     }
 
     private static void verifyMultipleBins(
-            Checker check,
+            VerificationChecker check,
             ServerLevel overworld,
             BinBindingsData bindings,
             ServerPlayer owner,
@@ -247,7 +247,7 @@ public final class Vs03ReturnMouthVerification {
     }
 
     private static void verifyClosurePaths(
-            Checker check,
+            VerificationChecker check,
             ServerLevel overworld,
             ServerLevel country,
             BinBindingsData bindings,
@@ -307,7 +307,7 @@ public final class Vs03ReturnMouthVerification {
     }
 
     private static void verifyRealityMissingAndCommonBin(
-            Checker check,
+            VerificationChecker check,
             ServerLevel overworld,
             ServerLevel country,
             BinBindingsData bindings,
@@ -338,7 +338,7 @@ public final class Vs03ReturnMouthVerification {
     }
 
     private static void verifyOfflineOwnerResolution(
-            Checker check,
+            VerificationChecker check,
             ServerLevel overworld,
             BinBindingsData bindings,
             ServerPlayer intruder,
@@ -460,14 +460,4 @@ public final class Vs03ReturnMouthVerification {
         return Math.sqrt(dx * dx + dz * dz);
     }
 
-    private static final class Checker {
-        private int pass;
-        private int fail;
-
-        private void expect(boolean ok, String label) {
-            pass += ok ? 1 : 0;
-            fail += ok ? 0 : 1;
-            TheUnderstory.LOGGER.info("[VS-03] {}: {}", label, ok ? "PASS" : "FAIL");
-        }
-    }
 }

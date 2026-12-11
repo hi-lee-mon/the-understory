@@ -11,12 +11,15 @@ import com.understory.worldgen.UnderstoryLevelStems;
 import com.understory.worldgen.UnderstoryNoiseSettings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -72,7 +75,7 @@ public final class Vs09MoonForestVerification {
     private static final class VerificationState {
         private final MinecraftServer server;
         private final ServerLevel level;
-        private final Checker check = new Checker();
+        private final VerificationChecker check = new VerificationChecker("VS-09", VerificationChecker.Style.LABEL_THEN_STATUS_ERROR);
         private final Queue<ChunkPos> chunks = new ArrayDeque<>();
         private final Set<Long> chunkKeys = new HashSet<>();
         private final List<PathPoint> routePoints = new ArrayList<>();
@@ -248,7 +251,7 @@ public final class Vs09MoonForestVerification {
             int worstUpZ = 0;
             Integer previousY = null;
             for (PathPoint point : routePoints) {
-                Surface ground = groundAt((int) Math.round(point.x()), (int) Math.round(point.z()));
+                Surface ground = walkableGroundAt((int) Math.round(point.x()), (int) Math.round(point.z()), point.y());
                 if (ground != null && ground.y() >= 62) {
                     walkable++;
                 }
@@ -501,11 +504,12 @@ public final class Vs09MoonForestVerification {
                 Position a = positions.get(i);
                 Position b = positions.get(i + 1);
                 double length = Math.hypot(b.x() - a.x(), b.z() - a.z());
-                int steps = Math.max(1, (int) Math.ceil(length / 2.0));
+                int steps = Math.max(1, (int) Math.ceil(length));
                 for (int step = i == 0 ? 0 : 1; step <= steps; step++) {
                     double t = step / (double) steps;
                     routePoints.add(new PathPoint(
                             a.x() + (b.x() - a.x()) * t,
+                            a.y() + (b.y() - a.y()) * t,
                             a.z() + (b.z() - a.z()) * t));
                 }
             }
@@ -573,10 +577,56 @@ public final class Vs09MoonForestVerification {
             return result.toString();
         }
 
+        /**
+         * 歩行路だけは地表地形に加えて小屋の床・階段などの歩ける人工面を見る。
+         * 屋根を床と誤認しないよう、期待高さに近い露出面だけを採用する。
+         */
+        private Surface walkableGroundAt(int x, int z, double expectedY) {
+            Surface best = null;
+            double bestDistance = Double.MAX_VALUE;
+            for (int y = 95; y >= 35; y--) {
+                BlockPos pos = new BlockPos(x, y, z);
+                BlockState state = level.getBlockState(pos);
+                boolean artificialFloor = isArtificialFloor(state);
+                if (state.isAir() || !state.getFluidState().isEmpty()
+                        || (!artificialFloor && !isRouteSurface(state, pos))) {
+                    continue;
+                }
+                BlockPos abovePos = pos.above();
+                if (!artificialFloor && isRouteSurface(level.getBlockState(abovePos), abovePos)) {
+                    continue;
+                }
+                double distance = Math.abs(y - expectedY);
+                if (distance < bestDistance) {
+                    best = new Surface(y);
+                    bestDistance = distance;
+                }
+            }
+            return bestDistance <= 2.5 ? best : groundAt(x, z);
+        }
+
+        private boolean isArtificialFloor(BlockState state) {
+            if (!"minecraft".equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace())) {
+                return false;
+            }
+            String path = BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+            return path.contains("planks") || path.equals("stone_bricks")
+                    || path.endsWith("_slab") || path.endsWith("_stairs");
+        }
+
+        private boolean isRouteSurface(BlockState state, BlockPos pos) {
+            return !state.isAir()
+                    && state.getFluidState().isEmpty()
+                    && "minecraft".equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace())
+                    && !(state.getBlock() instanceof WallBlock)
+                    && !(state.getBlock() instanceof FenceBlock)
+                    && !state.getCollisionShape(level, pos).isEmpty();
+        }
+
         private Surface groundAt(int x, int z) {
             for (int y = 95; y >= 35; y--) {
                 BlockState state = level.getBlockState(new BlockPos(x, y, z));
-                if (!state.isAir() && state.getFluidState().isEmpty()) {
+                if (VerificationWorld.isTerrainSurfaceBlock(state) && state.getFluidState().isEmpty()) {
                     return new Surface(y);
                 }
             }
@@ -597,7 +647,7 @@ public final class Vs09MoonForestVerification {
 
         private void appendRoutePoint(StringBuilder route, List<PathPoint> points, int index) {
             PathPoint point = points.get(index);
-            Surface ground = groundAt((int) Math.round(point.x()), (int) Math.round(point.z()));
+            Surface ground = walkableGroundAt((int) Math.round(point.x()), (int) Math.round(point.z()), point.y());
             if (route.length() > 0) {
                 route.append(' ');
             }
@@ -646,24 +696,10 @@ public final class Vs09MoonForestVerification {
         return String.format(java.util.Locale.ROOT, "%.2f", value);
     }
 
-    private record PathPoint(double x, double z) {
+    private record PathPoint(double x, double y, double z) {
     }
 
     private record Surface(int y) {
     }
 
-    private static final class Checker {
-        private int pass;
-        private int fail;
-
-        private void expect(boolean condition, String label) {
-            if (condition) {
-                pass++;
-                TheUnderstory.LOGGER.info("[VS-09] {}: PASS", label);
-            } else {
-                fail++;
-                TheUnderstory.LOGGER.error("[VS-09] {}: FAIL", label);
-            }
-        }
-    }
 }

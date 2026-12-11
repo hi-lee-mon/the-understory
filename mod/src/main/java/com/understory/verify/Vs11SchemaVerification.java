@@ -58,7 +58,7 @@ public final class Vs11SchemaVerification {
         }
         MinecraftServer server = event.getServer();
         ServerLevel level = server.overworld();
-        Checker check = new Checker();
+        VerificationChecker check = new VerificationChecker("VS-11", VerificationChecker.Style.LABEL_THEN_STATUS_INFO);
 
         verifyCarryClassification(check);
         verifyPortableContainer(check);
@@ -74,7 +74,7 @@ public final class Vs11SchemaVerification {
         }
     }
 
-    private static void verifyCarryClassification(Checker check) {
+    private static void verifyCarryClassification(VerificationChecker check) {
         ItemStack salvage = new ItemStack(Items.PAPER);
         salvage.set(UnderstoryDataComponents.ORIGIN.get(), OriginData.of(PLAYER_A, "検証者", "検証用の浜", "がらくた", "折れた枝"));
         check.expect(CarrySchema.classify(salvage) == CarryFilter.CarryClass.SALVAGE,
@@ -108,7 +108,7 @@ public final class Vs11SchemaVerification {
         return stack;
     }
 
-    private static void verifyPortableContainer(Checker check) {
+    private static void verifyPortableContainer(VerificationChecker check) {
         ItemStack bundle = new ItemStack(Items.BUNDLE);
         bundle.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(
                 unprocessedSalvage(new ItemStack(Items.FLINT, 3)),
@@ -129,7 +129,7 @@ public final class Vs11SchemaVerification {
                 "動的検査: 容量超過判定");
     }
 
-    private static void verifyContentData(Checker check) {
+    private static void verifyContentData(VerificationChecker check) {
         Map<ResourceLocation, ContentDefinitions.ChapterDefinition> chapters = UnderstoryContentManager.chapters();
         check.expect(chapters.containsKey(PROLOGUE) && chapters.containsKey(CHAPTER01),
                 "章定義スキーマ: 序章+第1章の代表データを読める");
@@ -143,8 +143,8 @@ public final class Vs11SchemaVerification {
 
         ContentDefinitions.ChapterDefinition chapter01 = chapters.get(CHAPTER01);
         check.expect(chapter01 != null
-                        && chapter01.placeSequence().contains("moon_forest")
-                        && chapter01.endingChoices().contains("return_the_moon"),
+                        && chapter01.placeSequence().contains("picking_hill")
+                        && chapter01.endingChoices().contains("full_moon"),
                 "章定義スキーマ: 場所系列・結末選択肢を一般形で読める");
         ContentDefinitions.GuidanceChannelDefinition guidance = UnderstoryContentManager.guidanceChannels().get(GUIDANCE_BEACH);
         check.expect(guidance != null
@@ -157,7 +157,7 @@ public final class Vs11SchemaVerification {
                 "章量産: ダミー章を骨格コード改変なしに JSON 追加で読める");
     }
 
-    private static void verifyLoreLayerSeparation(Checker check, ServerLevel level) {
+    private static void verifyLoreLayerSeparation(VerificationChecker check, ServerLevel level) {
         boolean staticDefinitionHasNoAcquisitionState = true;
         for (RecordComponent component : ContentDefinitions.LorePageDefinition.class.getRecordComponents()) {
             String name = component.getName().toLowerCase();
@@ -181,7 +181,7 @@ public final class Vs11SchemaVerification {
                 "層分離: 2人のロア取得状態が個別層で独立");
     }
 
-    private static void verifyPlayerSchema(Checker check, ServerLevel level) {
+    private static void verifyPlayerSchema(VerificationChecker check, ServerLevel level) {
         PlayerDiscards value = PlayerDiscards.EMPTY
                 .withDiscardSiteGenerated(true)
                 .withMolderDegree(3)
@@ -220,7 +220,7 @@ public final class Vs11SchemaVerification {
                 "個別層スキーマ: プレイヤーNBTセーブ/ロード往復で同じ値を読める");
     }
 
-    private static void verifySharedSchema(Checker check, ServerLevel level) {
+    private static void verifySharedSchema(VerificationChecker check, ServerLevel level) {
         SharedWorldStateData data = level.getDataStorage().computeIfAbsent(
                 SharedWorldStateData.factory(), SharedWorldStateData.DATA_NAME);
         CompoundTag backup = data.save(new CompoundTag(), level.registryAccess());
@@ -245,14 +245,4 @@ public final class Vs11SchemaVerification {
                 "共有層スキーマ: 起動時検証は既存ワールド状態を復元する");
     }
 
-    private static final class Checker {
-        private int pass;
-        private int fail;
-
-        private void expect(boolean ok, String label) {
-            pass += ok ? 1 : 0;
-            fail += ok ? 0 : 1;
-            TheUnderstory.LOGGER.info("[VS-11] {}: {}", label, ok ? "PASS" : "FAIL");
-        }
-    }
 }

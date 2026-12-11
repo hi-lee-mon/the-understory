@@ -59,7 +59,7 @@ public final class Vs15L1TrashBinVerification {
         }
         MinecraftServer server = event.getServer();
         ServerLevel level = server.overworld();
-        Checker check = new Checker();
+        VerificationChecker check = new VerificationChecker("VS-15", VerificationChecker.Style.LABEL_THEN_STATUS_INFO);
         List<InvitationTriggerEvent.Type> triggerEvents = new ArrayList<>();
         java.util.function.Consumer<InvitationTriggerEvent> triggerListener = triggerEvent -> triggerEvents.add(triggerEvent.type());
         NeoForge.EVENT_BUS.addListener(InvitationTriggerEvent.class, triggerListener);
@@ -137,7 +137,7 @@ public final class Vs15L1TrashBinVerification {
         }
     }
 
-    private static void verifySchemaMigration(Checker check) {
+    private static void verifySchemaMigration(VerificationChecker check) {
         PlayerDiscards legacy = new PlayerDiscards(
                 1,
                 false,
@@ -158,7 +158,7 @@ public final class Vs15L1TrashBinVerification {
                 "schema_version 1の投棄履歴は種類×量統計を補ってversion 2へ移行される");
     }
 
-    private static void verifyRecipe(Checker check, MinecraftServer server, ServerLevel level) {
+    private static void verifyRecipe(VerificationChecker check, MinecraftServer server, ServerLevel level) {
         boolean registered = server.getRecipeManager().byKey(RECIPE_ID).isPresent()
                 && server.getRecipeManager().byKey(RECIPE_ID).orElseThrow().value()
                         .getResultItem(server.registryAccess())
@@ -176,7 +176,7 @@ public final class Vs15L1TrashBinVerification {
         check.expect(craftable, "板材8個の専用配置でクラフト可能");
     }
 
-    private static L1TrashBinBlockEntity placeBin(Checker check, ServerLevel level, net.minecraft.server.level.ServerPlayer player) {
+    private static L1TrashBinBlockEntity placeBin(VerificationChecker check, ServerLevel level, net.minecraft.server.level.ServerPlayer player) {
         level.setBlock(BIN_POS, UnderstoryBlocks.L1_TRASH_BIN.get().defaultBlockState(), 3);
         UnderstoryBlocks.L1_TRASH_BIN.get().setPlacedBy(level, BIN_POS, level.getBlockState(BIN_POS), player, new ItemStack(UnderstoryItems.L1_TRASH_BIN_ITEM.get()));
         boolean placed = level.getBlockEntity(BIN_POS) instanceof L1TrashBinBlockEntity bin
@@ -187,7 +187,7 @@ public final class Vs15L1TrashBinVerification {
     }
 
     private static void verifyGarbageDiscard(
-            Checker check,
+            VerificationChecker check,
             ServerLevel level,
             net.minecraft.server.level.ServerPlayer player,
             List<InvitationTriggerEvent.Type> triggerEvents) {
@@ -205,7 +205,7 @@ public final class Vs15L1TrashBinVerification {
     }
 
     private static void verifyOriginDiscard(
-            Checker check,
+            VerificationChecker check,
             ServerLevel level,
             net.minecraft.server.level.ServerPlayer player,
             List<InvitationTriggerEvent.Type> triggerEvents) {
@@ -223,7 +223,7 @@ public final class Vs15L1TrashBinVerification {
     }
 
     private static void verifyFallbackTrigger(
-            Checker check,
+            VerificationChecker check,
             ServerLevel level,
             net.minecraft.server.level.ServerPlayer primaryPlayer,
             net.minecraft.server.level.ServerPlayer fallbackPlayer,
@@ -282,7 +282,7 @@ public final class Vs15L1TrashBinVerification {
         bin.setOwner(primaryPlayer.getUUID(), primaryPlayer.getGameProfile().getName());
     }
 
-    private static void verifyPostAndMenu(Checker check, ServerLevel level, L1TrashBinBlockEntity bin) {
+    private static void verifyPostAndMenu(VerificationChecker check, ServerLevel level, L1TrashBinBlockEntity bin) {
         // VS-02 結線後はトリガー検証中に招待状が届く。ここでは VS-15 本来のポスト欄機構だけを隔離して確認する。
         for (int slot = 0; slot < bin.getContainerSize(); slot++) {
             bin.setItem(slot, ItemStack.EMPTY);
@@ -352,7 +352,7 @@ public final class Vs15L1TrashBinVerification {
     }
 
     private static void verifyBinDiscardLinksVs12(
-            Checker check,
+            VerificationChecker check,
             ServerLevel level,
             net.minecraft.server.level.ServerPlayer sitePlayer,
             BlockPos sitePreview) {
@@ -366,7 +366,7 @@ public final class Vs15L1TrashBinVerification {
         check.expect(linked, "ゴミ箱類投入がVS-12の捨て場生成トリガーへ連携される");
     }
 
-    private static void verifyDestroyAndRecover(Checker check, ServerLevel level, L1TrashBinBlockEntity bin) {
+    private static void verifyDestroyAndRecover(VerificationChecker check, ServerLevel level, L1TrashBinBlockEntity bin) {
         List<ItemStack> loot = net.minecraft.world.level.block.Block.getDrops(
                 level.getBlockState(BIN_POS), level, BIN_POS, bin);
         int lootedBins = loot.stream()
@@ -389,14 +389,4 @@ public final class Vs15L1TrashBinVerification {
                 new BlockHitResult(Vec3.atCenterOf(BIN_POS), Direction.UP, BIN_POS, false));
     }
 
-    private static final class Checker {
-        private int pass;
-        private int fail;
-
-        private void expect(boolean ok, String label) {
-            pass += ok ? 1 : 0;
-            fail += ok ? 0 : 1;
-            TheUnderstory.LOGGER.info("[VS-15] {}: {}", label, ok ? "PASS" : "FAIL");
-        }
-    }
 }

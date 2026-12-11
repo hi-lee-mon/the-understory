@@ -1,5 +1,6 @@
 package com.understory.discard;
 
+import com.understory.salvage.ContentPlacementIds;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -52,7 +53,7 @@ public class OriginDeliveryData extends SavedData {
         public UUID heldBy;
 
         public String placementId() {
-            return "origin_delivery:" + id;
+            return ContentPlacementIds.originDelivery(id);
         }
     }
 

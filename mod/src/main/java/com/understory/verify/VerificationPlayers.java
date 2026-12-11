@@ -28,10 +28,14 @@ final class VerificationPlayers {
     }
 
     static ServerPlayer realPlayer(ServerLevel level, String name) {
+        return realPlayer(level, UUID.randomUUID(), name);
+    }
+
+    static ServerPlayer realPlayer(ServerLevel level, UUID uuid, String name) {
         ServerPlayer player = new ServerPlayer(
                 level.getServer(),
                 level,
-                new GameProfile(UUID.randomUUID(), name),
+                new GameProfile(uuid, name),
                 ClientInformation.createDefault());
         CapturingPackets.install(level.getServer(), player);
         return player;

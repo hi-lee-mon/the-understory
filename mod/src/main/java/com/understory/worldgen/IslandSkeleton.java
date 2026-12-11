@@ -720,9 +720,9 @@ public final class IslandSkeleton {
         if (influence <= 0.0) {
             return height;
         }
-        double crown = 1.0 - smoothstep(0.0, 0.82, normalized);
+        double crown = 1.0 - smoothstep(0.0, 0.95, normalized);
         double target = heap.position().y() - 2.0 + crown * 7.5 + fbm(x, z, 13.0, saltFor(layout) + 431, 3) * 0.45;
-        return lerp(height, Math.max(height, target), influence * 0.84);
+        return lerp(height, Math.max(height, target), influence * 0.92);
     }
 
     private static double applyPredecessorShore(double height, ReefLayoutDefinition layout, int x, int z) {

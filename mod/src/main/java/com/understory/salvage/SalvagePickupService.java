@@ -61,13 +61,13 @@ public final class SalvagePickupService {
         OriginData origin = stack.get(UnderstoryDataComponents.ORIGIN.get());
         boolean smallEncounterExposed = stack.has(UnderstoryDataComponents.SMALL_ENCOUNTER_EXPOSED.get());
         stack.remove(UnderstoryDataComponents.SMALL_ENCOUNTER_EXPOSED.get());
-        if (entity.placementId().startsWith("discard_object:")) {
+        if (ContentPlacementIds.isDiscardObject(entity.placementId())) {
             // 区画表示のための由来札は分類へ影響させず、拾って持ち帰る物へは残さない。
             // ノミの嗅ぎ分けには除去前の由来を渡す。
             stack.remove(UnderstoryDataComponents.ORIGIN.get());
         }
         boolean ownerPickedOriginDelivery = false;
-        if (entity.placementId().startsWith("origin_delivery:") && origin != null) {
+        if (ContentPlacementIds.isOriginDelivery(entity.placementId()) && origin != null) {
             ownerPickedOriginDelivery = origin.ownerUuid().map(owner -> owner.equals(player.getUUID())).orElse(false);
             stack.set(UnderstoryDataComponents.ORIGIN_DELIVERY_STATE.get(),
                     ownerPickedOriginDelivery ? "returned_to_owner" : "held_for_return");
@@ -89,7 +89,7 @@ public final class SalvagePickupService {
         } else {
             state.markTaken(entity.placementId(), player.getUUID(), gameTime, ContentPlacementService.PLACEMENT_SCHEMA_VERSION);
         }
-        if (entity.placementId().startsWith("origin_delivery:") && origin != null) {
+        if (ContentPlacementIds.isOriginDelivery(entity.placementId()) && origin != null) {
             com.understory.discard.OriginDeliveryService.onPicked(
                     player.getServer(), entity.placementId(), player, origin.ownerUuid());
         }

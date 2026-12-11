@@ -84,7 +84,7 @@ public final class Vs10VillageSkeletonVerification {
     private static final class VerificationState {
         private final MinecraftServer server;
         private final ServerLevel level;
-        private final Checker check = new Checker();
+        private final VerificationChecker check = new VerificationChecker("VS-10", VerificationChecker.Style.LABEL_THEN_STATUS_ERROR);
         private final Queue<ChunkPos> chunks = new ArrayDeque<>();
         private final Set<Long> chunkKeys = new HashSet<>();
         private final List<PathPoint> villageRoutePoints = new ArrayList<>();
@@ -494,18 +494,4 @@ public final class Vs10VillageSkeletonVerification {
     private record Surface(int y) {
     }
 
-    private static final class Checker {
-        private int pass;
-        private int fail;
-
-        private void expect(boolean condition, String label) {
-            if (condition) {
-                pass++;
-                TheUnderstory.LOGGER.info("[VS-10] {}: PASS", label);
-            } else {
-                fail++;
-                TheUnderstory.LOGGER.error("[VS-10] {}: FAIL", label);
-            }
-        }
-    }
 }

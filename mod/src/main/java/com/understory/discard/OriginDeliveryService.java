@@ -8,6 +8,7 @@ import com.understory.content.UnderstoryContentManager;
 import com.understory.foreign.UnderstoryEntities;
 import com.understory.item.OriginData;
 import com.understory.item.UnderstoryDataComponents;
+import com.understory.salvage.ContentPlacementIds;
 import com.understory.salvage.ContentPlacementData;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectData;
@@ -431,10 +432,11 @@ public final class OriginDeliveryService {
 
     /** 拾得時に配達台帳側の返却状態を更新する。 */
     public static void onPicked(MinecraftServer server, String placementId, ServerPlayer picker, Optional<UUID> ownerUuid) {
-        if (!placementId.startsWith("origin_delivery:")) {
+        Optional<String> parsedId = ContentPlacementIds.originDeliveryId(placementId);
+        if (parsedId.isEmpty()) {
             return;
         }
-        String id = placementId.substring("origin_delivery:".length());
+        String id = parsedId.orElseThrow();
         boolean ownerPicked = ownerUuid.map(owner -> owner.equals(picker.getUUID())).orElse(false);
         deliveryData(server).markPicked(id, picker.getUUID(), ownerPicked);
     }
@@ -448,7 +450,7 @@ public final class OriginDeliveryService {
 
     /** 検証用——誰もいない環礁では実体検索が不可視チャンクを返さないため、生成参照を保持する。 */
     public static List<SalvageObjectEntity> materializedForTest(UUID owner) {
-        String prefix = "origin_delivery:" + owner + ":";
+        String prefix = ContentPlacementIds.originDeliveryOwnerPrefix(owner);
         return MATERIALIZED_FOR_TEST.stream()
                 .filter(entity -> entity.placementId().startsWith(prefix))
                 .filter(entity -> !entity.isRemoved())

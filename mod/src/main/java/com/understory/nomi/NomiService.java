@@ -47,8 +47,8 @@ public final class NomiService {
         evaluatePlayer(player, player.serverLevel().getGameTime());
     }
 
-    /** 検証ハーネスから時刻を進めて呼べるように、本体を tick イベントへ閉じ込めない。 */
-    public static void evaluatePlayer(ServerPlayer player, long gameTime) {
+    /** 検証ハーネスから時刻を進めて呼べるように、本体を tick イベントへ閉じ込めない。戻り値は今回確保できたノミで、通常のtick呼び出しでは使わない。 */
+    public static NomiEntity evaluatePlayer(ServerPlayer player, long gameTime) {
         ServerLevel level = player.serverLevel();
         CompoundTag state = state(player);
         state.putInt("schema_version", 1);
@@ -56,12 +56,14 @@ public final class NomiService {
 
         BlockPos seatRock = anchor("nomi_seat_rock");
         boolean justMet = false;
+        NomiEntity ensured = null;
         if (!state.getBoolean("met")) {
             if (seatRock != null
                     && player.distanceToSqr(Vec3.atCenterOf(seatRock)) <= 48.0 * 48.0
                     && level.isLoaded(seatRock)) {
                 // 座り岩が読み込まれてからだけ待たせる。未ロードの旧実体を見落として重ね湧きさせない。
                 NomiEntity nomi = ensureNomi(level, player, state, surfacePosition(level, seatRock).add(personalOffset(player.getUUID())), false);
+                ensured = nomi;
                 if (nomi != null && player.distanceToSqr(Vec3.atCenterOf(seatRock)) <= 100.0) {
                     state.putBoolean("met", true);
                     justMet = true;
@@ -71,7 +73,7 @@ public final class NomiService {
                 }
             }
         } else {
-            ensureNomi(level, player, state, player.position().add(1.2, 0.0, 1.2), true);
+            ensured = ensureNomi(level, player, state, player.position().add(1.2, 0.0, 1.2), true);
         }
 
         if (state.getBoolean("met")) {
@@ -80,6 +82,7 @@ public final class NomiService {
             }
             evaluateLostState(player, state, gameTime);
         }
+        return ensured;
     }
 
     private static CompoundTag state(ServerPlayer player) {

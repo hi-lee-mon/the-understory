@@ -4,7 +4,6 @@ import com.understory.TheUnderstory;
 import com.understory.block.UnderstoryBlocks;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.BundleItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.BundleContents;
@@ -40,9 +39,9 @@ public final class UnderstoryItems {
             new Item.Properties().stacksTo(1));
 
     /** VS-05：未登録・未加工の収め物を容量つきで持ち帰る携行品の最小実体。 */
-    public static final DeferredItem<BundleItem> SALVAGE_POUCH = ITEMS.registerItem(
+    public static final DeferredItem<PortableContainerItem> SALVAGE_POUCH = ITEMS.registerItem(
             "salvage_pouch",
-            BundleItem::new,
+            PortableContainerItem::new,
             new Item.Properties().stacksTo(1).component(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY));
 
     /** VS-05：N-ITEM-027「名の残る部位」の検証用最小実体。拾い直し完了品だけが例外的に持ち帰れる。 */
@@ -72,9 +71,9 @@ public final class UnderstoryItems {
 
 
     /** VS-23：満月の夜のために編まれ、一度も使われなかった摘み籠。容量4の拾得物専用容器。 */
-    public static final DeferredItem<BundleItem> PICKING_BASKET = ITEMS.registerItem(
+    public static final DeferredItem<PortableContainerItem> PICKING_BASKET = ITEMS.registerItem(
             "picking_basket",
-            BundleItem::new,
+            PortableContainerItem::new,
             new Item.Properties().stacksTo(1).component(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY));
 
     /** VS-23：第1章の代表素材。骨格なので本格的な用途は後続チケットで足す。 */

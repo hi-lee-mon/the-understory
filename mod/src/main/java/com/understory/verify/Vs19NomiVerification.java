@@ -74,7 +74,7 @@ public final class Vs19NomiVerification {
 
     private static void runVerification(MinecraftServer server) {
         ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
-        Checker check = new Checker();
+        VerificationChecker check = new VerificationChecker("VS-19", VerificationChecker.Style.LABEL_THEN_STATUS_INFO);
         if (level == null) {
             check.expect(false, "国次元が存在する");
             finish(server, check);
@@ -122,7 +122,7 @@ public final class Vs19NomiVerification {
         finish(server, check);
     }
 
-    private static void verifyMeetingAndCompanion(Checker check, ServerLevel level, ServerPlayer playerA, ServerPlayer playerB, ServerPlayer playerC) {
+    private static void verifyMeetingAndCompanion(VerificationChecker check, ServerLevel level, ServerPlayer playerA, ServerPlayer playerB, ServerPlayer playerC) {
         BlockPos seat = NomiService.anchor("nomi_seat_rock");
         BlockPos stagnation = NomiService.anchor("stagnant_hollow");
         check.expect(seat != null && stagnation != null, "座り岩と淀みの窪地アンカーを解決できる");
@@ -166,7 +166,7 @@ public final class Vs19NomiVerification {
         }
     }
 
-    private static void verifyInvulnerabilityAndNaming(Checker check, ServerLevel level, ServerPlayer playerA, ServerPlayer playerB) {
+    private static void verifyInvulnerabilityAndNaming(VerificationChecker check, ServerLevel level, ServerPlayer playerA, ServerPlayer playerB) {
         NomiEntity nomi = NomiService.currentNomi(playerA);
         check.expect(nomi != null, "無敵・命名検証の対象ノミが存在する");
         if (nomi == null) {
@@ -205,7 +205,7 @@ public final class Vs19NomiVerification {
                 "ノミ再構成でも命名が個人層から復元される");
     }
 
-    private static void verifySniffingAndPickupLog(Checker check, MinecraftServer server, ServerLevel level, ServerPlayer playerA) {
+    private static void verifySniffingAndPickupLog(VerificationChecker check, MinecraftServer server, ServerLevel level, ServerPlayer playerA) {
         playerA.getInventory().clearContent();
         CompoundTag state = playerA.getData(UnderstoryAttachments.PLAYER_NOMI.get());
         state.remove("salvage_log_started");
@@ -224,7 +224,7 @@ public final class Vs19NomiVerification {
                 "冊子の器がなくても拾得記録が件数へ積み上がる");
     }
 
-    private static void pickOrigin(Checker check, MinecraftServer server, ServerLevel level, ServerPlayer player, String placementId, OriginData origin) {
+    private static void pickOrigin(VerificationChecker check, MinecraftServer server, ServerLevel level, ServerPlayer player, String placementId, OriginData origin) {
         ItemStack stack = new ItemStack(Items.PAPER);
         stack.set(UnderstoryDataComponents.ORIGIN.get(), origin);
         SalvageObjectEntity entity = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
@@ -237,7 +237,7 @@ public final class Vs19NomiVerification {
         entity.discard();
     }
 
-    private static void verifyPlaceAndProgressLines(Checker check, ServerPlayer playerA) {
+    private static void verifyPlaceAndProgressLines(VerificationChecker check, ServerPlayer playerA) {
         BlockPos stagnation = NomiService.anchor("stagnant_hollow");
         if (stagnation != null) {
             playerA.moveTo(stagnation.getX() + 0.5, stagnation.getY() + 1.0, stagnation.getZ() + 0.5, 0.0F, 0.0F);
@@ -251,7 +251,7 @@ public final class Vs19NomiVerification {
         check.expect(state.getBoolean("said_discard_site"), "自分の捨て場生成済みという進行へ反応する");
     }
 
-    private static void verifyStationaryRecovery(Checker check, ServerPlayer playerC) {
+    private static void verifyStationaryRecovery(VerificationChecker check, ServerPlayer playerC) {
         CompoundTag state = playerC.getData(UnderstoryAttachments.PLAYER_NOMI.get());
         for (String key : List.of("motion_initialized", "anchor_x", "anchor_z", "still_since", "last_cell", "visited_cells", "trail_started", "loop_reentries", "lost_since", "recovery_stage", "lost_x", "lost_z")) {
             state.remove(key);
@@ -276,7 +276,7 @@ public final class Vs19NomiVerification {
                 "迷子状態から離脱したら案内状態をリセットする");
     }
 
-    private static void verifyLoopRecovery(Checker check, ServerPlayer playerD) {
+    private static void verifyLoopRecovery(VerificationChecker check, ServerPlayer playerD) {
         CompoundTag state = playerD.getData(UnderstoryAttachments.PLAYER_NOMI.get());
         state.putBoolean("met", true);
         playerD.moveTo(100.5, 70.0, 100.5, 0.0F, 0.0F);
@@ -342,7 +342,7 @@ public final class Vs19NomiVerification {
         }
     }
 
-    private static void finish(MinecraftServer server, Checker check) {
+    private static void finish(MinecraftServer server, VerificationChecker check) {
         TheUnderstory.LOGGER.info("[VS-19] verification end: pass={} fail={}", check.pass, check.fail);
         if (Boolean.parseBoolean(System.getProperty("understory.vs19halt", "true"))) {
             TheUnderstory.LOGGER.info("[VS-19] verification complete — halting server");
@@ -350,14 +350,4 @@ public final class Vs19NomiVerification {
         }
     }
 
-    private static final class Checker {
-        private int pass;
-        private int fail;
-
-        private void expect(boolean ok, String label) {
-            pass += ok ? 1 : 0;
-            fail += ok ? 0 : 1;
-            TheUnderstory.LOGGER.info("[VS-19] {}: {}", label, ok ? "PASS" : "FAIL");
-        }
-    }
 }

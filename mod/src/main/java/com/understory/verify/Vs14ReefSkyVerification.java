@@ -41,7 +41,7 @@ public final class Vs14ReefSkyVerification {
     }
 
     private static void verify(MinecraftServer server) {
-        Checker check = new Checker();
+        VerificationChecker check = new VerificationChecker("VS-14", VerificationChecker.Style.LABEL_THEN_STATUS_ERROR);
         ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         check.expect(level != null, "国次元が VS-14 検証用に登録される");
         if (level == null) {
@@ -62,7 +62,7 @@ public final class Vs14ReefSkyVerification {
         finish(server, check);
     }
 
-    private static void verifyBiomeMembership(ServerLevel level, Checker check) {
+    private static void verifyBiomeMembership(ServerLevel level, VerificationChecker check) {
         ReefLayoutDefinition beach = UnderstoryContentManager.reefLayout(id("drift_beach"));
         ReefLayoutDefinition forest = UnderstoryContentManager.reefLayout(id("moon_forest"));
         check.expect(beach != null && forest != null, "浜と月の林の環礁配置表を読める");
@@ -89,7 +89,7 @@ public final class Vs14ReefSkyVerification {
         return holder != null && holder.unwrapKey().map(key -> key.location().equals(expected)).orElse(false);
     }
 
-    private static void verifyBiomeColors(MinecraftServer server, Checker check) {
+    private static void verifyBiomeColors(MinecraftServer server, VerificationChecker check) {
         var registry = server.registryAccess().registryOrThrow(Registries.BIOME);
         Biome beach = registry.get(UnderstoryBiomes.DRIFT_BEACH);
         Biome forest = registry.get(UnderstoryBiomes.MOON_FOREST);
@@ -107,7 +107,7 @@ public final class Vs14ReefSkyVerification {
         return ((color >> 16) & 0xff) + ((color >> 8) & 0xff) + (color & 0xff);
     }
 
-    private static void verifyProfiles(Checker check) {
+    private static void verifyProfiles(VerificationChecker check) {
         ReefSkyProfile beach = loadProfile("drift_beach", check);
         ReefSkyProfile forest = loadProfile("moon_forest", check);
         ReefSkyProfile sea = loadProfile("understory_sea", check);
@@ -141,7 +141,7 @@ public final class Vs14ReefSkyVerification {
                 "月の林の環境光は暖色でなく青い");
     }
 
-    private static ReefSkyProfile loadProfile(String name, Checker check) {
+    private static ReefSkyProfile loadProfile(String name, VerificationChecker check) {
         String path = "assets/understory/sky_light_profiles/" + name + ".json";
         try (InputStream stream = TheUnderstory.class.getClassLoader().getResourceAsStream(path)) {
             if (stream == null) {
@@ -161,25 +161,11 @@ public final class Vs14ReefSkyVerification {
         return ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, path);
     }
 
-    private static void finish(MinecraftServer server, Checker check) {
+    private static void finish(MinecraftServer server, VerificationChecker check) {
         TheUnderstory.LOGGER.info("[VS-14] verification end: pass={} fail={}", check.pass, check.fail);
         if (Boolean.parseBoolean(System.getProperty("understory.vs14halt", "true"))) {
             server.halt(false);
         }
     }
 
-    private static final class Checker {
-        private int pass;
-        private int fail;
-
-        private void expect(boolean condition, String label) {
-            if (condition) {
-                pass++;
-                TheUnderstory.LOGGER.info("[VS-14] {}: PASS", label);
-            } else {
-                fail++;
-                TheUnderstory.LOGGER.error("[VS-14] {}: FAIL", label);
-            }
-        }
-    }
 }

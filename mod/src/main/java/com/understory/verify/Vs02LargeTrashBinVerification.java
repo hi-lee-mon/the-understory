@@ -81,7 +81,7 @@ public final class Vs02LargeTrashBinVerification {
         }
         MinecraftServer server = event.getServer();
         ServerLevel level = server.overworld();
-        Checker check = new Checker();
+        VerificationChecker check = new VerificationChecker("VS-02", VerificationChecker.Style.LABEL_THEN_STATUS_INFO);
         Map<BlockPos, Snapshot> snapshots = new LinkedHashMap<>();
         List<Path> temporaryPlayerFiles = new ArrayList<>();
         List<BinEntryEvent> entryEvents = new ArrayList<>();
@@ -169,7 +169,7 @@ public final class Vs02LargeTrashBinVerification {
         }
     }
 
-    private static void verifyRecipe(Checker check, MinecraftServer server, ServerLevel level) {
+    private static void verifyRecipe(VerificationChecker check, MinecraftServer server, ServerLevel level) {
         boolean registered = server.getRecipeManager().byKey(L2_RECIPE_ID).isPresent()
                 && server.getRecipeManager().byKey(L2_RECIPE_ID).orElseThrow().value()
                         .getResultItem(server.registryAccess())
@@ -188,7 +188,7 @@ public final class Vs02LargeTrashBinVerification {
         check.expect(craftable, "L1ゴミ箱8連の専用配置でクラフト可能");
     }
 
-    private static void verifyInitialLocked(Checker check, ServerPlayer owner) {
+    private static void verifyInitialLocked(VerificationChecker check, ServerPlayer owner) {
         boolean locked = !owner.getRecipeBook().contains(L2_RECIPE_ID)
                 && !InvitationRewardService.hasInvitationAdvancement(owner);
         check.expect(locked, "招待状未着では進行実績とL2レシピが未解禁");
@@ -202,7 +202,7 @@ public final class Vs02LargeTrashBinVerification {
     }
 
     private static void verifyInvitationRejectedAndPrimaryReward(
-            Checker check,
+            VerificationChecker check,
             ServerLevel level,
             ServerPlayer owner,
             ServerPlayer reader,
@@ -232,7 +232,7 @@ public final class Vs02LargeTrashBinVerification {
         verifyInvitationItemRules(check, level, owner, reader, delivered);
     }
 
-    private static void verifyInvitationItemRules(Checker check, ServerLevel level, ServerPlayer owner, ServerPlayer other, ItemStack delivered) {
+    private static void verifyInvitationItemRules(VerificationChecker check, ServerLevel level, ServerPlayer owner, ServerPlayer other, ItemStack delivered) {
         boolean ownership = InvitationCardItem.isAddressedTo(delivered, owner)
                 && !InvitationCardItem.isAddressedTo(delivered, other);
         List<Component> ownerTooltip = new ArrayList<>();
@@ -283,7 +283,7 @@ public final class Vs02LargeTrashBinVerification {
         check.expect(durable, "招待状は通常消失・炎/爆発・虚空落下・束縛容器での持ち運びに耐える");
     }
 
-    private static void verifyFallbackReward(Checker check, ServerLevel level, ServerPlayer fallback) {
+    private static void verifyFallbackReward(VerificationChecker check, ServerLevel level, ServerPlayer fallback) {
         L1TrashBinBlockEntity bin = placeL1(level, fallback, FALLBACK_BIN_POS);
         useL1(level, fallback, new ItemStack(Items.DIRT, 64), FALLBACK_BIN_POS);
         useL1(level, fallback, new ItemStack(Items.DIRT, 1), FALLBACK_BIN_POS);
@@ -296,7 +296,7 @@ public final class Vs02LargeTrashBinVerification {
         check.expect(deliveredByFallback, "累積64個超過の次回開封でも本人のL1へ招待状が届く");
     }
 
-    private static void verifyMultiplayerPendingDelivery(Checker check, ServerLevel level, ServerPlayer outsider, L1TrashBinBlockEntity ownerBin) {
+    private static void verifyMultiplayerPendingDelivery(VerificationChecker check, ServerLevel level, ServerPlayer outsider, L1TrashBinBlockEntity ownerBin) {
         clearPost(ownerBin);
         ItemStack namedPaper = new ItemStack(Items.PAPER, 1);
         namedPaper.set(DataComponents.CUSTOM_NAME, Component.literal("他人の箱へ入れた名付き紙"));
@@ -317,7 +317,7 @@ public final class Vs02LargeTrashBinVerification {
 
 
     /** VS-15 時点で通知だけ発火した古い状態や、保留フラグを失った途中状態からの復帰を確認する。 */
-    private static void verifyTriggeredRewardRecovery(Checker check, ServerLevel level, ServerPlayer legacy, L1TrashBinBlockEntity foreignBin) {
+    private static void verifyTriggeredRewardRecovery(VerificationChecker check, ServerLevel level, ServerPlayer legacy, L1TrashBinBlockEntity foreignBin) {
         clearPost(foreignBin);
         ItemStack namedPaper = new ItemStack(Items.PAPER, 1);
         namedPaper.set(DataComponents.CUSTOM_NAME, Component.literal("古い発火状態の名付き紙"));
@@ -334,7 +334,7 @@ public final class Vs02LargeTrashBinVerification {
         check.expect(recovered, "通知済みだが保留フラグのない古い状態でも自分のL1へ返礼を再配送できる");
     }
 
-    private static void verifyL2Block(Checker check, ServerLevel level, ServerPlayer owner, ServerPlayer traveler, List<BinEntryEvent> entryEvents) throws ReflectiveOperationException {
+    private static void verifyL2Block(VerificationChecker check, ServerLevel level, ServerPlayer owner, ServerPlayer traveler, List<BinEntryEvent> entryEvents) throws ReflectiveOperationException {
         level.setBlock(L2_POS, UnderstoryBlocks.L2_TRASH_BIN.get().defaultBlockState(), 3);
         UnderstoryBlocks.L2_TRASH_BIN.get().setPlacedBy(level, L2_POS, level.getBlockState(L2_POS), owner,
                 new ItemStack(UnderstoryItems.L2_TRASH_BIN_ITEM.get()));
@@ -409,7 +409,7 @@ public final class Vs02LargeTrashBinVerification {
         check.expect(recoverable, "L2ゴミ箱を破壊できルートテーブルから本体を回収できる");
     }
 
-    private static void verifyLandingBranches(Checker check, MinecraftServer server, List<Path> temporaryPlayerFiles) throws IOException {
+    private static void verifyLandingBranches(VerificationChecker check, MinecraftServer server, List<Path> temporaryPlayerFiles) throws IOException {
         UUID ungeneratedA = UUID.randomUUID();
         UUID ungeneratedB = UUID.randomUUID();
         BlockPos fallbackA = DiscardSiteService.resolveTransferLanding(server, ungeneratedA);
@@ -475,14 +475,4 @@ public final class Vs02LargeTrashBinVerification {
                 new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
     }
 
-    private static final class Checker {
-        private int pass;
-        private int fail;
-
-        private void expect(boolean ok, String label) {
-            pass += ok ? 1 : 0;
-            fail += ok ? 0 : 1;
-            TheUnderstory.LOGGER.info("[VS-02] {}: {}", label, ok ? "PASS" : "FAIL");
-        }
-    }
 }

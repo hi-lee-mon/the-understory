@@ -65,11 +65,11 @@ public final class Vs24MoonlightEnvironmentVerification {
     }
 
     private static void runVerification(MinecraftServer server) {
-        Checker check = new Checker();
+        VerificationChecker check = new VerificationChecker("VS-24", VerificationChecker.Style.STATUS_THEN_LABEL_ERROR);
         ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         if (level == null) {
             check.expect(false, "国次元が存在する");
-            check.finish(server, "vs24");
+            check.finish("vs24");
             return;
         }
         ContentPlacementData placements = ContentPlacementService.placementData(server);
@@ -128,22 +128,11 @@ public final class Vs24MoonlightEnvironmentVerification {
                 TheUnderstory.LOGGER.error("[VS-24] restore exception", e);
             }
         }
-        check.finish(server, "vs24");
+        check.finish("vs24");
     }
 
     private static void materializeAll(ServerLevel level) {
-        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
-            if (!entry.getKey().getPath().startsWith("vs24_")) {
-                continue;
-            }
-            Optional<Position> position = ContentPlacementService.resolvePosition(entry.getValue());
-            if (position.isEmpty()) {
-                continue;
-            }
-            Position pos = position.get();
-            level.getChunkSource().getChunk(pos.x() >> 4, pos.z() >> 4, true);
-            ContentPlacementService.materialize(level, entry.getKey().toString(), entry.getValue(), pos);
-        }
+        VerificationWorld.materializePlacements(level, "vs24_");
     }
 
     private static void captureRootPassages(ServerLevel level, Map<BlockPos, BlockState> out) {
@@ -165,7 +154,7 @@ public final class Vs24MoonlightEnvironmentVerification {
         }
     }
 
-    private static void verifyDefinitions(Checker check) {
+    private static void verifyDefinitions(VerificationChecker check) {
         long streak = placementsWithPrefix("vs24_moonlight_streak");
         long roots = placementsWithPrefix("vs24_molder_root");
         long beasts = placementsWithPrefix("vs24_waiting_beast");
@@ -180,7 +169,7 @@ public final class Vs24MoonlightEnvironmentVerification {
                 .count();
     }
 
-    private static void verifyMoonlightStreak(Checker check, ServerLevel level) {
+    private static void verifyMoonlightStreak(VerificationChecker check, ServerLevel level) {
         List<BlockPos> positions = MoonlightEnvironmentService.streakPositions();
         int present = 0;
         boolean emitsLight = true;
@@ -199,7 +188,7 @@ public final class Vs24MoonlightEnvironmentVerification {
         check.expect(passable, "月光の筋が歩行を塞がない");
     }
 
-    private static void verifyMolderRoots(Checker check, ServerLevel level, ContentPlacementData placements, List<ServerPlayer> players) {
+    private static void verifyMolderRoots(VerificationChecker check, ServerLevel level, ContentPlacementData placements, List<ServerPlayer> players) {
         Map<String, Optional<Long>> roots = new HashMap<>();
         roots.put("forced", placements.materializedPosition("understory:vs24_molder_root_forced"));
         roots.put("shortcut", placements.materializedPosition("understory:vs24_molder_root_shortcut"));
@@ -261,7 +250,7 @@ public final class Vs24MoonlightEnvironmentVerification {
         check.expect(secondaryRootsOpen, "近道・寄り道の根も月光の筋へ近づくと開く");
     }
 
-    private static void verifyWaitingBeasts(Checker check, ServerLevel level, List<ServerPlayer> players) {
+    private static void verifyWaitingBeasts(VerificationChecker check, ServerLevel level, List<ServerPlayer> players) {
         List<WaitingBeastEntity> beasts = waitingBeasts(level);
         check.expect(beasts.size() >= 4 && beasts.size() <= 6, "待ちぼうけの獣4〜6体が実体化する");
         boolean hp18 = beasts.stream().allMatch(beast -> beast.getMaxHealth() == 18.0F);
@@ -353,7 +342,7 @@ public final class Vs24MoonlightEnvironmentVerification {
                 entity -> entity.placementId().startsWith("understory:vs24_waiting_beast") && !entity.isRemoved());
     }
 
-    private static void verifyMoonlightCycle(Checker check, MinecraftServer server, ServerLevel level,
+    private static void verifyMoonlightCycle(VerificationChecker check, MinecraftServer server, ServerLevel level,
                                             MoonlightCycleData cycle, List<ServerPlayer> players) {
         ServerPlayer player = VerificationPlayers.realPlayer(level, "vs24_cycle");
         players.add(player);
@@ -413,22 +402,4 @@ public final class Vs24MoonlightEnvironmentVerification {
         }
     }
 
-    private static final class Checker {
-        private int pass = 0;
-        private int fail = 0;
-
-        void expect(boolean condition, String label) {
-            if (condition) {
-                pass++;
-                TheUnderstory.LOGGER.info("[VS-24] PASS: {}", label);
-            } else {
-                fail++;
-                TheUnderstory.LOGGER.error("[VS-24] FAIL: {}", label);
-            }
-        }
-
-        void finish(MinecraftServer server, String name) {
-            TheUnderstory.LOGGER.info("[UnderstoryVerify] {} verification end pass={} fail={}", name, pass, fail);
-        }
-    }
 }
