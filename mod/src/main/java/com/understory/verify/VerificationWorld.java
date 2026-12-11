@@ -76,6 +76,22 @@ final class VerificationWorld {
                 || state.is(Blocks.STONE);
     }
 
+    /**
+     * 拾得物の視認性検証で使う共通ルール。実体のいる空間そのものが空気で、
+     * 上または水平のどれか1方向へ開いていることだけを要求する。
+     * 月光の筋は通過できるが見た目を隠すため、ここでは空気として扱わない。
+     */
+    static boolean isVisiblyExposed(ServerLevel level, BlockPos pos) {
+        if (!level.isEmptyBlock(pos)) {
+            return false;
+        }
+        return level.isEmptyBlock(pos.above())
+                || level.isEmptyBlock(pos.north())
+                || level.isEmptyBlock(pos.south())
+                || level.isEmptyBlock(pos.east())
+                || level.isEmptyBlock(pos.west());
+    }
+
     static void clearInvulnerability(LivingEntity entity) {
         try {
             java.lang.reflect.Field invulnerable = net.minecraft.world.entity.Entity.class.getDeclaredField("invulnerableTime");

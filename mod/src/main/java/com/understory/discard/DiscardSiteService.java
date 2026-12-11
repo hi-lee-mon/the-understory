@@ -11,6 +11,7 @@ import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.world.SharedWorldStateData;
+import com.understory.worldgen.IslandSkeleton;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -156,7 +157,7 @@ public final class DiscardSiteService {
         for (int offset = 0; offset < slotCount; offset++) {
             int index = (start + offset) % slotCount;
             Position position = region.slotCenter(index);
-            BlockPos candidate = toBlockPos(position);
+            BlockPos candidate = new BlockPos(position.x(), IslandSkeleton.firstAirYAt(position.x(), position.z()), position.z());
             if (!occupied.contains(candidate.asLong())) {
                 return candidate;
             }

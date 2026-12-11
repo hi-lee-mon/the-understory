@@ -5,9 +5,9 @@
     "reef": "understory:moon_forest",
     "name": "moon_view_hut",
     "offset": {
-      "x": 0,
+      "x": 1,
       "y": 1,
-      "z": 0
+      "z": 1
     }
   },
   "item_id": "minecraft:written_book",

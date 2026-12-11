@@ -84,6 +84,13 @@ public final class IslandSkeleton {
         return HEIGHT_CACHE.computeIfAbsent(key, ignored -> uncachedHeightAt(x, z, layouts));
     }
 
+    /**
+     * 骨格の高さ場から見た最初の空気層Y。配置座標は立つ面でなく実体や看板を置く空気層へ揃える。
+     */
+    public static int firstAirYAt(int x, int z) {
+        return (int) Math.ceil(heightAt(x, z));
+    }
+
     private static double uncachedHeightAt(int x, int z, List<ReefLayoutDefinition> layouts) {
         double seaFloor = seaFloorAt(x, z, layouts);
         double height = seaFloor;

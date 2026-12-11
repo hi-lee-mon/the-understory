@@ -16,6 +16,7 @@ import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectData;
 import com.understory.salvage.SalvageObjectEntity;
 import com.understory.world.SharedWorldStateData;
+import com.understory.worldgen.IslandSkeleton;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -29,10 +30,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
@@ -248,8 +249,7 @@ public final class DiscardHeapService {
         for (int offset = 0; offset < region.slotCount(); offset++) {
             Position slot = region.slotCenter((start + offset) % region.slotCount());
             level.getChunkSource().getChunk(slot.x() >> 4, slot.z() >> 4, true);
-            int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, slot.x(), slot.z());
-            BlockPos candidate = new BlockPos(slot.x(), Math.max(slot.y(), surfaceY), slot.z());
+            BlockPos candidate = new BlockPos(slot.x(), IslandSkeleton.firstAirYAt(slot.x(), slot.z()), slot.z());
             if (!occupiedColumns.contains(BlockPos.asLong(candidate.getX(), 0, candidate.getZ()))) {
                 data.assignCommunalPlot(owner, candidate.asLong());
                 return candidate;
@@ -272,25 +272,63 @@ public final class DiscardHeapService {
     }
 
     private static void materializeFloor(ServerLevel level, BlockPos center, int radius, boolean communal) {
+        boolean needsShaping = !level.getBlockState(center.offset(0, 0, -1)).is(Blocks.OAK_SIGN);
+        for (int dx = -radius; dx <= radius && !needsShaping; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                BlockState floor = floorStateFor(dx, dz, radius, communal);
+                BlockState current = level.getBlockState(center.offset(dx, -1, dz));
+                if (!current.is(floor.getBlock()) && isNaturalTerrainAtFloor(current)) {
+                    needsShaping = true;
+                    break;
+                }
+            }
+        }
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
                 BlockPos floorPos = center.offset(dx, -1, dz);
-                BlockState floor = communal
-                        ? (Math.abs(dx) == radius || Math.abs(dz) == radius ? Blocks.GRAVEL : Blocks.COARSE_DIRT).defaultBlockState()
-                        : (Math.abs(dx) == radius || Math.abs(dz) == radius ? Blocks.GRAVEL : Blocks.MUD).defaultBlockState();
-                if (level.isEmptyBlock(floorPos)) {
+                BlockState floor = floorStateFor(dx, dz, radius, communal);
+                BlockState floorState = level.getBlockState(floorPos);
+                if (!floorState.is(floor.getBlock())
+                        && (floorState.isAir() || (needsShaping && (floorState.canBeReplaced() || isNaturalTerrainAtFloor(floorState))))) {
                     level.setBlock(floorPos, floor, 3);
                 }
-                if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) {
+                if (needsShaping && Math.abs(dx) <= 1 && Math.abs(dz) <= 1) {
                     for (int dy = 0; dy <= 2; dy++) {
                         BlockPos airPos = center.offset(dx, dy, dz);
-                        if (!airPos.equals(center.offset(0, 0, -1)) && level.getBlockState(airPos).is(Blocks.STONE)) {
+                        if (isNaturalTerrain(level.getBlockState(airPos))) {
                             level.setBlock(airPos, Blocks.AIR.defaultBlockState(), 3);
                         }
                     }
                 }
             }
         }
+    }
+
+    private static BlockState floorStateFor(int dx, int dz, int radius, boolean communal) {
+        boolean edge = Math.abs(dx) == radius || Math.abs(dz) == radius;
+        if (edge) {
+            return Blocks.GRAVEL.defaultBlockState();
+        }
+        if (communal) {
+            return Blocks.COARSE_DIRT.defaultBlockState();
+        }
+        return (dx + dz) % 2 == 0
+                ? Blocks.COARSE_DIRT.defaultBlockState()
+                : Blocks.MUD.defaultBlockState();
+    }
+
+    private static boolean isNaturalTerrainAtFloor(BlockState state) {
+        return isNaturalTerrain(state) || state.is(Blocks.COARSE_DIRT);
+    }
+
+    private static boolean isNaturalTerrain(BlockState state) {
+        return state.is(Blocks.SAND)
+                || state.is(Blocks.SANDSTONE)
+                || state.is(Blocks.DIRT)
+                || state.is(Blocks.GRASS_BLOCK)
+                || state.is(Blocks.GRAVEL)
+                || state.is(Blocks.STONE)
+                || state.is(Blocks.CLAY);
     }
 
     private static Map<HeapCategory, Integer> aggregateGarbage(PlayerDiscards data) {
@@ -358,7 +396,9 @@ public final class DiscardHeapService {
             for (int i = 0; i < blockCount && cursor < PILE_OFFSETS.length; i++, cursor++) {
                 int[] offset = PILE_OFFSETS[cursor];
                 BlockPos pos = center.offset(offset[0], 0, offset[1]);
-                if (pos.equals(center.offset(0, 0, -1)) || pos.equals(center.offset(1, 0, -1))) {
+                if (pos.equals(center.offset(0, 0, -1))
+                        || pos.equals(center.offset(1, 0, -1))
+                        || pos.equals(center.offset(0, 0, -2))) {
                     continue;
                 }
                 BlockState state = entry.getKey().block.defaultBlockState();
@@ -407,11 +447,14 @@ public final class DiscardHeapService {
 
     private static void updateMainSign(ServerLevel level, BlockPos center, String ownerName, Map<HeapCategory, Integer> aggregate, int stage, boolean communal) {
         BlockPos signPos = center.offset(0, 0, -1);
+        clearNaturalSignApproach(level, signPos.north());
         if (!level.getBlockState(signPos).is(Blocks.OAK_SIGN)) {
             if (!level.isEmptyBlock(signPos)) {
                 return;
             }
-            level.setBlock(signPos, Blocks.OAK_SIGN.defaultBlockState(), 3);
+            level.setBlock(signPos, approachFacingSignState(), 3);
+        } else if (level.getBlockState(signPos).getValue(StandingSignBlock.ROTATION) != 8) {
+            level.setBlock(signPos, level.getBlockState(signPos).setValue(StandingSignBlock.ROTATION, 8), 3);
         }
         HeapCategory dominant = HeapCategory.MISC;
         int dominantCount = 0;
@@ -444,7 +487,9 @@ public final class DiscardHeapService {
             if (!level.isEmptyBlock(signPos)) {
                 return false;
             }
-            level.setBlock(signPos, Blocks.OAK_SIGN.defaultBlockState(), 3);
+            level.setBlock(signPos, approachFacingSignState(), 3);
+        } else if (level.getBlockState(signPos).getValue(StandingSignBlock.ROTATION) != 8) {
+            level.setBlock(signPos, level.getBlockState(signPos).setValue(StandingSignBlock.ROTATION, 8), 3);
         }
         writeSign(level, signPos, List.of(
                 "名付き品は",
@@ -452,6 +497,21 @@ public final class DiscardHeapService {
                 "",
                 ""));
         return true;
+    }
+
+    private static void clearNaturalSignApproach(ServerLevel level, BlockPos base) {
+        for (int dy = 0; dy <= 1; dy++) {
+            BlockPos pos = base.above(dy);
+            BlockState state = level.getBlockState(pos);
+            if (isNaturalTerrainAtFloor(state) || state.canBeReplaced()) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            }
+        }
+    }
+
+    /** 看板は区画北端へ置き、浜側の主な接近方向（北）へ本文を向ける。 */
+    private static BlockState approachFacingSignState() {
+        return Blocks.OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION, 8);
     }
 
     private static void writeSign(ServerLevel level, BlockPos pos, List<String> lines) {

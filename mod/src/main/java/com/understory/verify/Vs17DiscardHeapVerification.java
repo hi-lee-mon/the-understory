@@ -29,6 +29,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -87,6 +88,10 @@ public final class Vs17DiscardHeapVerification {
         private DiscardHeapService.SyncResult siteResult;
         private DiscardHeapService.SyncResult capResult;
         private boolean absenceBeforeOrigin;
+        private boolean communalMainSignReadable;
+        private boolean siteMainSignReadable;
+        private int plotNaturalFirstAir;
+        private int siteNaturalFirstAir;
         private boolean plotChunkForcedBefore;
         private boolean siteChunkForcedBefore;
 
@@ -153,6 +158,8 @@ public final class Vs17DiscardHeapVerification {
             shared.clearPlayerDiscardAssignments(OWNER);
             plotCenter = DiscardHeapService.assignCommunalPlot(server, OWNER);
             visitorPlotCenter = DiscardHeapService.assignCommunalPlot(server, VISITOR);
+            plotNaturalFirstAir = naturalFirstAir(plotCenter);
+            siteNaturalFirstAir = naturalFirstAir(siteCenter);
             snapshotArea(plotCenter, 4);
             snapshotArea(siteCenter, 4);
             plotChunkForcedBefore = isChunkForced(plotCenter);
@@ -172,6 +179,7 @@ public final class Vs17DiscardHeapVerification {
             useBin(new ItemStack(UnderstoryItems.MOLDER_PLANK.get(), 2));
             useBin(new ItemStack(UnderstoryItems.UNCLASSIFIABLE_OBJECT.get(), 1));
             communalResult = sync();
+            communalMainSignReadable = hasReadableMainSign(communalResult.center(), "vs17_owner", "仮の区画");
 
             ItemStack namedPaper = new ItemStack(Items.PAPER, 1);
             namedPaper.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("vs17の名付き紙"));
@@ -180,6 +188,7 @@ public final class Vs17DiscardHeapVerification {
 
             useBin(new ItemStack(UnderstoryItems.L1_TRASH_BIN_ITEM.get(), 1));
             siteResult = sync();
+            siteMainSignReadable = hasReadableMainSign(siteResult.center(), "vs17_owner", "定着した捨て場");
 
             useBin(new ItemStack(Items.DIRT, 60));
             capResult = sync();
@@ -219,6 +228,9 @@ public final class Vs17DiscardHeapVerification {
                     && visitorPlotCenter != null
                     && (visitorPlotCenter.getX() != plotCenter.getX() || visitorPlotCenter.getZ() != plotCenter.getZ());
             check.expect(sharedPositions, "仮区画と捨て場の位置が共有層へ保存・復帰される");
+            boolean terrainAligned = Math.abs(plotCenter.getY() - plotNaturalFirstAir) <= 1
+                    && Math.abs(siteCenter.getY() - siteNaturalFirstAir) <= 1;
+            check.expect(terrainAligned, "仮区画と捨て場の中心が配置表の仮高さでなく実地表の1段以内へ着く");
 
             PlayerDiscards data = owner.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
             Map<String, Integer> categories = DiscardHeapService.aggregateCategoriesForTest(data);
@@ -235,6 +247,8 @@ public final class Vs17DiscardHeapVerification {
 
             boolean absenceOnlyAfterOrigin = !absenceBeforeOrigin && hasAbsenceSign(siteCenter);
             check.expect(absenceOnlyAfterOrigin, "由来物の投棄履歴がある場合だけ名付き品の不在表現が出る");
+            check.expect(communalMainSignReadable && siteMainSignReadable,
+                    "共同区画と定着した捨て場の看板文が通常の接近方向から読める");
 
             List<SalvageObjectEntity> objects = physicalObjectsAt(siteCenter);
             boolean noOriginEntity = objects.stream().noneMatch(entity -> entity.carriedItem().is(Items.PAPER));
@@ -420,9 +434,44 @@ public final class Vs17DiscardHeapVerification {
             server.tell(new TickTask(server.getTickCount() + delay, runnable));
         }
 
+        private int naturalFirstAir(BlockPos center) {
+            for (int y = 90; y >= 55; y--) {
+                BlockState state = country.getBlockState(new BlockPos(center.getX(), y, center.getZ()));
+                if (state.is(Blocks.SAND)
+                        || state.is(Blocks.DIRT)
+                        || state.is(Blocks.GRASS_BLOCK)
+                        || state.is(Blocks.GRAVEL)
+                        || state.is(Blocks.STONE)
+                        || state.is(Blocks.CLAY)) {
+                    return y + 1;
+                }
+            }
+            return center.getY();
+        }
+
         private boolean hasAbsenceSign(BlockPos center) {
             return country.getBlockState(center.offset(1, 1, -1)).is(Blocks.OAK_SIGN)
                     && country.getBlockEntity(center.offset(1, 1, -1)) instanceof SignBlockEntity;
+        }
+
+        private boolean hasReadableMainSign(BlockPos center, String ownerName, String stageLabel) {
+            BlockPos signPos = center.offset(0, 0, -1);
+            BlockState state = country.getBlockState(signPos);
+            if (!state.is(Blocks.OAK_SIGN)
+                    || state.getValue(StandingSignBlock.ROTATION) != 8
+                    || !country.getBlockState(signPos.below()).isFaceSturdy(country, signPos.below(), Direction.UP)
+                    || !country.isEmptyBlock(signPos.north())
+                    || !country.isEmptyBlock(signPos.north().above())) {
+                return false;
+            }
+            if (!(country.getBlockEntity(signPos) instanceof SignBlockEntity sign)) {
+                return false;
+            }
+            StringBuilder text = new StringBuilder();
+            for (int i = 0; i < 4; i++) {
+                text.append(sign.getFrontText().getMessage(i, false).getString()).append('\n');
+            }
+            return text.toString().contains(ownerName) && text.toString().contains(stageLabel);
         }
 
         private List<SalvageObjectEntity> physicalObjectsAt(BlockPos center) {

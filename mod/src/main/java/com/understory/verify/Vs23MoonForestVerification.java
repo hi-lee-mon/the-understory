@@ -143,6 +143,7 @@ public final class Vs23MoonForestVerification {
             }
             verifyDefinitions(check);
             materializeAll(level);
+            verifySalvageVisibility(check, level);
             verifyStructures(check, level);
             verifyFragmentsAndTexts(check, level, players);
             verifyPickingBasket(check, players);
@@ -190,6 +191,28 @@ public final class Vs23MoonForestVerification {
 
     private static void materializeAll(ServerLevel level) {
         VerificationWorld.materializePlacements(level, "vs23_");
+    }
+
+    private static void verifySalvageVisibility(VerificationChecker check, ServerLevel level) {
+        List<String> obstructed = new ArrayList<>();
+        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
+            if (!entry.getKey().getPath().startsWith("vs23_") || !"salvage_object".equals(entry.getValue().type())) {
+                continue;
+            }
+            SalvageObjectEntity entity = salvageEntity(level, entry.getKey().getPath());
+            if (entity == null) {
+                obstructed.add(entry.getKey().getPath() + ":missing");
+                continue;
+            }
+            BlockPos pos = entity.blockPosition();
+            if (!VerificationWorld.isVisiblyExposed(level, pos)) {
+                obstructed.add(entry.getKey().getPath() + "@" + pos.toShortString() + ":" + level.getBlockState(pos).getBlock());
+            }
+        }
+        if (!obstructed.isEmpty()) {
+            TheUnderstory.LOGGER.warn("[VS-23] salvage visibility obstructions: {}", obstructed);
+        }
+        check.expect(obstructed.isEmpty(), "林入口から月読みの丘までの拾得物が地形・幹・崖・根・月光へ食い込まない");
     }
 
     private static void verifyStructures(VerificationChecker check, ServerLevel level) {
