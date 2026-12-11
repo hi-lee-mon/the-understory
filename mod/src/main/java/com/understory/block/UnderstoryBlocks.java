@@ -91,6 +91,28 @@ public final class UnderstoryBlocks {
                     .sound(SoundType.MANGROVE_ROOTS)
                     .noOcclusion());
 
+    /** VS-26：結末Aの農園へ植わる満月の実系作物。骨格なので成長経済は持たない。 */
+    public static final DeferredBlock<ChapterCropBlock> FULL_MOON_CROP = BLOCKS.register(
+            "full_moon_crop",
+            () -> new ChapterCropBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_LIGHT_BLUE)
+                    .strength(0.0F)
+                    .sound(SoundType.CROP)
+                    .noOcclusion()
+                    .noCollission()
+                    .lightLevel(state -> 5)));
+
+    /** VS-26：結末Bの農園へ植わる宵の実系作物。骨格なので成長経済は持たない。 */
+    public static final DeferredBlock<ChapterCropBlock> EVE_FRUIT_CROP = BLOCKS.register(
+            "eve_fruit_crop",
+            () -> new ChapterCropBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE)
+                    .strength(0.0F)
+                    .sound(SoundType.CROP)
+                    .noOcclusion()
+                    .noCollission()
+                    .lightLevel(state -> 4)));
+
     /** VS-24：シェーダーOFFでも径を示す一次導線の月光。 */
     public static final DeferredBlock<MoonlightStreakBlock> MOONLIGHT_STREAK = BLOCKS.register(
             "moonlight_streak",

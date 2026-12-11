@@ -80,7 +80,8 @@ public class SalvageObjectEntity extends Display.ItemDisplay {
 
     @Override
     public void playerTouch(Player player) {
-        if (!level().isClientSide && player instanceof ServerPlayer serverPlayer) {
+        if (!level().isClientSide && player instanceof ServerPlayer serverPlayer
+                && !placementId.startsWith("decor:")) {
             SalvagePickupService.tryPickup(serverPlayer, this);
         }
     }

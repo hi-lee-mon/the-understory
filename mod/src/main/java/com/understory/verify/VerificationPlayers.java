@@ -111,6 +111,36 @@ final class VerificationPlayers {
             return null;
         }
 
+        com.understory.network.OpenEndingScreenPayload lastOpenEndingScreen() {
+            for (int i = packets.size() - 1; i >= 0; i--) {
+                if (packets.get(i) instanceof ClientboundCustomPayloadPacket packet
+                        && packet.payload() instanceof com.understory.network.OpenEndingScreenPayload open) {
+                    return open;
+                }
+            }
+            return null;
+        }
+
+        com.understory.network.EndingBlackoutPayload lastEndingBlackout() {
+            for (int i = packets.size() - 1; i >= 0; i--) {
+                if (packets.get(i) instanceof ClientboundCustomPayloadPacket packet
+                        && packet.payload() instanceof com.understory.network.EndingBlackoutPayload blackout) {
+                    return blackout;
+                }
+            }
+            return null;
+        }
+
+        com.understory.network.EndingVisualPayload lastEndingVisual() {
+            for (int i = packets.size() - 1; i >= 0; i--) {
+                if (packets.get(i) instanceof ClientboundCustomPayloadPacket packet
+                        && packet.payload() instanceof com.understory.network.EndingVisualPayload visual) {
+                    return visual;
+                }
+            }
+            return null;
+        }
+
         int soundPacketCount() {
             int count = 0;
             for (Packet<?> packet : packets) {

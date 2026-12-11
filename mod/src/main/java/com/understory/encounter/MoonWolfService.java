@@ -92,7 +92,10 @@ public final class MoonWolfService {
         MoonWolfData data = data(server);
         MoonWolfEntity wolf = data.state() == MoonWolfData.CombatState.COMPLETED ? null : ensureWolf(level, data);
         updateCombatLifecycle(server, level, data, wolf);
-        if (data.state() == MoonWolfData.CombatState.ENGAGED) {
+        MoonlightCycleData currentCycle = cycleData(server);
+        if (data.state() == MoonWolfData.CombatState.ENGAGED
+                || (data.state() == MoonWolfData.CombatState.COMPLETED && currentCycle.active() && !currentCycle.paused())) {
+            // 結末Aでは撃破後も月が満ち欠けへ戻る。結末B/未選択では paused のままなのでここへ入らない。
             tickMoonCycle(server, level, data);
         }
         if (wolf != null && !wolf.isRemoved()) {
@@ -425,6 +428,11 @@ public final class MoonWolfService {
     }
 
     private static void updateElder(ServerLevel level, MoonWolfData data) {
+        if (com.understory.chapter.ChapterProgressData.get(level.getServer())
+                .chapter(com.understory.chapter.ChapterEndingService.CHAPTER01).elderRescued) {
+            // VS-26で村へ救出した後は村側を正本にし、林側の戦闘演出が翁を探して再配置へ走らないようにする。
+            return;
+        }
         if (data.state() != MoonWolfData.CombatState.ENGAGED
                 && data.state() != MoonWolfData.CombatState.RETURNING_LIGHT
                 && data.state() != MoonWolfData.CombatState.COMPLETED) {

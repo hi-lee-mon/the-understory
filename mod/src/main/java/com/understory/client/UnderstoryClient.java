@@ -23,6 +23,8 @@ public class UnderstoryClient {
         NeoForge.EVENT_BUS.addListener(DistantSilhouetteRenderer::onRenderLevelStage);
         NeoForge.EVENT_BUS.addListener(SalvagePickupHud::onRenderGui);
         NeoForge.EVENT_BUS.addListener(DistantSilhouetteRenderer::onLoggedOut);
+        NeoForge.EVENT_BUS.addListener(EndingClientHooks::onRenderGui);
+        NeoForge.EVENT_BUS.addListener(EndingClientHooks::clear);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MoonlightClientState.clear());
         modEventBus.addListener(UnderstoryClient::registerRenderers);
         modEventBus.addListener(UnderstoryClient::registerDimensionSpecialEffects);

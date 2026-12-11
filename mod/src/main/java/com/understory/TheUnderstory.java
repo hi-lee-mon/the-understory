@@ -111,6 +111,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageContentService::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(com.understory.village.MoonForestContentService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.village.MoonForestContentService::onEntityInteract);
+        NeoForge.EVENT_BUS.addListener(com.understory.chapter.ChapterEndingService::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(com.understory.village.MoonForestContentService::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs19NomiVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs19NomiVerification::onServerTick);
@@ -126,12 +127,16 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs24MoonlightEnvironmentVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs25MoonWolfVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs25MoonWolfVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs26ChapterEndingVerification::onServerTick);
         // VS-24：月光環境・45秒月齢・待ちぼうけの獣
         NeoForge.EVENT_BUS.addListener(com.understory.moonlight.MoonlightEnvironmentService::onServerTick);
         // VS-25：月欠狼の対峙・幕間・巻き戻し・救出演出
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.MoonWolfService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.MoonWolfService::onLivingDeath);
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.MoonWolfService::onPlayerLoggedIn);
+        // VS-26：結末綴じ・幕切れ・月見翁救出・村変化
+        NeoForge.EVENT_BUS.addListener(com.understory.chapter.ChapterEndingService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.chapter.ChapterEndingService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.discard.DiscardHeapService::onServerStopping);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> com.understory.discard.DiscardHeapService.onServerTick(event));
         // VS-18：由来物スナップショットの未配達キューと章内配達

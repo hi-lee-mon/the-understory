@@ -34,5 +34,25 @@ public final class UnderstoryNetwork {
                 MoonlightCycleSyncPayload.TYPE,
                 MoonlightCycleSyncPayload.STREAM_CODEC,
                 (payload, context) -> com.understory.client.MoonlightClientState.handle(payload));
+        registrar.playToClient(
+                OpenEndingScreenPayload.TYPE,
+                OpenEndingScreenPayload.STREAM_CODEC,
+                (payload, context) -> com.understory.client.EndingClientHooks.openEndingScreen(payload));
+        registrar.playToClient(
+                EndingBlackoutPayload.TYPE,
+                EndingBlackoutPayload.STREAM_CODEC,
+                (payload, context) -> com.understory.client.EndingClientHooks.handleBlackout(payload));
+        registrar.playToClient(
+                EndingVisualPayload.TYPE,
+                EndingVisualPayload.STREAM_CODEC,
+                (payload, context) -> com.understory.client.EndingClientHooks.handleVisual(payload));
+        registrar.playToServer(
+                SelectEndingPayload.TYPE,
+                SelectEndingPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer player) {
+                        com.understory.chapter.ChapterEndingService.handleSelect(player, payload.endingChoice());
+                    }
+                }));
     }
 }

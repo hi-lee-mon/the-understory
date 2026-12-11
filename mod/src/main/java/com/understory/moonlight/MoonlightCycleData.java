@@ -138,6 +138,24 @@ public class MoonlightCycleData extends SavedData {
         setDirty();
     }
 
+    /** 結末A：満ちる一歩手前から進め、一度だけ満月窓を迎えた後は45秒周期へ戻す。 */
+    public void resumeForFullMoonEnding() {
+        active = true;
+        paused = false;
+        phase = Phase.WAXING;
+        phaseTicks = Math.max(0, Phase.WAXING.durationTicks() - 1);
+        setDirty();
+    }
+
+    /** 結末B：転相を止め、欠けた月を共有表示へ固定する。ワールド時刻は触らない。 */
+    public void acceptNewMoonEnding() {
+        active = true;
+        paused = true;
+        phase = Phase.WANING;
+        phaseTicks = 0;
+        setDirty();
+    }
+
     /** @return 転相が起きた場合 true。 */
     public boolean tick(long gameTime) {
         if (!active || paused) {

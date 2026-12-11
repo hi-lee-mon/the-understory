@@ -31,5 +31,9 @@
   "block.understory.moonlight_streak": "Moonlight Streak",
   "entity.understory.waiting_beast": "Waiting Beast",
   "item.understory.moon_fragment": "Moon Fragment",
-  "entity.understory.moon_wolf": "Moon-waning Wolf"
+  "entity.understory.moon_wolf": "Moon-waning Wolf",
+  "item.understory.blank_final_page": "Blank Final Page",
+  "item.understory.full_moon_fruit": "Full Moon Fruit",
+  "block.understory.full_moon_crop": "Full Moon Fruit Crop",
+  "block.understory.eve_fruit_crop": "Evening Fruit Crop"
 }

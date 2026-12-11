@@ -253,6 +253,12 @@ public final class ContentPlacementService {
         if (placement.subject().isEmpty()) {
             return false;
         }
+        if ("moon_viewing_elder".equals(placement.subject().orElseThrow())
+                && com.understory.chapter.ChapterProgressData.get(level.getServer())
+                        .chapter(com.understory.chapter.ChapterEndingService.CHAPTER01).elderRescued) {
+            // 救出後の翁は村側の共有状態が正本。林の配置アンカーへ二度目の身体を戻さない。
+            return false;
+        }
         boolean present = com.understory.village.VillageNpcService.materialize(
                 level, placementId, placement.subject().orElseThrow(), displayNameForRole(placement.subject().orElseThrow()), blockPos(pos));
         state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, blockPos(pos).asLong());

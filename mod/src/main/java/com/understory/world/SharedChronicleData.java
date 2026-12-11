@@ -23,6 +23,10 @@ public class SharedChronicleData extends SavedData {
         return new SharedChronicleData();
     }
 
+    public static SharedChronicleData get(net.minecraft.server.MinecraftServer server) {
+        return server.overworld().getDataStorage().computeIfAbsent(factory(), "understory_chronicle");
+    }
+
     public static SharedChronicleData load(CompoundTag tag, HolderLookup.Provider registries) {
         SharedChronicleData data = new SharedChronicleData();
         data.counter = tag.getInt("counter");

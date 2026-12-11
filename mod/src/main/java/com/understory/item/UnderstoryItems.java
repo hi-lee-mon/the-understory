@@ -120,6 +120,18 @@ public final class UnderstoryItems {
             Item::new,
             new Item.Properties().stacksTo(16).rarity(Rarity.RARE));
 
+    /** VS-26：撃破後に開く白紙の最終頁。閉じても再開できる結末綴じ画面の器。 */
+    public static final DeferredItem<BlankFinalPageItem> BLANK_FINAL_PAGE = ITEMS.registerItem(
+            "blank_final_page",
+            BlankFinalPageItem::new,
+            new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.RARE));
+
+    /** VS-26：結末Aで一度だけ実る大実の骨格品。 */
+    public static final DeferredItem<Item> FULL_MOON_FRUIT = ITEMS.registerItem(
+            "full_moon_fruit",
+            Item::new,
+            new Item.Properties().stacksTo(8).rarity(Rarity.UNCOMMON));
+
     /** VS-20：TX-00-CIP01。 */
     public static final DeferredItem<RuneFragmentItem> RUNE_FRAGMENT = ITEMS.registerItem(
             "rune_fragment",
