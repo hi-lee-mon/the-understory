@@ -89,6 +89,8 @@ public final class SalvagePickupService {
         } else {
             state.markTaken(entity.placementId(), player.getUUID(), gameTime, ContentPlacementService.PLACEMENT_SCHEMA_VERSION);
         }
+        // S2-01：異物残置は表示実体だけでなく個別層レコードが正本なので、拾得成功後に同じ枠を消す。
+        com.understory.foreign.ForeignChunkService.onLeftoverPicked(player, entity.placementId());
         if (ContentPlacementIds.isOriginDelivery(entity.placementId()) && origin != null) {
             com.understory.discard.OriginDeliveryService.onPicked(
                     player.getServer(), entity.placementId(), player, origin.ownerUuid());

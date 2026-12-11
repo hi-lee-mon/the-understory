@@ -60,6 +60,13 @@ public final class UnderstoryAttachments {
                     .copyOnDeath()
                     .build());
 
+    /** S2-01：異物片道で届かなかった品の個別層レコード。共有ワールドへ置かず、死亡後も魂側へ残す。 */
+    public static final Supplier<AttachmentType<net.minecraft.nbt.CompoundTag>> PLAYER_FOREIGN_LEFTOVERS = ATTACHMENTS.register("player_foreign_leftovers",
+            () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(() -> new net.minecraft.nbt.CompoundTag())
+                    .serialize(net.minecraft.nbt.CompoundTag.CODEC)
+                    .copyOnDeath()
+                    .build());
+
     /** 非漏洩判定ロジックの単体確認用——持ち主本人にのみ送る */
     public static boolean shouldSyncTo(Object holder, ServerPlayer recipient) {
         return holder == recipient;

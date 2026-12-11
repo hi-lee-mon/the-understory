@@ -33,6 +33,7 @@ public class UnderstoryClient {
         NeoForge.EVENT_BUS.addListener(EndingClientHooks::clear);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MoonlightClientState.clear());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.understory.transfer.PortableContainerCapacitySync.clearClient());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> EdgeCompassClientState.clear());
         modEventBus.addListener(UnderstoryClient::onClientSetup);
         modEventBus.addListener(UnderstoryClient::registerRenderers);
         modEventBus.addListener(UnderstoryClient::registerDimensionSpecialEffects);
@@ -46,6 +47,16 @@ public class UnderstoryClient {
                     com.understory.block.UnderstoryBlocks.FULL_MOON_CROP.get(), net.minecraft.client.renderer.RenderType.cutout());
             net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
                     com.understory.block.UnderstoryBlocks.EVE_FRUIT_CROP.get(), net.minecraft.client.renderer.RenderType.cutout());
+            // S2-01：縁の羅針盤はサーバー同期した最寄り対象へ向く。対象種別はモデル上の色・形差分で読む。
+            net.minecraft.client.renderer.item.ItemProperties.register(
+                    com.understory.item.UnderstoryItems.EDGE_COMPASS.get(),
+                    net.minecraft.resources.ResourceLocation.withDefaultNamespace("angle"),
+                    new net.minecraft.client.renderer.item.CompassItemPropertyFunction((level, stack, entity) ->
+                            EdgeCompassClientState.targetGlobalPos()));
+            net.minecraft.client.renderer.item.ItemProperties.register(
+                    com.understory.item.UnderstoryItems.EDGE_COMPASS.get(),
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.understory.TheUnderstory.MODID, "target_type"),
+                    (stack, level, entity, seed) -> EdgeCompassClientState.targetTypeValue());
         });
     }
 

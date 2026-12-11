@@ -157,9 +157,14 @@ final class VerificationPlayers {
         }
 
         net.minecraft.sounds.SoundEvent lastSoundEvent() {
+            ClientboundSoundPacket packet = lastSoundPacket();
+            return packet == null ? null : packet.getSound().value();
+        }
+
+        ClientboundSoundPacket lastSoundPacket() {
             for (int i = packets.size() - 1; i >= 0; i--) {
                 if (packets.get(i) instanceof ClientboundSoundPacket packet) {
-                    return packet.getSound().value();
+                    return packet;
                 }
             }
             return null;
@@ -173,6 +178,35 @@ final class VerificationPlayers {
                 }
             }
             return count;
+        }
+
+        net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket lastParticlePacket() {
+            for (int i = packets.size() - 1; i >= 0; i--) {
+                if (packets.get(i) instanceof net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket packet) {
+                    return packet;
+                }
+            }
+            return null;
+        }
+
+        List<net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket> blockUpdates() {
+            List<net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket> result = new ArrayList<>();
+            for (Packet<?> packet : packets) {
+                if (packet instanceof net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket update) {
+                    result.add(update);
+                }
+            }
+            return result;
+        }
+
+        com.understory.network.EdgeCompassTargetPayload lastEdgeCompassTarget() {
+            for (int i = packets.size() - 1; i >= 0; i--) {
+                if (packets.get(i) instanceof ClientboundCustomPayloadPacket packet
+                        && packet.payload() instanceof com.understory.network.EdgeCompassTargetPayload target) {
+                    return target;
+                }
+            }
+            return null;
         }
     }
 }

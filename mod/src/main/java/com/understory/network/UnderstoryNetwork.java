@@ -54,6 +54,10 @@ public final class UnderstoryNetwork {
                 PortableContainerSyncPayload.TYPE,
                 PortableContainerSyncPayload.STREAM_CODEC,
                 (payload, context) -> com.understory.transfer.PortableContainerCapacitySync.handlePayload(payload));
+        registrar.playToClient(
+                EdgeCompassTargetPayload.TYPE,
+                EdgeCompassTargetPayload.STREAM_CODEC,
+                (payload, context) -> com.understory.client.EdgeCompassClientState.handlePayload(payload));
         registrar.playToServer(
                 SelectEndingPayload.TYPE,
                 SelectEndingPayload.STREAM_CODEC,

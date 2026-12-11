@@ -5,7 +5,7 @@ import com.understory.attachment.UnderstoryAttachments;
 import com.understory.block.UnderstoryBlockEntities;
 import com.understory.block.UnderstoryBlocks;
 import com.understory.data.UnderstoryDataGenerators;
-import com.understory.foreign.OverlayService;
+import com.understory.foreign.ForeignChunkService;
 import com.understory.foreign.UnderstoryEntities;
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.item.UnderstoryItems;
@@ -131,6 +131,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs26ChapterEndingVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs27FontTransferFxVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs28EndToEndVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs29ForeignChunkVerification::onServerTick);
         // VS-24：月光環境・45秒月齢・待ちぼうけの獣
         NeoForge.EVENT_BUS.addListener(com.understory.moonlight.MoonlightEnvironmentService::onServerTick);
         // VS-25：月欠狼の対峙・幕間・巻き戻し・救出演出
@@ -150,8 +151,14 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.MolderMassService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.MolderMassService::onLivingDeath);
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
-        // H-06 案A2——偽地形オーバーレイの送信制御
-        NeoForge.EVENT_BUS.addListener(OverlayService::onChunkWatch);
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> OverlayService.onServerTick(e.getServer()));
+        // S2-01：縁の地・異物チャンク・縁の羅針盤・片道入口フォールバック。
+        // H-06 案A2の本実装として、偽表示送信・実ブロック追従・採掘/設置抑制を扱う。
+        NeoForge.EVENT_BUS.addListener(ForeignChunkService::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(ForeignChunkService::onPlayerLogout);
+        NeoForge.EVENT_BUS.addListener(ForeignChunkService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(ForeignChunkService::onChunkWatch);
+        NeoForge.EVENT_BUS.addListener(ForeignChunkService::onBlockBreak);
+        NeoForge.EVENT_BUS.addListener(ForeignChunkService::onBlockPlace);
+        NeoForge.EVENT_BUS.addListener(ForeignChunkService::onBlockMultiPlace);
     }
 }
