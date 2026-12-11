@@ -90,11 +90,18 @@ public final class CarrySchema {
         return stack.is(PORTABLE_CONTAINER);
     }
 
-    /** 携行品容量——JSON の静的定義。未定義なら 0（容量を持たない）とする。 */
+    /**
+     * 携行品容量——JSON の静的定義。未定義なら 0（容量を持たない）とする。
+     * 専用サーバーへ繋いだクライアントではサーバー側 datapack が reload されないため、
+     * 表示に必要な同期済み容量を読む。サーバー側では常に datapack の定義が先に効く。
+     */
     public static int portableContainerCapacity(ItemStack stack) {
         ResourceLocation itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
         PortableContainerDefinition definition = UnderstoryContentManager.portableContainer(itemId);
-        return definition == null ? 0 : definition.capacity();
+        if (definition != null) {
+            return definition.capacity();
+        }
+        return PortableContainerCapacitySync.clientCapacity(itemId.toString());
     }
 
     /** 器に入っているスタックを器形式差を吸収して返す（bundle / container の2系統）。 */

@@ -83,6 +83,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs04DeathRespawnVerification::onServerStarted);
         // VS-05：復路の持ち込みフィルタ・器容量・残置検証。不可区分の器への事前封じ込めも行う
         NeoForge.EVENT_BUS.addListener(com.understory.transfer.CarryInteractionGuard::onItemStackedOnOther);
+        NeoForge.EVENT_BUS.addListener(com.understory.transfer.PortableContainerSyncService::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs05CarryFilterVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs07IslandSkeletonVerification::onServerStarted);
         // VS-13：遠望シルエット配置のクライアント同期

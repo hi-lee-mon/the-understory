@@ -152,6 +152,28 @@ public final class Vs05CarryFilterVerification {
                         && displayBasket.getItem().getBarWidth(displayBasket) == 7,
                 "摘み籠は正典容量4と容量比のバーを表示する");
 
+        com.understory.network.PortableContainerSyncPayload capacityPayload =
+                com.understory.transfer.PortableContainerSyncService.createPayload();
+        check.expect(capacityPayload.entries().stream().anyMatch(entry ->
+                                "understory:picking_basket".equals(entry.itemId()) && entry.capacity() == 4)
+                        && capacityPayload.entries().stream().anyMatch(entry ->
+                                "understory:salvage_pouch".equals(entry.itemId()) && entry.capacity() == 6)
+                        && capacityPayload.entries().stream().anyMatch(entry ->
+                                "minecraft:bundle".equals(entry.itemId()) && entry.capacity() == 6),
+                "携行品容量はデータパック同期ペイロードへ載る");
+        try {
+            com.understory.transfer.PortableContainerCapacitySync.handlePayload(new com.understory.network.PortableContainerSyncPayload(
+                    List.of(new com.understory.network.PortableContainerSyncPayload.Entry("minecraft:paper", 9))));
+            check.expect(CarrySchema.portableContainerCapacity(new ItemStack(Items.PAPER)) == 9,
+                    "サーバー定義を持たないクライアントでは同期された携行品容量を読む");
+            com.understory.transfer.PortableContainerCapacitySync.handlePayload(
+                    new com.understory.network.PortableContainerSyncPayload(List.of()));
+            check.expect(CarrySchema.portableContainerCapacity(new ItemStack(Items.PAPER)) == 0,
+                    "空の容量同期は前回接続先の容量を残さない");
+        } finally {
+            com.understory.transfer.PortableContainerCapacitySync.clearClient();
+        }
+
         ItemStack emptyPouch = bundle(List.of());
         ItemStack filledPouch = bundle(List.of(unprocessed(Items.FLINT, 5)));
         check.expect(CarryInteractionGuard.shouldBlockPortableContainerInsertion(new ItemStack(Items.DIRT), emptyPouch, ClickAction.SECONDARY)

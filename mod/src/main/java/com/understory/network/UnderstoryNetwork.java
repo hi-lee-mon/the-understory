@@ -50,6 +50,10 @@ public final class UnderstoryNetwork {
                 TransferFxPayload.TYPE,
                 TransferFxPayload.STREAM_CODEC,
                 (payload, context) -> com.understory.client.TransferFxClient.handlePayload(payload));
+        registrar.playToClient(
+                PortableContainerSyncPayload.TYPE,
+                PortableContainerSyncPayload.STREAM_CODEC,
+                (payload, context) -> com.understory.transfer.PortableContainerCapacitySync.handlePayload(payload));
         registrar.playToServer(
                 SelectEndingPayload.TYPE,
                 SelectEndingPayload.STREAM_CODEC,
