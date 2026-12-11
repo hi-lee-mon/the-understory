@@ -281,12 +281,11 @@ public final class ChapterEndingService {
     }
 
     private static void playBindingSound(MinecraftServer server) {
-        ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
-        if (level == null) {
-            return;
+        // 綴じ音は暗転演出そのもの。アリーナ中心の位置音にすると、選択位置によって
+        // 字幕だけ出て実音がほぼ無音になるため、国にいる各プレイヤーへ直接届ける。
+        for (ServerPlayer player : playersInUnderstory(server)) {
+            player.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.9F, 0.65F);
         }
-        BlockPos center = MoonWolfService.arenaCenter();
-        level.playSound(null, center, SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.9F, 0.65F);
     }
 
     /** 幕開け：月・収穫/星・翁・農園・灯り・村報の共有差分を一度だけ適用する。 */
