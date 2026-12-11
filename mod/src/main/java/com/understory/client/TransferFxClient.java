@@ -24,6 +24,7 @@ public final class TransferFxClient {
     private static long startedAt = -1L;
     private static String direction = "";
     private static ResourceKey<Level> previousDimension;
+    private static boolean soundPending;
 
     private TransferFxClient() {
     }
@@ -36,17 +37,15 @@ public final class TransferFxClient {
     }
 
     private static void start(String nextDirection, int durationTicks, boolean playSound) {
+        boolean restartingSameFx = active() && direction.equals(nextDirection);
         clientTick = clientTick < 0L ? 0L : clientTick;
         startedAt = clientTick;
         activeUntil = clientTick + durationTicks;
         direction = nextDirection;
-        if (playSound) {
-            Minecraft minecraft = Minecraft.getInstance();
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(
-                    SoundEvents.PORTAL_TRAVEL,
-                    TransferFxTimeline.soundPitch(direction),
-                    0.65F));
-        }
+        // 次元転移の直前に鳴らすと、Minecraftがレベル差し替え時に再生中音を止めて無音になる。
+        // 目標次元のプレイヤーへ差し替わってから鳴らすため、ここでは予約だけする。
+        // 次元変化フォールバックとpayloadが同じ転移へ二度発火しても音を重ねない。
+        soundPending = restartingSameFx ? soundPending : playSound;
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -65,6 +64,14 @@ public final class TransferFxClient {
             }
         }
         previousDimension = now;
+        // 着弾側の読み込みがFX時間を超えても、必須音だけは到着後に鳴らす。
+        if (soundPending && minecraft.player != null && now.equals(targetDimension(direction))) {
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(
+                    SoundEvents.PORTAL_TRAVEL,
+                    TransferFxTimeline.soundPitch(direction),
+                    0.65F));
+            soundPending = false;
+        }
         if (!active() || minecraft.player == null) {
             return;
         }
@@ -121,6 +128,12 @@ public final class TransferFxClient {
         }
     }
 
+    private static ResourceKey<Level> targetDimension(String fxDirection) {
+        return TransferFxTimeline.ENTER_UNDERSTORY.equals(fxDirection)
+                ? UnderstoryLevelStems.THE_UNDERSTORY_LEVEL
+                : Level.OVERWORLD;
+    }
+
     private static boolean active() {
         return activeUntil >= 0L && clientTick <= activeUntil;
     }
@@ -138,5 +151,6 @@ public final class TransferFxClient {
         startedAt = -1L;
         direction = "";
         previousDimension = null;
+        soundPending = false;
     }
 }

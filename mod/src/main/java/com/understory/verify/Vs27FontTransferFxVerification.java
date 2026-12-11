@@ -95,6 +95,10 @@ public final class Vs27FontTransferFxVerification {
         check.expect(fadedJson.toString().contains("understory:faded.ttf")
                         && cipherJson.toString().contains("understory:cipher.ttf"),
                 "かすれ文字・幻想文字のfontプロバイダが登録される");
+        check.expect(ttfSize(bodyJson) > 0.0 && ttfSize(bodyJson) <= 9.0
+                        && ttfSize(fadedJson) > 0.0 && ttfSize(fadedJson) <= 9.0
+                        && ttfSize(cipherJson) > 0.0 && ttfSize(cipherJson) <= 9.0,
+                "TTF表示サイズは書物・看板の固定行高9へ収まる");
 
         Font body = loadFont(bodyTtf);
         Font faded = loadFont(fadedTtf);
@@ -249,6 +253,16 @@ public final class Vs27FontTransferFxVerification {
 
     private static JsonObject resourceJson(String path) throws IOException {
         return JsonParser.parseString(resourceText(path)).getAsJsonObject();
+    }
+
+    private static double ttfSize(JsonObject fontJson) {
+        for (var provider : fontJson.getAsJsonArray("providers")) {
+            JsonObject object = provider.getAsJsonObject();
+            if ("ttf".equals(object.get("type").getAsString())) {
+                return object.get("size").getAsDouble();
+            }
+        }
+        return 0.0;
     }
 
     private static boolean isTrueType(byte[] bytes) {
