@@ -33,6 +33,9 @@ public class L2TrashBinBlock extends PassageBlock implements EntityBlock {
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        if (state.getValue(HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER) {
+            return null;
+        }
         return new L2TrashBinBlockEntity(pos, state);
     }
 
@@ -46,7 +49,9 @@ public class L2TrashBinBlock extends PassageBlock implements EntityBlock {
 
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        tryEnter(level, pos, entity);
+        if (state.getValue(HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER) {
+            tryEnter(level, pos, entity);
+        }
     }
 
 
@@ -62,8 +67,9 @@ public class L2TrashBinBlock extends PassageBlock implements EntityBlock {
         if (level.isClientSide) {
             return ItemInteractionResult.SUCCESS;
         }
+        BlockPos basePos = basePos(state, pos);
         if (!(player instanceof ServerPlayer serverPlayer)
-                || !(level.getBlockEntity(pos) instanceof L2TrashBinBlockEntity bin)
+                || !(level.getBlockEntity(basePos) instanceof L2TrashBinBlockEntity bin)
                 || stack.isEmpty()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
@@ -72,13 +78,13 @@ public class L2TrashBinBlock extends PassageBlock implements EntityBlock {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         stack.shrink(result.acceptedCount());
-        level.playSound(null, pos, SoundEvents.BARREL_CLOSE, SoundSource.BLOCKS, 0.55F, 0.8F + level.random.nextFloat() * 0.2F);
+        level.playSound(null, basePos, SoundEvents.BARREL_CLOSE, SoundSource.BLOCKS, 0.55F, 0.8F + level.random.nextFloat() * 0.2F);
         return ItemInteractionResult.CONSUME;
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        tryEnter(level, pos, player);
+        tryEnter(level, basePos(state, pos), player);
         return InteractionResult.CONSUME;
     }
 

@@ -9,7 +9,16 @@
           "name": "understory:closed_mouth"
         }
       ],
-      "rolls": 1.0
+      "rolls": 1.0,
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "understory:return_mouth",
+          "properties": {
+            "half": "lower"
+          }
+        }
+      ]
     }
   ]
 }

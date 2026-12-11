@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "half=lower": {
       "model": "understory:block/l2_trash_bin"
+    },
+    "half=upper": {
+      "model": "understory:block/passage_upper"
     }
   }
 }

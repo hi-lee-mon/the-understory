@@ -19,6 +19,7 @@ import com.understory.trashbin.InvitationRewardService;
 import com.understory.trashbin.L1TrashBinBlockEntity;
 import com.understory.trashbin.L1TrashBinService;
 import com.understory.trashbin.L2TrashBinBlockEntity;
+import com.understory.trashbin.PassageBlock;
 import com.understory.world.SharedWorldStateData;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
@@ -70,7 +71,8 @@ public final class Vs02LargeTrashBinVerification {
     private static final BlockPos OUTSIDER_BIN_POS = new BlockPos(6004, 200, 6000);
     private static final BlockPos LEGACY_BIN_POS = new BlockPos(6006, 200, 6000);
     private static final BlockPos L2_POS = new BlockPos(6010, 200, 6000);
-    private static final List<BlockPos> POSITIONS = List.of(OWNER_BIN_POS, FALLBACK_BIN_POS, OUTSIDER_BIN_POS, LEGACY_BIN_POS, L2_POS);
+    private static final BlockPos L2_BREAK_POS = new BlockPos(6012, 200, 6000);
+    private static final List<BlockPos> POSITIONS = List.of(OWNER_BIN_POS, FALLBACK_BIN_POS, OUTSIDER_BIN_POS, LEGACY_BIN_POS, L2_POS, L2_BREAK_POS);
 
     private Vs02LargeTrashBinVerification() {
     }
@@ -90,11 +92,13 @@ public final class Vs02LargeTrashBinVerification {
 
         try {
             for (BlockPos pos : POSITIONS) {
-                level.getChunkSource().getChunk(pos.getX() >> 4, pos.getZ() >> 4, true);
-                BlockEntity entity = level.getBlockEntity(pos);
-                snapshots.put(pos, new Snapshot(
-                        level.getBlockState(pos),
-                        entity != null ? entity.saveCustomOnly(level.registryAccess()) : null));
+                for (BlockPos snapshotPos : List.of(pos, pos.above())) {
+                    level.getChunkSource().getChunk(snapshotPos.getX() >> 4, snapshotPos.getZ() >> 4, true);
+                    BlockEntity entity = level.getBlockEntity(snapshotPos);
+                    snapshots.put(snapshotPos, new Snapshot(
+                            level.getBlockState(snapshotPos),
+                            entity != null ? entity.saveCustomOnly(level.registryAccess()) : null));
+                }
             }
 
             ServerPlayer owner = fake(level, "vs02_owner");
@@ -355,6 +359,18 @@ public final class Vs02LargeTrashBinVerification {
         checkInsideBlocks.invoke(owner);
         InteractionResult interaction = state.useWithoutItem(level, owner,
                 new BlockHitResult(Vec3.atCenterOf(L2_POS), Direction.UP, L2_POS, false));
+        BlockState upperState = level.getBlockState(L2_POS.above());
+        InteractionResult upperInteraction = upperState.useWithoutItem(level, owner,
+                new BlockHitResult(Vec3.atCenterOf(L2_POS.above()), Direction.UP, L2_POS.above(), false));
+        boolean upperProxy = upperState.is(UnderstoryBlocks.L2_TRASH_BIN.get())
+                && upperState.getValue(PassageBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER
+                && !upperState.getShape(level, L2_POS.above()).isEmpty()
+                && upperState.getCollisionShape(level, L2_POS.above()).isEmpty()
+                && upperInteraction == InteractionResult.CONSUME
+                && entryEvents.stream().anyMatch(event -> event.binPos().equals(L2_POS)
+                        && event.binOwner().equals(owner.getUUID())
+                        && event.player().equals(owner));
+        check.expect(upperProxy, "人サイズ転移ブロックは上半分も狙えて操作を下半分の正本へ寄せる");
         boolean entryWired = interaction == InteractionResult.CONSUME
                 && entryEvents.size() >= entryEventsBefore + 2
                 && entryEvents.stream().anyMatch(event -> event.binPos().equals(L2_POS)
@@ -405,8 +421,27 @@ public final class Vs02LargeTrashBinVerification {
         int looted = loot.stream().filter(stack -> stack.is(UnderstoryItems.L2_TRASH_BIN_ITEM.get()))
                 .mapToInt(ItemStack::getCount).sum();
         boolean destroyed = level.destroyBlock(L2_POS, false);
-        boolean recoverable = destroyed && looted == 1;
-        check.expect(recoverable, "L2ゴミ箱を破壊できルートテーブルから本体を回収できる");
+        boolean upperLootless = Block.getDrops(upperState, level, L2_POS.above(), null).stream()
+                .noneMatch(stack -> stack.is(UnderstoryItems.L2_TRASH_BIN_ITEM.get()));
+        boolean recoverable = destroyed && looted == 1 && upperLootless;
+        check.expect(recoverable, "L2ゴミ箱を破壊できルートテーブルから本体を1個だけ回収できる");
+
+        level.setBlock(L2_BREAK_POS, UnderstoryBlocks.L2_TRASH_BIN.get().defaultBlockState(), 3);
+        BlockState breakUpperState = level.getBlockState(L2_BREAK_POS.above());
+        UnderstoryBlocks.L2_TRASH_BIN.get().playerWillDestroy(level, L2_BREAK_POS.above(), breakUpperState, owner);
+        level.removeBlock(L2_BREAK_POS.above(), false);
+        List<ItemEntity> upperBreakDrops = level.getEntitiesOfClass(ItemEntity.class,
+                        new net.minecraft.world.phys.AABB(L2_BREAK_POS).inflate(2.0))
+                .stream()
+                .filter(entity -> entity.getItem().is(UnderstoryItems.L2_TRASH_BIN_ITEM.get()))
+                .toList();
+        int upperBreakCount = upperBreakDrops.stream().mapToInt(entity -> entity.getItem().getCount()).sum();
+        boolean upperBreakDropsOnce = breakUpperState.is(UnderstoryBlocks.L2_TRASH_BIN.get())
+                && upperBreakCount == 1
+                && level.isEmptyBlock(L2_BREAK_POS)
+                && level.isEmptyBlock(L2_BREAK_POS.above());
+        upperBreakDrops.forEach(ItemEntity::discard);
+        check.expect(upperBreakDropsOnce, "上半分を壊しても下半分の正本から1個だけ回収できる");
     }
 
     private static void verifyLandingBranches(VerificationChecker check, MinecraftServer server, List<Path> temporaryPlayerFiles) throws IOException {

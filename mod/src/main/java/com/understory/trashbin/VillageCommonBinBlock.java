@@ -19,12 +19,14 @@ public class VillageCommonBinBlock extends PassageBlock {
 
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        tryEnter(level, pos, entity);
+        if (state.getValue(HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER) {
+            tryEnter(level, pos, entity);
+        }
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        tryEnter(level, pos, player);
+        tryEnter(level, basePos(state, pos), player);
         return InteractionResult.CONSUME;
     }
 

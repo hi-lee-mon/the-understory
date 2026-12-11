@@ -24,12 +24,14 @@ public class ReturnMouthBlock extends PassageBlock {
 
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        tryEnter(level, pos, entity);
+        if (state.getValue(HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER) {
+            tryEnter(level, pos, entity);
+        }
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        tryEnter(level, pos, player);
+        tryEnter(level, basePos(state, pos), player);
         return InteractionResult.CONSUME;
     }
 
@@ -38,7 +40,7 @@ public class ReturnMouthBlock extends PassageBlock {
         if (!state.is(newState.getBlock()) && !level.isClientSide) {
             BinBindingsData bindings = level.getServer().overworld().getDataStorage()
                     .computeIfAbsent(BinBindingsData.factory(), "understory_bin_bindings");
-            bindings.closeMouthAt(pos.asLong());
+            bindings.closeMouthAt(basePos(state, pos).asLong());
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

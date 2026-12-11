@@ -345,7 +345,7 @@ public final class TransferService {
                         BlockPos candidate = landing.offset(dx, dy, dz);
                         if (isInsideWorld(level, candidate)
                                 && (level.isEmptyBlock(candidate) || isReusableMouthAt(level, candidate, reusableMouthPos))
-                                && level.isEmptyBlock(candidate.above())) {
+                                && hasReusableMouthHeadroom(level, candidate, reusableMouthPos)) {
                             return Optional.of(candidate);
                         }
                     }
@@ -417,8 +417,19 @@ public final class TransferService {
     private static boolean hasStandingSpace(ServerLevel level, BlockPos pos, long reusableMouthPos) {
         return isInsideWorld(level, pos)
                 && (level.isEmptyBlock(pos) || isReusableMouthAt(level, pos, reusableMouthPos))
-                && level.isEmptyBlock(pos.above())
+                && hasReusableMouthHeadroom(level, pos, reusableMouthPos)
                 && hasFloor(level, pos);
+    }
+
+    /** 人サイズ転移ブロックは上半分の当たり用ブロックを伴う。既存の口を再利用する時だけ、その上半分を空地扱いする。 */
+    private static boolean hasReusableMouthHeadroom(ServerLevel level, BlockPos pos, long reusableMouthPos) {
+        if (level.isEmptyBlock(pos.above())) {
+            return true;
+        }
+        BlockState above = level.getBlockState(pos.above());
+        return isReusableMouthAt(level, pos, reusableMouthPos)
+                && above.is(UnderstoryBlocks.RETURN_MOUTH.get())
+                && above.getValue(com.understory.trashbin.PassageBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER;
     }
 
     private static boolean isReusableMouthAt(ServerLevel level, BlockPos pos, long reusableMouthPos) {
