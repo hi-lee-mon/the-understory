@@ -387,6 +387,15 @@ public final class Vs31SalvageCraftingVerification {
         treasureMenu.setItemName("よめない頁");
         check.expect(treasureMenu.getSlot(2).getItem().isEmpty(),
                 "名付けの台は由来物・宝物ではなく没素材だけを受け付ける");
+        check.expect(com.understory.crafting.NamingCandidates.forMaterial(new ItemStack(UnderstoryItems.MOLDER_PLANK.get()))
+                        .equals(java.util.List.of("まわらぬ", "かみあわず", "はぐるまのみ", "のこりば")),
+                "名付け候補は板材・鉄材・歯車へ正典の歯車/機構系4件を使う");
+        check.expect(com.understory.crafting.NamingCandidates.forMaterial(new ItemStack(UnderstoryItems.PAPER_PIECE.get()))
+                        .equals(java.util.List.of("あてなし", "よまれぬ", "とどきがけ", "ぬれたあて")),
+                "名付け候補は紙片へ正典の手紙系4件を使う");
+        check.expect(com.understory.crafting.NamingCandidates.forMaterial(new ItemStack(UnderstoryItems.MOON_DEW.get()))
+                        .equals(java.util.List.of("よどみのこ", "つゆぬし", "もえのこり", "まちぼけ")),
+                "名付け候補は月の露へ正典の採集系4件を使う");
         check.expect(serverRecipeExists(player, "blank_name_tag"),
                 "紙片3個から白紙の名札を作るレシピがある");
     }

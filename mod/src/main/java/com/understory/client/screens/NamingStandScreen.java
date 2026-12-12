@@ -3,6 +3,7 @@ package com.understory.client.screens;
 import com.understory.crafting.NamingStandMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -20,8 +21,13 @@ public class NamingStandScreen extends ItemCombinerScreen<NamingStandMenu> {
     private static final ResourceLocation TEXT_FIELD_DISABLED_SPRITE = ResourceLocation.withDefaultNamespace("container/anvil/text_field_disabled");
     private static final ResourceLocation ERROR_SPRITE = ResourceLocation.withDefaultNamespace("container/anvil/error");
     private static final ResourceLocation ANVIL_LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/container/anvil.png");
+    private static final int CANDIDATE_PANEL_WIDTH = 90;
+    private static final int CANDIDATE_PANEL_GAP = 6;
     private EditBox name;
     private final Player player;
+    private int candidatePanelX;
+    private final java.util.List<Button> candidateButtons = new java.util.ArrayList<>();
+    private Button selfWriteButton;
 
     public NamingStandScreen(NamingStandMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, ANVIL_LOCATION);
@@ -43,6 +49,23 @@ public class NamingStandScreen extends ItemCombinerScreen<NamingStandMenu> {
         this.name.setValue("");
         this.addWidget(this.name);
         this.name.setEditable(this.menu.getSlot(0).hasItem());
+
+        int panelX = Math.max(4, i - CANDIDATE_PANEL_WIDTH - CANDIDATE_PANEL_GAP);
+        int panelY = j + 34;
+        this.candidatePanelX = panelX;
+        this.candidateButtons.clear();
+        for (int index = 0; index < 4; index++) {
+            Button button = Button.builder(Component.empty(), pressed -> this.selectCandidate(pressed.getMessage().getString()))
+                    .bounds(panelX, panelY + index * 18, CANDIDATE_PANEL_WIDTH, 16)
+                    .build();
+            this.candidateButtons.add(this.addRenderableWidget(button));
+        }
+        this.selfWriteButton = this.addRenderableWidget(Button.builder(
+                        Component.literal(com.understory.crafting.NamingCandidates.SELF_WRITE),
+                        pressed -> this.focusFreeText())
+                .bounds(panelX, panelY + 4 * 18, CANDIDATE_PANEL_WIDTH, 16)
+                .build());
+        updateCandidateButtons();
     }
 
     @Override
@@ -67,6 +90,32 @@ public class NamingStandScreen extends ItemCombinerScreen<NamingStandMenu> {
                 : true;
     }
 
+    private void selectCandidate(String candidate) {
+        if (!this.menu.getSlot(0).hasItem() || candidate.isEmpty()) {
+            return;
+        }
+        this.name.setValue(candidate);
+        focusFreeText();
+    }
+
+    private void focusFreeText() {
+        this.name.setFocused(true);
+        this.setFocused(this.name);
+    }
+
+    private void updateCandidateButtons() {
+        java.util.List<String> candidates = com.understory.crafting.NamingCandidates.forMaterial(this.menu.getSlot(0).getItem());
+        boolean enabled = this.menu.getSlot(0).hasItem();
+        for (int index = 0; index < this.candidateButtons.size(); index++) {
+            Button button = this.candidateButtons.get(index);
+            button.setMessage(Component.literal(candidates.get(index)));
+            button.active = enabled;
+        }
+        if (this.selfWriteButton != null) {
+            this.selfWriteButton.active = enabled;
+        }
+    }
+
     private void onNameChanged(String value) {
         Slot slot = this.menu.getSlot(0);
         if (slot.hasItem()) {
@@ -84,6 +133,10 @@ public class NamingStandScreen extends ItemCombinerScreen<NamingStandMenu> {
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         super.renderLabels(graphics, mouseX, mouseY);
+        int candidatePanelRelativeX = this.candidatePanelX - this.leftPos;
+        graphics.drawString(this.font, "名を選んでやる。", candidatePanelRelativeX, 2, 14606046, false);
+        graphics.drawString(this.font, "この素材には、", candidatePanelRelativeX, 12, 8453920, false);
+        graphics.drawString(this.font, "こんな名が似合う。", candidatePanelRelativeX, 22, 8453920, false);
         int cost = this.menu.getCost();
         if (cost > 0) {
             int color = 8453920;
@@ -127,6 +180,7 @@ public class NamingStandScreen extends ItemCombinerScreen<NamingStandMenu> {
             this.name.setValue(stack.isEmpty() ? "" : stack.getHoverName().getString());
             this.name.setEditable(!stack.isEmpty());
             this.setFocused(this.name);
+            updateCandidateButtons();
         }
     }
 }
