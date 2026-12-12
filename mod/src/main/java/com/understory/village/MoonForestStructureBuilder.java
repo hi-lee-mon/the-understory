@@ -1,9 +1,15 @@
 package com.understory.village;
 
+import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
+import com.understory.content.UnderstoryContentManager;
+import com.understory.worldgen.IslandSkeleton;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.Random;
 
 /** VS-23：月の林の場所骨格を決定論的に組み立てる。最終的な樹形・内装・劣化表現は後続チケット。 */
 public final class MoonForestStructureBuilder {
@@ -24,6 +30,8 @@ public final class MoonForestStructureBuilder {
             case "moon_islet_shrine" -> buildMoonlitShrine(level, floor);
             case "moon_shallows_marker" -> buildMoonlitShallowsMarker(level, floor);
             case "moon_forest_shallows_driftage" -> buildForestShallowsDriftage(level, floor);
+            case "moon_density_main", "moon_density_orchard_edge", "moon_density_shortcut",
+                    "moon_density_detour", "moon_density_hill" -> buildDensityCluster(level, floor, kind);
             default -> throw new IllegalStateException("未知の月の林構造種別です: " + kind);
         }
         return floor;
@@ -103,6 +111,28 @@ public final class MoonForestStructureBuilder {
                         set(level, x + dx, floorY + dy, z + dz, Blocks.OAK_LEAVES.defaultBlockState());
                     }
                 }
+            }
+        }
+        // 果樹園の木は「葉の代わりに手紙が揺れる」森の中でも、硬い青い実を残す区画。
+        // 実は拾得物ではなく、摘めないことを触る前に形で伝える装飾として扱う。
+        int seed = x * 7349 + z * 9161;
+        Random random = new Random(seed);
+        for (int i = 0; i < 3; i++) {
+            int dx = random.nextInt(3) - 1;
+            int dz = random.nextInt(3) - 1;
+            int dy = 3 + random.nextInt(2);
+            if (dx != 0 || dz != 0) {
+                // 実は葉の外側へ浮かせるのでなく、葉へ食い込んだ硬い実として見せる。
+                set(level, x + dx, floorY + dy, z + dz,
+                        com.understory.block.UnderstoryBlocks.UNRIPE_MOON_FRUIT.get().defaultBlockState());
+            }
+        }
+        for (int i = 0; i < 2; i++) {
+            int dx = random.nextInt(3) - 1;
+            int dz = random.nextInt(3) - 1;
+            if (dx != 0 || dz != 0) {
+                setIfReplaceable(level, x + dx, floorY + 3 + random.nextInt(2), z + dz,
+                        com.understory.block.UnderstoryBlocks.LETTER_LEAF.get().defaultBlockState());
             }
         }
     }
@@ -251,6 +281,126 @@ public final class MoonForestStructureBuilder {
         setIfReplaceable(level, center.getX() + 1, center.getY() + 2, center.getZ() - 1, Blocks.SPRUCE_SLAB.defaultBlockState());
         setIfReplaceable(level, center.getX(), center.getY() + 4, center.getZ(), Blocks.SPRUCE_SLAB.defaultBlockState());
         setIfReplaceable(level, center.getX() + 1, center.getY() + 2, center.getZ(), Blocks.OAK_LOG.defaultBlockState());
+    }
+
+
+    /** S2-11：主径/枝路の局所装飾。地形を削らず、手紙の木・残光・根の茂みだけを足す。 */
+    private static void buildDensityCluster(ServerLevel level, BlockPos center, String kind) {
+        long seed = center.getX() * 341873128712L + center.getZ() * 132897987541L + kind.hashCode();
+        Random random = new Random(seed);
+        boolean shortcut = kind.contains("shortcut");
+        boolean detour = kind.contains("detour");
+        boolean hill = kind.contains("hill");
+        int treeCount = shortcut ? 2 : detour ? 3 : hill ? 5 : 4;
+        int lettersPerTree = hill ? 9 : detour ? 7 : 5;
+        for (int i = 0; i < treeCount; i++) {
+            int x = center.getX();
+            int z = center.getZ();
+            boolean clearOfRoute = false;
+            for (int attempt = 0; attempt < 4 && !clearOfRoute; attempt++) {
+                double angle = random.nextDouble() * Math.PI * 2.0D;
+                double radius = 3.2D + random.nextDouble() * 3.4D;
+                x = center.getX() + (int) Math.round(Math.cos(angle) * radius);
+                z = center.getZ() + (int) Math.round(Math.sin(angle) * radius);
+                clearOfRoute = !onMoonForestWalkingRoute(x, z);
+            }
+            if (!clearOfRoute) {
+                continue;
+            }
+            int ground = groundY(level, x, z, center.getY());
+            buildLetterTree(level, x, ground, z, random, lettersPerTree, hill);
+        }
+
+        int fireflies = shortcut ? 7 : detour ? 6 : 3;
+        for (int i = 0; i < fireflies; i++) {
+            double angle = random.nextDouble() * Math.PI * 2.0D;
+            double radius = 1.8D + random.nextDouble() * 5.0D;
+            int x = center.getX() + (int) Math.round(Math.cos(angle) * radius);
+            int z = center.getZ() + (int) Math.round(Math.sin(angle) * radius);
+            int ground = groundY(level, x, z, center.getY());
+            setIfReplaceable(level, x, ground + 1 + random.nextInt(2), z,
+                    com.understory.block.UnderstoryBlocks.FIREFLY_GLOW.get().defaultBlockState());
+        }
+
+        if (shortcut || detour) {
+            buildRootThicket(level, center, random, shortcut);
+        }
+        if (detour) {
+            // 寄り道には座り跡と読み散らかした紙だけを足す。新しいロア量ではなく、露営へ続く気配。
+            int seatGround = groundY(level, center.getX() + 3, center.getZ() + 1, center.getY());
+            int bowlGround = groundY(level, center.getX() - 3, center.getZ(), center.getY());
+            setIfReplaceable(level, center.getX() + 3, seatGround + 1, center.getZ() + 1,
+                    Blocks.OAK_STAIRS.defaultBlockState());
+            setIfReplaceable(level, center.getX() - 3, bowlGround + 1, center.getZ(),
+                    Blocks.FLOWER_POT.defaultBlockState());
+        }
+    }
+
+    private static void buildLetterTree(ServerLevel level, int x, int floorY, int z, Random random, int letters, boolean oldDense) {
+        int height = 3 + random.nextInt(2);
+        for (int y = floorY + 1; y <= floorY + height; y++) {
+            setIfReplaceable(level, x, y, z, Blocks.OAK_LOG.defaultBlockState());
+        }
+        int top = floorY + height;
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                for (int dy = 0; dy <= 2; dy++) {
+                    int distance = Math.abs(dx) + Math.abs(dz) + dy;
+                    if (distance <= 3 && !(dx == 0 && dz == 0 && dy == 0)
+                            && !onMoonForestWalkingRoute(x + dx, z + dz)) {
+                        setIfReplaceable(level, x + dx, top + dy, z + dz, Blocks.OAK_LEAVES.defaultBlockState());
+                    }
+                }
+            }
+        }
+        for (int i = 0; i < letters; i++) {
+            boolean oldLetter = oldDense && i < letters / 3;
+            int dx = random.nextInt(5) - 2;
+            int dz = random.nextInt(5) - 2;
+            if (dx == 0 && dz == 0) {
+                dx = 1;
+            }
+            int y = oldLetter ? floorY + 1 + random.nextInt(Math.max(1, height - 1)) : top + random.nextInt(3);
+            setIfReplaceable(level, x + dx, y, z + dz,
+                    com.understory.block.UnderstoryBlocks.LETTER_LEAF.get().defaultBlockState());
+        }
+    }
+
+    private static void buildRootThicket(ServerLevel level, BlockPos center, Random random, boolean dense) {
+        int count = dense ? 13 : 10;
+        for (int i = 0; i < count; i++) {
+            double angle = random.nextDouble() * Math.PI * 2.0D;
+            double radius = 2.6D + random.nextDouble() * 2.3D;
+            int x = center.getX() + (int) Math.round(Math.cos(angle) * radius);
+            int z = center.getZ() + (int) Math.round(Math.sin(angle) * radius);
+            if (onMoonForestWalkingRoute(x, z)) {
+                continue;
+            }
+            int ground = groundY(level, x, z, center.getY());
+            setIfReplaceable(level, x, ground + 1, z, Blocks.MANGROVE_ROOTS.defaultBlockState());
+            if (random.nextBoolean()) {
+                setIfReplaceable(level, x, ground + 2, z, Blocks.MANGROVE_ROOTS.defaultBlockState());
+            }
+        }
+    }
+
+    /** 根の茂みは枝口を挟む脇へ置き、主径/枝路の歩行芯そのものは塞がない。 */
+    private static boolean onMoonForestWalkingRoute(int x, int z) {
+        ReefLayoutDefinition forest = UnderstoryContentManager.reefLayout(
+                ResourceLocation.fromNamespaceAndPath("understory", "moon_forest"));
+        return forest != null && IslandSkeleton.moonForestBranchSurfaceKind(forest, x, z) != 0;
+    }
+
+    private static int groundY(ServerLevel level, int x, int z, int fallbackY) {
+        for (int y = fallbackY + 3; y >= fallbackY - 5; y--) {
+            BlockState state = level.getBlockState(new BlockPos(x, y, z));
+            if (state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT) || state.is(Blocks.PODZOL)
+                    || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.ROOTED_DIRT) || state.is(Blocks.GRAVEL)
+                    || state.is(Blocks.SAND) || state.is(Blocks.STONE) || state.is(Blocks.STONE_BRICKS)) {
+                return y;
+            }
+        }
+        return fallbackY;
     }
 
     private static void setIfReplaceable(ServerLevel level, int x, int y, int z, BlockState state) {

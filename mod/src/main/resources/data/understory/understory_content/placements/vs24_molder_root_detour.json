@@ -3,11 +3,11 @@
   "dimension": "understory:the_understory",
   "anchor": {
     "reef": "understory:moon_forest",
-    "name": "predecessor_camp",
+    "name": "detour_mouth",
     "offset": {
       "x": 0,
       "y": 0,
-      "z": 16
+      "z": 0
     }
   },
   "subject": "detour_x"

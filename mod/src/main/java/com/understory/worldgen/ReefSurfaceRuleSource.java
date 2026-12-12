@@ -43,6 +43,7 @@ public final class ReefSurfaceRuleSource implements SurfaceRules.RuleSource {
         private int lastZ = Integer.MIN_VALUE;
         private boolean forest;
         private int villageSurface;
+        private int moonForestSurface;
         private double textureNoise;
         private double swimShallowsInfluence;
 
@@ -62,6 +63,7 @@ public final class ReefSurfaceRuleSource implements SurfaceRules.RuleSource {
                     default -> false;
                 };
                 villageSurface = IslandSkeleton.driftBeachVillageSurfaceKind(layout, x, z);
+                moonForestSurface = IslandSkeleton.moonForestBranchSurfaceKind(layout, x, z);
                 if (villageSurface > 0 && IslandSkeleton.heightAt(x, z) < 63.0) {
                     // 村区画 rectangle の西端は海へ抜ける。水面下の海底まで草地化すると
                     // 緑の海床が見えるため、村の地表材は骨格上の陸地へ限定する。
@@ -83,6 +85,15 @@ public final class ReefSurfaceRuleSource implements SurfaceRules.RuleSource {
                 }
                 if (villageSurface == 1) {
                     return Blocks.GRASS_BLOCK.defaultBlockState();
+                }
+                if (moonForestSurface == 1) {
+                    return Blocks.ROOTED_DIRT.defaultBlockState();
+                }
+                if (moonForestSurface == 2) {
+                    return (textureNoise > 0.2 ? Blocks.GRAVEL : Blocks.PODZOL).defaultBlockState();
+                }
+                if (moonForestSurface == 3) {
+                    return Blocks.COARSE_DIRT.defaultBlockState();
                 }
                 if (forest) {
                     return (textureNoise > 0.35 ? Blocks.PODZOL : Blocks.GRASS_BLOCK).defaultBlockState();

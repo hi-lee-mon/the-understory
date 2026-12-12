@@ -14,6 +14,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.StandingSignBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.phys.AABB;
@@ -110,7 +112,10 @@ public final class ContentPlacementService {
             if (level == null) {
                 continue;
             }
-            for (String placementId : entry.getValue()) {
+            List<String> orderedIds = entry.getValue().stream()
+                    .sorted(java.util.Comparator.comparingInt(ContentPlacementService::materializationPriority))
+                    .toList();
+            for (String placementId : orderedIds) {
                 PlacementDefinition placement = UnderstoryContentManager.placements().get(ResourceLocation.parse(placementId));
                 if (placement == null || !shouldHandle(level, placement)) {
                     continue;
@@ -123,6 +128,22 @@ public final class ContentPlacementService {
                 materialize(level, placementId, placement, pos);
             }
         }
+    }
+
+    /** 構造物が後から拾得表示を埋めないよう、同一tick内では構造物を先へ置く。 */
+    private static int materializationPriority(String placementId) {
+        PlacementDefinition placement = UnderstoryContentManager.placements().get(ResourceLocation.parse(placementId));
+        if (placement == null) {
+            return 9;
+        }
+        return switch (placement.type()) {
+            case "structure" -> 0;
+            case "loot_chest", "npc" -> 1;
+            case "moonlight_streak", "molder_root", "waiting_beast" -> 2;
+            case "environment_text" -> 3;
+            case "salvage_object" -> 4;
+            default -> 9;
+        };
     }
 
     private static boolean shouldHandle(ServerLevel level, PlacementDefinition placement) {
@@ -204,13 +225,67 @@ public final class ContentPlacementService {
             var stack = SalvageObjectFactory.createStack(placementId, placement, lorePage);
             kept = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
             kept.configure(placementId, placement.layer(), placement.lorePageId(), placement.targetUuid(), stack);
-            kept.setPos(pos.x() + 0.5D, pos.y(), pos.z() + 0.5D);
+            BlockPos seated = seatSalvageObjectPosition(level, blockPos(pos));
+            kept.setPos(seated.getX() + 0.5D, seated.getY(), seated.getZ() + 0.5D);
             if (!level.addFreshEntity(kept)) {
                 return false;
             }
         }
         state.markMaterialized(placementId, PLACEMENT_SCHEMA_VERSION);
         return true;
+    }
+
+    /** 構造物が別チャンク側へ先に実体化した拾得表示を覆っても、最終的には見える位置へ直す。 */
+    private static void reseatBuriedSalvageObjects(ServerLevel level, BlockPos center, int radius) {
+        AABB box = new AABB(center).inflate(radius, 6.0D, radius);
+        for (SalvageObjectEntity object : level.getEntitiesOfClass(SalvageObjectEntity.class, box,
+                entity -> !entity.isRemoved())) {
+            BlockPos current = object.blockPosition();
+            if (isVisiblyExposedPosition(level, current)) {
+                continue;
+            }
+            BlockPos seated = seatSalvageObjectPosition(level, current);
+            if (!seated.equals(current)) {
+                object.setPos(seated.getX() + 0.5D, seated.getY(), seated.getZ() + 0.5D);
+            }
+        }
+    }
+
+    /** 表示実体は地形改修や装飾で埋まったときだけ近傍へ座席直しする。正常な配置は動かさない。 */
+    private static BlockPos seatSalvageObjectPosition(ServerLevel level, BlockPos intended) {
+        if (isVisiblyExposedPosition(level, intended)) {
+            return intended;
+        }
+        List<BlockPos> candidates = new ArrayList<>();
+        for (int dy = 1; dy <= 4; dy++) {
+            candidates.add(intended.above(dy));
+            candidates.add(intended.below(dy));
+        }
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (dx == 0 && dz == 0) {
+                    continue;
+                }
+                candidates.add(intended.offset(dx, 1, dz));
+                candidates.add(intended.offset(dx, 0, dz));
+                candidates.add(intended.offset(dx, -1, dz));
+            }
+        }
+        return candidates.stream()
+                .filter(pos -> isVisiblyExposedPosition(level, pos))
+                .min(java.util.Comparator.comparingDouble(pos -> pos.distSqr(intended)))
+                .orElse(intended);
+    }
+
+    private static boolean isVisiblyExposedPosition(ServerLevel level, BlockPos pos) {
+        if (!level.isEmptyBlock(pos)) {
+            return false;
+        }
+        return level.isEmptyBlock(pos.above())
+                || level.isEmptyBlock(pos.north())
+                || level.isEmptyBlock(pos.south())
+                || level.isEmptyBlock(pos.east())
+                || level.isEmptyBlock(pos.west());
     }
 
     /** VS-22：固定構造物は一度だけ骨格配置し、以後の再起動では重複生成しない。 */
@@ -230,6 +305,7 @@ public final class ContentPlacementService {
         BlockPos built = kind.startsWith("moon_")
                 ? com.understory.village.MoonForestStructureBuilder.build(level, blockPos(pos), kind)
                 : com.understory.village.VillageStructureBuilder.build(level, blockPos(pos), kind);
+        reseatBuriedSalvageObjects(level, built, 10);
         state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, built.asLong());
         return true;
     }
@@ -318,18 +394,46 @@ public final class ContentPlacementService {
             return false;
         }
         if (state.isMaterialized(placementId)) {
+            Optional<Long> materialized = state.materializedPosition(placementId);
+            if (materialized.isPresent()) {
+                BlockPos existing = BlockPos.of(materialized.orElseThrow());
+                BlockState existingState = level.getBlockState(existing);
+                int existingRotation = signRotation(placement);
+                if (existingState.is(Blocks.OAK_SIGN)
+                        && existingState.getValue(StandingSignBlock.ROTATION) != existingRotation) {
+                    level.setBlock(existing, existingState.setValue(StandingSignBlock.ROTATION, existingRotation), 3);
+                }
+            }
             return true;
         }
         BlockPos signPos = environmentTextPosition(level, pos);
+        int rotation = signRotation(placement);
         if (!level.getBlockState(signPos).is(Blocks.OAK_SIGN)) {
             if (!level.isEmptyBlock(signPos) && !level.getBlockState(signPos).canBeReplaced()) {
                 return false;
             }
-            level.setBlock(signPos, Blocks.OAK_SIGN.defaultBlockState(), 3);
+            level.setBlock(signPos, Blocks.OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION, rotation), 3);
+        } else if (level.getBlockState(signPos).getValue(StandingSignBlock.ROTATION) != rotation) {
+            level.setBlock(signPos, level.getBlockState(signPos).setValue(StandingSignBlock.ROTATION, rotation), 3);
         }
         writeSignText(level, signPos, placement.text().orElseThrow(), placementId.contains("_grf"));
         state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, signPos.asLong());
         return true;
+    }
+
+
+    /** S2-11：看板の向きは文章や座標から推測せず、配置JSONの subject で明示する。 */
+    private static int signRotation(PlacementDefinition placement) {
+        return switch (placement.subject().orElse("sign_south")) {
+            case "sign_southwest" -> 2;
+            case "sign_west" -> 4;
+            case "sign_northwest" -> 6;
+            case "sign_north" -> 8;
+            case "sign_northeast" -> 10;
+            case "sign_east" -> 12;
+            case "sign_southeast" -> 14;
+            default -> 0;
+        };
     }
 
     private static BlockPos environmentTextPosition(ServerLevel level, Position pos) {

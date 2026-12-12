@@ -140,6 +140,8 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs31SalvageCraftingVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs32MoonlitIsletVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs32MoonlitIsletVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs33MoonForestDensityVerification::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs33MoonForestDensityVerification::onServerTick);
         // S2-02：個人没腐度経済・住人敵対化・素材の精
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerLoggedIn);

@@ -1,5 +1,7 @@
 {
   "variants": {
-    "": { "model": "understory:block/moonlight_streak" }
+    "intensity=0": { "model": "understory:block/moonlight_streak_0" },
+    "intensity=1": { "model": "understory:block/moonlight_streak_1" },
+    "intensity=2": { "model": "understory:block/moonlight_streak_2" }
   }
 }

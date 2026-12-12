@@ -47,6 +47,16 @@ public final class Vs09MoonForestVerification {
             "moon_view_hut",
             "moon_reading_hill",
             "picking_hill");
+    private static final List<String> WALKING_ROUTE = List.of(
+            "letter_path_entrance",
+            "approach_path",
+            "main_turn_before_orchard",
+            "unwritten_orchard",
+            "main_turn_before_hut",
+            "moon_view_hut",
+            "main_turn_before_reading",
+            "moon_reading_hill",
+            "picking_hill");
 
     private Vs09MoonForestVerification() {
     }
@@ -533,7 +543,7 @@ public final class Vs09MoonForestVerification {
 
         private void buildRoutePoints(ReefLayoutDefinition forest) {
             List<Position> positions = new ArrayList<>();
-            for (String name : CRITICAL_ROUTE) {
+            for (String name : WALKING_ROUTE) {
                 LayoutAnchor anchor = forest.anchor(name);
                 if (anchor == null) {
                     return;

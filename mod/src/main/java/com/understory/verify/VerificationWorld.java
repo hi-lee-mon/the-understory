@@ -71,6 +71,7 @@ final class VerificationWorld {
                 || state.is(Blocks.DIRT)
                 || state.is(Blocks.COARSE_DIRT)
                 || state.is(Blocks.PODZOL)
+                || state.is(Blocks.ROOTED_DIRT)
                 || state.is(Blocks.SAND)
                 || state.is(Blocks.GRAVEL)
                 || state.is(Blocks.STONE);

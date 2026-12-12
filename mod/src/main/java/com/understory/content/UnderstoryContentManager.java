@@ -187,7 +187,9 @@ public final class UnderstoryContentManager {
                             "training_hall", "training_ground", "naming_stand",
                             "moon_letter_entrance", "moon_approach_path", "moon_orchard", "moon_view_hut",
                             "moon_twice_storage", "moon_predecessor_camp", "moon_reading_hill_stone", "moon_arena_pedestal",
-                            "moon_islet_shrine", "moon_shallows_marker", "moon_forest_shallows_driftage");
+                            "moon_islet_shrine", "moon_shallows_marker", "moon_forest_shallows_driftage",
+                            "moon_density_main", "moon_density_orchard_edge", "moon_density_shortcut",
+                            "moon_density_detour", "moon_density_hill");
                     if (placement.subject().isEmpty() || !structureKinds.contains(placement.subject().orElseThrow())) {
                         throw new IllegalStateException("structure の subject が未定義の構造種別です: " + entry.getKey());
                     }

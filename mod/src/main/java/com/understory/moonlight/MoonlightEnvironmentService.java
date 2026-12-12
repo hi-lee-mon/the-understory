@@ -26,8 +26,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -35,6 +37,8 @@ import java.util.Set;
 public final class MoonlightEnvironmentService {
     private static final String ROOT_PREFIX = "understory:vs24_molder_root_";
     private static final String BEAST_PREFIX = "understory:vs24_waiting_beast_";
+    private static final long ROOT_CLOSE_DELAY_TICKS = 60L;
+    private static final Map<String, Long> EMPTY_DYNAMIC_ROOT_SINCE = new HashMap<>();
 
     private MoonlightEnvironmentService() {
     }
@@ -54,8 +58,11 @@ public final class MoonlightEnvironmentService {
         List<Position> spine = List.of(
                 anchorPosition(reef, "letter_path_entrance"),
                 anchorPosition(reef, "approach_path"),
+                anchorPosition(reef, "main_turn_before_orchard"),
                 anchorPosition(reef, "unwritten_orchard"),
+                anchorPosition(reef, "main_turn_before_hut"),
                 anchorPosition(reef, "moon_view_hut"),
+                anchorPosition(reef, "main_turn_before_reading"),
                 anchorPosition(reef, "moon_reading_hill"),
                 anchorPosition(reef, "picking_hill"));
         Set<BlockPos> positions = new LinkedHashSet<>();
@@ -90,7 +97,7 @@ public final class MoonlightEnvironmentService {
         BlockState streak = UnderstoryBlocks.MOONLIGHT_STREAK.get().defaultBlockState();
         for (BlockPos lightPos : streakPositions()) {
             BlockState current = level.getBlockState(lightPos);
-            if (current.is(UnderstoryBlocks.MOONLIGHT_STREAK.get()) || current.isAir() || current.canBeReplaced()) {
+            if (current.is(UnderstoryBlocks.MOONLIGHT_STREAK.get()) || yieldsToMoonlight(current)) {
                 level.setBlock(lightPos, streak, 3);
             }
         }
@@ -112,12 +119,33 @@ public final class MoonlightEnvironmentService {
             }
             level.setBlock(rootPos, UnderstoryBlocks.MOLDER_ROOT.get().defaultBlockState(), 3);
         }
+        // 枝路の根は主径の月光の筋から外れる。根口へだけ落ちる小さな月光を添え、
+        // 「光が鍵」のルールを保ちながら枝路全体へ誘導線を伸ばさない。
+        BlockPos glint = rootGlintPosition(base, placement);
+        BlockState glintCurrent = level.getBlockState(glint);
+        if (yieldsToMoonlight(glintCurrent) || glintCurrent.is(Blocks.MANGROVE_ROOTS)) {
+            level.setBlock(glint, UnderstoryBlocks.MOONLIGHT_STREAK.get().defaultBlockState(), 3);
+        }
         state.markMaterializedAt(placementId, ContentPlacementService.PLACEMENT_SCHEMA_VERSION, base.asLong());
         return true;
     }
 
+    /** 月光は主導線なので、葉・紙・蛍だけは1ブロックずつ透かす。幹や根の壁そのものは壊さない。 */
+    private static boolean yieldsToMoonlight(BlockState state) {
+        return state.isAir()
+                || state.canBeReplaced()
+                || state.is(Blocks.OAK_LEAVES)
+                || state.is(UnderstoryBlocks.LETTER_LEAF.get())
+                || state.is(UnderstoryBlocks.FIREFLY_GLOW.get());
+    }
+
     public static String rootAxis(PlacementDefinition placement) {
         return placement.subject().orElse("x").endsWith("_z") ? "z" : "x";
+    }
+
+    /** 現行の月の林では根へ南/西側から近づく。根口の光は壁の手前へ置き、通過後に初めて見える光へしない。 */
+    public static BlockPos rootGlintPosition(BlockPos base, PlacementDefinition placement) {
+        return "z".equals(rootAxis(placement)) ? base.offset(-1, 1, 0) : base.offset(0, 1, 1);
     }
 
     /** teach の強制節は参道のクリア幅いっぱいへ張り、近道/寄り道は枝口らしい狭さへ留める。 */
@@ -194,6 +222,7 @@ public final class MoonlightEnvironmentService {
             updatePassiveProvocation(level);
         }
         if (server.getTickCount() % 20 == 0) {
+            updateStreakIntensity(level, cycle);
             syncCycle(server, level, cycle);
         }
     }
@@ -202,6 +231,39 @@ public final class MoonlightEnvironmentService {
         for (ServerPlayer player : level.players()) {
             if (isInMoonForest(player.blockPosition())) {
                 tryOpenRootsForPlayer(level, player);
+            }
+        }
+        closeEmptyDynamicRoots(level, level.getServer().getTickCount());
+    }
+
+    /** 強制節はteachの証跡として開いたまま、近道/寄り道だけが利用後に静かへ戻る。 */
+    public static void closeEmptyDynamicRoots(ServerLevel level, long now) {
+        ContentPlacementData placements = ContentPlacementService.placementData(level.getServer());
+        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : com.understory.content.UnderstoryContentManager.placements().entrySet()) {
+            String placementId = entry.getKey().toString();
+            if (!placementId.startsWith(ROOT_PREFIX) || entry.getValue().subject().orElse("").startsWith("forced")) {
+                continue;
+            }
+            Optional<Long> materialized = placements.materializedPosition(placementId);
+            if (materialized.isEmpty()) {
+                continue;
+            }
+            BlockPos base = BlockPos.of(materialized.orElseThrow());
+            if (!level.isLoaded(base) || !rootIsOpen(level, base)) {
+                EMPTY_DYNAMIC_ROOT_SINCE.remove(placementId);
+                continue;
+            }
+            boolean occupied = level.players().stream()
+                    .filter(player -> player.isAlive() && !player.isSpectator())
+                    .anyMatch(player -> player.distanceToSqr(base.getCenter()) <= 6.0D * 6.0D);
+            if (occupied) {
+                EMPTY_DYNAMIC_ROOT_SINCE.remove(placementId);
+                continue;
+            }
+            long emptySince = EMPTY_DYNAMIC_ROOT_SINCE.computeIfAbsent(placementId, ignored -> now);
+            if (now - emptySince >= ROOT_CLOSE_DELAY_TICKS) {
+                closeRoot(level, base);
+                EMPTY_DYNAMIC_ROOT_SINCE.remove(placementId);
             }
         }
     }
@@ -236,6 +298,57 @@ public final class MoonlightEnvironmentService {
             }
         }
         level.playSound(null, base, SoundEvents.BARREL_OPEN, SoundSource.BLOCKS, 0.65F, 0.72F);
+    }
+
+    public static void closeRoot(ServerLevel level, BlockPos base) {
+        for (BlockPos passage : rootPassagePositions(base)) {
+            if (level.getBlockState(passage).isAir()) {
+                level.setBlock(passage, UnderstoryBlocks.MOLDER_ROOT.get().defaultBlockState(), 3);
+            }
+        }
+        level.playSound(null, base, SoundEvents.BARREL_CLOSE, SoundSource.BLOCKS, 0.55F, 0.68F);
+    }
+
+    /** 実体の月光だけを戦闘月齢へ追従させる。世界時刻・空描画・戦闘判定はここへ依存させない。 */
+    public static void updateStreakIntensity(ServerLevel level, MoonlightCycleData cycle) {
+        int intensity = !cycle.active() ? 1 : switch (cycle.phase()) {
+            case WANING -> 0;
+            case HALF, WAXING -> 1;
+            case FULL_MOON_WINDOW -> 2;
+        };
+        for (BlockPos pos : dynamicMoonlightPositions()) {
+            if (!level.isLoaded(pos)) {
+                continue;
+            }
+            BlockState current = level.getBlockState(pos);
+            if (current.is(UnderstoryBlocks.MOONLIGHT_STREAK.get())
+                    && current.getValue(MoonlightStreakBlock.INTENSITY) != intensity) {
+                level.setBlock(pos, current.setValue(MoonlightStreakBlock.INTENSITY, intensity), 3);
+            }
+        }
+    }
+
+    /** 主径の筋と、枝路の根口へ落ちる一点だけの月光。誘導線そのものは枝路へ伸ばさない。 */
+    public static List<BlockPos> dynamicMoonlightPositions() {
+        Set<BlockPos> positions = new LinkedHashSet<>(streakPositions());
+        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
+            if (!entry.getKey().toString().startsWith(ROOT_PREFIX)) {
+                continue;
+            }
+            Optional<Position> resolved = ContentPlacementService.resolvePosition(entry.getValue());
+            if (resolved.isEmpty()) {
+                continue;
+            }
+            Position pos = resolved.orElseThrow();
+            BlockPos base = new BlockPos(pos.x(), pos.y(), pos.z());
+            positions.add(rootGlintPosition(base, entry.getValue()));
+        }
+        return List.copyOf(positions);
+    }
+
+
+    public static long closeDelayTicksForVerification() {
+        return ROOT_CLOSE_DELAY_TICKS;
     }
 
     private static void updatePassiveProvocation(ServerLevel level) {

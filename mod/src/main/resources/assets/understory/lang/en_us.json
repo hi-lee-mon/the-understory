@@ -51,5 +51,8 @@
   "item.understory.scavenger_hook": "Scavenger Hook",
   "item.understory.scratched_record_harvest": "Scratched Record - \"Harvest Song\"",
   "jukebox_song.understory.harvest_song": "Scratched Record - \"Harvest Song\"",
-  "subtitles.understory.harvest_song": "Scratched record plays"
+  "subtitles.understory.harvest_song": "Scratched record plays",
+  "block.understory.letter_leaf": "Letter Leaf",
+  "block.understory.unripe_moon_fruit": "Unripe Moon Fruit",
+  "block.understory.firefly_glow": "Firefly Glow"
 }

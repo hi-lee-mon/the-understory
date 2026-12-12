@@ -51,5 +51,8 @@
   "item.understory.scavenger_hook": "拾い人の鉤",
   "item.understory.scratched_record_harvest": "かすれたレコード――「みのりのうた」",
   "jukebox_song.understory.harvest_song": "かすれたレコード――「みのりのうた」",
-  "subtitles.understory.harvest_song": "かすれたレコードが鳴る"
+  "subtitles.understory.harvest_song": "かすれたレコードが鳴る",
+  "block.understory.letter_leaf": "手紙の葉",
+  "block.understory.unripe_moon_fruit": "青い未熟な実",
+  "block.understory.firefly_glow": "蛍の残光"
 }

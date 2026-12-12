@@ -129,6 +129,40 @@ public final class UnderstoryBlocks {
                     .strength(2.0F, 6.0F)
                     .sound(SoundType.STONE)));
 
+    /** S2-11：読み物としては数えない、木へ揺れる白い手紙の葉。 */
+    public static final DeferredBlock<MoonForestDecorBlock> LETTER_LEAF = BLOCKS.register(
+            "letter_leaf",
+            () -> new MoonForestDecorBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SNOW)
+                    .strength(0.1F)
+                    .sound(SoundType.GRASS)
+                    .noOcclusion()
+                    .noCollission(),
+                    MoonForestDecorBlock.paperShape()));
+
+    /** S2-11：硬くて摘めない、果樹園の青い実。 */
+    public static final DeferredBlock<MoonForestDecorBlock> UNRIPE_MOON_FRUIT = BLOCKS.register(
+            "unripe_moon_fruit",
+            () -> new MoonForestDecorBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BLUE)
+                    .strength(0.3F)
+                    .sound(SoundType.STONE)
+                    .noOcclusion()
+                    .noCollission(),
+                    MoonForestDecorBlock.smallCenteredShape(6.0D)));
+
+    /** S2-11：枝路を装置でなく気配で示す弱い残光。 */
+    public static final DeferredBlock<MoonForestDecorBlock> FIREFLY_GLOW = BLOCKS.register(
+            "firefly_glow",
+            () -> new MoonForestDecorBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_LIGHT_GREEN)
+                    .strength(0.1F)
+                    .sound(SoundType.GLASS)
+                    .noOcclusion()
+                    .noCollission()
+                    .lightLevel(state -> 7),
+                    MoonForestDecorBlock.smallCenteredShape(2.0D)));
+
     /** VS-24：シェーダーOFFでも径を示す一次導線の月光。 */
     public static final DeferredBlock<MoonlightStreakBlock> MOONLIGHT_STREAK = BLOCKS.register(
             "moonlight_streak",
@@ -138,7 +172,11 @@ public final class UnderstoryBlocks {
                     .sound(SoundType.GLASS)
                     .noOcclusion()
                     .noCollission()
-                    .lightLevel(state -> 15)));
+                    .lightLevel(state -> switch (state.getValue(com.understory.moonlight.MoonlightStreakBlock.INTENSITY)) {
+                        case 0 -> 8;
+                        case 2 -> 15;
+                        default -> 14;
+                    })));
 
     private UnderstoryBlocks() {
     }

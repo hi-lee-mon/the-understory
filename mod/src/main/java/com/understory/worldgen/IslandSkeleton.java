@@ -61,10 +61,27 @@ public final class IslandSkeleton {
     private static final List<String> MOON_FOREST_CRITICAL_ROUTE = List.of(
             "letter_path_entrance",
             "approach_path",
+            "main_turn_before_orchard",
             "unwritten_orchard",
+            "main_turn_before_hut",
             "moon_view_hut",
+            "main_turn_before_reading",
             "moon_reading_hill",
             "picking_hill");
+    private static final List<String> MOON_FOREST_SHORTCUT_ROUTE = List.of(
+            "unwritten_orchard",
+            "shortcut_mouth",
+            "shortcut_mid1",
+            "shortcut_mid2",
+            "shortcut_exit",
+            "moon_reading_hill");
+    private static final List<String> MOON_FOREST_DETOUR_ROUTE = List.of(
+            "moon_view_hut",
+            "detour_mouth",
+            "detour_bend",
+            "predecessor_camp",
+            "detour_return",
+            "moon_reading_hill");
     private static volatile Map<ResourceLocation, ReefLayoutDefinition> cachedLayoutSource;
     private static volatile List<ReefLayoutDefinition> cachedSliceLayouts = List.of();
     private static volatile List<ReefLayoutDefinition> heightCacheVersion = List.of();
@@ -619,7 +636,29 @@ public final class IslandSkeleton {
         if (!"moon_forest".equals(layout.terrain().shape())) {
             return height;
         }
-        return applyPathInfluence(height, layout, x, z, MOON_FOREST_CRITICAL_ROUTE, 3.5, 8.0, 1.0, 0.02, 503);
+        double result = applyPathInfluence(height, layout, x, z, MOON_FOREST_CRITICAL_ROUTE, 3.5, 8.0, 1.0, 0.02, 503);
+        result = applyPathInfluence(result, layout, x, z, MOON_FOREST_SHORTCUT_ROUTE, 2.2, 5.8, 0.92, 0.04, 505);
+        return applyPathInfluence(result, layout, x, z, MOON_FOREST_DETOUR_ROUTE, 2.0, 5.2, 0.86, 0.06, 507);
+    }
+
+    /** S2-11：月の林の地表材判定。1=近道の根張り、2=寄り道の薄い砂利帯、3=主径の固めた土。 */
+    public static int moonForestBranchSurfaceKind(ReefLayoutDefinition layout, int x, int z) {
+        if (layout == null || !"moon_forest".equals(layout.terrain().shape())) {
+            return 0;
+        }
+        PathSample shortcut = sampleAnchorPath(layout, MOON_FOREST_SHORTCUT_ROUTE, x, z);
+        if (shortcut != null && shortcut.horizontalDistance() <= 2.25) {
+            return 1;
+        }
+        PathSample detour = sampleAnchorPath(layout, MOON_FOREST_DETOUR_ROUTE, x, z);
+        if (detour != null && detour.horizontalDistance() <= 2.0) {
+            return 2;
+        }
+        PathSample critical = sampleAnchorPath(layout, MOON_FOREST_CRITICAL_ROUTE, x, z);
+        if (critical != null && critical.horizontalDistance() <= 2.75) {
+            return 3;
+        }
+        return 0;
     }
 
     private static double applyDriftBeachWalkingSpine(double height, ReefLayoutDefinition layout, int x, int z) {
