@@ -1,0 +1,12 @@
+{
+  "salvage_item_id": "understory:scratched_record_harvest",
+  "origin_flag": false,
+  "page_data": {
+    "title": "かすれたレコード――「みのりのうた」",
+    "pages": [
+      "（月下の小島の小さな祠に、すり切れたレコードが置かれていた——『かすれたレコード――「みのりのうた」』。途中で止まったままの曲）"
+    ],
+    "page_type": "flavor"
+  },
+  "bind_target": "understory:chapter01/lore"
+}

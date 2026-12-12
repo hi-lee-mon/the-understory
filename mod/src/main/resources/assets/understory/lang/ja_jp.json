@@ -48,5 +48,8 @@
   "item.understory.paper_piece": "紙片",
   "item.understory.blank_name_tag": "白紙の名札",
   "item.understory.full_moon_crystal": "満ちた月の結晶",
-  "item.understory.scavenger_hook": "拾い人の鉤"
+  "item.understory.scavenger_hook": "拾い人の鉤",
+  "item.understory.scratched_record_harvest": "かすれたレコード――「みのりのうた」",
+  "jukebox_song.understory.harvest_song": "かすれたレコード――「みのりのうた」",
+  "subtitles.understory.harvest_song": "かすれたレコードが鳴る"
 }

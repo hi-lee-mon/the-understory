@@ -1,0 +1,14 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:moonlit_islet",
+    "name": "islet_shallow_landing",
+    "offset": {
+      "x": 2,
+      "y": 1,
+      "z": 1
+    }
+  },
+  "text": "沖に出ると、月が近くなる気がした。気のせいか"
+}

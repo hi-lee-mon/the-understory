@@ -1,0 +1,13 @@
+{
+  "type": "loot_chest",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:moonlit_islet",
+    "name": "islet_shallow_landing",
+    "offset": {
+      "x": -2,
+      "y": 0,
+      "z": 3
+    }
+  }
+}

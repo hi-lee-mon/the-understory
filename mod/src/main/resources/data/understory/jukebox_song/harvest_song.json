@@ -1,0 +1,8 @@
+{
+  "sound_event": "understory:music_disc_harvest_song",
+  "description": {
+    "translate": "jukebox_song.understory.harvest_song"
+  },
+  "length_in_seconds": 71.0,
+  "comparator_output": 7
+}

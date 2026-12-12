@@ -21,6 +21,9 @@ public final class MoonForestStructureBuilder {
             case "moon_predecessor_camp" -> buildPredecessorCamp(level, floor);
             case "moon_reading_hill_stone" -> buildReadingHillStone(level, floor);
             case "moon_arena_pedestal" -> buildArenaPedestal(level, floor);
+            case "moon_islet_shrine" -> buildMoonlitShrine(level, floor);
+            case "moon_shallows_marker" -> buildMoonlitShallowsMarker(level, floor);
+            case "moon_forest_shallows_driftage" -> buildForestShallowsDriftage(level, floor);
             default -> throw new IllegalStateException("未知の月の林構造種別です: " + kind);
         }
         return floor;
@@ -195,6 +198,53 @@ public final class MoonForestStructureBuilder {
         fill(level, center.getX() - 1, center.getX() + 1, center.getY() + 1, center.getY() + 1,
                 center.getZ() - 1, center.getZ() + 1, Blocks.STONE_BRICK_SLAB.defaultBlockState());
         set(level, center.getX(), center.getY() + 2, center.getZ(), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+    }
+
+    /** S2-04：祠は地形を整地せず、地表の上へ小さな石組みだけを乗せる。 */
+    private static void buildMoonlitShrine(ServerLevel level, BlockPos center) {
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                int distance = Math.abs(dx) + Math.abs(dz);
+                if (distance == 3 || (distance == 2 && Math.abs(dx) == 1 && Math.abs(dz) == 1)) {
+                    setIfReplaceable(level, center.getX() + dx, center.getY() + 1, center.getZ() + dz,
+                            Blocks.STONE_BRICK_SLAB.defaultBlockState());
+                }
+            }
+        }
+        for (int[] offset : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            setIfReplaceable(level, center.getX() + offset[0], center.getY() + 1, center.getZ() + offset[1],
+                    Blocks.STONE_BRICK_SLAB.defaultBlockState());
+        }
+        setIfReplaceable(level, center.getX(), center.getY() + 1, center.getZ(),
+                Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+        for (int[] offset : new int[][]{{2, 0}, {-2, 0}, {0, 2}, {0, -2}}) {
+            setIfReplaceable(level, center.getX() + offset[0], center.getY() + 1, center.getZ() + offset[1],
+                    Blocks.COBBLESTONE_WALL.defaultBlockState());
+        }
+    }
+
+    /** S2-04：林側の着岸点へ、拾得経済へ入らない小さな漂着物集積を置く。 */
+    private static void buildForestShallowsDriftage(ServerLevel level, BlockPos center) {
+        setIfReplaceable(level, center.getX(), center.getY() + 1, center.getZ(), Blocks.SPRUCE_LOG.defaultBlockState());
+        setIfReplaceable(level, center.getX() + 1, center.getY() + 1, center.getZ(), Blocks.OAK_LOG.defaultBlockState());
+        setIfReplaceable(level, center.getX(), center.getY() + 1, center.getZ() + 1, Blocks.SPRUCE_SLAB.defaultBlockState());
+    }
+
+    /** S2-04：泳ぎ経路の立てる浅瀬へ、灯りを持たない漂着物の標を1点だけ立てる。 */
+    private static void buildMoonlitShallowsMarker(ServerLevel level, BlockPos center) {
+        for (int y = center.getY(); y <= center.getY() + 3; y++) {
+            setIfReplaceable(level, center.getX(), y, center.getZ(), Blocks.SPRUCE_LOG.defaultBlockState());
+        }
+        setIfReplaceable(level, center.getX(), center.getY() + 4, center.getZ(), Blocks.SPRUCE_SLAB.defaultBlockState());
+        setIfReplaceable(level, center.getX() + 1, center.getY() + 2, center.getZ(), Blocks.OAK_LOG.defaultBlockState());
+    }
+
+    private static void setIfReplaceable(ServerLevel level, int x, int y, int z, BlockState state) {
+        BlockPos pos = new BlockPos(x, y, z);
+        BlockState existing = level.getBlockState(pos);
+        if (existing.isAir() || existing.canBeReplaced() || existing.is(Blocks.WATER)) {
+            set(level, x, y, z, state);
+        }
     }
 
     private static void fillAirFoundation(ServerLevel level, int x1, int x2, int y, int z1, int z2) {

@@ -1,0 +1,10 @@
+{
+  "type": "structure",
+  "dimension": "understory:the_understory",
+  "position": {
+    "x": 300,
+    "y": 60,
+    "z": 84
+  },
+  "subject": "moon_shallows_marker"
+}

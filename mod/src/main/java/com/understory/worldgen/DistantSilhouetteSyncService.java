@@ -18,6 +18,8 @@ import java.util.Map;
 /** VS-13：遠望専用シルエットの配置を、データパック同期へ乗せる。 */
 public final class DistantSilhouetteSyncService {
     private static final ResourceLocation DRIFT_BEACH = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "drift_beach");
+    private static final ResourceLocation MOON_FOREST = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "moon_forest");
+    private static final ResourceLocation MOONLIT_ISLET = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "moonlit_islet");
 
     private DistantSilhouetteSyncService() {
     }
@@ -71,10 +73,41 @@ public final class DistantSilhouetteSyncService {
             return null;
         }
         Position capePosition = cape.position();
+        Position isletPosition = anchorPosition(MOONLIT_ISLET, "moonlit_vista_rim");
+        List<DistantSilhouetteSyncPayload.VistaLight> vistaLights = new ArrayList<>();
+        addVistaLight(vistaLights, "forest_return", MOON_FOREST, "west_shallows_edge", 170, 210, 190);
+        addVistaLight(vistaLights, "village_lights", DRIFT_BEACH, "village_center", 235, 166, 78);
+        addVistaLight(vistaLights, "beach_cape", DRIFT_BEACH, "scenic_cape", 198, 214, 232);
         return new DistantSilhouetteSyncPayload(
                 capePosition.x(),
                 capePosition.y(),
                 capePosition.z(),
-                List.copyOf(silhouettes));
+                isletPosition == null ? 0 : isletPosition.x(),
+                isletPosition == null ? 0 : isletPosition.y(),
+                isletPosition == null ? 0 : isletPosition.z(),
+                List.copyOf(silhouettes),
+                List.copyOf(vistaLights));
+    }
+
+    private static Position anchorPosition(ResourceLocation reefId, String anchorName) {
+        ReefLayoutDefinition reef = UnderstoryContentManager.reefLayout(reefId);
+        if (reef == null || reef.anchor(anchorName) == null) {
+            return null;
+        }
+        return reef.anchor(anchorName).position();
+    }
+
+    private static void addVistaLight(
+            List<DistantSilhouetteSyncPayload.VistaLight> lights,
+            String id,
+            ResourceLocation reefId,
+            String anchorName,
+            int r,
+            int g,
+            int b) {
+        Position pos = anchorPosition(reefId, anchorName);
+        if (pos != null) {
+            lights.add(new DistantSilhouetteSyncPayload.VistaLight(id, pos.x(), pos.y() + 3, pos.z(), r, g, b));
+        }
     }
 }

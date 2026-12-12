@@ -1,0 +1,11 @@
+{
+  "music_disc_harvest_song": {
+    "sounds": [
+      {
+        "name": "minecraft:records/11",
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.understory.harvest_song"
+  }
+}

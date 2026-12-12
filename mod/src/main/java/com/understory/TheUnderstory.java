@@ -34,6 +34,7 @@ public class TheUnderstory {
         UnderstoryEntities.ENTITIES.register(modEventBus);
         UnderstoryBlocks.BLOCKS.register(modEventBus);
         UnderstoryBlockEntities.BLOCK_ENTITIES.register(modEventBus);
+        com.understory.sound.UnderstorySoundEvents.SOUND_EVENTS.register(modEventBus);
         UnderstoryItems.ITEMS.register(modEventBus);
         com.understory.menu.UnderstoryMenus.MENUS.register(modEventBus);
         com.understory.crafting.UnderstoryRecipes.TYPES.register(modEventBus);
@@ -137,6 +138,8 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs29ForeignChunkVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs30MolderEconomyVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs31SalvageCraftingVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs32MoonlitIsletVerification::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs32MoonlitIsletVerification::onServerTick);
         // S2-02：個人没腐度経済・住人敵対化・素材の精
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerLoggedIn);
@@ -168,6 +171,9 @@ public class TheUnderstory {
         // VS-21：窪地の没腐の塊。由来物配達の後で論理遭遇へ結ぶ。
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.MolderMassService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.MolderMassService::onLivingDeath);
+        // S2-04：月下の小島の固定核小遭遇。序章とは別台帳だが同じ塊実体を使う。
+        NeoForge.EVENT_BUS.addListener(com.understory.encounter.MoonlitTrialService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.encounter.MoonlitTrialService::onLivingDeath);
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
         // S2-01：縁の地・異物チャンク・縁の羅針盤・片道入口フォールバック。
         // H-06 案A2の本実装として、偽表示送信・実ブロック追従・採掘/設置抑制を扱う。

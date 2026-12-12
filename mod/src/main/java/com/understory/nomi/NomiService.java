@@ -27,6 +27,8 @@ import java.util.UUID;
 /** VS-19：ノミの出会い・随伴・嗅ぎ分け・迷子リカバリのサーバー権威サービス。 */
 public final class NomiService {
     private static final ResourceLocation DRIFT_BEACH = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "drift_beach");
+    private static final ResourceLocation MOON_FOREST = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "moon_forest");
+    private static final ResourceLocation MOONLIT_ISLET = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "moonlit_islet");
     private static final int STATIONARY_LOST_TICKS = 90 * 20;
     private static final int EXPLICIT_LOST_TICKS = 270 * 20;
     private static final int STAGE_INTERVAL_TICKS = 10 * 20;
@@ -201,26 +203,41 @@ public final class NomiService {
         }
 
         long lostTicks = gameTime - state.getLong("lost_since");
+        boolean moonlit = isMoonlitTravelArea(player);
         if (state.getInt("recovery_stage") < 1) {
             state.putInt("recovery_stage", 1);
-            say(player, state, "recover_environment", "月の筋と岬の灯りが、来た方角をもう一度示す");
-            showDirectionCue(player, 3.0);
+            say(player, state, "recover_environment", moonlit
+                    ? "浅瀬の漂着物と月が、林へ戻る方角をもう一度示す"
+                    : "月の筋と岬の灯りが、来た方角をもう一度示す");
+            if (moonlit) {
+                showMoonlitEnvironmentCue(player, recoveryTarget(player), false);
+            } else {
+                showDirectionCue(player, recoveryTarget(player), 3.0);
+            }
         }
         if (lostTicks >= STAGE_INTERVAL_TICKS && state.getInt("recovery_stage") < 2) {
             state.putInt("recovery_stage", 2);
-            say(player, state, "recover_compass", "没腐コンパスが淀みの方角だけを指した");
-            showDirectionCue(player, 7.0);
+            say(player, state, "recover_compass", moonlit
+                    ? "浅瀬の標が、林側の灯りへ続く"
+                    : "没腐コンパスが淀みの方角だけを指した");
+            if (moonlit) {
+                showMoonlitEnvironmentCue(player, recoveryTarget(player), true);
+            } else {
+                showDirectionCue(player, recoveryTarget(player), 7.0);
+            }
         }
         if (lostTicks >= STAGE_INTERVAL_TICKS * 2L && state.getInt("recovery_stage") < 3) {
             state.putInt("recovery_stage", 3);
-            say(player, state, "recover_nomi", "ノミ「迷ったな。淀みはこっちだ」");
-            showDirectionCue(player, 9.0);
+            say(player, state, "recover_nomi", moonlit
+                    ? "ノミ「迷ったな。浅瀬はこっちだ。灯りまで泳げ」"
+                    : "ノミ「迷ったな。淀みはこっちだ」");
+            showDirectionCue(player, recoveryTarget(player), 9.0);
         }
         boolean explicitAllowed = lostTicks >= EXPLICIT_LOST_TICKS || state.getInt("loop_reentries") >= 2;
         if (explicitAllowed && state.getInt("recovery_stage") >= 3 && state.getInt("recovery_stage") < 4) {
             state.putInt("recovery_stage", 4);
             say(player, state, "recover_explicit", explicitDirectionLine(player));
-            showDirectionCue(player, 12.0);
+            showDirectionCue(player, recoveryTarget(player), 12.0);
         }
     }
 
@@ -266,16 +283,66 @@ public final class NomiService {
 
     /** VS-21：未完の小遭遇でも同じ没腐コンパス演出を再利用する。 */
     public static void showStagnationCue(ServerPlayer player, double length) {
-        showDirectionCue(player, length);
+        showDirectionCue(player, anchor("stagnant_hollow"), length);
     }
 
-    private static void showDirectionCue(ServerPlayer player, double length) {
-        BlockPos stagnation = anchor("stagnant_hollow");
-        if (stagnation == null) {
+    /** S2-04：月下の小島と浅瀬では、装置ではなく林側の着岸点を復帰目標にする。 */
+    public static BlockPos recoveryTarget(ServerPlayer player) {
+        if (!isMoonlitTravelArea(player)) {
+            return anchor("stagnant_hollow");
+        }
+        var forest = UnderstoryContentManager.reefLayout(MOON_FOREST);
+        if (forest == null || forest.anchor("west_shallows_edge") == null) {
+            return anchor("stagnant_hollow");
+        }
+        var pos = forest.anchor("west_shallows_edge").position();
+        return new BlockPos(pos.x(), pos.y(), pos.z());
+    }
+
+    public static boolean isMoonlitTravelArea(ServerPlayer player) {
+        var islet = UnderstoryContentManager.reefLayout(MOONLIT_ISLET);
+        if (islet == null) {
+            return false;
+        }
+        var center = islet.center();
+        double rx = Math.max(1, islet.terrain().radiusX() + 8);
+        double rz = Math.max(1, islet.terrain().radiusZ() + 8);
+        double dx = (player.getX() - center.x()) / rx;
+        double dz = (player.getZ() - center.z()) / rz;
+        boolean onOrNearIslet = dx * dx + dz * dz <= 1.2D;
+        boolean inSwimShallows = player.getX() >= 282.0D && player.getX() <= 324.0D
+                && player.getZ() >= 66.0D && player.getZ() <= 122.0D;
+        return onOrNearIslet || inSwimShallows;
+    }
+
+    /** 小島側の環境再提示。プレイヤーから魔法の線を引かず、浅瀬の標と林側の灯りそのものを瞬かせる。 */
+    private static void showMoonlitEnvironmentCue(ServerPlayer player, BlockPos target, boolean stronger) {
+        ResourceLocation markerId = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "vs32_shallows_marker");
+        var markerPlacement = UnderstoryContentManager.placements().get(markerId);
+        if (markerPlacement != null) {
+            com.understory.salvage.ContentPlacementService.resolvePosition(markerPlacement)
+                    .ifPresent(pos -> sendLandmarkParticles(player,
+                            new BlockPos(pos.x(), pos.y(), pos.z()), stronger ? 5 : 3));
+        }
+        if (target != null) {
+            sendLandmarkParticles(player, target, stronger ? 5 : 3);
+        }
+    }
+
+    private static void sendLandmarkParticles(ServerPlayer player, BlockPos pos, int count) {
+        for (int i = 0; i < count; i++) {
+            player.serverLevel().sendParticles(player, ParticleTypes.END_ROD, true,
+                    pos.getX() + 0.5D, pos.getY() + 0.7D + i * 0.65D, pos.getZ() + 0.5D,
+                    1, 0.06D, 0.06D, 0.06D, 0.0D);
+        }
+    }
+
+    private static void showDirectionCue(ServerPlayer player, BlockPos target, double length) {
+        if (target == null) {
             return;
         }
         Vec3 start = player.position().add(0.0, 1.0, 0.0);
-        Vec3 direction = Vec3.atCenterOf(stagnation).subtract(player.position());
+        Vec3 direction = Vec3.atCenterOf(target).subtract(player.position());
         direction = new Vec3(direction.x, 0.0, direction.z);
         if (direction.lengthSqr() < 1.0E-4) {
             return;
@@ -288,7 +355,7 @@ public final class NomiService {
     }
 
     private static String explicitDirectionLine(ServerPlayer player) {
-        BlockPos stagnation = anchor("stagnant_hollow");
+        BlockPos stagnation = recoveryTarget(player);
         if (stagnation == null) {
             return "ノミ「淀みへ向かえ。まっすぐだ」";
         }
@@ -297,7 +364,9 @@ public final class NomiService {
         String eastWest = dx >= 0 ? "東" : "西";
         String northSouth = dz >= 0 ? "南" : "北";
         String dominant = Math.abs(dx) >= Math.abs(dz) ? eastWest : northSouth;
-        return "ノミ「淀みは" + dominant + "だ。灯りを背にして進め」";
+        return isMoonlitTravelArea(player)
+                ? "ノミ「林は" + dominant + "だ。浅瀬を辿って戻れ」"
+                : "ノミ「淀みは" + dominant + "だ。灯りを背にして進め」";
     }
 
     private static NomiEntity ensureNomi(ServerLevel level, ServerPlayer player, CompoundTag state, Vec3 spawnPosition, boolean pullToPlayer) {

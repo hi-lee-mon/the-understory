@@ -1,0 +1,15 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:moonlit_islet",
+    "name": "islet_shallow_landing",
+    "offset": {
+      "x": -1,
+      "y": 1,
+      "z": -1
+    }
+  },
+  "item_id": "understory:worn_farm_tool",
+  "layer": "world_unique"
+}

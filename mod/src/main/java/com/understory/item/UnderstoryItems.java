@@ -192,6 +192,13 @@ public final class UnderstoryItems {
                                     net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
                             .build()));
 
+    /** S2-04：N-ITEM-101。月下の小島の祠に置かれる、途中で止まったレコード。 */
+    public static final DeferredItem<Item> SCRATCHED_RECORD_HARVEST = ITEMS.registerItem(
+            "scratched_record_harvest",
+            Item::new,
+            new Item.Properties().stacksTo(1).rarity(Rarity.RARE)
+                    .jukeboxPlayable(com.understory.sound.UnderstorySoundEvents.HARVEST_SONG));
+
     /** S2-01：N-GEAR-011。現実側で縁の地・異物を指す序盤の案内器。 */
     public static final DeferredItem<EdgeCompassItem> EDGE_COMPASS = ITEMS.registerItem(
             "edge_compass",

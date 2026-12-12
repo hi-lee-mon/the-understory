@@ -1,0 +1,13 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "小さな島の絵本",
+    "pages": [
+      "小さな島に、ひとつの実が落ちました。月は、ずっとそれを見ていました。",
+      "実は、だれにも摘まれないまま、島の土に還りました。種は、まだ眠っています。"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter01/lore"
+}

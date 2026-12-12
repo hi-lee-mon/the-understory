@@ -116,6 +116,21 @@ public class UnderstoryClient {
         public SalvageObjectRenderer(EntityRendererProvider.Context context) {
             super(context);
         }
+
+        @Override
+        public void render(net.minecraft.world.entity.Display.ItemDisplay entity, float entityYaw, float partialTicks,
+                           com.mojang.blaze3d.vertex.PoseStack poseStack,
+                           net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight) {
+            poseStack.pushPose();
+            if (entity instanceof com.understory.salvage.SalvageObjectEntity salvage
+                    && "understory:vs32_moonlit_trial_core".equals(salvage.placementId())) {
+                // 小島の核は正典上の「大もの」。持ち品IDは通常の結晶のまま、世界内の見えだけ大きくする。
+                poseStack.translate(0.0, 0.22, 0.0);
+                poseStack.scale(1.65F, 1.65F, 1.65F);
+            }
+            super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+            poseStack.popPose();
+        }
     }
 
     /** VS-25：最終モデル前の骨格表示。狼の輪郭を大きくし、通常の獣と区別する。 */

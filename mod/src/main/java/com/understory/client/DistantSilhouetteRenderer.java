@@ -45,7 +45,11 @@ public final class DistantSilhouetteRenderer {
         }
         double capeDx = minecraft.player.getX() - data.capeX();
         double capeDz = minecraft.player.getZ() - data.capeZ();
-        if (capeDx * capeDx + capeDz * capeDz > 42.0 * 42.0) {
+        boolean nearCape = capeDx * capeDx + capeDz * capeDz <= 42.0 * 42.0;
+        double isletDx = minecraft.player.getX() - data.isletX();
+        double isletDz = minecraft.player.getZ() - data.isletZ();
+        boolean nearIslet = data.isletX() != 0 && isletDx * isletDx + isletDz * isletDz <= 55.0 * 55.0;
+        if (!nearCape && !nearIslet) {
             return;
         }
 
@@ -53,6 +57,11 @@ public final class DistantSilhouetteRenderer {
         Vec3 camera = event.getCamera().getPosition();
         for (DistantSilhouetteSyncPayload.Silhouette silhouette : data.silhouettes()) {
             renderSilhouette(builder, camera, silhouette);
+        }
+        if (nearIslet) {
+            for (DistantSilhouetteSyncPayload.VistaLight light : data.vistaLights()) {
+                renderVistaLight(builder, camera, light);
+            }
         }
         MeshData mesh = builder.build();
         if (mesh != null) {
@@ -97,6 +106,36 @@ public final class DistantSilhouetteRenderer {
         } else {
             rect(builder, camera, frame, 0.0, 100.0, 62.5, 10.0, 22, 29, 36, 145);
         }
+    }
+
+    /** S2-04：小島から戻る方向へ読める、主線側の小さな灯り。シルエットより弱く細く出す。 */
+    private static void renderVistaLight(
+            BufferBuilder builder,
+            Vec3 camera,
+            DistantSilhouetteSyncPayload.VistaLight light) {
+        double dx = light.x() - camera.x;
+        double dz = light.z() - camera.z;
+        double actualDistance = Math.hypot(dx, dz);
+        if (actualDistance < 1.0) {
+            return;
+        }
+        double dirX = dx / actualDistance;
+        double dirZ = dz / actualDistance;
+        double scale = Math.min(1.0, RENDER_DISTANCE / actualDistance);
+        Frame frame = new Frame(
+                camera.x + dirX * actualDistance * scale,
+                camera.z + dirZ * actualDistance * scale,
+                scale,
+                -dirZ,
+                dirX,
+                dirX,
+                dirZ,
+                light.y());
+        double width = "village_lights".equals(light.id()) ? 6.0 : 4.0;
+        double height = "village_lights".equals(light.id()) ? 5.0 : 4.0;
+        rect(builder, camera, frame, 0.0, width, light.y(), height, light.r(), light.g(), light.b(), 150);
+        rect(builder, camera, frame, width * 0.45, Math.max(1.4, width * 0.25), light.y() + height,
+                2.0, light.r(), light.g(), light.b(), 125);
     }
 
     private static void harbor(BufferBuilder builder, Vec3 camera, Frame frame) {

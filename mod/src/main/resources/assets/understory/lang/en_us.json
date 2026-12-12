@@ -48,5 +48,8 @@
   "item.understory.paper_piece": "Paper Piece",
   "item.understory.blank_name_tag": "Blank Name Tag",
   "item.understory.full_moon_crystal": "Full Moon Crystal",
-  "item.understory.scavenger_hook": "Scavenger Hook"
+  "item.understory.scavenger_hook": "Scavenger Hook",
+  "item.understory.scratched_record_harvest": "Scratched Record - \"Harvest Song\"",
+  "jukebox_song.understory.harvest_song": "Scratched Record - \"Harvest Song\"",
+  "subtitles.understory.harvest_song": "Scratched record plays"
 }

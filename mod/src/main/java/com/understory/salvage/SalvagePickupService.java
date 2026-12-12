@@ -35,7 +35,8 @@ public final class SalvagePickupService {
         if (entity.placementId().isEmpty() || entity.isRemoved()) {
             return false;
         }
-        if (com.understory.encounter.MolderMassService.isPickupLocked(player.server, entity.placementId())) {
+        if (com.understory.encounter.MolderMassService.isPickupLocked(player.server, entity.placementId())
+                || com.understory.encounter.MoonlitTrialService.isPickupLocked(player.server, entity.placementId())) {
             return false;
         }
         if (com.understory.encounter.MoonWolfService.isPickupSuppressed(player, entity.blockPosition())) {
@@ -100,7 +101,11 @@ public final class SalvagePickupService {
             com.understory.moonlight.MoonlightEnvironmentService.onEveFruitPicked(player);
         }
         if (smallEncounterExposed) {
-            com.understory.encounter.MolderMassService.onOriginPicked(player, entity.placementId());
+            if (com.understory.encounter.MoonlitTrialService.CORE_PLACEMENT_ID.equals(entity.placementId())) {
+                com.understory.encounter.MoonlitTrialService.onOriginPicked(player, entity.placementId());
+            } else {
+                com.understory.encounter.MolderMassService.onOriginPicked(player, entity.placementId());
+            }
         }
         com.understory.nomi.NomiService.onSalvagePicked(player, stack, origin, smallEncounterExposed);
         player.playNotifySound(

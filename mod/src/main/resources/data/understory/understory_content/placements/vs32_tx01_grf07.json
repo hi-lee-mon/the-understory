@@ -1,0 +1,14 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:moonlit_islet",
+    "name": "moonlit_trial_hollow",
+    "offset": {
+      "x": -4,
+      "y": 1,
+      "z": -2
+    }
+  },
+  "text": "ここにも、誰かの捨てた物が届いている"
+}

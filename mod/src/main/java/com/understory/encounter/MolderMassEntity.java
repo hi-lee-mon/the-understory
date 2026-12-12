@@ -43,6 +43,7 @@ public class MolderMassEntity extends Monster implements GeoEntity {
     private final EncounterStateMachine stateMachine = new EncounterStateMachine();
     private int windupTicks;
     private int attackCooldownTicks;
+    private String encounterKey = "";
 
     public MolderMassEntity(EntityType<? extends MolderMassEntity> type, Level level) {
         super(type, level);
@@ -67,6 +68,14 @@ public class MolderMassEntity extends Monster implements GeoEntity {
     @Override
     protected void registerGoals() {
         // 接近と接触攻撃はtick内の最小状態機械で行う。汎用MeleeAttackGoalへ分けると1.5秒予備の数値が読みにくい。
+    }
+
+    public String encounterKey() {
+        return encounterKey;
+    }
+
+    public void encounterKey(String encounterKey) {
+        this.encounterKey = encounterKey == null ? "" : encounterKey;
     }
 
     public EncounterStateMachine stateMachine() {
@@ -209,7 +218,11 @@ public class MolderMassEntity extends Monster implements GeoEntity {
         }
         boolean hurt = super.hurt(source, amount);
         if (hurt && !level().isClientSide) {
-            MolderMassService.onMassDamaged(this, source);
+            if (MoonlitTrialService.ENCOUNTER_KEY.equals(encounterKey)) {
+                MoonlitTrialService.onMassDamaged(this, source);
+            } else {
+                MolderMassService.onMassDamaged(this, source);
+            }
         }
         return hurt;
     }
@@ -219,7 +232,11 @@ public class MolderMassEntity extends Monster implements GeoEntity {
         if (!level().isClientSide && inCombatPhase()) {
             // 撃破は消滅ではなく鎮静。死亡演出・ドロップ・除去へ進ませない。
             setHealth(Math.max(1.0F, getHealth()));
-            MolderMassService.onMassStilled(this);
+            if (MoonlitTrialService.ENCOUNTER_KEY.equals(encounterKey)) {
+                MoonlitTrialService.onMassStilled(this);
+            } else {
+                MolderMassService.onMassStilled(this);
+            }
             return;
         }
         super.die(source);
@@ -229,6 +246,7 @@ public class MolderMassEntity extends Monster implements GeoEntity {
     public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         restorePhase(EncounterStateMachine.Phase.byName(tag.getString("understory_phase")), tag.getInt("understory_phase_ticks"));
+        encounterKey = tag.getString("understory_encounter_key");
     }
 
     @Override
@@ -236,6 +254,7 @@ public class MolderMassEntity extends Monster implements GeoEntity {
         super.addAdditionalSaveData(tag);
         tag.putString("understory_phase", stateMachine.phase().name().toLowerCase(java.util.Locale.ROOT));
         tag.putInt("understory_phase_ticks", stateMachine.phaseTicks());
+        tag.putString("understory_encounter_key", encounterKey);
     }
 
     @Override

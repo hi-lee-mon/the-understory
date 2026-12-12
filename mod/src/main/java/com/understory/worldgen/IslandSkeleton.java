@@ -267,7 +267,8 @@ public final class IslandSkeleton {
         double denominator = 0.35;
         double weighted = 0.0;
         for (LayoutAnchor anchor : layout.anchors()) {
-            if ("detail".equals(anchor.kind())) {
+            // structure は狭い着席だけへ使い、島全体の重み付け基底は変えない。
+            if ("detail".equals(anchor.kind()) || "vista".equals(anchor.kind()) || "structure".equals(anchor.kind())) {
                 continue;
             }
             Position p = anchor.position();
@@ -292,7 +293,7 @@ public final class IslandSkeleton {
         LayoutAnchor nearest = null;
         double nearestDistance = Double.MAX_VALUE;
         for (LayoutAnchor anchor : layout.anchors()) {
-            if ("detail".equals(anchor.kind())) {
+            if ("detail".equals(anchor.kind()) || "vista".equals(anchor.kind())) {
                 continue;
             }
             double distance = Math.hypot(x - anchor.position().x(), z - anchor.position().z());
@@ -332,6 +333,7 @@ public final class IslandSkeleton {
             } else if ("small_islet".equals(layout.terrain().shape())) {
                 anchorBlendEnd = switch (nearest.name()) {
                     case "islet_shallow_landing", "moonlit_trial_hollow" -> 7.0;
+                    case "moonlit_shrine" -> 5.0;
                     default -> 10.0;
                 };
             }
