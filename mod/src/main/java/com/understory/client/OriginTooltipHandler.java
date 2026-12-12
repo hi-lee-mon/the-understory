@@ -28,6 +28,11 @@ public final class OriginTooltipHandler {
     }
 
     public static void onItemTooltip(ItemTooltipEvent event) {
+        int insertAt = Math.min(1, event.getToolTip().size());
+        if (com.understory.transfer.CarrySchema.isMoldContaminated(event.getItemStack())) {
+            event.getToolTip().add(insertAt, Component.literal("没腐が滲んでいる").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+        }
+
         OriginData origin = event.getItemStack().get(UnderstoryDataComponents.ORIGIN.get());
         if (origin == null) {
             return; // 非由来物——由来札は出ない
@@ -42,7 +47,6 @@ public final class OriginTooltipHandler {
         String text = OriginLabel.withDiscardLocation(main, origin);
 
         // アイテム名直下（index 1）に由来行を挿入——docs/18 §5.4「ツールチップ内に由来行1行（アイテム名直下）」
-        int insertAt = Math.min(1, event.getToolTip().size());
         event.getToolTip().add(insertAt, Component.literal(text).withStyle(style));
 
         String deliveryState = event.getItemStack().get(UnderstoryDataComponents.ORIGIN_DELIVERY_STATE.get());

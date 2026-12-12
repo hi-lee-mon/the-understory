@@ -214,6 +214,10 @@ public final class ChapterEndingService {
             if (witness) {
                 markPersonalRecord(online, progress, record, "witness");
                 record.witnessNames.add(online.getGameProfile().getName());
+                com.understory.molder.MolderEconomyService.applyChapterClearRecovery(online);
+            }
+            if (online.getUUID().equals(player.getUUID())) {
+                com.understory.molder.MolderEconomyService.applyChapterClearRecovery(online);
             }
             if (witness || online.getUUID().equals(player.getUUID())) {
                 PacketDistributor.sendToPlayer(online, new EndingBlackoutPayload(BLACKOUT_TICKS));
@@ -303,6 +307,7 @@ public final class ChapterEndingService {
         buildFarm(level, record);
         placeEndingWorldDifference(level, record);
         rescueElder(level, record);
+        com.understory.molder.ResidentMolderService.onChapterRescued(server);
         moveLettersToElderDesk(level, record);
         record.reportIssued = true;
         record.worldEffectsApplied = true;

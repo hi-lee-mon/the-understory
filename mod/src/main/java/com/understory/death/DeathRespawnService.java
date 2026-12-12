@@ -34,6 +34,7 @@ public final class DeathRespawnService {
                 || player.isSpectator()) {
             return;
         }
+        com.understory.molder.MolderEconomyService.onCountryDeath(player);
         DeathLossCalculator.Result loss = DeathLossCalculator.compute(player.getInventory());
         MinecraftServer server = player.getServer();
         if (server == null) {

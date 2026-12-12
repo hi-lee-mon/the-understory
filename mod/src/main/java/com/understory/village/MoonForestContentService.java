@@ -87,6 +87,10 @@ public final class MoonForestContentService {
         List<Villager> residents = level.getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(20.0D),
                 villager -> VillageNpcService.roleOf(villager).startsWith("reef_resident_"));
         for (Villager resident : residents) {
+            if (com.understory.molder.ResidentMolderService.phaseOf(player.server, resident)
+                    != com.understory.encounter.EncounterStateMachine.Phase.WAITING) {
+                continue;
+            }
             String role = VillageNpcService.roleOf(resident);
             if ("reef_resident_flee".equals(role) && resident.distanceToSqr(player) < 36.0D) {
                 Vec3 away = resident.position().subtract(player.position());

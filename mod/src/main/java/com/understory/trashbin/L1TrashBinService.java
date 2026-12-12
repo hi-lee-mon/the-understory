@@ -41,6 +41,9 @@ public final class L1TrashBinService {
     private static final TagKey<Item> UNCLASSIFIABLE_OBJECTS = TagKey.create(
             Registries.ITEM,
             ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "unclassifiable_objects"));
+    private static final TagKey<Item> OVERSIZED_OBJECTS = TagKey.create(
+            Registries.ITEM,
+            ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "oversized_objects"));
 
     public record DiscardResult(
             String itemId,
@@ -120,6 +123,18 @@ public final class L1TrashBinService {
                 deliveryOutcome = OriginDeliveryService.OUTCOME_AGGREGATE_FALLBACK;
                 deliveryOverflowCount = count;
                 TheUnderstory.LOGGER.warn("[VS-18] 由来物スナップショットを作れず集約漂着へ縮退: {}", player.getGameProfile().getName(), e);
+            }
+        }
+
+        if (kind == DiscardSiteService.DiscardObjectKind.OVERSIZED) {
+            com.understory.village.TwiceDiscardedData.get(player.server)
+                    .record(stack, player, gameTime, com.understory.village.TwiceDiscardedData.KIND_OVERSIZED);
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("大きすぎるそれは、座へ預かった。"));
+            player.playNotifySound(net.minecraft.sounds.SoundEvents.BUNDLE_DROP_CONTENTS, net.minecraft.sounds.SoundSource.PLAYERS, 0.55F, 0.7F);
+            if (invitationSource.getLevel() instanceof ServerLevel effectLevel) {
+                effectLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
+                        devicePos.getX() + 0.5D, devicePos.getY() + 1.1D, devicePos.getZ() + 0.5D,
+                        10, 0.25D, 0.25D, 0.25D, 0.015D);
             }
         }
 
@@ -247,6 +262,9 @@ public final class L1TrashBinService {
         if (stack.is(UnderstoryItems.L2_TRASH_BIN_ITEM.get())) {
             return DiscardSiteService.DiscardObjectKind.L2_BIN;
         }
+        if (stack.is(OVERSIZED_OBJECTS)) {
+            return DiscardSiteService.DiscardObjectKind.OVERSIZED;
+        }
         if (isOriginObject(stack)) {
             return DiscardSiteService.DiscardObjectKind.ORIGIN_OBJECT;
         }
@@ -291,6 +309,7 @@ public final class L1TrashBinService {
             case GARBAGE -> "garbage";
             case MOLDER_MATERIAL -> "molder_material";
             case UNCLASSIFIABLE -> "unclassifiable";
+            case OVERSIZED -> "oversized";
             case L1_BIN -> "l1_bin";
             case L2_BIN -> "l2_bin";
         };
@@ -298,6 +317,9 @@ public final class L1TrashBinService {
 
     /** docs/23 §6 の章アフィニティの最小分類。実配置は後続スコープなので、記録用の届き先だけを安定して付ける。 */
     public static String chapterAffinity(ItemStack stack, DiscardSiteService.DiscardObjectKind kind) {
+        if (kind == DiscardSiteService.DiscardObjectKind.OVERSIZED) {
+            return "draft_seat";
+        }
         if (kind == DiscardSiteService.DiscardObjectKind.L1_BIN
                 || kind == DiscardSiteService.DiscardObjectKind.L2_BIN
                 || kind == DiscardSiteService.DiscardObjectKind.MOLDER_MATERIAL

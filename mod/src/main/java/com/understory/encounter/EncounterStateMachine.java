@@ -10,7 +10,9 @@ public final class EncounterStateMachine {
         ENGAGED,
         WINDUP,
         STILLED,
-        COMPLETED;
+        COMPLETED,
+        ALERT,
+        HOSTILE;
 
         public static Phase byName(String name) {
             for (Phase phase : values()) {
@@ -51,6 +53,6 @@ public final class EncounterStateMachine {
     }
 
     public boolean inCombat() {
-        return phase == Phase.WAITING || phase == Phase.ENGAGED || phase == Phase.WINDUP;
+        return phase == Phase.WAITING || phase == Phase.ENGAGED || phase == Phase.WINDUP || phase == Phase.ALERT || phase == Phase.HOSTILE;
     }
 }

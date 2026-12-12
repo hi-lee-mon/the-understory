@@ -156,6 +156,16 @@ final class VerificationPlayers {
             return null;
         }
 
+        java.util.List<net.minecraft.network.protocol.game.ClientboundSystemChatPacket> overlaySystemChats() {
+            java.util.List<net.minecraft.network.protocol.game.ClientboundSystemChatPacket> result = new ArrayList<>();
+            for (Packet<?> packet : packets) {
+                if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket chat && chat.overlay()) {
+                    result.add(chat);
+                }
+            }
+            return result;
+        }
+
         net.minecraft.sounds.SoundEvent lastSoundEvent() {
             ClientboundSoundPacket packet = lastSoundPacket();
             return packet == null ? null : packet.getSound().value();

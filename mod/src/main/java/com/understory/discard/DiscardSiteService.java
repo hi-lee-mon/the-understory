@@ -52,12 +52,14 @@ public final class DiscardSiteService {
         GARBAGE,
         MOLDER_MATERIAL,
         UNCLASSIFIABLE,
+        OVERSIZED,
         L1_BIN,
         L2_BIN
     }
 
     public enum DiscardRoute {
         CHAPTER_AFFINITY,
+        SEAT_RECORD,
         AGGREGATE_DRIFT,
         PHYSICAL_DRIFT,
         SITE_GENERATION
@@ -86,6 +88,7 @@ public final class DiscardSiteService {
     public static DiscardRoute routeFor(DiscardObjectKind kind) {
         return switch (kind) {
             case ORIGIN_OBJECT -> DiscardRoute.CHAPTER_AFFINITY;
+            case OVERSIZED -> DiscardRoute.SEAT_RECORD;
             case GARBAGE -> DiscardRoute.AGGREGATE_DRIFT;
             case MOLDER_MATERIAL, UNCLASSIFIABLE -> DiscardRoute.PHYSICAL_DRIFT;
             case L1_BIN, L2_BIN -> DiscardRoute.SITE_GENERATION;

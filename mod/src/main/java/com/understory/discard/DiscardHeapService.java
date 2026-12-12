@@ -204,6 +204,9 @@ public final class DiscardHeapService {
     private static int nonOriginDiscardCount(PlayerDiscards data) {
         int count = 0;
         for (PlayerDiscards.DiscardRecord record : data.discardHistory()) {
+            if (isSeatRecord(record)) {
+                continue;
+            }
             if (!isOriginRecord(record) || isAggregateOriginFallback(record)) {
                 count += Math.max(0, isAggregateOriginFallback(record) ? record.deliveryOverflowCount() : record.count());
             }
@@ -225,6 +228,11 @@ public final class DiscardHeapService {
             case "molder_material", "unclassifiable", "l1_bin", "l2_bin" -> true;
             default -> false;
         };
+    }
+
+    /** 特大物は座行きであり、浜の集約漂着や増築カウントへ載せない。 */
+    private static boolean isSeatRecord(PlayerDiscards.DiscardRecord record) {
+        return "oversized".equals(record.originType());
     }
 
     /** 共同堆積内の仮区画割当。位置だけを共有層へ持ち、内容は所有者の個別層から組み直す。 */
@@ -339,7 +347,7 @@ public final class DiscardHeapService {
             counts.put(category, 0);
         }
         for (PlayerDiscards.DiscardRecord record : data.discardHistory()) {
-            if ((isOriginRecord(record) && !isAggregateOriginFallback(record)) || isPhysicalRecord(record)) {
+            if ((isOriginRecord(record) && !isAggregateOriginFallback(record)) || isPhysicalRecord(record) || isSeatRecord(record)) {
                 continue;
             }
             HeapCategory category = categoryOf(record.itemId());

@@ -83,6 +83,12 @@ public final class VillageNpcService {
         return false;
     }
 
+    /** 直近に同じサーバー内で実体化したNPCを返す。チャンクの可視化前でも検証が実体そのものを追えるようにする。 */
+    public static Optional<Villager> recentlySeated(net.minecraft.server.MinecraftServer server, String placementId) {
+        Villager villager = RECENTLY_SEATED.getOrDefault(server, java.util.Map.of()).get(placementId);
+        return villager == null || villager.isRemoved() ? Optional.empty() : Optional.of(villager);
+    }
+
     public static String roleOf(Villager villager) {
         for (String tag : villager.getTags()) {
             if (tag.startsWith("understory_npc_role_")) {

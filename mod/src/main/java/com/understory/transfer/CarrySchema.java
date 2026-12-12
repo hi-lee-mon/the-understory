@@ -74,7 +74,8 @@ public final class CarrySchema {
     }
 
     public static boolean isMoldContaminated(ItemStack stack) {
-        return stack.is(MOLD_CONTAMINATED);
+        return stack.is(MOLD_CONTAMINATED)
+                || Boolean.TRUE.equals(stack.get(UnderstoryDataComponents.MOLD_CONTAMINATED_DYNAMIC.get()));
     }
 
     public static boolean isCreature(ItemStack stack) {

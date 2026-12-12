@@ -67,6 +67,13 @@ public final class UnderstoryAttachments {
                     .copyOnDeath()
                     .build());
 
+    /** S2-02：没腐度経済の時計・閾値表示状態。カウンタ正本は PlayerDiscards、ここは増減の履歴用メタデータ。 */
+    public static final Supplier<AttachmentType<net.minecraft.nbt.CompoundTag>> PLAYER_MOLDER = ATTACHMENTS.register("player_molder",
+            () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(() -> new net.minecraft.nbt.CompoundTag())
+                    .serialize(net.minecraft.nbt.CompoundTag.CODEC)
+                    .copyOnDeath()
+                    .build());
+
     /** 非漏洩判定ロジックの単体確認用——持ち主本人にのみ送る */
     public static boolean shouldSyncTo(Object holder, ServerPlayer recipient) {
         return holder == recipient;
