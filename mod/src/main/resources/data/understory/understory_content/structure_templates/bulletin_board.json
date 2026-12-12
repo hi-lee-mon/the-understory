@@ -1,0 +1,6 @@
+{
+  "kind": "bulletin_board",
+  "template": "understory:village/bulletin_board",
+  "processor": "village_none",
+  "operation_site": "bulletin_board"
+}

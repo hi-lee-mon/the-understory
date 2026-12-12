@@ -303,7 +303,7 @@ public final class Vs10VillageSkeletonVerification {
             if (center != null) {
                 int grass = 0;
                 int samples = 0;
-                for (int[] offset : new int[][]{{-10, 0}, {-7, -11}, {-3, -14}, {13, 6}, {3, -10}}) {
+                for (int[] offset : new int[][]{{-10, 0}, {-5, 10}, {8, -5}, {13, 6}, {3, -10}}) {
                     int x = center.position().x() + offset[0];
                     int z = center.position().z() + offset[1];
                     Surface ground = terrainGroundAt(x, z);

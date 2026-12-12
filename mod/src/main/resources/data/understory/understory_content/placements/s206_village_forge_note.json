@@ -1,0 +1,15 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "village_forge_plot",
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 2
+    }
+  },
+  "subject": "sign_south",
+  "text": "拾ったものは、ここで座り直す。直すより先に、よく見る。"
+}

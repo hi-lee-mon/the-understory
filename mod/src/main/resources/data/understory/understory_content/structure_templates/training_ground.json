@@ -1,0 +1,6 @@
+{
+  "kind": "training_ground",
+  "template": "understory:village/training_ground",
+  "processor": "village_none",
+  "operation_site": "training_ground"
+}

@@ -23,6 +23,12 @@ public class ForeignWorldData extends SavedData {
     public static final String DATA_NAME = "understory_foreign_world";
     public static final String KIND_FOREIGN = "foreign";
     public static final String KIND_EDGE_LAND = "edge_land";
+    public static final int CURRENT_SCHEMA_VERSION = 2;
+    public static final String GENERATION_RUNTIME_LEGACY = "runtime_legacy";
+    public static final String GENERATION_RUNTIME_IMMEDIATE = "runtime_immediate";
+    public static final String GENERATION_WORLDGEN_STAGED = "worldgen_staged";
+    public static final String GENERATION_WORLDGEN_READY = "worldgen_ready";
+    private int schemaVersion = CURRENT_SCHEMA_VERSION;
     private final Map<String, ForeignSite> sites = new LinkedHashMap<>();
 
     public record OverlayBlock(BlockState baseState, BlockState fakeState) {
@@ -36,9 +42,12 @@ public class ForeignWorldData extends SavedData {
         public final int variant;
         public final UUID owner;
         public boolean edgeBuilt;
+        public String generationMode;
+        public int overlayCursor;
         public final Map<BlockPos, OverlayBlock> overlayBlocks = new LinkedHashMap<>();
 
-        ForeignSite(String id, String kind, long center, int radius, int variant, UUID owner, boolean edgeBuilt) {
+        ForeignSite(String id, String kind, long center, int radius, int variant, UUID owner, boolean edgeBuilt,
+                    String generationMode, int overlayCursor) {
             this.id = id;
             this.kind = kind;
             this.center = center;
@@ -46,6 +55,14 @@ public class ForeignWorldData extends SavedData {
             this.variant = variant;
             this.owner = owner;
             this.edgeBuilt = edgeBuilt;
+            this.generationMode = generationMode;
+            this.overlayCursor = overlayCursor;
+        }
+
+        public boolean isWorldgenComplete() {
+            return GENERATION_WORLDGEN_READY.equals(generationMode)
+                    || GENERATION_RUNTIME_LEGACY.equals(generationMode)
+                    || GENERATION_RUNTIME_IMMEDIATE.equals(generationMode);
         }
 
         public BlockPos centerPos() {
@@ -67,6 +84,7 @@ public class ForeignWorldData extends SavedData {
 
     public static ForeignWorldData load(CompoundTag tag, HolderLookup.Provider registries) {
         ForeignWorldData data = new ForeignWorldData();
+        data.schemaVersion = siteTagSchemaVersion(tag);
         ListTag siteList = tag.getList("sites", Tag.TAG_COMPOUND);
         for (int i = 0; i < siteList.size(); i++) {
             CompoundTag siteTag = siteList.getCompound(i);
@@ -78,7 +96,11 @@ public class ForeignWorldData extends SavedData {
                     siteTag.getInt("radius"),
                     siteTag.getInt("variant"),
                     owner,
-                    siteTag.getBoolean("edge_built"));
+                    siteTag.getBoolean("edge_built"),
+                    siteTag.contains("generation_mode")
+                            ? siteTag.getString("generation_mode")
+                            : GENERATION_RUNTIME_LEGACY,
+                    siteTag.getInt("overlay_cursor"));
 
             ListTag overlays = siteTag.getList("overlays", Tag.TAG_COMPOUND);
             for (int j = 0; j < overlays.size(); j++) {
@@ -96,7 +118,8 @@ public class ForeignWorldData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        tag.putInt("schema_version", 1);
+        schemaVersion = CURRENT_SCHEMA_VERSION;
+        tag.putInt("schema_version", schemaVersion);
         ListTag siteList = new ListTag();
         for (ForeignSite site : sites.values()) {
             CompoundTag siteTag = new CompoundTag();
@@ -109,6 +132,8 @@ public class ForeignWorldData extends SavedData {
                 siteTag.putUUID("owner", site.owner);
             }
             siteTag.putBoolean("edge_built", site.edgeBuilt);
+            siteTag.putString("generation_mode", site.generationMode);
+            siteTag.putInt("overlay_cursor", site.overlayCursor);
 
             ListTag overlays = new ListTag();
             for (Map.Entry<BlockPos, OverlayBlock> entry : site.overlayBlocks.entrySet()) {
@@ -142,16 +167,38 @@ public class ForeignWorldData extends SavedData {
     }
 
     public ForeignSite putSite(String id, String kind, BlockPos center, int radius, int variant, UUID owner) {
-        ForeignSite site = new ForeignSite(id, kind, center.immutable().asLong(), radius, variant, owner, false);
+        return putSite(id, kind, center, radius, variant, owner, GENERATION_RUNTIME_IMMEDIATE);
+    }
+
+    public ForeignSite putSite(String id, String kind, BlockPos center, int radius, int variant, UUID owner, String generationMode) {
+        ForeignSite site = new ForeignSite(id, kind, center.immutable().asLong(), radius, variant, owner, false, generationMode, 0);
         sites.put(id, site);
         setDirty();
         return site;
+    }
+
+    public void markStagingProgress(ForeignSite site, int cursor) {
+        site.overlayCursor = cursor;
+        setDirty();
+    }
+
+    public void markWorldgenReady(ForeignSite site) {
+        site.generationMode = GENERATION_WORLDGEN_READY;
+        setDirty();
+    }
+
+    public int schemaVersion() {
+        return schemaVersion;
     }
 
     public void removeSite(String id) {
         if (sites.remove(id) != null) {
             setDirty();
         }
+    }
+
+    private static int siteTagSchemaVersion(CompoundTag tag) {
+        return tag.contains("schema_version") ? tag.getInt("schema_version") : 1;
     }
 
     public static Factory<ForeignWorldData> factory() {

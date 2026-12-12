@@ -78,6 +78,9 @@ public final class Vs29ForeignChunkVerification {
             observer = VerificationPlayers.realPlayer(overworld, observerId, "VS29B");
 
             ForeignChunkService.ensureSharedSites(server);
+            for (int i = 0; i < 80; i++) {
+                ForeignChunkService.processWorldgenStaging(server);
+            }
             ForeignWorldData data = ForeignChunkService.data(server);
             ForeignWorldData.ForeignSite edge = data.site("edge_spawn_guarantee").orElseThrow();
             ForeignWorldData.ForeignSite sharedForeign = data.site("foreign_shared_spawn").orElseThrow();

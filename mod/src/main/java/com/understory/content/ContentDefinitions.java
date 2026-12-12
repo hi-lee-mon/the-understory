@@ -94,6 +94,20 @@ public final class ContentDefinitions {
         ).apply(instance, PortableContainerDefinition::new));
     }
 
+    /** S2-06：構造kindとNBTテンプレート/運用地点を結ぶ量産定義。配置意味はplacement側へ残す。 */
+    public record StructureTemplateDefinition(
+            String kind,
+            String template,
+            String processor,
+            String operationSite) {
+        public static final Codec<StructureTemplateDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("kind").forGetter(StructureTemplateDefinition::kind),
+                Codec.STRING.fieldOf("template").forGetter(StructureTemplateDefinition::template),
+                Codec.STRING.optionalFieldOf("processor", "none").forGetter(StructureTemplateDefinition::processor),
+                Codec.STRING.optionalFieldOf("operation_site", "").forGetter(StructureTemplateDefinition::operationSite)
+        ).apply(instance, StructureTemplateDefinition::new));
+    }
+
     /** VS-16：`salvage_object` 配置のアンカー参照。position か anchor のどちらか一方を使う。 */
     public record PlacementAnchor(String reef, String name, ReefLayoutDefinitions.Position offset) {
         public static final Codec<PlacementAnchor> CODEC = RecordCodecBuilder.create(instance -> instance.group(

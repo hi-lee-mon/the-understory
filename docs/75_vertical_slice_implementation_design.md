@@ -605,7 +605,7 @@ S2-01の実機確認では、片道フォールバックで使う村共同箱の
 
 **村の安全性**：正典の「村では敵性モブ出現0」を明示サービスへ落とす。村区画内で敵性モブが生成・joinしようとした場合は検証用タグを除き抑止し、偶発的に入り込んだ敵性実体は村区画へ入った時点で消滅処理する。討伐や追撃は行わない。村は戦闘盤でなく、帰って呼吸する場所だからである。
 
-**共有異物の正式worldgen化**：`ForeignObjectFeature` を登録し、configured/placed feature と NeoForge biome modifier を通してオーバーワールド生成へ接続する。featureは実ブロックを直接偽装しない。H-06の正典上、非発見者へ異物地形を見せてはいけないため、worldgenで確定するのは「どこに共有異物が伏せられたか」の世界一意な論理配置である。featureは発火したチャンクとシード決定論の共有異物チャンクを照合し、該当時だけ `ForeignWorldData` へ `worldgen_staged` のサイトを作る。位置は高さ検索を伴う従来の lazy search へ戻さず、スポーン基準＋シード決定論の平面座標で決め、高さと地表捕捉は後段のstagingで行う。万が一biome modifierが適用されない環境でも、初回サーバーtickで同じfeatureシーダーを呼ぶfallbackを置き、生成保証を落とさない。
+**共有異物の正式worldgen化**：`ForeignObjectFeature` を登録し、configured/placed feature と NeoForge biome modifier を通してオーバーワールド生成へ接続する。featureは実ブロックを直接偽装しない。H-06の正典上、非発見者へ異物地形を見せてはいけないため、worldgenで確定するのは「どこに共有異物が伏せられたか」の世界一意な論理配置である。featureは発火したチャンクとシード決定論の共有異物チャンクを照合し、該当時だけ論理位置をserver tickへ安全に引き渡し、サーバー側で `ForeignWorldData` の `worldgen_staged` サイトを作る。位置は高さ検索を伴う従来の lazy search へ戻さず、スポーン基準＋シード決定論の平面座標で決め、高さと地表捕捉は後段のstagingで行う。目標chunkが海上・水底だった場合は、そのworldgen評価後に限り従来の陸地探索fallbackへ逃がす。biome modifier登録自体が欠けた環境では保証fallbackを残すが、登録がある限り未評価のまま即時fallbackして正式featureを殺さない。
 
 **初回生成負荷の段階化**：共有異物の overlay 捕捉を一括ループで行わず、1サーバーtickあたり少数の走査列だけを処理する `worldgen_staged` ジョブへ変える。ジョブは中心・外周の順で地表状態を記録し、完了時に `worldgen_ready` へ遷移する。個別保証・棄て極まり追加生成の既存経路は即時生成を残すが、schema v2の `generation_mode` で `runtime_legacy` / `runtime_immediate` / `worldgen_staged` / `worldgen_ready` を区別する。既存v1ワールドは座標・overlay・発見状態を壊さず `runtime_legacy` へ分類するだけで、再生成も移動もしない。
 

@@ -19,7 +19,7 @@ import java.util.UUID;
  * 静的な配置定義は JSON に置き、ここには実体化済み/取得済みだけを置く。
  */
 public class ContentPlacementData extends SavedData {
-    public static final int CURRENT_SCHEMA_VERSION = 2;
+    public static final int CURRENT_SCHEMA_VERSION = 3;
     public static final String DATA_NAME = "understory_content_placements";
 
     private int schemaVersion = CURRENT_SCHEMA_VERSION;
@@ -31,7 +31,7 @@ public class ContentPlacementData extends SavedData {
 
     public static ContentPlacementData load(CompoundTag tag, HolderLookup.Provider registries) {
         ContentPlacementData data = new ContentPlacementData();
-        data.schemaVersion = tag.contains("schema_version") ? tag.getInt("schema_version") : CURRENT_SCHEMA_VERSION;
+        data.schemaVersion = tag.contains("schema_version") ? tag.getInt("schema_version") : 1;
         ListTag rows = tag.getList("placements", Tag.TAG_COMPOUND);
         for (int i = 0; i < rows.size(); i++) {
             CompoundTag row = rows.getCompound(i);
@@ -62,6 +62,7 @@ public class ContentPlacementData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        schemaVersion = CURRENT_SCHEMA_VERSION;
         tag.putInt("schema_version", schemaVersion);
         ListTag rows = new ListTag();
         for (Map.Entry<String, PlacementState> entry : placements.entrySet()) {
@@ -164,6 +165,11 @@ public class ContentPlacementData extends SavedData {
     public Optional<Long> materializedPosition(String placementId) {
         PlacementState state = placements.get(placementId);
         return state != null && state.hasPosition ? Optional.of(state.position) : Optional.empty();
+    }
+
+    public int materializedSchemaVersion(String placementId) {
+        PlacementState state = placements.get(placementId);
+        return state == null ? -1 : state.schemaVersion;
     }
 
     public boolean isTaken(String placementId) {

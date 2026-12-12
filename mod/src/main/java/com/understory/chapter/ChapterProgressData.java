@@ -16,7 +16,7 @@ import java.util.Set;
 
 /** VS-26：章結末・救出・村変化の共有正本と、淀み指標の登録値を持つ最小レジストリ。 */
 public class ChapterProgressData extends SavedData {
-    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
     public static final String DATA_NAME = "understory_chapter_progress";
 
     public enum EndingChoice {
@@ -49,6 +49,7 @@ public class ChapterProgressData extends SavedData {
         public boolean worldEffectsApplied;
         public boolean elderRescued;
         public boolean farmBuilt;
+        public int farmSchemaVersion;
         public boolean villageLightAdded;
         public boolean lettersMoved;
         public boolean reportIssued;
@@ -83,7 +84,7 @@ public class ChapterProgressData extends SavedData {
 
     public static ChapterProgressData load(CompoundTag tag, HolderLookup.Provider registries) {
         ChapterProgressData data = new ChapterProgressData();
-        data.schemaVersion = tag.contains("schema_version") ? tag.getInt("schema_version") : CURRENT_SCHEMA_VERSION;
+        data.schemaVersion = tag.contains("schema_version") ? tag.getInt("schema_version") : 1;
         CompoundTag rows = tag.getCompound("chapters");
         for (String chapterId : rows.getAllKeys()) {
             ChapterRecord record = new ChapterRecord();
@@ -97,6 +98,9 @@ public class ChapterProgressData extends SavedData {
             record.worldEffectsApplied = row.getBoolean("world_effects_applied");
             record.elderRescued = row.getBoolean("elder_rescued");
             record.farmBuilt = row.getBoolean("farm_built");
+            record.farmSchemaVersion = row.contains("farm_schema_version")
+                    ? row.getInt("farm_schema_version")
+                    : (record.farmBuilt ? 1 : 0);
             record.villageLightAdded = row.getBoolean("village_light_added");
             record.lettersMoved = row.getBoolean("letters_moved");
             record.reportIssued = row.getBoolean("report_issued");
@@ -118,6 +122,7 @@ public class ChapterProgressData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        schemaVersion = CURRENT_SCHEMA_VERSION;
         tag.putInt("schema_version", schemaVersion);
         CompoundTag rows = new CompoundTag();
         for (Map.Entry<String, ChapterRecord> entry : chapters.entrySet()) {
@@ -132,6 +137,7 @@ public class ChapterProgressData extends SavedData {
             row.putBoolean("world_effects_applied", record.worldEffectsApplied);
             row.putBoolean("elder_rescued", record.elderRescued);
             row.putBoolean("farm_built", record.farmBuilt);
+            row.putInt("farm_schema_version", record.farmSchemaVersion);
             row.putBoolean("village_light_added", record.villageLightAdded);
             row.putBoolean("letters_moved", record.lettersMoved);
             row.putBoolean("report_issued", record.reportIssued);

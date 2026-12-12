@@ -1,0 +1,6 @@
+{
+  "kind": "naming_stand",
+  "template": "understory:village/naming_stand",
+  "processor": "village_none",
+  "operation_site": "naming_stand"
+}

@@ -1,0 +1,8 @@
+{
+  "feature": "understory:foreign_object",
+  "placement": [
+    {
+      "type": "minecraft:in_square"
+    }
+  ]
+}

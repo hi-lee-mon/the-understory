@@ -42,6 +42,7 @@ public class TheUnderstory {
         com.understory.worldgen.UnderstoryWorldgenCodecs.DENSITY_FUNCTIONS.register(modEventBus);
         com.understory.worldgen.UnderstoryWorldgenCodecs.BIOME_SOURCES.register(modEventBus);
         com.understory.worldgen.UnderstoryWorldgenCodecs.SURFACE_RULES.register(modEventBus);
+        com.understory.worldgen.feature.UnderstoryFeatures.FEATURES.register(modEventBus);
         // スパイク検証用の開発コマンド（/understory ...）。
         // 製品環境では登録しない——検証用の生成・転移・世界改変コマンドを公開サーバーへ残さない。
         if (!net.neoforged.fml.loading.FMLEnvironment.production
@@ -114,6 +115,8 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageContentService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageContentService::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageContentService::onRightClickBlock);
+        NeoForge.EVENT_BUS.addListener(com.understory.village.VillageDailyLifeService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.village.VillageDailyLifeService::onEntityJoinLevel);
         NeoForge.EVENT_BUS.addListener(com.understory.village.MoonForestContentService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.village.MoonForestContentService::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(com.understory.chapter.ChapterEndingService::onEntityInteract);
@@ -143,6 +146,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs33MoonForestDensityVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs33MoonForestDensityVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs34PresentationPolishVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs35StructureVillageVerification::onServerTick);
         // S2-02：個人没腐度経済・住人敵対化・素材の精
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerLoggedIn);

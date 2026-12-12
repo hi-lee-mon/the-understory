@@ -1,0 +1,6 @@
+{
+  "kind": "edge_ruin_part_3",
+  "template": "understory:edge/ruin_part_3",
+  "processor": "weathered",
+  "operation_site": ""
+}

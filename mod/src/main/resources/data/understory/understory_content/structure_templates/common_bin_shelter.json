@@ -1,0 +1,6 @@
+{
+  "kind": "common_bin_shelter",
+  "template": "understory:village/common_bin_shelter",
+  "processor": "village_none",
+  "operation_site": "common_bin"
+}

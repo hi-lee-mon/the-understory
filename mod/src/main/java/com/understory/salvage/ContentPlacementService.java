@@ -32,7 +32,7 @@ import java.util.Set;
  * 配置の正本は JSON、動的状態は ContentPlacementData、実体は SalvageObjectEntity に分ける。
  */
 public final class ContentPlacementService {
-    public static final int PLACEMENT_SCHEMA_VERSION = 2;
+    public static final int PLACEMENT_SCHEMA_VERSION = 3;
 
     private ContentPlacementService() {
     }
@@ -298,18 +298,51 @@ public final class ContentPlacementService {
         if (placement.subject().isEmpty()) {
             return false;
         }
+        String kind = placement.subject().orElseThrow();
         if (state.isMaterialized(placementId)) {
+            if (!kind.startsWith("moon_")
+                    && state.materializedSchemaVersion(placementId) < PLACEMENT_SCHEMA_VERSION
+                    && com.understory.village.TemplateStructureBuilder.supports(kind)) {
+                com.understory.village.TemplateStructureBuilder.upgradeExisting(level, blockPos(pos), kind);
+                state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, blockPos(pos).asLong());
+            }
             return true;
         }
-        String kind = placement.subject().orElseThrow();
-        BlockPos built = kind.startsWith("moon_")
-                ? com.understory.village.MoonForestStructureBuilder.build(level, blockPos(pos), kind)
-                : com.understory.village.VillageStructureBuilder.build(level, blockPos(pos), kind);
+        BlockPos built;
+        if (kind.startsWith("moon_")) {
+            built = com.understory.village.MoonForestStructureBuilder.build(level, blockPos(pos), kind);
+        } else if (com.understory.village.TemplateStructureBuilder.supports(kind)) {
+            built = com.understory.village.TemplateStructureBuilder.build(level, blockPos(pos), kind);
+        } else {
+            built = com.understory.village.VillageStructureBuilder.build(level, blockPos(pos), kind);
+        }
+        repairEnvironmentTextsNear(level, built, 10);
         reseatBuriedSalvageObjects(level, built, 10);
         state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, built.asLong());
         return true;
     }
 
+
+    /** 看板が構造物より先へ実体化されても、構造物の完成直後に同じ村の内装へ置き直す。 */
+    private static void repairEnvironmentTextsNear(ServerLevel level, BlockPos center, int horizontalRadius) {
+        ContentPlacementData state = placementData(level.getServer());
+        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
+            PlacementDefinition candidate = entry.getValue();
+            if (!"environment_text".equals(candidate.type()) || !shouldHandle(level, candidate)) {
+                continue;
+            }
+            Optional<Position> resolved = resolvePosition(candidate);
+            if (resolved.isEmpty()) {
+                continue;
+            }
+            Position pos = resolved.orElseThrow();
+            if (Math.abs(pos.x() - center.getX()) <= horizontalRadius
+                    && Math.abs(pos.z() - center.getZ()) <= horizontalRadius
+                    && Math.abs(pos.y() - center.getY()) <= horizontalRadius + 4) {
+                materializeEnvironmentText(level, entry.getKey().toString(), candidate, pos, state);
+            }
+        }
+    }
 
     /** VS-23：個別層抽選へ接続する宝箱。中身はブロックへ置かず、開封者ごとに都度生成する。 */
     private static boolean materializeLootChest(ServerLevel level, String placementId, Position pos, ContentPlacementData state) {
@@ -399,9 +432,15 @@ public final class ContentPlacementService {
                 BlockPos existing = BlockPos.of(materialized.orElseThrow());
                 BlockState existingState = level.getBlockState(existing);
                 int existingRotation = signRotation(placement);
-                if (existingState.is(Blocks.OAK_SIGN)
-                        && existingState.getValue(StandingSignBlock.ROTATION) != existingRotation) {
-                    level.setBlock(existing, existingState.setValue(StandingSignBlock.ROTATION, existingRotation), 3);
+                if (existingState.is(Blocks.OAK_SIGN)) {
+                    if (existingState.getValue(StandingSignBlock.ROTATION) != existingRotation) {
+                        level.setBlock(existing, existingState.setValue(StandingSignBlock.ROTATION, existingRotation), 3);
+                    }
+                } else if (existingState.isAir() || existingState.canBeReplaced()) {
+                    // 看板が構造物より先に実体化されて上書きされても、後続tickで自己修復する。
+                    // 村の内装看板は構造と別チャンクへ跨ぐことがあるため、同一chunk内の優先度だけでは足りない。
+                    level.setBlock(existing, Blocks.OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION, existingRotation), 3);
+                    writeSignText(level, existing, placement.text().orElseThrow(), placementId.contains("_grf"));
                 }
             }
             return true;

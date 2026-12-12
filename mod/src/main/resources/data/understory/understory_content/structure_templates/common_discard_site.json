@@ -1,0 +1,6 @@
+{
+  "kind": "common_discard_site",
+  "template": "understory:village/common_discard_site",
+  "processor": "village_none",
+  "operation_site": "common_discard"
+}

@@ -47,10 +47,13 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
  * S2-01：縁の地・異物チャンク・縁の羅針盤・片道入口を束ねるサーバー権威サービス。
@@ -67,10 +70,12 @@ public final class ForeignChunkService {
     private static final int COMPASS_BASE_RANGE = 320;
     private static final int COMPASS_DISCARD_RANGE_BONUS = 128;
     private static final int CULMINATED_DISCARD_THRESHOLD = 64;
+    private static final int WORLDGEN_STAGE_COLUMNS_PER_TICK = 1;
 
     private static final Map<UUID, Integer> contactTicks = new HashMap<>();
     private static final Map<UUID, String> compassSyncCache = new HashMap<>();
     private static final List<PendingOverlay> pendingOverlays = new ArrayList<>();
+    private static final ConcurrentLinkedQueue<PendingWorldgenSeed> PENDING_WORLDGEN_SEEDS = new ConcurrentLinkedQueue<>();
 
     private enum AuxiliaryKind {
         CURSOR,
@@ -81,6 +86,9 @@ public final class ForeignChunkService {
     }
 
     private record PendingOverlay(UUID playerId, String siteId, int delay) {
+    }
+
+    private record PendingWorldgenSeed(MinecraftServer server, BlockPos center, boolean useLandFallback) {
     }
 
     public record CompassTarget(BlockPos pos, int targetType, double distanceSqr) {
@@ -119,7 +127,7 @@ public final class ForeignChunkService {
             return;
         }
         MinecraftServer server = player.getServer();
-        ensureSharedSites(server);
+        ensureSharedSites(server, !foreignWorldgenModifierAvailable(server));
         ensurePersonalForeign(server, player);
         discoverSharedForeignNear(player);
         maybeCreateCulminatedForeign(server, player);
@@ -140,6 +148,11 @@ public final class ForeignChunkService {
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         processPendingOverlays(server);
+        processQueuedWorldgenSeeds(server);
+        // 縁の地だけはサーバー起動直後に用意する。共有異物のfallbackをここで即時発火すると、
+        // 目標chunkがspawn事前生成の外側にある通常seedで正式featureより先へ決まってしまう。
+        ensureSharedSites(server, false);
+        processWorldgenStaging(server);
         if (server.getTickCount() % 20 == 0) {
             synchronizeRealBlocks(server);
         }
@@ -189,15 +202,27 @@ public final class ForeignChunkService {
         }
     }
 
-    /** 共有ワールド生成分と、各プレイヤーのスポーン圏内保証分を用意する。 */
+    /** 検証・後方互換用に、fallbackを許可した共有サイト保証を行う。 */
     public static void ensureSharedSites(MinecraftServer server) {
+        ensureSharedSites(server, true);
+    }
+
+    /** 共有ワールド生成分と、必要なら異物fallbackを用意する。 */
+    private static void ensureSharedSites(MinecraftServer server, boolean allowForeignFallback) {
         ForeignWorldData data = data(server);
         if (data.site(SHARED_EDGE_ID).isEmpty()) {
             createEdgeLand(server, SHARED_EDGE_ID, plannedSharedEdgePosition(server));
         }
-        if (data.site(SHARED_FOREIGN_ID).isEmpty()) {
-            createForeignSite(server, SHARED_FOREIGN_ID, plannedSharedForeignPosition(server), null);
+        if (allowForeignFallback && data.site(SHARED_FOREIGN_ID).isEmpty()) {
+            // biome modifier登録自体が欠けた環境でも生成保証を落とさない。
+            seedSharedForeignFallback(server);
         }
+    }
+
+    private static boolean foreignWorldgenModifierAvailable(MinecraftServer server) {
+        return server.registryAccess()
+                .registryOrThrow(net.neoforged.neoforge.registries.NeoForgeRegistries.Keys.BIOME_MODIFIERS)
+                .containsKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("understory", "foreign_object"));
     }
 
     /** 生成前の検証が同じ座標を先取りして地形を保存できるよう、保証生成の計算を公開する。 */
@@ -206,8 +231,71 @@ public final class ForeignChunkService {
     }
 
     public static BlockPos plannedSharedForeignPosition(MinecraftServer server) {
-        return findLandPosition(server.overworld(), server.overworld().getSharedSpawnPos(), 112,
-                hashCode("foreign", server.overworld().getSeed()), occupiedSiteCenters(server), 64);
+        return plannedSharedForeignPlanarPosition(server);
+    }
+
+    /** worldgen中に高さ探索せず比較できる、共有異物のシード決定論平面位置。 */
+    public static BlockPos plannedSharedForeignPlanarPosition(MinecraftServer server) {
+        BlockPos spawn = server.overworld().getSharedSpawnPos();
+        long hash = hashCode("foreign_worldgen_plan", server.overworld().getSeed());
+        double angle = Math.floorMod(hash, 360) * Math.PI / 180.0D;
+        int radius = 112 + Math.floorMod((int) (hash >>> 8), 5) * 8;
+        int x = spawn.getX() + (int) Math.round(Math.cos(angle) * radius);
+        int z = spawn.getZ() + (int) Math.round(Math.sin(angle) * radius);
+        return new BlockPos(x, spawn.getY(), z);
+    }
+
+    /** biome modifierを拾えなかった環境や、目標chunk不適地の評価後に使うfallback。こちらはS1と同じ陸地探索を使う。 */
+    private static boolean seedSharedForeignFallback(MinecraftServer server) {
+        ServerLevel overworld = server.overworld();
+        BlockPos center = findLandPosition(overworld, overworld.getSharedSpawnPos(), 112,
+                hashCode("foreign", overworld.getSeed()), occupiedSiteCenters(server), 64);
+        return seedSharedForeignAt(server, center);
+    }
+
+    /**
+     * worldgenスレッドではSavedDataへ触れず、論理位置だけをserver tickへ引き渡す。
+     * ここでチャンク要求や台帳走査をすると、生成スレッドとサーバー本体が相互に止まりうる。
+     */
+    public static boolean queueSharedForeignFromWorldgen(MinecraftServer server, int surfaceY) {
+        BlockPos planar = plannedSharedForeignPlanarPosition(server);
+        int centerY = surfaceY;
+        if (centerY <= server.overworld().getMinBuildHeight()) {
+            centerY = planar.getY();
+        }
+        PENDING_WORLDGEN_SEEDS.add(new PendingWorldgenSeed(server, new BlockPos(planar.getX(), centerY, planar.getZ()), false));
+        return true;
+    }
+
+    /** 目標chunkへ到達したが海上/水底だったとき、worldgen評価後にだけ従来の陸地探索へ逃がす。 */
+    public static boolean queueSharedForeignFallbackFromWorldgen(MinecraftServer server) {
+        PENDING_WORLDGEN_SEEDS.add(new PendingWorldgenSeed(server, BlockPos.ZERO, true));
+        return true;
+    }
+
+    /** server tick本体と起動時検証の双方が、worldgenスレッドからの引き渡しを同じ順序で消費する。 */
+    public static void processQueuedWorldgenSeeds(MinecraftServer server) {
+        PendingWorldgenSeed pending;
+        while ((pending = PENDING_WORLDGEN_SEEDS.poll()) != null) {
+            if (pending.server() == server) {
+                if (pending.useLandFallback()) {
+                    seedSharedForeignFallback(server);
+                } else {
+                    seedSharedForeignAt(server, pending.center());
+                }
+            }
+        }
+    }
+
+    private static boolean seedSharedForeignAt(MinecraftServer server, BlockPos center) {
+        ForeignWorldData data = data(server);
+        if (data.site(SHARED_FOREIGN_ID).isPresent()) {
+            return false;
+        }
+        int variant = Math.floorMod(hashCode(SHARED_FOREIGN_ID, server.overworld().getSeed()), 2);
+        data.putSite(SHARED_FOREIGN_ID, ForeignWorldData.KIND_FOREIGN, center, FOREIGN_RADIUS, variant, null,
+                ForeignWorldData.GENERATION_WORLDGEN_STAGED);
+        return true;
     }
 
     public static BlockPos plannedPersonalForeignPosition(MinecraftServer server, UUID player) {
@@ -984,43 +1072,93 @@ public final class ForeignChunkService {
         return maxY - minY <= 3 && foliage <= 2;
     }
 
-    private static void generateForeignOverlay(ServerLevel level, ForeignWorldData.ForeignSite site) {
-        BlockPos center = site.centerPos();
+    private record ScanCell(int dx, int dz, boolean central) {
+    }
+
+    /** 中央3x3を先に、外周を後に走査する。中央が円形走査へ重複して通常材で上書きされないよう外側では除外する。 */
+    private static List<ScanCell> foreignScanCells(ForeignWorldData.ForeignSite site) {
+        List<ScanCell> cells = new ArrayList<>();
+        Set<Long> seen = new LinkedHashSet<>();
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                cells.add(new ScanCell(dx, dz, true));
+                seen.add(packCell(dx, dz));
+            }
+        }
         for (int dx = -site.radius; dx <= site.radius; dx += 3) {
             for (int dz = -site.radius; dz <= site.radius; dz += 3) {
                 double distance = Math.sqrt(dx * dx + dz * dz);
-                if (distance > site.radius) {
+                if (distance > site.radius || seen.contains(packCell(dx, dz))) {
                     continue;
                 }
                 long hash = hashCode(site.id + ":" + dx + ":" + dz, site.variant);
                 if (Math.floorMod(hash, 100) < 34) {
                     continue;
                 }
-                int x = center.getX() + dx;
-                int z = center.getZ() + dz;
-                level.getChunkSource().getChunk(x >> 4, z >> 4, true);
-                int airY = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
-                BlockPos solid = findTopSolid(level, x, airY - 1, z);
-                if (solid != null) {
-                    site.overlayBlocks.put(solid, new ForeignWorldData.OverlayBlock(
-                            level.getBlockState(solid), foreignSurfaceState(site.variant, hash)));
-                }
+                cells.add(new ScanCell(dx, dz, false));
             }
         }
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                int x = center.getX() + dx;
-                int z = center.getZ() + dz;
-                level.getChunkSource().getChunk(x >> 4, z >> 4, true);
-                int airY = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
-                BlockPos solid = findTopSolid(level, x, airY - 1, z);
-                if (solid != null) {
-                    site.overlayBlocks.put(solid, new ForeignWorldData.OverlayBlock(
-                            level.getBlockState(solid),
-                            (dx == 0 && dz == 0) ? Blocks.CRYING_OBSIDIAN.defaultBlockState() : Blocks.TINTED_GLASS.defaultBlockState()));
+        return cells;
+    }
+
+    private static long packCell(int dx, int dz) {
+        return ((long) dx + 1024L) * 4096L + (long) dz + 1024L;
+    }
+
+    private static void captureForeignOverlayCell(ServerLevel level, ForeignWorldData.ForeignSite site, ScanCell cell) {
+        BlockPos center = site.centerPos();
+        int x = center.getX() + cell.dx();
+        int z = center.getZ() + cell.dz();
+        level.getChunkSource().getChunk(x >> 4, z >> 4, true);
+        int airY = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        BlockPos solid = findTopSolid(level, x, airY - 1, z);
+        if (solid == null) {
+            return;
+        }
+        BlockState fake;
+        if (cell.central()) {
+            fake = (cell.dx() == 0 && cell.dz() == 0)
+                    ? Blocks.CRYING_OBSIDIAN.defaultBlockState()
+                    : Blocks.TINTED_GLASS.defaultBlockState();
+        } else {
+            long hash = hashCode(site.id + ":" + cell.dx() + ":" + cell.dz(), site.variant);
+            fake = foreignSurfaceState(site.variant, hash);
+        }
+        site.overlayBlocks.put(solid, new ForeignWorldData.OverlayBlock(level.getBlockState(solid), fake));
+    }
+
+    private static void generateForeignOverlay(ServerLevel level, ForeignWorldData.ForeignSite site) {
+        for (ScanCell cell : foreignScanCells(site)) {
+            captureForeignOverlayCell(level, site, cell);
+        }
+    }
+
+    /** worldgen発生分の地表捕捉を少量ずつ進める。戻り値は検証用の処理時間ns。 */
+    public static long processWorldgenStaging(MinecraftServer server) {
+        long start = System.nanoTime();
+        ForeignWorldData data = data(server);
+        ServerLevel overworld = server.overworld();
+        for (ForeignWorldData.ForeignSite site : data.sites().values()) {
+            if (!site.isForeign() || !ForeignWorldData.GENERATION_WORLDGEN_STAGED.equals(site.generationMode)) {
+                continue;
+            }
+            List<ScanCell> cells = foreignScanCells(site);
+            int end = Math.min(cells.size(), site.overlayCursor + WORLDGEN_STAGE_COLUMNS_PER_TICK);
+            for (int i = site.overlayCursor; i < end; i++) {
+                captureForeignOverlayCell(overworld, site, cells.get(i));
+            }
+            if (end >= cells.size()) {
+                data.markWorldgenReady(site);
+                for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                    if (isDiscoverer(player, site)) {
+                        sendOverlay(player, site);
+                    }
                 }
+            } else {
+                data.markStagingProgress(site, end);
             }
         }
+        return System.nanoTime() - start;
     }
 
     private static BlockPos findTopSolid(ServerLevel level, int x, int startY, int z) {
@@ -1081,22 +1219,14 @@ public final class ForeignChunkService {
                 }
             }
         }
-        for (int i = 0; i < 12; i++) {
-            double angle = i * Math.PI * 2.0 / 12.0;
-            int x = center.getX() + (int) Math.round(Math.cos(angle) * 4.0);
-            int z = center.getZ() + (int) Math.round(Math.sin(angle) * 4.0);
+        // S2-06：縁の地の遺構は固定パーツプールへ移し、劣化はprocessorプロファイルで付ける。
+        // 4箇所の見え方だけを変え、宝箱や導線などの機能差は作らない。
+        for (int i = 0; i < 4; i++) {
+            double angle = i * Math.PI * 2.0 / 4.0 + 0.35;
+            int x = center.getX() + (int) Math.round(Math.cos(angle) * 3.0);
+            int z = center.getZ() + (int) Math.round(Math.sin(angle) * 3.0);
             int airY = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
-            if (i % 3 == 0) {
-                continue;
-            }
-            for (int dy = 0; dy < 1 + (i % 2); dy++) {
-                BlockPos wall = new BlockPos(x, airY + dy, z);
-                if (level.isEmptyBlock(wall) || isReplaceableNatural(level.getBlockState(wall))) {
-                    level.setBlock(wall, i % 2 == 0
-                            ? Blocks.CRACKED_STONE_BRICKS.defaultBlockState()
-                            : Blocks.MOSSY_STONE_BRICKS.defaultBlockState(), 3);
-                }
-            }
+            com.understory.village.EdgeRuinTemplateBuilder.place(level, new BlockPos(x, airY, z), i + site.variant);
         }
         // 小規模・安全な寄り道として読めるよう、中心部だけは低い照度を確保する。
         // 完全な mob-proof 施設にはせず、初手で松明を置ける素材も宝箱へ添える骨格に留める。

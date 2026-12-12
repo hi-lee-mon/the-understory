@@ -1,0 +1,15 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "village_archive_plot",
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 2
+    }
+  },
+  "subject": "sign_south",
+  "text": "拾った紙は、ここでほどく。持ち主の名は、急がず探す。"
+}

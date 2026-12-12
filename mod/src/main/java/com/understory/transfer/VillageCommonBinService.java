@@ -41,7 +41,10 @@ public final class VillageCommonBinService {
         if (!current.is(UnderstoryBlocks.VILLAGE_COMMON_BIN.get())
                 || current.getValue(com.understory.trashbin.PassageBlock.HALF) != net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER) {
             changed |= country.setBlock(pos, UnderstoryBlocks.VILLAGE_COMMON_BIN.get().defaultBlockState(), 3);
-        } else if (country.getBlockState(pos.above()).canBeReplaced()) {
+            current = country.getBlockState(pos);
+        }
+        if (current.is(UnderstoryBlocks.VILLAGE_COMMON_BIN.get())
+                && country.getBlockState(pos.above()).canBeReplaced()) {
             changed |= country.setBlock(pos.above(), current.setValue(
                     com.understory.trashbin.PassageBlock.HALF,
                     net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);

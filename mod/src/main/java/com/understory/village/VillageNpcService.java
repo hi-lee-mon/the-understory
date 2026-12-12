@@ -25,6 +25,7 @@ public final class VillageNpcService {
 
     public static boolean materialize(ServerLevel level, String placementId, String role, Optional<String> displayName, BlockPos pos) {
         List<Villager> matches = new java.util.ArrayList<>();
+        boolean dailyLifeRole = java.util.Set.of("village_elder", "scrap_child", "moon_viewing_elder").contains(role);
         Villager recent = RECENTLY_SEATED.computeIfAbsent(level.getServer(), unused -> new java.util.HashMap<>()).get(placementId);
         if (recent != null && !recent.isRemoved() && recent.level() == level) {
             matches.add(recent);
@@ -33,7 +34,8 @@ public final class VillageNpcService {
             if (entity instanceof Villager villager
                     && !villager.isRemoved()
                     && matchesPlacement(villager, placementId)
-                    && villager.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D) <= 100.0D) {
+                    && (dailyLifeRole
+                            || villager.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D) <= 100.0D)) {
                 if (!matches.contains(villager)) {
                     matches.add(villager);
                 }
@@ -42,6 +44,13 @@ public final class VillageNpcService {
         Villager kept = matches.isEmpty() ? null : matches.getFirst();
         for (int i = 1; i < matches.size(); i++) {
             matches.get(i).discard();
+        }
+        if (dailyLifeRole) {
+            // S2-06の日常巡回NPCは、chunk再読込や配置冪等化で初期postへ引き戻さない。
+            // 位置の正本は台帳アンカーでなく現在の巡回身体へ移す。
+            if (kept != null) {
+                kept.addTag("understory_npc_manual_position");
+            }
         }
         if (kept == null) {
             kept = new Villager(EntityType.VILLAGER, level);
@@ -57,6 +66,9 @@ public final class VillageNpcService {
             kept.setPersistenceRequired();
             kept.setInvulnerable(true);
             kept.setNoAi(true);
+            if (dailyLifeRole) {
+                kept.addTag("understory_npc_manual_position");
+            }
             if (!level.addFreshEntity(kept)) {
                 return false;
             }

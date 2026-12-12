@@ -1,0 +1,6 @@
+{
+  "kind": "edge_ruin_part_1",
+  "template": "understory:edge/ruin_part_1",
+  "processor": "missing_patch",
+  "operation_site": ""
+}

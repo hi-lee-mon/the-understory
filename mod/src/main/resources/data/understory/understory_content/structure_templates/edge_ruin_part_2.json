@@ -1,0 +1,6 @@
+{
+  "kind": "edge_ruin_part_2",
+  "template": "understory:edge/ruin_part_2",
+  "processor": "scattered",
+  "operation_site": ""
+}

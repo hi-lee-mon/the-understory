@@ -330,39 +330,58 @@ public final class ChapterEndingService {
     }
 
     private static void buildFarm(ServerLevel level, ChapterProgressData.ChapterRecord record) {
-        if (record.farmBuilt) {
-            return;
-        }
         BlockPos center = driftAnchor("village_farm_expansion_plot").orElse(new BlockPos(-89, 64, 33));
         level.getChunk(center.getX() >> 4, center.getZ() >> 4);
-        int y = center.getY();
-        for (int x = center.getX() - 4; x <= center.getX() + 4; x++) {
-            for (int z = center.getZ() - 3; z <= center.getZ() + 3; z++) {
-                level.setBlock(new BlockPos(x, y, z), Blocks.FARMLAND.defaultBlockState(), 3);
-                level.setBlock(new BlockPos(x, y + 1, z), Blocks.AIR.defaultBlockState(), 3);
-                boolean crop = Math.abs(z - center.getZ()) != 0 || Math.abs(x - center.getX()) <= 3;
-                if (crop) {
-                    var cropState = record.ending == ChapterProgressData.EndingChoice.FULL_MOON
-                            ? com.understory.block.UnderstoryBlocks.FULL_MOON_CROP.get().defaultBlockState()
-                            : com.understory.block.UnderstoryBlocks.EVE_FRUIT_CROP.get().defaultBlockState();
-                    level.setBlock(new BlockPos(x, y + 1, z), cropState, 3);
-                }
+        if (record.farmBuilt) {
+            if (record.farmSchemaVersion < 2) {
+                upgradeLegacyFarm(level, center);
+                record.farmSchemaVersion = 2;
             }
+            return;
         }
-        for (int x = center.getX() - 5; x <= center.getX() + 5; x++) {
-            for (int z = center.getZ() - 4; z <= center.getZ() + 4; z++) {
-                boolean edge = x == center.getX() - 5 || x == center.getX() + 5 || z == center.getZ() - 4 || z == center.getZ() + 4;
-                boolean gate = z == center.getZ() - 4 && x == center.getX();
-                if (edge && !gate) {
-                    level.setBlock(new BlockPos(x, y + 1, z), Blocks.OAK_FENCE.defaultBlockState(), 3);
-                }
-            }
-        }
-        BlockPos lightPost = new BlockPos(center.getX() + 4, y + 1, center.getZ() - 3);
+        com.understory.village.ModularStructureAssembler.placeCentered(
+                level,
+                center,
+                net.minecraft.resources.ResourceLocation.parse("understory:village/farm_core"),
+                (target, direction, depth) -> switch (target) {
+                    case "understory:farm_row" -> net.minecraft.resources.ResourceLocation.parse(
+                            record.ending == ChapterProgressData.EndingChoice.FULL_MOON
+                                    ? "understory:village/farm_row_fullmoon"
+                                    : "understory:village/farm_row_eve");
+                    case "understory:farm_storage" -> net.minecraft.resources.ResourceLocation.parse("understory:village/farm_storage");
+                    default -> null;
+                },
+                1);
+        // 結末差分は作物モジュール側が持つ。ここでは農園が村の灯りとして読める灯りだけを保証する。
+        BlockPos lightPost = new BlockPos(center.getX() + 4, center.getY() + 1, center.getZ() - 3);
         level.setBlock(lightPost, Blocks.OAK_FENCE.defaultBlockState(), 3);
         level.setBlock(lightPost.above(), Blocks.LANTERN.defaultBlockState(), 3);
         record.villageLightAdded = true;
         record.farmBuilt = true;
+        record.farmSchemaVersion = 2;
+    }
+
+    /** 旧骨格の畑を壊さず、欠けた縁・灯り・物置だけを空きへ補う。 */
+    private static void upgradeLegacyFarm(ServerLevel level, BlockPos center) {
+        for (int x = center.getX() - 4; x <= center.getX() + 4; x++) {
+            for (int z = center.getZ() - 3; z <= center.getZ() + 3; z++) {
+                boolean edge = x == center.getX() - 4 || x == center.getX() + 4
+                        || z == center.getZ() - 3 || z == center.getZ() + 3;
+                if (edge) {
+                    placeIfReplaceable(level, new BlockPos(x, center.getY() + 1, z), Blocks.OAK_FENCE.defaultBlockState());
+                }
+            }
+        }
+        placeIfReplaceable(level, center.offset(3, 1, 3), Blocks.COMPOSTER.defaultBlockState());
+        placeIfReplaceable(level, center.offset(4, 1, 3), Blocks.BARREL.defaultBlockState());
+        placeIfReplaceable(level, center.offset(-4, 1, 3), Blocks.CHEST.defaultBlockState());
+    }
+
+    private static void placeIfReplaceable(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        var current = level.getBlockState(pos);
+        if (current.isAir() || current.canBeReplaced()) {
+            level.setBlock(pos, state, 3);
+        }
     }
 
     private static void placeEndingWorldDifference(ServerLevel level, ChapterProgressData.ChapterRecord record) {
@@ -425,7 +444,9 @@ public final class ChapterEndingService {
             }
         }
         elder.addTag("understory_npc_manual_position");
-        elder.setNoAi(false);
+        // S2-06以降の動きは村日常巡回サービスが正本。vanilla AIと二重運転すると、
+        // 農園から勝手に離れて施設手入れの演技が読めない。
+        elder.setNoAi(true);
         if (elder.distanceToSqr(farm.getX() + 2.5D, farm.getY() + 1.0D, farm.getZ() + 1.5D) > 20.0D * 20.0D) {
             elder.teleportTo(farm.getX() + 2.5D, farm.getY() + 1.0D, farm.getZ() + 1.5D);
         }

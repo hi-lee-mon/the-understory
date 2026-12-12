@@ -1,0 +1,6 @@
+{
+  "kind": "visitor_lodging",
+  "template": "understory:village/visitor_lodging",
+  "processor": "village_none",
+  "operation_site": "visitor_lodging"
+}

@@ -11,6 +11,7 @@ import com.understory.content.ContentDefinitions.LorePageDefinition;
 import com.understory.content.ContentDefinitions.MobStatsDefinition;
 import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.ContentDefinitions.PortableContainerDefinition;
+import com.understory.content.ContentDefinitions.StructureTemplateDefinition;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -71,6 +72,19 @@ public final class UnderstoryContentManager {
         return data.reefLayouts();
     }
 
+    public static Map<ResourceLocation, StructureTemplateDefinition> structureTemplates() {
+        return data.structureTemplates();
+    }
+
+    public static StructureTemplateDefinition structureTemplateForKind(String kind) {
+        for (StructureTemplateDefinition definition : data.structureTemplates().values()) {
+            if (definition.kind().equals(kind)) {
+                return definition;
+            }
+        }
+        return null;
+    }
+
     public static ChapterDefinition chapter(ResourceLocation id) {
         return data.chapters().get(id);
     }
@@ -100,8 +114,9 @@ public final class UnderstoryContentManager {
             Map<ResourceLocation, GuidanceChannelDefinition> guidanceChannels,
             Map<ResourceLocation, PortableContainerDefinition> portableContainers,
             Map<ResourceLocation, PlacementDefinition> placements,
-            Map<ResourceLocation, ReefLayoutDefinition> reefLayouts) {
-        private static final ContentData EMPTY = new ContentData(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+            Map<ResourceLocation, ReefLayoutDefinition> reefLayouts,
+            Map<ResourceLocation, StructureTemplateDefinition> structureTemplates) {
+        private static final ContentData EMPTY = new ContentData(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
     }
 
     private record Prepared(Map<String, Map<ResourceLocation, JsonElement>> raw) {
@@ -118,6 +133,7 @@ public final class UnderstoryContentManager {
             scan(resourceManager, "portable_containers", raw);
             scan(resourceManager, "placements", raw);
             scan(resourceManager, "reef_layouts", raw);
+            scan(resourceManager, "structure_templates", raw);
             return new Prepared(raw);
         }
 
@@ -136,6 +152,9 @@ public final class UnderstoryContentManager {
             Map<ResourceLocation, ReefLayoutDefinition> reefLayouts = decode(
                     prepared.raw().getOrDefault("reef_layouts", Map.of()), ReefLayoutDefinition.CODEC);
             validatePlacements(placements, lorePages, reefLayouts);
+            Map<ResourceLocation, StructureTemplateDefinition> structureTemplates = decode(
+                    prepared.raw().getOrDefault("structure_templates", Map.of()), StructureTemplateDefinition.CODEC);
+            validateStructureTemplates(structureTemplates);
             ContentData loaded = new ContentData(
                     decode(prepared.raw().getOrDefault("chapters", Map.of()), ChapterDefinition.CODEC),
                     lorePages,
@@ -143,14 +162,32 @@ public final class UnderstoryContentManager {
                     decode(prepared.raw().getOrDefault("guidance_channels", Map.of()), GuidanceChannelDefinition.CODEC),
                     decode(prepared.raw().getOrDefault("portable_containers", Map.of()), PortableContainerDefinition.CODEC),
                     placements,
-                    reefLayouts);
+                    reefLayouts,
+                    structureTemplates);
             data = loaded;
             TheUnderstory.LOGGER.info(
                     "[UnderstoryContent] loaded: chapters={} lorePages={} mobStats={} guidance={} portableContainers={} placements={} reefLayouts={}",
                     loaded.chapters().size(), loaded.lorePages().size(), loaded.mobStats().size(),
                     loaded.guidanceChannels().size(), loaded.portableContainers().size(), loaded.placements().size(), loaded.reefLayouts().size());
+            TheUnderstory.LOGGER.info("[UnderstoryContent] structureTemplates={}", loaded.structureTemplates().size());
         }
 
+
+
+        private static void validateStructureTemplates(Map<ResourceLocation, StructureTemplateDefinition> definitions) {
+            Set<String> kinds = new java.util.HashSet<>();
+            Set<String> processors = Set.of("none", "village_none", "weathered", "missing_patch", "scattered");
+            for (Map.Entry<ResourceLocation, StructureTemplateDefinition> entry : definitions.entrySet()) {
+                StructureTemplateDefinition definition = entry.getValue();
+                if (definition.kind().isBlank() || !kinds.add(definition.kind())) {
+                    throw new IllegalStateException("structure_template の kind が空または重複しています: " + entry.getKey() + " kind=" + definition.kind());
+                }
+                requireResourceLocation(entry.getKey(), "template", definition.template());
+                if (!processors.contains(definition.processor())) {
+                    throw new IllegalStateException("structure_template の processor が未定義です: " + entry.getKey() + " processor=" + definition.processor());
+                }
+            }
+        }
 
         private static void validatePlacements(
                 Map<ResourceLocation, PlacementDefinition> placements,
