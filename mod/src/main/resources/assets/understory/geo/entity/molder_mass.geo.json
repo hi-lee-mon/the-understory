@@ -4,34 +4,282 @@
     {
       "description": {
         "identifier": "geometry.molder_mass",
-        "texture_width": 64,
-        "texture_height": 64,
+        "texture_width": 128,
+        "texture_height": 128,
         "visible_bounds_width": 3.0,
         "visible_bounds_height": 2.0,
-        "visible_bounds_offset": [0, 0.5, 0]
+        "visible_bounds_offset": [
+          0,
+          0.5,
+          0
+        ]
       },
       "bones": [
         {
           "name": "body",
-          "pivot": [0, 4, 0],
+          "pivot": [
+            0,
+            4,
+            0
+          ],
           "cubes": [
-            {"origin": [-8, 0, -8], "size": [16, 7, 16], "uv": [0, 0], "inflate": 0.15}
+            {
+              "origin": [
+                -8,
+                0,
+                -8
+              ],
+              "size": [
+                16,
+                7,
+                16
+              ],
+              "uv": [
+                1,
+                1
+              ],
+              "inflate": 0.15
+            }
           ]
         },
         {
           "name": "core",
           "parent": "body",
-          "pivot": [0, 7, 0],
+          "pivot": [
+            0,
+            7,
+            0
+          ],
           "cubes": [
-            {"origin": [-5, 6, -5], "size": [10, 4, 10], "uv": [0, 27], "inflate": 0.1}
+            {
+              "origin": [
+                -5,
+                6,
+                -5
+              ],
+              "size": [
+                10,
+                4,
+                10
+              ],
+              "uv": [
+                66,
+                1
+              ],
+              "inflate": 0.1
+            }
           ]
         },
         {
           "name": "lip",
           "parent": "body",
-          "pivot": [0, 3, 0],
+          "pivot": [
+            0,
+            3,
+            0
+          ],
           "cubes": [
-            {"origin": [-9, 1, -6], "size": [18, 3, 12], "uv": [32, 0], "inflate": -0.05}
+            {
+              "origin": [
+                -9,
+                1,
+                -6
+              ],
+              "size": [
+                18,
+                3,
+                12
+              ],
+              "uv": [
+                1,
+                25
+              ],
+              "inflate": -0.05
+            }
+          ]
+        },
+        {
+          "name": "paper_shard_a",
+          "parent": "body",
+          "pivot": [
+            -5,
+            7,
+            1
+          ],
+          "rotation": [
+            8,
+            -18,
+            -12
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -7.2,
+                6.3,
+                -0.2
+              ],
+              "size": [
+                3.8,
+                4.5,
+                0.45
+              ],
+              "uv": [
+                62,
+                25
+              ],
+              "inflate": -0.02
+            }
+          ]
+        },
+        {
+          "name": "paper_shard_b",
+          "parent": "body",
+          "pivot": [
+            5,
+            6,
+            2
+          ],
+          "rotation": [
+            -5,
+            20,
+            18
+          ],
+          "cubes": [
+            {
+              "origin": [
+                4.2,
+                5.2,
+                0.4
+              ],
+              "size": [
+                3.2,
+                3.7,
+                0.45
+              ],
+              "uv": [
+                72,
+                25
+              ],
+              "inflate": -0.02
+            }
+          ]
+        },
+        {
+          "name": "plank_a",
+          "parent": "body",
+          "pivot": [
+            0,
+            6,
+            -6
+          ],
+          "rotation": [
+            12,
+            8,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -5.5,
+                5.0,
+                -7.0
+              ],
+              "size": [
+                11,
+                1.1,
+                2.0
+              ],
+              "uv": [
+                81,
+                25
+              ]
+            }
+          ]
+        },
+        {
+          "name": "plank_b",
+          "parent": "body",
+          "pivot": [
+            1,
+            4,
+            5
+          ],
+          "rotation": [
+            -8,
+            -12,
+            7
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4.5,
+                3.8,
+                4.7
+              ],
+              "size": [
+                9,
+                1.0,
+                1.8
+              ],
+              "uv": [
+                1,
+                41
+              ]
+            }
+          ]
+        },
+        {
+          "name": "lost_red_thread",
+          "parent": "core",
+          "pivot": [
+            0,
+            8,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -0.45,
+                8.2,
+                -5.4
+              ],
+              "size": [
+                0.9,
+                0.9,
+                0.5
+              ],
+              "uv": [
+                24,
+                41
+              ]
+            }
+          ]
+        },
+        {
+          "name": "amber_memory",
+          "parent": "core",
+          "pivot": [
+            2,
+            8,
+            1
+          ],
+          "cubes": [
+            {
+              "origin": [
+                1.6,
+                7.8,
+                -4.8
+              ],
+              "size": [
+                0.9,
+                0.9,
+                0.5
+              ],
+              "uv": [
+                28,
+                41
+              ]
+            }
           ]
         }
       ]

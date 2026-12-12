@@ -60,6 +60,7 @@ public class NamingStandMenu extends ItemCombinerMenu {
         this.inputSlots.setItem(1, tag);
         if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
             com.understory.registry.SalvageRegistryService.register(serverPlayer, stack);
+            serverPlayer.playNotifySound(com.understory.sound.UnderstorySoundEvents.UI_NAMING_WRITE.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.75F, 1.0F);
         }
         this.resultSlots.setItem(0, ItemStack.EMPTY);
         this.access.execute((level, pos) -> level.levelEvent(1030, pos, 0));

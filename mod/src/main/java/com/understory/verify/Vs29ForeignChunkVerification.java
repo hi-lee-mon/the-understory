@@ -128,7 +128,7 @@ public final class Vs29ForeignChunkVerification {
             ForeignChunkService.onPlayerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(observer));
             var cueParticle = observerPackets.lastParticlePacket();
             check.expect(!ForeignChunkService.isDiscoverer(observer, sharedForeign)
-                            && observerPackets.lastSoundEvent() == net.minecraft.sounds.SoundEvents.PORTAL_AMBIENT
+                            && observerPackets.lastSoundEvent() == com.understory.sound.UnderstorySoundEvents.WORLD_FOREIGN_NOISE.get()
                             && observerPackets.lastSoundPacket() != null
                             && observerPackets.lastSoundPacket().getVolume() >= 0.4F
                             && cueParticle != null

@@ -7,7 +7,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -24,7 +23,8 @@ public final class TransferFxClient {
     private static long startedAt = -1L;
     private static String direction = "";
     private static ResourceKey<Level> previousDimension;
-    private static boolean soundPending;
+    private static int soundStage = -1;
+    private static long nextSoundAt = -1L;
 
     private TransferFxClient() {
     }
@@ -42,10 +42,15 @@ public final class TransferFxClient {
         startedAt = clientTick;
         activeUntil = clientTick + durationTicks;
         direction = nextDirection;
-        // 次元転移の直前に鳴らすと、Minecraftがレベル差し替え時に再生中音を止めて無音になる。
-        // 目標次元のプレイヤーへ差し替わってから鳴らすため、ここでは予約だけする。
-        // 次元変化フォールバックとpayloadが同じ転移へ二度発火しても音を重ねない。
-        soundPending = restartingSameFx ? soundPending : playSound;
+        // 転移音は close→break→land→open の4連。payload が到着した時点で蓋を閉め、
+        // 次元差し替え後に壊れ・着地・開放を順に鳴らす。次元差し替えで止まる既知問題を
+        // 回避するため、break 以降は目標次元へ入ってから再生する。
+        if (!restartingSameFx && playSound) {
+            Minecraft minecraft = Minecraft.getInstance();
+            boolean alreadyInTarget = minecraft.level != null && minecraft.level.dimension().equals(targetDimension(nextDirection));
+            soundStage = alreadyInTarget ? 1 : 0;
+            nextSoundAt = clientTick;
+        }
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -65,12 +70,24 @@ public final class TransferFxClient {
         }
         previousDimension = now;
         // 着弾側の読み込みがFX時間を超えても、必須音だけは到着後に鳴らす。
-        if (soundPending && minecraft.player != null && now.equals(targetDimension(direction))) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(
-                    SoundEvents.PORTAL_TRAVEL,
-                    TransferFxTimeline.soundPitch(direction),
-                    0.65F));
-            soundPending = false;
+        if (soundStage >= 0 && minecraft.player != null && clientTick >= nextSoundAt) {
+            if (soundStage == 0) {
+                playUi(com.understory.sound.UnderstorySoundEvents.EVENT_TRANSIT_CLOSE.get(), 1.0F, 0.8F);
+                soundStage = 1;
+                nextSoundAt = clientTick + 8L;
+            } else if (soundStage == 1 && now.equals(targetDimension(direction))) {
+                playUi(com.understory.sound.UnderstorySoundEvents.EVENT_TRANSIT_BREAK.get(), TransferFxTimeline.soundPitch(direction), 0.75F);
+                soundStage = 2;
+                nextSoundAt = clientTick + 28L;
+            } else if (soundStage == 2 && now.equals(targetDimension(direction))) {
+                playUi(com.understory.sound.UnderstorySoundEvents.EVENT_TRANSIT_LAND.get(), 1.0F, 0.72F);
+                soundStage = 3;
+                nextSoundAt = clientTick + 14L;
+            } else if (soundStage == 3 && now.equals(targetDimension(direction))) {
+                playUi(com.understory.sound.UnderstorySoundEvents.EVENT_TRANSIT_OPEN.get(), 1.0F, 0.72F);
+                soundStage = -1;
+                nextSoundAt = -1L;
+            }
         }
         if (!active() || minecraft.player == null) {
             return;
@@ -111,21 +128,44 @@ public final class TransferFxClient {
         float strength = intensity();
         event.getGuiGraphics().fill(0, 0, width, height, TransferFxTimeline.overlayColor(direction, strength));
 
-        // ポストチェーンなしの「世界の乱れ」。色だけでなく断片化した形で転調を読ませる。
+        // ポストチェーンなしの「世界の乱れ」。往路は頁が縦に裂けて下へ落ち、
+        // 復路は灯り色の欠片が上へ戻る。方向差を色・形・流れの三点で読ませる。
         int elapsed = elapsedTicks();
-        long seed = elapsed / 8L + (TransferFxTimeline.ENTER_UNDERSTORY.equals(direction) ? 17L : 43L);
-        for (int i = 0; i < 14; i++) {
+        boolean enter = TransferFxTimeline.ENTER_UNDERSTORY.equals(direction);
+        int fragmentColor = TransferFxTimeline.fragmentColor(direction, strength);
+        long seed = elapsed / 8L + (enter ? 17L : 43L);
+        for (int i = 0; i < 18; i++) {
             seed = seed * 1103515245L + 12345L;
-            int x = (int) ((seed >>> 8) & 0x7fff) % Math.max(1, width);
+            int baseX = (int) ((seed >>> 8) & 0x7fff) % Math.max(1, width);
             seed = seed * 1103515245L + 12345L;
-            int y = (int) ((seed >>> 8) & 0x7fff) % Math.max(1, height);
+            int baseY = (int) ((seed >>> 8) & 0x7fff) % Math.max(1, height);
             seed = seed * 1103515245L + 12345L;
-            int stripWidth = 8 + (int) ((seed >>> 8) & 0x3f);
-            int stripHeight = 1 + (int) ((seed >>> 16) & 0x7);
-            int color = (int) (0x70 * strength) << 24
-                    | (TransferFxTimeline.ENTER_UNDERSTORY.equals(direction) ? 0x7A8FC8 : 0xC89A5C);
-            event.getGuiGraphics().fill(x, y, Math.min(width, x + stripWidth), Math.min(height, y + stripHeight), color);
+            int stripWidth = enter ? 3 + (int) ((seed >>> 8) & 0xf) : 8 + (int) ((seed >>> 8) & 0x3f);
+            int stripHeight = enter ? 12 + (int) ((seed >>> 16) & 0x2f) : 1 + (int) ((seed >>> 16) & 0x7);
+            int travel = (int) (strength * (enter ? 30.0F : -24.0F));
+            int x = baseX + (enter ? 0 : travel / 2);
+            int y = baseY + travel;
+            event.getGuiGraphics().fill(x, y, Math.min(width, x + stripWidth), Math.min(height, y + stripHeight), fragmentColor);
         }
+
+        // 裂け目。往路は中央の縦裂けが開き、復路は左右の幕が閉じる。
+        int center = width / 2;
+        int tearHalf = enter ? (int) (width * 0.08F * strength) : (int) (width * 0.24F * (1.0F - strength));
+        int seamColor = (int) (0xB0 * strength) << 24 | 0x8F7B4F;
+        for (int y = 0; y < height; y += 5) {
+            int jag = ((y / 5) % 3) - 1;
+            if (enter) {
+                event.getGuiGraphics().fill(center - tearHalf + jag, y, center - tearHalf + jag + 1, Math.min(height, y + 4), seamColor);
+                event.getGuiGraphics().fill(center + tearHalf + jag, y, center + tearHalf + jag + 1, Math.min(height, y + 4), seamColor);
+            } else {
+                event.getGuiGraphics().fill(tearHalf + jag, y, tearHalf + jag + 1, Math.min(height, y + 4), seamColor);
+                event.getGuiGraphics().fill(width - tearHalf + jag, y, width - tearHalf + jag + 1, Math.min(height, y + 4), seamColor);
+            }
+        }
+    }
+
+    private static void playUi(net.minecraft.sounds.SoundEvent sound, float pitch, float volume) {
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, volume));
     }
 
     private static ResourceKey<Level> targetDimension(String fxDirection) {
@@ -151,6 +191,7 @@ public final class TransferFxClient {
         startedAt = -1L;
         direction = "";
         previousDimension = null;
-        soundPending = false;
+        soundStage = -1;
+        nextSoundAt = -1L;
     }
 }

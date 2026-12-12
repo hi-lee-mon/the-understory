@@ -168,8 +168,8 @@ public final class Vs26ChapterEndingVerification {
                         && binderPackets.lastEndingBlackout().durationTicks() == ChapterEndingService.BLACKOUT_TICKS
                         && witnessPackets.lastEndingBlackout() != null,
                 "綴じた者と近くの見届けた者へ暗転通知が届く");
-        check.expect(binderPackets.lastSoundEvent() == net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN
-                        && witnessPackets.lastSoundEvent() == net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN,
+        check.expect(binderPackets.lastSoundEvent() == com.understory.sound.UnderstorySoundEvents.UI_PAGE_BIND.get()
+                        && witnessPackets.lastSoundEvent() == com.understory.sound.UnderstorySoundEvents.UI_PAGE_BIND.get(),
                 "暗転中の綴じ音が距離に潰されず各プレイヤーへ直接届く");
         check.expect("binder".equals(binder.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).getString("chapter01_ending_role")),
                 "綴じた者の個人記録はbinderになる");

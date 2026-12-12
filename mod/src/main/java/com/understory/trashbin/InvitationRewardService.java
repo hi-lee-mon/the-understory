@@ -134,7 +134,7 @@ public final class InvitationRewardService {
         setDeliveryPending(player, false);
         sendVisibility(player, true);
         if (bin.getLevel() != null) {
-            bin.getLevel().playSound(null, bin.getBlockPos(), SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.7F, 0.9F);
+            bin.getLevel().playSound(null, bin.getBlockPos(), com.understory.sound.UnderstorySoundEvents.WORLD_INVITE_POP.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
         }
         player.sendSystemMessage(Component.translatable("message.understory.invitation.arrived"));
         return true;

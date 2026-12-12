@@ -5,8 +5,6 @@ import com.understory.network.InvitationVisibilityPayload;
 import com.understory.network.OpenBookPayload;
 import com.understory.network.OpenInvitationPayload;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.inventory.BookViewScreen;
-import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -24,18 +22,12 @@ public final class ClientInvitationHooks {
 
     public static void openInvitation(OpenInvitationPayload payload) {
         Minecraft minecraft = Minecraft.getInstance();
-        minecraft.setScreen(new BookViewScreen(new BookViewScreen.BookAccess(
-                payload.pages().stream().<Component>map(com.understory.font.UnderstoryFonts::body).toList())));
+        minecraft.setScreen(new UnderstoryBookScreen(payload.pages(), 0));
     }
 
     public static void openBook(OpenBookPayload payload) {
         Minecraft minecraft = Minecraft.getInstance();
-        BookViewScreen screen = new BookViewScreen(new BookViewScreen.BookAccess(
-                payload.pages().stream().<Component>map(com.understory.font.UnderstoryFonts::body).toList()));
-        minecraft.setScreen(screen);
-        if (!payload.pages().isEmpty()) {
-            screen.setPage(payload.initialPage());
-        }
+        minecraft.setScreen(new UnderstoryBookScreen(payload.pages(), payload.initialPage()));
     }
 
     /** レシピ同期完了時に hidden 状態を再適用し、初回ログイン時の表示競合を防ぐ。 */

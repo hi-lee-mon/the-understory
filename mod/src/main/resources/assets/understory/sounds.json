@@ -1,11 +1,408 @@
 {
   "music_disc_harvest_song": {
+    "category": "record",
     "sounds": [
       {
-        "name": "minecraft:records/11",
+        "name": "understory:music_disc/harvest_song",
         "stream": true
       }
     ],
     "subtitle": "subtitles.understory.harvest_song"
+  },
+  "ui.page.turn": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "understory:ui/page_turn",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.page_turn"
+  },
+  "ui.page.open": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "understory:ui/page_open",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.page_open"
+  },
+  "ui.page.close": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "understory:ui/page_close",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.page_close"
+  },
+  "ui.naming.write": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "understory:ui/naming_write",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.naming_write"
+  },
+  "ui.page.bind": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "understory:ui/page_bind",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.page_bind"
+  },
+  "ui.notify.pickup": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "understory:ui/notify_pickup",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.notify_pickup"
+  },
+  "world.bin.insert": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "understory:world/bin_insert",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.bin_insert"
+  },
+  "world.bin.lid": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "understory:world/bin_lid",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.bin_lid"
+  },
+  "world.bin.arrive": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "understory:world/bin_arrive",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.bin_arrive"
+  },
+  "world.invite.pop": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "understory:world/invite_pop",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.invite_pop"
+  },
+  "world.reforge.pickup": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "understory:world/reforge_pickup",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.reforge_pickup"
+  },
+  "world.foreign.noise": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "understory:world/foreign_noise",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.foreign_noise"
+  },
+  "world.foreign.echo": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "understory:world/foreign_echo",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.foreign_echo"
+  },
+  "world.remnant.warp": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "understory:world/remnant_warp",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.remnant_warp"
+  },
+  "world.moon.phase": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "understory:world/moon_phase",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.moon_phase"
+  },
+  "world.moonroot.open": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "understory:world/moonroot_open",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.moonroot_open"
+  },
+  "world.moonroot.close": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "understory:world/moonroot_close",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.moonroot_close"
+  },
+  "world.bell.kyoukai": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "understory:world/bell_kyoukai",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.bell_ring"
+  },
+  "event.transit.close": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "understory:event/transit_close",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.transit_close"
+  },
+  "event.transit.break": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "understory:event/transit_break",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.transit_break"
+  },
+  "event.transit.land": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "understory:event/transit_land",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.transit_land"
+  },
+  "event.transit.open": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "understory:event/transit_open",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.transit_open"
+  },
+  "event.curtain.fall": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "understory:event/curtain_fall",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.curtain_fall"
+  },
+  "event.bell.great": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "understory:event/bell_great",
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.understory.bell_great"
+  },
+  "event.bell.final": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "understory:event/bell_final",
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.understory.bell_final"
+  },
+  "event.forge.final": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "understory:event/forge_final",
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.understory.forge_final"
+  },
+  "event.rescue.return": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "understory:event/rescue_return",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.rescue_return"
+  },
+  "event.silence.dome": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "understory:event/silence_dome",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.silence_dome"
+  },
+  "ambient.wave_raspy.bed": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "understory:ambient/wave_raspy_bed",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.wave_bed"
+  },
+  "ambient.forest_moon.bed": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "understory:ambient/forest_moon_bed",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.forest_bed"
+  },
+  "ambient.beat.bed": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "understory:ambient/beat_bed",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.beat_bed"
+  },
+  "ambient.forge.bed": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "understory:ambient/forge_bed",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.forge_bed"
+  },
+  "mob.nomi.talk": {
+    "category": "neutral",
+    "sounds": [
+      {
+        "name": "understory:mob/nomi_talk",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.nomi_talk"
+  },
+  "mob.beast.growl": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "understory:mob/beast_growl",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.beast_growl"
+  },
+  "mob.wolf.howl": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "understory:mob/wolf_howl",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.wolf_howl"
+  },
+  "mob.songstress.attack": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "understory:mob/songstress_attack",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.songstress_attack"
+  },
+  "music.amb.00": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "understory:music/amb_00",
+        "stream": true
+      }
+    ]
+  },
+  "music.theme.01": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "understory:music/theme_01",
+        "stream": true
+      }
+    ]
+  },
+  "music.village": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "understory:music/village",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.01": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "understory:music/boss_01",
+        "stream": true
+      }
+    ]
   }
 }

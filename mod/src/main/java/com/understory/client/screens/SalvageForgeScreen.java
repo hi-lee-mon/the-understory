@@ -7,12 +7,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
-/** 拾得鍛錬台の画面。vanilla smithing テクスチャを借り、骨格では装備プレビューを出さない。 */
+/** S2-05：拾得鍛錬台の画面。docs/18 の頁・綴じ目・欠けた形へ寄せた専用テクスチャを使う。 */
 public class SalvageForgeScreen extends ItemCombinerScreen<SalvageForgeMenu> {
     private static final ResourceLocation ERROR_SPRITE = ResourceLocation.withDefaultNamespace("container/smithing/error");
 
     public SalvageForgeScreen(SalvageForgeMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title, ResourceLocation.withDefaultNamespace("textures/gui/container/smithing.png"));
+        super(menu, inventory, title, ResourceLocation.fromNamespaceAndPath(com.understory.TheUnderstory.MODID, "textures/gui/container/salvage_forge.png"));
         this.titleLabelX = 44;
         this.titleLabelY = 15;
     }

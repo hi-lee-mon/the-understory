@@ -7,7 +7,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
@@ -22,6 +21,15 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
@@ -29,7 +37,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /** VS-25：翁の見回りをなぞる月欠狼。攻撃・HP・撃破ゲートはサーバー側の手動状態機械で持つ。 */
-public class MoonWolfEntity extends Wolf {
+public class MoonWolfEntity extends Wolf implements GeoEntity {
     public static final int CHARGE_WINDUP_TICKS = 30;
     public static final int CLAW_WINDUP_TICKS = 30;
     public static final int ROAR_WINDUP_TICKS = 44;
@@ -39,6 +47,22 @@ public class MoonWolfEntity extends Wolf {
     private static final int ATTACK_CHARGE = 1;
     private static final int ATTACK_CLAW = 2;
     private static final int ATTACK_ROAR = 3;
+    private static final int PRESENTATION_PATROL = 0;
+    private static final int PRESENTATION_COMBAT = 1;
+    private static final int PRESENTATION_CHARGE = 2;
+    private static final int PRESENTATION_CLAW = 3;
+    private static final int PRESENTATION_ROAR = 4;
+    private static final int PRESENTATION_FULL_MOON = 5;
+    private static final int PRESENTATION_RETURNING = 6;
+    private static final EntityDataAccessor<Integer> PRESENTATION_STATE = SynchedEntityData.defineId(MoonWolfEntity.class, EntityDataSerializers.INT);
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.moon_wolf.idle");
+    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.moon_wolf.walk");
+    private static final RawAnimation CHARGE = RawAnimation.begin().thenLoop("animation.moon_wolf.charge");
+    private static final RawAnimation CLAW = RawAnimation.begin().thenLoop("animation.moon_wolf.claw");
+    private static final RawAnimation ROAR = RawAnimation.begin().thenLoop("animation.moon_wolf.roar");
+    private static final RawAnimation FULL_MOON = RawAnimation.begin().thenLoop("animation.moon_wolf.fullmoon");
+    private static final RawAnimation RETURNING = RawAnimation.begin().thenLoop("animation.moon_wolf.returning");
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private static final int ATTACK_COOLDOWN_TICKS = 28;
     private static final double ENGAGE_RANGE = 34.0D;
     private static final double MELEE_RANGE_SQR = 3.0D * 3.0D;
@@ -64,6 +88,35 @@ public class MoonWolfEntity extends Wolf {
         super(type, level);
         setPersistenceRequired();
     }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(PRESENTATION_STATE, PRESENTATION_PATROL);
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "moon_wolf", 0, state -> switch (clientPresentationState()) {
+            case PRESENTATION_CHARGE -> state.setAndContinue(CHARGE);
+            case PRESENTATION_CLAW -> state.setAndContinue(CLAW);
+            case PRESENTATION_ROAR -> state.setAndContinue(ROAR);
+            case PRESENTATION_FULL_MOON -> state.setAndContinue(FULL_MOON);
+            case PRESENTATION_RETURNING -> state.setAndContinue(RETURNING);
+            case PRESENTATION_COMBAT -> state.setAndContinue(state.isMoving() ? WALK : IDLE);
+            default -> state.setAndContinue(state.isMoving() ? WALK : IDLE);
+        }));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
+    }
+
+    public int clientPresentationState() {
+        return entityData.get(PRESENTATION_STATE);
+    }
+
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
@@ -189,6 +242,7 @@ public class MoonWolfEntity extends Wolf {
 
     private void serverBehaviorTick(ServerLevel level) {
         MoonWolfData.CombatState combatState = MoonWolfService.combatState(level);
+        syncPresentationState(level, combatState);
         if (combatState == MoonWolfData.CombatState.RETURNING_LIGHT || combatState == MoonWolfData.CombatState.COMPLETED) {
             getNavigation().stop();
             return;
@@ -200,6 +254,30 @@ public class MoonWolfEntity extends Wolf {
             return;
         }
         combatTick(level);
+    }
+
+
+    private void syncPresentationState(ServerLevel level, MoonWolfData.CombatState combatState) {
+        int presentation = PRESENTATION_PATROL;
+        if (combatState == MoonWolfData.CombatState.RETURNING_LIGHT || combatState == MoonWolfData.CombatState.COMPLETED) {
+            presentation = PRESENTATION_RETURNING;
+        } else if (combatState == MoonWolfData.CombatState.ENGAGED && combatEngaged) {
+            com.understory.moonlight.MoonlightCycleData cycle = MoonWolfService.cycleData(level.getServer());
+            if (cycle.phase() == com.understory.moonlight.MoonlightCycleData.Phase.FULL_MOON_WINDOW) {
+                presentation = PRESENTATION_FULL_MOON;
+            } else if (attackKind == ATTACK_CHARGE) {
+                presentation = PRESENTATION_CHARGE;
+            } else if (attackKind == ATTACK_CLAW) {
+                presentation = PRESENTATION_CLAW;
+            } else if (attackKind == ATTACK_ROAR) {
+                presentation = PRESENTATION_ROAR;
+            } else {
+                presentation = PRESENTATION_COMBAT;
+            }
+        }
+        if (entityData.get(PRESENTATION_STATE) != presentation) {
+            entityData.set(PRESENTATION_STATE, presentation);
+        }
     }
 
     private void combatTick(ServerLevel level) {
@@ -273,7 +351,9 @@ public class MoonWolfEntity extends Wolf {
         attackTicks = windupTicksFor(next);
         getNavigation().stop();
         if (!level().isClientSide) {
-            SoundEvent cue = next == ATTACK_ROAR ? SoundEvents.ENDER_DRAGON_GROWL : SoundEvents.WOLF_GROWL;
+            SoundEvent cue = next == ATTACK_ROAR
+                    ? com.understory.sound.UnderstorySoundEvents.MOB_WOLF_HOWL.get()
+                    : com.understory.sound.UnderstorySoundEvents.MOB_BEAST_GROWL.get();
             float pitch = next == ATTACK_CLAW ? 0.62F : next == ATTACK_CHARGE ? 0.82F : 0.42F;
             level().playSound(null, blockPosition(), cue, SoundSource.HOSTILE, 0.95F, pitch);
         }
@@ -378,7 +458,7 @@ public class MoonWolfEntity extends Wolf {
                 player.push(dx / length * 0.55D, 0.18D, dz / length * 0.55D);
             }
         }
-        level.playSound(null, blockPosition(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.0F, 0.36F);
+        level.playSound(null, blockPosition(), com.understory.sound.UnderstorySoundEvents.MOB_WOLF_HOWL.get(), SoundSource.HOSTILE, 1.0F, 0.82F);
     }
 
     private void cancelAttack() {

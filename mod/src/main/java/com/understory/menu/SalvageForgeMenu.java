@@ -59,6 +59,10 @@ public class SalvageForgeMenu extends ItemCombinerMenu {
         shrinkStackInSlot(0);
         shrinkStackInSlot(1);
         shrinkStackInSlot(2);
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            serverPlayer.playNotifySound(com.understory.sound.UnderstorySoundEvents.WORLD_REFORGE_PICKUP.get(),
+                    net.minecraft.sounds.SoundSource.PLAYERS, 0.7F, 1.0F);
+        }
         this.access.execute((level, pos) -> level.levelEvent(1044, pos, 0));
     }
 

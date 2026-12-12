@@ -7,7 +7,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
@@ -20,6 +19,15 @@ import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 
@@ -27,7 +35,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** VS-24：果樹園と径を日課どおり巡回する、襲わない中立準敵対の獣。 */
-public class WaitingBeastEntity extends Wolf {
+public class WaitingBeastEntity extends Wolf implements GeoEntity {
     public static final int WINDUP_TICKS = 24;
     private static final int ATTACK_COOLDOWN_TICKS = 20;
     private static final double ATTACK_RANGE_SQR = 2.35D * 2.35D;
@@ -36,6 +44,12 @@ public class WaitingBeastEntity extends Wolf {
     private static final int STATE_PATROL = 0;
     private static final int STATE_WINDUP = 1;
     private static final int STATE_ATTACKING = 2;
+    private static final EntityDataAccessor<Integer> CLIENT_STATE = SynchedEntityData.defineId(WaitingBeastEntity.class, EntityDataSerializers.INT);
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.waiting_beast.idle");
+    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.waiting_beast.walk");
+    private static final RawAnimation WINDUP = RawAnimation.begin().thenLoop("animation.waiting_beast.windup");
+    private static final RawAnimation ATTACK = RawAnimation.begin().thenLoop("animation.waiting_beast.attack");
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     private final List<BlockPos> patrolPoints = new ArrayList<>();
     private String placementId = "";
@@ -51,6 +65,36 @@ public class WaitingBeastEntity extends Wolf {
         super(type, level);
         setPersistenceRequired();
     }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(CLIENT_STATE, STATE_PATROL);
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "waiting_beast", 0, state -> {
+            int clientState = clientState();
+            if (clientState == STATE_WINDUP) {
+                return state.setAndContinue(WINDUP);
+            }
+            if (clientState == STATE_ATTACKING) {
+                return state.setAndContinue(ATTACK);
+            }
+            return state.setAndContinue(state.isMoving() ? WALK : IDLE);
+        }));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
+    }
+
+    public int clientState() {
+        return entityData.get(CLIENT_STATE);
+    }
+
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
@@ -181,7 +225,7 @@ public class WaitingBeastEntity extends Wolf {
         }
         getNavigation().stop();
         if (!level().isClientSide) {
-            level().playSound(null, blockPosition(), SoundEvents.WOLF_GROWL, SoundSource.HOSTILE, 0.85F, 0.72F);
+            level().playSound(null, blockPosition(), com.understory.sound.UnderstorySoundEvents.MOB_BEAST_GROWL.get(), SoundSource.HOSTILE, 0.9F, 1.0F);
         }
     }
 
@@ -206,6 +250,9 @@ public class WaitingBeastEntity extends Wolf {
     }
 
     private void serverBehaviorTick(ServerLevel level) {
+        if (entityData.get(CLIENT_STATE) != state) {
+            entityData.set(CLIENT_STATE, state);
+        }
         moonlit = MoonlightEnvironmentService.isMoonlit(level, blockPosition());
         molderDegreeNearby = level.players().stream()
                 .anyMatch(player -> heightenedByMolderDegree(player) && distanceToSqr(player) <= 16.0D * 16.0D);

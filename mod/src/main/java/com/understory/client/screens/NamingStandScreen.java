@@ -15,12 +15,12 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.gui.screens.inventory.ItemCombinerScreen;
 
-/** S2-03：命名台の入力欄。見た目は金床UIを借りるが、メニュー本体は命名台専用。 */
+/** S2-05：命名台の入力欄。メニュー本体は命名台専用で、見た目も頁と綴じ目の専用UIへ寄せる。 */
 public class NamingStandScreen extends ItemCombinerScreen<NamingStandMenu> {
     private static final ResourceLocation TEXT_FIELD_SPRITE = ResourceLocation.withDefaultNamespace("container/anvil/text_field");
     private static final ResourceLocation TEXT_FIELD_DISABLED_SPRITE = ResourceLocation.withDefaultNamespace("container/anvil/text_field_disabled");
     private static final ResourceLocation ERROR_SPRITE = ResourceLocation.withDefaultNamespace("container/anvil/error");
-    private static final ResourceLocation ANVIL_LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/container/anvil.png");
+    private static final ResourceLocation ANVIL_LOCATION = ResourceLocation.fromNamespaceAndPath(com.understory.TheUnderstory.MODID, "textures/gui/container/naming_stand.png");
     private static final int CANDIDATE_PANEL_WIDTH = 90;
     private static final int CANDIDATE_PANEL_GAP = 6;
     private EditBox name;
@@ -163,6 +163,15 @@ public class NamingStandScreen extends ItemCombinerScreen<NamingStandMenu> {
         super.renderBg(graphics, partialTick, mouseX, mouseY);
         graphics.blitSprite(this.menu.getSlot(0).hasItem() ? TEXT_FIELD_SPRITE : TEXT_FIELD_DISABLED_SPRITE,
                 this.leftPos + 59, this.topPos + 20, 110, 16);
+        // 左の候補帯も器の一部にする。vanillaボタンだけが浮いて見えないよう、頁・綴じ目・余白を先に敷く。
+        int panelY = this.topPos + 62;
+        int panelBottom = panelY + 96;
+        graphics.fill(this.candidatePanelX - 5, panelY - 6, this.candidatePanelX + CANDIDATE_PANEL_WIDTH + 5, panelBottom, 0xE03E4A52);
+        graphics.fill(this.candidatePanelX - 3, panelY - 4, this.candidatePanelX + CANDIDATE_PANEL_WIDTH + 3, panelBottom - 2, 0xFFE6E1D3);
+        graphics.fill(this.candidatePanelX - 3, panelY - 4, this.candidatePanelX - 1, panelBottom - 2, 0xFF8F7B4F);
+        for (int y = panelY + 4; y < panelBottom - 8; y += 18) {
+            graphics.fill(this.candidatePanelX - 3, y, this.candidatePanelX + 1, y + 1, 0xFF8F7B4F);
+        }
     }
 
     @Override

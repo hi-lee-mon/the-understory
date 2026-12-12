@@ -297,7 +297,7 @@ public final class MoonlightEnvironmentService {
                 level.setBlock(passage, Blocks.AIR.defaultBlockState(), 3);
             }
         }
-        level.playSound(null, base, SoundEvents.BARREL_OPEN, SoundSource.BLOCKS, 0.65F, 0.72F);
+        level.playSound(null, base, com.understory.sound.UnderstorySoundEvents.WORLD_MOONROOT_OPEN.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
     }
 
     public static void closeRoot(ServerLevel level, BlockPos base) {
@@ -306,7 +306,7 @@ public final class MoonlightEnvironmentService {
                 level.setBlock(passage, UnderstoryBlocks.MOLDER_ROOT.get().defaultBlockState(), 3);
             }
         }
-        level.playSound(null, base, SoundEvents.BARREL_CLOSE, SoundSource.BLOCKS, 0.55F, 0.68F);
+        level.playSound(null, base, com.understory.sound.UnderstorySoundEvents.WORLD_MOONROOT_CLOSE.get(), SoundSource.BLOCKS, 0.75F, 1.0F);
     }
 
     /** 実体の月光だけを戦闘月齢へ追従させる。世界時刻・空描画・戦闘判定はここへ依存させない。 */
@@ -405,10 +405,10 @@ public final class MoonlightEnvironmentService {
                 continue;
             }
             player.playNotifySound(
-                    fullWindow ? SoundEvents.ITEM_PICKUP : SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM,
+                    com.understory.sound.UnderstorySoundEvents.WORLD_MOON_PHASE.get(),
                     SoundSource.AMBIENT,
-                    fullWindow ? 0.9F : 0.65F,
-                    fullWindow ? 1.15F : 0.72F);
+                    fullWindow ? 0.95F : 0.7F,
+                    fullWindow ? 1.0F : 0.82F);
         }
     }
 

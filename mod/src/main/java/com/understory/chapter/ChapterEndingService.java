@@ -72,8 +72,8 @@ public final class ChapterEndingService {
         }
         if (record.isBound() && !record.worldEffectsApplied) {
             if (record.blackoutTicksRemaining > 0) {
-                if (record.blackoutTicksRemaining % 60 == 0) {
-                    playBindingSound(server);
+                if (record.blackoutTicksRemaining % 40 == 0) {
+                    playBindingSound(server, 0.4F);
                 }
                 record.blackoutTicksRemaining--;
                 progress.markDirty();
@@ -221,11 +221,13 @@ public final class ChapterEndingService {
             }
             if (witness || online.getUUID().equals(player.getUUID())) {
                 PacketDistributor.sendToPlayer(online, new EndingBlackoutPayload(BLACKOUT_TICKS));
+                online.playNotifySound(com.understory.sound.UnderstorySoundEvents.EVENT_CURTAIN_FALL.get(),
+                        net.minecraft.sounds.SoundSource.AMBIENT, 0.85F, 1.0F);
                 online.sendSystemMessage(Component.literal(record.binderName + "が結末を綴じた。"));
             }
         }
         progress.markDirty();
-        playBindingSound(player.server);
+        playBindingSound(player.server, 0.9F);
     }
 
 
@@ -284,11 +286,12 @@ public final class ChapterEndingService {
         return count;
     }
 
-    private static void playBindingSound(MinecraftServer server) {
-        // 綴じ音は暗転演出そのもの。アリーナ中心の位置音にすると、選択位置によって
+    private static void playBindingSound(MinecraftServer server, float volume) {
+        // 綴じ音は暗転演出そのもの。初回は決意の一拍、暗転中の間欠は volume 0.4 で細く繋ぐ。
+        // アリーナ中心の位置音にすると、選択位置によって
         // 字幕だけ出て実音がほぼ無音になるため、国にいる各プレイヤーへ直接届ける。
         for (ServerPlayer player : playersInUnderstory(server)) {
-            player.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 0.9F, 0.65F);
+            player.playNotifySound(com.understory.sound.UnderstorySoundEvents.UI_PAGE_BIND.get(), SoundSource.PLAYERS, volume, 1.0F);
         }
     }
 
@@ -321,7 +324,7 @@ public final class ChapterEndingService {
             }
         }
         BlockPos village = driftAnchor("village_center").orElse(new BlockPos(-76, 66, 8));
-        level.playSound(null, village, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.7F, 0.8F);
+        level.playSound(null, village, com.understory.sound.UnderstorySoundEvents.EVENT_RESCUE_RETURN.get(), SoundSource.AMBIENT, 0.85F, 1.0F);
         level.sendParticles(ParticleTypes.END_ROD, village.getX() + 0.5D, village.getY() + 3.0D, village.getZ() + 0.5D,
                 80, 12.0D, 4.0D, 12.0D, 0.02D);
     }

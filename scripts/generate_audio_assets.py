@@ -1,0 +1,665 @@
+#!/usr/bin/env python3
+"""The Understory の自作音源を procedural synthesis で生成する。
+
+外部サンプルは使わない。出力は deterministic で、再生成しても同じ音源系列になる。
+"""
+from __future__ import annotations
+
+import subprocess
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from scipy.io import wavfile
+from scipy import signal
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "mod/src/main/resources/assets/understory/sounds"
+SR = 44100
+MASTER = 0.72
+
+
+def t(duration: float) -> np.ndarray:
+    return np.arange(int(SR * duration)) / SR
+
+
+def envelope(n: int, attack: float = 0.01, release: float = 0.08) -> np.ndarray:
+    env = np.ones(n)
+    a = max(1, int(SR * attack))
+    r = max(1, int(SR * release))
+    env[:a] *= np.linspace(0.0, 1.0, a)
+    env[-r:] *= np.linspace(1.0, 0.0, r)
+    return env
+
+
+def norm(x: np.ndarray, peak: float = MASTER) -> np.ndarray:
+    m = np.max(np.abs(x)) if x.size else 0.0
+    return x if m == 0 else x / m * peak
+
+
+def stereo(x: np.ndarray, spread: float = 0.006) -> np.ndarray:
+    delay = int(SR * spread)
+    left = x.copy()
+    right = np.concatenate([np.zeros(delay), x[:-delay] if delay else x])
+    if len(right) < len(x):
+        right = np.pad(right, (0, len(x) - len(right)))
+    return np.column_stack([left, right[: len(x)]])
+
+
+def bp_noise(duration: float, low: float, high: float, rng: np.random.Generator, order: int = 3) -> np.ndarray:
+    x = rng.standard_normal(int(SR * duration))
+    sos = signal.butter(order, [low, high], btype="bandpass", fs=SR, output="sos")
+    return signal.sosfilt(sos, x)
+
+
+def lp_noise(duration: float, cutoff: float, rng: np.random.Generator, order: int = 4) -> np.ndarray:
+    x = rng.standard_normal(int(SR * duration))
+    sos = signal.butter(order, cutoff, btype="lowpass", fs=SR, output="sos")
+    return signal.sosfilt(sos, x)
+
+
+def hp_noise(duration: float, cutoff: float, rng: np.random.Generator, order: int = 3) -> np.ndarray:
+    x = rng.standard_normal(int(SR * duration))
+    sos = signal.butter(order, cutoff, btype="highpass", fs=SR, output="sos")
+    return signal.sosfilt(sos, x)
+
+
+def tone(freq: float, duration: float, shape: str = "sine", phase: float = 0.0) -> np.ndarray:
+    tt = t(duration)
+    arg = 2 * np.pi * freq * tt + phase
+    if shape == "sine":
+        return np.sin(arg)
+    if shape == "triangle":
+        return signal.sawtooth(arg, width=0.5)
+    return signal.sawtooth(arg)
+
+
+def bell(freq: float, duration: float, raspy: float = 0.22, rng: np.random.Generator | None = None) -> np.ndarray:
+    rng = rng or np.random.default_rng(4)
+    tt = t(duration)
+    x = np.zeros_like(tt)
+    for partial, amp, decay in [(1.0, 1.0, 1.8), (2.01, 0.45, 1.1), (2.94, 0.28, 0.8), (4.17, 0.14, 0.55)]:
+        detune = 1.0 + rng.normal(0.0, 0.0015)
+        x += amp * np.sin(2 * np.pi * freq * partial * detune * tt) * np.exp(-tt / decay)
+    x += raspy * bp_noise(duration, 700, 2600, rng) * np.exp(-tt / 0.25)
+    return norm(x * envelope(len(x), 0.004, min(0.8, duration * 0.25)), 0.62)
+
+
+def pluck(freq: float, duration: float = 1.6, brightness: float = 0.45) -> np.ndarray:
+    tt = t(duration)
+    x = np.sin(2 * np.pi * freq * tt) * np.exp(-tt / 0.75)
+    x += brightness * np.sin(2 * np.pi * freq * 2.0 * tt + 0.3) * np.exp(-tt / 0.42)
+    x += 0.12 * np.sin(2 * np.pi * freq * 3.01 * tt) * np.exp(-tt / 0.25)
+    return x
+
+
+def paper_swish(duration: float, rng: np.random.Generator, low: int = 800, high: int = 6800, roughness: float = 0.45) -> np.ndarray:
+    x = bp_noise(duration, low, high, rng)
+    tt = t(duration)
+    am = 0.55 + roughness * np.sin(2 * np.pi * (5.0 + rng.uniform(0, 3)) * tt + rng.uniform(0, 6.28))
+    crackle = hp_noise(duration, 4200, rng) * rng.uniform(0.04, 0.1)
+    return norm((x * am + crackle) * envelope(len(x), 0.01, 0.05), 0.56)
+
+
+def wood_creak(duration: float, rng: np.random.Generator, base: float = 92.0, amount: float = 0.65) -> np.ndarray:
+    tt = t(duration)
+    freq = base * (1.0 - amount * tt / max(duration, 0.01))
+    phase = 2 * np.pi * np.cumsum(freq) / SR
+    x = np.sin(phase) + 0.35 * np.sin(2 * phase + 0.4)
+    x += 0.12 * bp_noise(duration, 160, 900, rng)
+    x *= 0.5 + 0.5 * np.sin(2 * np.pi * (3.0 + rng.uniform(0, 2)) * tt)
+    return norm(x * envelope(len(x), 0.025, 0.12), 0.58)
+
+
+def thump(duration: float, rng: np.random.Generator, freq: float = 82.0, paper: float = 0.0) -> np.ndarray:
+    tt = t(duration)
+    x = np.sin(2 * np.pi * freq * tt) * np.exp(-tt / 0.18)
+    x += 0.3 * bp_noise(duration, 120, 850, rng) * np.exp(-tt / 0.08)
+    if paper:
+        x += paper * paper_swish(duration, rng, 1200, 6500, 0.2) * np.exp(-tt / 0.4)
+    return norm(x * envelope(len(x), 0.002, 0.08), 0.62)
+
+
+def reverse_swell(duration: float, rng: np.random.Generator, bright: bool = False) -> np.ndarray:
+    x = lp_noise(duration, 900 if not bright else 1800, rng)
+    tt = t(duration)
+    swell = (tt / duration) ** 2.2
+    tone_part = np.sin(2 * np.pi * (150 + 210 * tt / duration) * tt) * 0.18
+    return norm((x * 0.32 + tone_part) * swell * envelope(len(x), 0.02, 0.16), 0.62)
+
+
+def write_ogg(rel: str, data: np.ndarray, sr: int = SR) -> None:
+    data = np.asarray(data)
+    if data.ndim == 1:
+        data = data[:, None]
+    data = norm(data, MASTER)
+    pcm = np.clip(data, -1.0, 1.0)
+    pcm = (pcm * 32767).astype(np.int16)
+    path = OUT / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+        wavfile.write(tmp.name, sr, pcm)
+        wav_path = tmp.name
+    try:
+        subprocess.run(
+            ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", wav_path, "-c:a", "libvorbis", "-q:a", "4", str(path)],
+            check=True,
+        )
+    finally:
+        Path(wav_path).unlink(missing_ok=True)
+    print(rel)
+
+
+def mono_asset(fn, *args):
+    return norm(fn(*args), MASTER)
+
+
+def stereo_asset(fn, *args, spread: float = 0.004):
+    x = norm(fn(*args), MASTER)
+    return stereo(x, spread)
+
+
+def page_turn(rng):
+    a = paper_swish(0.18, rng, 900, 7600, 0.7)
+    b = paper_swish(0.11, rng, 1400, 8200, 0.55) * 0.35
+    out = a.copy()
+    out[int(0.11 * SR) : int(0.11 * SR) + len(b)] += b[: max(0, len(out) - int(0.11 * SR))]
+    return out
+
+
+def page_open(rng):
+    x = wood_creak(0.34, rng, 120, 0.25) * 0.55
+    y = paper_swish(0.28, rng, 650, 5200, 0.3) * 0.5
+    n = max(len(x), len(y))
+    out = np.zeros(n)
+    out[: len(x)] += x
+    out[int(0.05 * SR) : int(0.05 * SR) + len(y)] += y[: max(0, n - int(0.05 * SR))]
+    return out
+
+
+def page_close(rng):
+    x = thump(0.28, rng, 96, 0.35) * 0.7
+    y = wood_creak(0.22, rng, 150, 0.35) * 0.3
+    out = np.zeros(max(len(x), len(y)))
+    out[: len(y)] += y
+    out[int(0.08 * SR) : int(0.08 * SR) + len(x)] += x[: max(0, len(out) - int(0.08 * SR))]
+    return out
+
+
+def naming_write(rng):
+    dur = 0.62
+    tt = t(dur)
+    x = np.zeros(int(SR * dur))
+    # 名を記す短い筆致。鉛筆ほど硬くせず、乾いた筆が紙を走る擦れにする。
+    for center, width, hi, gain in [(0.07, 0.045, 3600, 0.18), (0.19, 0.065, 3000, 0.22), (0.34, 0.055, 3900, 0.16), (0.47, 0.075, 2800, 0.19)]:
+        stroke = bp_noise(dur, 700, hi, rng, order=2) * np.exp(-((tt - center) / width) ** 2) * gain
+        stroke *= 0.65 + 0.35 * np.sin(2 * np.pi * rng.uniform(28, 42) * tt)
+        x += stroke
+    lift = hp_noise(0.08, 2600, rng) * envelope(int(0.08 * SR), 0.004, 0.045) * 0.035
+    i = int(0.52 * SR)
+    x[i : i + len(lift)] += lift[: len(x) - i]
+    return x * envelope(len(x), 0.006, 0.11)
+
+
+def page_bind(rng):
+    dur = 1.0
+    tt = t(dur)
+    x = np.zeros(int(SR * dur))
+    # 糸で頁を綴じる。爪弾きのような高域クリックは置かず、
+    # 布/紙をゆっくり擦る低域ノイズと、最後に糸が締まる鈍い一打だけで作る。
+    for center, width, gain in [(0.11, 0.13, 0.20), (0.36, 0.18, 0.28), (0.62, 0.13, 0.18)]:
+        shape = np.clip(1.0 - np.abs(tt - center) / width, 0.0, 1.0) ** 2
+        burst = lp_noise(dur, 620, rng, order=4) * shape * gain
+        x += burst
+    tension = np.sin(2 * np.pi * 132 * tt) * np.exp(-((tt - 0.73) / 0.16) ** 2) * 0.018
+    x += tension
+    knot = thump(0.30, rng, 58, 0.0) * 0.12
+    i = int(0.76 * SR)
+    x[i : i + len(knot)] += knot[: len(x) - i]
+    sos = signal.butter(4, 950, btype="lowpass", fs=SR, output="sos")
+    x = signal.sosfilt(sos, x)
+    return x * envelope(len(x), 0.025, 0.24)
+
+
+def notify_pickup(rng):
+    low = bell(880, 0.9, 0.08, rng) * 0.45
+    high = bell(1320, 0.65, 0.04, rng) * 0.2
+    x = low.copy()
+    x[: len(high)] += high
+    return x
+
+
+def invite_pop(rng):
+    dur = 0.34
+    tt = t(dur)
+    freq = 280 + 260 * np.minimum(tt / 0.09, 1.0)
+    phase = 2 * np.pi * np.cumsum(freq) / SR
+    x = np.sin(phase) * np.exp(-tt / 0.12) * 0.42
+    x += paper_swish(dur, rng, 1500, 7200, 0.25) * 0.22
+    return x
+
+
+def bin_insert(rng):
+    x = thump(0.42, rng, 96, 0.4)
+    creak = wood_creak(0.24, rng, 140, 0.3) * 0.22
+    x[: len(creak)] += creak
+    return x
+
+
+def bin_lid(rng):
+    return wood_creak(0.38, rng, 118, 0.48)
+
+
+def bin_arrive(rng):
+    x = thump(0.48, rng, 76, 0.55)
+    ring = 0.2 * bell(430, 0.7, 0.16, rng)
+    out = np.zeros(max(len(x), len(ring)))
+    out[: len(x)] += x
+    out[: len(ring)] += ring
+    return out
+
+
+def transit_close(rng):
+    return page_close(rng)
+
+
+def transit_break(rng):
+    x = reverse_swell(2.7, rng, True) * 0.65
+    tt = t(2.7)
+    fall = np.sin(2 * np.pi * (310 - 190 * tt / 2.7) * tt) * np.exp(-tt / 1.1) * 0.18
+    x += fall
+    tail = lp_noise(2.7, 500, rng) * np.exp(-tt / 0.7) * 0.12
+    return x + tail
+
+
+def transit_land(rng):
+    x = thump(0.65, rng, 62, 0.1) * 0.58
+    splash = bp_noise(1.25, 450, 2800, rng) * np.exp(-t(1.25) / 0.48) * 0.28
+    n = max(len(x), len(splash))
+    out = np.zeros(n)
+    out[: len(x)] += x
+    out[: len(splash)] += splash
+    return out
+
+
+def transit_open(rng):
+    return wood_creak(0.48, rng, 96, -0.22)
+
+
+def curtain_fall(rng):
+    dur = 2.0
+    tt = t(dur)
+    cloth = lp_noise(dur, 430, rng) * (0.3 + 0.7 * np.sin(np.pi * tt / dur) ** 2) * 0.55
+    weight = np.sin(2 * np.pi * (72 - 18 * tt / dur) * tt) * np.exp(-tt / 1.2) * 0.25
+    return cloth + weight
+
+
+def bell_kyoukai(rng):
+    return bell(392, 3.8, 0.3, rng)
+
+
+def bell_great(rng):
+    return bell(196, 6.8, 0.34, rng)
+
+
+def bell_final(rng):
+    x = bell(147, 7.5, 0.1, rng)
+    # 第三領域の澄んだ尾。かすれを薄く、泛音を長く残す。
+    tt = t(7.5)
+    x += 0.08 * np.sin(2 * np.pi * 1176 * tt) * np.exp(-tt / 4.2)
+    return x
+
+
+def forge_final(rng):
+    x = thump(0.9, rng, 58, 0.0)
+    metallic = bell(620, 2.4, 0.2, rng) * 0.25
+    n = max(len(x), len(metallic))
+    out = np.zeros(n)
+    out[: len(x)] += x
+    out[: len(metallic)] += metallic
+    return out
+
+
+def songstress_attack(rng):
+    dur = 1.35
+    tt = t(dur)
+    freq = 520 + 180 * np.sin(2 * np.pi * 1.7 * tt)
+    phase = 2 * np.pi * np.cumsum(freq) / SR
+    voice = np.sin(phase) * 0.48 + np.sin(phase * 2.01) * 0.14
+    breath = bp_noise(dur, 700, 2800, rng) * 0.12
+    return (voice + breath) * envelope(len(voice), 0.06, 0.45)
+
+
+def silence_dome(rng):
+    dur = 1.9
+    tt = t(dur)
+    x = lp_noise(dur, 1400, rng) * (1 - tt / dur) ** 2.8 * 0.45
+    falling = np.sin(2 * np.pi * (460 - 280 * tt / dur) * tt) * (1 - tt / dur) ** 2 * 0.2
+    return x + falling
+
+
+def wave_bed(rng):
+    dur = 22.0
+    tt = t(dur)
+    # 波は常時ドローンでなく、沖の低いうねりと寄せる白波を分ける。
+    swell_shape = 0.35 + 0.65 * (0.5 + 0.5 * np.sin(2 * np.pi * tt / 5.7 - 0.8)) ** 2
+    base = lp_noise(dur, 260, rng) * 0.11 * swell_shape
+    surf = np.zeros_like(base)
+    for center in [1.8, 6.4, 11.6, 16.5, 20.3]:
+        width = 1.15 + rng.uniform(0, 0.55)
+        envv = np.exp(-((tt - center) / width) ** 2)
+        surf += bp_noise(dur, 620, 3400, rng) * envv * rng.uniform(0.26, 0.36)
+    lap = np.zeros_like(base)
+    for center in rng.uniform(1.0, 21.0, 12):
+        width = rng.uniform(0.08, 0.18)
+        lap += hp_noise(dur, 3600, rng) * np.exp(-((tt - center) / width) ** 2) * rng.uniform(0.025, 0.055)
+    x = base + surf + lap
+    # 端で急に切れないよう、再発火前提の擬似ループとして両端を長めにフェード。
+    return x * envelope(len(x), 1.2, 1.7)
+
+
+def forest_bed(rng):
+    dur = 24.0
+    tt = t(dur)
+    # 夜の森は常時ドローンでなく、ほぼ静寂へ薄い風と散発的な葉擦れを置く。
+    # 常時鳴る低音床は置かない。ガウス尾で隙間が埋まらないよう、葉擦れは有限長窓で切る。
+    x = np.zeros(int(SR * dur))
+    for center in rng.uniform(0.8, 23.2, 11):
+        width = rng.uniform(0.35, 1.0)
+        shape = np.clip(1.0 - np.abs(tt - center) / width, 0.0, 1.0) ** 2
+        rustle = bp_noise(dur, 900, 3300, rng, order=2) * shape
+        x += rustle * rng.uniform(0.025, 0.045)
+    # 遠くで折れる小枝。音数を絞り、森の静けさを残す。
+    for center, freq in [(5.4, 420), (17.8, 360)]:
+        idx = (tt >= center) & (tt < center + 0.55)
+        local = tt[idx] - center
+        twig_noise = lp_noise(0.55, 900, rng)[: len(local)]
+        x[idx] += (twig_noise * np.exp(-local / 0.08) * 0.035
+                   + np.sin(2 * np.pi * freq * local) * np.exp(-local / 0.05) * 0.008)
+    return x * envelope(len(x), 1.0, 1.8)
+
+
+def beat_bed(rng):
+    dur = 18.0
+    x = lp_noise(dur, 240, rng) * 0.07
+    for start in [0.4, 3.55, 6.7, 9.85, 13.1, 16.25]:
+        hit = thump(0.55, rng, 72, 0.05) * 0.45
+        i = int(start * SR)
+        x[i : i + len(hit)] += hit[: len(x) - i]
+    return x * envelope(len(x), 0.6, 1.0)
+
+
+def forge_bed(rng):
+    dur = 22.0
+    x = lp_noise(dur, 180, rng) * 0.08
+    for start in [1.0, 8.1, 15.2]:
+        hit = forge_final(rng) * 0.38
+        i = int(start * SR)
+        x[i : i + len(hit)] += hit[: len(x) - i]
+    return x * envelope(len(x), 0.8, 1.2)
+
+
+def moonroot_open(rng):
+    x = wood_creak(0.8, rng, 82, -0.35) * 0.8
+    fibers = paper_swish(0.45, rng, 300, 2400, 0.8) * 0.18
+    x[: len(fibers)] += fibers[: len(x)]
+    return x
+
+
+def moonroot_close(rng):
+    x = wood_creak(0.65, rng, 96, 0.48) * 0.82
+    hit = thump(0.32, rng, 72, 0.0) * 0.28
+    x[: len(hit)] += hit
+    return x
+
+
+def moon_phase(rng):
+    x = bell(1046, 1.5, 0.05, rng) * 0.32
+    sweep = reverse_swell(1.2, rng, True) * 0.22
+    n = max(len(x), len(sweep))
+    out = np.zeros(n)
+    out[: len(sweep)] += sweep
+    out[int(0.2 * SR) : int(0.2 * SR) + len(x)] += x[: max(0, n - int(0.2 * SR))]
+    return out
+
+
+def nomi_talk(rng):
+    dur = 0.78
+    x = np.zeros(int(SR * dur))
+    for start, f0, f1, length in [(0.02, 740, 910, 0.13), (0.20, 680, 540, 0.16), (0.43, 820, 760, 0.11), (0.58, 600, 720, 0.14)]:
+        tt = t(length)
+        freq = np.linspace(f0, f1, len(tt))
+        phase = 2 * np.pi * np.cumsum(freq) / SR
+        y = (np.sin(phase) + 0.2 * np.sin(2 * phase)) * envelope(len(tt), 0.015, 0.04) * 0.36
+        i = int(start * SR)
+        x[i : i + len(y)] += y
+    x += bp_noise(dur, 900, 3400, rng) * 0.035
+    return x
+
+
+def beast_growl(rng):
+    dur = 1.25
+    tt = t(dur)
+    freq = 74 + 12 * np.sin(2 * np.pi * 5.2 * tt)
+    phase = 2 * np.pi * np.cumsum(freq) / SR
+    x = signal.sawtooth(phase) * 0.42
+    x += lp_noise(dur, 420, rng) * 0.28
+    x *= 0.7 + 0.3 * np.sin(2 * np.pi * 8 * tt)
+    return x * envelope(len(x), 0.06, 0.35)
+
+
+def wolf_howl(rng):
+    dur = 2.8
+    tt = t(dur)
+    freq = 310 + 260 * np.sin(np.pi * np.clip(tt / dur, 0, 1)) ** 1.2
+    freq += 18 * np.sin(2 * np.pi * 5.1 * tt)
+    phase = 2 * np.pi * np.cumsum(freq) / SR
+    x = np.sin(phase) * 0.55 + np.sin(phase * 2.01) * 0.16
+    x += lp_noise(dur, 650, rng) * 0.08
+    moon_tail = bell(932, dur, 0.03, rng) * 0.08
+    return x + moon_tail
+
+
+def foreign_noise(rng):
+    dur = 1.1
+    x = bp_noise(dur, 300, 1900, rng)
+    tt = t(dur)
+    x *= 0.35 + 0.65 * (np.sin(2 * np.pi * 13 * tt) > 0)
+    x += reverse_swell(dur, rng, True) * 0.16
+    return x
+
+
+def foreign_echo(rng):
+    base = pluck(392, 2.0) + pluck(466.16, 2.0) * 0.4
+    # かすれた昔の音。短い反復を遅れて重ねる。
+    x = base.copy()
+    for delay, amp in [(0.28, 0.35), (0.58, 0.18)]:
+        i = int(delay * SR)
+        if i < len(x):
+            x[i:] += base[: len(x) - i] * amp
+    return x * 0.75
+
+
+def reforge_pickup(rng):
+    a = page_bind(rng) * 0.65
+    b = notify_pickup(rng) * 0.3
+    out = np.zeros(max(len(a), len(b)))
+    out[: len(a)] += a
+    out[: len(b)] += b
+    return out
+
+
+def rescue_return(rng):
+    bell_part = bell_great(rng) * 0.34
+    forest = forest_bed(rng)
+    x = bell_part.copy()
+    n = min(len(x), len(forest))
+    x[:n] += forest[:n] * 0.3
+    return x
+
+
+def amb_music(rng):
+    dur = 64.0
+    tt = t(dur)
+    x = lp_noise(dur, 180, rng) * 0.025
+    chords = [(0, [220, 277.18, 329.63]), (16, [196, 246.94, 293.66]), (32, [174.61, 220, 261.63]), (48, [220, 261.63, 329.63])]
+    for start, freqs in chords:
+        length = 18.0
+        local = t(length)
+        for f in freqs:
+            pad = (np.sin(2 * np.pi * f * local) + 0.2 * np.sin(2 * np.pi * f * 2.01 * local)) * 0.018
+            pad *= np.sin(np.pi * local / length) ** 1.5
+            i = int(start * SR)
+            x[i : i + len(pad)] += pad[: len(x) - i]
+    return x * envelope(len(x), 3.0, 5.0)
+
+
+def theme01_music(rng):
+    dur = 72.0
+    base = amb_music(rng)
+    x = np.zeros(int(SR * dur))
+    n = min(len(x), len(base))
+    x[:n] = base[:n]
+    # 月の静けさ: ゆっくりした五声音階の鐘/琴。
+    scale = [440, 523.25, 587.33, 659.25, 783.99, 880]
+    pattern = [0, 2, 4, 3, 1, 2, 5, 4, 0, 1, 3, 2]
+    for idx, step in enumerate(pattern * 2):
+        start = 3.0 + idx * 2.65
+        f = scale[step] * (0.5 if idx % 5 == 0 else 1.0)
+        note = pluck(f, 2.8, 0.2) * 0.045
+        i = int(start * SR)
+        if i < len(x):
+            x[i : i + len(note)] += note[: len(x) - i]
+    return x * envelope(len(x), 4.0, 6.0)
+
+
+def village_music(rng):
+    dur = 58.0
+    x = np.zeros(int(SR * dur))
+    # 温かいが少し寂しい村。短い琴型の応答。
+    scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25]
+    seq = [0, 2, 3, 2, 4, 3, 1, 2, 0, 2, 5, 3]
+    for idx, step in enumerate(seq * 2):
+        start = 2.0 + idx * 2.2
+        note = pluck(scale[step], 2.2, 0.28) * 0.04
+        i = int(start * SR)
+        x[i : i + len(note)] += note[: len(x) - i]
+    pad = amb_music(rng)[: len(x)] * 0.8
+    return (x + pad) * envelope(len(x), 3.0, 5.0)
+
+
+def boss01_music(rng):
+    dur = 76.0
+    tt = t(dur)
+    x = lp_noise(dur, 130, rng) * 0.04
+    pulse_freqs = [110, 110, 130.81, 98]
+    for bar in range(19):
+        start = bar * 4.0
+        f = pulse_freqs[bar % len(pulse_freqs)]
+        for beat in [0, 1.5, 2.5]:
+            hit = thump(0.5, rng, f, 0.0) * 0.055
+            i = int((start + beat) * SR)
+            x[i : i + len(hit)] += hit[: len(x) - i]
+        # 月の欠片のような高音の緊張。
+        shimmer = pluck(880 if bar % 2 else 932.33, 2.2, 0.1) * 0.018
+        i = int((start + 2.8) * SR)
+        x[i : i + len(shimmer)] += shimmer[: len(x) - i]
+    return x * envelope(len(x), 1.5, 5.0)
+
+
+def remnant_warp(rng):
+    dur = 1.35
+    tt = t(dur)
+    # 低い共鳴が途中でわずかに外れ、場そのものが淀む。
+    freq = 92 - 38 * (tt / dur)
+    phase = 2 * np.pi * np.cumsum(freq) / SR
+    tone = np.sin(phase) * np.exp(-tt / 0.9) * 0.34
+    overtone = np.sin(phase * 2.03 + 0.4) * np.exp(-tt / 0.45) * 0.11
+    mud = lp_noise(dur, 420, rng) * np.exp(-tt / 1.0) * 0.2
+    reverse = reverse_swell(0.45, rng) * 0.35
+    out = tone + overtone + mud
+    out[: len(reverse)] += reverse[: len(out)]
+    return out * envelope(len(out), 0.02, 0.25)
+
+
+def harvest_song(rng):
+    dur = 68.0
+    x = np.zeros(int(SR * dur))
+    # 「みのりのうた」——素朴な収穫の踊りが、少し欠けた音で終わる。
+    phrases = [
+        [523.25, 587.33, 659.25, 587.33, 523.25, 440.0],
+        [659.25, 783.99, 880.0, 783.99, 659.25, 587.33],
+        [523.25, 659.25, 587.33, 440.0, 493.88, 523.25],
+        [659.25, 587.33, 523.25, 440.0, 392.0, 415.3],
+    ]
+    pos = 1.5
+    for rep in range(3):
+        for phrase in phrases:
+            for f in phrase:
+                note = pluck(f * (0.5 if rep == 0 else 1.0), 1.7, 0.36) * 0.06
+                i = int(pos * SR)
+                x[i : i + len(note)] += note[: len(x) - i]
+                pos += 0.62
+            pos += 0.55
+        pos += 1.1
+    pad = stereo_asset(amb_music, rng)[:, 0] * 0.55
+    n = min(len(x), len(pad))
+    x[:n] += pad[:n]
+    return x * envelope(len(x), 1.2, 4.5)
+
+
+ASSETS = [
+    ("ui/page_turn.ogg", stereo_asset, page_turn),
+    ("ui/page_open.ogg", stereo_asset, page_open),
+    ("ui/page_close.ogg", stereo_asset, page_close),
+    ("ui/naming_write.ogg", stereo_asset, naming_write),
+    ("ui/page_bind.ogg", stereo_asset, page_bind),
+    ("ui/notify_pickup.ogg", stereo_asset, notify_pickup),
+    ("world/bin_insert.ogg", mono_asset, bin_insert),
+    ("world/bin_lid.ogg", mono_asset, bin_lid),
+    ("world/bin_arrive.ogg", mono_asset, bin_arrive),
+    ("world/invite_pop.ogg", mono_asset, invite_pop),
+    ("event/transit_close.ogg", mono_asset, transit_close),
+    ("event/transit_break.ogg", stereo_asset, transit_break),
+    ("event/transit_land.ogg", mono_asset, transit_land),
+    ("event/transit_open.ogg", mono_asset, transit_open),
+    ("event/curtain_fall.ogg", stereo_asset, curtain_fall),
+    ("world/bell_kyoukai.ogg", mono_asset, bell_kyoukai),
+    ("event/bell_great.ogg", mono_asset, bell_great),
+    ("event/bell_final.ogg", mono_asset, bell_final),
+    ("event/forge_final.ogg", mono_asset, forge_final),
+    ("mob/songstress_attack.ogg", mono_asset, songstress_attack),
+    ("event/silence_dome.ogg", stereo_asset, silence_dome),
+    ("ambient/wave_raspy_bed.ogg", stereo_asset, wave_bed),
+    ("ambient/forest_moon_bed.ogg", stereo_asset, forest_bed),
+    ("ambient/beat_bed.ogg", mono_asset, beat_bed),
+    ("ambient/forge_bed.ogg", mono_asset, forge_bed),
+    ("world/moonroot_open.ogg", mono_asset, moonroot_open),
+    ("world/moonroot_close.ogg", mono_asset, moonroot_close),
+    ("world/moon_phase.ogg", stereo_asset, moon_phase),
+    ("mob/nomi_talk.ogg", mono_asset, nomi_talk),
+    ("mob/beast_growl.ogg", mono_asset, beast_growl),
+    ("mob/wolf_howl.ogg", mono_asset, wolf_howl),
+    ("world/foreign_noise.ogg", mono_asset, foreign_noise),
+    ("world/foreign_echo.ogg", mono_asset, foreign_echo),
+    ("world/remnant_warp.ogg", mono_asset, remnant_warp),
+    ("world/reforge_pickup.ogg", mono_asset, reforge_pickup),
+    ("event/rescue_return.ogg", stereo_asset, rescue_return),
+    ("music/amb_00.ogg", stereo_asset, amb_music),
+    ("music/theme_01.ogg", stereo_asset, theme01_music),
+    ("music/village.ogg", stereo_asset, village_music),
+    ("music/boss_01.ogg", stereo_asset, boss01_music),
+    ("music_disc/harvest_song.ogg", stereo_asset, harvest_song),
+]
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    for idx, (rel, wrap, fn) in enumerate(ASSETS):
+        rng = np.random.default_rng(20261212 + idx * 977)
+        data = wrap(fn, rng)
+        write_ogg(rel, data)
+
+
+if __name__ == "__main__":
+    main()

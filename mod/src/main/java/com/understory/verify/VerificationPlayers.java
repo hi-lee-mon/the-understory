@@ -167,8 +167,15 @@ final class VerificationPlayers {
         }
 
         net.minecraft.sounds.SoundEvent lastSoundEvent() {
-            ClientboundSoundPacket packet = lastSoundPacket();
-            return packet == null ? null : packet.getSound().value();
+            for (int i = packets.size() - 1; i >= 0; i--) {
+                if (packets.get(i) instanceof ClientboundSoundPacket packet) {
+                    return packet.getSound().value();
+                }
+                if (packets.get(i) instanceof net.minecraft.network.protocol.game.ClientboundSoundEntityPacket packet) {
+                    return packet.getSound().value();
+                }
+            }
+            return null;
         }
 
         ClientboundSoundPacket lastSoundPacket() {

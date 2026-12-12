@@ -9,7 +9,7 @@ import net.minecraft.world.item.JukeboxSong;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** S2-04：ジュークボックス互換レコードの最小音イベント。最終音源は演出Issueで差し替える。 */
+/** S2-05：docs/19 の正典音を登録する。仮のバニラ音へ寄せず、字幕と発火位置を一体で扱う。 */
 public final class UnderstorySoundEvents {
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS =
             DeferredRegister.create(Registries.SOUND_EVENT, TheUnderstory.MODID);
@@ -19,8 +19,58 @@ public final class UnderstorySoundEvents {
     public static final ResourceKey<JukeboxSong> HARVEST_SONG =
             ResourceKey.create(Registries.JUKEBOX_SONG, ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "harvest_song"));
 
-    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_DISC_HARVEST_SONG =
-            SOUND_EVENTS.register("music_disc_harvest_song", () -> SoundEvent.createVariableRangeEvent(HARVEST_SONG_ID));
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_DISC_HARVEST_SONG = register("music_disc_harvest_song");
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_PAGE_TURN = register("ui.page.turn");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_PAGE_OPEN = register("ui.page.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_PAGE_CLOSE = register("ui.page.close");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_PAGE_BIND = register("ui.page.bind");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_NAMING_WRITE = register("ui.naming.write");
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_NOTIFY_PICKUP = register("ui.notify.pickup");
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> WORLD_BIN_INSERT = register("world.bin.insert");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WORLD_BIN_LID = register("world.bin.lid");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WORLD_BIN_ARRIVE = register("world.bin.arrive");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WORLD_INVITE_POP = register("world.invite.pop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WORLD_REFORGE_PICKUP = register("world.reforge.pickup");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WORLD_FOREIGN_NOISE = register("world.foreign.noise");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WORLD_FOREIGN_ECHO = register("world.foreign.echo");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WORLD_REMNANT_WARP = register("world.remnant.warp");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WORLD_MOON_PHASE = register("world.moon.phase");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WORLD_MOONROOT_OPEN = register("world.moonroot.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WORLD_MOONROOT_CLOSE = register("world.moonroot.close");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WORLD_BELL_KYOUKAI = register("world.bell.kyoukai");
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_TRANSIT_CLOSE = register("event.transit.close");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_TRANSIT_BREAK = register("event.transit.break");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_TRANSIT_LAND = register("event.transit.land");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_TRANSIT_OPEN = register("event.transit.open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_CURTAIN_FALL = register("event.curtain.fall");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_BELL_GREAT = register("event.bell.great");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_BELL_FINAL = register("event.bell.final");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_FORGE_FINAL = register("event.forge.final");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_RESCUE_RETURN = register("event.rescue.return");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_SILENCE_DOME = register("event.silence.dome");
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WAVE_RASPY_BED = register("ambient.wave_raspy.bed");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_FOREST_MOON_BED = register("ambient.forest_moon.bed");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_BEAT_BED = register("ambient.beat.bed");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_FORGE_BED = register("ambient.forge.bed");
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOB_NOMI_TALK = register("mob.nomi.talk");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOB_BEAST_GROWL = register("mob.beast.growl");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOB_WOLF_HOWL = register("mob.wolf.howl");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOB_SONGSTRESS_ATTACK = register("mob.songstress.attack");
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_AMB_00 = register("music.amb.00");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_THEME_01 = register("music.theme.01");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_VILLAGE = register("music.village");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_BOSS_01 = register("music.boss.01");
+
+    private static DeferredHolder<SoundEvent, SoundEvent> register(String path) {
+        return SOUND_EVENTS.register(path, () -> SoundEvent.createVariableRangeEvent(
+                ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, path)));
+    }
 
     private UnderstorySoundEvents() {
     }

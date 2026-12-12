@@ -109,7 +109,7 @@ public final class SalvagePickupService {
         }
         com.understory.nomi.NomiService.onSalvagePicked(player, stack, origin, smallEncounterExposed);
         player.playNotifySound(
-                entity.lorePageId().isPresent() ? SoundEvents.BOOK_PAGE_TURN : SoundEvents.ITEM_PICKUP,
+                entity.lorePageId().isPresent() ? com.understory.sound.UnderstorySoundEvents.UI_PAGE_TURN.get() : com.understory.sound.UnderstorySoundEvents.UI_NOTIFY_PICKUP.get(),
                 SoundSource.PLAYERS,
                 0.55F,
                 0.9F);

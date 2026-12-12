@@ -130,7 +130,7 @@ public final class L1TrashBinService {
             com.understory.village.TwiceDiscardedData.get(player.server)
                     .record(stack, player, gameTime, com.understory.village.TwiceDiscardedData.KIND_OVERSIZED);
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal("大きすぎるそれは、座へ預かった。"));
-            player.playNotifySound(net.minecraft.sounds.SoundEvents.BUNDLE_DROP_CONTENTS, net.minecraft.sounds.SoundSource.PLAYERS, 0.55F, 0.7F);
+            player.playNotifySound(com.understory.sound.UnderstorySoundEvents.WORLD_BIN_ARRIVE.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.55F, 0.9F);
             if (invitationSource.getLevel() instanceof ServerLevel effectLevel) {
                 effectLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
                         devicePos.getX() + 0.5D, devicePos.getY() + 1.1D, devicePos.getZ() + 0.5D,

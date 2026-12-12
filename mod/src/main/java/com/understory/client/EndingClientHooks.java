@@ -13,6 +13,8 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 @OnlyIn(Dist.CLIENT)
 public final class EndingClientHooks {
     private static long blackoutEndsAt = -1L;
+    private static long blackoutStartedAt = -1L;
+    private static int blackoutDurationTicks = 1;
     private static long visualEndsAt = -1L;
     private static String visualChoice = "";
 
@@ -36,6 +38,8 @@ public final class EndingClientHooks {
             if (minecraft.screen != null) {
                 minecraft.setScreen(null);
             }
+            blackoutStartedAt = minecraft.level.getGameTime();
+            blackoutDurationTicks = Math.max(1, payload.durationTicks());
             blackoutEndsAt = minecraft.level.getGameTime() + payload.durationTicks();
         }
     }
@@ -53,7 +57,7 @@ public final class EndingClientHooks {
         if (minecraft.level == null || blackoutEndsAt < 0L || minecraft.level.getGameTime() > blackoutEndsAt) {
             return;
         }
-        if (!net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN.getLocation().equals(event.getOriginalSound().getLocation())) {
+        if (!com.understory.sound.UnderstorySoundEvents.UI_PAGE_BIND.get().getLocation().equals(event.getOriginalSound().getLocation())) {
             event.setSound(null);
         }
     }
@@ -69,10 +73,26 @@ public final class EndingClientHooks {
         if (blackoutEndsAt >= 0L) {
             long remaining = blackoutEndsAt - now;
             if (remaining >= 0L) {
-                // 幕切れ中は最後まで黒を保つ。色は綴じ完了後の復帰演出側で戻す。
+                // 幕切れ中は最後まで黒を保つが、全面一色へ逃がさない。
+                // 両端の厚い幕が中央へ閉じ、最後に古金の綴じ目だけが残る。
                 event.getGuiGraphics().fill(0, 0, width, height, 0xF0000000);
+                float progress = Math.min(1.0F, Math.max(0.0F, (float) (minecraft.level.getGameTime() - blackoutStartedAt) / blackoutDurationTicks));
+                float eased = 1.0F - (1.0F - progress) * (1.0F - progress);
+                int curtainWidth = (int) (width * 0.5F * eased);
+                int curtainColor = 0xFF111923;
+                event.getGuiGraphics().fill(0, 0, curtainWidth, height, curtainColor);
+                event.getGuiGraphics().fill(width - curtainWidth, 0, width, height, curtainColor);
+                if (progress < 0.96F) {
+                    int seamColor = 0xD08F7B4F;
+                    for (int y = 0; y < height; y += 6) {
+                        int jag = ((y / 6) % 3) - 1;
+                        event.getGuiGraphics().fill(curtainWidth + jag, y, curtainWidth + jag + 1, Math.min(height, y + 4), seamColor);
+                        event.getGuiGraphics().fill(width - curtainWidth + jag, y, width - curtainWidth + jag + 1, Math.min(height, y + 4), seamColor);
+                    }
+                }
             } else {
                 blackoutEndsAt = -1L;
+                blackoutStartedAt = -1L;
             }
         }
         if (visualEndsAt >= 0L) {
@@ -89,6 +109,7 @@ public final class EndingClientHooks {
 
     public static void clear(ClientPlayerNetworkEvent.LoggingOut event) {
         blackoutEndsAt = -1L;
+        blackoutStartedAt = -1L;
         visualEndsAt = -1L;
         visualChoice = "";
     }

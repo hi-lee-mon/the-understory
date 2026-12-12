@@ -334,7 +334,7 @@ public final class MoonWolfService {
         }
         data.lastChargedWindowSerial(windowSerial);
         data.chargeStage(data.chargeStage() + 1);
-        level.playSound(null, wolf.blockPosition(), SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.AMBIENT, 0.75F, 1.2F);
+        level.playSound(null, wolf.blockPosition(), com.understory.sound.UnderstorySoundEvents.WORLD_MOON_PHASE.get(), SoundSource.AMBIENT, 0.85F, 1.0F);
         if (data.chargeStage() >= 3) {
             beginLightReturn(level, data, wolf);
         }
@@ -357,7 +357,7 @@ public final class MoonWolfService {
         MoonlightCycleData cycle = cycleData(level.getServer());
         cycle.completeNearFullMoon();
         MoonlightEnvironmentService.syncCycle(level.getServer(), level, cycle);
-        level.playSound(null, wolf.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.AMBIENT, 0.9F, 0.72F);
+        level.playSound(null, wolf.blockPosition(), com.understory.sound.UnderstorySoundEvents.WORLD_MOON_PHASE.get(), SoundSource.AMBIENT, 0.95F, 0.9F);
     }
 
     private static void processLightReturn(ServerLevel level, MoonWolfData data, MoonWolfEntity wolf) {

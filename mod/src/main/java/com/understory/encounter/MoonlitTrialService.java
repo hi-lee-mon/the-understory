@@ -16,7 +16,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -220,7 +219,7 @@ public final class MoonlitTrialService {
         data.emptySinceGameTime(gameTime);
         exposeCore(level, mass);
         markPersonalUnfinished(level, data, "exposed");
-        level.playSound(null, mass.blockPosition(), SoundEvents.SLIME_SQUISH_SMALL, SoundSource.HOSTILE, 0.8F, 0.55F);
+        level.playSound(null, mass.blockPosition(), com.understory.sound.UnderstorySoundEvents.WORLD_REMNANT_WARP.get(), SoundSource.HOSTILE, 0.8F, 0.55F);
     }
 
     private static void rearmEncounter(ServerLevel level, SmallEncounterData data, MolderMassEntity mass, long gameTime) {

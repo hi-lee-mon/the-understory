@@ -19,21 +19,41 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ItemSupplier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
  * VS-19：ノミの骨格実体。
  * 内部は追従・命名の既存機構を使う飼い慣らし済みMobだが、生死と戦闘のルールは持たせない。
- * 見た目は光る頁めいた仮表示として item renderer 側で紙を描く。
+ * S2-05以降の見た目は、光る頁めいた専用GeckoLibモデル。
  */
-public class NomiEntity extends TamableAnimal implements ItemSupplier {
+public class NomiEntity extends TamableAnimal implements GeoEntity {
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.nomi.idle");
+    private static final RawAnimation MOVE = RawAnimation.begin().thenLoop("animation.nomi.move");
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     public NomiEntity(EntityType<? extends NomiEntity> type, Level level) {
         super(type, level);
         this.setPersistenceRequired();
+    }
+
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "nomi", 0, state ->
+                state.setAndContinue(state.isMoving() ? MOVE : IDLE)));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
     }
 
     @Override
@@ -102,22 +122,17 @@ public class NomiEntity extends TamableAnimal implements ItemSupplier {
 
     @Override
     protected net.minecraft.sounds.SoundEvent getAmbientSound() {
-        return net.minecraft.sounds.SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM;
+        return com.understory.sound.UnderstorySoundEvents.MOB_NOMI_TALK.get();
     }
 
     @Override
     protected net.minecraft.sounds.SoundEvent getHurtSound(DamageSource source) {
-        return net.minecraft.sounds.SoundEvents.ALLAY_HURT;
+        return com.understory.sound.UnderstorySoundEvents.MOB_NOMI_TALK.get();
     }
 
     @Override
     protected net.minecraft.sounds.SoundEvent getDeathSound() {
-        return net.minecraft.sounds.SoundEvents.ALLAY_DEATH;
-    }
-
-    @Override
-    public ItemStack getItem() {
-        return new ItemStack(Items.PAPER);
+        return com.understory.sound.UnderstorySoundEvents.MOB_NOMI_TALK.get();
     }
 
     @Override

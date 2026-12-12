@@ -334,7 +334,7 @@ public final class ForeignChunkService {
         storeLeftovers(player, site, preparation.leftovers());
         player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).putBoolean("foreign_route", true);
         player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).putBoolean("foreign_recipe_pending", true);
-        player.playNotifySound(SoundEvents.PORTAL_TRAVEL, SoundSource.PLAYERS, 0.45F, 0.65F);
+        player.playNotifySound(com.understory.sound.UnderstorySoundEvents.EVENT_TRANSIT_BREAK.get(), SoundSource.PLAYERS, 0.55F, 1.0F);
         return true;
     }
 
@@ -660,7 +660,7 @@ public final class ForeignChunkService {
             entity.setPos(center.getX() + 0.5, center.getY() + 0.2, center.getZ() + 0.5);
             level.addFreshEntity(entity);
             player.connection.send(new ClientboundSoundPacket(
-                    BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.AMETHYST_BLOCK_CHIME), SoundSource.AMBIENT,
+                    BuiltInRegistries.SOUND_EVENT.wrapAsHolder(com.understory.sound.UnderstorySoundEvents.WORLD_FOREIGN_ECHO.get()), SoundSource.AMBIENT,
                     center.getX() + 0.5, center.getY() + 0.6, center.getZ() + 0.5,
                     0.35F, 0.6F, player.getRandom().nextLong()));
             return;
@@ -813,7 +813,7 @@ public final class ForeignChunkService {
                     player.serverLevel().sendParticles(player, ParticleTypes.END_ROD, true,
                             center.getX() + 0.5, center.getY() + 1.4, center.getZ() + 0.5,
                             3, 1.8, 0.7, 1.8, 0.0);
-                    player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.PORTAL_AMBIENT), SoundSource.AMBIENT,
+                    player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(com.understory.sound.UnderstorySoundEvents.WORLD_FOREIGN_NOISE.get()), SoundSource.AMBIENT,
                             center.getX() + 0.5, center.getY() + 1.0, center.getZ() + 0.5,
                             0.45F, 0.45F, player.getRandom().nextLong()));
                 }
@@ -825,7 +825,7 @@ public final class ForeignChunkService {
             player.serverLevel().sendParticles(player, ParticleTypes.PORTAL, true,
                     center.getX() + 0.5, center.getY() + 1.2, center.getZ() + 0.5,
                     8, 0.8, 0.5, 0.8, 0.01);
-            player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.PORTAL_AMBIENT), SoundSource.AMBIENT,
+            player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(com.understory.sound.UnderstorySoundEvents.WORLD_FOREIGN_NOISE.get()), SoundSource.AMBIENT,
                     center.getX() + 0.5, center.getY() + 1.0, center.getZ() + 0.5,
                     0.80F, 0.55F, player.getRandom().nextLong()));
         }

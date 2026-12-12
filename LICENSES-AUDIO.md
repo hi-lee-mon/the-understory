@@ -23,25 +23,42 @@
 
 | # | 素材（仮称——正典名は docs/19 §3.6 字幕名台帳の確定に従う） | 区分 | 種別 | 権利状態 | 発注・収録・加工履歴 | ライセンス/出典 | 備考 |
 |---|---|---|---|---|---|---|---|
-| 1 | 書物器：頁めくり | P0（書物器） | 自作予定 | 未制作 | — | — | |
-| 2 | 書物器：開閉 | P0（書物器） | 自作予定 | 未制作 | — | — | |
-| 3 | 書物器：綴じ | P0（書物器） | 自作予定 | 未制作 | — | — | |
-| 4 | 拾得通知 | P0 | 自作予定 | 未制作 | — | — | |
-| 5 | ゴミ箱着弾 | P0 | 自作予定 | 未制作 | — | — | |
-| 6 | 環境床：序章 | P0（環境床） | 自作予定 | 未制作 | — | — | |
-| 7 | 環境床：01章 | P0（環境床） | 自作予定 | 未制作 | — | — | |
-| 8 | 環境床：03章 | P0（環境床） | 自作予定 | 未制作 | — | — | |
-| 9 | 環境床：04章 | P0（環境床） | 自作予定 | 未制作 | — | — | |
-| 10 | 幕切れ | P0 | 自作予定 | 未制作 | — | — | |
-| 11 | 鐘：径 | P0（鐘） | 自作予定 | 未制作 | — | — | |
-| 12 | 鐘：大鐘 | P0（鐘） | 自作予定 | 未制作 | — | — | |
-| 13 | 鐘：結末 | P0（鐘） | 自作予定 | 未制作 | — | — | |
-| 14 | 打鍵 | P0 | 自作予定 | 未制作 | — | — | |
-| 15 | 転移音 | P0 | 自作予定 | 未制作 | — | — | |
-| 16 | 歌姫攻撃 | P0 | 自作予定 | 未制作 | — | — | |
-| 17 | 音消える | P0 | 自作予定 | 未制作 | — | — | |
+| 1 | 書物器：頁めくり | P0（書物器） | 自作SE | 確定 | `ui/page_turn.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 2 | 書物器：開閉 | P0（書物器） | 自作SE | 確定 | `ui/page_open.ogg`・`ui/page_close.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 3 | 書物器：綴じ | P0（書物器） | 自作SE | 確定 | `ui/page_bind.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 4 | 拾得通知 | P0 | 自作SE | 確定 | `ui/notify_pickup.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 5 | ゴミ箱着弾 | P0 | 自作SE | 確定 | `world/bin_arrive.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 6 | 環境床：序章 | P0（環境床） | 自作環境床 | 確定 | `ambient/wave_raspy_bed.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 7 | 環境床：01章 | P0（環境床） | 自作環境床 | 確定 | `ambient/forest_moon_bed.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 8 | 環境床：03章 | P0（環境床） | 自作環境床 | 確定 | `ambient/beat_bed.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 9 | 環境床：04章 | P0（環境床） | 自作環境床 | 確定 | `ambient/forge_bed.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 10 | 幕切れ | P0 | 自作SE | 確定 | `event/curtain_fall.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 11 | 鐘：径 | P0（鐘） | 自作SE | 確定 | `world/bell_kyoukai.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 12 | 鐘：大鐘 | P0（鐘） | 自作SE | 確定 | `event/bell_great.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 13 | 鐘：結末 | P0（鐘） | 自作SE | 確定 | `event/bell_final.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 14 | 打鍵 | P0 | 自作SE | 確定 | `event/forge_final.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 15 | 転移音 | P0 | 自作SE | 確定 | `event/transit_close.ogg`・`transit_break.ogg`・`transit_land.ogg`・`transit_open.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 16 | 歌姫攻撃 | P0 | 自作SE | 確定 | `mob/songstress_attack.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 17 | 音消える | P0 | 自作SE | 確定 | `event/silence_dome.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 18 | ゴミ箱投入・蓋 | S2-05実装追加 | 自作SE | 確定 | `world/bin_insert.ogg`・`world/bin_lid.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 19 | 招待状到着 | S2-05実装追加 | 自作SE | 確定 | `world/invite_pop.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 20 | 素材拾い直し | S2-05実装追加 | 自作SE | 確定 | `world/reforge_pickup.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 21 | 異物ノイズ・残響 | S2-05実装追加 | 自作SE | 確定 | `world/foreign_noise.ogg`・`world/foreign_echo.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 22 | 月齢移行 | S2-05実装追加 | 自作SE | 確定 | `world/moon_phase.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 23 | 没腐の根開閉 | S2-05実装追加 | 自作SE | 確定 | `world/moonroot_open.ogg`・`world/moonroot_close.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 24 | 遺留物歪み | S2-05実装追加 | 自作SE | 確定 | `world/remnant_warp.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 25 | 救出帰還 | S2-05実装追加 | 自作SE | 確定 | `event/rescue_return.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 26 | ノミ語り | S2-05実装追加 | 自作SE | 確定 | `mob/nomi_talk.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 27 | 獣唸り | S2-05実装追加 | 自作SE | 確定 | `mob/beast_growl.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 28 | 狼咆哮 | S2-05実装追加 | 自作SE | 確定 | `mob/wolf_howl.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 29 | 次元基盤楽曲 MU-AMB-00 | S2-05実装追加 | 自作楽曲 | 確定 | `music/amb_00.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 30 | 01章主題 MU-TH-01 | S2-05実装追加 | 自作楽曲 | 確定 | `music/theme_01.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 31 | 村主題 MU-TH-VIL | S2-05実装追加 | 自作楽曲 | 確定 | `music/village.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 32 | 月欠狼戦楽曲 | S2-05実装追加 | 自作楽曲 | 確定 | `music/boss_01.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 33 | かすれたレコード「みのりのうた」 | S2-05実装追加 | 自作楽曲 | 確定 | `music_disc/harvest_song.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 34 | 命名の筆致 | S2-05実装追加 | 自作SE | 確定 | `ui/naming_write.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
 
-※上記17件は docs/19 §7.4 の P0 最小音セット（10区分17素材）。P0 以外の素材（全体 120〜180 素材——docs/19 §7.1）は制作着手時に順次行を追加する。
+※1〜17は docs/19 §7.4 の P0 最小音セット（10区分17素材）。18以降は S2-05 で第1章の実際の主導線へ接続した自作素材。P0 以外の残素材（全体 120〜180 素材——docs/19 §7.1）は制作着手時に順次行を追加する。
 
 ## 4. 権利状態の定義
 

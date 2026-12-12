@@ -12,7 +12,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.LivingEntity;
@@ -133,8 +132,10 @@ public final class MolderEconomyService {
         player.displayClientMessage(Component.literal(worsened
                 ? "淀みが増えた——" + afterStage
                 : "淀みがほどけた——" + afterStage), true);
-        player.playNotifySound(worsened ? SoundEvents.SCULK_SHRIEKER_SHRIEK : SoundEvents.PLAYER_LEVELUP,
-                SoundSource.PLAYERS, 0.35F, worsened ? 0.65F : 1.1F);
+        player.playNotifySound(worsened
+                ? com.understory.sound.UnderstorySoundEvents.WORLD_REMNANT_WARP.get()
+                : com.understory.sound.UnderstorySoundEvents.WORLD_BELL_KYOUKAI.get(),
+                SoundSource.PLAYERS, 0.35F, worsened ? 0.72F : 1.05F);
         if (player.level() instanceof ServerLevel level) {
             level.sendParticles(worsened ? ParticleTypes.SMOKE : ParticleTypes.END_ROD,
                     player.getX(), player.getY() + 1.0D, player.getZ(),
@@ -334,7 +335,7 @@ public final class MolderEconomyService {
         }
         if (contaminated > 0) {
             player.displayClientMessage(Component.literal("器の中の拾い物が、薄く淀んだ。"), true);
-            player.playNotifySound(SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.PLAYERS, 0.22F, 0.8F);
+            player.playNotifySound(com.understory.sound.UnderstorySoundEvents.WORLD_REMNANT_WARP.get(), SoundSource.PLAYERS, 0.22F, 0.8F);
         }
         return contaminated;
     }

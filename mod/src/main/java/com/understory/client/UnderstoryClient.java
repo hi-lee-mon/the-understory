@@ -29,6 +29,7 @@ public class UnderstoryClient {
         NeoForge.EVENT_BUS.addListener(DistantSilhouetteRenderer::onLoggedOut);
         NeoForge.EVENT_BUS.addListener(EndingClientHooks::onRenderGui);
         NeoForge.EVENT_BUS.addListener(EndingClientHooks::onPlaySound);
+        NeoForge.EVENT_BUS.addListener(UnderstoryAudioClientHooks::onPlaySound);
         NeoForge.EVENT_BUS.addListener(TransferFxClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(TransferFxClient::onComputeFov);
         NeoForge.EVENT_BUS.addListener(TransferFxClient::onRenderFog);
@@ -88,27 +89,10 @@ public class UnderstoryClient {
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(UnderstoryEntities.FOREIGN_BLOCK_DISPLAY.get(), ForeignBlockDisplayRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.SALVAGE_OBJECT.get(), SalvageObjectRenderer::new);
-        event.registerEntityRenderer(UnderstoryEntities.NOMI.get(), NomiRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.NOMI.get(), NomiGeoRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.MOLDER_MASS.get(), MolderMassRenderer::new);
-        event.registerEntityRenderer(UnderstoryEntities.WAITING_BEAST.get(), net.minecraft.client.renderer.entity.WolfRenderer::new);
-        event.registerEntityRenderer(UnderstoryEntities.MOON_WOLF.get(), MoonWolfRenderer::new);
-    }
-
-    /** VS-19：最終モデル前の骨格表示。欠けた頁の精霊へ寄せて、発光する紙片として描く。 */
-    public static class NomiRenderer extends net.minecraft.client.renderer.entity.ThrownItemRenderer<com.understory.nomi.NomiEntity> {
-        public NomiRenderer(EntityRendererProvider.Context context) {
-            super(context, 0.75F, true);
-        }
-
-        @Override
-        public void render(com.understory.nomi.NomiEntity entity, float entityYaw, float partialTicks,
-                           com.mojang.blaze3d.vertex.PoseStack poseStack,
-                           net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight) {
-            poseStack.pushPose();
-            poseStack.translate(0.0, 0.45, 0.0);
-            super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
-            poseStack.popPose();
-        }
+        event.registerEntityRenderer(UnderstoryEntities.WAITING_BEAST.get(), WaitingBeastRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.MOON_WOLF.get(), MoonWolfGeoRenderer::new);
     }
 
     /** VS-16：拾得物はバニラ ItemDisplayRenderer を使い、個別層の可視性はサーバー側 broadcast 制御で絞る。 */
@@ -130,19 +114,6 @@ public class UnderstoryClient {
             }
             super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
             poseStack.popPose();
-        }
-    }
-
-    /** VS-25：最終モデル前の骨格表示。狼の輪郭を大きくし、通常の獣と区別する。 */
-    public static class MoonWolfRenderer extends net.minecraft.client.renderer.entity.WolfRenderer {
-        public MoonWolfRenderer(EntityRendererProvider.Context context) {
-            super(context);
-            this.shadowRadius = 0.85F;
-        }
-
-        @Override
-        protected void scale(net.minecraft.world.entity.animal.Wolf entity, com.mojang.blaze3d.vertex.PoseStack poseStack, float partialTick) {
-            poseStack.scale(1.55F, 1.55F, 1.55F);
         }
     }
 

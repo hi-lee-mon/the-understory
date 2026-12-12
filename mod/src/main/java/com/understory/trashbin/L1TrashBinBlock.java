@@ -71,7 +71,7 @@ public class L1TrashBinBlock extends Block implements EntityBlock {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         stack.shrink(result.acceptedCount());
-        level.playSound(null, pos, SoundEvents.BARREL_CLOSE, SoundSource.BLOCKS, 0.55F, 0.8F + level.random.nextFloat() * 0.2F);
+        level.playSound(null, pos, com.understory.sound.UnderstorySoundEvents.WORLD_BIN_INSERT.get(), SoundSource.BLOCKS, 0.65F, 0.9F + level.random.nextFloat() * 0.1F);
         TheUnderstory.LOGGER.debug("[VS-15] L1投入: player={} item={} count={} class={} primary={} fallbackPending={} site={}",
                 serverPlayer.getGameProfile().getName(),
                 result.itemId(),
@@ -95,6 +95,7 @@ public class L1TrashBinBlock extends Block implements EntityBlock {
                 return InteractionResult.CONSUME;
             }
             L1TrashBinService.onOpened(serverPlayer, bin);
+            level.playSound(null, pos, com.understory.sound.UnderstorySoundEvents.WORLD_BIN_LID.get(), SoundSource.BLOCKS, 0.55F, 0.95F + level.random.nextFloat() * 0.1F);
             serverPlayer.openMenu(bin);
         }
         return InteractionResult.CONSUME;

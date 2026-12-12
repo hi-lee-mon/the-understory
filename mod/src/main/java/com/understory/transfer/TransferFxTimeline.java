@@ -45,8 +45,14 @@ public final class TransferFxTimeline {
 
     public static int overlayColor(String direction, float intensity) {
         int alpha = (int) (0xD8 * intensity) << 24;
-        int rgb = ENTER_UNDERSTORY.equals(direction) ? 0x07101F : 0x160E08;
+        // 往路は灰青の闇、復路は湿った土と灯りの茶へ分ける。色だけに頼らず形も変える。
+        int rgb = ENTER_UNDERSTORY.equals(direction) ? 0x111923 : 0x2A2117;
         return alpha | rgb;
+    }
+
+    public static int fragmentColor(String direction, float strength) {
+        int alpha = (int) (0x88 * strength) << 24;
+        return alpha | (ENTER_UNDERSTORY.equals(direction) ? 0xE6E1D3 : 0xB98A44);
     }
 
     public static float particleVelocityY(String direction) {

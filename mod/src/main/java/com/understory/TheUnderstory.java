@@ -142,6 +142,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs32MoonlitIsletVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs33MoonForestDensityVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs33MoonForestDensityVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs34PresentationPolishVerification::onServerTick);
         // S2-02：個人没腐度経済・住人敵対化・素材の精
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerLoggedIn);
@@ -155,6 +156,8 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ScrapSpiritService::onLivingIncomingDamage);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ScrapSpiritService::onLivingDamagePre);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ScrapSpiritService::onLivingDeath);
+        // S2-05：環境床と間欠楽曲のサーバー権威コントローラ
+        NeoForge.EVENT_BUS.addListener(com.understory.sound.AmbientAudioService::onServerTick);
         // VS-24：月光環境・45秒月齢・待ちぼうけの獣
         NeoForge.EVENT_BUS.addListener(com.understory.moonlight.MoonlightEnvironmentService::onServerTick);
         // VS-25：月欠狼の対峙・幕間・巻き戻し・救出演出
