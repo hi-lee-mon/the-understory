@@ -28,6 +28,9 @@ public final class IslandSkeleton {
     private static final double BANK_CORE_WIDTH = 3.4;
     private static final double BANK_EDGE_WIDTH = 8.8;
     private static final double BANK_MIN_DECK_HEIGHT = 64.2;
+    private static final double SWIM_SHALLOWS_CORE_WIDTH = 10.0;
+    private static final double SWIM_SHALLOWS_EDGE_WIDTH = 14.0;
+    private static final double SWIM_SHALLOWS_FLOOR_HEIGHT = 61.75;
     private static final List<String> DRIFT_BEACH_CRITICAL_ROUTE = List.of(
             "landing_point",
             "nomi_seat_rock",
@@ -108,24 +111,55 @@ public final class IslandSkeleton {
         double result = height;
         for (ReefLayoutDefinition layout : layouts) {
             for (ReefConnection connection : layout.connections()) {
-                if (!"banked_bridge_flow".equals(connection.connectionType())) {
-                    continue;
-                }
                 ConnectionSample sample = sampleConnection(connection, x, z);
                 if (sample == null) {
                     continue;
                 }
-                double influence = 1.0 - smoothstep(BANK_CORE_WIDTH, BANK_EDGE_WIDTH, sample.horizontalDistance());
-                if (influence <= 0.0) {
+                if ("banked_bridge_flow".equals(connection.connectionType())) {
+                    double influence = 1.0 - smoothstep(BANK_CORE_WIDTH, BANK_EDGE_WIDTH, sample.horizontalDistance());
+                    if (influence <= 0.0) {
+                        continue;
+                    }
+                    double deckHeight = Math.max(sample.pathHeight(), BANK_MIN_DECK_HEIGHT);
+                    deckHeight += fbm(x, z, 14.0, connection.id().hashCode() * 31L + 17, 2) * 0.16;
+                    double raised = Math.max(result, deckHeight);
+                    result = lerp(result, raised, influence);
                     continue;
                 }
-                double deckHeight = Math.max(sample.pathHeight(), BANK_MIN_DECK_HEIGHT);
-                deckHeight += fbm(x, z, 14.0, connection.id().hashCode() * 31L + 17, 2) * 0.16;
-                double raised = Math.max(result, deckHeight);
-                result = lerp(result, raised, influence);
+                if ("swim_shallows".equals(connection.connectionType())) {
+                    double influence = 1.0 - smoothstep(SWIM_SHALLOWS_CORE_WIDTH, SWIM_SHALLOWS_EDGE_WIDTH, sample.horizontalDistance());
+                    if (influence <= 0.0) {
+                        continue;
+                    }
+                    double shallowFloor = SWIM_SHALLOWS_FLOOR_HEIGHT
+                            + fbm(x, z, 10.0, connection.id().hashCode() * 31L + 23, 2) * 0.1;
+                    double raised = Math.max(result, shallowFloor);
+                    result = lerp(result, raised, influence);
+                }
             }
         }
         return result;
+    }
+
+    /** 浅瀬接続の影響度。地表材を明るい砂帯へ切り替え、水中でも経路を読めるようにする。 */
+    public static double swimShallowsInfluence(int x, int z) {
+        double best = 0.0;
+        for (ReefLayoutDefinition layout : sliceLayouts()) {
+            for (ReefConnection connection : layout.connections()) {
+                if ("swim_shallows".equals(connection.connectionType())) {
+                    best = Math.max(best, swimShallowsInfluence(connection, x, z));
+                }
+            }
+        }
+        return best;
+    }
+
+    private static double swimShallowsInfluence(ReefConnection connection, int x, int z) {
+        ConnectionSample sample = sampleConnection(connection, x, z);
+        if (sample == null) {
+            return 0.0;
+        }
+        return 1.0 - smoothstep(SWIM_SHALLOWS_CORE_WIDTH, SWIM_SHALLOWS_EDGE_WIDTH, sample.horizontalDistance());
     }
 
     /** VS-13検証用：接続中心線までの水平距離。接続でない場合は負値。 */

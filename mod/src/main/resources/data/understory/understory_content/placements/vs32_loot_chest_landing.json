@@ -5,9 +5,9 @@
     "reef": "understory:moonlit_islet",
     "name": "islet_shallow_landing",
     "offset": {
-      "x": -2,
+      "x": 3,
       "y": 0,
-      "z": 3
+      "z": 6
     }
   }
 }

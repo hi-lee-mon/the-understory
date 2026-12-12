@@ -44,6 +44,7 @@ public final class ReefSurfaceRuleSource implements SurfaceRules.RuleSource {
         private boolean forest;
         private int villageSurface;
         private double textureNoise;
+        private double swimShallowsInfluence;
 
         private ReefSurfaceRule(SurfaceRules.Context context) {
             this.context = context;
@@ -67,10 +68,16 @@ public final class ReefSurfaceRuleSource implements SurfaceRules.RuleSource {
                     villageSurface = 0;
                 }
                 textureNoise = textureValue(randomState, x, z);
+                swimShallowsInfluence = IslandSkeleton.swimShallowsInfluence(x, z);
             }
             // SurfaceSystem は列を上から走査し、stoneDepthAbove=1 が最初の石材＝地表。
             // 骨格高さを再推定せず、この深度だけを見るため肌ノイズで盛り上がった実地形へも正確に乗る。
             if (context.stoneDepthAbove == 1) {
+                if (swimShallowsInfluence > 0.12 && y < 63) {
+                    // 泳ぐ浅瀬は暗い林床へ埋めず、月明かりで拾える淡い砂帯にする。
+                    // プレイヤーが中心線を外しても、水中へ沈む色そのものが復帰導線になる。
+                    return (textureNoise > 0.55 ? Blocks.GRAVEL : Blocks.SAND).defaultBlockState();
+                }
                 if (villageSurface == 2) {
                     return Blocks.COARSE_DIRT.defaultBlockState();
                 }
@@ -83,6 +90,9 @@ public final class ReefSurfaceRuleSource implements SurfaceRules.RuleSource {
                 return (textureNoise > 0.45 ? Blocks.GRAVEL : Blocks.SAND).defaultBlockState();
             }
             if (context.stoneDepthAbove <= 4) {
+                if (swimShallowsInfluence > 0.12 && y < 63) {
+                    return Blocks.SAND.defaultBlockState();
+                }
                 return (forest || villageSurface > 0 ? Blocks.DIRT : Blocks.SAND).defaultBlockState();
             }
             return null;

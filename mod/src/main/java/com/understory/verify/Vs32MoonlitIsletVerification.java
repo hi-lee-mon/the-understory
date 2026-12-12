@@ -198,15 +198,26 @@ public final class Vs32MoonlitIsletVerification {
     private static void verifyPlacedWorld(VerificationChecker check, ServerLevel level) {
         check.expect(level.getBlockState(new BlockPos(339, 66, 133)).is(Blocks.CHISELED_STONE_BRICKS),
                 "祠の台座が地形を壊さず配置される");
-        boolean markerColumn = level.getBlockState(new BlockPos(300, 61, 84)).is(Blocks.SPRUCE_LOG)
-                && level.getBlockState(new BlockPos(300, 63, 84)).is(Blocks.SPRUCE_LOG);
-        check.expect(markerColumn, "泳ぎ経路の浅瀬へ漂着物の標が立つ");
+        int driftageRaftBlocks = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(298, 63, 83), new BlockPos(302, 64, 85))) {
+            if (level.getBlockState(pos).is(Blocks.SPRUCE_SLAB) || level.getBlockState(pos).is(Blocks.OAK_SLAB)
+                    || level.getBlockState(pos).is(Blocks.SPRUCE_LOG) || level.getBlockState(pos).is(Blocks.OAK_LOG)) {
+                driftageRaftBlocks++;
+            }
+        }
+        check.expect(driftageRaftBlocks >= 5, "泳ぎ経路の浅瀬へ立てる漂着物の標が立つ");
         check.expect(level.getBlockState(new BlockPos(286, 64, 66)).is(Blocks.SPRUCE_LOG)
                         || level.getBlockState(new BlockPos(287, 64, 66)).is(Blocks.OAK_LOG),
                 "林側の着岸点へ漂着物の小集積が見える");
-        check.expect(level.getBlockState(new BlockPos(342, 66, 132)).is(Blocks.CHEST)
-                        && level.getBlockState(new BlockPos(315, 64, 117)).is(Blocks.CHEST),
-                "小島の宝箱2個が実在する");
+        BlockPos shrineChest = seatedChestNearby(level, new BlockPos(342, 66, 132));
+        BlockPos landingChest = seatedChestNearby(level, new BlockPos(320, 64, 120));
+        check.expect(shrineChest != null && landingChest != null,
+                "小島の宝箱2個が地表へ着座して実在する");
+        check.expect(shrineChest != null
+                        && "understory:vs32_loot_chest_shrine".equals(com.understory.village.MoonForestContentService.lootChestAt(level, shrineChest))
+                        && landingChest != null
+                        && "understory:vs32_loot_chest_landing".equals(com.understory.village.MoonForestContentService.lootChestAt(level, landingChest)),
+                "着座後の宝箱が右クリック戦利品へ結線される");
         check.expect(signNearbyContains(level, new BlockPos(339, 66, 135), "摘まれなかった実の島")
                         && signNearbyContains(level, new BlockPos(319, 65, 115), "沖に出ると、月が近くなる")
                         && signNearbyContains(level, new BlockPos(328, 65, 126), "ここにも、誰かの捨てた物"),
@@ -224,6 +235,19 @@ public final class Vs32MoonlitIsletVerification {
         check.expect(record != null && record.carriedItem().is(UnderstoryItems.SCRATCHED_RECORD_HARVEST.get())
                         && record.carriedItem().has(DataComponents.JUKEBOX_PLAYABLE),
                 "祠のレコードが正しい品として拾える");
+    }
+
+    private static BlockPos seatedChestNearby(ServerLevel level, BlockPos intended) {
+        for (BlockPos pos : BlockPos.betweenClosed(intended.offset(-1, -4, -1), intended.offset(1, 2, 1))) {
+            if (!level.getBlockState(pos).is(Blocks.CHEST)) {
+                continue;
+            }
+            var below = level.getBlockState(pos.below());
+            if (!below.isAir() && !below.canBeReplaced() && !below.is(Blocks.WATER) && !below.is(Blocks.LAVA)) {
+                return pos.immutable();
+            }
+        }
+        return null;
     }
 
     private static boolean signNearbyContains(ServerLevel level, BlockPos center, String expected) {
@@ -349,13 +373,18 @@ public final class Vs32MoonlitIsletVerification {
 
     private static void verifyGuidanceAndVista(VerificationChecker check, ServerPlayer player) {
         DistantSilhouetteSyncPayload payload = DistantSilhouetteSyncService.createPayload();
-        check.expect(payload != null && payload.isletX() == 342 && payload.isletZ() == 135,
+        check.expect(payload != null && payload.isletX() == 326 && payload.isletZ() == 120,
                 "遠望payloadへ小島の観測点が入る");
+        check.expect(payload != null && payload.isletX() < 332 && payload.isletZ() < 128,
+                "小島の観測点は祠の手前へ出ず、林側へ開けた北西縁へ置かれる");
         check.expect(payload != null
-                        && payload.vistaLights().stream().anyMatch(light -> "forest_return".equals(light.id()) && light.x() == 285 && light.z() == 65)
-                        && payload.vistaLights().stream().anyMatch(light -> "village_lights".equals(light.id()) && light.x() == -78 && light.z() == 8)
-                        && payload.vistaLights().stream().anyMatch(light -> "beach_cape".equals(light.id()) && light.x() == 15 && light.z() == 105),
-                "小島から林・村・岬の復帰灯りが読める");
+                        && payload.vistaLights().stream().anyMatch(light -> "forest_return".equals(light.id())
+                                && light.x() == 285 && light.z() == 65 && light.r() == 82 && light.g() == 226 && light.b() == 142)
+                        && payload.vistaLights().stream().anyMatch(light -> "village_lights".equals(light.id())
+                                && light.x() == -78 && light.z() == 8 && light.r() == 255 && light.g() == 145 && light.b() == 48)
+                        && payload.vistaLights().stream().anyMatch(light -> "beach_cape".equals(light.id())
+                                && light.x() == 15 && light.z() == 105 && light.r() == 105 && light.g() == 190 && light.b() == 255),
+                "小島から林・村・岬の復帰灯りが色まで分かれて読める");
         player.moveTo(330.5, 65.0, 125.5, 0.0F, 0.0F);
         BlockPos target = NomiService.recoveryTarget(player);
         check.expect(NomiService.isMoonlitTravelArea(player)

@@ -235,6 +235,20 @@ public final class MoonForestStructureBuilder {
         for (int y = center.getY(); y <= center.getY() + 3; y++) {
             setIfReplaceable(level, center.getX(), y, center.getZ(), Blocks.SPRUCE_LOG.defaultBlockState());
         }
+        // 1本柱だけでは泳ぎ途中の息継ぎ場として読めない。正典の「立てる漂着物」へ、
+        // 水面へ半分乗る程度の小さい流木いかだを添える。
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if ((dx == 0 && dz == 0) || Math.abs(dx) + Math.abs(dz) > 3) {
+                    continue;
+                }
+                var slab = Math.abs(dx) == 2 ? Blocks.OAK_SLAB.defaultBlockState() : Blocks.SPRUCE_SLAB.defaultBlockState();
+                setIfReplaceable(level, center.getX() + dx, center.getY() + 3, center.getZ() + dz, slab);
+            }
+        }
+        // 水面から直接上がれるよう、往路/復路の両側へ半段低い踏み板を添える。
+        setIfReplaceable(level, center.getX() - 1, center.getY() + 2, center.getZ() + 1, Blocks.SPRUCE_SLAB.defaultBlockState());
+        setIfReplaceable(level, center.getX() + 1, center.getY() + 2, center.getZ() - 1, Blocks.SPRUCE_SLAB.defaultBlockState());
         setIfReplaceable(level, center.getX(), center.getY() + 4, center.getZ(), Blocks.SPRUCE_SLAB.defaultBlockState());
         setIfReplaceable(level, center.getX() + 1, center.getY() + 2, center.getZ(), Blocks.OAK_LOG.defaultBlockState());
     }

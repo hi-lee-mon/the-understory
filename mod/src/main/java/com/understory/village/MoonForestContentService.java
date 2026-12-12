@@ -187,20 +187,26 @@ public final class MoonForestContentService {
                 && Math.abs(pos.getZ() - base.z()) <= 2).isPresent();
     }
 
-    private static String lootChestAt(ServerLevel level, BlockPos pos) {
+    public static String lootChestAt(ServerLevel level, BlockPos pos) {
         if (!level.getBlockState(pos).is(Blocks.CHEST)) {
             return "";
         }
+        var placementData = ContentPlacementService.placementData(level.getServer());
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
             if (!"loot_chest".equals(entry.getValue().type())) {
                 continue;
+            }
+            String placementId = entry.getKey().toString();
+            Optional<Long> materialized = placementData.materializedPosition(placementId);
+            if (materialized.isPresent() && BlockPos.of(materialized.get()).equals(pos)) {
+                return placementId;
             }
             Optional<Position> resolved = ContentPlacementService.resolvePosition(entry.getValue());
             if (resolved.isPresent()) {
                 Position base = resolved.get();
                 BlockPos chestPos = new BlockPos(base.x(), base.y() + 1, base.z());
                 if (chestPos.equals(pos)) {
-                    return entry.getKey().toString();
+                    return placementId;
                 }
             }
         }

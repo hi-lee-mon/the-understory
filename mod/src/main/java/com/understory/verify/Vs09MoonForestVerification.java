@@ -18,6 +18,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -416,6 +417,7 @@ public final class Vs09MoonForestVerification {
             check.expect(shallowFloor != null && shallowFloor.y() >= 55 && shallowFloor.y() < level.getSeaLevel(),
                     "本島と小島の間は深海域より浅い泳げる浅瀬になる");
             int waterGapSamples = 0;
+            int swimmableSamples = 0;
             int samples = 0;
             for (int step = 1; step < 12; step++) {
                 double t = step / 12.0;
@@ -427,10 +429,48 @@ public final class Vs09MoonForestVerification {
                     if (ground.y() < level.getSeaLevel()) {
                         waterGapSamples++;
                     }
+                    if (ground.y() >= level.getSeaLevel() - 2 && ground.y() < level.getSeaLevel()) {
+                        swimmableSamples++;
+                    }
                 }
             }
-            TheUnderstory.LOGGER.info("[VS-09] islet crossing: waterGap={}/{}", waterGapSamples, samples);
+            double routeDx = landing.position().x() - edge.position().x();
+            double routeDz = landing.position().z() - edge.position().z();
+            double routeLength = Math.hypot(routeDx, routeDz);
+            double lateralX = routeLength <= 0.0 ? 0.0 : -routeDz / routeLength;
+            double lateralZ = routeLength <= 0.0 ? 0.0 : routeDx / routeLength;
+            int lateralSamples = 0;
+            int lateralSwimmableSamples = 0;
+            int paleSandSamples = 0;
+            for (int step = 4; step <= 8; step++) {
+                double t = step / 12.0;
+                double centerX = edge.position().x() + routeDx * t;
+                double centerZ = edge.position().z() + routeDz * t;
+                for (int lateral : new int[]{-8, 0, 8}) {
+                    int x = (int) Math.round(centerX + lateralX * lateral);
+                    int z = (int) Math.round(centerZ + lateralZ * lateral);
+                    Surface ground = groundAt(x, z);
+                    if (ground == null) {
+                        continue;
+                    }
+                    lateralSamples++;
+                    if (ground.y() >= level.getSeaLevel() - 2 && ground.y() < level.getSeaLevel()) {
+                        lateralSwimmableSamples++;
+                        BlockState surface = level.getBlockState(new BlockPos(x, ground.y(), z));
+                        if (surface.is(Blocks.SAND) || surface.is(Blocks.GRAVEL)) {
+                            paleSandSamples++;
+                        }
+                    }
+                }
+            }
+            TheUnderstory.LOGGER.info("[VS-09] islet crossing: waterGap={}/{} swimmable={}/{} lateralSwimmable={}/{} paleSand={}",
+                    waterGapSamples, samples, swimmableSamples, samples, lateralSwimmableSamples, lateralSamples, paleSandSamples);
             check.expect(waterGapSamples >= 3, "月下の小島は本島から浅瀬で隔てられた独立した小環礁になる");
+            check.expect(swimmableSamples >= 8, "浅瀬経路の大半は息継ぎしやすい水深2以内へ残る");
+            check.expect(lateralSwimmableSamples >= 12,
+                    "浅瀬経路は中心線を8m外れても水深2以内へ残る");
+            check.expect(paleSandSamples >= 8,
+                    "浅瀬経路は水中から読める淡い砂帯として地表化される");
 
             int raisedRims = 0;
             StringBuilder rimLog = new StringBuilder();

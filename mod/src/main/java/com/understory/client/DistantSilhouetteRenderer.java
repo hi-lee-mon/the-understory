@@ -108,7 +108,7 @@ public final class DistantSilhouetteRenderer {
         }
     }
 
-    /** S2-04：小島から戻る方向へ読める、主線側の小さな灯り。シルエットより弱く細く出す。 */
+    /** S2-04：小島から戻る方向へ読める主線側の灯り。色と群れ方だけで、林・村・岬を読み分ける。 */
     private static void renderVistaLight(
             BufferBuilder builder,
             Vec3 camera,
@@ -131,11 +131,25 @@ public final class DistantSilhouetteRenderer {
                 dirX,
                 dirZ,
                 light.y());
-        double width = "village_lights".equals(light.id()) ? 6.0 : 4.0;
-        double height = "village_lights".equals(light.id()) ? 5.0 : 4.0;
-        rect(builder, camera, frame, 0.0, width, light.y(), height, light.r(), light.g(), light.b(), 150);
-        rect(builder, camera, frame, width * 0.45, Math.max(1.4, width * 0.25), light.y() + height,
-                2.0, light.r(), light.g(), light.b(), 125);
+        double baseY = light.y() + 0.8;
+        if ("forest_return".equals(light.id())) {
+            // 林へ戻る灯りは低い緑の点が並ぶ。柱にせず、浅瀬へ降りる方向へ読める形にする。
+            rect(builder, camera, frame, 0.0, 3.8, baseY, 3.2, light.r(), light.g(), light.b(), 225);
+            rect(builder, camera, frame, -3.0, 1.4, baseY + 0.4, 2.0, light.r(), light.g(), light.b(), 205);
+            rect(builder, camera, frame, 3.0, 1.4, baseY + 0.2, 2.0, light.r(), light.g(), light.b(), 205);
+            return;
+        }
+        if ("village_lights".equals(light.id())) {
+            // 村は暖色の窓明かりが横に広がる。単独の柱と区別できる群れにする。
+            rect(builder, camera, frame, 0.0, 7.0, baseY, 4.2, light.r(), light.g(), light.b(), 225);
+            rect(builder, camera, frame, -4.8, 1.5, baseY + 0.5, 2.3, light.r(), light.g(), light.b(), 210);
+            rect(builder, camera, frame, 4.8, 1.5, baseY + 0.7, 2.3, light.r(), light.g(), light.b(), 210);
+            rect(builder, camera, frame, 2.2, 1.8, baseY + 4.0, 2.6, light.r(), light.g(), light.b(), 190);
+            return;
+        }
+        // 岬は冷たい月寄りの光を細く高く残し、帰る林の低い灯りと誤認しないようにする。
+        rect(builder, camera, frame, 0.0, 2.4, baseY, 7.0, light.r(), light.g(), light.b(), 220);
+        rect(builder, camera, frame, 0.0, 4.5, baseY + 6.4, 1.2, light.r(), light.g(), light.b(), 190);
     }
 
     private static void harbor(BufferBuilder builder, Vec3 camera, Frame frame) {

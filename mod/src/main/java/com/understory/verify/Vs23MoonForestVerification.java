@@ -335,14 +335,13 @@ public final class Vs23MoonForestVerification {
             check.expect(!salvageBook.isEmpty() && !CarryInteractionGuard.shouldBlockPortableContainerInsertion(
                     salvageBook.copyWithCount(1), basket, ClickAction.SECONDARY),
                     "摘み籠へ拾得物は入れられる");
-            if (!salvageBook.isEmpty()) {
-                ItemStack fullBasket = basket.copy();
-                fullBasket.set(DataComponents.BUNDLE_CONTENTS, new net.minecraft.world.item.component.BundleContents(List.of(
-                        salvageBook.copyWithCount(1), salvageBook.copyWithCount(1), salvageBook.copyWithCount(1), salvageBook.copyWithCount(1))));
-                check.expect(CarryInteractionGuard.shouldBlockPortableContainerInsertion(
-                        salvageBook.copyWithCount(1), fullBasket, ClickAction.SECONDARY),
-                        "摘み籠は拾得物4個を超えて入らない");
-            }
+            ItemStack unprocessed = new ItemStack(com.understory.item.UnderstoryItems.MOLDER_PLANK.get(), 1);
+            ItemStack fullBasket = basket.copy();
+            fullBasket.set(DataComponents.BUNDLE_CONTENTS, new net.minecraft.world.item.component.BundleContents(List.of(
+                    unprocessed.copy(), unprocessed.copy(), unprocessed.copy(), unprocessed.copy())));
+            check.expect(CarryInteractionGuard.shouldBlockPortableContainerInsertion(
+                    unprocessed.copy(), fullBasket, ClickAction.SECONDARY),
+                    "摘み籠は未加工の拾得物4個を超えて入らない");
         }
     }
 

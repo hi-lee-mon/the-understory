@@ -240,10 +240,37 @@ public final class ContentPlacementService {
         if (state.isMaterialized(placementId)) {
             return true;
         }
-        BlockPos chestPos = new BlockPos(pos.x(), pos.y() + 1, pos.z());
+        BlockPos chestPos = seatLootChestPosition(level, new BlockPos(pos.x(), pos.y() + 1, pos.z()));
         level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
         state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, chestPos.asLong());
         return true;
+    }
+
+    /** 宝箱は設計アンカー高さより実地表を優先する。浅瀬や祠縁で空中へ浮くと、発見物でなく生成ミスに見えるため。 */
+    private static BlockPos seatLootChestPosition(ServerLevel level, BlockPos intended) {
+        if (canSeatLootChest(level, intended)) {
+            return intended;
+        }
+        for (int distance = 1; distance <= 6; distance++) {
+            BlockPos down = intended.below(distance);
+            if (canSeatLootChest(level, down)) {
+                return down;
+            }
+            BlockPos up = intended.above(distance);
+            if (canSeatLootChest(level, up)) {
+                return up;
+            }
+        }
+        return intended;
+    }
+
+    private static boolean canSeatLootChest(ServerLevel level, BlockPos pos) {
+        var state = level.getBlockState(pos);
+        if (!state.isAir() && !state.canBeReplaced() && !state.is(Blocks.WATER)) {
+            return false;
+        }
+        var below = level.getBlockState(pos.below());
+        return !below.isAir() && !below.canBeReplaced() && !below.is(Blocks.WATER) && !below.is(Blocks.LAVA);
     }
 
     /** VS-22：固定NPCは常に実体を探索し、欠損時だけ再構成・重複時は1体へ畳む。 */

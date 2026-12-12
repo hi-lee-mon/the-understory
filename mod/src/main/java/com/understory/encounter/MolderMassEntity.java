@@ -56,7 +56,7 @@ public class MolderMassEntity extends Monster implements GeoEntity {
                 .add(Attributes.MAX_HEALTH, BASE_MAX_HEALTH)
                 .add(Attributes.MOVEMENT_SPEED, 0.12D)
                 .add(Attributes.FOLLOW_RANGE, ENGAGE_RANGE)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.9D);
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D);
     }
 
     @Override
@@ -68,6 +68,22 @@ public class MolderMassEntity extends Monster implements GeoEntity {
     @Override
     protected void registerGoals() {
         // 接近と接触攻撃はtick内の最小状態機械で行う。汎用MeleeAttackGoalへ分けると1.5秒予備の数値が読みにくい。
+    }
+
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public void push(net.minecraft.world.entity.Entity entity) {
+        // 窪みへ固定される塊なので、プレイヤーの体当たりでは動かない。
+    }
+
+    @Override
+    public void knockback(double strength, double x, double z) {
+        // 攻撃のノックバックでも窪みから押し出さない。
     }
 
     public String encounterKey() {

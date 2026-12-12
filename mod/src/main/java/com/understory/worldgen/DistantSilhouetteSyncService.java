@@ -75,9 +75,9 @@ public final class DistantSilhouetteSyncService {
         Position capePosition = cape.position();
         Position isletPosition = anchorPosition(MOONLIT_ISLET, "moonlit_vista_rim");
         List<DistantSilhouetteSyncPayload.VistaLight> vistaLights = new ArrayList<>();
-        addVistaLight(vistaLights, "forest_return", MOON_FOREST, "west_shallows_edge", 170, 210, 190);
-        addVistaLight(vistaLights, "village_lights", DRIFT_BEACH, "village_center", 235, 166, 78);
-        addVistaLight(vistaLights, "beach_cape", DRIFT_BEACH, "scenic_cape", 198, 214, 232);
+        addVistaLight(vistaLights, "forest_return", MOON_FOREST, "west_shallows_edge", 82, 226, 142);
+        addVistaLight(vistaLights, "village_lights", DRIFT_BEACH, "village_center", 255, 145, 48);
+        addVistaLight(vistaLights, "beach_cape", DRIFT_BEACH, "scenic_cape", 105, 190, 255);
         return new DistantSilhouetteSyncPayload(
                 capePosition.x(),
                 capePosition.y(),
