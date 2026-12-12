@@ -458,7 +458,7 @@ public class MoonWolfEntity extends Wolf implements GeoEntity {
                 player.push(dx / length * 0.55D, 0.18D, dz / length * 0.55D);
             }
         }
-        level.playSound(null, blockPosition(), com.understory.sound.UnderstorySoundEvents.MOB_WOLF_HOWL.get(), SoundSource.HOSTILE, 1.0F, 0.82F);
+        level.playSound(null, blockPosition(), com.understory.sound.UnderstorySoundEvents.MOB_WOLF_HOWL.get(), SoundSource.HOSTILE, 0.78F, 0.82F);
     }
 
     private void cancelAttack() {

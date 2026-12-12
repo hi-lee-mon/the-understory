@@ -74,7 +74,7 @@ public final class AmbientAudioService {
         if (bed == null || now < channels.getOrDefault(Channel.BED, 0L)) {
             return;
         }
-        playAttached(player, bed, SoundSource.AMBIENT, 0.24F, 0.96F + player.getRandom().nextFloat() * 0.08F);
+        playAttached(player, bed, SoundSource.AMBIENT, 0.20F, 0.96F + player.getRandom().nextFloat() * 0.08F);
         int base = region == Region.MOON_FOREST ? BED_FOREST_TICKS : BED_WAVE_TICKS;
         // 疑似ループの重なり。終端フェードを作った素材なので、わずかに早めに次を入れる。
         channels.put(Channel.BED, now + base - 30L + player.getRandom().nextInt(9) - 4L);
@@ -100,17 +100,17 @@ public final class AmbientAudioService {
                 || wolf.state() == MoonWolfData.CombatState.RETURNING_LIGHT;
         if (bossActive && (wolf.isParticipant(player.getUUID())
                 || player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(MoonWolfService.arenaCenter())) <= 60.0D * 60.0D)) {
-            return new MusicChoice(UnderstorySoundEvents.MUSIC_BOSS_01.get(), MUSIC_BOSS_TICKS, 0.42F);
+            return new MusicChoice(UnderstorySoundEvents.MUSIC_BOSS_01.get(), MUSIC_BOSS_TICKS, 0.34F);
         }
         Region region = region(player.blockPosition());
         boolean chapterRescued = ChapterProgressData.get(level.getServer()).chapter(com.understory.chapter.ChapterEndingService.CHAPTER01).worldEffectsApplied;
         if (chapterRescued && nearVillage(player.blockPosition())) {
-            return new MusicChoice(UnderstorySoundEvents.MUSIC_VILLAGE.get(), MUSIC_VILLAGE_TICKS, 0.32F);
+            return new MusicChoice(UnderstorySoundEvents.MUSIC_VILLAGE.get(), MUSIC_VILLAGE_TICKS, 0.25F);
         }
         if (region == Region.MOON_FOREST) {
-            return new MusicChoice(UnderstorySoundEvents.MUSIC_THEME_01.get(), MUSIC_THEME_TICKS, 0.30F);
+            return new MusicChoice(UnderstorySoundEvents.MUSIC_THEME_01.get(), MUSIC_THEME_TICKS, 0.26F);
         }
-        return new MusicChoice(UnderstorySoundEvents.MUSIC_AMB_00.get(), MUSIC_AMB_TICKS, 0.24F);
+        return new MusicChoice(UnderstorySoundEvents.MUSIC_AMB_00.get(), MUSIC_AMB_TICKS, 0.22F);
     }
 
     private static Region region(BlockPos pos) {

@@ -225,7 +225,7 @@ public class WaitingBeastEntity extends Wolf implements GeoEntity {
         }
         getNavigation().stop();
         if (!level().isClientSide) {
-            level().playSound(null, blockPosition(), com.understory.sound.UnderstorySoundEvents.MOB_BEAST_GROWL.get(), SoundSource.HOSTILE, 0.9F, 1.0F);
+            level().playSound(null, blockPosition(), com.understory.sound.UnderstorySoundEvents.MOB_BEAST_GROWL.get(), SoundSource.HOSTILE, 0.75F, 1.0F);
         }
     }
 

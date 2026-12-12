@@ -268,7 +268,9 @@ public final class Vs34PresentationPolishVerification {
                 "月欠狼が背の月欠片と鬣を持つ独自形状になる");
         check.expect(beastAnim.contains("animation.waiting_beast.windup") && beastAnim.contains("animation.waiting_beast.attack"),
                 "待ち伏せる獣に予備・攻撃の状態アニメーションがある");
-        check.expect(massGeo.contains("paper_shard_a") && massGeo.contains("lost_red_thread"),
+        check.expect(massGeo.contains("paper_shard_a") && massGeo.contains("paper_fold_c")
+                        && massGeo.contains("plank_c") && massGeo.contains("lost_red_thread")
+                        && massGeo.contains("lip_left") && massGeo.contains("lip_right"),
                 "没腐塊が紙片・糸・板材の混ざった塊へ強化される");
         check.expect(headIsForward(resourceJson("/assets/understory/geo/entity/waiting_beast.geo.json"))
                         && headIsForward(resourceJson("/assets/understory/geo/entity/moon_wolf.geo.json")),

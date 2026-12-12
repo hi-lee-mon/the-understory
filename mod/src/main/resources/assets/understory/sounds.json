@@ -4,7 +4,8 @@
     "sounds": [
       {
         "name": "understory:music_disc/harvest_song",
-        "stream": true
+        "stream": true,
+        "volume": 0.78
       }
     ],
     "subtitle": "subtitles.understory.harvest_song"
