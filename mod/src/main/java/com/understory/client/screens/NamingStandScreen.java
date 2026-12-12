@@ -51,7 +51,7 @@ public class NamingStandScreen extends ItemCombinerScreen<NamingStandMenu> {
         this.name.setEditable(this.menu.getSlot(0).hasItem());
 
         int panelX = Math.max(4, i - CANDIDATE_PANEL_WIDTH - CANDIDATE_PANEL_GAP);
-        int panelY = j + 34;
+        int panelY = j + 68;
         this.candidatePanelX = panelX;
         this.candidateButtons.clear();
         for (int index = 0; index < 4; index++) {
@@ -135,8 +135,11 @@ public class NamingStandScreen extends ItemCombinerScreen<NamingStandMenu> {
         super.renderLabels(graphics, mouseX, mouseY);
         int candidatePanelRelativeX = this.candidatePanelX - this.leftPos;
         graphics.drawString(this.font, "名を選んでやる。", candidatePanelRelativeX, 2, 14606046, false);
-        graphics.drawString(this.font, "この素材には、", candidatePanelRelativeX, 12, 8453920, false);
-        graphics.drawString(this.font, "こんな名が似合う。", candidatePanelRelativeX, 22, 8453920, false);
+        graphics.drawString(this.font, "——", candidatePanelRelativeX, 12, 14606046, false);
+        graphics.drawString(this.font, "名を持たないものに、", candidatePanelRelativeX, 22, 14606046, false);
+        graphics.drawString(this.font, "名を与える。", candidatePanelRelativeX, 32, 14606046, false);
+        graphics.drawString(this.font, "この素材には、", candidatePanelRelativeX, 44, 8453920, false);
+        graphics.drawString(this.font, "こんな名が似合う。", candidatePanelRelativeX, 54, 8453920, false);
         int cost = this.menu.getCost();
         if (cost > 0) {
             int color = 8453920;
