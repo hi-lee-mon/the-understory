@@ -4,6 +4,8 @@
     "minecraft:bundle",
     "minecraft:white_shulker_box",
     "understory:salvage_pouch",
-    "understory:picking_basket"
+    "understory:picking_basket",
+    "understory:salvage_pouch_expanded",
+    "understory:salvage_pouch_large"
   ]
 }

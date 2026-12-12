@@ -88,13 +88,12 @@ public final class CarryFilterVerification {
         // --- F1 仕分け：混在インベントリを通過/拒否に分ける ---
         inv.clearContent();
         ItemStack registeredEmerald = withOrigin(new ItemStack(Items.EMERALD));
-        registeredEmerald.set(UnderstoryDataComponents.SALVAGE_REGISTERED.get(), true);
         inv.setItem(0, registeredEmerald);                            // 登録済みの拾得物→可
         inv.setItem(1, new ItemStack(Items.IRON_SWORD));             // 通常→可
         inv.setItem(2, new ItemStack(Items.DIRT, 64));               // 建材→不可
         inv.setItem(3, new ItemStack(Items.AXOLOTL_BUCKET));         // 生き物→不可
         inv.setItem(4, new ItemStack(Items.BREAD));                  // 通常→可
-        var result = CarryFilter.filterReturn(inv);
+        var result = CarryFilter.filterReturn(inv, registeredAs(registeredEmerald));
         boolean f1 = result.passed().size() == 3 && result.rejected().size() == 2
                 && result.rejected().stream().anyMatch(s -> s.stack().is(Items.DIRT))
                 && result.rejected().stream().anyMatch(s -> s.stack().is(Items.AXOLOTL_BUCKET));
@@ -156,4 +155,9 @@ public final class CarryFilterVerification {
         TheUnderstory.LOGGER.info("[H-05] verification complete — halting server");
         server.halt(false);
     }
+    private static java.util.function.Predicate<ItemStack> registeredAs(ItemStack target) {
+        java.util.Optional<String> key = com.understory.registry.SalvageRegistryService.registrationKey(target);
+        return stack -> key.isPresent() && key.equals(com.understory.registry.SalvageRegistryService.registrationKey(stack));
+    }
+
 }

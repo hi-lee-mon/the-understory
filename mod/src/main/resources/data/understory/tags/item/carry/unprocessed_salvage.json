@@ -2,6 +2,16 @@
   "replace": false,
   "values": [
     "minecraft:flint",
-    "minecraft:paper"
+    "minecraft:paper",
+    "understory:molder_plank",
+    "understory:molder_iron",
+    "understory:molder_gear",
+    "understory:moon_crystal_shard",
+    "understory:moon_fragment",
+    "understory:worn_farm_tool",
+    "understory:driftwood_club",
+    "understory:mold_blade_shard",
+    "understory:paper_piece",
+    "understory:moon_dew"
   ]
 }

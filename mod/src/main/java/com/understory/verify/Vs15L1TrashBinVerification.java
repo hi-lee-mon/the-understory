@@ -147,6 +147,7 @@ public final class Vs15L1TrashBinVerification {
                 List.of(new PlayerDiscards.DiscardRecord("minecraft:cobblestone", 5, 1L, "garbage", "")),
                 Map.of("total_count", 5),
                 java.util.Set.of(),
+                java.util.Set.of(),
                 PlayerDiscards.InvitationTriggerState.EMPTY);
         PlayerDiscards migrated = PlayerDiscards.CODEC.encodeStart(NbtOps.INSTANCE, legacy)
                 .result()

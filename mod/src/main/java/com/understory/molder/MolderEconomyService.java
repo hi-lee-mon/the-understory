@@ -297,13 +297,15 @@ public final class MolderEconomyService {
         putMeta(player, meta);
         int seed = player.getUUID().hashCode() + cycle * 0x9E3779B9;
         int contaminated = 0;
+        java.util.function.Predicate<ItemStack> registered = stack ->
+                com.understory.registry.SalvageRegistryService.isRegistered(player, stack);
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
             if (stack.isEmpty() || CarrySchema.containedItems(stack).isEmpty()) {
                 continue;
             }
             ItemStack copy = stack.copy();
-            int changed = contaminateContainerContentsInPlace(copy, rate, seed, slot);
+            int changed = contaminateContainerContentsInPlace(copy, rate, seed, slot, registered);
             if (changed > 0) {
                 player.getInventory().setItem(slot, copy);
                 contaminated += changed;
@@ -312,7 +314,7 @@ public final class MolderEconomyService {
         ItemStack carried = player.containerMenu.getCarried();
         if (!carried.isEmpty() && !CarrySchema.containedItems(carried).isEmpty()) {
             ItemStack copy = carried.copy();
-            int changed = contaminateContainerContentsInPlace(copy, rate, seed, 1_000);
+            int changed = contaminateContainerContentsInPlace(copy, rate, seed, 1_000, registered);
             if (changed > 0) {
                 player.containerMenu.setCarried(copy);
                 contaminated += changed;
@@ -324,7 +326,7 @@ public final class MolderEconomyService {
                 continue;
             }
             ItemStack copy = stack.copy();
-            int changed = contaminateContainerContentsInPlace(copy, rate, seed, 1_100 + slot);
+            int changed = contaminateContainerContentsInPlace(copy, rate, seed, 1_100 + slot, registered);
             if (changed > 0) {
                 player.inventoryMenu.getCraftSlots().setItem(slot, copy);
                 contaminated += changed;
@@ -337,14 +339,14 @@ public final class MolderEconomyService {
         return contaminated;
     }
 
-    private static int contaminateContainerContentsInPlace(ItemStack container, int rate, int seed, int slot) {
+    private static int contaminateContainerContentsInPlace(ItemStack container, int rate, int seed, int slot, java.util.function.Predicate<ItemStack> registered) {
         int changed = 0;
         ItemContainerContents itemContainer = container.get(DataComponents.CONTAINER);
         if (itemContainer != null) {
             List<ItemStack> direct = new ArrayList<>();
             itemContainer.stream().forEach(stack -> direct.add(stack.copy()));
             int before = countDynamicMold(direct);
-            List<ItemStack> rewritten = contaminateSlotListInPlace(direct, rate, seed, slot);
+            List<ItemStack> rewritten = contaminateSlotListInPlace(direct, rate, seed, slot, registered);
             container.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(rewritten));
             changed += countDynamicMold(rewritten) - before;
         }
@@ -353,7 +355,7 @@ public final class MolderEconomyService {
             List<ItemStack> direct = new ArrayList<>();
             bundle.items().forEach(stack -> direct.add(stack.copy()));
             int before = countDynamicMold(direct);
-            List<ItemStack> rewritten = contaminateList(direct, rate, seed, slot, 1);
+            List<ItemStack> rewritten = contaminateList(direct, rate, seed, slot, 1, registered);
             container.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(rewritten));
             changed += countDynamicMold(rewritten) - before;
         }
@@ -371,16 +373,16 @@ public final class MolderEconomyService {
         return count;
     }
 
-    private static List<ItemStack> contaminateSlotListInPlace(List<ItemStack> slots, int rate, int seed, int slot) {
+    private static List<ItemStack> contaminateSlotListInPlace(List<ItemStack> slots, int rate, int seed, int slot, java.util.function.Predicate<ItemStack> registered) {
         for (int index = 0; index < slots.size(); index++) {
             ItemStack stack = slots.get(index);
             if (stack.isEmpty()) {
                 continue;
             }
             if (!CarrySchema.containedItems(stack).isEmpty()) {
-                contaminateContainerContentsInPlace(stack, rate, seed + index, slot);
+                contaminateContainerContentsInPlace(stack, rate, seed + index, slot, registered);
             }
-            if (!eligibleForMoldering(stack)) {
+            if (!eligibleForMoldering(stack, registered)) {
                 continue;
             }
             int contaminated = contaminatedCount(stack.getCount(), rate, seed, slot, 0, index);
@@ -430,14 +432,14 @@ public final class MolderEconomyService {
         return Math.min(total, contaminated);
     }
 
-    private static List<ItemStack> contaminateList(List<ItemStack> input, int rate, int seed, int slot, int nesting) {
+    private static List<ItemStack> contaminateList(List<ItemStack> input, int rate, int seed, int slot, int nesting, java.util.function.Predicate<ItemStack> registered) {
         List<ItemStack> output = new ArrayList<>();
         for (int index = 0; index < input.size(); index++) {
             ItemStack stack = input.get(index);
             if (!CarrySchema.containedItems(stack).isEmpty()) {
-                contaminateContainerContentsInPlace(stack, rate, seed + nesting * 31 + index, slot);
+                contaminateContainerContentsInPlace(stack, rate, seed + nesting * 31 + index, slot, registered);
             }
-            if (eligibleForMoldering(stack)) {
+            if (eligibleForMoldering(stack, registered)) {
                 int total = stack.getCount();
                 int contaminated = contaminatedCount(total, rate, seed, slot, nesting, index);
                 if (contaminated > 0) {
@@ -459,8 +461,8 @@ public final class MolderEconomyService {
         return output;
     }
 
-    private static boolean eligibleForMoldering(ItemStack stack) {
-        return CarrySchema.isUnregisteredUnprocessedSalvage(stack)
+    private static boolean eligibleForMoldering(ItemStack stack, java.util.function.Predicate<ItemStack> registered) {
+        return CarrySchema.isUnregisteredUnprocessedSalvage(stack, registered)
                 && !CarrySchema.isMoldContaminated(stack)
                 && !CarrySchema.isMoldPurified(stack);
     }

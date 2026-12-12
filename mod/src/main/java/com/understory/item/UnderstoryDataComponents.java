@@ -17,7 +17,7 @@ public final class UnderstoryDataComponents {
     public static final Supplier<DataComponentType<OriginData>> ORIGIN = COMPONENTS.registerComponentType("origin",
             builder -> builder.persistent(OriginData.CODEC).networkSynchronized(OriginData.STREAM_CODEC));
 
-    /** VS-04/VS-05 の検証用状態——拾得図鑑へ登録済みの拾得物かどうかをスタック単位で持つ。 */
+    /** VS-04/VS-05 の旧検証用状態。判定には使わず、旧アイテムNBTの読込互換だけに残す。 */
     public static final Supplier<DataComponentType<Boolean>> SALVAGE_REGISTERED = COMPONENTS.registerComponentType("salvage_registered",
             builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
 
@@ -39,6 +39,10 @@ public final class UnderstoryDataComponents {
 
     /** VS-05 の検証用状態——N-ITEM-027 が拾い直し完了（使用済み）かどうかをスタック単位で持つ。 */
     public static final Supplier<DataComponentType<Boolean>> RECLAIM_COMPLETED = COMPONENTS.registerComponentType("reclaim_completed",
+            builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+
+    /** S2-03：白紙の名札で名を与えられ、拾い直しへ近づいた拾得物/没素材。 */
+    public static final Supplier<DataComponentType<Boolean>> NAMED_SALVAGE = COMPONENTS.registerComponentType("named_salvage",
             builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
 
     /** VS-22：追体験の写し。記録アイテムなので器に入っていても死亡喪失へ巻き込まない。 */

@@ -90,9 +90,8 @@ public final class Vs05CarryFilterVerification {
 
         inv.clearContent();
         ItemStack registered = unprocessed(Items.PAPER, 2);
-        registered.set(UnderstoryDataComponents.SALVAGE_REGISTERED.get(), true);
         inv.setItem(0, registered);
-        CarryFilter.ReturnFilterResult registeredResult = CarryFilter.applyReturnFilter(inv);
+        CarryFilter.ReturnFilterResult registeredResult = CarryFilter.applyReturnFilter(inv, registeredAs(registered));
         check.expect(inv.getItem(0).is(Items.PAPER) && inv.getItem(0).getCount() == 2 && registeredResult.leftovers().isEmpty(),
                 "登録済みの拾得物は器に入れず通常持ち物として持ち帰れる");
 
@@ -140,7 +139,7 @@ public final class Vs05CarryFilterVerification {
                         && pouchTooltip.stream().noneMatch(line -> line.getString().contains("/64"))
                         && displayPouch.getItem().getBarWidth(displayPouch) == 7,
                 "拾得の携行品は vanilla /64 でなく入れ子を含む正典容量6を表示する");
-        ItemStack basketContent = new ItemStack(Items.BREAD, 2);
+        ItemStack basketContent = new ItemStack(Items.PAPER, 2);
         basketContent.set(UnderstoryDataComponents.SALVAGE_OBJECT.get(),
                 new com.understory.salvage.SalvageObjectData("test_basket_content", com.understory.salvage.SalvageObjectData.WORLD_UNIQUE,
                         Optional.empty(), Optional.empty()));
@@ -279,8 +278,8 @@ public final class Vs05CarryFilterVerification {
 
             player.getInventory().clearContent();
             player.getInventory().setItem(0, unprocessed(Items.FLINT, 8));
-            ItemStack registeredPaper = unprocessed(Items.PAPER, 2);
-            registeredPaper.set(UnderstoryDataComponents.SALVAGE_REGISTERED.get(), true);
+            ItemStack registeredPaper = unprocessed(Items.PAPER, 2, "登録済みの紙");
+            com.understory.registry.SalvageRegistryService.register(player, registeredPaper);
             player.getInventory().setItem(1, bundle(List.of(
                     unprocessed(Items.FLINT, 5),
                     unprocessed(Items.PAPER, 3),
@@ -441,9 +440,19 @@ public final class Vs05CarryFilterVerification {
     }
 
     private static ItemStack unprocessed(Item item, int count) {
+        return unprocessed(item, count, "未加工の収め物");
+    }
+
+    private static ItemStack unprocessed(Item item, int count, String flavor) {
         ItemStack stack = new ItemStack(item, count);
-        stack.set(UnderstoryDataComponents.ORIGIN.get(), origin());
+        stack.set(UnderstoryDataComponents.ORIGIN.get(),
+                OriginData.of(ORIGIN_OWNER, "検証者", "検証用の浜", "がらくた", flavor));
         return stack;
+    }
+
+    private static java.util.function.Predicate<ItemStack> registeredAs(ItemStack target) {
+        java.util.Optional<String> key = com.understory.registry.SalvageRegistryService.registrationKey(target);
+        return stack -> key.isPresent() && key.equals(com.understory.registry.SalvageRegistryService.registrationKey(stack));
     }
 
     private static ItemStack bundle(List<ItemStack> contents) {

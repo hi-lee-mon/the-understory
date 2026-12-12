@@ -1,0 +1,16 @@
+{
+  "type": "understory:salvage_smithing_transform",
+  "template": {
+    "item": "understory:molder_plank"
+  },
+  "base": {
+    "item": "understory:salvage_pouch"
+  },
+  "addition": {
+    "item": "understory:molder_plank"
+  },
+  "result": {
+    "id": "understory:salvage_pouch_expanded",
+    "count": 1
+  }
+}

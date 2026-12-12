@@ -193,8 +193,8 @@ public final class Vs22VillageCoreVerification {
         checkFeatureAt(check, level, "vs22_village_listening_place", 0, 1, 0, Blocks.JUKEBOX, "聞き役の場に再生器がある");
         checkFeatureAt(check, level, "vs22_village_resident_home", -1, 1, 0, Blocks.CHEST, "縁の民の住処がある");
         checkFeatureAt(check, level, "vs22_village_visitor_lodging", 0, 1, -1, Blocks.CHEST, "訪問客の滞在場がある");
-        checkFeatureAt(check, level, "vs22_village_training_hall", 0, 1, 0, Blocks.SMITHING_TABLE, "共同鍛錬場がある");
-        checkFeatureAt(check, level, "vs22_village_naming_stand", 0, 1, 0, Blocks.ENCHANTING_TABLE, "名付けの台がある");
+        checkFeatureAt(check, level, "vs22_village_training_hall", 0, 1, 0, com.understory.block.UnderstoryBlocks.SALVAGE_FORGE.get(), "共同鍛錬場がある");
+        checkFeatureAt(check, level, "vs22_village_naming_stand", 0, 1, 0, com.understory.block.UnderstoryBlocks.NAMING_STAND.get(), "名付けの台がある");
     }
 
     private static void checkFeatureAt(
@@ -298,7 +298,7 @@ public final class Vs22VillageCoreVerification {
         VillageBookService.openNamingStand(player);
         OpenBookPayload naming = packets.lastOpenBook();
         check.expect(naming != null && String.join("\n", naming.pages()).contains("名を持たないものに、名を与える"),
-                "名付けの台は導入だけ開き命名変換を解禁しない");
+                "名付けの台の補助書籍を開ける");
 
         if (ModList.get().isLoaded("patchouli")) {
             boolean bookResource = level.getServer().getResourceManager()
@@ -350,7 +350,10 @@ public final class Vs22VillageCoreVerification {
                     "写しは死亡ロスト対象外の普通品として扱われる");
             check.expect(carried.has(UnderstoryDataComponents.JOURNAL_COPY.get()), "写しに記録アイテム印が付く");
             ItemStack pouch = new ItemStack(UnderstoryItems.SALVAGE_POUCH.get());
-            pouch.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(carried.copy(), new ItemStack(Items.FLINT, 4))));
+            ItemStack unprocessedFlint = new ItemStack(Items.FLINT, 4);
+            unprocessedFlint.set(UnderstoryDataComponents.ORIGIN.get(), com.understory.item.OriginData.of(
+                    java.util.UUID.randomUUID(), "検証者", "検証用の浜", "がらくた", "写し検証の未加工品"));
+            pouch.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(carried.copy(), unprocessedFlint)));
             latecomer.getInventory().add(pouch);
             var loss = com.understory.transfer.DeathLossCalculator.compute(latecomer.getInventory());
             boolean copyRetainedInPouch = loss.retainedSlots().stream()

@@ -125,11 +125,12 @@ public final class Vs04DeathRespawnVerification {
 
         victim.getInventory().setItem(0, salvage(new ItemStack(Items.PAPER, 8), victim.getUUID(), false));
         victim.getInventory().setItem(8, salvage(new ItemStack(Items.PAPER), victim.getUUID(), true));
+        com.understory.registry.SalvageRegistryService.register(victim, victim.getInventory().getItem(8));
         victim.getInventory().setItem(9, new ItemStack(Items.DIAMOND_SWORD));
         victim.getInventory().setItem(36, new ItemStack(Items.DIAMOND_CHESTPLATE));
         victim.getInventory().setItem(40, new ItemStack(Items.SHIELD));
         ItemStack bundle = new ItemStack(Items.BUNDLE);
-        bundle.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(new ItemStack(Items.FLINT, 3))));
+        bundle.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(salvage(new ItemStack(Items.FLINT, 3), victim.getUUID(), false))));
         victim.getInventory().setItem(10, bundle);
 
         DropProbe probe = new DropProbe(victim.getUUID());
@@ -274,10 +275,8 @@ public final class Vs04DeathRespawnVerification {
     }
 
     private static ItemStack salvage(ItemStack stack, UUID owner, boolean registered) {
-        stack.set(UnderstoryDataComponents.ORIGIN.get(), OriginData.of(owner, "vs04", "検証用の浜", "がらくた", "死亡検証"));
-        if (registered) {
-            stack.set(UnderstoryDataComponents.SALVAGE_REGISTERED.get(), true);
-        }
+        stack.set(UnderstoryDataComponents.ORIGIN.get(), OriginData.of(owner, "vs04", "検証用の浜", "がらくた",
+                registered ? "死亡検証/登録済み" : "死亡検証"));
         return stack;
     }
 

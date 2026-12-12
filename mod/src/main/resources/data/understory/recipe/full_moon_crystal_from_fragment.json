@@ -1,0 +1,16 @@
+{
+  "type": "understory:salvage_smithing_transform",
+  "template": {
+    "item": "understory:molder_plank"
+  },
+  "base": {
+    "item": "understory:moon_fragment"
+  },
+  "addition": {
+    "item": "understory:moon_dew"
+  },
+  "result": {
+    "id": "understory:full_moon_crystal",
+    "count": 1
+  }
+}

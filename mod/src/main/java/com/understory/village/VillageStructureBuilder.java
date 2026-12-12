@@ -77,7 +77,7 @@ public final class VillageStructureBuilder {
                 set(level, center.getX(), center.getY() + 1, center.getZ() - 1, Blocks.CHEST.defaultBlockState());
             }
             case "training_hall" -> {
-                set(level, center.getX(), center.getY() + 1, center.getZ(), Blocks.SMITHING_TABLE.defaultBlockState());
+                set(level, center.getX(), center.getY() + 1, center.getZ(), com.understory.block.UnderstoryBlocks.SALVAGE_FORGE.get().defaultBlockState());
                 set(level, center.getX() - 1, center.getY() + 1, center.getZ(), Blocks.BLAST_FURNACE.defaultBlockState());
             }
             default -> {
@@ -131,7 +131,7 @@ public final class VillageStructureBuilder {
                 center.getZ() - 2, center.getZ() + 2);
         fill(level, center.getX() - 2, center.getX() + 2, center.getY(), center.getY(),
                 center.getZ() - 2, center.getZ() + 2, Blocks.STONE_BRICKS.defaultBlockState());
-        set(level, center.getX(), center.getY() + 1, center.getZ(), Blocks.ENCHANTING_TABLE.defaultBlockState());
+        set(level, center.getX(), center.getY() + 1, center.getZ(), com.understory.block.UnderstoryBlocks.NAMING_STAND.get().defaultBlockState());
         for (int x = center.getX() - 1; x <= center.getX() + 1; x += 2) {
             for (int z = center.getZ() - 1; z <= center.getZ() + 1; z += 2) {
                 set(level, x, center.getY() + 1, z, Blocks.BOOKSHELF.defaultBlockState());
@@ -170,7 +170,7 @@ public final class VillageStructureBuilder {
                 }
             }
         }
-        set(level, center.getX(), center.getY() + 1, center.getZ(), Blocks.SMITHING_TABLE.defaultBlockState());
+        set(level, center.getX(), center.getY() + 1, center.getZ(), com.understory.block.UnderstoryBlocks.SALVAGE_FORGE.get().defaultBlockState());
     }
 
     private static void fillAirFoundation(ServerLevel level, int x1, int x2, int y, int z1, int z2) {

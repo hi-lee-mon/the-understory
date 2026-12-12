@@ -193,8 +193,10 @@ public final class TransferService {
         traveler.closeContainer();
         List<ItemStack> inventoryBefore = snapshotContainer(traveler.getInventory());
         List<ItemStack> enderChestBefore = snapshotContainer(traveler.getEnderChestInventory());
-        List<ItemStack> leftovers = new ArrayList<>(CarryFilter.applyReturnFilter(traveler.getInventory()).leftovers());
-        leftovers.addAll(CarryFilter.applyReturnFilter(traveler.getEnderChestInventory()).leftovers());
+        java.util.function.Predicate<ItemStack> registered = stack ->
+                com.understory.registry.SalvageRegistryService.isRegistered(traveler, stack);
+        List<ItemStack> leftovers = new ArrayList<>(CarryFilter.applyReturnFilter(traveler.getInventory(), registered).leftovers());
+        leftovers.addAll(CarryFilter.applyReturnFilter(traveler.getEnderChestInventory(), registered).leftovers());
         return new ReturnFilterPreparation(inventoryBefore, enderChestBefore, List.copyOf(leftovers));
     }
 

@@ -41,18 +41,17 @@ public class PortableContainerItem extends BundleItem {
         return Math.min(1 + used * 12 / capacity, 13);
     }
 
-    /** 摘み籠は拾得物全般、拾得の携行品は未登録・未加工の収め物だけを数える。 */
+    /** 正典どおり、どの携行品でも容量へ計上するのは未登録・未加工の収め物だけ。 */
     private int usageCount(ItemStack stack) {
-        if (this == UnderstoryItems.PICKING_BASKET.get()) {
-            return CarrySchema.containedItems(stack).stream().mapToInt(ItemStack::getCount).sum();
-        }
         int used = 0;
+        java.util.function.Predicate<ItemStack> registered = PortableContainerRegistrationAccess.registered();
         for (ItemStack inner : CarryFilter.nestedContents(stack)) {
-            if (CarrySchema.isUnregisteredUnprocessedSalvage(inner)) {
+            if (CarrySchema.isUnregisteredUnprocessedSalvage(inner, registered)) {
                 used += inner.getCount();
             }
         }
         return used;
     }
+
 
 }

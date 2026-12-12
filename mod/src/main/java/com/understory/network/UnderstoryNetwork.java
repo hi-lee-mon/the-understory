@@ -66,5 +66,13 @@ public final class UnderstoryNetwork {
                         com.understory.chapter.ChapterEndingService.handleSelect(player, payload.endingChoice());
                     }
                 }));
+        registrar.playToServer(
+                RenameNamingStandPayload.TYPE,
+                RenameNamingStandPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player().containerMenu instanceof com.understory.crafting.NamingStandMenu menu) {
+                        menu.setItemName(payload.name());
+                    }
+                }));
     }
 }

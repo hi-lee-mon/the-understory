@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "understory:paper_piece"
+    },
+    {
+      "item": "understory:paper_piece"
+    },
+    {
+      "item": "understory:paper_piece"
+    }
+  ],
+  "result": {
+    "id": "understory:blank_name_tag",
+    "count": 1
+  }
+}

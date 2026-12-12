@@ -340,8 +340,12 @@ public final class ForeignChunkService {
 
     /** 消費・素材系の非装備持ち物だけが不安定対象。装備・携行器・登録済み拾得物は必ず届ける。 */
     public static boolean isUnstableCandidate(ItemStack stack) {
+        return isUnstableCandidate(null, stack);
+    }
+
+    public static boolean isUnstableCandidate(ServerPlayer player, ItemStack stack) {
         if (stack.isEmpty()
-                || CarrySchema.isRegisteredSalvage(stack)
+                || (player != null && com.understory.registry.SalvageRegistryService.isRegistered(player, stack))
                 || CarrySchema.isPortableContainer(stack)
                 || stack.isDamageableItem()
                 || Equipable.get(stack) != null
@@ -413,7 +417,7 @@ public final class ForeignChunkService {
                 } else {
                     returnAuxiliaryStack(player, auxiliaryStack, leftovers);
                 }
-            } else if (isUnstableCandidate(stack) && shouldLeaveBehind(player, site, slotKey, stack)) {
+            } else if (isUnstableCandidate(player, stack) && shouldLeaveBehind(player, site, slotKey, stack)) {
                 leftovers.add(stack.copy());
             } else if (canInsertAll(player, stack)) {
                 player.getInventory().add(stack.copy());
@@ -431,7 +435,7 @@ public final class ForeignChunkService {
                 filterPortableContentsInPlace(player, site, slotOffset + slot, stack, leftovers);
                 continue;
             }
-            if (!isUnstableCandidate(stack) || !shouldLeaveBehind(player, site, slotOffset + slot, stack)) {
+            if (!isUnstableCandidate(player, stack) || !shouldLeaveBehind(player, site, slotOffset + slot, stack)) {
                 continue;
             }
             leftovers.add(stack.copy());
@@ -446,7 +450,7 @@ public final class ForeignChunkService {
                 filterPortableContentsInPlace(player, site, slotOffset + slot, stack, leftovers);
                 continue;
             }
-            if (!isUnstableCandidate(stack) || !shouldLeaveBehind(player, site, slotOffset + slot, stack)) {
+            if (!isUnstableCandidate(player, stack) || !shouldLeaveBehind(player, site, slotOffset + slot, stack)) {
                 continue;
             }
             leftovers.add(stack.copy());
@@ -492,7 +496,7 @@ public final class ForeignChunkService {
                 kept.add(inner);
                 continue;
             }
-            if (isUnstableCandidate(inner) && shouldLeaveBehind(player, site, nestedKey, inner)) {
+            if (isUnstableCandidate(player, inner) && shouldLeaveBehind(player, site, nestedKey, inner)) {
                 leftovers.add(inner.copy());
                 continue;
             }

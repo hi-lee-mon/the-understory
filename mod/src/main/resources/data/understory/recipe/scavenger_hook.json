@@ -1,0 +1,16 @@
+{
+  "type": "understory:salvage_smithing_transform",
+  "template": {
+    "item": "understory:molder_plank"
+  },
+  "base": {
+    "item": "understory:worn_farm_tool"
+  },
+  "addition": {
+    "item": "understory:molder_plank"
+  },
+  "result": {
+    "id": "understory:scavenger_hook",
+    "count": 1
+  }
+}

@@ -113,6 +113,22 @@ public final class UnderstoryBlocks {
                     .noCollission()
                     .lightLevel(state -> 4)));
 
+    /** S2-03：没素材を本来の姿へ戻す拾得鍛錬台。 */
+    public static final DeferredBlock<com.understory.crafting.SalvageForgeBlock> SALVAGE_FORGE = BLOCKS.register(
+            "salvage_forge",
+            () -> new com.understory.crafting.SalvageForgeBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_BROWN)
+                    .strength(2.5F, 6.0F)
+                    .sound(SoundType.WOOD)));
+
+    /** S2-03：白紙の名札へ没素材の名を預ける命名台。 */
+    public static final DeferredBlock<com.understory.crafting.NamingStandBlock> NAMING_STAND = BLOCKS.register(
+            "naming_stand",
+            () -> new com.understory.crafting.NamingStandBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_PURPLE)
+                    .strength(2.0F, 6.0F)
+                    .sound(SoundType.STONE)));
+
     /** VS-24：シェーダーOFFでも径を示す一次導線の月光。 */
     public static final DeferredBlock<MoonlightStreakBlock> MOONLIGHT_STREAK = BLOCKS.register(
             "moonlight_streak",

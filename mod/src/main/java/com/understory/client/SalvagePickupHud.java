@@ -24,8 +24,10 @@ public final class SalvagePickupHud {
             if ("understory:the_understory".equals(minecraft.level.dimension().location().toString())
                     && isVillageCore(hit.getBlockPos().getX(), hit.getBlockPos().getZ())) {
                 if (state.is(Blocks.LECTERN)) {
-                    verb = "開ける";
-                } else if (state.is(Blocks.ENCHANTING_TABLE)) {
+                    boolean registrable = minecraft.player != null
+                            && com.understory.registry.SalvageRegistryService.isRegistrable(minecraft.player.getMainHandItem());
+                    verb = registrable ? "綴じる" : "開ける";
+                } else if (state.is(com.understory.block.UnderstoryBlocks.NAMING_STAND.get())) {
                     verb = "名を付ける";
                 }
             }

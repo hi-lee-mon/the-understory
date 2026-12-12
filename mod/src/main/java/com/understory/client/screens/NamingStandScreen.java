@@ -1,0 +1,132 @@
+package com.understory.client.screens;
+
+import com.understory.crafting.NamingStandMenu;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.gui.screens.inventory.ItemCombinerScreen;
+
+/** S2-03：命名台の入力欄。見た目は金床UIを借りるが、メニュー本体は命名台専用。 */
+public class NamingStandScreen extends ItemCombinerScreen<NamingStandMenu> {
+    private static final ResourceLocation TEXT_FIELD_SPRITE = ResourceLocation.withDefaultNamespace("container/anvil/text_field");
+    private static final ResourceLocation TEXT_FIELD_DISABLED_SPRITE = ResourceLocation.withDefaultNamespace("container/anvil/text_field_disabled");
+    private static final ResourceLocation ERROR_SPRITE = ResourceLocation.withDefaultNamespace("container/anvil/error");
+    private static final ResourceLocation ANVIL_LOCATION = ResourceLocation.withDefaultNamespace("textures/gui/container/anvil.png");
+    private EditBox name;
+    private final Player player;
+
+    public NamingStandScreen(NamingStandMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title, ANVIL_LOCATION);
+        this.player = inventory.player;
+        this.titleLabelX = 60;
+    }
+
+    @Override
+    protected void subInit() {
+        int i = (this.width - this.imageWidth) / 2;
+        int j = (this.height - this.imageHeight) / 2;
+        this.name = new EditBox(this.font, i + 62, j + 24, 103, 12, Component.translatable("container.repair"));
+        this.name.setCanLoseFocus(false);
+        this.name.setTextColor(-1);
+        this.name.setTextColorUneditable(-1);
+        this.name.setBordered(false);
+        this.name.setMaxLength(50);
+        this.name.setResponder(this::onNameChanged);
+        this.name.setValue("");
+        this.addWidget(this.name);
+        this.name.setEditable(this.menu.getSlot(0).hasItem());
+    }
+
+    @Override
+    protected void setInitialFocus() {
+        this.setInitialFocus(this.name);
+    }
+
+    @Override
+    public void resize(Minecraft minecraft, int width, int height) {
+        String value = this.name.getValue();
+        this.init(minecraft, width, height);
+        this.name.setValue(value);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == 256) {
+            this.minecraft.player.closeContainer();
+        }
+        return !this.name.keyPressed(keyCode, scanCode, modifiers) && !this.name.canConsumeInput()
+                ? super.keyPressed(keyCode, scanCode, modifiers)
+                : true;
+    }
+
+    private void onNameChanged(String value) {
+        Slot slot = this.menu.getSlot(0);
+        if (slot.hasItem()) {
+            String sent = value;
+            if (!slot.getItem().has(DataComponents.CUSTOM_NAME) && value.equals(slot.getItem().getHoverName().getString())) {
+                sent = "";
+            }
+            if (this.menu.setItemName(sent)) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                        new com.understory.network.RenameNamingStandPayload(sent));
+            }
+        }
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        super.renderLabels(graphics, mouseX, mouseY);
+        int cost = this.menu.getCost();
+        if (cost > 0) {
+            int color = 8453920;
+            Component component = null;
+            if (this.menu.getSlot(2).hasItem()) {
+                component = Component.translatable("container.repair.cost", cost);
+                if (!this.menu.getSlot(2).mayPickup(this.player)) {
+                    color = 16736352;
+                }
+            }
+            if (component != null) {
+                int x = this.imageWidth - 8 - this.font.width(component) - 2;
+                graphics.fill(x - 2, 67, this.imageWidth - 8, 79, 1325400064);
+                graphics.drawString(this.font, component, x, 69, color);
+            }
+        }
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        super.renderBg(graphics, partialTick, mouseX, mouseY);
+        graphics.blitSprite(this.menu.getSlot(0).hasItem() ? TEXT_FIELD_SPRITE : TEXT_FIELD_DISABLED_SPRITE,
+                this.leftPos + 59, this.topPos + 20, 110, 16);
+    }
+
+    @Override
+    public void renderFg(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        this.name.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    protected void renderErrorIcon(GuiGraphics graphics, int x, int y) {
+        if ((this.menu.getSlot(0).hasItem() || this.menu.getSlot(1).hasItem()) && !this.menu.getSlot(this.menu.getResultSlot()).hasItem()) {
+            graphics.blitSprite(ERROR_SPRITE, x + 99, y + 45, 28, 21);
+        }
+    }
+
+    @Override
+    public void slotChanged(AbstractContainerMenu menu, int slotId, ItemStack stack) {
+        if (slotId == 0) {
+            this.name.setValue(stack.isEmpty() ? "" : stack.getHoverName().getString());
+            this.name.setEditable(!stack.isEmpty());
+            this.setFocused(this.name);
+        }
+    }
+}

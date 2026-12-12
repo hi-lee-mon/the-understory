@@ -1,5 +1,11 @@
 {
   "values": [
-    "understory:molder_plank"
+    "understory:molder_plank",
+    "understory:molder_iron",
+    "understory:molder_gear",
+    "understory:moon_crystal_shard",
+    "understory:moon_fragment",
+    "understory:paper_piece",
+    "understory:moon_dew"
   ]
 }

@@ -117,7 +117,22 @@ public final class VillageContentService {
         }
         event.setCanceled(true);
         switch (interaction) {
-            case "guidebook" -> VillageBookService.openGuidebook(player);
+            case "guidebook" -> {
+                if (com.understory.registry.SalvageRegistryService.isRegistrable(event.getItemStack())) {
+                    int registered = com.understory.registry.SalvageRegistryService.registerCarried(player);
+                    if (registered > 0) {
+                        player.sendSystemMessage(Component.literal("拾得図鑑に拾い物を綴じた。新しい項：" + registered + "件"));
+                        player.playNotifySound(net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, net.minecraft.sounds.SoundSource.PLAYERS, 0.7F, 0.9F);
+                        level.sendParticles(net.minecraft.core.particles.ParticleTypes.ENCHANT,
+                                event.getPos().getX() + 0.5D, event.getPos().getY() + 1.0D, event.getPos().getZ() + 0.5D,
+                                12, 0.25D, 0.25D, 0.25D, 0.2D);
+                    } else {
+                        VillageBookService.openGuidebook(player);
+                    }
+                } else {
+                    VillageBookService.openGuidebook(player);
+                }
+            }
             case "bulletin" -> VillageBookService.openBulletinBoard(player);
             case "naming" -> VillageBookService.openNamingStand(player);
             default -> {

@@ -137,6 +137,61 @@ public final class UnderstoryItems {
             RuneFragmentItem::new,
             new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 
+    /** S2-03：拾得鍛錬台。 */
+    public static final DeferredItem<BlockItem> SALVAGE_FORGE_ITEM = ITEMS.registerSimpleBlockItem(
+            "salvage_forge", UnderstoryBlocks.SALVAGE_FORGE);
+
+    /** S2-03：命名台。 */
+    public static final DeferredItem<BlockItem> NAMING_STAND_ITEM = ITEMS.registerSimpleBlockItem(
+            "naming_stand", UnderstoryBlocks.NAMING_STAND);
+
+    /** S2-03：携行品の成長段階。容量はJSON側の静的定義。 */
+    public static final DeferredItem<PortableContainerItem> SALVAGE_POUCH_EXPANDED = ITEMS.registerItem(
+            "salvage_pouch_expanded",
+            PortableContainerItem::new,
+            new Item.Properties().stacksTo(1).component(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY));
+
+    public static final DeferredItem<PortableContainerItem> SALVAGE_POUCH_LARGE = ITEMS.registerItem(
+            "salvage_pouch_large",
+            PortableContainerItem::new,
+            new Item.Properties().stacksTo(1).component(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY));
+
+    /** S2-03：拾得鍛錬の最小素材群。 */
+    public static final DeferredItem<Item> MOLDER_IRON = ITEMS.registerItem(
+            "molder_iron", Item::new, new Item.Properties().stacksTo(32));
+
+    public static final DeferredItem<Item> MOLDER_GEAR = ITEMS.registerItem(
+            "molder_gear", Item::new, new Item.Properties().stacksTo(16));
+
+    public static final DeferredItem<Item> PAPER_PIECE = ITEMS.registerItem(
+            "paper_piece", Item::new, new Item.Properties().stacksTo(32));
+
+    public static final DeferredItem<Item> BLANK_NAME_TAG = ITEMS.registerItem(
+            "blank_name_tag", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
+
+    public static final DeferredItem<Item> FULL_MOON_CRYSTAL = ITEMS.registerItem(
+            "full_moon_crystal", Item::new, new Item.Properties().stacksTo(8).rarity(Rarity.RARE));
+
+    /** S2-03：N-GEAR-001。近接 5.5・速度1.6・耐久131 の骨格。 */
+    public static final DeferredItem<ScavengerHookItem> SCAVENGER_HOOK = ITEMS.registerItem(
+            "scavenger_hook",
+            ScavengerHookItem::new,
+            new Item.Properties().stacksTo(1).durability(131).attributes(
+                    net.minecraft.world.item.component.ItemAttributeModifiers.builder()
+                            .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE,
+                                    new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                                            net.minecraft.world.item.Item.BASE_ATTACK_DAMAGE_ID,
+                                            4.5D,
+                                            net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
+                                    net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
+                            .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED,
+                                    new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                                            net.minecraft.world.item.Item.BASE_ATTACK_SPEED_ID,
+                                            -2.4D,
+                                            net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE),
+                                    net.minecraft.world.entity.EquipmentSlotGroup.MAINHAND)
+                            .build()));
+
     /** S2-01：N-GEAR-011。現実側で縁の地・異物を指す序盤の案内器。 */
     public static final DeferredItem<EdgeCompassItem> EDGE_COMPASS = ITEMS.registerItem(
             "edge_compass",

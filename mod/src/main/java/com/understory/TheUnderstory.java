@@ -35,6 +35,9 @@ public class TheUnderstory {
         UnderstoryBlocks.BLOCKS.register(modEventBus);
         UnderstoryBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         UnderstoryItems.ITEMS.register(modEventBus);
+        com.understory.menu.UnderstoryMenus.MENUS.register(modEventBus);
+        com.understory.crafting.UnderstoryRecipes.TYPES.register(modEventBus);
+        com.understory.crafting.UnderstoryRecipes.SERIALIZERS.register(modEventBus);
         com.understory.worldgen.UnderstoryWorldgenCodecs.DENSITY_FUNCTIONS.register(modEventBus);
         com.understory.worldgen.UnderstoryWorldgenCodecs.BIOME_SOURCES.register(modEventBus);
         com.understory.worldgen.UnderstoryWorldgenCodecs.SURFACE_RULES.register(modEventBus);
@@ -133,6 +136,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs28EndToEndVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs29ForeignChunkVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs30MolderEconomyVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs31SalvageCraftingVerification::onServerTick);
         // S2-02：個人没腐度経済・住人敵対化・素材の精
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerLoggedIn);

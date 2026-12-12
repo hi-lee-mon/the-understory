@@ -359,7 +359,10 @@ public final class Vs29ForeignChunkVerification {
         int registeredSlot = firstSlotExcept(player, leaveSlot, keepSlot, equipmentSlot);
         player.getInventory().items.set(equipmentSlot, new ItemStack(Items.IRON_SWORD, 1));
         ItemStack registered = new ItemStack(UnderstoryItems.MOON_FRAGMENT.get(), 1);
-        registered.set(UnderstoryDataComponents.SALVAGE_REGISTERED.get(), true);
+        registered.set(UnderstoryDataComponents.SALVAGE_OBJECT.get(), new com.understory.salvage.SalvageObjectData(
+                "vs29/registered_moon_fragment", com.understory.salvage.SalvageObjectData.WORLD_UNIQUE,
+                java.util.Optional.empty(), java.util.Optional.empty()));
+        com.understory.registry.SalvageRegistryService.register(player, registered);
         player.getInventory().items.set(registeredSlot, registered);
 
         int bundleSlot = -1;

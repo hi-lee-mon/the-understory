@@ -12,6 +12,7 @@ import net.minecraft.world.item.component.ItemContainerContents;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /** VS-04：国での死亡時に失う品と、死亡横断で保持する品を計算する。 */
 public final class DeathLossCalculator {
@@ -27,12 +28,17 @@ public final class DeathLossCalculator {
 
     /** 装備中の防具・オフハンドを除き、未登録拾得物の25%（切捨・最大8個）と携行品の中身を喪失対象にする。 */
     public static Result compute(Inventory inventory) {
+        return compute(inventory, stack -> false);
+    }
+
+    /** 死亡者本人の拾得図鑑を使う喪失計算。 */
+    public static Result compute(Inventory inventory, Predicate<ItemStack> registered) {
         NonNullList<ItemStack> retained = copySlots(inventory);
         List<ItemStack> lost = new ArrayList<>();
         int unregisteredCount = 0;
         for (int slot = 0; slot < retained.size(); slot++) {
             ItemStack stack = retained.get(slot);
-            if (!isProtectedEquipment(slot, stack) && isUnregisteredSalvage(stack)) {
+            if (!isProtectedEquipment(slot, stack) && isUnregisteredSalvage(stack, registered)) {
                 unregisteredCount += stack.getCount();
             }
         }
@@ -41,7 +47,7 @@ public final class DeathLossCalculator {
         int remainingLoss = lossCount;
         for (int slot = 0; slot < retained.size() && remainingLoss > 0; slot++) {
             ItemStack stack = retained.get(slot);
-            if (isProtectedEquipment(slot, stack) || !isUnregisteredSalvage(stack)) {
+            if (isProtectedEquipment(slot, stack) || !isUnregisteredSalvage(stack, registered)) {
                 continue;
             }
             int taken = Math.min(stack.getCount(), remainingLoss);
@@ -60,10 +66,7 @@ public final class DeathLossCalculator {
             if (container.isEmpty() || !CarrySchema.isPortableContainer(container)) {
                 continue;
             }
-            for (ItemStack inner : CarrySchema.containedItems(container)) {
-                lost.add(inner.copy());
-            }
-            stripContents(container);
+            stripContents(container, registered, lost);
         }
         return new Result(retained, List.copyOf(lost), unregisteredCount, lossCount);
     }
@@ -78,9 +81,14 @@ public final class DeathLossCalculator {
     }
 
     public static boolean isUnregisteredSalvage(ItemStack stack) {
+        return isUnregisteredSalvage(stack, item -> false);
+    }
+
+    public static boolean isUnregisteredSalvage(ItemStack stack, Predicate<ItemStack> registered) {
         return !stack.isEmpty()
+                && !stack.has(com.understory.item.UnderstoryDataComponents.JOURNAL_COPY.get())
                 && CarrySchema.classify(stack) == CarryFilter.CarryClass.SALVAGE
-                && !CarrySchema.isRegisteredSalvage(stack);
+                && !registered.test(stack);
     }
 
     /** 防具欄は装備として守る。オフハンドは盾・装備可能物だけを装備扱いし、任意アイテムの回避抜け道にしない。 */
@@ -92,19 +100,45 @@ public final class DeathLossCalculator {
                 && (stack.getItem() instanceof ShieldItem || Equipable.get(stack) != null);
     }
 
-    private static void stripContents(ItemStack container) {
-        // 「◯◯の手記の写し」だけは思い出の記録なので、器の中へ入っていても死亡で失わせない。
-        List<ItemStack> retained = CarrySchema.containedItems(container).stream()
-                .filter(stack -> stack.has(com.understory.item.UnderstoryDataComponents.JOURNAL_COPY.get()))
-                .map(ItemStack::copy)
-                .toList();
-        if (container.has(DataComponents.CONTAINER)) {
-            container.set(DataComponents.CONTAINER,
-                    retained.isEmpty() ? ItemContainerContents.EMPTY : ItemContainerContents.fromItems(retained));
+    private static void stripContents(ItemStack container, Predicate<ItemStack> registered, List<ItemStack> lost) {
+        // 器の中で失うのは未登録・未加工の拾得物だけ。登録済み品と通常品は死亡喪失へ混ぜない。
+        ItemContainerContents itemContainer = container.get(DataComponents.CONTAINER);
+        if (itemContainer != null) {
+            List<ItemStack> retainedSlots = new ArrayList<>();
+            itemContainer.stream().forEach(stack -> {
+                ItemStack processed = processContentItem(stack.copy(), registered, lost);
+                retainedSlots.add(processed);
+            });
+            container.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(retainedSlots));
         }
-        if (container.has(DataComponents.BUNDLE_CONTENTS)) {
+
+        BundleContents bundle = container.get(DataComponents.BUNDLE_CONTENTS);
+        if (bundle != null) {
+            List<ItemStack> retained = new ArrayList<>();
+            for (ItemStack inner : bundle.items()) {
+                ItemStack processed = processContentItem(inner.copy(), registered, lost);
+                if (!processed.isEmpty()) {
+                    retained.add(processed);
+                }
+            }
             container.set(DataComponents.BUNDLE_CONTENTS,
                     retained.isEmpty() ? BundleContents.EMPTY : new BundleContents(retained));
         }
+    }
+
+    private static ItemStack processContentItem(ItemStack copy, Predicate<ItemStack> registered, List<ItemStack> lost) {
+        if (copy.isEmpty()) {
+            return copy;
+        }
+        if (CarrySchema.isPortableContainer(copy)) {
+            stripContents(copy, registered, lost);
+            return copy;
+        }
+        if (CarrySchema.isUnregisteredUnprocessedSalvage(copy, registered)
+                && !copy.has(com.understory.item.UnderstoryDataComponents.JOURNAL_COPY.get())) {
+            lost.add(copy);
+            return ItemStack.EMPTY;
+        }
+        return copy;
     }
 }

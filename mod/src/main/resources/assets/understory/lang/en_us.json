@@ -36,5 +36,17 @@
   "item.understory.full_moon_fruit": "Full Moon Fruit",
   "block.understory.full_moon_crop": "Full Moon Fruit Crop",
   "block.understory.eve_fruit_crop": "Evening Fruit Crop",
-  "item.understory.edge_compass": "Edge Compass"
+  "item.understory.edge_compass": "Edge Compass",
+  "block.understory.salvage_forge": "Salvage Forge",
+  "block.understory.naming_stand": "Naming Stand",
+  "container.understory.salvage_forge": "Salvage Forge",
+  "container.understory.naming_stand": "Naming Stand",
+  "item.understory.salvage_pouch_expanded": "Expanded Salvage Pouch",
+  "item.understory.salvage_pouch_large": "Large Salvage Pouch",
+  "item.understory.molder_iron": "Molder Iron",
+  "item.understory.molder_gear": "Molder Gear",
+  "item.understory.paper_piece": "Paper Piece",
+  "item.understory.blank_name_tag": "Blank Name Tag",
+  "item.understory.full_moon_crystal": "Full Moon Crystal",
+  "item.understory.scavenger_hook": "Scavenger Hook"
 }

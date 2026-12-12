@@ -9,6 +9,7 @@ import net.minecraft.world.item.component.ItemContainerContents;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * H-05/VS-05：転移持ち込み可否——インベントリ走査と持ち帰り分類フィルタ。
@@ -75,13 +76,18 @@ public final class CarryFilter {
      * 転移が失敗した場合は呼び出し側がインベントリのスナップショットから復元する。
      */
     public static ReturnFilterResult applyReturnFilter(Container inventory) {
+        return applyReturnFilter(inventory, stack -> false);
+    }
+
+    /** 転移者本人の拾得図鑑を使う復路フィルタ。 */
+    public static ReturnFilterResult applyReturnFilter(Container inventory, Predicate<ItemStack> registered) {
         List<ItemStack> leftovers = new ArrayList<>();
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack original = inventory.getItem(slot);
             if (original.isEmpty()) {
                 continue;
             }
-            ItemStack filtered = filterTopLevel(original.copy(), leftovers);
+            ItemStack filtered = filterTopLevel(original.copy(), leftovers, registered);
             inventory.setItem(slot, filtered);
         }
         return new ReturnFilterResult(List.copyOf(leftovers));
@@ -89,11 +95,16 @@ public final class CarryFilter {
 
     /** スパイク互換の非破壊仕分け。細かい残置位置より、通過/拒否の観測を優先する。 */
     public static FilterResult filterReturn(Inventory inventory) {
+        return filterReturn(inventory, stack -> false);
+    }
+
+    /** スパイク互換の非破壊仕分け。登録状態を判定する場合に使う。 */
+    public static FilterResult filterReturn(Inventory inventory, Predicate<ItemStack> registered) {
         Inventory copy = new Inventory(null);
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             copy.setItem(slot, inventory.getItem(slot).copy());
         }
-        ReturnFilterResult result = applyReturnFilter(copy);
+        ReturnFilterResult result = applyReturnFilter(copy, registered);
         List<ScannedItem> passed = new ArrayList<>();
         List<ScannedItem> rejected = new ArrayList<>();
         for (int slot = 0; slot < copy.getContainerSize(); slot++) {
@@ -108,8 +119,8 @@ public final class CarryFilter {
         return new FilterResult(passed, rejected);
     }
 
-    private static ItemStack filterTopLevel(ItemStack stack, List<ItemStack> leftovers) {
-        if (mustLeaveWhole(stack) || CarrySchema.isUnregisteredUnprocessedSalvage(stack)) {
+    private static ItemStack filterTopLevel(ItemStack stack, List<ItemStack> leftovers, Predicate<ItemStack> registered) {
+        if (mustLeaveWhole(stack) || CarrySchema.isUnregisteredUnprocessedSalvage(stack, registered)) {
             leftovers.add(stack.copy());
             return ItemStack.EMPTY;
         }
@@ -117,36 +128,44 @@ public final class CarryFilter {
             CapacityTracker budget = new CapacityTracker(
                     CarrySchema.isPortableContainer(stack) ? CarrySchema.portableContainerCapacity(stack) : 0,
                     CarrySchema.isPortableContainer(stack));
-            filterContainerContentsInPlace(stack, budget, leftovers);
+            filterContainerContentsInPlace(stack, budget, leftovers, registered);
         }
         return stack;
     }
 
-    private static void filterContainerContentsInPlace(ItemStack container, CapacityTracker budget, List<ItemStack> leftovers) {
+    private static void filterContainerContentsInPlace(ItemStack container, CapacityTracker budget, List<ItemStack> leftovers, Predicate<ItemStack> registered) {
         ItemContainerContents itemContainer = container.get(DataComponents.CONTAINER);
         if (itemContainer != null) {
             List<ItemStack> direct = new ArrayList<>();
-            itemContainer.nonEmptyItems().forEach(stack -> direct.add(stack.copy()));
-            container.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(filterContentList(direct, budget, leftovers)));
+            itemContainer.stream().forEach(stack -> direct.add(stack.copy()));
+            container.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(filterContentList(direct, budget, leftovers, registered)));
         }
 
         BundleContents bundle = container.get(DataComponents.BUNDLE_CONTENTS);
         if (bundle != null) {
             List<ItemStack> direct = new ArrayList<>();
             bundle.items().forEach(stack -> direct.add(stack.copy()));
-            container.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(filterContentList(direct, budget, leftovers)));
+            List<ItemStack> filtered = filterContentList(direct, budget, leftovers, registered).stream()
+                    .filter(stack -> !stack.isEmpty())
+                    .toList();
+            container.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(filtered));
         }
     }
 
-    private static List<ItemStack> filterContentList(List<ItemStack> contents, CapacityTracker budget, List<ItemStack> leftovers) {
+    private static List<ItemStack> filterContentList(List<ItemStack> contents, CapacityTracker budget, List<ItemStack> leftovers, Predicate<ItemStack> registered) {
         List<ItemStack> kept = new ArrayList<>();
         for (ItemStack original : contents) {
             ItemStack inner = original.copy();
-            if (mustLeaveWhole(inner)) {
-                leftovers.add(inner.copy());
+            if (inner.isEmpty()) {
+                kept.add(ItemStack.EMPTY);
                 continue;
             }
-            if (CarrySchema.isUnregisteredUnprocessedSalvage(inner)) {
+            if (mustLeaveWhole(inner)) {
+                leftovers.add(inner.copy());
+                kept.add(ItemStack.EMPTY);
+                continue;
+            }
+            if (CarrySchema.isUnregisteredUnprocessedSalvage(inner, registered)) {
                 int allowed = Math.min(inner.getCount(), budget.remaining());
                 int excess = inner.getCount() - allowed;
                 if (allowed > 0) {
@@ -154,6 +173,8 @@ public final class CarryFilter {
                     passing.setCount(allowed);
                     kept.add(passing);
                     budget.consume(allowed);
+                } else {
+                    kept.add(ItemStack.EMPTY);
                 }
                 if (excess > 0) {
                     ItemStack leaving = inner.copy();
@@ -166,7 +187,7 @@ public final class CarryFilter {
                 CapacityTracker nestedBudget = CarrySchema.isPortableContainer(inner) && !budget.inPortableContainer()
                         ? new CapacityTracker(CarrySchema.portableContainerCapacity(inner), true)
                         : budget;
-                filterContainerContentsInPlace(inner, nestedBudget, leftovers);
+                filterContainerContentsInPlace(inner, nestedBudget, leftovers, registered);
             }
             kept.add(inner);
         }

@@ -11,7 +11,7 @@
   "item.understory.closed_mouth": "閉じた口の残滓",
   "block.understory.molder_remains": "没腐した遺留物",
   "block.understory.stranded_items": "取り残された品",
-  "item.understory.salvage_pouch": "拾得の携行品",
+  "item.understory.salvage_pouch": "拾得の携行品・基本",
   "item.understory.named_remnant": "名の残る部位",
   "item.understory.molder_plank": "没の板材",
   "item.understory.unclassifiable_object": "不可分類の物",
@@ -36,5 +36,17 @@
   "item.understory.full_moon_fruit": "満月の実",
   "block.understory.full_moon_crop": "満月の実の作物",
   "block.understory.eve_fruit_crop": "宵の実の作物",
-  "item.understory.edge_compass": "縁の羅針盤"
+  "item.understory.edge_compass": "縁の羅針盤",
+  "block.understory.salvage_forge": "拾得鍛錬台",
+  "block.understory.naming_stand": "名付けの台",
+  "container.understory.salvage_forge": "拾得鍛錬",
+  "container.understory.naming_stand": "名付けの台",
+  "item.understory.salvage_pouch_expanded": "携行品・拡張1",
+  "item.understory.salvage_pouch_large": "携行品・拡張2",
+  "item.understory.molder_iron": "没の鉄材",
+  "item.understory.molder_gear": "没の歯車",
+  "item.understory.paper_piece": "紙片",
+  "item.understory.blank_name_tag": "白紙の名札",
+  "item.understory.full_moon_crystal": "満ちた月の結晶",
+  "item.understory.scavenger_hook": "拾い人の鉤"
 }

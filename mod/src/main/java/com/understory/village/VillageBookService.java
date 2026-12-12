@@ -84,7 +84,9 @@ public final class VillageBookService {
         // 後続で移植するまで、第1章完了後は自前書物器へフォールバックして確実に載せる。
         boolean chapter01Reported = com.understory.chapter.ChapterProgressData.get(player.server)
                 .chapter(com.understory.chapter.ChapterEndingService.CHAPTER01).reportIssued;
-        if (ModList.get().isLoaded("patchouli") && !chapter01Reported) {
+        boolean hasRegisteredSalvage = !player.getData(com.understory.attachment.UnderstoryAttachments.PLAYER_DISCARDS.get())
+                .registeredSalvageKeys().isEmpty();
+        if (ModList.get().isLoaded("patchouli") && !chapter01Reported && !hasRegisteredSalvage) {
             openPatchouliGuidebook(player);
             return;
         }
@@ -114,6 +116,9 @@ public final class VillageBookService {
         pages.add("拾得物項");
         pages.add("あんたが拾ったもの。由来は、物が覚えている。");
         pages.add("記録済みの頁：" + discards.acquiredLoreIds().size() + "項");
+        pages.add("登録済みの拾得物：" + discards.registeredSalvageKeys().size() + "件");
+        discards.registeredSalvageKeys().stream().sorted().limit(8).forEach(key ->
+                pages.add("・" + describeRegisteredSalvageKey(key)));
         discards.acquiredLoreIds().stream().sorted().limit(8).forEach(id -> {
             LorePageDefinition lore = UnderstoryContentManager.lorePage(ResourceLocation.parse(id));
             pages.add("・" + (lore == null ? id : lore.pageData().title()));
@@ -174,6 +179,24 @@ public final class VillageBookService {
                 "名付けの台",
                 "名を選んでやる。——名を持たないものに、名を与える。",
                 "　")));
+    }
+
+    private static String describeRegisteredSalvageKey(String key) {
+        if (key.startsWith("object:")) {
+            return "拾った物：" + key.substring("object:".length());
+        }
+        if (key.startsWith("material:")) {
+            return "没素材：" + key.substring("material:".length());
+        }
+        if (key.startsWith("named:")) {
+            String[] parts = key.split(":", 3);
+            return parts.length == 3 ? "名付けた物：" + parts[2] : "名付けた物";
+        }
+        if (key.startsWith("origin|")) {
+            String[] parts = key.split("\\|");
+            return parts.length > 1 ? "由来のある物：" + parts[1] : "由来のある物";
+        }
+        return key;
     }
 
     private static List<String> limitPages(List<String> pages) {

@@ -67,7 +67,10 @@ public final class CarrySchema {
         if (staticClass != CarryFilter.CarryClass.ORDINARY && staticClass != CarryFilter.CarryClass.PORTABLE_CONTAINER) {
             return staticClass;
         }
-        if (stack.has(UnderstoryDataComponents.ORIGIN.get())) {
+        if (!stack.has(UnderstoryDataComponents.JOURNAL_COPY.get())
+                && (stack.has(UnderstoryDataComponents.ORIGIN.get())
+                || stack.has(UnderstoryDataComponents.SALVAGE_OBJECT.get())
+                || isInherentSalvageItem(stack))) {
             return CarryFilter.CarryClass.SALVAGE;
         }
         return staticClass;
@@ -105,6 +108,12 @@ public final class CarrySchema {
         return PortableContainerCapacitySync.clientCapacity(itemId.toString());
     }
 
+    /** mod固有の未加工素材は現実の通常品と取り違えようがないため、由来が未付与でも拾得物側へ分類する。 */
+    public static boolean isInherentSalvageItem(ItemStack stack) {
+        return stack.is(UNPROCESSED_SALVAGE)
+                && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(TheUnderstory.MODID);
+    }
+
     /** 器に入っているスタックを器形式差を吸収して返す（bundle / container の2系統）。 */
     public static List<ItemStack> containedItems(ItemStack stack) {
         List<ItemStack> contents = new ArrayList<>();
@@ -117,11 +126,6 @@ public final class CarrySchema {
             bundle.items().forEach(contents::add);
         }
         return contents;
-    }
-
-    /** VS-04/VS-05 の検証用状態——スタック単位の登録フラグ。本物の図鑑機構は後続チケットが接続する。 */
-    public static boolean isRegisteredSalvage(ItemStack stack) {
-        return Boolean.TRUE.equals(stack.get(UnderstoryDataComponents.SALVAGE_REGISTERED.get()));
     }
 
     /** VS-05 の検証用状態——没腐汚染が浄化済みなら持ち出し可。 */
@@ -149,11 +153,18 @@ public final class CarrySchema {
         return isMoldContaminated(stack) && !isMoldPurified(stack);
     }
 
-    /** 未登録・未加工の収め物。通常品の誤計上を避けるため、スプリント1では由来確定も条件にする。 */
+    /** 未登録・未加工の収め物。通常品の誤計上を避けるため、拾得実体または由来確定を条件にする。 */
     public static boolean isUnregisteredUnprocessedSalvage(ItemStack stack) {
+        return isUnregisteredUnprocessedSalvage(stack, item -> false);
+    }
+
+    /** プレイヤー個別層の登録判定つき。 */
+    public static boolean isUnregisteredUnprocessedSalvage(ItemStack stack, Predicate<ItemStack> registered) {
         return stack.is(UNPROCESSED_SALVAGE)
-                && stack.has(UnderstoryDataComponents.ORIGIN.get())
-                && !isRegisteredSalvage(stack);
+                && (stack.has(UnderstoryDataComponents.ORIGIN.get())
+                || stack.has(UnderstoryDataComponents.SALVAGE_OBJECT.get())
+                || isInherentSalvageItem(stack))
+                && !registered.test(stack);
     }
 
     /** 登録判定が未接続の既定形——全件を未登録として数える。 */
@@ -167,11 +178,8 @@ public final class CarrySchema {
      */
     public static int countUnregisteredUnprocessedContents(ItemStack containerStack, Predicate<ItemStack> registered) {
         int count = 0;
-        for (ItemStack inner : containedItems(containerStack)) {
-            if (inner.is(UNPROCESSED_SALVAGE)
-                    && inner.has(UnderstoryDataComponents.ORIGIN.get())
-                    && !registered.test(inner)
-                    && !isRegisteredSalvage(inner)) {
+        for (ItemStack inner : CarryFilter.nestedContents(containerStack)) {
+            if (isUnregisteredUnprocessedSalvage(inner, registered)) {
                 count += inner.getCount();
             }
         }

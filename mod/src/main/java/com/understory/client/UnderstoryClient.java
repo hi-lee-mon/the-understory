@@ -17,6 +17,10 @@ import net.neoforged.neoforge.common.NeoForge;
 @Mod(value = TheUnderstory.MODID, dist = Dist.CLIENT)
 public class UnderstoryClient {
     public UnderstoryClient(IEventBus modEventBus) {
+        com.understory.item.PortableContainerRegistrationAccess.install(stack -> {
+            net.minecraft.client.player.LocalPlayer player = net.minecraft.client.Minecraft.getInstance().player;
+            return player != null && com.understory.registry.SalvageRegistryService.isRegistered(player, stack);
+        });
         NeoForge.EVENT_BUS.addListener(OriginTooltipHandler::onItemTooltip);
         NeoForge.EVENT_BUS.addListener(ClientInvitationHooks::onRecipesUpdated);
         NeoForge.EVENT_BUS.addListener(ClientInvitationHooks::onLoggedOut);
@@ -35,9 +39,18 @@ public class UnderstoryClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.understory.transfer.PortableContainerCapacitySync.clearClient());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> EdgeCompassClientState.clear());
         modEventBus.addListener(UnderstoryClient::onClientSetup);
+        modEventBus.addListener(UnderstoryClient::registerMenuScreens);
         modEventBus.addListener(UnderstoryClient::registerRenderers);
         modEventBus.addListener(UnderstoryClient::registerDimensionSpecialEffects);
         modEventBus.addListener(UnderstoryClient::registerClientReloadListeners);
+    }
+
+
+    private static void registerMenuScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
+        event.register(com.understory.menu.UnderstoryMenus.SALVAGE_FORGE.get(),
+                com.understory.client.screens.SalvageForgeScreen::new);
+        event.register(com.understory.menu.UnderstoryMenus.NAMING_STAND.get(),
+                com.understory.client.screens.NamingStandScreen::new);
     }
 
     /** VS-26：借用した草本植物テクスチャの透明部分を黒い板へ変えない。 */

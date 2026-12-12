@@ -37,7 +37,12 @@ public class SalvageObjectEntity extends Display.ItemDisplay {
         this.layer = layer;
         this.lorePageId = lorePageId.orElse("");
         this.targetUuid = targetUuid.orElse(null);
-        getSlot(0).set(displayStack.copy());
+        ItemStack stack = displayStack.copy();
+        if (!stack.has(com.understory.item.UnderstoryDataComponents.SALVAGE_OBJECT.get())) {
+            stack.set(com.understory.item.UnderstoryDataComponents.SALVAGE_OBJECT.get(),
+                    new SalvageObjectData(placementId, layer, lorePageId, targetUuid));
+        }
+        getSlot(0).set(stack);
     }
 
     public String placementId() {
