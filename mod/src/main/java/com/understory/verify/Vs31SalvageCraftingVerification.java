@@ -349,6 +349,13 @@ public final class Vs31SalvageCraftingVerification {
         SalvageForgeMenu menu = new SalvageForgeMenu(1, player.getInventory());
         check.expect(menu.getType() == UnderstoryMenus.SALVAGE_FORGE.get(),
                 "拾得鍛錬台はカスタムmenu typeで開きvanilla鍛錬台判定へ依存しない");
+        SalvageForgeMenu quickMoveMenu = new SalvageForgeMenu(5, player.getInventory());
+        ItemStack quickMovePlank = new ItemStack(UnderstoryItems.MOLDER_PLANK.get());
+        check.expect(quickMoveMenu.getSlotToQuickMoveTo(quickMovePlank) == 0,
+                "鍛錬台のshift-clickは空いたtemplate欄へ同じ没素材を入れる");
+        quickMoveMenu.getSlot(0).set(quickMovePlank.copy());
+        check.expect(quickMoveMenu.getSlotToQuickMoveTo(quickMovePlank) == 2,
+                "template欄が埋まっている同素材はshift-clickでaddition欄へ入る");
     }
 
     private static void verifyNamingStand(VerificationChecker check, ServerPlayer player) {
@@ -457,8 +464,9 @@ public final class Vs31SalvageCraftingVerification {
             UnderstoryItems.SCAVENGER_HOOK.get().postHurtEnemy(usedHook, player, player);
             check.expect(usedHook.getDamageValue() == 2,
                     "拾い人の鉤の打撃は耐久1を消費する");
-            check.expect(drop.getDeltaMovement().x < -0.5D,
-                    "空振り使用では近くの拾得物・落ちた物を手元へ引く velocity=" + drop.getDeltaMovement());
+            check.expect(drop.getDeltaMovement().x < 0.0D
+                            && drop.getDeltaMovement().length() <= 0.250001D,
+                    "空振り使用では近くの拾得物・落ちた物を手元へ速すぎず引く velocity=" + drop.getDeltaMovement());
             drop.discard();
         }
         country.setChunkForced(0, 0, false);

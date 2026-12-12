@@ -107,19 +107,23 @@ public class SalvageForgeMenu extends ItemCombinerMenu {
 
     private OptionalInt findSlotToQuickMoveTo(ItemStack stack) {
         return this.recipes.stream()
-                .flatMapToInt(recipe -> findSlotMatchingIngredient(recipe.value(), stack).stream())
+                .flatMapToInt(recipe -> findSlotsMatchingIngredient(recipe.value(), stack))
                 .filter(slot -> !this.getSlot(slot).hasItem())
                 .findFirst();
     }
 
-    private static OptionalInt findSlotMatchingIngredient(SmithingRecipe recipe, ItemStack stack) {
+    private static java.util.stream.IntStream findSlotsMatchingIngredient(SmithingRecipe recipe, ItemStack stack) {
+        java.util.stream.IntStream.Builder matches = java.util.stream.IntStream.builder();
         if (recipe.isTemplateIngredient(stack)) {
-            return OptionalInt.of(0);
+            matches.add(0);
         }
         if (recipe.isBaseIngredient(stack)) {
-            return OptionalInt.of(1);
+            matches.add(1);
         }
-        return recipe.isAdditionIngredient(stack) ? OptionalInt.of(2) : OptionalInt.empty();
+        if (recipe.isAdditionIngredient(stack)) {
+            matches.add(2);
+        }
+        return matches.build();
     }
 
     @Override

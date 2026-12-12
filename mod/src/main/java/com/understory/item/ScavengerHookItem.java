@@ -75,12 +75,15 @@ public class ScavengerHookItem extends Item {
                 }
             }
             if (best != null) {
-                Vec3 pull = player.position().add(0.0D, 0.7D, 0.0D).subtract(best.position()).scale(0.58D);
+                Vec3 offset = player.position().add(0.0D, 0.7D, 0.0D).subtract(best.position());
+                double distance = offset.length();
                 if (best instanceof ItemEntity itemEntity) {
+                    double strength = Math.min(0.25D, distance * 0.08D);
+                    Vec3 pull = distance > 1.0E-4D ? offset.normalize().scale(strength) : Vec3.ZERO;
                     itemEntity.setDeltaMovement(pull);
                     itemEntity.hurtMarked = true;
                 } else {
-                    best.setPos(best.position().add(pull));
+                    best.setPos(best.position().add(offset.scale(0.25D)));
                 }
                 stack.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
                 player.getCooldowns().addCooldown(this, 20);
