@@ -139,9 +139,11 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ResidentMolderService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ResidentMolderService::onAttackEntity);
+        NeoForge.EVENT_BUS.addListener(com.understory.molder.ResidentMolderService::onLivingIncomingDamage);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ResidentMolderService::onLivingDamagePre);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ResidentMolderService::onLivingDeath);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ScrapSpiritService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.molder.ScrapSpiritService::onLivingIncomingDamage);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ScrapSpiritService::onLivingDamagePre);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ScrapSpiritService::onLivingDeath);
         // VS-24：月光環境・45秒月齢・待ちぼうけの獣

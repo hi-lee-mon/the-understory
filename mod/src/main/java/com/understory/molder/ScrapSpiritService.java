@@ -18,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -150,9 +151,13 @@ public final class ScrapSpiritService {
     public static void ensureSpirits(ServerLevel level) {
         MolderEconomyData data = MolderEconomyData.get(level.getServer());
         for (SpawnSpec spec : SPAWNS) {
+            // 高さ参照の前にチャンクをフル生成させる。未生成時のgetHeightは-64を返し、虚空湧きへ繋がる。
+            level.getChunkSource().getChunk(spec.pos().getX() >> 4, spec.pos().getZ() >> 4, true);
             BlockPos spawnPos = surfaceSpawnPos(level, spec);
+            if (spawnPos.getY() <= level.getMinBuildHeight()) {
+                continue;
+            }
             MolderEconomyData.CreatureRecord record = data.creature(spec.id(), KIND, spawnPos.asLong());
-            level.getChunkSource().getChunk(spawnPos.getX() >> 4, spawnPos.getZ() >> 4, true);
             Silverfish existing = findExisting(level, record, spec, spawnPos);
             if (existing != null) {
                 record.entityUuid = existing.getUUID();
@@ -214,7 +219,29 @@ public final class ScrapSpiritService {
         spirit.setInvulnerable(stilled);
     }
 
-    /** 致死ダメージを1残しへ抑え、死亡音を出さずに静まりへ進める。 */
+    /** 致死入力はダメージ処理へ入る前に遮断する。軽減後の端数や死亡ログ漏れを残さず、静まりを確定させる。 */
+    public static void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
+        if (!(event.getEntity() instanceof Silverfish spirit) || !isScrapSpirit(spirit) || spirit.level().isClientSide) {
+            return;
+        }
+        MolderEconomyData data = MolderEconomyData.get(spirit.getServer());
+        String id = spirit.getPersistentData().getString(ID_KEY);
+        if (id.isEmpty()) {
+            id = "spirit:" + spirit.getUUID();
+        }
+        MolderEconomyData.CreatureRecord record = data.creature(id, KIND, spirit.blockPosition().asLong());
+        if (record.phase == EncounterStateMachine.Phase.STILLED) {
+            event.setCanceled(true);
+            return;
+        }
+        if (event.getAmount() >= spirit.getHealth()) {
+            event.setCanceled(true);
+            spirit.setHealth(1.0F);
+            stillSpirit(spirit, record, id, event.getSource());
+        }
+    }
+
+    /** 致死ダメージを1残しへ抑える二段目の保険。通常はincomingで遮断済み。 */
     public static void onLivingDamagePre(LivingDamageEvent.Pre event) {
         if (!(event.getEntity() instanceof Silverfish spirit) || !isScrapSpirit(spirit) || spirit.level().isClientSide) {
             return;

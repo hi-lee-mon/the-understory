@@ -22,6 +22,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -275,7 +276,24 @@ public final class ResidentMolderService {
         player.displayClientMessage(Component.literal(count >= 2 ? "住人は耐えきれず、揺らいだ。" : "住人は身を引いた。"), true);
     }
 
-    /** 致死ダメージそのものを1残しへ抑える。死亡音・死亡エンティティイベントを出さず、撃破=救出を見た目にも成立させる。 */
+    /** 致死入力はダメージ処理へ入る前に遮断する。死亡ログを出さず、撃破=救出を見た目にも成立させる。 */
+    public static void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
+        if (!(event.getEntity() instanceof Villager villager) || !isReefResident(villager) || villager.level().isClientSide) {
+            return;
+        }
+        MolderEconomyData.CreatureRecord record = record(villager.getServer(), villager);
+        if (record.phase == EncounterStateMachine.Phase.STILLED) {
+            event.setCanceled(true);
+            return;
+        }
+        if (event.getAmount() >= villager.getHealth()) {
+            event.setCanceled(true);
+            villager.setHealth(1.0F);
+            stillResident(villager, record, event.getSource());
+        }
+    }
+
+    /** 致死ダメージそのものを1残しへ抑える二段目の保険。通常はincomingで遮断済み。 */
     public static void onLivingDamagePre(LivingDamageEvent.Pre event) {
         if (!(event.getEntity() instanceof Villager villager) || !isReefResident(villager) || villager.level().isClientSide) {
             return;
