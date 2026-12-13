@@ -17,7 +17,7 @@ ATTACHMENTS_PATH = JAVA_ROOT / "attachment" / "UnderstoryAttachments.java"
 
 SCHEMA_VERSION_RE = re.compile(r"CURRENT_SCHEMA_VERSION\s*=\s*(\d+)")
 REGISTER_RE = re.compile(
-    r'public static final Supplier<AttachmentType<(.+?)>>\s+\w+\s*=\s*ATTACHMENTS\.register\("([^"]+)".*?\.build\(\)\);',
+    r'public static final Supplier<AttachmentType<(.+?)>>\s+\w+\s*=\s*ATTACHMENTS\.register\(\s*"([^"]+)".*?\.build\(\)\);',
     re.DOTALL,
 )
 
@@ -110,8 +110,9 @@ def scan_attachments() -> dict[str, dict]:
     for match in REGISTER_RE.finditer(text):
         key = match.group(2)
         block = match.group(0)
+        type_name = re.sub(r"\s+", "", match.group(1))
         rows[key] = {
-            "raw": "net.minecraft.nbt.CompoundTag" in match.group(1),
+            "raw": type_name in {"net.minecraft.nbt.CompoundTag", "CompoundTag"},
             "copy_on_death": ".copyOnDeath()" in block,
             "synced": ".sync(" in block,
         }
