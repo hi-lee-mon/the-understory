@@ -68,7 +68,11 @@ run_once() {
   kill_disposable_server "$run_dir" "" KILL
 
   local expected_name="$verify"
-  local result_pattern="(${verify}|\[${verify}\]) verification end:? pass=[0-9]+ fail=[0-9]+"
+  local legacy_tag="$(printf '%s' "$verify" | tr '[:lower:]' '[:upper:]')"
+  if [[ "$verify" == vs* ]]; then
+    legacy_tag="VS-${verify#vs}"
+  fi
+  local result_pattern="(${verify}|\[${legacy_tag}\]) verification end:? pass=[0-9]+ fail=[0-9]+"
   if [ "$verify" = "vs37" ]; then
     expected_name="vs37_$phase"
     result_pattern="${expected_name} verification end:? pass=[0-9]+ fail=[0-9]+"
