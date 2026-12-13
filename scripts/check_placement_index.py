@@ -40,8 +40,9 @@ def load_tree(root: Path, errors: list[str], label: str) -> dict[str, tuple[Path
         return entries
     for path in sorted(root.rglob("*.json")):
         rid = placement_id(root, path)
+        error_count = len(errors)
         data = load_json(path, errors, label)
-        if data is not None:
+        if data is not None or len(errors) == error_count:
             entries[rid] = (path, data)
     return entries
 
@@ -290,6 +291,11 @@ def selftest(content_root: Path, legacy_allowlist: Path) -> int:
         data["verification_id"] = "vs16"
         target.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         results.append(expect_failure("verification_idとsuite不一致", root, "verification_id不一致", legacy_allowlist))
+
+        root = copy_content(content_root, tmp_path / "null-placement")
+        target = root / "placements/s206_village_archive_note.json"
+        target.write_text("null\n", encoding="utf-8")
+        results.append(expect_failure("nullの配置ファイル", root, "JSON objectではありません", legacy_allowlist))
 
     passed = sum(1 for result in results if result)
     if passed == len(results):
