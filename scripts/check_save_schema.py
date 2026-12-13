@@ -88,11 +88,11 @@ def scan_saved_data() -> dict[str, dict]:
         if "extends SavedData" not in text:
             continue
         version_match = SCHEMA_VERSION_RE.search(text)
-        load_body = method_body(text, r"public\s+static\s+\w+\s+load\(CompoundTag\s+tag")
-        save_body = method_body(text, r"public\s+CompoundTag\s+save\(CompoundTag\s+tag")
+        load_body = method_body(text, r"public\s+static\s+\w+\s+load\(\s*CompoundTag\s+tag")
+        save_body = method_body(text, r"public\s+CompoundTag\s+save\(\s*CompoundTag\s+tag")
         helper_reads_root_schema = False
-        for helper in re.finditer(r"static\s+int\s+(\w+)\s*\(CompoundTag\s+tag", text):
-            helper_body = method_body(text[helper.start():], r"static\s+int\s+" + re.escape(helper.group(1)) + r"\s*\(CompoundTag\s+tag")
+        for helper in re.finditer(r"static\s+int\s+(\w+)\s*\(\s*CompoundTag\s+tag", text):
+            helper_body = method_body(text[helper.start():], r"static\s+int\s+" + re.escape(helper.group(1)) + r"\s*\(\s*CompoundTag\s+tag")
             if ('tag.getInt("schema_version")' in helper_body or 'tag.contains("schema_version")' in helper_body) and helper.group(1) + "(" in load_body:
                 helper_reads_root_schema = True
         rows[path.stem] = {
