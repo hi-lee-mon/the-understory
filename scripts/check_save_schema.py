@@ -62,6 +62,25 @@ def load_manifest() -> tuple[dict, list[str]]:
     return manifest, errors
 
 
+def method_body(text: str, pattern: str) -> str:
+    match = re.search(pattern, text)
+    if match is None:
+        return ""
+    opening = text.find("{", match.end() - 1)
+    if opening < 0:
+        return ""
+    depth = 0
+    for index in range(opening, len(text)):
+        char = text[index]
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return text[opening:index + 1]
+    return ""
+
+
 def scan_saved_data() -> dict[str, dict]:
     rows: dict[str, dict] = {}
     for path in sorted(JAVA_ROOT.rglob("*.java")):
@@ -69,11 +88,18 @@ def scan_saved_data() -> dict[str, dict]:
         if "extends SavedData" not in text:
             continue
         version_match = SCHEMA_VERSION_RE.search(text)
+        load_body = method_body(text, r"public\s+static\s+\w+\s+load\(CompoundTag\s+tag")
+        save_body = method_body(text, r"public\s+CompoundTag\s+save\(CompoundTag\s+tag")
+        helper_reads_root_schema = False
+        for helper in re.finditer(r"static\s+int\s+(\w+)\s*\(CompoundTag\s+tag", text):
+            helper_body = method_body(text[helper.start():], r"static\s+int\s+" + re.escape(helper.group(1)) + r"\s*\(CompoundTag\s+tag")
+            if ('tag.getInt("schema_version")' in helper_body or 'tag.contains("schema_version")' in helper_body) and helper.group(1) + "(" in load_body:
+                helper_reads_root_schema = True
         rows[path.stem] = {
             "path": rel(path),
             "version": int(version_match.group(1)) if version_match else None,
-            "writes_schema": 'putInt("schema_version"' in text,
-            "reads_schema": 'getInt("schema_version")' in text or 'contains("schema_version")' in text,
+            "writes_schema": 'tag.putInt("schema_version"' in save_body,
+            "reads_schema": 'tag.getInt("schema_version")' in load_body or 'tag.contains("schema_version")' in load_body or helper_reads_root_schema,
         }
     return rows
 
