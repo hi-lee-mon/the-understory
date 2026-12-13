@@ -35,8 +35,8 @@ import java.util.UUID;
 
 /**
  * HG-0103/VS-37 自動検証——正常停止を挟んだ永続化読み戻し。
- * 1回目: -Dunderstory.vs37verify=true -Dunderstory.vs37phase=write
- * 2回目: -Dunderstory.vs37verify=true -Dunderstory.vs37phase=verify
+ * 実行は scripts/run-vs-restart-regression.sh 経由だけを前提にする。
+ * 単体VERIFY起動では開発worldを汚さないよう、restartRegressionPhaseが一致しない限り何もしない。
  */
 public final class Vs37RestartPersistenceVerification {
     private static final UUID PLAYER_UUID = UUID.fromString("7e571737-0000-4000-8000-000000000037");
@@ -63,7 +63,7 @@ public final class Vs37RestartPersistenceVerification {
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {
-        if (!Boolean.parseBoolean(System.getProperty("understory.vs37verify", "false")) || finished) {
+        if (!Boolean.parseBoolean(System.getProperty("understory.vs37verify", "false")) || finished || !isScriptedRegressionRun()) {
             return;
         }
         if (event.getServer().getTickCount() < 40) {
@@ -92,6 +92,11 @@ public final class Vs37RestartPersistenceVerification {
 
     private static boolean isVerifyPhase() {
         return "verify".equalsIgnoreCase(System.getProperty("understory.vs37phase", "write"));
+    }
+
+    private static boolean isScriptedRegressionRun() {
+        String regressionPhase = System.getProperty("understory.restartRegressionPhase", "");
+        return isVerifyPhase() ? "verify".equals(regressionPhase) : "write".equals(regressionPhase);
     }
 
     private static void startWritePhase(MinecraftServer server) {
