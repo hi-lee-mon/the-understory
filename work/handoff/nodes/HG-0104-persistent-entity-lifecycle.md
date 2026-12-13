@@ -7,9 +7,10 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-13",
-  "summary": "固定NPC・拾得表示・環境物語の重複/消失を防ぐ共通マテリアライズ基盤を設計済み。実装はa/b/cへ分割",
+  "summary": "共通マテリアライズ基盤と拾得表示移行は完了。次は固定NPC/待ちぼうけの獣移行",
   "priority": 40,
   "issues": [201, 202, 203, 204],
+  "prs": [205, 206],
   "refs": [
     "work/scrum/review_checklist.md",
     "work/audits/2026-12-13_problem_inventory.md"
@@ -54,9 +55,21 @@
 
 ## 実装分割
 
-- Issue #202 HG-0104a：共通scan/dedupe/defer/retire基盤と拾得表示
+- Issue #202 HG-0104a：共通scan/dedupe/defer/retire基盤と拾得表示——**完了（PR #206）**
 - Issue #203 HG-0104b：固定NPCと待ちぼうけの獣の移行
 - Issue #204 HG-0104c：環境物語lifecycle、foreign leftover/edge compass、4系統回帰
+
+## HG-0104a 実装結果（Issue #202 / PR #206）
+
+- `PersistentEntityLifecycleService` がvisible/hidden entity sectionのscan、visible優先+UUID順dedupe、bounded deferred retry、park/wake、retireを担当する
+- `salvage_object` は台帳なし初回だけ同期生成し、台帳済み配置はsections未ロード時に新規生成せずdeferredへ進む
+- 拾得時とtaken/acquired終端で、同じ配置ID/対象者の残余表示をhiddenまで含めてretireする
+- deferred retryは現在のデータ駆動配置へ解決し直し、配置削除・別type・別dimension化では復活させない。位置変更またぎでは旧位置も合成したbounded areaを見る
+- 検証は通常回帰vs16/17/20/28/35/36と再起動vs35/vs37でPASS。最終Devin Reviewは0 findings
+
+## 次の実施
+
+Issue #203で固定NPCと待ちぼうけの獣を同じ基盤へ移す。mobile実体は位置正本が現在の身体なので、salvage objectより厳密なdeferred/adopt policyを使う。
 
 ## 検証方針
 
