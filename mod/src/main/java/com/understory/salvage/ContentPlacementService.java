@@ -237,7 +237,7 @@ public final class ContentPlacementService {
                 });
         if (resolution.action() == PersistentEntityLifecycleService.LifecycleAction.DEFERRED_UNLOADED) {
             PersistentEntityLifecycleService.defer(level, lifecycleKey, salvageSearchArea(pos), blockPos(pos),
-                    () -> materialize(level, placementId, placement, pos));
+                    () -> materializeCurrentSalvageObject(level, placementId));
             return true;
         }
         if (resolution.presentOrDeferred()) {
@@ -246,6 +246,24 @@ public final class ContentPlacementService {
             return true;
         }
         return false;
+    }
+
+    /**
+     * deferred再試行では配置定義を捕捉済みオブジェクトへ固定せず、現在のデータ駆動定義へ解決し直す。
+     * datapack再読込で削除・別type・別dimensionへ変わった配置は、古い定義から復活させずdeferredを閉じる。
+     */
+    private static void materializeCurrentSalvageObject(ServerLevel level, String placementId) {
+        ResourceLocation placementKey = ResourceLocation.tryParse(placementId);
+        PlacementDefinition current = placementKey == null ? null : UnderstoryContentManager.placements().get(placementKey);
+        boolean usable = current != null
+                && "salvage_object".equals(current.type())
+                && current.dimension().equals(level.dimension().location().toString());
+        Optional<Position> currentPos = usable ? resolvePosition(current) : Optional.empty();
+        if (!usable || currentPos.isEmpty()) {
+            PersistentEntityLifecycleService.clearDeferred(level, salvageLifecycleKey(placementId));
+            return;
+        }
+        materialize(level, placementId, current, currentPos.get());
     }
 
     /** 座席直しは最大2ブロック横へ動くため、実際に横切りうるchunkだけを走査対象にする。 */
