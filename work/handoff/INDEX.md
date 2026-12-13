@@ -13,9 +13,7 @@
 | [HG-0003](nodes/HG-0003-operating-rules.md) | workflow | 3 | AGENTS.mdのスクラム運用、レビューchecklist、改善メモ、リスク受入を使う。設計判断は推奨案つきで行う |  | references→HG-0001 |
 | [HG-0004](nodes/HG-0004-verification-commands.md) | verification | 4 | GradleはJava 21で scripts/gradle-run.sh を使い、VERIFY=vsXXと run-vs-regression.sh で検証する |  | references→HG-0003 |
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
-| [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0101 |
-| [HG-0101](nodes/HG-0101-operations-stopgap.md) | workstream | 11 | checklist修復・Issue棚卸し・引き継ぎグラフ最小schemaを先に終わらせ、後続作業の土台を整える | Issue #177/#180、PR #178 | part_of→HG-0100 next→HG-0302 next→HG-0102 |
-| [HG-0302](nodes/HG-0302-handoff-graph-implementation.md) | implementation | 11 | STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入する | Issue #180 | part_of→HG-0101 verifies→HG-0101 |
+| [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0102 |
 
 ## Pending
 
@@ -49,6 +47,8 @@
 
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
+| [HG-0101](nodes/HG-0101-operations-stopgap.md) | workstream | 11 | checklist修復・Issue棚卸し・引き継ぎグラフ最小schemaを先に終わらせ、後続作業の土台を整える | Issue #177/#180、PR #178/#181 | part_of→HG-0100 next→HG-0302 next→HG-0102 |
+| [HG-0302](nodes/HG-0302-handoff-graph-implementation.md) | implementation | 11 | STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入する | Issue #180、PR #181 | part_of→HG-0101 verifies→HG-0101 |
 | [HG-0300](nodes/HG-0300-issue-triage-2026-12-13.md) | handoff | 200 | 長期滞留Issueを完了・常時・将来・判断待ちへ分類し、14件をクローズ。TX-LF残件はIssue #179へ分離 | Issue #33/#179 | part_of→HG-0101 |
 | [HG-0301](nodes/HG-0301-review-checklist-repair.md) | handoff | 201 | S2-07設計に混ざっていた再発防止項目の本文復元をPR #178でmainへ分離マージした | Issue #177、PR #178 | part_of→HG-0101 |
 

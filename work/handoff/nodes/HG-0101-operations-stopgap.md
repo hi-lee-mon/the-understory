@@ -3,7 +3,7 @@
   "id": "HG-0101",
   "title": "運用止血",
   "type": "workstream",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-13",
@@ -14,7 +14,8 @@
     180
   ],
   "prs": [
-    178
+    178,
+    181
   ],
   "refs": [
     "work/audits/2026-12-13_problem_inventory.md"
@@ -35,12 +36,11 @@
   ]
 }
 ---
-
 # 運用止血
 
 ## 要点
 
-監査の推奨対応順1。レビューchecklist修復とIssue棚卸しは完了し、残りは引き継ぎグラフの最小schema/初期移行。
+監査の推奨対応順1。レビューchecklist修復、Issue棚卸し、引き継ぎグラフの最小schema/初期移行が完了した。
 
 ## 完了条件
 

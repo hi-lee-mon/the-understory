@@ -22,8 +22,6 @@
 
 ## 現在の作業
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
-- [HG-0101](work/handoff/nodes/HG-0101-operations-stopgap.md) checklist修復・Issue棚卸し・引き継ぎグラフ最小schemaを先に終わらせ、後続作業の土台を整える（Issue #177/#180、PR #178）
-- [HG-0302](work/handoff/nodes/HG-0302-handoff-graph-implementation.md) STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入する（Issue #180）
 
 ## 次に進める順序
 1. [HG-0102](work/handoff/nodes/HG-0102-save-schema-foundation.md) 全保存データのschema_version・移行手続き・raw CompoundTag脱却方針を統一する
@@ -50,8 +48,10 @@
 - [HG-0202](work/handoff/nodes/HG-0202-approval-waiting-designs.md) Issue #39の没mob/没構造設計は要承認27件が残る。承認なしに正典確定や実装へ進めない（Issue #39）
 
 ## 直近の変更
+- [HG-0302](work/handoff/nodes/HG-0302-handoff-graph-implementation.md) STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入する（Issue #180、PR #181）
 - [HG-0301](work/handoff/nodes/HG-0301-review-checklist-repair.md) S2-07設計に混ざっていた再発防止項目の本文復元をPR #178でmainへ分離マージした（Issue #177、PR #178）
 - [HG-0300](work/handoff/nodes/HG-0300-issue-triage-2026-12-13.md) 長期滞留Issueを完了・常時・将来・判断待ちへ分類し、14件をクローズ。TX-LF残件はIssue #179へ分離（Issue #33/#179）
+- [HG-0101](work/handoff/nodes/HG-0101-operations-stopgap.md) checklist修復・Issue棚卸し・引き継ぎグラフ最小schemaを先に終わらせ、後続作業の土台を整える（Issue #177/#180、PR #178/#181）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ

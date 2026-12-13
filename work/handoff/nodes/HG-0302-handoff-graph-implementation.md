@@ -3,7 +3,7 @@
   "id": "HG-0302",
   "title": "引き継ぎグラフ導入",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-13",
@@ -26,6 +26,9 @@
       "rel": "verifies",
       "target": "HG-0101"
     }
+  ],
+  "prs": [
+    181
   ]
 }
 ---
@@ -33,7 +36,7 @@
 
 ## 要点
 
-ユーザー提案に基づく運用止血の残件。ノードを正本にし、STATE.mdを生成ビューへ変える。過去STATEはHG-9001へ保存して情報を失わない。
+ユーザー提案に基づく運用止血の残件として、ノードを正本にし、STATE.mdを生成ビューへ変える基盤を導入した。過去STATEはHG-9001へ保存し、CIで生成物ずれと構造崩れを検出する。
 
 ## 導入後の更新手順
 
