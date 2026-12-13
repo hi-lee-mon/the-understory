@@ -187,8 +187,16 @@ def generate_markdown(manifest: dict, saved_scan: dict[str, dict], attachment_sc
 
 def validate(manifest: dict, saved_scan: dict[str, dict], attachment_scan: dict[str, dict]) -> list[str]:
     errors: list[str] = []
-    saved_rows = {row["class_name"]: row for row in manifest.get("saved_data", []) if isinstance(row, dict)}
-    attachment_rows = {row["key"]: row for row in manifest.get("attachments", []) if isinstance(row, dict)}
+    saved_rows = {
+        row["class_name"]: row
+        for row in manifest.get("saved_data", [])
+        if isinstance(row, dict) and isinstance(row.get("class_name"), str) and row.get("class_name")
+    }
+    attachment_rows = {
+        row["key"]: row
+        for row in manifest.get("attachments", [])
+        if isinstance(row, dict) and isinstance(row.get("key"), str) and row.get("key")
+    }
 
     for class_name in sorted(set(saved_scan) - set(saved_rows)):
         errors.append(f"{saved_scan[class_name]['path']}: SavedData `{class_name}` が棚卸しmanifestへ未登録です")
