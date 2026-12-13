@@ -23,7 +23,6 @@
 
 ## 現在の作業
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
-- [HG-0102](work/handoff/nodes/HG-0102-save-schema-foundation.md) 全保存データのschema_version・移行手続き・raw CompoundTag脱却方針を統一する（Issue #183/#186/#187/#188/#189、PR #184/#190/#192/#194）
 
 ## 次に進める順序
 1. [HG-0103](work/handoff/nodes/HG-0103-restart-regression.md) 回帰検証が結果行を見て強制終了するだけでなく、正常停止・再起動・再検証を通るようにする
@@ -55,6 +54,7 @@
 - [HG-0302](work/handoff/nodes/HG-0302-handoff-graph-implementation.md) STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入する（Issue #180、PR #181）
 - [HG-0301](work/handoff/nodes/HG-0301-review-checklist-repair.md) S2-07設計に混ざっていた再発防止項目の本文復元をPR #178でmainへ分離マージした（Issue #177、PR #178）
 - [HG-0300](work/handoff/nodes/HG-0300-issue-triage-2026-12-13.md) 長期滞留Issueを完了・常時・将来・判断待ちへ分類し、14件をクローズ。TX-LF残件はIssue #179へ分離（Issue #33/#179）
+- [HG-0102](work/handoff/nodes/HG-0102-save-schema-foundation.md) 全保存データのschema_version・移行手続き・raw CompoundTag脱却方針を統一する（Issue #183/#186/#187/#188/#189、PR #184/#190/#192/#194/#196）
 - [HG-0101](work/handoff/nodes/HG-0101-operations-stopgap.md) checklist修復・Issue棚卸し・引き継ぎグラフ最小schemaを先に終わらせ、後続作業の土台を整える（Issue #177/#180、PR #178/#181）
 
 ## 大きい履歴アーカイブ
