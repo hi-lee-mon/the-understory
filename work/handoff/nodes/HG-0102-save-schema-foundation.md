@@ -28,7 +28,11 @@
     }
   ],
   "issues": [
-    183
+    183,
+    186,
+    187,
+    188,
+    189
   ],
   "prs": [
     184
@@ -42,13 +46,15 @@
 
 監査問題02。SAVE-01（Issue #183 / PR #184）で、15 SavedDataと8 attachmentの棚卸しmanifest、schema lint、CI組込み、未版管理だった4件の共有SavedDataへの `schema_version=1` 追加、旧tagの初版1読み替え、`PlayerDiscards` の未来版押し戻し禁止を完了した。
 
-残る中核は、raw `CompoundTag` attachment 7件の型付きrecord化と、schema欠損/未来版/未知フィールドを統一的に扱う共通loader・migration helperである。ここが終わるまでHG-0102は完了にしない。
+SAVE-02設計（Issue #186）も完了した。raw `CompoundTag` attachment 7件をimmutable Java record＋`IAttachmentSerializer<CompoundTag,T>`へ移し、schema_versionは1のまま保存へ明示し、欠損=1・int以外=警告修復・未来版=保持警告・未知キー再帰保全で扱う方針が確定した。small encounterは `sites` を正本、rootは `latestSite` からの後方互換投影とする。ItemStack NBTは `SerializedItemStack` 相当で保全する。
+
+残る中核は、SAVE-02a/b/cの実装である。ここが終わるまでHG-0102は完了にしない。
 
 ## 次の推奨PR分割
 
-1. raw attachmentの構造と既存キーの棚卸しをコードから確定し、共通schema/migration helperの設計レビューを行う
-2. 単純進行状態（村・第1章・没腐時計）を型付きrecord化する
-3. 複合状態（ノミ・序章・小遭遇・異物残置）を型付きrecord化し、未知キー保全方針を実装する
-4. 旧データからの移行検証をVERIFYへ追加する
+1. SAVE-02a（Issue #187）：共通helperと `player_village` / `player_chapter01` / `player_prologue` / `player_molder`、lint語彙拡張、vs36新設
+2. SAVE-02b（Issue #188）：`player_small_encounter` / `player_foreign_leftovers`、sites正本化、SerializedItemStack
+3. SAVE-02c（Issue #189）：`player_nomi`、`said_*` / `sniffed_*` / `salvage_records` のtyped化
+4. SAVE-02完了後にHG-0103の再起動回帰へ進む
 
 正典変更ではなく、ADR-0007で承認済みの実装不足として扱う。
