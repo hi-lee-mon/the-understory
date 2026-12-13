@@ -9,6 +9,8 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Optional;
@@ -26,6 +28,7 @@ public class ContentPlacementData extends SavedData {
 
     private int schemaVersion = CURRENT_SCHEMA_VERSION;
     private final NavigableMap<String, PlacementState> placements = new TreeMap<>();
+    private final Map<Long, Set<String>> materializedPositionIndex = new HashMap<>();
 
     public static ContentPlacementData create() {
         return new ContentPlacementData();
@@ -58,7 +61,12 @@ public class ContentPlacementData extends SavedData {
                     // 壊れた1行だけで配置台帳全体を読み落とさない。
                 }
             }
-            data.placements.put(row.getString("placement_id"), state);
+            String placementId = row.getString("placement_id");
+            PlacementState previous = data.placements.put(placementId, state);
+            if (previous != null) {
+                data.unindexPosition(placementId, previous);
+            }
+            data.indexPosition(placementId, state);
         }
         return data;
     }
@@ -99,7 +107,11 @@ public class ContentPlacementData extends SavedData {
         ContentPlacementData snapshot = load(tag, registries);
         schemaVersion = snapshot.schemaVersion;
         placements.clear();
+        materializedPositionIndex.clear();
         placements.putAll(snapshot.placements);
+        for (Map.Entry<String, PlacementState> entry : placements.entrySet()) {
+            indexPosition(entry.getKey(), entry.getValue());
+        }
         setDirty();
     }
 
@@ -172,16 +184,27 @@ public class ContentPlacementData extends SavedData {
     /** 動的実体について、最後に実体化した中心位置も記録する。 */
     public void markMaterializedAt(String placementId, int schemaVersion, long position) {
         PlacementState state = placements.computeIfAbsent(placementId, key -> new PlacementState());
+        if (state.hasPosition && state.position != position) {
+            unindexPosition(placementId, state);
+        }
         state.materialized = true;
         state.schemaVersion = schemaVersion;
         state.hasPosition = true;
         state.position = position;
+        indexPosition(placementId, state);
         setDirty();
     }
 
     public Optional<Long> materializedPosition(String placementId) {
         PlacementState state = placements.get(placementId);
         return state != null && state.hasPosition ? Optional.of(state.position) : Optional.empty();
+    }
+
+    /** 実体化座標から配置ID候補を引く逆索引。複数衝突時はID順で返す。 */
+    public List<String> materializedPlacementIdsAt(long position) {
+        return materializedPositionIndex.getOrDefault(position, Set.of()).stream()
+                .sorted()
+                .toList();
     }
 
     public int materializedSchemaVersion(String placementId) {
@@ -239,7 +262,7 @@ public class ContentPlacementData extends SavedData {
 
     /** 検証が既存ワールドで繰り返し立つよう、検証対象IDだけを隔離して消す。 */
     public void clearPlacement(String placementId) {
-        if (placements.remove(placementId) != null) {
+        if (removePlacement(placementId) != null) {
             setDirty();
         }
     }
@@ -251,10 +274,38 @@ public class ContentPlacementData extends SavedData {
             keys.add(entry.getKey());
         }
         for (String key : keys) {
-            placements.remove(key);
+            removePlacement(key);
         }
         if (!keys.isEmpty()) {
             setDirty();
+        }
+    }
+
+    private PlacementState removePlacement(String placementId) {
+        PlacementState removed = placements.remove(placementId);
+        if (removed != null) {
+            unindexPosition(placementId, removed);
+        }
+        return removed;
+    }
+
+    private void indexPosition(String placementId, PlacementState state) {
+        if (state.hasPosition) {
+            materializedPositionIndex.computeIfAbsent(state.position, unused -> new LinkedHashSet<>()).add(placementId);
+        }
+    }
+
+    private void unindexPosition(String placementId, PlacementState state) {
+        if (!state.hasPosition) {
+            return;
+        }
+        Set<String> ids = materializedPositionIndex.get(state.position);
+        if (ids == null) {
+            return;
+        }
+        ids.remove(placementId);
+        if (ids.isEmpty()) {
+            materializedPositionIndex.remove(state.position);
         }
     }
 

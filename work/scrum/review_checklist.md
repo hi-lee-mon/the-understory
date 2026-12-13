@@ -125,6 +125,7 @@
 - [ ] **D67 派生indexへ広く保持する場合も消費者側の活性/対象境界を保つか**：索引がverification_onlyや将来章の行まで含むとき、全件走査より漏れなく返るようになった分、inactive検証配置や対象外配置が本番監査・接触判定・結末判定へ混入しないか。indexは広く持ち、消費者は従来のshouldHandle/verificationOnly契約で絞るか（既出事例：HG-0105a実装レビューで、type/subject索引へ移した構造物・宝箱・月見翁参照がverification_onlyを直接見ず、将来の検証配置混入を残す型を検出）
 - [ ] **D68 RecordCodecBuilderの16項目上限を手書きcodecで回避していないか**：17項目以上の平坦JSONでは、自前decode/encodeへ落とすと標準のoptional/default/error pathを崩しやすい。平坦性を保つMapCodec分割+mapPair/xmapなど標準codec合成を使い、defaultとroundtrip検証を持つか（既出事例：HG-0105a実装レビューでtext_style追加による17項目化を手書きcodecへ落とし、標準的なfieldエラーとencode意味を失う型を検出）
 - [ ] **D69 索引キーで欠損と空文字を潰していないか**：Optionalな分類子をindex keyへ入れるとき、`orElse("")` で未設定と明示空文字を同一バケットへ潰していないか。Optional自体または非衝突表現をkeyへ使い、両方のfixtureで確認するか（既出事例：HG-0105a実装レビューでtype+subject indexの初版がsubject未設定と空文字を同一扱いにする型を検出）
+- [ ] **D70 静的index化で実体化座標の逆引きを失っていないか**：配置indexが静的anchor/positionだけを持つ設計では、支持面補正やdatapack変更前に実体化されたブロック/実体はindexのchunk候補へ出ないことがある。接触逆引きは台帳の実体化座標を引けるか、少なくともindex不適合時の正しいfallbackを持つか（既出事例：HG-0105aレビューで、宝箱配置が別chunkへ動くと台帳座標の既存宝箱がspatial index候補から外れる型を検出）
 
 ## E. 受入れ条件の質
 
@@ -280,3 +281,4 @@
 | D65 生成物とプレイヤー設置物の所有判別 | HG-0104c実装レビューで検出した、block種一致だけで看板を生成物扱いするパターン | 2026-12-13 |
 | D66 再訪表示実体の位置再利用 | HG-0104cレビューで検出した、存在確認だけで古い地表位置へ残すパターン | 2026-12-13 |
 | D67 index化後の消費者活性境界、D68 17項目超codecのMapCodec合成、D69 Optional索引キーの欠損/空文字区別 | HG-0105a実装レビューで検出した、verification_only混入・手書きcodec・subject sentinel衝突の型 | 2026-12-14 |
+| D70 静的indexと実体化座標逆引きの分離 | HG-0105a Devin Reviewで検出した、配置移動後の既存宝箱がspatial index候補から外れる型 | 2026-12-14 |

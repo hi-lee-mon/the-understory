@@ -12,11 +12,18 @@ import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.salvage.ContentPlacementData;
+import com.understory.salvage.ContentPlacementService;
+import com.understory.village.MoonForestContentService;
+import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
 import java.util.ArrayList;
@@ -41,6 +48,7 @@ public final class Vs38PlacementIndexVerification {
         verifyProductionIndex(check);
         verifyTextStyle(check);
         verifyDynamicLedger(check, event.getServer().registryAccess());
+        verifyLootChestReverseLookup(check, event.getServer().getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL), event.getServer().registryAccess());
         verifySyntheticIndex(check);
         check.finish("vs38");
     }
@@ -131,6 +139,13 @@ public final class Vs38PlacementIndexVerification {
         data.markMaterializedAt("discard_object:index_test2:99", 4, 40L);
         check.expect(data.latestMaterializedGeneration(prefix).orElseThrow() == 10,
                 "動的台帳: generation問合せは一致prefixだけを見て99を拾わない");
+        check.expect(data.materializedPlacementIdsAt(30L).equals(List.of(prefix + "10"))
+                        && data.materializedPlacementIdsAt(40L).equals(List.of("discard_object:index_test2:99")),
+                "動的台帳: 実体化座標の逆索引は対象IDだけを返す");
+        data.markMaterializedAt(prefix + "2", 4, 25L);
+        check.expect(data.materializedPlacementIdsAt(20L).isEmpty()
+                        && data.materializedPlacementIdsAt(25L).equals(List.of(prefix + "2")),
+                "動的台帳: 実体化座標が移ると逆索引も古い座標から外れる");
         data.supersedeMaterializedPrefixExcept(prefix, prefix + "2", 4);
         check.expect(data.isSuperseded(prefix + "1") && data.isSuperseded(prefix + "10")
                         && !data.isSuperseded("discard_object:index_test2:99")
@@ -154,8 +169,55 @@ public final class Vs38PlacementIndexVerification {
         check.expect(data.materializedPosition(prefix + "1").isEmpty()
                         && data.materializedPosition(prefix + "2").isEmpty()
                         && data.materializedPosition(prefix + "10").isEmpty()
-                        && data.materializedPosition("discard_object:index_test2:99").isPresent(),
+                        && data.materializedPosition("discard_object:index_test2:99").isPresent()
+                        && data.materializedPlacementIdsAt(10L).isEmpty()
+                        && data.materializedPlacementIdsAt(25L).isEmpty()
+                        && data.materializedPlacementIdsAt(30L).isEmpty()
+                        && data.materializedPlacementIdsAt(40L).equals(List.of("discard_object:index_test2:99")),
                 "動的台帳: prefix clearは対象世代だけを消し類似prefixを残す");
+    }
+
+    /** 配置定義が動いた後も、台帳へ残る実体化座標の宝箱からloot_chestを逆引きできることを確認する。 */
+    private static void verifyLootChestReverseLookup(VerificationChecker check, ServerLevel level, HolderLookup.Provider registries) {
+        String dimension = level.dimension().location().toString();
+        Optional<PlacementIndex.IndexedPlacement> chest = UnderstoryContentManager.placementIndex()
+                .ofType(dimension, "loot_chest").stream()
+                .filter(indexed -> ContentPlacementService.isPlacementActive(level, indexed.definition()))
+                .findFirst();
+        if (chest.isEmpty()) {
+            check.expect(false, "宝箱逆引き: 有効なloot_chest配置がある");
+            return;
+        }
+        PlacementIndex.IndexedPlacement indexed = chest.orElseThrow();
+        String placementId = indexed.id().toString();
+        Position base = indexed.position();
+        BlockPos movedPos = null;
+        for (int y = 200; y <= 296 && movedPos == null; y += 16) {
+            BlockPos candidate = new BlockPos(base.x() + 32, y, base.z() + 32);
+            if (level.getBlockState(candidate).isAir()) {
+                movedPos = candidate;
+            }
+        }
+        if (movedPos == null) {
+            check.expect(false, "宝箱逆引き: 検証用の空気位置を確保できる");
+            return;
+        }
+        boolean outsideStaticChunk = Math.floorDiv(movedPos.getX(), 16) != Math.floorDiv(base.x(), 16)
+                && Math.floorDiv(movedPos.getZ(), 16) != Math.floorDiv(base.z(), 16);
+        ContentPlacementData liveData = ContentPlacementService.placementData(level.getServer());
+        CompoundTag snapshot = liveData.save(new CompoundTag(), registries);
+        BlockState original = level.getBlockState(movedPos);
+        boolean reverseMatches = false;
+        try {
+            level.setBlock(movedPos, Blocks.CHEST.defaultBlockState(), 3);
+            liveData.markMaterializedAt(placementId, ContentPlacementService.PLACEMENT_SCHEMA_VERSION, movedPos.asLong());
+            reverseMatches = placementId.equals(MoonForestContentService.lootChestAt(level, movedPos));
+        } finally {
+            level.setBlock(movedPos, original, 3);
+            liveData.restoreFrom(snapshot, registries);
+        }
+        check.expect(outsideStaticChunk && reverseMatches,
+                "宝箱逆引き: 静的indexのchunk外でも台帳座標の既存宝箱から配置IDを返す");
     }
 
     private static void verifySyntheticIndex(VerificationChecker check) {

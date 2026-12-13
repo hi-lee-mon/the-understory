@@ -197,6 +197,15 @@ public final class MoonForestContentService {
             return "";
         }
         var placementData = ContentPlacementService.placementData(level.getServer());
+        for (String placementId : placementData.materializedPlacementIdsAt(pos.asLong())) {
+            ResourceLocation placementKey = ResourceLocation.tryParse(placementId);
+            PlacementDefinition definition = placementKey == null ? null : UnderstoryContentManager.placements().get(placementKey);
+            if (definition != null
+                    && "loot_chest".equals(definition.type())
+                    && ContentPlacementService.isPlacementActive(level, definition)) {
+                return placementId;
+            }
+        }
         String dimension = level.dimension().location().toString();
         for (PlacementIndex.IndexedPlacement indexed : UnderstoryContentManager.placementIndex()
                 .nearHorizontally(dimension, pos.getX(), pos.getZ(), 0)) {
