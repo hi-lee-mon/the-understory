@@ -15,9 +15,13 @@ import java.util.UUID;
 
 /** VS-22：章完了の最小共有台帳。実際の完了イベントは VS-26 以降が書き込む。 */
 public class VillageProgressData extends SavedData {
+    public static final int CURRENT_SCHEMA_VERSION = 1;
+    private static final int UNVERSIONED_SCHEMA_VERSION = 1;
+
     public static final String DATA_NAME = "understory_village_progress";
 
     private final Map<String, ChapterCompletion> completedChapters = new HashMap<>();
+    private int schemaVersion = CURRENT_SCHEMA_VERSION;
 
     public record ChapterCompletion(String chapterId, UUID completedBy, String completedByName, long gameTime) {
     }
@@ -32,6 +36,7 @@ public class VillageProgressData extends SavedData {
 
     public static VillageProgressData load(CompoundTag tag, HolderLookup.Provider registries) {
         VillageProgressData data = new VillageProgressData();
+        data.schemaVersion = tag.contains("schema_version") ? tag.getInt("schema_version") : UNVERSIONED_SCHEMA_VERSION;
         ListTag rows = tag.getList("completed_chapters", Tag.TAG_COMPOUND);
         for (int i = 0; i < rows.size(); i++) {
             CompoundTag row = rows.getCompound(i);
@@ -50,6 +55,7 @@ public class VillageProgressData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.putInt("schema_version", schemaVersion);
         ListTag rows = new ListTag();
         for (ChapterCompletion completion : completedChapters.values()) {
             CompoundTag row = new CompoundTag();
@@ -80,6 +86,7 @@ public class VillageProgressData extends SavedData {
 
     public void restoreFrom(CompoundTag tag, HolderLookup.Provider registries) {
         VillageProgressData snapshot = load(tag, registries);
+        schemaVersion = snapshot.schemaVersion;
         completedChapters.clear();
         completedChapters.putAll(snapshot.completedChapters);
         setDirty();

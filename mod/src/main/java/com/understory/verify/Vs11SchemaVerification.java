@@ -10,11 +10,18 @@ import com.understory.content.UnderstoryContentManager;
 import com.understory.item.OriginData;
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.transfer.CarryFilter;
+import com.understory.transfer.BinBindingsData;
 import com.understory.transfer.CarrySchema;
+import com.understory.village.TwiceDiscardedData;
+import com.understory.village.VillageProgressData;
+import com.understory.world.SharedChronicleData;
 import com.understory.world.SharedWorldStateData;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -28,6 +35,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import java.lang.reflect.RecordComponent;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -66,6 +74,7 @@ public final class Vs11SchemaVerification {
         verifyLoreLayerSeparation(check, level);
         verifyPlayerSchema(check, level);
         verifySharedSchema(check, level);
+        verifyNewlyVersionedSharedSchemas(check, level);
 
         TheUnderstory.LOGGER.info("[VS-11] verification end: pass={} fail={}", check.pass, check.fail);
         if (Boolean.parseBoolean(System.getProperty("understory.vs11halt", "true"))) {
@@ -198,6 +207,19 @@ public final class Vs11SchemaVerification {
         check.expect(roundTrip.schemaVersion() == PlayerDiscards.CURRENT_SCHEMA_VERSION
                         && encoded.getAsJsonObject().has("schema_version"),
                 "個別層スキーマ: schema_version が記録される");
+        PlayerDiscards futureVersion = new PlayerDiscards(
+                PlayerDiscards.CURRENT_SCHEMA_VERSION + 1,
+                false,
+                0,
+                0,
+                Set.of(),
+                List.of(),
+                Map.of(),
+                Set.of(),
+                Set.of(),
+                PlayerDiscards.InvitationTriggerState.EMPTY);
+        check.expect(futureVersion.withMolderDegree(1).schemaVersion() == futureVersion.schemaVersion(),
+                "個別層スキーマ: 未来版をコピーしても現在版へ黙って押し戻さない");
         check.expect(roundTrip.discardHistory().size() == 1
                         && roundTrip.discardStatistics().getOrDefault("total_count", 0) == 3
                         && roundTrip.acquiredLoreIds().contains(LORE_CH01.toString()),
@@ -218,6 +240,66 @@ public final class Vs11SchemaVerification {
         restored.load(playerTag);
         check.expect(value.equals(restored.getData(UnderstoryAttachments.PLAYER_DISCARDS.get())),
                 "個別層スキーマ: プレイヤーNBTセーブ/ロード往復で同じ値を読める");
+    }
+
+
+    private static void verifyNewlyVersionedSharedSchemas(VerificationChecker check, ServerLevel level) {
+        CompoundTag legacyBin = new CompoundTag();
+        legacyBin.putInt("next_id", 2);
+        CompoundTag binding = new CompoundTag();
+        binding.putInt("id", 1);
+        binding.putUUID("owner", PLAYER_A);
+        binding.putLong("overworld_bin", 100L);
+        binding.putLong("mouth", 200L);
+        ListTag bindings = new ListTag();
+        bindings.add(binding);
+        legacyBin.put("bindings", bindings);
+        CompoundTag binRoundTrip = BinBindingsData.load(legacyBin, level.registryAccess()).save(new CompoundTag(), level.registryAccess());
+        check.expect(binRoundTrip.getInt("schema_version") == BinBindingsData.CURRENT_SCHEMA_VERSION
+                        && binRoundTrip.getList("bindings", Tag.TAG_COMPOUND).getCompound(0).getLong("mouth") == 200L,
+                "共有層schema追加: BinBindingsDataはschema欠損の旧tagを読み、版つきで保存し直せる");
+
+        CompoundTag legacyProgress = new CompoundTag();
+        CompoundTag completion = new CompoundTag();
+        completion.putString("chapter_id", "chapter01");
+        completion.putUUID("completed_by", PLAYER_A);
+        completion.putString("completed_by_name", "VS11A");
+        completion.putLong("game_time", 42L);
+        ListTag completions = new ListTag();
+        completions.add(completion);
+        legacyProgress.put("completed_chapters", completions);
+        CompoundTag progressRoundTrip = VillageProgressData.load(legacyProgress, level.registryAccess()).save(new CompoundTag(), level.registryAccess());
+        check.expect(progressRoundTrip.getInt("schema_version") == VillageProgressData.CURRENT_SCHEMA_VERSION
+                        && progressRoundTrip.getList("completed_chapters", Tag.TAG_COMPOUND).getCompound(0).getLong("game_time") == 42L,
+                "共有層schema追加: VillageProgressDataはschema欠損の旧tagを読み、版つきで保存し直せる");
+
+        CompoundTag legacyTwice = new CompoundTag();
+        CompoundTag twiceRow = new CompoundTag();
+        twiceRow.putString("item", "minecraft:paper");
+        twiceRow.putUUID("player", PLAYER_A);
+        twiceRow.putString("player_name", "VS11A");
+        twiceRow.putString("destination", "draft_seat");
+        twiceRow.putLong("game_time", 64L);
+        twiceRow.putString("source_kind", TwiceDiscardedData.KIND_TWICE_DISCARDED);
+        twiceRow.put("item_snapshot", new CompoundTag());
+        ListTag twiceRows = new ListTag();
+        twiceRows.add(twiceRow);
+        legacyTwice.put("records", twiceRows);
+        CompoundTag twiceRoundTrip = TwiceDiscardedData.load(legacyTwice, level.registryAccess()).save(new CompoundTag(), level.registryAccess());
+        check.expect(twiceRoundTrip.getInt("schema_version") == TwiceDiscardedData.CURRENT_SCHEMA_VERSION
+                        && twiceRoundTrip.getList("records", Tag.TAG_COMPOUND).getCompound(0).getLong("game_time") == 64L,
+                "共有層schema追加: TwiceDiscardedDataはschema欠損の旧tagを読み、版つきで保存し直せる");
+
+        CompoundTag legacyChronicle = new CompoundTag();
+        legacyChronicle.putInt("counter", 1);
+        ListTag entries = new ListTag();
+        entries.add(StringTag.valueOf("chapter01 complete"));
+        legacyChronicle.put("entries", entries);
+        CompoundTag chronicleRoundTrip = SharedChronicleData.load(legacyChronicle, level.registryAccess()).save(new CompoundTag(), level.registryAccess());
+        check.expect(chronicleRoundTrip.getInt("schema_version") == SharedChronicleData.CURRENT_SCHEMA_VERSION
+                        && chronicleRoundTrip.getInt("counter") == 1
+                        && chronicleRoundTrip.getList("entries", Tag.TAG_STRING).size() == 1,
+                "共有層schema追加: SharedChronicleDataはschema欠損の旧tagを読み、版つきで保存し直せる");
     }
 
     private static void verifySharedSchema(VerificationChecker check, ServerLevel level) {

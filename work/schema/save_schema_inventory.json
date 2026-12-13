@@ -1,0 +1,238 @@
+{
+  "manifest_version": 1,
+  "updated": "2026-12-13",
+  "saved_data": [
+    {
+      "class_name": "BinBindingsData",
+      "path": "mod/src/main/java/com/understory/transfer/BinBindingsData.java",
+      "data_name": "understory_bin_bindings",
+      "layer": "shared",
+      "schema_version": 1,
+      "migration_status": "versioned",
+      "responsibility": "現実側ゴミ箱と国側の口の1対1紐付、同一箱再利用、開いた口の台帳"
+    },
+    {
+      "class_name": "ChapterProgressData",
+      "path": "mod/src/main/java/com/understory/chapter/ChapterProgressData.java",
+      "data_name": "understory_chapter_progress",
+      "layer": "shared",
+      "schema_version": 2,
+      "migration_status": "versioned",
+      "responsibility": "章ごとの進行・結末・停滞索引・農園schemaを保持する共有進行台帳"
+    },
+    {
+      "class_name": "ContentPlacementData",
+      "path": "mod/src/main/java/com/understory/salvage/ContentPlacementData.java",
+      "data_name": "understory_content_placements",
+      "layer": "shared",
+      "schema_version": 3,
+      "migration_status": "versioned",
+      "responsibility": "コンテンツ配置の実体化状態、配置schema、座標スナップショット"
+    },
+    {
+      "class_name": "DeathCustodyData",
+      "path": "mod/src/main/java/com/understory/death/DeathCustodyData.java",
+      "data_name": "understory_death_custody",
+      "layer": "personal_indexed_shared",
+      "schema_version": 1,
+      "migration_status": "versioned",
+      "responsibility": "死亡時に預けられた個人インベントリと選択スロット"
+    },
+    {
+      "class_name": "ForeignWorldData",
+      "path": "mod/src/main/java/com/understory/foreign/ForeignWorldData.java",
+      "data_name": "understory_foreign_world",
+      "layer": "shared",
+      "schema_version": 2,
+      "migration_status": "versioned",
+      "responsibility": "異物チャンクの地点、縁の地、フェイク覆いの共有world状態"
+    },
+    {
+      "class_name": "MolderEconomyData",
+      "path": "mod/src/main/java/com/understory/molder/MolderEconomyData.java",
+      "data_name": "understory_molder_economy",
+      "layer": "shared",
+      "schema_version": 1,
+      "migration_status": "versioned",
+      "responsibility": "没腐度経済に関わる素材の精・獣の記録と攻撃履歴"
+    },
+    {
+      "class_name": "MoonlightCycleData",
+      "path": "mod/src/main/java/com/understory/moonlight/MoonlightCycleData.java",
+      "data_name": "understory_moonlight_cycle",
+      "layer": "shared",
+      "schema_version": 2,
+      "migration_status": "versioned",
+      "responsibility": "月齢・満月窓・転相状態など月周期の共有進行"
+    },
+    {
+      "class_name": "MoonWolfData",
+      "path": "mod/src/main/java/com/understory/encounter/MoonWolfData.java",
+      "data_name": "understory_moon_wolf",
+      "layer": "shared",
+      "schema_version": 1,
+      "migration_status": "versioned",
+      "responsibility": "月欠狼の共有戦闘状態、体力、参加者、討伐結果"
+    },
+    {
+      "class_name": "OriginDeliveryData",
+      "path": "mod/src/main/java/com/understory/discard/OriginDeliveryData.java",
+      "data_name": "understory_origin_deliveries",
+      "layer": "shared",
+      "schema_version": 1,
+      "migration_status": "versioned",
+      "responsibility": "由来物スナップショット、配達状態、配送結果の共有台帳"
+    },
+    {
+      "class_name": "SharedChronicleData",
+      "path": "mod/src/main/java/com/understory/world/SharedChronicleData.java",
+      "data_name": "understory_chronicle",
+      "layer": "shared",
+      "schema_version": 1,
+      "migration_status": "versioned",
+      "responsibility": "章結末や世界の出来事を残す共有ワールド記録"
+    },
+    {
+      "class_name": "SharedWorldStateData",
+      "path": "mod/src/main/java/com/understory/world/SharedWorldStateData.java",
+      "data_name": "understory_shared_world_state",
+      "layer": "shared",
+      "schema_version": 1,
+      "migration_status": "versioned",
+      "responsibility": "捨て場・共同区画など共有worldの割当と開通状態"
+    },
+    {
+      "class_name": "SmallEncounterData",
+      "path": "mod/src/main/java/com/understory/encounter/SmallEncounterData.java",
+      "data_name": "understory_small_encounter",
+      "layer": "shared",
+      "schema_version": 1,
+      "migration_status": "versioned",
+      "responsibility": "小遭遇の共有側実体状態と中断時体力"
+    },
+    {
+      "class_name": "TwiceDiscardedData",
+      "path": "mod/src/main/java/com/understory/village/TwiceDiscardedData.java",
+      "data_name": "understory_twice_discarded",
+      "layer": "shared",
+      "schema_version": 1,
+      "migration_status": "versioned",
+      "responsibility": "二度棄て・特大物の座行き記録と終章再会用スナップショット"
+    },
+    {
+      "class_name": "VillageOperationData",
+      "path": "mod/src/main/java/com/understory/village/VillageOperationData.java",
+      "data_name": "understory_village_operation",
+      "layer": "shared",
+      "schema_version": 1,
+      "migration_status": "versioned",
+      "responsibility": "村運用ループの施設利用回数と日次状態"
+    },
+    {
+      "class_name": "VillageProgressData",
+      "path": "mod/src/main/java/com/understory/village/VillageProgressData.java",
+      "data_name": "understory_village_progress",
+      "layer": "shared",
+      "schema_version": 1,
+      "migration_status": "versioned",
+      "responsibility": "村から見た章完了者と完了時刻の共有台帳"
+    }
+  ],
+  "attachments": [
+    {
+      "key": "player_discards",
+      "type": "PlayerDiscards",
+      "layer": "personal",
+      "schema_version": 3,
+      "schema_storage": "typed_codec",
+      "sync": "owner_only",
+      "copy_on_death": true,
+      "migration_status": "stable",
+      "responsibility": "捨て場生成、個人没腐度、発見済み異物、投棄履歴/統計、ロア取得、拾得登録、招待状状態"
+    },
+    {
+      "key": "player_nomi",
+      "type": "CompoundTag",
+      "layer": "personal",
+      "schema_version": 1,
+      "schema_storage": "raw_payload_decentralized",
+      "sync": "none",
+      "copy_on_death": true,
+      "migration_status": "raw_typed_record_pending",
+      "raw_exception_reason": "VS-19当時のspike形式。NomiServiceがschema_version=1を書くが型付きrecordへ移行する",
+      "responsibility": "ノミの出会い、命名、迷子リカバリ、異物片道の個人進行"
+    },
+    {
+      "key": "player_prologue",
+      "type": "CompoundTag",
+      "layer": "personal",
+      "schema_version": 1,
+      "schema_storage": "raw_payload_decentralized",
+      "sync": "none",
+      "copy_on_death": true,
+      "migration_status": "raw_typed_record_pending",
+      "raw_exception_reason": "VS-20当時のspike形式。PrologueServiceがschema_version=1を書くが型付きrecordへ移行する",
+      "responsibility": "序章の小選択、命名機会、初回帰還の個人進行"
+    },
+    {
+      "key": "player_village",
+      "type": "CompoundTag",
+      "layer": "personal",
+      "schema_version": null,
+      "schema_storage": "unversioned_raw_payload",
+      "sync": "none",
+      "copy_on_death": true,
+      "migration_status": "raw_typed_record_pending",
+      "raw_exception_reason": "VS-22当時のspike形式。現状はjournal/対話flagのみだが版がなく、型付きrecord化時にversion 1へ移行する",
+      "responsibility": "村初到達、手記受取、固定NPC対話の個人進行"
+    },
+    {
+      "key": "player_chapter01",
+      "type": "CompoundTag",
+      "layer": "personal",
+      "schema_version": null,
+      "schema_storage": "unversioned_raw_payload",
+      "sync": "none",
+      "copy_on_death": true,
+      "migration_status": "raw_typed_record_pending",
+      "raw_exception_reason": "VS-23/26で積み増された章個人状態。共通章schemaへ移すまでの例外",
+      "responsibility": "第1章の宝箱開封、最終頁、結末画面、個人完走記録"
+    },
+    {
+      "key": "player_small_encounter",
+      "type": "CompoundTag",
+      "layer": "personal",
+      "schema_version": 1,
+      "schema_storage": "raw_payload_decentralized",
+      "sync": "none",
+      "copy_on_death": true,
+      "migration_status": "raw_typed_record_pending",
+      "raw_exception_reason": "小遭遇ごとのsite索引を持つspike形式。複数writerがschema_version=1を書くため型付きrecordで一元化する",
+      "responsibility": "没腐の塊・月下の小試練など小遭遇の個人結果と窪地別記録"
+    },
+    {
+      "key": "player_foreign_leftovers",
+      "type": "CompoundTag",
+      "layer": "personal",
+      "schema_version": 1,
+      "schema_storage": "raw_payload_decentralized",
+      "sync": "none",
+      "copy_on_death": true,
+      "migration_status": "raw_typed_record_pending",
+      "raw_exception_reason": "S2-01の残置レコードspike形式。ForeignLeftoverStoreがschema_version=1を補うが型付きrecordへ移行する",
+      "responsibility": "異物片道で届かなかった品の個人残置レコード"
+    },
+    {
+      "key": "player_molder",
+      "type": "CompoundTag",
+      "layer": "personal",
+      "schema_version": null,
+      "schema_storage": "unversioned_raw_payload",
+      "sync": "none",
+      "copy_on_death": true,
+      "migration_status": "raw_typed_record_pending",
+      "raw_exception_reason": "S2-02の没腐度時計spike形式。数値正本はPlayerDiscardsだが時計metadataは型付きrecord化する",
+      "responsibility": "没腐度の増減時計、閾値表示状態、アイテム没腐化進行"
+    }
+  ]
+}

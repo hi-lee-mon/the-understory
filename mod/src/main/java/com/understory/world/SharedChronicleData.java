@@ -16,7 +16,11 @@ import java.util.List;
  * スパイクでは永続化と共有性の検証に足る最小幅（記録リスト＋カウンタ）のみ保持する。
  */
 public class SharedChronicleData extends SavedData {
+    public static final int CURRENT_SCHEMA_VERSION = 1;
+    private static final int UNVERSIONED_SCHEMA_VERSION = 1;
+
     private final List<String> entries = new ArrayList<>();
+    private int schemaVersion = CURRENT_SCHEMA_VERSION;
     private int counter;
 
     public static SharedChronicleData create() {
@@ -29,6 +33,7 @@ public class SharedChronicleData extends SavedData {
 
     public static SharedChronicleData load(CompoundTag tag, HolderLookup.Provider registries) {
         SharedChronicleData data = new SharedChronicleData();
+        data.schemaVersion = tag.contains("schema_version") ? tag.getInt("schema_version") : UNVERSIONED_SCHEMA_VERSION;
         data.counter = tag.getInt("counter");
         ListTag list = tag.getList("entries", Tag.TAG_STRING);
         for (int i = 0; i < list.size(); i++) {
@@ -39,6 +44,7 @@ public class SharedChronicleData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.putInt("schema_version", schemaVersion);
         tag.putInt("counter", counter);
         ListTag list = new ListTag();
         for (String entry : entries) {
@@ -59,6 +65,7 @@ public class SharedChronicleData extends SavedData {
         SharedChronicleData snapshot = load(tag, registries);
         entries.clear();
         entries.addAll(snapshot.entries);
+        schemaVersion = snapshot.schemaVersion;
         counter = snapshot.counter;
         setDirty();
     }

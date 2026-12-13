@@ -2,6 +2,7 @@ package com.understory.attachment;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.understory.TheUnderstory;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -13,6 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * VS-11：個別層プレイヤーデータの本番スキーマ。
@@ -108,6 +110,7 @@ public record PlayerDiscards(
             set -> List.copyOf(set));
 
     private static final int MISSING_SCHEMA_VERSION = -1;
+    private static final Set<Integer> WARNED_FUTURE_SCHEMA_VERSIONS = ConcurrentHashMap.newKeySet();
 
     private static final Codec<PlayerDiscards> BASE_CODEC = RecordCodecBuilder.create(instance -> instance.group(
             // schema_version は保存必須。optionalFieldOf の既定値を現在版にするとエンコード時に省略されるため、
@@ -129,6 +132,13 @@ public record PlayerDiscards(
             value -> value);
 
     private static PlayerDiscards normalizeSchemaVersion(PlayerDiscards value) {
+        if (value.schemaVersion() > CURRENT_SCHEMA_VERSION
+                && WARNED_FUTURE_SCHEMA_VERSIONS.add(value.schemaVersion())) {
+            TheUnderstory.LOGGER.warn(
+                    "PlayerDiscards schema_version {} is newer than supported {}. Preserving the version; fields unknown to this runtime may still be dropped on re-save.",
+                    value.schemaVersion(),
+                    CURRENT_SCHEMA_VERSION);
+        }
         if (value.schemaVersion() >= CURRENT_SCHEMA_VERSION) {
             return value;
         }
@@ -274,6 +284,6 @@ public record PlayerDiscards(
             Set<String> loreIds,
             Set<String> registeredKeys,
             InvitationTriggerState invitationTriggers) {
-        return new PlayerDiscards(CURRENT_SCHEMA_VERSION, generated, degree, expansionStage, foreignObjects, history, stats, loreIds, registeredKeys, invitationTriggers);
+        return new PlayerDiscards(schemaVersion, generated, degree, expansionStage, foreignObjects, history, stats, loreIds, registeredKeys, invitationTriggers);
     }
 }

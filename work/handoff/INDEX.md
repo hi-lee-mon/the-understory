@@ -15,12 +15,12 @@
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
 | [HG-0006](nodes/HG-0006-phase-boundary-risk-review.md) | workflow | 6 | Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する | Issue #7 | part_of→HG-0003 references→HG-0005 |
 | [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0102 |
+| [HG-0102](nodes/HG-0102-save-schema-foundation.md) | implementation | 20 | 全保存データのschema_version・移行手続き・raw CompoundTag脱却方針を統一する | Issue #183 | part_of→HG-0100 depends_on→HG-0101 next→HG-0103 |
 
 ## Pending
 
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
-| [HG-0102](nodes/HG-0102-save-schema-foundation.md) | implementation | 20 | 全保存データのschema_version・移行手続き・raw CompoundTag脱却方針を統一する |  | part_of→HG-0100 depends_on→HG-0101 next→HG-0103 |
 | [HG-0103](nodes/HG-0103-restart-regression.md) | verification | 30 | 回帰検証が結果行を見て強制終了するだけでなく、正常停止・再起動・再検証を通るようにする |  | part_of→HG-0100 depends_on→HG-0102 verifies→HG-0102 next→HG-0104 |
 | [HG-0104](nodes/HG-0104-persistent-entity-lifecycle.md) | implementation | 40 | 住人・拾得物・看板などの冪等化を個別修正ではなく、配置台帳+visible/hidden両対応の共通基盤へ寄せる |  | part_of→HG-0100 depends_on→HG-0103 next→HG-0105 |
 | [HG-0105](nodes/HG-0105-placement-indexing.md) | implementation | 50 | 配置レコードを走査中心からID/座標/種別索引へ寄せ、章量産で増える配置検索を安定させる |  | part_of→HG-0100 depends_on→HG-0104 next→HG-0106 |

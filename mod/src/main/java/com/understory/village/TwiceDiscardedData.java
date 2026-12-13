@@ -16,12 +16,16 @@ import java.util.UUID;
 
 /** VS-23/S2-02：二度棄て・特大物の座行き記録。座の実体配達はせず、終章の再会へ使う正本を共有層へ残す。 */
 public class TwiceDiscardedData extends SavedData {
+    public static final int CURRENT_SCHEMA_VERSION = 1;
+    private static final int UNVERSIONED_SCHEMA_VERSION = 1;
+
     public static final String DATA_NAME = "understory_twice_discarded";
     private static final int MAX_TWICE_DISCARDED_RECORDS = 128;
     public static final String KIND_TWICE_DISCARDED = "twice_discarded";
     public static final String KIND_OVERSIZED = "oversized";
 
     private final List<Record> records = new ArrayList<>();
+    private int schemaVersion = CURRENT_SCHEMA_VERSION;
 
     public record Record(String itemId, UUID playerId, String playerName, String destination, long gameTime,
                          String sourceKind, CompoundTag itemTag) {
@@ -40,6 +44,7 @@ public class TwiceDiscardedData extends SavedData {
 
     public static TwiceDiscardedData load(CompoundTag tag, HolderLookup.Provider registries) {
         TwiceDiscardedData data = new TwiceDiscardedData();
+        data.schemaVersion = tag.contains("schema_version") ? tag.getInt("schema_version") : UNVERSIONED_SCHEMA_VERSION;
         ListTag rows = tag.getList("records", Tag.TAG_COMPOUND);
         for (int i = 0; i < rows.size(); i++) {
             CompoundTag row = rows.getCompound(i);
@@ -60,6 +65,7 @@ public class TwiceDiscardedData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.putInt("schema_version", schemaVersion);
         ListTag rows = new ListTag();
         for (Record record : records) {
             CompoundTag row = new CompoundTag();
@@ -114,6 +120,7 @@ public class TwiceDiscardedData extends SavedData {
 
     public void restoreFrom(CompoundTag tag, HolderLookup.Provider registries) {
         TwiceDiscardedData snapshot = load(tag, registries);
+        schemaVersion = snapshot.schemaVersion;
         records.clear();
         records.addAll(snapshot.records);
         setDirty();

@@ -3,7 +3,7 @@
   "id": "HG-0102",
   "title": "保存schema統一の土台",
   "type": "implementation",
-  "status": "pending",
+  "status": "active",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-13",
@@ -26,6 +26,9 @@
       "rel": "next",
       "target": "HG-0103"
     }
+  ],
+  "issues": [
+    183
   ]
 }
 ---

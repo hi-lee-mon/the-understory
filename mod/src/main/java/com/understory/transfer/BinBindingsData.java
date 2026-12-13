@@ -19,6 +19,8 @@ import java.util.UUID;
  * 口は拾い上げ/破壊/持ち去りで閉じる（T-U2-05g）。閉塞は除去で表し、台帳には開いた口だけを残す。
  */
 public class BinBindingsData extends SavedData {
+    public static final int CURRENT_SCHEMA_VERSION = 1;
+    private static final int UNVERSIONED_SCHEMA_VERSION = 1;
 
     /** 紐付1件——現実側の箱位置と国側の口位置の対 */
     public record Binding(int id, UUID binOwner, long overworldBinPos, long mouthPos) {
@@ -29,6 +31,7 @@ public class BinBindingsData extends SavedData {
     }
 
     private final List<Binding> bindings = new ArrayList<>();
+    private int schemaVersion = CURRENT_SCHEMA_VERSION;
     private int nextId = 1;
 
     public static BinBindingsData create() {
@@ -37,6 +40,7 @@ public class BinBindingsData extends SavedData {
 
     public static BinBindingsData load(CompoundTag tag, HolderLookup.Provider registries) {
         BinBindingsData data = new BinBindingsData();
+        data.schemaVersion = tag.contains("schema_version") ? tag.getInt("schema_version") : UNVERSIONED_SCHEMA_VERSION;
         data.nextId = tag.getInt("next_id");
         ListTag list = tag.getList("bindings", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
@@ -55,6 +59,7 @@ public class BinBindingsData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.putInt("schema_version", schemaVersion);
         tag.putInt("next_id", nextId);
         ListTag list = new ListTag();
         for (Binding b : bindings) {
@@ -134,6 +139,7 @@ public class BinBindingsData extends SavedData {
     /** 検証や移行で、保存済みスナップショットの内容をこのインスタンスへ復元する。 */
     public void restoreFrom(CompoundTag tag, HolderLookup.Provider registries) {
         BinBindingsData snapshot = load(tag, registries);
+        schemaVersion = snapshot.schemaVersion;
         nextId = snapshot.nextId;
         bindings.clear();
         bindings.addAll(snapshot.bindings);
