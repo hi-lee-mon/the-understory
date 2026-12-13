@@ -609,6 +609,26 @@ public final class Vs35StructureVillageVerification {
                             + " ledger=" + outlierLedgerKept);
             afterOutlierMaterialize.matches().forEach(match -> match.entity().discard());
             state.clearPlacement(joinProbeId);
+
+            // 撃破はmissingではない。倒した獣が後続のchunk load/materializeで復活しないことを固定する。
+            WaitingBeastEntity defeatedProbe = createLifecycleProbeBeast(level, joinProbeId, joinBase, 4.0D);
+            boolean defeatedProbeAdded = level.addFreshEntity(defeatedProbe);
+            boolean damageAccepted = defeatedProbe.hurt(level.damageSources().generic(), 100.0F);
+            boolean defeatedRecorded = state.isDefeated(joinProbeId);
+            // LivingEntityの死亡bodyは次tickまでentity sectionへ残る。復活判定だけを見るため、
+            // 死亡記録の確認後は検証側で即時除去する。
+            defeatedProbe.discard();
+            boolean defeatedRematerialized = com.understory.moonlight.MoonlightEnvironmentService.materializeBeast(
+                    level, joinProbeId, joinProbePos, state);
+            PersistentEntityLifecycleService.ScanResult<WaitingBeastEntity> afterDefeat =
+                    scanLifecycleProbeBeasts(level, joinProbeId, joinBase);
+            check.expect(defeatedProbeAdded && damageAccepted && defeatedRecorded && !defeatedRematerialized
+                            && afterDefeat.matches().isEmpty(),
+                    "撃破した待ちぼうけの獣は欠損修復で復活させない added=" + defeatedProbeAdded
+                            + " hurt=" + damageAccepted + " defeated=" + defeatedRecorded
+                            + " rematerialized=" + defeatedRematerialized
+                            + " count=" + afterDefeat.matches().size());
+            state.clearPlacement(joinProbeId);
         } finally {
             scanLifecycleProbeBeasts(level, beastId, base).matches().forEach(match -> match.entity().discard());
             state.clearPlacement(beastId);

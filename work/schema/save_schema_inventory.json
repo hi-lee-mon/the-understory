@@ -25,9 +25,9 @@
       "path": "mod/src/main/java/com/understory/salvage/ContentPlacementData.java",
       "data_name": "understory_content_placements",
       "layer": "shared",
-      "schema_version": 3,
+      "schema_version": 4,
       "migration_status": "versioned",
-      "responsibility": "コンテンツ配置の実体化状態、配置schema、座標スナップショット"
+      "responsibility": "コンテンツ配置の実体化状態、配置schema、座標スナップショット、巡回実体の撃破終端"
     },
     {
       "class_name": "DeathCustodyData",

@@ -19,7 +19,7 @@ import java.util.UUID;
  * 静的な配置定義は JSON に置き、ここには実体化済み/取得済みだけを置く。
  */
 public class ContentPlacementData extends SavedData {
-    public static final int CURRENT_SCHEMA_VERSION = 3;
+    public static final int CURRENT_SCHEMA_VERSION = 4;
     public static final String DATA_NAME = "understory_content_placements";
 
     private int schemaVersion = CURRENT_SCHEMA_VERSION;
@@ -38,6 +38,7 @@ public class ContentPlacementData extends SavedData {
             PlacementState state = new PlacementState();
             state.materialized = row.getBoolean("materialized");
             state.superseded = row.getBoolean("superseded");
+            state.defeated = row.getBoolean("defeated");
             state.schemaVersion = row.contains("schema_version") ? row.getInt("schema_version") : 0;
             state.takenAt = row.getLong("taken_at");
             if (row.contains("position")) {
@@ -71,6 +72,7 @@ public class ContentPlacementData extends SavedData {
             PlacementState state = entry.getValue();
             row.putBoolean("materialized", state.materialized);
             row.putBoolean("superseded", state.superseded);
+            row.putBoolean("defeated", state.defeated);
             row.putInt("schema_version", state.schemaVersion);
             row.putLong("taken_at", state.takenAt);
             if (state.hasPosition) {
@@ -123,6 +125,20 @@ public class ContentPlacementData extends SavedData {
     public boolean isSuperseded(String placementId) {
         PlacementState state = placements.get(placementId);
         return state != null && state.superseded;
+    }
+
+    public boolean isDefeated(String placementId) {
+        PlacementState state = placements.get(placementId);
+        return state != null && state.defeated;
+    }
+
+    /** 一度だけ出る巡回実体が撃破されたことを、欠損修復と区別できる終端として記録する。 */
+    public void markDefeated(String placementId, int schemaVersion) {
+        PlacementState state = placements.computeIfAbsent(placementId, key -> new PlacementState());
+        state.materialized = true;
+        state.defeated = true;
+        state.schemaVersion = schemaVersion;
+        setDirty();
     }
 
     /** 古い実体が後から読み込まれても残らないよう、指定世代以外の同系統実体化を無効化する。 */
@@ -255,6 +271,7 @@ public class ContentPlacementData extends SavedData {
     private static final class PlacementState {
         private boolean materialized;
         private boolean superseded;
+        private boolean defeated;
         private int schemaVersion;
         private UUID takenBy;
         private long takenAt;

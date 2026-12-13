@@ -186,6 +186,11 @@ public final class MoonlightEnvironmentService {
             Position pos,
             ContentPlacementData state,
             Position legacyPos) {
+        if (state.isDefeated(placementId)) {
+            // 撃破は欠損ではない。一度だけ出る契約の終端なので、deferred修復も閉じる。
+            PersistentEntityLifecycleService.clearDeferred(level, beastLifecycleKey(placementId));
+            return false;
+        }
         BlockPos base = new BlockPos(pos.x(), pos.y() + 1, pos.z());
         PersistentEntityLifecycleService.SearchArea area = beastSearchArea(base);
         if (!pos.equals(legacyPos)) {
@@ -260,6 +265,21 @@ public final class MoonlightEnvironmentService {
                     || (placement.verificationOnly() && !includeVerificationOnly)) {
                 continue;
             }
+            String placementId = entry.getKey().toString();
+            if (state.isDefeated(placementId)) {
+                // 撃破終端後にhiddenへ残った重複だけは、読めている範囲で除去する。
+                Optional<Position> defeatedPos = ContentPlacementService.resolvePosition(placement);
+                if (defeatedPos.isPresent()) {
+                    Position pos = defeatedPos.orElseThrow();
+                    PersistentEntityLifecycleService.scan(
+                            level,
+                            WaitingBeastEntity.class,
+                            beastSearchArea(new BlockPos(pos.x(), pos.y() + 1, pos.z())),
+                            entity -> placementId.equals(entity.placementId()))
+                            .matches().forEach(match -> match.entity().discard());
+                }
+                continue;
+            }
             Optional<Position> resolved = ContentPlacementService.resolvePosition(placement);
             if (resolved.isEmpty()) {
                 continue;
@@ -327,6 +347,11 @@ public final class MoonlightEnvironmentService {
                 || joining.placementId().isEmpty()) {
             return;
         }
+        if (ContentPlacementService.placementData(level.getServer()).isDefeated(joining.placementId())) {
+            // 撃破終端より古いhidden重複が後から読まれても復活させない。
+            event.setCanceled(true);
+            return;
+        }
         PersistentEntityLifecycleService.SearchArea area = joinSearchArea(level, joining);
         PersistentEntityLifecycleService.ScanResult<WaitingBeastEntity> scan = PersistentEntityLifecycleService.scan(
                 level,
@@ -359,6 +384,19 @@ public final class MoonlightEnvironmentService {
             }
         }
         return joiningArea;
+    }
+
+    /** 撃破はmissingではなく終端。同じ配置IDが後のchunk loadで欠損修復されないよう記録する。 */
+    public static void onLivingDeath(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof WaitingBeastEntity beast)
+                || event.getEntity().level().isClientSide()
+                || !(event.getEntity().level() instanceof ServerLevel level)
+                || beast.placementId().isEmpty()) {
+            return;
+        }
+        ContentPlacementService.placementData(level.getServer()).markDefeated(
+                beast.placementId(), ContentPlacementService.PLACEMENT_SCHEMA_VERSION);
+        PersistentEntityLifecycleService.clearDeferred(level, beastLifecycleKey(beast.placementId()));
     }
 
     private static List<BlockPos> patrolPoints(BlockPos base, String placementId) {
