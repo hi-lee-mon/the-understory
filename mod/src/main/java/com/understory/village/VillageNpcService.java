@@ -247,6 +247,13 @@ public final class VillageNpcService {
                 area,
                 villager -> villager != joining && key.equals(uniqueKeyOf(villager)));
         if (!scan.hasMatches() || scan.matches().stream().noneMatch(PersistentEntityLifecycleService.EntityMatch::visible)) {
+            // 正本より先に活動域外のlegacy bodyが読まれた場合でも、last-seen位置を台帳へ残す。
+            // 後続materializeが配置周辺だけへ狭まらず、同じ身体をboundedに採用できるようにする。
+            placementIdForJoin(level, joining, role).ifPresent(placementId ->
+                    com.understory.salvage.ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
+                            placementId,
+                            com.understory.salvage.ContentPlacementService.PLACEMENT_SCHEMA_VERSION,
+                            joining.blockPosition().asLong()));
             return;
         }
         // joinイベントは実体がLevelへ入る前に発火する。visibleな身体を正として、
@@ -257,6 +264,27 @@ public final class VillageNpcService {
         }
     }
 
+
+    /** joinしたNPCに対応する現在の配置ID。救出経路の古い月見翁だけは役割keyから配置を引く。 */
+    private static Optional<String> placementIdForJoin(ServerLevel level, Villager joining, String role) {
+        String placementId = joining.getPersistentData().getString(PLACEMENT_TAG);
+        if (!placementId.isEmpty()) {
+            return Optional.of(placementId);
+        }
+        if (!"moon_viewing_elder".equals(role)) {
+            return Optional.empty();
+        }
+        for (Map.Entry<net.minecraft.resources.ResourceLocation, com.understory.content.ContentDefinitions.PlacementDefinition> entry
+                : com.understory.content.UnderstoryContentManager.placements().entrySet()) {
+            com.understory.content.ContentDefinitions.PlacementDefinition placement = entry.getValue();
+            if ("npc".equals(placement.type()) && placement.subject().isPresent()
+                    && role.equals(placement.subject().orElseThrow())
+                    && placement.dimension().equals(level.dimension().location().toString())) {
+                return Optional.of(entry.getKey().toString());
+            }
+        }
+        return Optional.empty();
+    }
 
     /** 救出時の月見翁を、林側の巡回線と村側の移行先へ限定して探すための公開境界。 */
     public static PersistentEntityLifecycleService.SearchArea moonElderRescueArea(ServerLevel level, BlockPos fallbackHutPos) {

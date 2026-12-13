@@ -563,6 +563,7 @@ public final class Vs35StructureVillageVerification {
             PlacementDefinition joinProbe = UnderstoryContentManager.placements().get(ResourceLocation.parse(joinProbeId));
             Position joinProbePos = ContentPlacementService.resolvePosition(joinProbe).orElseThrow();
             BlockPos joinBase = new BlockPos(joinProbePos.x(), joinProbePos.y() + 1, joinProbePos.z());
+            state.clearPlacement(joinProbeId);
             scanLifecycleProbeBeasts(level, joinProbeId, joinBase).matches().forEach(match -> match.entity().discard());
             WaitingBeastEntity visibleFirst = createLifecycleProbeBeast(level, joinProbeId, joinBase, 2.0D);
             boolean firstAdded = level.addFreshEntity(visibleFirst);
@@ -581,6 +582,33 @@ public final class Vs35StructureVillageVerification {
                 farDuplicateJoin.discard();
             }
             scanLifecycleProbeBeasts(level, joinProbeId, joinBase).matches().forEach(match -> match.entity().discard());
+
+            // 旧セーブで巡回域外の身体が先にjoinした場合でも、last-seen位置を台帳へ残して
+            // 後続materializeが新規生成ではなく同じ身体を採用することを確認する。
+            state.clearPlacement(joinProbeId);
+            WaitingBeastEntity outlierFirst = createLifecycleProbeBeast(level, joinProbeId, joinBase, 80.0D);
+            boolean outlierAdded = level.addFreshEntity(outlierFirst);
+            boolean outlierMaterialized = com.understory.moonlight.MoonlightEnvironmentService.materializeBeast(
+                    level, joinProbeId, joinProbePos, state);
+            PersistentEntityLifecycleService.SearchArea outlierAuditArea = PersistentEntityLifecycleService.SearchArea.union(
+                    com.understory.moonlight.MoonlightEnvironmentService.searchAreaForBeast(joinBase),
+                    com.understory.moonlight.MoonlightEnvironmentService.searchAreaForBeast(outlierFirst.blockPosition()));
+            PersistentEntityLifecycleService.ScanResult<WaitingBeastEntity> afterOutlierMaterialize = PersistentEntityLifecycleService.scan(
+                    level,
+                    WaitingBeastEntity.class,
+                    outlierAuditArea,
+                    entity -> joinProbeId.equals(entity.placementId()));
+            boolean outlierLedgerKept = state.materializedPosition(joinProbeId)
+                    .map(savedPos -> BlockPos.of(savedPos).equals(outlierFirst.blockPosition()))
+                    .orElse(false);
+            check.expect(outlierAdded && outlierMaterialized && afterOutlierMaterialize.matches().size() == 1
+                            && outlierFirst.getUUID().equals(afterOutlierMaterialize.matches().getFirst().entity().getUUID())
+                            && outlierLedgerKept,
+                    "巡回域外で先にjoinした古い獣bodyをlast-seen台帳から採用する added=" + outlierAdded
+                            + " count=" + afterOutlierMaterialize.matches().size()
+                            + " ledger=" + outlierLedgerKept);
+            afterOutlierMaterialize.matches().forEach(match -> match.entity().discard());
+            state.clearPlacement(joinProbeId);
         } finally {
             scanLifecycleProbeBeasts(level, beastId, base).matches().forEach(match -> match.entity().discard());
             state.clearPlacement(beastId);

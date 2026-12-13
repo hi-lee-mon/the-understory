@@ -229,7 +229,10 @@ public final class MoonlightEnvironmentService {
         if (resolution.action() != PersistentEntityLifecycleService.LifecycleAction.SPAWNED) {
             resolution.entity().orElseThrow().configureIfChanged(placementId, patrolPoints(base, placementId));
         }
-        state.markMaterializedAt(placementId, ContentPlacementService.PLACEMENT_SCHEMA_VERSION, base.asLong());
+        // mobileな獣は配置アンカーではなく最後に確認した身体位置を台帳へ残す。
+        // 旧位置や巡回外で採用した身体を、次回のbounded scanでも見失わないようにする。
+        BlockPos ledgerPos = resolution.entity().map(WaitingBeastEntity::blockPosition).orElse(base);
+        state.markMaterializedAt(placementId, ContentPlacementService.PLACEMENT_SCHEMA_VERSION, ledgerPos.asLong());
         if (!resolution.scan().sectionsLoaded()) {
             // 1体採用できても、未読sectionへ別の身体が残っている可能性は残る。
             // 読み切れた後にもう一度reconcileし、後出しの重複まで畳む。
@@ -331,6 +334,10 @@ public final class MoonlightEnvironmentService {
                 area,
                 entity -> entity != joining && joining.placementId().equals(entity.placementId()));
         if (!scan.hasMatches() || scan.matches().stream().noneMatch(PersistentEntityLifecycleService.EntityMatch::visible)) {
+            // 正本より先に巡回域外のlegacy bodyが読まれた場合でも、その位置を台帳へ残す。
+            // 後続materializeは配置周辺だけでなくlast-seen位置もbounded scanへ合成できる。
+            ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
+                    joining.placementId(), ContentPlacementService.PLACEMENT_SCHEMA_VERSION, joining.blockPosition().asLong());
             return;
         }
         event.setCanceled(true);

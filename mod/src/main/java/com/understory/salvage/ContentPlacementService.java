@@ -541,7 +541,10 @@ public final class ContentPlacementService {
                     () -> materializeCurrentNpc(level, placementId, legacyPos, lifecycleKey));
             return true;
         }
-        state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, currentPos.asLong());
+        // mobile NPCは配置アンカーではなく最後に確認した身体位置を台帳へ残す。
+        // 配置変更や巡回外legacy bodyをまたいでも、次回scanが同じ身体を採用できるようにする。
+        BlockPos ledgerPos = resolution.entity().map(net.minecraft.world.entity.npc.Villager::blockPosition).orElse(currentPos);
+        state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, ledgerPos.asLong());
         if (!resolution.scan().sectionsLoaded()) {
             // 1体採用できても、未読sectionへ別の身体が残っている可能性は残る。
             // 獣と同じく、読み切れた後のreconcileで後出しの重複まで畳む。
