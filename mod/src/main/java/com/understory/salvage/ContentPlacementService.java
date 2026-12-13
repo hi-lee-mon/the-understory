@@ -7,6 +7,7 @@ import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
 import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import com.understory.content.UnderstoryContentManager;
+import com.understory.persistence.PersistentEntityLifecycleService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -63,6 +64,7 @@ public final class ContentPlacementService {
                 queueMaterialization(level, entry.getKey().toString(), chunkPos);
             }
         }
+        PersistentEntityLifecycleService.wakeForChunk(level, chunkPos);
     }
 
     /**
@@ -78,12 +80,14 @@ public final class ContentPlacementService {
 
     public static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
         processPending(event.getServer());
+        PersistentEntityLifecycleService.processDeferred(event.getServer());
     }
 
     public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
         synchronized (PENDING) {
             PENDING.clear();
         }
+        PersistentEntityLifecycleService.clearServer(event.getServer());
         com.understory.village.VillageNpcService.clearRuntimeState(event.getServer());
     }
 
@@ -169,7 +173,7 @@ public final class ContentPlacementService {
 
     private static final Map<PendingKey, Set<String>> PENDING = new java.util.HashMap<>();
 
-    /** 検証・後続の動的生成からも使える実体化処理。戻り値は新規実体化または既存再利用があったか。 */
+    /** 検証・後続の動的生成からも使える実体化処理。戻り値は新規実体化・既存再利用・deferred受付のいずれかが起きたか。 */
     public static boolean materialize(ServerLevel level, String placementId, PlacementDefinition placement, Position pos) {
         ContentPlacementData state = placementData(level.getServer());
         if ("environment_text".equals(placement.type())) {
@@ -193,95 +197,85 @@ public final class ContentPlacementService {
         if ("waiting_beast".equals(placement.type())) {
             return com.understory.moonlight.MoonlightEnvironmentService.materializeBeast(level, placementId, pos, state);
         }
-        if ((SalvageObjectData.WORLD_UNIQUE.equals(placement.layer()) || SalvageObjectData.SHARED_ORIGIN.equals(placement.layer()))
-                && state.isTaken(placementId)) {
-            return false;
-        }
+        boolean sharedTerminal = (SalvageObjectData.WORLD_UNIQUE.equals(placement.layer()) || SalvageObjectData.SHARED_ORIGIN.equals(placement.layer()))
+                && state.isTaken(placementId);
+        boolean individualTerminal = false;
         if (SalvageObjectData.INDIVIDUAL.equals(placement.layer())) {
             if (placement.targetUuid().isEmpty()) {
                 TheUnderstory.LOGGER.warn("[VS-16] individual 配置には target_uuid が必要です: {}", placementId);
                 return false;
             }
-            if (state.hasAcquired(placementId, placement.targetUuid().orElseThrow())) {
-                return false;
-            }
+            individualTerminal = state.hasAcquired(placementId, placement.targetUuid().orElseThrow());
         }
 
-        // hidden chunkの実体はvisible storageへ出ない。生成済み/読込済みでもここで見落とすと、
-        // 再起動や事前生成のたびに同じ世界一意品が増える。座席直しが境界を跨ぐ可能性まで見て、
-        // 周辺chunkの永続実体sectionをvisible/hidden両方から冪等化対象として読む。
-        List<SalvageObjectEntity> matches = salvageObjectsAroundIncludingHidden(
-                level, pos, placementId, placement.targetUuid());
-        SalvageObjectEntity kept = matches.isEmpty() ? null : matches.getFirst();
-        for (int i = 1; i < matches.size(); i++) {
-            matches.get(i).discard();
+        String lifecycleKey = salvageLifecycleKey(placementId);
+        if (sharedTerminal || individualTerminal) {
+            // 拾得済みでもhiddenへ残った重複表示を放置すると、後からvisibleになったとき二重拾得へ戻る。
+            // 読めているvisible/hidden sectionから一致実体を掃除し、未読sectionへは次回chunk load/materializeで再度掛ける。
+            retireSalvageObjectCopies(level, blockPos(pos), placementId, placement.targetUuid());
+            return false;
         }
-        boolean persistentEntitiesLoaded = persistentEntitiesLoadedAround(level, pos);
-        if (kept == null && state.isMaterialized(placementId) && !persistentEntitiesLoaded) {
-            // hidden chunkでは保存済み実体がentity managerへまだ載らない。ここで新規生成すると、
-            // 後からvisibleになった保存済み実体と必ず二重になる。台帳済みなら実体ロード後へ判断を遅らせ、
-            // ロード済みで欠けている場合だけ下の通常経路で修復生成する。
+
+        PersistentEntityLifecycleService.Resolution<SalvageObjectEntity> resolution = PersistentEntityLifecycleService.reconcile(
+                level,
+                SalvageObjectEntity.class,
+                salvageSearchArea(pos),
+                entity -> placementId.equals(entity.placementId()) && entity.targetUuid().equals(placement.targetUuid()),
+                true,
+                // 台帳なし初回は同tick生成を保ち、既存実体がありうる台帳済み配置だけ厳密にdeferredへする。
+                state.isMaterialized(placementId),
+                () -> new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level),
+                entity -> {
+                    var lorePage = placement.lorePageId()
+                            .map(ResourceLocation::parse)
+                            .map(UnderstoryContentManager::lorePage)
+                            .orElse(null);
+                    var stack = SalvageObjectFactory.createStack(placementId, placement, lorePage);
+                    entity.configure(placementId, placement.layer(), placement.lorePageId(), placement.targetUuid(), stack);
+                    BlockPos seated = seatSalvageObjectPosition(level, blockPos(pos));
+                    entity.setPos(seated.getX() + 0.5D, seated.getY(), seated.getZ() + 0.5D);
+                });
+        if (resolution.action() == PersistentEntityLifecycleService.LifecycleAction.DEFERRED_UNLOADED) {
+            PersistentEntityLifecycleService.defer(level, lifecycleKey, salvageSearchArea(pos), blockPos(pos),
+                    () -> materialize(level, placementId, placement, pos));
             return true;
         }
-        if (kept == null) {
-            var lorePage = placement.lorePageId()
-                    .map(ResourceLocation::parse)
-                    .map(UnderstoryContentManager::lorePage)
-                    .orElse(null);
-            var stack = SalvageObjectFactory.createStack(placementId, placement, lorePage);
-            kept = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
-            kept.configure(placementId, placement.layer(), placement.lorePageId(), placement.targetUuid(), stack);
-            BlockPos seated = seatSalvageObjectPosition(level, blockPos(pos));
-            kept.setPos(seated.getX() + 0.5D, seated.getY(), seated.getZ() + 0.5D);
-            if (!level.addFreshEntity(kept)) {
-                return false;
-            }
+        if (resolution.presentOrDeferred()) {
+            state.markMaterialized(placementId, PLACEMENT_SCHEMA_VERSION);
+            PersistentEntityLifecycleService.clearDeferred(level, lifecycleKey);
+            return true;
         }
-        state.markMaterialized(placementId, PLACEMENT_SCHEMA_VERSION);
-        return true;
+        return false;
     }
 
-    /**
-     * 配置IDと対象者の組は一意なので、visibleなAABBだけでなくentity section内のhidden実体まで読む。
-     * vanillaの公開走査はhiddenを返さず、チャンク読込順へ依存した二重生成の原因になる。
-     */
-    private static List<SalvageObjectEntity> salvageObjectsAroundIncludingHidden(
-            ServerLevel level,
-            Position pos,
-            String placementId,
-            Optional<UUID> targetUuid) {
-        List<SalvageObjectEntity> matches = new ArrayList<>();
-        int centerChunkX = pos.x() >> 4;
-        int centerChunkZ = pos.z() >> 4;
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                long chunkKey = net.minecraft.world.level.ChunkPos.asLong(centerChunkX + dx, centerChunkZ + dz);
-                level.entityManager.sectionStorage.getExistingSectionsInChunk(chunkKey).forEach(section ->
-                        section.getEntities()
-                                .filter(SalvageObjectEntity.class::isInstance)
-                                .map(SalvageObjectEntity.class::cast)
-                                .filter(entity -> !entity.isRemoved()
-                                        && placementId.equals(entity.placementId())
-                                        && entity.targetUuid().equals(targetUuid))
-                                .forEach(matches::add));
-            }
-        }
-        return matches;
+    /** 座席直しは最大2ブロック横へ動くため、実際に横切りうるchunkだけを走査対象にする。 */
+    private static PersistentEntityLifecycleService.SearchArea salvageSearchArea(Position pos) {
+        return PersistentEntityLifecycleService.SearchArea.aroundBlock(blockPos(pos), 2);
     }
 
-    /** 座席直しは最大2ブロック横へ動くため、中心chunkだけでなく走査対象と同じ周辺chunkの実体ロードを待つ。 */
-    private static boolean persistentEntitiesLoadedAround(ServerLevel level, Position pos) {
-        int centerChunkX = pos.x() >> 4;
-        int centerChunkZ = pos.z() >> 4;
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                long chunkKey = net.minecraft.world.level.ChunkPos.asLong(centerChunkX + dx, centerChunkZ + dz);
-                if (!level.entityManager.areEntitiesLoaded(chunkKey)) {
-                    return false;
-                }
-            }
+    private static String salvageLifecycleKey(String placementId) {
+        return "salvage:" + placementId;
+    }
+
+    /** 拾得・世代交代の直後に、同じ配置ID/対象者の残余表示をvisible/hidden sectionから除去する。 */
+    public static int retireSalvageObjectCopies(ServerLevel level, BlockPos center, String placementId, Optional<UUID> targetUuid) {
+        PersistentEntityLifecycleService.SearchArea area = PersistentEntityLifecycleService.SearchArea.aroundBlock(center, 2);
+        PersistentEntityLifecycleService.RetireResult<SalvageObjectEntity> retired = PersistentEntityLifecycleService.retire(
+                level,
+                SalvageObjectEntity.class,
+                area,
+                entity -> placementId.equals(entity.placementId()) && entity.targetUuid().equals(targetUuid));
+        PersistentEntityLifecycleService.ScanResult<SalvageObjectEntity> scan = retired.scan();
+        int discarded = retired.discardedCount();
+        String lifecycleKey = salvageLifecycleKey(placementId);
+        if (scan.sectionsLoaded()) {
+            PersistentEntityLifecycleService.clearDeferred(level, lifecycleKey);
+        } else {
+            // 未読sectionに残余がいるかはこの時点では分からない。終端状態でも確定するまで再開する。
+            PersistentEntityLifecycleService.defer(level, lifecycleKey, area, center,
+                    () -> retireSalvageObjectCopies(level, center, placementId, targetUuid));
         }
-        return true;
+        return discarded;
     }
 
     /** 構造物が別チャンク側へ先に実体化した拾得表示を覆っても、最終的には見える位置へ直す。 */

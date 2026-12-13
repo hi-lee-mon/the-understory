@@ -1,5 +1,6 @@
 package com.understory.verify;
 
+import com.mojang.authlib.GameProfile;
 import com.understory.TheUnderstory;
 import com.understory.chapter.ChapterEndingService;
 import com.understory.chapter.ChapterProgressData;
@@ -10,9 +11,11 @@ import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.foreign.ForeignChunkService;
 import com.understory.foreign.ForeignWorldData;
+import com.understory.persistence.PersistentEntityLifecycleService;
 import com.understory.salvage.ContentPlacementData;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectEntity;
+import com.understory.salvage.SalvagePickupService;
 import com.understory.village.EdgeRuinTemplateBuilder;
 import com.understory.village.ModularStructureAssembler;
 import com.understory.village.VillageDailyLifeService;
@@ -29,6 +32,7 @@ import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.ArrayList;
@@ -46,6 +50,13 @@ public final class Vs35StructureVillageVerification {
     private static boolean restartHiddenFirst;
     private static boolean restartHiddenSecond;
     private static boolean restartHiddenForcedBefore;
+    private static int restartHiddenBeforeCopies;
+    private static int restartHiddenAfterCopies;
+    private static String lifecycleHiddenObjectId;
+    private static Position lifecycleHiddenObjectPos;
+    private static boolean lifecycleHiddenInitialCall;
+    private static int lifecycleHiddenImmediateCopies;
+    private static final Map<Long, Boolean> lifecycleHiddenForcedBefore = new java.util.HashMap<>();
 
     private Vs35StructureVillageVerification() {
     }
@@ -59,7 +70,7 @@ public final class Vs35StructureVillageVerification {
                 return;
             }
             tickStarted = true;
-            finishAt = event.getServer().getTickCount() + 20;
+            finishAt = event.getServer().getTickCount() + 35;
             runVerification(event.getServer());
             return;
         }
@@ -108,9 +119,11 @@ public final class Vs35StructureVillageVerification {
                         ContentPlacementData state = ContentPlacementService.placementData(server);
                         List<SalvageObjectEntity> copies = salvageObjectsInEntitySections(level, restartHiddenObjectPos, restartHiddenObjectId);
                         check.expect(restartHiddenFirst && restartHiddenSecond
+                                        && restartHiddenAfterCopies == restartHiddenBeforeCopies
                                         && state.isMaterialized(restartHiddenObjectId)
                                         && copies.size() == 1,
-                                "再起動後のhidden chunk実体が遅延読込後も重複なく1件へ畳まれる count=" + copies.size());
+                                "再起動後のhidden chunk実体が遅延読込後も重複なく1件へ畳まれる before=" + restartHiddenBeforeCopies
+                                        + " immediate=" + restartHiddenAfterCopies + " count=" + copies.size());
                     } finally {
                         level.setChunkForced(restartHiddenObjectPos.x() >> 4, restartHiddenObjectPos.z() >> 4, restartHiddenForcedBefore);
                     }
@@ -120,6 +133,7 @@ public final class Vs35StructureVillageVerification {
             check.expect(false, "再起動後の遅延確認で例外が発生しない");
             TheUnderstory.LOGGER.error("[S2-06] delayed verification exception", e);
         }
+        finishLifecycleFoundationVerification(server, check);
         check.finish("vs35");
     }
 
@@ -247,51 +261,160 @@ public final class Vs35StructureVillageVerification {
                         && level.getBlockState(BlockPos.of(movedSign.orElseThrow())).is(Blocks.OAK_SIGN),
                 "入口を塞ぐ旧位置の生成看板は正典位置へ非破壊移行される");
 
+        if (!isRestartSecondRun()) {
+            verifyIsolatedHiddenEntityLifecycle(check, level);
+            verifyDeferredLifecycleProbe(check, level);
+            return;
+        }
+
         String hiddenObjectId = "understory:vs23_letter_scrap_entrance_2";
         PlacementDefinition hiddenObject = UnderstoryContentManager.placements().get(ResourceLocation.parse(hiddenObjectId));
         Position hiddenObjectPos = ContentPlacementService.resolvePosition(hiddenObject).orElseThrow();
-        if (isRestartSecondRun()) {
-            // 再起動直後は保存実体がentity sectionへ乗っていない。先に冪等化だけ行い、
-            // その後の自然なchunk読み込み相当で保存実体が1件だけ復帰することを20tick後に確認する。
-            restartHiddenObjectId = hiddenObjectId;
-            restartHiddenObjectPos = hiddenObjectPos;
-            restartHiddenFirst = ContentPlacementService.materialize(level, hiddenObjectId, hiddenObject, hiddenObjectPos);
-            restartHiddenSecond = ContentPlacementService.materialize(level, hiddenObjectId, hiddenObject, hiddenObjectPos);
-            restartHiddenForcedBefore = level.getForcedChunks().contains(net.minecraft.world.level.ChunkPos.asLong(
-                    hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4));
-            level.setChunkForced(hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4, true);
-            level.getChunk(hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4);
+        // 再起動直後は保存実体がentity sectionへ乗っていない。先に冪等化だけ行い、
+        // その後の自然なchunk読み込み相当で保存実体が1件だけ復帰することを後続tickで確認する。
+        restartHiddenObjectId = hiddenObjectId;
+        restartHiddenObjectPos = hiddenObjectPos;
+        restartHiddenBeforeCopies = salvageObjectsInEntitySections(level, hiddenObjectPos, hiddenObjectId).size();
+        restartHiddenFirst = ContentPlacementService.materialize(level, hiddenObjectId, hiddenObject, hiddenObjectPos);
+        restartHiddenSecond = ContentPlacementService.materialize(level, hiddenObjectId, hiddenObject, hiddenObjectPos);
+        restartHiddenAfterCopies = salvageObjectsInEntitySections(level, hiddenObjectPos, hiddenObjectId).size();
+        restartHiddenForcedBefore = level.getForcedChunks().contains(net.minecraft.world.level.ChunkPos.asLong(
+                hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4));
+        level.setChunkForced(hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4, true);
+        level.getChunk(hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4);
+    }
+
+    private static void verifyDeferredLifecycleProbe(VerificationChecker check, ServerLevel level) {
+        String probeId = "understory:vs35_lifecycle_probe";
+        PlacementDefinition probe = UnderstoryContentManager.placements().get(ResourceLocation.parse(probeId));
+        Position probePos = ContentPlacementService.resolvePosition(probe).orElseThrow();
+        ContentPlacementData state = ContentPlacementService.placementData(level.getServer());
+        // isolated lifecycleの直後なので実体はretire済み。台帳だけ残る再起動/欠損修復ケースを明示し、
+        // 台帳なし初回の同期生成ではなく、台帳済みのときだけdeferredを選ぶ分岐を確かめる。
+        state.clearPlacement(probeId);
+        state.markMaterialized(probeId, ContentPlacementService.PLACEMENT_SCHEMA_VERSION);
+        boolean first = ContentPlacementService.materialize(level, probeId, probe, probePos);
+        List<SalvageObjectEntity> immediateCopies = salvageObjectsInEntitySections(level, probePos, probeId);
+        check.expect(first && immediateCopies.isEmpty(),
+                "台帳済み配置はentity section未ロード時に新規生成せずdeferredへ進む count=" + immediateCopies.size());
+        lifecycleHiddenObjectId = probeId;
+        lifecycleHiddenObjectPos = probePos;
+        lifecycleHiddenInitialCall = first;
+        lifecycleHiddenImmediateCopies = immediateCopies.size();
+        int minChunkX = (probePos.x() - 2) >> 4;
+        int maxChunkX = (probePos.x() + 2) >> 4;
+        int minChunkZ = (probePos.z() - 2) >> 4;
+        int maxChunkZ = (probePos.z() + 2) >> 4;
+        for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
+            for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
+                long chunkKey = net.minecraft.world.level.ChunkPos.asLong(chunkX, chunkZ);
+                lifecycleHiddenForcedBefore.put(chunkKey, level.getForcedChunks().contains(chunkKey));
+                level.setChunkForced(chunkX, chunkZ, true);
+                level.getChunk(chunkX, chunkZ);
+            }
+        }
+    }
+
+    private static void finishLifecycleFoundationVerification(MinecraftServer server, VerificationChecker check) {
+        if (lifecycleHiddenObjectId == null || lifecycleHiddenObjectPos == null) {
             return;
         }
-        level.getChunk(hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4);
-        boolean hiddenFirst = ContentPlacementService.materialize(level, hiddenObjectId, hiddenObject, hiddenObjectPos);
-        List<SalvageObjectEntity> initialHiddenCopies = salvageObjectsInEntitySections(level, hiddenObjectPos, hiddenObjectId);
-        boolean duplicateAdded = false;
-        if (!initialHiddenCopies.isEmpty()) {
-            SalvageObjectEntity original = initialHiddenCopies.getFirst();
-            var lorePage = hiddenObject.lorePageId()
-                    .map(ResourceLocation::parse)
-                    .map(UnderstoryContentManager::lorePage)
-                    .orElse(null);
-            SalvageObjectEntity duplicate = new SalvageObjectEntity(
-                    com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
-            duplicate.configure(hiddenObjectId, hiddenObject.layer(), hiddenObject.lorePageId(), hiddenObject.targetUuid(),
-                    com.understory.salvage.SalvageObjectFactory.createStack(hiddenObjectId, hiddenObject, lorePage));
-            duplicate.setPos(original.getX(), original.getY(), original.getZ());
-            duplicateAdded = level.addFreshEntity(duplicate);
+        ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (level == null) {
+            check.expect(false, "deferred拾得表示確認で国次元が存在する");
+            return;
         }
-        boolean hiddenSecond = ContentPlacementService.materialize(level, hiddenObjectId, hiddenObject, hiddenObjectPos);
-        List<SalvageObjectEntity> hiddenCopies = salvageObjectsInEntitySections(level, hiddenObjectPos, hiddenObjectId);
-        boolean hiddenSectionObserved = hiddenCopies.stream().anyMatch(entity -> {
-            long chunkKey = net.minecraft.world.level.ChunkPos.asLong(
-                    entity.blockPosition().getX() >> 4, entity.blockPosition().getZ() >> 4);
-            return level.entityManager.sectionStorage.getExistingSectionsInChunk(chunkKey)
-                    .anyMatch(section -> !section.getStatus().isAccessible());
-        });
-        check.expect(hiddenFirst && duplicateAdded && hiddenSecond && hiddenCopies.size() == 1 && hiddenSectionObserved,
-                "hidden chunk内の拾得表示も二重実体化せず1体へ畳む first=" + hiddenFirst
-                        + " duplicateAdded=" + duplicateAdded + " second=" + hiddenSecond
-                        + " count=" + hiddenCopies.size() + " hidden=" + hiddenSectionObserved);
+        PlacementDefinition placement = UnderstoryContentManager.placements().get(ResourceLocation.parse(lifecycleHiddenObjectId));
+        ContentPlacementData state = ContentPlacementService.placementData(server);
+        List<SalvageObjectEntity> afterDeferred = salvageObjectsInEntitySections(level, lifecycleHiddenObjectPos, lifecycleHiddenObjectId);
+        long centerChunkKey = net.minecraft.world.level.ChunkPos.asLong(
+                lifecycleHiddenObjectPos.x() >> 4, lifecycleHiddenObjectPos.z() >> 4);
+        check.expect(lifecycleHiddenInitialCall && lifecycleHiddenImmediateCopies == 0
+                        && afterDeferred.size() == 1 && state.isMaterialized(lifecycleHiddenObjectId),
+                "台帳済み配置はentity section未ロード時に新規生成せずdeferred再開で1件へ到達する immediate=" + lifecycleHiddenImmediateCopies
+                        + " count=" + afterDeferred.size()
+                        + " centerLoaded=" + level.entityManager.areEntitiesLoaded(centerChunkKey)
+                        + " hasChunk=" + level.hasChunk(lifecycleHiddenObjectPos.x() >> 4, lifecycleHiddenObjectPos.z() >> 4));
+
+        state.clearPlacement(lifecycleHiddenObjectId);
+        boolean adopted = ContentPlacementService.materialize(level, lifecycleHiddenObjectId, placement, lifecycleHiddenObjectPos);
+        List<SalvageObjectEntity> afterAdopt = salvageObjectsInEntitySections(level, lifecycleHiddenObjectPos, lifecycleHiddenObjectId);
+        check.expect(adopted && afterAdopt.size() == 1 && state.isMaterialized(lifecycleHiddenObjectId),
+                "台帳なしの既存拾得表示を新規生成せず採用する count=" + afterAdopt.size());
+
+        for (Map.Entry<Long, Boolean> forced : lifecycleHiddenForcedBefore.entrySet()) {
+            level.setChunkForced(net.minecraft.world.level.ChunkPos.getX(forced.getKey()),
+                    net.minecraft.world.level.ChunkPos.getZ(forced.getKey()), forced.getValue());
+        }
+        lifecycleHiddenForcedBefore.clear();
+        lifecycleHiddenObjectId = null;
+        lifecycleHiddenObjectPos = null;
+    }
+
+    private static void verifyIsolatedHiddenEntityLifecycle(VerificationChecker check, ServerLevel level) {
+        String testObjectId = "understory:vs35_lifecycle_probe";
+        PlacementDefinition testObject = UnderstoryContentManager.placements().get(ResourceLocation.parse(testObjectId));
+        Position testPos = ContentPlacementService.resolvePosition(testObject).orElseThrow();
+        ContentPlacementData state = ContentPlacementService.placementData(level.getServer());
+        state.clearPlacement(testObjectId);
+        ContentPlacementService.retireSalvageObjectCopies(level, ContentPlacementService.blockPos(testPos), testObjectId, testObject.targetUuid());
+
+        var lorePage = testObject.lorePageId()
+                .map(ResourceLocation::parse)
+                .map(UnderstoryContentManager::lorePage)
+                .orElse(null);
+        var stack = com.understory.salvage.SalvageObjectFactory.createStack(testObjectId, testObject, lorePage);
+        SalvageObjectEntity original = createLifecycleProbeObject(level, testObjectId, testObject, testPos, stack);
+        SalvageObjectEntity duplicate = createLifecycleProbeObject(level, testObjectId, testObject, testPos, stack);
+        level.entityManager.addLegacyChunkEntities(java.util.stream.Stream.of(original, duplicate));
+
+        List<SalvageObjectEntity> beforeCollapse = salvageObjectsInEntitySections(level, testPos, testObjectId);
+        boolean hiddenSectionObserved = scanSalvageObjectsInEntitySections(level, testPos, testObjectId).matches().stream()
+                .anyMatch(match -> !match.visible());
+        boolean collapsed = ContentPlacementService.materialize(level, testObjectId, testObject, testPos);
+        List<SalvageObjectEntity> afterCollapse = salvageObjectsInEntitySections(level, testPos, testObjectId);
+        check.expect(beforeCollapse.size() == 2 && hiddenSectionObserved && collapsed && afterCollapse.size() == 1,
+                "hidden entity sectionの重複拾得表示をvisible化前に1体へ畳む before=" + beforeCollapse.size()
+                        + " hidden=" + hiddenSectionObserved + " count=" + afterCollapse.size());
+
+        state.clearPlacement(testObjectId);
+        boolean adopted = ContentPlacementService.materialize(level, testObjectId, testObject, testPos);
+        List<SalvageObjectEntity> afterAdopt = salvageObjectsInEntitySections(level, testPos, testObjectId);
+        check.expect(adopted && afterAdopt.size() == 1 && state.isMaterialized(testObjectId),
+                "台帳なしのhidden既存拾得表示を新規生成せず採用する count=" + afterAdopt.size());
+
+        SalvageObjectEntity pickupResidual = createLifecycleProbeObject(level, testObjectId, testObject, testPos, stack);
+        level.entityManager.addLegacyChunkEntities(java.util.stream.Stream.of(pickupResidual));
+        List<SalvageObjectEntity> beforePickup = salvageObjectsInEntitySections(level, testPos, testObjectId);
+        net.minecraft.server.level.ServerPlayer picker = FakePlayerFactory.get(level, new GameProfile(
+                java.util.UUID.fromString("7e571737-0000-4000-8000-000000000037"), "vs35_lifecycle"));
+        boolean picked = SalvagePickupService.tryPickup(picker, afterAdopt.getFirst());
+        List<SalvageObjectEntity> afterPickup = salvageObjectsInEntitySections(level, testPos, testObjectId);
+        check.expect(beforePickup.size() == 2 && picked && afterPickup.isEmpty() && state.isTaken(testObjectId),
+                "拾得成功時にhidden残余表示まで同じ配置IDからretireする before=" + beforePickup.size()
+                        + " count=" + afterPickup.size());
+
+        SalvageObjectEntity terminalResidual = createLifecycleProbeObject(level, testObjectId, testObject, testPos, stack);
+        level.entityManager.addLegacyChunkEntities(java.util.stream.Stream.of(terminalResidual));
+        List<SalvageObjectEntity> beforeTerminal = salvageObjectsInEntitySections(level, testPos, testObjectId);
+        boolean terminalResult = ContentPlacementService.materialize(level, testObjectId, testObject, testPos);
+        List<SalvageObjectEntity> afterRetire = salvageObjectsInEntitySections(level, testPos, testObjectId);
+        check.expect(beforeTerminal.size() == 1 && !terminalResult && afterRetire.isEmpty(),
+                "taken後の残余拾得表示をhiddenまで含めてretireする before=" + beforeTerminal.size()
+                        + " count=" + afterRetire.size());
+    }
+
+    private static SalvageObjectEntity createLifecycleProbeObject(
+            ServerLevel level,
+            String testObjectId,
+            PlacementDefinition testObject,
+            Position testPos,
+            net.minecraft.world.item.ItemStack stack) {
+        SalvageObjectEntity entity = new SalvageObjectEntity(
+                com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
+        entity.configure(testObjectId, testObject.layer(), testObject.lorePageId(), testObject.targetUuid(), stack);
+        entity.setPos(testPos.x() + 0.5D, testPos.y() + 1.0D, testPos.z() + 0.5D);
+        return entity;
     }
 
     private static boolean isRestartSecondRun() {
@@ -300,21 +423,18 @@ public final class Vs35StructureVillageVerification {
     }
 
     private static List<SalvageObjectEntity> salvageObjectsInEntitySections(ServerLevel level, Position center, String placementId) {
-        List<SalvageObjectEntity> matches = new ArrayList<>();
-        int centerChunkX = center.x() >> 4;
-        int centerChunkZ = center.z() >> 4;
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                long chunkKey = net.minecraft.world.level.ChunkPos.asLong(centerChunkX + dx, centerChunkZ + dz);
-                level.entityManager.sectionStorage.getExistingSectionsInChunk(chunkKey).forEach(section ->
-                        section.getEntities()
-                                .filter(SalvageObjectEntity.class::isInstance)
-                                .map(SalvageObjectEntity.class::cast)
-                                .filter(entity -> placementId.equals(entity.placementId()))
-                                .forEach(matches::add));
-            }
-        }
-        return matches;
+        return scanSalvageObjectsInEntitySections(level, center, placementId).matches().stream()
+                .map(PersistentEntityLifecycleService.EntityMatch::entity)
+                .toList();
+    }
+
+    private static PersistentEntityLifecycleService.ScanResult<SalvageObjectEntity> scanSalvageObjectsInEntitySections(
+            ServerLevel level, Position center, String placementId) {
+        return PersistentEntityLifecycleService.scan(
+                level,
+                SalvageObjectEntity.class,
+                PersistentEntityLifecycleService.SearchArea.aroundBlock(ContentPlacementService.blockPos(center), 2),
+                entity -> placementId.equals(entity.placementId()));
     }
 
     private static void verifyDailyLifeAndSafety(VerificationChecker check, MinecraftServer server, ServerLevel level) {

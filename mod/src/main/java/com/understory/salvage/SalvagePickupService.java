@@ -114,6 +114,9 @@ public final class SalvagePickupService {
                 0.55F,
                 0.9F);
         entity.discard();
+        // hiddenへ残った同IDの重複表示まで掃除する。未読section分はretire側のdeferred再開と次回materializeで掃除する。
+        ContentPlacementService.retireSalvageObjectCopies(
+                player.serverLevel(), entity.blockPosition(), entity.placementId(), entity.targetUuid());
         return true;
     }
 }

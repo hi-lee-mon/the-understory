@@ -99,6 +99,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs09MoonForestVerification::onServerStarted);
         // VS-16：salvage_object 配置の冪等実体化
         NeoForge.EVENT_BUS.addListener(com.understory.salvage.ContentPlacementService::onChunkLoad);
+        NeoForge.EVENT_BUS.addListener(com.understory.persistence.PersistentEntityLifecycleService::onChunkTicketLevelUpdated);
         NeoForge.EVENT_BUS.addListener(com.understory.salvage.ContentPlacementService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.salvage.ContentPlacementService::onServerStopping);
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageNpcService::onEntityJoinLevel);

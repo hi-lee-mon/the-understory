@@ -100,6 +100,8 @@
 - [ ] **D42 状態遷移で反対側の履歴時刻を0クリアしていないか**：完了/未完・開始/終了のように排他状態へ見える時刻でも、v1保存が両方を履歴として保持していた場合、immutable record再構成で未設定側を0へ落としていないか。0は未設定として既存値を引き継ぎ、遷移往復のfixtureで確認するか（既出事例：SAVE-02bレビューで、小遭遇完了時に旧式では残る未完開始時刻が消える欠陥を検出）
 - [ ] **D43 NBT数値型の寛容な読み方を厳格な単一型判定で壊していないか**：`CompoundTag#getInt/getLong/getDouble/getBoolean` は数値tag全般を受け取る。typed migrationで期待型だけを有効扱いし、intで保存されたlong相当値や数値booleanをmalformed/既定値へ落としていないか。数値はv1どおり意味を読み、非数値だけraw保全し、canonical保存では既定の型へ書き直すか（既出事例：SAVE-02c実装レビューで、`still_since` や `said_*` を厳格なTAG_LONG/TAG_BYTEだけで判定すると旧来の数値互換意味を失う欠陥を検出）
 - [ ] **D44 入れ子recordを一部項目の型不正で全損扱いしていないか**：compound自体は期待型なら、1項目でも不正だからと全履歴をraw扱い/作り直しにせず、有効な既知fieldはtyped側へ読み、型不正fieldだけunknownへ残すか。typed更新で初回時刻・有効累計・未知キーが失われないfixtureを持つか（既出事例：SAVE-02cレビューで、countだけ不正なsalvage recordを同品拾得時に新規作成し、正常なfirst_game_timeまで消える欠陥を検出）
+- [ ] **D45 永続実体のdeferred化は同期API契約を壊していないか**：冪等性を厳密化するために生成を非同期へ変えるとき、従来の `materialize`/検証/演出が同tick実体を前提にしていないか。台帳済みで既存実体の可能性がある場合だけ遅らせ、台帳なし初回生成は同期性を保つなど、policy分岐を明示するか（既出事例：HG-0104aで初回生成まで一律deferredへすると、VS-28の序盤拾得以降が連鎖失敗した）
+- [ ] **D46 deferred実体処理はunloadで失われずticket level変化でも起きるか**：deferred workをchunk unloadだけで破棄すると、hidden residualの掃除や修復が再開しないことがある。必要chunkが外れている間はparkし、`ChunkEvent.Load` だけでなく entity-ticking へのticket level上昇でもwakeするか。逆にアンロード中の全量走査はしないか（既出事例：HG-0104a実装レビューで、メモリへ残ったchunkの可視性変化がChunkEvent.Loadへ載らない抜け道を検出）
 
 ## E. 受入れ条件の質
 
@@ -232,3 +234,5 @@
 | D43 NBT数値型の寛容な読み方 | SAVE-02c実装レビューで検出した、数値tag全般を読めるv1アクセサを厳格な単一型へ絞り込むパターン | 2026-12-13 |
 | D44 入れ子recordの一部型不正での全損 | SAVE-02cレビューで検出した、1項目の不正でrecord全体をraw扱いしtyped更新時に正常履歴を消すパターン | 2026-12-13 |
 | E25 再起動検証の初回生成前提分離 | HG-0103実装レビューで検出した、再起動後も初回worldgen過程や性能計測を要求するパターン | 2026-12-13 |
+| D45 永続実体deferred化の同期API契約 | HG-0104a実装レビューで検出した、初回生成まで一律deferred化して同期materialize前提を壊すパターン | 2026-12-13 |
+| D46 deferred実体処理のticket level wake | HG-0104a実装レビューで検出した、ChunkEvent.Loadだけではメモリ残留chunkの可視性変化を拾えないパターン | 2026-12-13 |
