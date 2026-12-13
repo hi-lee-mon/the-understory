@@ -35,7 +35,9 @@
     189
   ],
   "prs": [
-    184
+    184,
+    190,
+    192
   ]
 }
 ---
@@ -48,12 +50,16 @@
 
 SAVE-02設計（Issue #186）も完了した。raw `CompoundTag` attachment 7件をimmutable Java record＋`IAttachmentSerializer<CompoundTag,T>`へ移し、schema_versionは1のまま保存へ明示し、欠損=1・int以外=警告修復・未来版=保持警告・未知キー再帰保全で扱う方針が確定した。small encounterは `sites` を正本、rootは `latestSite` からの後方互換投影とする。ItemStack NBTは `SerializedItemStack` 相当で保全する。
 
-残る中核は、SAVE-02a/b/cの実装である。ここが終わるまでHG-0102は完了にしない。
+SAVE-02a（Issue #187 / PR #192）も完了した。`SaveSchemaSupport` / `UnknownTagFields` / `NbtAttachmentSerializer` を導入し、`player_village` / `player_chapter01` / `player_prologue` / `player_molder` をimmutable typed record化した。lintは `typed_nbt_serializer` を検出し、VS-36は欠損・未来版・malformed schema、未知キー再帰copy、dynamic型不正、CSV順序、molder全固定キーを pass=18 fail=0 で検証した。必須8件回帰はALL PASS。
+
+SAVE-02aレビューでは2つの型が重要だった。1つはimmutable更新で副作用後に古いsnapshotを全量上書きする欠陥（D38）、もう1つは `chest:<id>` と `chest:<id>:first` のsuffix衝突をNBT型まで見ずに誤分類する欠陥（D39）である。SAVE-02b/cでは同型を設計・実装レビューの必須観点にする。
+
+残る中核は、SAVE-02b/cの実装である。ここが終わるまでHG-0102は完了にしない。
 
 ## 次の推奨PR分割
 
-1. SAVE-02a（Issue #187）：共通helperと `player_village` / `player_chapter01` / `player_prologue` / `player_molder`、lint語彙拡張、vs36新設
-2. SAVE-02b（Issue #188）：`player_small_encounter` / `player_foreign_leftovers`、sites正本化、SerializedItemStack
+1. SAVE-02a（Issue #187）：**完了**（PR #192。共通helper、4件のtyped record、lint語彙拡張、vs36新設）
+2. SAVE-02b（Issue #188）：`player_small_encounter` / `player_foreign_leftovers`、sites正本化、SerializedItemStack——**次の推奨着手**
 3. SAVE-02c（Issue #189）：`player_nomi`、`said_*` / `sniffed_*` / `salvage_records` のtyped化
 4. SAVE-02完了後にHG-0103の再起動回帰へ進む
 

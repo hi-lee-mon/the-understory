@@ -23,7 +23,7 @@
 
 ## 現在の作業
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
-- [HG-0102](work/handoff/nodes/HG-0102-save-schema-foundation.md) 全保存データのschema_version・移行手続き・raw CompoundTag脱却方針を統一する（Issue #183/#186/#187/#188/#189、PR #184）
+- [HG-0102](work/handoff/nodes/HG-0102-save-schema-foundation.md) 全保存データのschema_version・移行手続き・raw CompoundTag脱却方針を統一する（Issue #183/#186/#187/#188/#189、PR #184/#190/#192）
 
 ## 次に進める順序
 1. [HG-0103](work/handoff/nodes/HG-0103-restart-regression.md) 回帰検証が結果行を見て強制終了するだけでなく、正常停止・再起動・再検証を通るようにする
