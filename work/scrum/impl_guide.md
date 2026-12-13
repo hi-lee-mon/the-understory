@@ -1,6 +1,6 @@
 # 実装チーム共通手順（The Understory スクラム）
 
-> 実装者セッションは必ず最初にこのファイルと AGENTS.md・STATE.md・docs/75 を読むこと。
+> 実装者セッションは必ず最初にこのファイルと AGENTS.md・生成ビューの STATE.md・必要な引き継ぎノード・docs/75 を読むこと。
 
 ## 環境
 - MOD コードは `mod/` 配下。NeoForge 21.1.268 / Minecraft 1.21.1 / Java 21
