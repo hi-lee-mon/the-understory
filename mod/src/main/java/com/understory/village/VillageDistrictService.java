@@ -47,12 +47,75 @@ public final class VillageDistrictService {
             }
         }
 
+        changed |= ensureStructureEntranceAccess(country);
+        if (beach != null) {
+            changed |= ensureResidentHomeFootbridge(country, beach.anchor("village_resident_home_plot"));
+        }
+
         SharedWorldStateData shared = DiscardSiteService.sharedData(server);
         if (!shared.villageEstablished() || shared.villageLevel() < 1) {
             shared.setVillageState(true, Math.max(1, shared.villageLevel()));
             changed = true;
         }
         return changed;
+    }
+
+    /** schema版に関係なく、既存の村建物入口だけは起動時に歩行可能へ補修する。 */
+    private static boolean ensureStructureEntranceAccess(ServerLevel level) {
+        boolean changed = false;
+        for (var entry : UnderstoryContentManager.placements().entrySet()) {
+            var placement = entry.getValue();
+            if (!"structure".equals(placement.type()) || placement.subject().isEmpty()) {
+                continue;
+            }
+            var pos = com.understory.salvage.ContentPlacementService.resolvePosition(placement);
+            if (pos.isPresent()) {
+                BlockPos anchor = new BlockPos(pos.get().x(), pos.get().y(), pos.get().z());
+                changed |= TemplateStructureBuilder.ensureSouthEntranceAccess(level, anchor, placement.subject().orElseThrow());
+            }
+        }
+        return changed;
+    }
+
+    /** 縁の民の住処と村中心の間にある浅瀬へ、拾った板材らしい小さな橋を掛ける。 */
+    private static boolean ensureResidentHomeFootbridge(ServerLevel level, LayoutAnchor homeAnchor) {
+        if (homeAnchor == null) {
+            return false;
+        }
+        Position home = homeAnchor.position();
+        boolean changed = false;
+        int deckBlockY = home.y() - 3;
+        int firstZ = home.z() + 6;
+        for (int x = home.x() + 1; x <= home.x() + 5; x++) {
+            for (int z = firstZ; z <= firstZ + 1; z++) {
+                BlockPos deckPos = new BlockPos(x, deckBlockY, z);
+                if (needsDeck(level, deckPos)) {
+                    changed |= placeIfFree(level, deckPos, Blocks.SPRUCE_PLANKS.defaultBlockState());
+                }
+            }
+        }
+        return changed;
+    }
+
+    /** 水位や崖で歩行面が切れている列だけを橋へ変え、既に近い地面がある列は自然地形へ残す。 */
+    private static boolean needsDeck(ServerLevel level, BlockPos deckPos) {
+        BlockState current = level.getBlockState(deckPos);
+        if (!current.getCollisionShape(level, deckPos).isEmpty()) {
+            return false;
+        }
+        boolean openDrop = false;
+        for (int y = deckPos.getY() - 1; y >= deckPos.getY() - 3; y--) {
+            BlockPos pos = new BlockPos(deckPos.getX(), y, deckPos.getZ());
+            BlockState state = level.getBlockState(pos);
+            if (!state.getFluidState().isEmpty()) {
+                return true;
+            }
+            if (!state.getCollisionShape(level, pos).isEmpty()) {
+                return false;
+            }
+            openDrop = true;
+        }
+        return openDrop;
     }
 
     private static boolean ensureLamp(ServerLevel level, LayoutAnchor anchor) {

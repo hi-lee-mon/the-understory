@@ -11,6 +11,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
+import java.util.Set;
+
 /**
  * S2-06：村の固定構造をNBTテンプレートで実体化する量産ビルダー。
  * アンカーは床中心を意味し続け、テンプレートは奇数幅でその中心へ合わせる。
@@ -34,6 +36,7 @@ public final class TemplateStructureBuilder {
                 .setKnownShape(true)
                 .setRandom(level.getRandom());
         template.placeInWorld(level, origin, origin, settings, level.getRandom(), 3);
+        ensureSouthEntranceAccess(level, anchor, kind);
         if ("common_bin_shelter".equals(kind)) {
             // 共同箱は屋根より先に存在するS1の機能接触点。床中心を抜いたNBTでも、
             // テンプレート側の床材で上下半分を消さないよう必ず座り直させる。
@@ -45,6 +48,7 @@ public final class TemplateStructureBuilder {
     /** 旧schemaの骨格を壊さず、空いている場所へだけ内装を補う既存ワールド移行。 */
     public static boolean upgradeExisting(ServerLevel level, BlockPos anchor, String kind) {
         boolean changed = false;
+        changed |= ensureSouthEntranceAccess(level, anchor, kind);
         switch (kind) {
             case "archive" -> {
                 changed |= placeIfReplaceable(level, anchor.offset(-2, 1, 0), Blocks.BARREL.defaultBlockState());
@@ -105,6 +109,37 @@ public final class TemplateStructureBuilder {
             }
             default -> {
                 return false;
+            }
+        }
+        return changed;
+    }
+
+    /** 村構造の南入口へ、既存ワールドからも冪等に使える歩行補修を行う。 */
+    public static boolean ensureSouthEntranceAccess(ServerLevel level, BlockPos anchor, String kind) {
+        if (!hasSouthDoor(kind)) {
+            return false;
+        }
+        return prepareSouthEntranceAccess(level, anchor);
+    }
+
+    private static boolean hasSouthDoor(String kind) {
+        return Set.of("archive", "newspaper_office", "training_hall", "edge_resident_home", "visitor_lodging").contains(kind);
+    }
+
+    /** 南入口の外側に1段ずつ下りる小さな足場を補う。既存ブロックは壊さず、空洞だけを埋める。 */
+    private static boolean prepareSouthEntranceAccess(ServerLevel level, BlockPos anchor) {
+        boolean changed = false;
+        int doorFootY = anchor.getY() + 1;
+        for (int distance = 1; distance <= 3; distance++) {
+            int desiredFootY = doorFootY - distance;
+            BlockPos column = new BlockPos(anchor.getX(), desiredFootY, anchor.getZ() + 3 + distance);
+            for (int y = desiredFootY - 1; y >= desiredFootY - 3; y--) {
+                BlockPos pos = new BlockPos(column.getX(), y, column.getZ());
+                BlockState current = level.getBlockState(pos);
+                if (!current.isAir() && !current.canBeReplaced()) {
+                    break;
+                }
+                changed |= level.setBlock(pos, Blocks.SPRUCE_PLANKS.defaultBlockState(), 3);
             }
         }
         return changed;

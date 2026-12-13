@@ -5,9 +5,9 @@
     "reef": "understory:drift_beach",
     "name": "village_forge_plot",
     "offset": {
-      "x": 0,
+      "x": 1,
       "y": 0,
-      "z": 2
+      "z": 4
     }
   },
   "subject": "sign_south",

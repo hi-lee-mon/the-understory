@@ -7,6 +7,7 @@ import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -64,12 +65,12 @@ public final class VillageDailyLifeService {
         }
     }
 
-    private record PathNode(int x, int y, int z, long parentKey) {
+    private record PathNode(int x, int y, int z, Long parentKey) {
     }
 
     private static final Map<UUID, PlannedPath> PATHS = new HashMap<>();
     private static final int PATH_RECALCULATE_TICKS = 80;
-    private static final int PATH_SEARCH_LIMIT = 5200;
+    private static final int PATH_SEARCH_LIMIT = 14000;
 
     private VillageDailyLifeService() {
     }
@@ -120,6 +121,11 @@ public final class VillageDailyLifeService {
         }
     }
 
+    /** 検証が巡回網そのものを確認できるよう、役割別ルートを読み取り専用で返す。 */
+    public static Map<String, List<String>> roleRoutes() {
+        return ROLE_ROUTES;
+    }
+
     private static void tickResident(ServerLevel level, Villager villager, long now) {
         String role = VillageNpcService.roleOf(villager);
         List<String> route = ROLE_ROUTES.get(role);
@@ -162,7 +168,7 @@ public final class VillageDailyLifeService {
     }
 
     /** 施設の中心にある機能ブロックへ乗らず、手入れ動作が読める隣接位置へ立つ。 */
-    private static BlockPos interactionPos(String anchorName, BlockPos anchor) {
+    public static BlockPos interactionPos(String anchorName, BlockPos anchor) {
         return switch (anchorName) {
             case "village_board_plot" -> anchor.offset(0, 1, 2);
             case "village_common_bin", "village_archive_plot", "village_newspaper_plot", "village_visitor_plot",
@@ -196,12 +202,7 @@ public final class VillageDailyLifeService {
             double wdx = waypointCenter.x - villager.getX();
             double wdz = waypointCenter.z - villager.getZ();
             double horizontalWaypointSqr = wdx * wdx + wdz * wdz;
-            if (waypoint.getY() > villager.getY() + 0.20D && horizontalWaypointSqr < 0.81D) {
-                // 段差の村地形ではバニラstepHeightへ完全に依存せず、1段だけ静かに乗る。
-                // ジャンプアニメを出さないのは、年寄りと子どもが飛び跳ねて見えないようにするため。
-                villager.setPos(villager.getX(), waypoint.getY(), villager.getZ());
-            }
-            if (horizontalWaypointSqr < 0.30D) {
+            if (horizontalWaypointSqr < 0.30D && waypoint.getY() <= villager.getY() + 0.25D) {
                 path = path.advance();
                 PATHS.put(id, path);
                 if (path.cursor() < path.nodes().size()) {
@@ -219,8 +220,28 @@ public final class VillageDailyLifeService {
             return;
         }
         double targetY = directionTarget.y - 0.5D;
-        double vertical = Math.max(-0.025D, Math.min(0.045D, (targetY - villager.getY()) * 0.18D));
+        double yDifference = targetY - villager.getY();
+        // 1段の地形はバニラstepHeight(0.6)を超えるため、小さい正の速度で数tick掛けて乗る。
+        // 0.02前後の微速度だと接地判定だけを壊して進めないが、0.18なら数tickで段差頭を越える。
+        // 瞬間移動より腰の上下が滑らかに見え、水平移動は経路の密なwaypointへ限定される。
+        double vertical = yDifference < 0.0D
+                ? Math.max(-0.025D, yDifference * 0.18D)
+                : Math.min(0.18D, yDifference * 0.35D);
         Vec3 movement = new Vec3(dx / length * 0.055D, vertical, dz / length * 0.055D);
+        // 地形接触の丸め誤差で 64.999999… に張り付くと、見た目上は同じ高さの
+        // 草ブロック側面へ永久に当たり続ける。数mm未満の沈みだけ先に整数高さへ戻す。
+        double yFraction = villager.getY() - Math.floor(villager.getY());
+        if (yFraction > 0.98D) {
+            villager.setPos(villager.getX(), Math.ceil(villager.getY()), villager.getZ());
+        }
+        // 手動移動は重力パイプを通らないため、地形へ接している巡回者だけは
+        // 明示的に接地扱いへ戻し、vanillaの段差踏み越えを使える状態にする。
+        double groundedFraction = villager.getY() - Math.floor(villager.getY());
+        if (!villager.onGround()
+                && (groundedFraction < 0.08D || groundedFraction > 0.92D)
+                && !level.noCollision(villager, villager.getBoundingBox().move(0.0D, -0.08D, 0.0D))) {
+            villager.setOnGround(true);
+        }
         villager.move(MoverType.SELF, movement);
         float yaw = (float) (Math.atan2(dz, dx) * 180.0D / Math.PI) - 90.0F;
         villager.setYRot(yaw);
@@ -240,32 +261,35 @@ public final class VillageDailyLifeService {
         Deque<PathNode> queue = new ArrayDeque<>();
         Map<Long, PathNode> nodes = new HashMap<>();
         Set<Long> visited = new HashSet<>();
-        PathNode first = new PathNode(startCell.getX(), startCell.getY(), startCell.getZ(), -1L);
+        PathNode first = new PathNode(startCell.getX(), startCell.getY(), startCell.getZ(), null);
         queue.add(first);
-        nodes.put(packXZ(startCell.getX(), startCell.getZ()), first);
-        visited.add(packXZ(startCell.getX(), startCell.getZ()));
+        nodes.put(BlockPos.asLong(first.x(), first.y(), first.z()), first);
+        visited.add(BlockPos.asLong(first.x(), first.y(), first.z()));
         PathNode found = null;
         int searched = 0;
         while (!queue.isEmpty() && searched < PATH_SEARCH_LIMIT) {
             PathNode current = queue.removeFirst();
             searched++;
-            if (current.x() == goalCell.getX() && current.z() == goalCell.getZ()) {
+            if (current.x() == goalCell.getX() && current.y() == goalCell.getY() && current.z() == goalCell.getZ()) {
                 found = current;
                 break;
             }
             for (int[] direction : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
                 int nx = current.x() + direction[0];
                 int nz = current.z() + direction[1];
-                long key = packXZ(nx, nz);
-                if (visited.contains(key) || !bounds.contains(nx, current.y(), nz)) {
+                if (!bounds.contains(nx, current.y(), nz)) {
                     continue;
                 }
                 Integer ny = walkableYNear(level, nx, nz, current.y());
                 if (ny == null) {
                     continue;
                 }
+                long key = BlockPos.asLong(nx, ny, nz);
+                if (visited.contains(key)) {
+                    continue;
+                }
                 visited.add(key);
-                PathNode next = new PathNode(nx, ny, nz, packXZ(current.x(), current.z()));
+                PathNode next = new PathNode(nx, ny, nz, BlockPos.asLong(current.x(), current.y(), current.z()));
                 nodes.put(key, next);
                 queue.addLast(next);
             }
@@ -277,8 +301,8 @@ public final class VillageDailyLifeService {
         PathNode current = found;
         while (current != null) {
             reversed.add(new BlockPos(current.x(), current.y(), current.z()));
-            long parentKey = current.parentKey();
-            current = parentKey < 0 ? null : nodes.get(parentKey);
+            Long parentKey = current.parentKey();
+            current = parentKey == null ? null : nodes.get(parentKey);
         }
         Collections.reverse(reversed);
         return reversed;
@@ -317,16 +341,17 @@ public final class VillageDailyLifeService {
 
     private static boolean isOpen(ServerLevel level, BlockPos pos) {
         var state = level.getBlockState(pos);
-        return state.isAir() || state.canBeReplaced() || state.getCollisionShape(level, pos).isEmpty();
+        if (state.isAir() || state.canBeReplaced()) {
+            return true;
+        }
+        var collision = state.getCollisionShape(level, pos);
+        // カーペット程度の薄い床面は歩行面として扱う。看板や家具の本体は従来どおり閉塞とみなす。
+        return collision.isEmpty() || collision.max(Direction.Axis.Y) <= 0.125D;
     }
 
     private static boolean hasSupport(ServerLevel level, BlockPos pos) {
         var state = level.getBlockState(pos);
         return !state.getCollisionShape(level, pos).isEmpty() && state.getFluidState().isEmpty();
-    }
-
-    private static long packXZ(int x, int z) {
-        return ((long) x + 4096L) * 8192L + (long) z + 4096L;
     }
 
     private static String facilityFor(String anchorName) {

@@ -1,6 +1,8 @@
 package com.understory.verify;
 
 import com.understory.TheUnderstory;
+import com.understory.chapter.ChapterEndingService;
+import com.understory.chapter.ChapterProgressData;
 import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
 import com.understory.content.ReefLayoutDefinitions.Position;
@@ -64,6 +66,7 @@ public final class Vs35StructureVillageVerification {
             verifyVillageTemplatesAndMigration(check, server, level);
             verifyEnvironmentalStorytelling(check, level);
             verifyDailyLifeAndSafety(check, server, level);
+            verifyLegacyFarmMigration(check, server);
             verifyModularFarm(check, level);
             verifyEdgeRuins(check, level);
             verifyForeignStagingAndPerformance(check, server);
@@ -162,6 +165,7 @@ public final class Vs35StructureVillageVerification {
 
     private static void verifyEnvironmentalStorytelling(VerificationChecker check, ServerLevel level) {
         int signs = 0;
+        List<String> missingSigns = new ArrayList<>();
         ContentPlacementData state = ContentPlacementService.placementData(level.getServer());
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
             if (!entry.getKey().getPath().startsWith("s206_village_")) {
@@ -170,12 +174,44 @@ public final class Vs35StructureVillageVerification {
             Optional<Long> pos = state.materializedPosition(entry.getKey().toString());
             if (pos.isPresent() && level.getBlockState(BlockPos.of(pos.orElseThrow())).is(Blocks.OAK_SIGN)) {
                 signs++;
+            } else {
+                missingSigns.add(entry.getKey().getPath() + "@"
+                        + pos.map(value -> BlockPos.of(value).toShortString()).orElse("unmaterialized"));
             }
         }
-        check.expect(signs == 5, "村の環境物語は長文説明でなく短い看板5件として置かれる");
+        check.expect(signs == 5, "村の環境物語は長文説明でなく短い看板5件として置かれる missing=" + missingSigns);
+
+        String archiveNoteId = "understory:s206_village_archive_note";
+        PlacementDefinition archiveNote = UnderstoryContentManager.placements().get(ResourceLocation.parse(archiveNoteId));
+        Position archiveNotePos = ContentPlacementService.resolvePosition(archiveNote).orElseThrow();
+        BlockPos oldDoorwaySign = anchorPos("village_archive_plot").offset(0, 1, 2);
+        level.setBlock(oldDoorwaySign, Blocks.OAK_SIGN.defaultBlockState(), 3);
+        state.markMaterializedAt(archiveNoteId, 2, oldDoorwaySign.asLong());
+        ContentPlacementService.materialize(level, archiveNoteId, archiveNote, archiveNotePos);
+        Optional<Long> movedSign = state.materializedPosition(archiveNoteId);
+        check.expect(movedSign.isPresent()
+                        && movedSign.orElseThrow() != oldDoorwaySign.asLong()
+                        && !level.getBlockState(oldDoorwaySign).is(Blocks.OAK_SIGN)
+                        && level.getBlockState(BlockPos.of(movedSign.orElseThrow())).is(Blocks.OAK_SIGN),
+                "入口を塞ぐ旧位置の生成看板は正典位置へ非破壊移行される");
     }
 
     private static void verifyDailyLifeAndSafety(VerificationChecker check, MinecraftServer server, ServerLevel level) {
+        for (Map.Entry<String, List<String>> roleRoute : VillageDailyLifeService.roleRoutes().entrySet()) {
+            List<String> route = roleRoute.getValue();
+            for (int i = 0; i < route.size(); i++) {
+                String fromName = route.get(i);
+                String toName = route.get((i + 1) % route.size());
+                BlockPos fromAnchor = anchorPos(fromName);
+                BlockPos toAnchor = anchorPos(toName);
+                List<BlockPos> routePath = VillageDailyLifeService.findPath(level,
+                        VillageDailyLifeService.interactionPos(fromName, fromAnchor),
+                        VillageDailyLifeService.interactionPos(toName, toAnchor));
+                check.expect(!routePath.isEmpty(),
+                        "巡回網が全施設間で切れない role=" + roleRoute.getKey() + " " + fromName + "->" + toName
+                                + " nodes=" + routePath.size());
+            }
+        }
         List<Villager> elders = level.getEntitiesOfClass(Villager.class, VillageDailyLifeService.villageBox(),
                 villager -> "village_elder".equals(VillageNpcService.roleOf(villager)));
         check.expect(elders.size() == 1, "村役割NPCの日常巡回対象が重複なく存在する");
@@ -192,26 +228,65 @@ public final class Vs35StructureVillageVerification {
                     "巡回中の住人を初期post検索へ戻さず再実体化しても重複しない count=" + eldersAfterRematerialize);
             elder = level.getEntitiesOfClass(Villager.class, VillageDailyLifeService.villageBox(),
                     villager -> "village_elder".equals(VillageNpcService.roleOf(villager))).getFirst();
+            // S2-06実機で観測された、農園側の低い地形へ寄ったまま進めなくなる開始位置をそのまま再生する。
+            elder.teleportTo(-89.49546450344238D, 64.99999954373743D, 28.30000001192093D);
             BlockPos target = anchorPos("village_listening_plot");
             elder.getPersistentData().remove("understory_daily_until");
             elder.getPersistentData().putInt("understory_daily_index", 0);
+            Villager child = level.getEntitiesOfClass(Villager.class, VillageDailyLifeService.villageBox(),
+                    villager -> "scrap_child".equals(VillageNpcService.roleOf(villager))).stream().findFirst().orElse(null);
+            double childStartX = 0.0D;
+            double childStartZ = 0.0D;
+            if (child != null) {
+                // 図鑑部屋の外壁へ押し付けられた実機停滞位置も同時に再生する。
+                child.teleportTo(-86.69999998807907D, 67.0D, 0.5218295005144069D);
+                child.getPersistentData().remove("understory_daily_until");
+                child.getPersistentData().putInt("understory_daily_index", 0);
+                childStartX = child.getX();
+                childStartZ = child.getZ();
+            }
             double startX = elder.getX();
             double startZ = elder.getZ();
             int before = VillageOperationData.get(server).count("listening_place");
+            int childArchiveBefore = VillageOperationData.get(server).count("archive");
             long base = level.getGameTime() + 1_000L;
+            boolean listeningOperated = false;
+            String facilityWhenListeningOperated = null;
             for (int i = 0; i < 450; i++) {
                 VillageDailyLifeService.tickVillage(server, level, base + i);
+                if (!listeningOperated && VillageOperationData.get(server).count("listening_place") > before) {
+                    listeningOperated = true;
+                    facilityWhenListeningOperated = VillageOperationData.get(server).lastFacility();
+                }
             }
             java.util.List<BlockPos> pathToListening = VillageDailyLifeService.findPath(
                     level, elder.blockPosition(), target.offset(1, 1, 0));
             check.expect(!pathToListening.isEmpty(),
                     "村の歩行芯探索が最初の巡回先へ経路を引ける nodes=" + pathToListening.size());
+            java.util.List<BlockPos> archiveWallPath = VillageDailyLifeService.findPath(
+                    level, new BlockPos(-86, 67, 0), target.offset(1, 1, 0));
+            check.expect(!archiveWallPath.isEmpty(),
+                    "図鑑部屋の外壁へ寄った位置からでも巡回経路を引ける nodes=" + archiveWallPath.size());
+            java.util.List<BlockPos> archiveEntryPath = VillageDailyLifeService.findPath(
+                    level, new BlockPos(-87, 67, 0), anchorPos("village_archive_plot").offset(0, 1, 1));
+            check.expect(!archiveEntryPath.isEmpty(),
+                    "図鑑部屋の入口が看板で塞がれず内部の巡回位置へ届く nodes=" + archiveEntryPath.size());
+            java.util.List<BlockPos> lowerFarmPath = VillageDailyLifeService.findPath(
+                    level, new BlockPos(-89, 64, 28), target.offset(1, 1, 0));
+            check.expect(!lowerFarmPath.isEmpty(),
+                    "農園側の低い地形からでも聞き役の場へ巡回経路を引ける nodes=" + lowerFarmPath.size());
             double moved = Math.hypot(elder.getX() - startX, elder.getZ() - startZ);
             check.expect(moved > 2.0D || elder.position().distanceToSqr(target.getX() + 0.5D, elder.getY(), target.getZ() + 0.5D) < 4.0D,
                     "住人が施設間を自力で移動する moved=" + format(moved));
-            check.expect(VillageOperationData.get(server).count("listening_place") > before
-                            && "listening_place".equals(VillageOperationData.get(server).lastFacility()),
+            check.expect(listeningOperated && "listening_place".equals(facilityWhenListeningOperated),
                     "施設へ着いた住人が手入れ動作を行い村運用台帳へ残る");
+            if (child != null) {
+                double childMoved = Math.hypot(child.getX() - childStartX, child.getZ() - childStartZ);
+                check.expect(childMoved > 0.8D,
+                        "外壁へ寄った拾い子も巡回を再開できる moved=" + format(childMoved));
+                check.expect(VillageOperationData.get(server).count("archive") > childArchiveBefore,
+                        "拾い子が図鑑部屋へ入って手入れ動作まで到達できる");
+            }
         }
 
         Zombie zombie = new Zombie(EntityType.ZOMBIE, level);
@@ -224,6 +299,66 @@ public final class Vs35StructureVillageVerification {
             suppressed = zombie.isRemoved();
         }
         check.expect(suppressed, "村区画では敵性モブの出現が0件へ抑止される");
+    }
+
+    private static void verifyLegacyFarmMigration(VerificationChecker check, MinecraftServer server) {
+        ChapterProgressData progress = ChapterProgressData.get(server);
+        ChapterProgressData.ChapterRecord record = progress.chapter(ChapterEndingService.CHAPTER01);
+        boolean oldWorldEffects = record.worldEffectsApplied;
+        boolean oldFarmBuilt = record.farmBuilt;
+        int oldSchema = record.farmSchemaVersion;
+        ChapterProgressData.EndingChoice oldEnding = record.ending;
+        ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (level != null) {
+            // schema v1当時の平らな骨格農園を再現する。自然地形のままでは非破壊移行の判定面を作れない。
+            BlockPos legacyCenter = new BlockPos(-89, 64, 33);
+            level.getChunk(legacyCenter.getX() >> 4, legacyCenter.getZ() >> 4);
+            for (int x = legacyCenter.getX() - 5; x <= legacyCenter.getX() + 5; x++) {
+                for (int z = legacyCenter.getZ() - 4; z <= legacyCenter.getZ() + 4; z++) {
+                    level.setBlock(new BlockPos(x, legacyCenter.getY(), z), Blocks.GRASS_BLOCK.defaultBlockState(), 3);
+                    level.setBlock(new BlockPos(x, legacyCenter.getY() + 1, z), Blocks.AIR.defaultBlockState(), 3);
+                    boolean edge = x == legacyCenter.getX() - 5 || x == legacyCenter.getX() + 5
+                            || z == legacyCenter.getZ() - 4 || z == legacyCenter.getZ() + 4;
+                    boolean gate = z == legacyCenter.getZ() - 4 && x == legacyCenter.getX();
+                    if (edge && !gate) {
+                        level.setBlock(new BlockPos(x, legacyCenter.getY() + 1, z), Blocks.OAK_FENCE.defaultBlockState(), 3);
+                    }
+                }
+            }
+        }
+        record.worldEffectsApplied = true;
+        record.farmBuilt = true;
+        record.farmSchemaVersion = 1;
+        record.ending = ChapterProgressData.EndingChoice.FULL_MOON;
+        boolean migrated = ChapterEndingService.ensureLegacyFarmMigrated(server);
+        check.expect(migrated && record.farmSchemaVersion == 2,
+                "farmBuilt済み既存ワールドでもserver tick側のschema移行が走る");
+        if (level != null) {
+            BlockPos center = new BlockPos(-89, 64, 33);
+            int smallItems = 0;
+            for (BlockPos pos : List.of(center.offset(3, 1, 3), center.offset(4, 1, 3), center.offset(-4, 1, 3))) {
+                var state = level.getBlockState(pos);
+                if (state.is(Blocks.COMPOSTER) || state.is(Blocks.BARREL) || state.is(Blocks.CHEST)) {
+                    smallItems++;
+                }
+            }
+            int crops = 0;
+            for (int x = center.getX() - 3; x <= center.getX() + 3; x++) {
+                for (int z : new int[]{center.getZ() - 1, center.getZ() + 1}) {
+                    if (level.getBlockState(new BlockPos(x, center.getY() + 1, z))
+                            .is(com.understory.block.UnderstoryBlocks.FULL_MOON_CROP.get())) {
+                        crops++;
+                    }
+                }
+            }
+            check.expect(smallItems >= 2 && crops >= 10 && level.getBlockState(center.offset(4, 2, -3)).is(Blocks.LANTERN),
+                    "旧農園を壊さず灯り・小物・空きの作物列が移行補完される items=" + smallItems + " crops=" + crops);
+        }
+        record.worldEffectsApplied = oldWorldEffects;
+        record.farmBuilt = oldFarmBuilt;
+        record.farmSchemaVersion = oldSchema;
+        record.ending = oldEnding;
+        progress.markDirty();
     }
 
     private static void verifyModularFarm(VerificationChecker check, ServerLevel level) {

@@ -432,6 +432,27 @@ public final class ContentPlacementService {
                 BlockPos existing = BlockPos.of(materialized.orElseThrow());
                 BlockState existingState = level.getBlockState(existing);
                 int existingRotation = signRotation(placement);
+                BlockPos canonical = environmentTextPosition(level, pos, placement);
+                boolean sameColumn = existing.getX() == canonical.getX() && existing.getZ() == canonical.getZ();
+                boolean supportedExistingSign = existingState.is(Blocks.OAK_SIGN)
+                        && level.getBlockState(existing.below()).isSolid();
+                if (!sameColumn || (!supportedExistingSign && !existing.equals(canonical))) {
+                    BlockState canonicalState = level.getBlockState(canonical);
+                    if (canonicalState.isAir() || canonicalState.canBeReplaced() || canonicalState.is(Blocks.OAK_SIGN)) {
+                        // 配置JSON側の位置が正典。入口を塞ぐ旧位置へ残った生成看板は、
+                        // プレイヤー設置物と区別できるうちに新しい正典位置へ引っ越す。
+                        if (!canonicalState.is(Blocks.OAK_SIGN)
+                                || canonicalState.getValue(StandingSignBlock.ROTATION) != existingRotation) {
+                            level.setBlock(canonical, Blocks.OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION, existingRotation), 3);
+                        }
+                        writeSignText(level, canonical, placement.text().orElseThrow(), placementId.contains("_grf"));
+                        if (existingState.is(Blocks.OAK_SIGN)) {
+                            level.setBlock(existing, Blocks.AIR.defaultBlockState(), 3);
+                        }
+                        state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, canonical.asLong());
+                        return true;
+                    }
+                }
                 if (existingState.is(Blocks.OAK_SIGN)) {
                     if (existingState.getValue(StandingSignBlock.ROTATION) != existingRotation) {
                         level.setBlock(existing, existingState.setValue(StandingSignBlock.ROTATION, existingRotation), 3);
@@ -445,7 +466,7 @@ public final class ContentPlacementService {
             }
             return true;
         }
-        BlockPos signPos = environmentTextPosition(level, pos);
+        BlockPos signPos = environmentTextPosition(level, pos, placement);
         int rotation = signRotation(placement);
         if (!level.getBlockState(signPos).is(Blocks.OAK_SIGN)) {
             if (!level.isEmptyBlock(signPos) && !level.getBlockState(signPos).canBeReplaced()) {
@@ -475,10 +496,25 @@ public final class ContentPlacementService {
         };
     }
 
-    private static BlockPos environmentTextPosition(ServerLevel level, Position pos) {
-        // 環境文字は配置アンカー高さを正本にする。Heightmap を使うと、先に建つ骨格の床や梁を
+    private static BlockPos environmentTextPosition(ServerLevel level, Position pos, PlacementDefinition placement) {
+        BlockPos base = new BlockPos(pos.x(), pos.y() + 1, pos.z());
+        boolean villageNotice = placement.anchor()
+                .map(anchor -> anchor.name().startsWith("village_"))
+                .orElse(false);
+        if (villageNotice) {
+            // 村の案内看板は屋外の地面へ立てる。床高をそのまま使うと入口外の斜面で浮き、
+            // 立て看板は下がsolidでないため次の隣接更新で壊れる。同じ柱だけを限定して探す。
+            for (int y = base.getY() + 2; y >= base.getY() - 6; y--) {
+                BlockPos candidate = new BlockPos(base.getX(), y, base.getZ());
+                BlockState current = level.getBlockState(candidate);
+                if ((current.isAir() || current.canBeReplaced()) && level.getBlockState(candidate.below()).isSolid()) {
+                    return candidate;
+                }
+            }
+        }
+        // 通常の環境文字は配置アンカー高さを正本にする。Heightmap を使うと、先に建つ骨格の床や梁を
         // 地表と誤認し、台帳喪失後の再配置で看板が構造物の上へ乗り上がる。
-        BlockPos candidate = new BlockPos(pos.x(), pos.y() + 1, pos.z());
+        BlockPos candidate = base;
         for (int i = 0; i < 8 && !level.isEmptyBlock(candidate) && !level.getBlockState(candidate).canBeReplaced(); i++) {
             candidate = candidate.above();
         }

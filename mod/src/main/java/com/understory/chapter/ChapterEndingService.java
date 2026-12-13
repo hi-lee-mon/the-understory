@@ -70,6 +70,9 @@ public final class ChapterEndingService {
                 rescueElder(level, record);
             }
         }
+        if (server.getTickCount() % 20 == 0) {
+            ensureLegacyFarmMigrated(server);
+        }
         if (record.isBound() && !record.worldEffectsApplied) {
             if (record.blackoutTicksRemaining > 0) {
                 if (record.blackoutTicksRemaining % 40 == 0) {
@@ -329,12 +332,28 @@ public final class ChapterEndingService {
                 80, 12.0D, 4.0D, 12.0D, 0.02D);
     }
 
+    /** 既存ワールドの farmBuilt 済み記録を、worldEffects再実行なしで現在schemaへ寄せる。 */
+    public static boolean ensureLegacyFarmMigrated(MinecraftServer server) {
+        ChapterProgressData progress = ChapterProgressData.get(server);
+        ChapterProgressData.ChapterRecord record = progress.chapter(CHAPTER01);
+        if (!record.worldEffectsApplied || !record.farmBuilt || record.farmSchemaVersion >= 2) {
+            return false;
+        }
+        ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (level == null) {
+            return false;
+        }
+        buildFarm(level, record);
+        progress.markDirty();
+        return true;
+    }
+
     private static void buildFarm(ServerLevel level, ChapterProgressData.ChapterRecord record) {
         BlockPos center = driftAnchor("village_farm_expansion_plot").orElse(new BlockPos(-89, 64, 33));
         level.getChunk(center.getX() >> 4, center.getZ() >> 4);
         if (record.farmBuilt) {
             if (record.farmSchemaVersion < 2) {
-                upgradeLegacyFarm(level, center);
+                upgradeLegacyFarm(level, center, record);
                 record.farmSchemaVersion = 2;
             }
             return;
@@ -361,20 +380,44 @@ public final class ChapterEndingService {
         record.farmSchemaVersion = 2;
     }
 
-    /** 旧骨格の畑を壊さず、欠けた縁・灯り・物置だけを空きへ補う。 */
-    private static void upgradeLegacyFarm(ServerLevel level, BlockPos center) {
-        for (int x = center.getX() - 4; x <= center.getX() + 4; x++) {
-            for (int z = center.getZ() - 3; z <= center.getZ() + 3; z++) {
-                boolean edge = x == center.getX() - 4 || x == center.getX() + 4
-                        || z == center.getZ() - 3 || z == center.getZ() + 3;
-                if (edge) {
+    /** 旧骨格の畑を壊さず、欠けた縁・灯り・物置と、空きへだけ作物列を補う既存ワールド移行。 */
+    private static void upgradeLegacyFarm(ServerLevel level, BlockPos center, ChapterProgressData.ChapterRecord record) {
+        for (int x = center.getX() - 5; x <= center.getX() + 5; x++) {
+            for (int z = center.getZ() - 4; z <= center.getZ() + 4; z++) {
+                boolean edge = x == center.getX() - 5 || x == center.getX() + 5
+                        || z == center.getZ() - 4 || z == center.getZ() + 4;
+                boolean gate = z == center.getZ() - 4 && x == center.getX();
+                if (edge && !gate) {
                     placeIfReplaceable(level, new BlockPos(x, center.getY() + 1, z), Blocks.OAK_FENCE.defaultBlockState());
+                }
+            }
+        }
+        var cropState = record.ending == ChapterProgressData.EndingChoice.FULL_MOON
+                ? com.understory.block.UnderstoryBlocks.FULL_MOON_CROP.get().defaultBlockState()
+                : com.understory.block.UnderstoryBlocks.EVE_FRUIT_CROP.get().defaultBlockState();
+        for (int x = center.getX() - 3; x <= center.getX() + 3; x++) {
+            for (int z : new int[]{center.getZ() - 1, center.getZ() + 1}) {
+                BlockPos cropPos = new BlockPos(x, center.getY() + 1, z);
+                BlockPos soilPos = cropPos.below();
+                var soil = level.getBlockState(soilPos);
+                var currentCrop = level.getBlockState(cropPos);
+                if ((currentCrop.isAir() || currentCrop.canBeReplaced())
+                        && (soil.is(Blocks.FARMLAND) || soil.is(Blocks.GRASS_BLOCK) || soil.is(Blocks.DIRT))) {
+                    if (!soil.is(Blocks.FARMLAND)) {
+                        level.setBlock(soilPos, Blocks.FARMLAND.defaultBlockState(), 3);
+                    }
+                    placeIfReplaceable(level, cropPos, cropState);
                 }
             }
         }
         placeIfReplaceable(level, center.offset(3, 1, 3), Blocks.COMPOSTER.defaultBlockState());
         placeIfReplaceable(level, center.offset(4, 1, 3), Blocks.BARREL.defaultBlockState());
         placeIfReplaceable(level, center.offset(-4, 1, 3), Blocks.CHEST.defaultBlockState());
+        BlockPos lightPost = center.offset(4, 1, -3);
+        placeIfReplaceable(level, lightPost, Blocks.OAK_FENCE.defaultBlockState());
+        if (level.getBlockState(lightPost).is(Blocks.OAK_FENCE)) {
+            placeIfReplaceable(level, lightPost.above(), Blocks.LANTERN.defaultBlockState());
+        }
     }
 
     private static void placeIfReplaceable(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
