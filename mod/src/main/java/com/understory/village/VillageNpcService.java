@@ -255,6 +255,10 @@ public final class VillageNpcService {
                                 placementId,
                                 com.understory.salvage.ContentPlacementService.PLACEMENT_SCHEMA_VERSION,
                                 preferred.blockPosition().asLong());
+                Map<java.util.UUID, Long> knownCandidateChunks = scan.matches().stream()
+                        .collect(java.util.stream.Collectors.toMap(
+                                match -> match.entity().getUUID(),
+                                match -> new net.minecraft.world.level.ChunkPos(match.entity().blockPosition()).toLong()));
                 if (scan.hasMatches()) {
                     PersistentEntityLifecycleService.deferDuplicateResolution(
                             level,
@@ -264,6 +268,7 @@ public final class VillageNpcService {
                             Villager.class,
                             villager -> key.equals(uniqueKeyOf(villager)),
                             joining.getUUID(),
+                            knownCandidateChunks,
                             ledgerPreferred);
                 } else {
                     com.understory.salvage.ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
@@ -279,6 +284,7 @@ public final class VillageNpcService {
                                 Villager.class,
                                 villager -> key.equals(uniqueKeyOf(villager)),
                                 joining.getUUID(),
+                                Map.of(),
                                 ledgerPreferred);
                     }
                 }

@@ -229,6 +229,8 @@ public final class PersistentEntityLifecycleService {
      * join前後の両位置を含むbounded areaで、後からjoinした実体を入れた重複畳み込みを遅延実行する。
      * 未知sectionの完了を待つmaterializeとは違い、ここでは分かっている候補同士を1体へ収束させる。
      * joining側のchunk読込が非同期でも取りこぼさないよう、対象UUIDが見えるまで短く再確認する。
+     * join時に見えていた候補がscanから消えていても、ただchunkが外れただけなら完了しない。
+     * 外れた候補を「いない」と誤認してlast-seenを後着bodyへ進めると、残った重複の位置を台帳から失うためである。
      */
     public static <T extends Entity> void deferDuplicateResolution(
             ServerLevel level,
@@ -238,12 +240,21 @@ public final class PersistentEntityLifecycleService {
             Class<T> type,
             Predicate<T> filter,
             UUID joiningEntityId,
+            Map<UUID, Long> knownCandidateChunks,
             Consumer<T> preferredConsumer) {
         int maxWaitPasses = 5;
         int[] waitPasses = new int[1];
         Runnable[] retry = new Runnable[1];
         retry[0] = () -> {
             ScanResult<T> scan = scan(level, type, area, filter);
+            boolean unresolvedKnownCandidate = knownCandidateChunks.entrySet().stream()
+                    .anyMatch(candidate -> scan.matches().stream()
+                            .noneMatch(match -> candidate.getKey().equals(match.entity().getUUID()))
+                            && !level.entityManager.areEntitiesLoaded(candidate.getValue()));
+            if (unresolvedKnownCandidate) {
+                defer(level, key, area, anchor, retry[0]);
+                return;
+            }
             boolean joiningObserved = scan.matches().stream()
                     .anyMatch(match -> joiningEntityId.equals(match.entity().getUUID()));
             if (!joiningObserved && waitPasses[0] < maxWaitPasses) {

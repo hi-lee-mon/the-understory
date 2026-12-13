@@ -365,6 +365,10 @@ public final class MoonlightEnvironmentService {
                     ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
                             joining.placementId(), ContentPlacementService.PLACEMENT_SCHEMA_VERSION,
                             preferred.blockPosition().asLong());
+            Map<java.util.UUID, Long> knownCandidateChunks = scan.matches().stream()
+                    .collect(java.util.stream.Collectors.toMap(
+                            match -> match.entity().getUUID(),
+                            match -> new net.minecraft.world.level.ChunkPos(match.entity().blockPosition()).toLong()));
             if (scan.hasMatches()) {
                 PersistentEntityLifecycleService.deferDuplicateResolution(
                         level,
@@ -374,6 +378,7 @@ public final class MoonlightEnvironmentService {
                         WaitingBeastEntity.class,
                         entity -> joining.placementId().equals(entity.placementId()),
                         joining.getUUID(),
+                        knownCandidateChunks,
                         ledgerPreferred);
             } else {
                 ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
@@ -387,6 +392,7 @@ public final class MoonlightEnvironmentService {
                             WaitingBeastEntity.class,
                             entity -> joining.placementId().equals(entity.placementId()),
                             joining.getUUID(),
+                            Map.of(),
                             ledgerPreferred);
                 }
             }
