@@ -247,15 +247,42 @@ public final class VillageNpcService {
                 area,
                 villager -> villager != joining && key.equals(uniqueKeyOf(villager)));
         if (!scan.hasMatches() || scan.matches().stream().noneMatch(PersistentEntityLifecycleService.EntityMatch::visible)) {
-            // 既にhidden一致があるときはlast-seenを後着bodyへ上書きしない。
-            // materialize/定期監査がledger位置と配置位置の両方を見て、visible優先で畳む。
-            if (!scan.hasMatches()) {
-                placementIdForJoin(level, joining, role).ifPresent(placementId ->
+            // hidden一致があるうちはlast-seenを後着bodyへ上書きしない。join前後の両位置を抱えた
+            // bounded監査で1体へ畳み、残した正本の位置だけを台帳へ進める。
+            placementIdForJoin(level, joining, role).ifPresent(placementId -> {
+                java.util.function.Consumer<Villager> ledgerPreferred = preferred ->
                         com.understory.salvage.ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
                                 placementId,
                                 com.understory.salvage.ContentPlacementService.PLACEMENT_SCHEMA_VERSION,
-                                joining.blockPosition().asLong()));
-            }
+                                preferred.blockPosition().asLong());
+                if (scan.hasMatches()) {
+                    PersistentEntityLifecycleService.deferDuplicateResolution(
+                            level,
+                            "npc-join:" + placementId,
+                            area,
+                            joining.blockPosition(),
+                            Villager.class,
+                            villager -> key.equals(uniqueKeyOf(villager)),
+                            joining.getUUID(),
+                            ledgerPreferred);
+                } else {
+                    com.understory.salvage.ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
+                            placementId,
+                            com.understory.salvage.ContentPlacementService.PLACEMENT_SCHEMA_VERSION,
+                            joining.blockPosition().asLong());
+                    if (!scan.sectionsLoaded()) {
+                        PersistentEntityLifecycleService.deferDuplicateResolution(
+                                level,
+                                "npc-join:" + placementId,
+                                area,
+                                joining.blockPosition(),
+                                Villager.class,
+                                villager -> key.equals(uniqueKeyOf(villager)),
+                                joining.getUUID(),
+                                ledgerPreferred);
+                    }
+                }
+            });
             return;
         }
         // joinイベントは実体がLevelへ入る前に発火する。visibleな身体を正として、

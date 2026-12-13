@@ -359,11 +359,36 @@ public final class MoonlightEnvironmentService {
                 area,
                 entity -> entity != joining && joining.placementId().equals(entity.placementId()));
         if (!scan.hasMatches() || scan.matches().stream().noneMatch(PersistentEntityLifecycleService.EntityMatch::visible)) {
-            // 既にhidden一致があるときはlast-seenを後着bodyへ上書きしない。
-            // materialize/定期監査がledger位置と配置位置の両方を見て、visible優先で畳む。
-            if (!scan.hasMatches()) {
+            // hidden一致があるうちはlast-seenを後着bodyへ上書きしない。join前後の両位置を抱えた
+            // bounded監査で1体へ畳み、残した正本の位置だけを台帳へ進める。
+            java.util.function.Consumer<WaitingBeastEntity> ledgerPreferred = preferred ->
+                    ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
+                            joining.placementId(), ContentPlacementService.PLACEMENT_SCHEMA_VERSION,
+                            preferred.blockPosition().asLong());
+            if (scan.hasMatches()) {
+                PersistentEntityLifecycleService.deferDuplicateResolution(
+                        level,
+                        beastLifecycleKey(joining.placementId()) + ":join",
+                        area,
+                        joining.blockPosition(),
+                        WaitingBeastEntity.class,
+                        entity -> joining.placementId().equals(entity.placementId()),
+                        joining.getUUID(),
+                        ledgerPreferred);
+            } else {
                 ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
                         joining.placementId(), ContentPlacementService.PLACEMENT_SCHEMA_VERSION, joining.blockPosition().asLong());
+                if (!scan.sectionsLoaded()) {
+                    PersistentEntityLifecycleService.deferDuplicateResolution(
+                            level,
+                            beastLifecycleKey(joining.placementId()) + ":join",
+                            area,
+                            joining.blockPosition(),
+                            WaitingBeastEntity.class,
+                            entity -> joining.placementId().equals(entity.placementId()),
+                            joining.getUUID(),
+                            ledgerPreferred);
+                }
             }
             return;
         }

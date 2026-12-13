@@ -225,6 +225,39 @@ public final class PersistentEntityLifecycleService {
         return new Resolution<>(LifecycleAction.SPAWNED, Optional.of(created), 0, scan);
     }
 
+    /**
+     * join前後の両位置を含むbounded areaで、後からjoinした実体を入れた重複畳み込みを遅延実行する。
+     * 未知sectionの完了を待つmaterializeとは違い、ここでは分かっている候補同士を1体へ収束させる。
+     * joining側のchunk読込が非同期でも取りこぼさないよう、対象UUIDが見えるまで短く再確認する。
+     */
+    public static <T extends Entity> void deferDuplicateResolution(
+            ServerLevel level,
+            String key,
+            SearchArea area,
+            BlockPos anchor,
+            Class<T> type,
+            Predicate<T> filter,
+            UUID joiningEntityId,
+            Consumer<T> preferredConsumer) {
+        int maxWaitPasses = 5;
+        int[] waitPasses = new int[1];
+        Runnable[] retry = new Runnable[1];
+        retry[0] = () -> {
+            ScanResult<T> scan = scan(level, type, area, filter);
+            boolean joiningObserved = scan.matches().stream()
+                    .anyMatch(match -> joiningEntityId.equals(match.entity().getUUID()));
+            if (!joiningObserved && waitPasses[0] < maxWaitPasses) {
+                waitPasses[0]++;
+                defer(level, key, area, anchor, retry[0]);
+                return;
+            }
+            discardDuplicates(scan);
+            scan.preferredEntity().ifPresent(preferredConsumer);
+            clearDeferred(level, key);
+        };
+        defer(level, key, area, anchor, retry[0]);
+    }
+
     /** deferred判断を終端にしない。初回は短く、繰り返し時は上限付きで間隔を伸ばす。 */
     public static void defer(
             ServerLevel level,
