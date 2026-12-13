@@ -2,7 +2,7 @@
 
 <!-- GENERATED FILE: do not edit directly. Edit or add a node in work/handoff/nodes/ and run `python3 scripts/handoff_graph.py generate`. -->
 
-最終更新：2026-12-13
+最終更新：2026-12-14
 
 ## 使い方
 - 正本は `work/handoff/nodes/` のノード群。STATE.md は読みやすい生成ビュー。
@@ -23,7 +23,7 @@
 
 ## 現在の作業
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
-- [HG-0105](work/handoff/nodes/HG-0105-placement-indexing.md) 配置146件の棚卸しと設計を完了。索引化→検証分離→ID正規化の3段階で実装し、次はHG-0105aの配置index（Issue #214/#215/#216/#217）
+- [HG-0105](work/handoff/nodes/HG-0105-placement-indexing.md) HG-0105aの配置indexと本番走査移行は完了。次はHG-0105bの検証配置物理分離（Issue #214/#215/#216/#217、PR #218/#219）
 
 ## 次に進める順序
 1. [HG-0106](work/handoff/nodes/HG-0106-persistent-data-lifecycle.md) 捨て履歴・配達記録・配置世代などの無制限増加へ、正本を落とさない圧縮/索引/縮退を入れる

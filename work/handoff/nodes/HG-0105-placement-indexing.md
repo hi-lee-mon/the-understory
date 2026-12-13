@@ -6,10 +6,11 @@
   "status": "active",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-13",
-  "summary": "配置146件の棚卸しと設計を完了。索引化→検証分離→ID正規化の3段階で実装し、次はHG-0105aの配置index",
+  "updated": "2026-12-14",
+  "summary": "HG-0105aの配置indexと本番走査移行は完了。次はHG-0105bの検証配置物理分離",
   "priority": 50,
   "issues": [214, 215, 216, 217],
+  "prs": [218, 219],
   "refs": [
     "work/audits/2026-12-13_problem_inventory.md"
   ],
@@ -50,9 +51,15 @@
 
 ## 実装Issue分割
 
-- Issue #215 HG-0105a：静的配置index、本番走査移行、動的台帳prefix検索、`text_style`、index負荷検証——**次の推奨着手**
-- Issue #216 HG-0105b：検証配置の物理分離、test ID、suite単位有効化、配置lint
+- Issue #215 HG-0105a：静的配置index、本番走査移行、動的台帳prefix検索、`text_style`、index負荷検証——**完了（PR #219）**
+- Issue #216 HG-0105b：検証配置の物理分離、test ID、suite単位有効化、配置lint——**次の推奨着手**
 - Issue #217 HG-0105c：本番ID migration、SavedData/attachment schema migration、entity/item/NPC alias、hardcoded参照更新
+
+## HG-0105aの実装結果（Issue #215 / PR #219）
+
+静的anchor/position基準座標を持つimmutable `PlacementIndex` をreload時に `ContentData` と原子差し替えし、chunk/type/type+subject/半径AABBの問合せを本番走査へ適用した。動的配置台帳は順序付きkeyのprefix範囲検索へ移し、file schemaはv4のまま。`text_style` は配置schemaへ追加し、`_grf` substring判定を除去した。宝箱については台帳の実体化座標逆引きを追加し、datapack変更後に静的indexのchunk外へ残った既存宝箱でも報酬判定を維持する。
+
+検証は VS-38（`pass=23 fail=0`）で1000件synthetic fixtureの件数境界・負座標chunk・subjectなし/空文字・codec roundtrip・逆索引を固定。通常回帰10件と再起動回帰 `vs35/vs37` はALL PASS。再発防止D67〜D70をchecklistへ追加済み。
 
 HG-0105cはmigrationとrenameを同時に必要とするため1Issue/1PRのatomic migrationとし、commit単位でschema migration・rename・参照更新を分ける。
 
