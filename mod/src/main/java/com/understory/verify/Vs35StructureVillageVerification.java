@@ -351,7 +351,7 @@ public final class Vs35StructureVillageVerification {
 
     /** 環境物語はentityではなく台帳・正典位置・冪等修復で持ち越す。再起動またぎも同じ契約へ固定する。 */
     private static void verifyEnvironmentTextLifecycleProbe(VerificationChecker check, ServerLevel level) {
-        String probeId = "understory:vs35_environment_lifecycle_probe";
+        String probeId = "understory:test/vs35/environment_lifecycle_probe";
         PlacementDefinition probe = UnderstoryContentManager.placements().get(ResourceLocation.parse(probeId));
         check.expect(probe != null, "環境物語lifecycle probe配置が読める");
         if (probe == null) {
@@ -479,7 +479,7 @@ public final class Vs35StructureVillageVerification {
     }
 
     private static void verifyDeferredLifecycleProbe(VerificationChecker check, ServerLevel level) {
-        String probeId = "understory:vs35_lifecycle_probe";
+        String probeId = "understory:test/vs35/lifecycle_probe";
         PlacementDefinition probe = UnderstoryContentManager.placements().get(ResourceLocation.parse(probeId));
         Position probePos = ContentPlacementService.resolvePosition(probe).orElseThrow();
         ContentPlacementData state = ContentPlacementService.placementData(level.getServer());
@@ -546,7 +546,7 @@ public final class Vs35StructureVillageVerification {
     }
 
     private static void verifyIsolatedHiddenEntityLifecycle(VerificationChecker check, ServerLevel level) {
-        String testObjectId = "understory:vs35_lifecycle_probe";
+        String testObjectId = "understory:test/vs35/lifecycle_probe";
         PlacementDefinition testObject = UnderstoryContentManager.placements().get(ResourceLocation.parse(testObjectId));
         Position testPos = ContentPlacementService.resolvePosition(testObject).orElseThrow();
         ContentPlacementData state = ContentPlacementService.placementData(level.getServer());
@@ -661,7 +661,7 @@ public final class Vs35StructureVillageVerification {
     }
 
     private static void verifyHiddenNpcLifecycle(VerificationChecker check, ServerLevel level) {
-        String probeId = "understory:vs35_lifecycle_npc_probe";
+        String probeId = "understory:test/vs35/lifecycle_npc_probe";
         PlacementDefinition probe = UnderstoryContentManager.placements().get(ResourceLocation.parse(probeId));
         Position probePos = ContentPlacementService.resolvePosition(probe).orElseThrow();
         ContentPlacementData state = ContentPlacementService.placementData(level.getServer());
@@ -708,7 +708,7 @@ public final class Vs35StructureVillageVerification {
 
     /** hidden正本の外から同ID bodyがjoinしたとき、deferred監査が両位置を畳んで台帳を正本へ進めることを確認する。 */
     private static void verifyNpcJoinOverwriteLifecycle(VerificationChecker check, ServerLevel level) {
-        String probeId = "understory:vs35_lifecycle_npc_probe";
+        String probeId = "understory:test/vs35/lifecycle_npc_probe";
         PlacementDefinition probe = UnderstoryContentManager.placements().get(ResourceLocation.parse(probeId));
         Position probePos = ContentPlacementService.resolvePosition(probe).orElseThrow();
         ContentPlacementData state = ContentPlacementService.placementData(level.getServer());
@@ -774,7 +774,7 @@ public final class Vs35StructureVillageVerification {
 
     /** hidden正本の外から同IDの獣がjoinしたとき、deferred監査が両位置を畳んで台帳を正本へ進めることを確認する。 */
     private static void verifyBeastJoinOverwriteLifecycle(VerificationChecker check, ServerLevel level) {
-        String beastId = "understory:vs35_lifecycle_beast_hidden_probe";
+        String beastId = "understory:test/vs35/lifecycle_beast_hidden_probe";
         PlacementDefinition beast = UnderstoryContentManager.placements().get(ResourceLocation.parse(beastId));
         Position beastPos = ContentPlacementService.resolvePosition(beast).orElseThrow();
         BlockPos base = new BlockPos(beastPos.x(), beastPos.y() + 1, beastPos.z());
@@ -860,7 +860,7 @@ public final class Vs35StructureVillageVerification {
     }
 
     private static void verifyHiddenWaitingBeastLifecycle(VerificationChecker check, ServerLevel level) {
-        String beastId = "understory:vs35_lifecycle_beast_hidden_probe";
+        String beastId = "understory:test/vs35/lifecycle_beast_hidden_probe";
         PlacementDefinition beast = UnderstoryContentManager.placements().get(ResourceLocation.parse(beastId));
         Position beastPos = ContentPlacementService.resolvePosition(beast).orElseThrow();
         BlockPos base = new BlockPos(beastPos.x(), beastPos.y() + 1, beastPos.z());
@@ -889,13 +889,13 @@ public final class Vs35StructureVillageVerification {
 
             level.entityManager.addLegacyChunkEntities(java.util.stream.Stream.of(
                     createLifecycleProbeBeast(level, beastId, base, 1.5D)));
-            int auditDiscarded = com.understory.moonlight.MoonlightEnvironmentService.dedupeLoadedWaitingBeasts(level, true);
+            int auditDiscarded = com.understory.moonlight.MoonlightEnvironmentService.dedupeLoadedWaitingBeasts(level);
             PersistentEntityLifecycleService.ScanResult<WaitingBeastEntity> afterAudit = scanLifecycleProbeBeasts(level, beastId, base);
             check.expect(auditDiscarded >= 1 && afterAudit.matches().size() == 1,
                     "joinが出ないhidden可視化経路でも定期監査が獣を1体へ畳む discarded=" + auditDiscarded
                             + " count=" + afterAudit.matches().size());
 
-            String joinProbeId = "understory:vs35_lifecycle_beast_join_probe";
+            String joinProbeId = "understory:test/vs35/lifecycle_beast_join_probe";
             PlacementDefinition joinProbe = UnderstoryContentManager.placements().get(ResourceLocation.parse(joinProbeId));
             Position joinProbePos = ContentPlacementService.resolvePosition(joinProbe).orElseThrow();
             BlockPos joinBase = new BlockPos(joinProbePos.x(), joinProbePos.y() + 1, joinProbePos.z());

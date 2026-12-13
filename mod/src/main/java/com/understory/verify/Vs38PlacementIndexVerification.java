@@ -6,6 +6,7 @@ import com.understory.TheUnderstory;
 import com.understory.content.ContentDefinitions.LorePageDefinition;
 import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.PlacementIndex;
+import com.understory.content.TestPlacementActivation;
 import com.understory.content.ContentDefinitions.PlacementAnchor;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
 import com.understory.content.ReefLayoutDefinitions.Position;
@@ -49,6 +50,9 @@ public final class Vs38PlacementIndexVerification {
         verifyTextStyle(check);
         verifyDynamicLedger(check, event.getServer().registryAccess());
         verifyLootChestReverseLookup(check, event.getServer().getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL), event.getServer().registryAccess());
+        ServerLevel level = event.getServer().getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        verifyTestPlacementIsolation(check, level);
+        verifyActivationPrecedence(check, level);
         verifySyntheticIndex(check);
         check.finish("vs38");
     }
@@ -71,7 +75,11 @@ public final class Vs38PlacementIndexVerification {
         long verificationOnly = UnderstoryContentManager.placements().values().stream()
                 .filter(PlacementDefinition::verificationOnly)
                 .count();
-        check.expect(verificationOnly == 9L, "本番index: 既存verification_only 9件を index へ保持し本番判定側で隔離できる");
+        boolean verificationIsTestRooted = UnderstoryContentManager.placements().entrySet().stream()
+                .filter(entry -> entry.getValue().verificationOnly())
+                .allMatch(entry -> entry.getKey().getPath().startsWith("test/"));
+        check.expect(verificationOnly == 9L && verificationIsTestRooted,
+                "検証配置index: test rootのverification_only 9件をindexへ保持し本番判定側で隔離できる");
     }
 
     /** index側と同じhelperを呼ばず、配置JSON+環礁anchorから検証側で基準座標を再構成する。 */
@@ -112,12 +120,13 @@ public final class Vs38PlacementIndexVerification {
         check.expect("normal".equals(decodedDefault.textStyle()),
                 "text_style: 省略時は normal になる");
         PlacementDefinition decodedFull = PlacementDefinition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("""
-                {"type":"environment_text","position":{"x":1,"y":64,"z":-2},"text":"本文","subject":"notice","text_style":"faded","verification_only":true,"item_id":"minecraft:oak_sign","layer":"world_unique","owner_name":"所有者","discarded_location":"浜","origin_type":"がらくた","flavor":"紙"}
+                {"type":"environment_text","position":{"x":1,"y":64,"z":-2},"text":"本文","subject":"notice","text_style":"faded","verification_id":"vs38","verification_only":true,"item_id":"minecraft:oak_sign","layer":"world_unique","owner_name":"所有者","discarded_location":"浜","origin_type":"がらくた","flavor":"紙"}
                 """)).result().orElseThrow();
         PlacementDefinition roundTrip = PlacementDefinition.CODEC.parse(JsonOps.INSTANCE,
                 PlacementDefinition.CODEC.encodeStart(JsonOps.INSTANCE, decodedFull).result().orElseThrow()).result().orElseThrow();
-        check.expect(decodedFull.equals(roundTrip) && "faded".equals(roundTrip.textStyle()) && roundTrip.verificationOnly(),
-                "text_style: 17項目codecが平坦JSONのまま往復する");
+        check.expect(decodedFull.equals(roundTrip) && "faded".equals(roundTrip.textStyle()) && roundTrip.verificationOnly()
+                        && roundTrip.verificationId().filter("vs38"::equals).isPresent(),
+                "text_style: 18項目codecが平坦JSONのまま往復する");
 
         PlacementDefinition invalid = synthetic("environment_text", "subject", 0, 0, "broken");
         check.expect(throwsIllegalState(() -> UnderstoryContentManager.validatePlacements(
@@ -220,6 +229,130 @@ public final class Vs38PlacementIndexVerification {
                 "宝箱逆引き: 静的indexのchunk外でも台帳座標の既存宝箱から配置IDを返す");
     }
 
+    /** VERIFY=vs38 ではVS-35 probeがloadedでもinactiveであり、direct materializeからも復活しないことを確認する。 */
+    private static void verifyTestPlacementIsolation(VerificationChecker check, ServerLevel level) {
+        String probeId = "understory:test/vs35/lifecycle_probe";
+        PlacementDefinition probe = UnderstoryContentManager.placements().get(ResourceLocation.parse(probeId));
+        boolean inactive = probe != null && !ContentPlacementService.isPlacementActive(level, probe);
+        boolean directBlocked = probe != null
+                && ContentPlacementService.resolvePosition(probe)
+                        .map(pos -> !ContentPlacementService.materialize(level, probeId, probe, pos))
+                        .orElse(false);
+        boolean notMaterialized = !ContentPlacementService.placementData(level.getServer()).isMaterialized(probeId);
+        check.expect(inactive && directBlocked && notMaterialized,
+                "検証配置分離: 別suiteのprobeはloadedでもinactiveでdirect materializeも拒否される");
+        long testRootCount = UnderstoryContentManager.placements().keySet().stream()
+                .filter(id -> id.getPath().startsWith("test/"))
+                .count();
+        long activeTestCount = UnderstoryContentManager.placements().values().stream()
+                .filter(PlacementDefinition::verificationOnly)
+                .filter(placement -> ContentPlacementService.isPlacementActive(level, placement))
+                .count();
+        check.expect(testRootCount == 9L && activeTestCount == 0L,
+                "検証配置分離: VERIFY=vs38ではtest root 9件を読むがvs16/vs35 probeは0件active");
+    }
+
+    /** system propertyは起動設定なので、検証内だけ一時変更して優先順を固定し、必ず復元する。 */
+    private static void verifyActivationPrecedence(VerificationChecker check, ServerLevel level) {
+        List<String> keys = new ArrayList<>(List.of(
+                TestPlacementActivation.SUITE_PROPERTY,
+                TestPlacementActivation.VERIFY_SUITE_PROPERTY,
+                TestPlacementActivation.ALL_PROPERTY,
+                TestPlacementActivation.LEGACY_VS16_PROPERTY,
+                "understory.vs16verify",
+                "understory.vs20verify",
+                "understory.vs38verify"));
+        for (String key : System.getProperties().stringPropertyNames()) {
+            if (key.startsWith("understory.") && key.endsWith("verify") && !keys.contains(key)) {
+                keys.add(key);
+            }
+        }
+        Map<String, String> before = new HashMap<>();
+        for (String key : keys) {
+            before.put(key, System.getProperty(key));
+        }
+        try {
+            clear(keys);
+            System.setProperty(TestPlacementActivation.VERIFY_SUITE_PROPERTY, "vs38");
+            check.expect(TestPlacementActivation.selectedSuite().filter("vs38"::equals).isPresent()
+                            && TestPlacementActivation.testRootIncluded(),
+                    "suite有効化: VERIFY経路は対象suiteだけを選ぶ");
+
+            System.setProperty(TestPlacementActivation.SUITE_PROPERTY, " ");
+            check.expect(throwsIllegalState(() -> TestPlacementActivation.selectedSuite()),
+                    "suite有効化: 空白の明示suiteは無指定へ黙って戻さず失敗する");
+            System.clearProperty(TestPlacementActivation.SUITE_PROPERTY);
+
+            System.setProperty(TestPlacementActivation.SUITE_PROPERTY, "all");
+            PlacementDefinition vs35Probe = UnderstoryContentManager.placements().get(
+                    ResourceLocation.parse("understory:test/vs35/lifecycle_probe"));
+            check.expect(TestPlacementActivation.selectedSuite().filter("all"::equals).isPresent()
+                            && vs35Probe != null && ContentPlacementService.isPlacementActive(level, vs35Probe),
+                    "suite有効化: 明示testPlacementSuite=allだけが全test配置を選ぶ");
+
+            System.setProperty(TestPlacementActivation.SUITE_PROPERTY, "vs-extra");
+            check.expect(TestPlacementActivation.selectedSuite().filter("vs-extra"::equals).isPresent(),
+                    "suite有効化: suite名は検証scriptと同じkebab-caseを許す");
+
+            System.setProperty(TestPlacementActivation.SUITE_PROPERTY, "vs35");
+            check.expect(vs35Probe != null && ContentPlacementService.isPlacementActive(level, vs35Probe),
+                    "suite有効化: 明示suiteとverification_idが一致するtest配置だけactiveになる");
+            System.setProperty(TestPlacementActivation.SUITE_PROPERTY, "vs16");
+            check.expect(vs35Probe != null && !ContentPlacementService.isPlacementActive(level, vs35Probe),
+                    "suite有効化: verification_idが一致しないtest配置はactiveにならない");
+
+            System.clearProperty(TestPlacementActivation.SUITE_PROPERTY);
+            System.setProperty(TestPlacementActivation.LEGACY_VS16_PROPERTY, "true");
+            System.setProperty(TestPlacementActivation.ALL_PROPERTY, "true");
+            check.expect(TestPlacementActivation.selectedSuite().filter("vs38"::equals).isPresent(),
+                    "suite有効化: VERIFYはlegacy指定と明示allより優先される");
+
+            System.clearProperty(TestPlacementActivation.VERIFY_SUITE_PROPERTY);
+            System.setProperty("understory.vs38verify", "false");
+            System.clearProperty(TestPlacementActivation.ALL_PROPERTY);
+            TestPlacementActivation.resetLegacyVerifyScanForVerification();
+            check.expect(TestPlacementActivation.selectedSuite().filter("vs16"::equals).isPresent(),
+                    "suite有効化: legacy vs16placementsは移行期だけvs16 suiteとして読む");
+
+            System.setProperty(TestPlacementActivation.ALL_PROPERTY, "true");
+            check.expect(TestPlacementActivation.selectedSuite().filter("all"::equals).isPresent(),
+                    "suite有効化: 明示testPlacements=trueはlegacy指定より優先してallとして読む");
+            System.clearProperty(TestPlacementActivation.LEGACY_VS16_PROPERTY);
+            check.expect(TestPlacementActivation.selectedSuite().filter("all"::equals).isPresent(),
+                    "suite有効化: 明示testPlacements=trueだけallとして読む");
+
+            System.clearProperty(TestPlacementActivation.ALL_PROPERTY);
+            System.setProperty("understory.vs16verify", "true");
+            System.setProperty("understory.vs20verify", "true");
+            TestPlacementActivation.resetLegacyVerifyScanForVerification();
+            check.expect(throwsIllegalState(() -> TestPlacementActivation.selectedSuite()),
+                    "suite有効化: 複数VERIFYの曖昧な指定は黙って選ばず失敗する");
+
+            System.clearProperty("understory.vs16verify");
+            System.clearProperty("understory.vs20verify");
+            TestPlacementActivation.resetLegacyVerifyScanForVerification();
+            check.expect(TestPlacementActivation.selectedSuite().isEmpty()
+                            && !TestPlacementActivation.testRootIncluded(),
+                    "suite有効化: VERIFYや明示指定がなければtest rootを読まない");
+        } finally {
+            for (String key : keys) {
+                String value = before.get(key);
+                if (value == null) {
+                    System.clearProperty(key);
+                } else {
+                    System.setProperty(key, value);
+                }
+            }
+            TestPlacementActivation.resetLegacyVerifyScanForVerification();
+        }
+    }
+
+    private static void clear(List<String> keys) {
+        for (String key : keys) {
+            System.clearProperty(key);
+        }
+    }
+
     private static void verifySyntheticIndex(VerificationChecker check) {
         Map<ResourceLocation, PlacementDefinition> placements = new HashMap<>();
         for (int i = 0; i < 1000; i++) {
@@ -286,6 +419,7 @@ public final class Vs38PlacementIndexVerification {
                 "environment_text".equals(type) ? Optional.of("本文") : Optional.empty(),
                 Optional.ofNullable(subject),
                 textStyle,
+                Optional.empty(),
                 false);
     }
 

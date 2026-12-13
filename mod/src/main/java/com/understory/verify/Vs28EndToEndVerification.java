@@ -159,6 +159,7 @@ public final class Vs28EndToEndVerification {
         ServerPlayer lateJoiner = null;
         List<NomiEntity> nomis = List.of();
         try {
+            TestPlacementIsolation.expectVs35ProbesInactive(check, country);
             prepareDeterministicState(server, placements, deliveries, small, wolfData, cycle, chapters);
             int totalPlacements = 0;
             int materializedPlacements = 0;

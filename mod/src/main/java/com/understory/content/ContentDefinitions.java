@@ -141,6 +141,7 @@ public final class ContentDefinitions {
             Optional<String> text,
             Optional<String> subject,
             String textStyle,
+            Optional<String> verificationId,
             boolean verificationOnly) {
         private record PlacementCore(
                 String type,
@@ -160,7 +161,7 @@ public final class ContentDefinitions {
                 Optional<String> subject) {
         }
 
-        private record PlacementTail(String textStyle, boolean verificationOnly) {
+        private record PlacementTail(String textStyle, Optional<String> verificationId, boolean verificationOnly) {
         }
 
         private static final MapCodec<PlacementCore> CORE_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -183,21 +184,22 @@ public final class ContentDefinitions {
 
         private static final MapCodec<PlacementTail> TAIL_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Codec.STRING.optionalFieldOf("text_style", "normal").forGetter(PlacementTail::textStyle),
+                Codec.STRING.optionalFieldOf("verification_id").forGetter(PlacementTail::verificationId),
                 Codec.BOOL.optionalFieldOf("verification_only", false).forGetter(PlacementTail::verificationOnly)
         ).apply(instance, PlacementTail::new));
 
-        /** 17項目はRecordCodecBuilderの上限を超えるため、同じ平坦JSONへ2つのMapCodecを重ねる。 */
+        /** 18項目はRecordCodecBuilderの上限を超えるため、同じ平坦JSONへ2つのMapCodecを重ねる。 */
         public static final Codec<PlacementDefinition> CODEC = Codec.mapPair(CORE_CODEC, TAIL_CODEC)
                 .xmap(
                         pair -> merge(pair.getFirst(), pair.getSecond()),
-                        placement -> Pair.of(splitCore(placement), new PlacementTail(placement.textStyle(), placement.verificationOnly())))
+                        placement -> Pair.of(splitCore(placement), new PlacementTail(placement.textStyle(), placement.verificationId(), placement.verificationOnly())))
                 .codec();
 
         private static PlacementDefinition merge(PlacementCore core, PlacementTail tail) {
             return new PlacementDefinition(
                     core.type(), core.dimension(), core.position(), core.anchor(), core.itemId(), core.layer(),
                     core.lorePageId(), core.targetUuid(), core.ownerUuid(), core.ownerName(), core.discardedLocation(),
-                    core.originType(), core.flavor(), core.text(), core.subject(), tail.textStyle(), tail.verificationOnly());
+                    core.originType(), core.flavor(), core.text(), core.subject(), tail.textStyle(), tail.verificationId(), tail.verificationOnly());
         }
 
         private static PlacementCore splitCore(PlacementDefinition placement) {

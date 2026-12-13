@@ -8,6 +8,7 @@
   },
   "item_id": "minecraft:paper",
   "layer": "individual",
-  "target_uuid": "16160000-0000-4000-8000-00000000000a",
+  "target_uuid": "16160000-0000-4000-8000-00000000000b",
+  "verification_id": "vs16",
   "verification_only": true
 }

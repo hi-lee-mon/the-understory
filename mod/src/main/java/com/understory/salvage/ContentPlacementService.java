@@ -4,6 +4,7 @@ import com.understory.TheUnderstory;
 import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.PlacementIndex;
+import com.understory.content.TestPlacementActivation;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.persistence.PersistentEntityLifecycleService;
 import net.minecraft.core.BlockPos;
@@ -152,16 +153,10 @@ public final class ContentPlacementService {
                 "moonlight_streak", "molder_root", "waiting_beast").contains(placement.type())) {
             return false;
         }
-        if (placement.verificationOnly() && !verificationPlacementsActive()) {
+        if (!TestPlacementActivation.isActive(placement)) {
             return false;
         }
         return placement.dimension().equals(level.dimension().location().toString());
-    }
-
-    /** 実機確認では vs16verify の自動検証を止めつつ、検証配置だけを有効化できる。 */
-    private static boolean verificationPlacementsActive() {
-        return Boolean.parseBoolean(System.getProperty("understory.vs16verify", "false"))
-                || Boolean.parseBoolean(System.getProperty("understory.vs16placements", "false"));
     }
 
     private record PendingKey(MinecraftServer server, String dimension, int x, int z) {
@@ -171,6 +166,9 @@ public final class ContentPlacementService {
 
     /** 検証・後続の動的生成からも使える実体化処理。戻り値は新規実体化・既存再利用・deferred受付のいずれかが起きたか。 */
     public static boolean materialize(ServerLevel level, String placementId, PlacementDefinition placement, Position pos) {
+        if (!shouldHandle(level, placement)) {
+            return false;
+        }
         return materialize(level, placementId, placement, pos, salvageSearchArea(pos), pos);
     }
 
@@ -273,7 +271,7 @@ public final class ContentPlacementService {
         PlacementDefinition current = placementKey == null ? null : UnderstoryContentManager.placements().get(placementKey);
         boolean usable = current != null
                 && "salvage_object".equals(current.type())
-                && current.dimension().equals(level.dimension().location().toString());
+                && shouldHandle(level, current);
         Optional<Position> currentPos = usable ? resolvePosition(current) : Optional.empty();
         if (!usable || currentPos.isEmpty()) {
             PersistentEntityLifecycleService.clearDeferred(level, salvageLifecycleKey(placementId));

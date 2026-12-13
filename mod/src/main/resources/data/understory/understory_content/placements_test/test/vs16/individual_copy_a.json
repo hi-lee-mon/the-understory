@@ -4,10 +4,11 @@
   "anchor": {
     "reef": "understory:drift_beach",
     "name": "tidepool_scatter",
-    "offset": {"x": 0, "y": 2, "z": 0}
+    "offset": {"x": 2, "y": 2, "z": 0}
   },
-  "item_id": "minecraft:written_book",
-  "layer": "world_unique",
-  "lore_page_id": "understory:chapter01_fragment1",
+  "item_id": "minecraft:paper",
+  "layer": "individual",
+  "target_uuid": "16160000-0000-4000-8000-00000000000a",
+  "verification_id": "vs16",
   "verification_only": true
 }

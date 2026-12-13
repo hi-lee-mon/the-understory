@@ -415,7 +415,8 @@ public final class VillageNpcService {
         for (PlacementIndex.IndexedPlacement indexed : com.understory.content.UnderstoryContentManager.placementIndex()
                 .ofType(dimension, "npc")) {
             com.understory.content.ContentDefinitions.PlacementDefinition placement = indexed.definition();
-            if (placement.verificationOnly() || placement.subject().isEmpty()) {
+            if (!com.understory.salvage.ContentPlacementService.isPlacementActive(level, placement)
+                    || placement.subject().isEmpty()) {
                 continue;
             }
             String role = placement.subject().orElseThrow();

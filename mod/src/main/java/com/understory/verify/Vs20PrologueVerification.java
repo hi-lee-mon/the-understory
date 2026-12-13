@@ -136,6 +136,7 @@ public final class Vs20PrologueVerification {
         Map<BlockPos, BlockState> binBlocksBefore = snapshotBinArea(overworld);
         List<ServerPlayer> players = new ArrayList<>();
         try {
+            TestPlacementIsolation.expectVs35ProbesInactive(check, country);
             prepareIsolatedPlacements(country, placementData);
             verifyDefinitions(check);
             materializeAll(check, country);

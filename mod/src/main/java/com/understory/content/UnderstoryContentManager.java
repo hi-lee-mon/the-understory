@@ -146,6 +146,9 @@ public final class UnderstoryContentManager {
             scan(resourceManager, "guidance_channels", raw);
             scan(resourceManager, "portable_containers", raw);
             scan(resourceManager, "placements", raw);
+            if (TestPlacementActivation.testRootIncluded()) {
+                scan(resourceManager, "placements_test", raw);
+            }
             scan(resourceManager, "reef_layouts", raw);
             scan(resourceManager, "structure_templates", raw);
             return new Prepared(raw);
@@ -161,8 +164,13 @@ public final class UnderstoryContentManager {
         protected void apply(Prepared prepared, ResourceManager resourceManager, ProfilerFiller profiler) {
             Map<ResourceLocation, LorePageDefinition> lorePages = decode(
                     prepared.raw().getOrDefault("lore_pages", Map.of()), LorePageDefinition.CODEC);
-            Map<ResourceLocation, PlacementDefinition> placements = decode(
-                    prepared.raw().getOrDefault("placements", Map.of()), PlacementDefinition.CODEC);
+            Map<ResourceLocation, JsonElement> productionPlacementRaw = prepared.raw().getOrDefault("placements", Map.of());
+            Map<ResourceLocation, JsonElement> testPlacementRaw = prepared.raw().getOrDefault("placements_test", Map.of());
+            validatePlacementRootSeparation(productionPlacementRaw, testPlacementRaw);
+            Map<ResourceLocation, PlacementDefinition> placements = new HashMap<>(decode(
+                    productionPlacementRaw, PlacementDefinition.CODEC));
+            placements.putAll(decode(testPlacementRaw, PlacementDefinition.CODEC));
+            placements = Map.copyOf(placements);
             Map<ResourceLocation, ReefLayoutDefinition> reefLayouts = decode(
                     prepared.raw().getOrDefault("reef_layouts", Map.of()), ReefLayoutDefinition.CODEC);
             validatePlacements(placements, lorePages, reefLayouts);
@@ -184,10 +192,28 @@ public final class UnderstoryContentManager {
                     "[UnderstoryContent] loaded: chapters={} lorePages={} mobStats={} guidance={} portableContainers={} placements={} reefLayouts={}",
                     loaded.chapters().size(), loaded.lorePages().size(), loaded.mobStats().size(),
                     loaded.guidanceChannels().size(), loaded.portableContainers().size(), loaded.placements().size(), loaded.reefLayouts().size());
-            TheUnderstory.LOGGER.info("[UnderstoryContent] structureTemplates={}", loaded.structureTemplates().size());
+            TheUnderstory.LOGGER.info("[UnderstoryContent] structureTemplates={} testPlacements={} testPlacementSuite={}",
+                    loaded.structureTemplates().size(), testPlacementRaw.size(),
+                    TestPlacementActivation.selectedSuite().orElse("none"));
         }
 
-
+        private static void validatePlacementRootSeparation(
+                Map<ResourceLocation, JsonElement> productionRaw,
+                Map<ResourceLocation, JsonElement> testRaw) {
+            for (ResourceLocation id : productionRaw.keySet()) {
+                if (testRaw.containsKey(id)) {
+                    throw new IllegalStateException("本番配置と検証配置のIDが衝突しています: " + id);
+                }
+                if (id.getPath().startsWith("test/")) {
+                    throw new IllegalStateException("検証配置を本番placements rootへ入れられません: " + id);
+                }
+            }
+            for (ResourceLocation id : testRaw.keySet()) {
+                if (!id.getPath().startsWith("test/")) {
+                    throw new IllegalStateException("placements_test には test/<suite>/ 以下のIDだけを置けます: " + id);
+                }
+            }
+        }
 
         private static void validateStructureTemplates(Map<ResourceLocation, StructureTemplateDefinition> definitions) {
             Set<String> kinds = new java.util.HashSet<>();
@@ -232,6 +258,25 @@ public final class UnderstoryContentManager {
                 }
                 if ("faded".equals(placement.textStyle()) && !environmentText) {
                     throw new IllegalStateException("faded text_style は environment_text 専用です: " + entry.getKey());
+                }
+                boolean testPlacement = entry.getKey().getPath().startsWith("test/");
+                if (placement.verificationId().isPresent()) {
+                    String verificationId = placement.verificationId().orElseThrow();
+                    if (!verificationId.matches("[a-z0-9_-]+") || "all".equals(verificationId)) {
+                        throw new IllegalStateException("verification_id はall以外のsuite名である必要があります: " + entry.getKey() + " value=" + verificationId);
+                    }
+                }
+                if (testPlacement) {
+                    String[] segments = entry.getKey().getPath().split("/");
+                    if (!placement.verificationOnly() || placement.verificationId().isEmpty()) {
+                        throw new IllegalStateException("test配置には verification_only=true と verification_id が必要です: " + entry.getKey());
+                    }
+                    if (segments.length < 3 || !segments[1].equals(placement.verificationId().orElseThrow())) {
+                        throw new IllegalStateException("test配置の verification_id はID上のsuiteと一致する必要があります: " + entry.getKey()
+                                + " verification_id=" + placement.verificationId().orElseThrow());
+                    }
+                } else if (placement.verificationOnly() || placement.verificationId().isPresent()) {
+                    throw new IllegalStateException("検証配置は placements_test/test/<suite>/ へ置く必要があります: " + entry.getKey());
                 }
                 if (environmentText) {
                     if (placement.text().isEmpty() || placement.text().orElseThrow().isEmpty()) {

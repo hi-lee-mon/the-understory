@@ -10,6 +10,6 @@ if [ -d /usr/lib/jvm/java-21-openjdk-amd64 ]; then
   export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 fi
 if [ -n "${VERIFY:-}" ]; then
-  export JAVA_TOOL_OPTIONS="-Dunderstory.${VERIFY}verify=true ${JAVA_TOOL_OPTIONS:-}"
+  export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Dunderstory.verifySuite=${VERIFY} -Dunderstory.${VERIFY}verify=true"
 fi
 exec ./gradlew "$@" --console=plain

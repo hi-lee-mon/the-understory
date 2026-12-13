@@ -311,7 +311,7 @@ R-46 への実装回答は「開いた口だけを台帳へ残す」方式とす
 
 インベントリ挿入は `Inventory#add` の戻り値だけに頼らない。一部だけ入って残りが消えることを防ぐため、同種スタックと空きスロットから全量が入ることを先に確認する。満杯なら実体は消えず、拾えなかった物が無言で失われないようにする。
 
-頁は安定IDを個人層 `PlayerDiscards.acquiredLoreIds` へ記録し、拾った実物品そのものは `written_book` として読み返せる。VS-16 の検証では VS-11 の仮文案ではなく、docs/52 TX-01-F01 の正典テキストを使う。`verification_only` の配置は通常起動で実体化せず、検証プロパティが有効な時だけ出す。手記・拾得図鑑の器本体は VS-22 で、この層の取得記録を消費する。
+頁は安定IDを個人層 `PlayerDiscards.acquiredLoreIds` へ記録し、拾った実物品そのものは `written_book` として読み返せる。VS-16 の検証では VS-11 の仮文案ではなく、docs/52 TX-01-F01 の正典テキストを使う。`verification_only` の検証配置は本番 `placements/` から物理分離し、`placements_test/test/<suite>/` へ `understory:test/<suite>/...` のIDで置く。各配置は `verification_id` を持ち、`VERIFY`/`understory.verifySuite` または明示 `understory.testPlacementSuite=<suite>` がそのsuiteと一致する時だけ実体化できる。実機で全件を見たい場合だけ `understory.testPlacementSuite=all` または `understory.testPlacements=true` を明示し、VERIFY有無だけで全検証配置を出さない。手記・拾得図鑑の器本体は VS-22 で、この層の取得記録を消費する。
 
 
 ### 3.16 VS-17 実装メモ——ガラクタ到着と自分の区画/捨て場成長骨格
@@ -593,7 +593,7 @@ S2-01の実機確認では、片道フォールバックで使う村共同箱の
 
 **量産規格**：`understory_content/structure_templates/` に構造定義JSONを追加し、構造kind・NBTテンプレートID・床中心の原点・processorプロファイル・内装/運用地点をデータへ切り出す。`PlacementDefinition` へ第17フィールドは足さない。codec上限を超えるため、配置の意味と構造の見た目を別定義へ分ける。NBTは `scripts/generate_structure_templates.py` から deterministic に生成し、生成物もコミットする。村の固定棟は床中心がアンカーへ一致する奇数幅テンプレートにし、回転や地形追従で座標意味を曖昧にしない。テンプレートが読めない場合は例外で落とし、黙って旧骨格へ戻らない。量産規格の合格条件は「新しい棟をJSONとNBTだけで足せる」ことであり、個別Javaビルダーへ戻すことを量産と呼ばない。
 
-**補足（2026-12-14・HG-0105a）**：ここでの「`PlacementDefinition` へ第17フィールドは足さない」は、構造kindや構造の見た目を配置schemaへ混ぜないという構造量産規格の判断である。environment_text自体の表示意味を表す `text_style` は配置の意味なので、HG-0105aで配置schemaの明示フィールドとして追加する。17フィールド化によるcodec上限は、配置の意味を別構造へ逃がすのでなく、同じ平坦JSONを保つMapCodec分割で処理する。構造の見た目は引き続き `structure_templates` 側へ置く。
+**補足（2026-12-14・HG-0105a）**：ここでの「`PlacementDefinition` へ第17フィールドは足さない」は、構造kindや構造の見た目を配置schemaへ混ぜないという構造量産規格の判断である。environment_text自体の表示意味を表す `text_style` は配置の意味なので、HG-0105aで配置schemaの明示フィールドとして追加する。17フィールド化によるcodec上限は、配置の意味を別構造へ逃がすのでなく、同じ平坦JSONを保つMapCodec分割で処理する。HG-0105bで追加する `verification_id` も、構造の見た目ではなく検証配置の活性条件という配置の意味なので同じ方式で保持する。構造の見た目は引き続き `structure_templates` 側へ置く。
 
 **劣化processor**：村は正典どおり劣化processor対象外にする。代わりに縁の地の遺構モジュールへ `weathered` / `missing_patch` / `scattered` の3プロファイルを作り、欠損・苔むし・砂利散らしの密度を上げる。これはdocs/16の「村は拾う側の色」とdocs/32の「縁の地タイプは視覚差だけ」の両立である。縁の地の遺構は3〜4パーツの固定プールから種付き乱数で選び、機能差は持たせない。既存の `edgeBuilt` 済みワールドは再構成しない。新規縁の地だけNBTモジュールで建てる。
 

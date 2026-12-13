@@ -248,19 +248,14 @@ public final class MoonlightEnvironmentService {
         return true;
     }
 
-    /** 配置された獣の活動域だけを、hidden既読sectionも含めて1体ずつへ畳む。 */
+    /** 配置された獣の活動域だけを、hidden既読sectionも含めて1体ずつへ畳む。検証配置は現在のsuiteでactiveなものだけを含める。 */
     public static int dedupeLoadedWaitingBeasts(ServerLevel level) {
-        return dedupeLoadedWaitingBeasts(level, false);
-    }
-
-    /** verification-only配置は本番監査から外し、検証からは明示的に含められるようにする。 */
-    public static int dedupeLoadedWaitingBeasts(ServerLevel level, boolean includeVerificationOnly) {
         int discarded = 0;
         ContentPlacementData state = ContentPlacementService.placementData(level.getServer());
         String dimension = level.dimension().location().toString();
         for (PlacementIndex.IndexedPlacement indexed : UnderstoryContentManager.placementIndex().ofType(dimension, "waiting_beast")) {
             PlacementDefinition placement = indexed.definition();
-            if (placement.verificationOnly() && !includeVerificationOnly) {
+            if (!ContentPlacementService.isPlacementActive(level, placement)) {
                 continue;
             }
             String placementId = indexed.id().toString();

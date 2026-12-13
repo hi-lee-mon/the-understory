@@ -44,10 +44,10 @@ import java.util.UUID;
 public final class Vs16SalvageObjectVerification {
     private static final UUID PLAYER_A = UUID.fromString("16160000-0000-4000-8000-00000000000a");
     private static final UUID PLAYER_B = UUID.fromString("16160000-0000-4000-8000-00000000000b");
-    private static final String WORLD_PAGE = "understory:vs16_world_page";
-    private static final String INDIVIDUAL_A = "understory:vs16_individual_copy_a";
-    private static final String INDIVIDUAL_B = "understory:vs16_individual_copy_b";
-    private static final String SHARED_ORIGIN = "understory:vs16_shared_origin";
+    private static final String WORLD_PAGE = "understory:test/vs16/world_page";
+    private static final String INDIVIDUAL_A = "understory:test/vs16/individual_copy_a";
+    private static final String INDIVIDUAL_B = "understory:test/vs16/individual_copy_b";
+    private static final String SHARED_ORIGIN = "understory:test/vs16/shared_origin";
     private static final String LORE_ID = "understory:chapter01_fragment1";
 
     private Vs16SalvageObjectVerification() {
@@ -163,7 +163,8 @@ public final class Vs16SalvageObjectVerification {
                         && SalvageObjectData.WORLD_UNIQUE.equals(world.layer())
                         && world.anchor().isPresent()
                         && world.position().isEmpty()
-                        && world.verificationOnly(),
+                        && world.verificationOnly()
+                        && world.verificationId().filter("vs16"::equals).isPresent(),
                 "配置スキーマ: 世界一意品はtype/layer/anchor/検証限定を保持する");
         check.expect(individualA != null && individualB != null
                         && individualA.targetUuid().isPresent()
