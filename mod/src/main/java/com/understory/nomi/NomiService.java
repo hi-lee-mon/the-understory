@@ -1,6 +1,7 @@
 package com.understory.nomi;
 
 import com.understory.TheUnderstory;
+import com.understory.attachment.PlayerNomiState;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.content.ReefLayoutDefinitions;
 import com.understory.content.UnderstoryContentManager;
@@ -9,7 +10,6 @@ import com.understory.item.UnderstoryItems;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -52,14 +52,13 @@ public final class NomiService {
     /** 検証ハーネスから時刻を進めて呼べるように、本体を tick イベントへ閉じ込めない。戻り値は今回確保できたノミで、通常のtick呼び出しでは使わない。 */
     public static NomiEntity evaluatePlayer(ServerPlayer player, long gameTime) {
         ServerLevel level = player.serverLevel();
-        CompoundTag state = state(player);
-        state.putInt("schema_version", 1);
+        PlayerNomiState.Editor state = editState(player);
         initializeMotionState(player, state, gameTime);
 
         BlockPos seatRock = anchor("nomi_seat_rock");
         boolean justMet = false;
         NomiEntity ensured = null;
-        if (!state.getBoolean("met")) {
+        if (!state.met()) {
             if (seatRock != null
                     && player.distanceToSqr(Vec3.atCenterOf(seatRock)) <= 48.0 * 48.0
                     && level.isLoaded(seatRock)) {
@@ -67,7 +66,7 @@ public final class NomiService {
                 NomiEntity nomi = ensureNomi(level, player, state, surfacePosition(level, seatRock).add(personalOffset(player.getUUID())), false);
                 ensured = nomi;
                 if (nomi != null && player.distanceToSqr(Vec3.atCenterOf(seatRock)) <= 100.0) {
-                    state.putBoolean("met", true);
+                    state.setMet(true);
                     justMet = true;
                     resetMotionWindow(player, state, gameTime);
                     player.sendSystemMessage(Component.literal("ノミ「拾い人が来た。」"));
@@ -78,14 +77,14 @@ public final class NomiService {
             ensured = ensureNomi(level, player, state, player.position().add(1.2, 0.0, 1.2), true);
         }
 
-        if (state.getBoolean("met")) {
+        if (state.met()) {
             // S2-01：異物片道経由者は招待状を受け取らないまま浜へ落ちる。
             // ノミとの初接点でレシピ解禁だけを直接渡し、戻るための回路を詰まらせない。
-            if (state.getBoolean("foreign_route") && state.getBoolean("foreign_recipe_pending")) {
+            if (state.foreignRoute() && state.foreignRecipePending()) {
                 boolean granted = com.understory.trashbin.InvitationRewardService.hasInvitationAdvancement(player)
                         || com.understory.trashbin.InvitationRewardService.grantDirectRecipe(player);
                 if (granted) {
-                    state.putBoolean("foreign_recipe_pending", false);
+                    state.setForeignRecipePending(false);
                     say(player, state, "foreign_recipe", "ノミ「急いで落ちてきたな。帰る箱の作り方だけは教えておく」");
                 }
             }
@@ -94,68 +93,67 @@ public final class NomiService {
             }
             evaluateLostState(player, state, gameTime);
         }
+        player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), state.build());
         return ensured;
     }
 
-    private static CompoundTag state(ServerPlayer player) {
+    private static PlayerNomiState state(ServerPlayer player) {
         return player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
     }
 
-    private static void initializeMotionState(ServerPlayer player, CompoundTag state, long gameTime) {
-        if (state.contains("motion_initialized")) {
+    private static PlayerNomiState.Editor editState(ServerPlayer player) {
+        return state(player).edit();
+    }
+
+    private static void initializeMotionState(ServerPlayer player, PlayerNomiState.Editor state, long gameTime) {
+        if (state.motion().initialized()) {
             return;
         }
-        state.putBoolean("motion_initialized", true);
-        state.putDouble("anchor_x", player.getX());
-        state.putDouble("anchor_z", player.getZ());
-        state.putLong("still_since", gameTime);
-        state.putString("last_cell", cellKey(player));
-        state.putString("visited_cells", cellKey(player));
-        state.putLong("trail_started", gameTime);
+        state.setMotionInitialized(true);
+        resetMotionWindow(player, state, gameTime);
     }
 
-    private static void resetMotionWindow(ServerPlayer player, CompoundTag state, long gameTime) {
-        state.putDouble("anchor_x", player.getX());
-        state.putDouble("anchor_z", player.getZ());
-        state.putLong("still_since", gameTime);
-        state.putString("last_cell", cellKey(player));
-        state.putString("visited_cells", cellKey(player));
-        state.putLong("trail_started", gameTime);
+    private static void resetMotionWindow(ServerPlayer player, PlayerNomiState.Editor state, long gameTime) {
+        state.setAnchor(player.getX(), player.getZ());
+        state.setStillSince(gameTime);
+        state.setLastCell(cellKey(player));
+        state.setVisitedCells(List.of(cellKey(player)));
+        state.setTrailStarted(gameTime);
     }
 
-    private static void emitPlaceAndProgressLines(ServerPlayer player, CompoundTag state) {
+    private static void emitPlaceAndProgressLines(ServerPlayer player, PlayerNomiState.Editor state) {
         // 同じ tick に連投しない。高速移動や検証でも、1秒ごとの評価で順に読めるようにする。
-        if (!state.getBoolean("said_beach_explanation") && nearAnchor(player, "nomi_seat_rock", 14.0)) {
+        if (!state.said("beach_explanation") && nearAnchor(player, "nomi_seat_rock", 14.0)) {
             say(player, state, "beach_explanation", "ノミ「ここは浜だ。捨てられたものが流れ着く場所——あんたも、流れ着いたんだ。」");
             return;
         }
-        if (!state.getBoolean("said_own_heap")
+        if (!state.said("own_heap")
                 && nearOwnDiscardArea(player)
                 && !player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).discardHistory().isEmpty()) {
             say(player, state, "own_heap", "ノミ「あんたの物は全部ここに集まってる。——ここが、あんたの捨て場のはじまりだ。」");
             return;
         }
-        if (!state.getBoolean("said_village_direction") && (nearAnchor(player, "village_path", 12.0) || nearAnchor(player, "village_center", 14.0))) {
+        if (!state.said("village_direction") && (nearAnchor(player, "village_path", 12.0) || nearAnchor(player, "village_center", 14.0))) {
             say(player, state, "village_direction", "ノミ「あの灯りのある方に村があるよ。先に行ってみるといい。……分かるから。」");
             return;
         }
-        if (!state.getBoolean("said_return_mouth") && (nearAnchor(player, "return_point", 10.0) || nearAnchor(player, "landing_point", 10.0))) {
+        if (!state.said("return_mouth") && (nearAnchor(player, "return_point", 10.0) || nearAnchor(player, "landing_point", 10.0))) {
             say(player, state, "return_mouth", "ノミ「あんたの箱は、そのまま置いていけ。口が開いてる——あれがあんたの帰り道だ。」");
             return;
         }
-        if (!state.getBoolean("said_predecessor_shore") && nearAnchor(player, "predecessor_shore", 12.0)) {
+        if (!state.said("predecessor_shore") && nearAnchor(player, "predecessor_shore", 12.0)) {
             say(player, state, "predecessor_shore", "ノミ「……おれは、ここの話をするのは得意じゃないんだ。」");
             return;
         }
-        if (!state.getBoolean("said_stagnation") && nearAnchor(player, "stagnant_hollow", 12.0)) {
+        if (!state.said("stagnation") && nearAnchor(player, "stagnant_hollow", 12.0)) {
             say(player, state, "stagnation", "ノミ「あっちは淀んでる。届かなかったものが溜まる場所だ。近づくなら——気をつけて。」");
             return;
         }
-        if (!state.getBoolean("said_story_pull") && nearAnchor(player, "scenic_cape", 14.0)) {
+        if (!state.said("story_pull") && nearAnchor(player, "scenic_cape", 14.0)) {
             say(player, state, "story_pull", "ノミ「あそこは、物語が終わらないまま腐ってる。——行ってもいいし、行かなくてもいい。」");
             return;
         }
-        if (!state.getBoolean("said_discard_site")
+        if (!state.said("discard_site")
                 && player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).discardSiteGenerated()) {
             say(player, state, "discard_site", "ノミ「あんたの捨て方が、あそこに形になっている」");
         }
@@ -177,35 +175,33 @@ public final class NomiService {
         return packed != null && player.distanceToSqr(Vec3.atCenterOf(BlockPos.of(packed))) <= radius * radius;
     }
 
-    private static void evaluateLostState(ServerPlayer player, CompoundTag state, long gameTime) {
-        boolean movedAway = horizontalDistanceSqr(player, state.getDouble("anchor_x"), state.getDouble("anchor_z")) > 16.0;
+    private static void evaluateLostState(ServerPlayer player, PlayerNomiState.Editor state, long gameTime) {
+        boolean movedAway = horizontalDistanceSqr(player, state.motion().anchorX(), state.motion().anchorZ()) > 16.0;
         if (movedAway) {
-            state.putDouble("anchor_x", player.getX());
-            state.putDouble("anchor_z", player.getZ());
-            state.putLong("still_since", gameTime);
+            state.setAnchor(player.getX(), player.getZ());
+            state.setStillSince(gameTime);
         }
 
         updateLoopTrail(player, state, gameTime);
-        boolean stationaryLost = gameTime - state.getLong("still_since") >= STATIONARY_LOST_TICKS;
-        boolean circlingLost = state.getInt("loop_reentries") >= 1;
-        if ((stationaryLost || circlingLost) && state.getLong("lost_since") == 0L) {
-            state.putLong("lost_since", gameTime);
-            state.putInt("recovery_stage", 0);
-            state.putDouble("lost_x", player.getX());
-            state.putDouble("lost_z", player.getZ());
+        boolean stationaryLost = gameTime - state.motion().stillSince() >= STATIONARY_LOST_TICKS;
+        boolean circlingLost = state.motion().loopReentries() >= 1;
+        if ((stationaryLost || circlingLost) && state.motion().lostSince() == 0L) {
+            state.setLostSince(gameTime);
+            state.setRecoveryStage(0);
+            state.setLostPosition(player.getX(), player.getZ());
         }
-        if (state.getLong("lost_since") == 0L) {
+        if (state.motion().lostSince() == 0L) {
             return;
         }
-        if (horizontalDistanceSqr(player, state.getDouble("lost_x"), state.getDouble("lost_z")) > 24.0 * 24.0) {
+        if (horizontalDistanceSqr(player, state.motion().lostX(), state.motion().lostZ()) > 24.0 * 24.0) {
             resetLostState(player, state, gameTime);
             return;
         }
 
-        long lostTicks = gameTime - state.getLong("lost_since");
+        long lostTicks = gameTime - state.motion().lostSince();
         boolean moonlit = isMoonlitTravelArea(player);
-        if (state.getInt("recovery_stage") < 1) {
-            state.putInt("recovery_stage", 1);
+        if (state.motion().recoveryStage() < 1) {
+            state.setRecoveryStage(1);
             say(player, state, "recover_environment", moonlit
                     ? "浅瀬の漂着物と月が、林へ戻る方角をもう一度示す"
                     : "月の筋と岬の灯りが、来た方角をもう一度示す");
@@ -215,8 +211,8 @@ public final class NomiService {
                 showDirectionCue(player, recoveryTarget(player), 3.0);
             }
         }
-        if (lostTicks >= STAGE_INTERVAL_TICKS && state.getInt("recovery_stage") < 2) {
-            state.putInt("recovery_stage", 2);
+        if (lostTicks >= STAGE_INTERVAL_TICKS && state.motion().recoveryStage() < 2) {
+            state.setRecoveryStage(2);
             say(player, state, "recover_compass", moonlit
                     ? "浅瀬の標が、林側の灯りへ続く"
                     : "没腐コンパスが淀みの方角だけを指した");
@@ -226,49 +222,49 @@ public final class NomiService {
                 showDirectionCue(player, recoveryTarget(player), 7.0);
             }
         }
-        if (lostTicks >= STAGE_INTERVAL_TICKS * 2L && state.getInt("recovery_stage") < 3) {
-            state.putInt("recovery_stage", 3);
+        if (lostTicks >= STAGE_INTERVAL_TICKS * 2L && state.motion().recoveryStage() < 3) {
+            state.setRecoveryStage(3);
             say(player, state, "recover_nomi", moonlit
                     ? "ノミ「迷ったな。浅瀬はこっちだ。灯りまで泳げ」"
                     : "ノミ「迷ったな。淀みはこっちだ」");
             showDirectionCue(player, recoveryTarget(player), 9.0);
         }
-        boolean explicitAllowed = lostTicks >= EXPLICIT_LOST_TICKS || state.getInt("loop_reentries") >= 2;
-        if (explicitAllowed && state.getInt("recovery_stage") >= 3 && state.getInt("recovery_stage") < 4) {
-            state.putInt("recovery_stage", 4);
+        boolean explicitAllowed = lostTicks >= EXPLICIT_LOST_TICKS || state.motion().loopReentries() >= 2;
+        if (explicitAllowed && state.motion().recoveryStage() >= 3 && state.motion().recoveryStage() < 4) {
+            state.setRecoveryStage(4);
             say(player, state, "recover_explicit", explicitDirectionLine(player));
             showDirectionCue(player, recoveryTarget(player), 12.0);
         }
     }
 
-    private static void resetLostState(ServerPlayer player, CompoundTag state, long gameTime) {
-        state.putLong("lost_since", 0L);
-        state.putInt("recovery_stage", 0);
-        state.putInt("loop_reentries", 0);
+    private static void resetLostState(ServerPlayer player, PlayerNomiState.Editor state, long gameTime) {
+        state.setLostSince(0L);
+        state.setRecoveryStage(0);
+        state.setLoopReentries(0);
         resetMotionWindow(player, state, gameTime);
     }
 
-    private static void updateLoopTrail(ServerPlayer player, CompoundTag state, long gameTime) {
-        if (gameTime - state.getLong("trail_started") > STATIONARY_LOST_TICKS) {
-            state.putLong("trail_started", gameTime);
-            state.putString("visited_cells", cellKey(player));
-            state.putInt("loop_reentries", 0);
+    private static void updateLoopTrail(ServerPlayer player, PlayerNomiState.Editor state, long gameTime) {
+        if (gameTime - state.motion().trailStarted() > STATIONARY_LOST_TICKS) {
+            state.setTrailStarted(gameTime);
+            state.setVisitedCells(List.of(cellKey(player)));
+            state.setLoopReentries(0);
         }
         String cell = cellKey(player);
-        if (cell.equals(state.getString("last_cell"))) {
+        if (cell.equals(state.motion().lastCell())) {
             return;
         }
-        List<String> visited = new ArrayList<>(List.of(state.getString("visited_cells").split(",")));
+        List<String> visited = new ArrayList<>(state.motion().visitedCells());
         if (visited.contains(cell)) {
-            state.putInt("loop_reentries", state.getInt("loop_reentries") + 1);
+            state.incrementLoopReentries();
         } else {
             visited.add(cell);
             while (visited.size() > 24) {
                 visited.remove(0);
             }
-            state.putString("visited_cells", String.join(",", visited));
+            state.setVisitedCells(visited);
         }
-        state.putString("last_cell", cell);
+        state.setLastCell(cell);
     }
 
     private static String cellKey(ServerPlayer player) {
@@ -369,7 +365,7 @@ public final class NomiService {
                 : "ノミ「淀みは" + dominant + "だ。灯りを背にして進め」";
     }
 
-    private static NomiEntity ensureNomi(ServerLevel level, ServerPlayer player, CompoundTag state, Vec3 spawnPosition, boolean pullToPlayer) {
+    private static NomiEntity ensureNomi(ServerLevel level, ServerPlayer player, PlayerNomiState.Editor state, Vec3 spawnPosition, boolean pullToPlayer) {
         NomiEntity nomi = findNomi(level, player, state);
         if (nomi == null) {
             nomi = new NomiEntity(com.understory.foreign.UnderstoryEntities.NOMI.get(), level);
@@ -382,20 +378,20 @@ public final class NomiService {
             if (!level.addFreshEntity(nomi)) {
                 return null;
             }
-            state.putString("entity_uuid", nomi.getUUID().toString());
+            state.setEntityUuid(nomi.getUUID().toString());
         }
         if (nomi.getOwnerUUID() == null || !nomi.getOwnerUUID().equals(player.getUUID())) {
             nomi.discard();
-            state.remove("entity_uuid");
+            state.setEntityUuid("");
             return null;
         }
-        nomi.setNoAi(!state.getBoolean("met"));
+        nomi.setNoAi(!state.met());
         // 命名は個人層を正本にする。旧実体が残っていても、再構成した新しいノミへ同じ名を戻す。
-        String storedName = state.getString("custom_name");
+        String storedName = state.customName();
         if (!storedName.isEmpty()) {
             nomi.setCustomName(Component.literal(storedName));
         } else if (nomi.getCustomName() != null) {
-            state.putString("custom_name", nomi.getCustomName().getString());
+            state.setCustomName(nomi.getCustomName().getString());
         }
         if (pullToPlayer && nomi.distanceToSqr(player) > 32.0 * 32.0) {
             nomi.teleportTo(player.getX() + 1.0, player.getY(), player.getZ() + 1.0);
@@ -403,15 +399,15 @@ public final class NomiService {
         return nomi;
     }
 
-    private static NomiEntity findNomi(ServerLevel level, ServerPlayer player, CompoundTag state) {
-        if (!state.getString("entity_uuid").isEmpty()) {
+    private static NomiEntity findNomi(ServerLevel level, ServerPlayer player, PlayerNomiState.Editor state) {
+        if (!state.entityUuid().isEmpty()) {
             try {
-                Entity entity = level.getEntity(UUID.fromString(state.getString("entity_uuid")));
+                Entity entity = level.getEntity(UUID.fromString(state.entityUuid()));
                 if (entity instanceof NomiEntity nomi && !nomi.isRemoved() && player.getUUID().equals(nomi.getOwnerUUID())) {
                     return nomi;
                 }
             } catch (IllegalArgumentException ignored) {
-                state.remove("entity_uuid");
+                state.setEntityUuid("");
             }
         }
         List<NomiEntity> nearby = level.getEntitiesOfClass(
@@ -420,7 +416,7 @@ public final class NomiService {
                 nomi -> !nomi.isRemoved() && player.getUUID().equals(nomi.getOwnerUUID()));
         if (!nearby.isEmpty()) {
             NomiEntity first = nearby.get(0);
-            state.putString("entity_uuid", first.getUUID().toString());
+            state.setEntityUuid(first.getUUID().toString());
             for (int i = 1; i < nearby.size(); i++) {
                 nearby.get(i).discard();
             }
@@ -436,92 +432,84 @@ public final class NomiService {
 
     /** VS-21：窪地で露出した由来物だけ、待ち続けた時間を終わらせた説明へ分岐する。 */
     public static void onSalvagePicked(ServerPlayer player, ItemStack stack, OriginData origin, boolean smallEncounterExposed) {
-        CompoundTag state = state(player);
-        state.putInt("schema_version", 1);
-        recordSalvage(player, state, stack, origin);
-        if (!state.getBoolean("salvage_log_started")) {
-            state.putBoolean("salvage_log_started", true);
-        }
-        if (state.getBoolean("met") && !state.getBoolean("said_salvage_log")) {
-            say(player, state, "salvage_log", "ノミ「拾った物は、おれが覚えておく」");
-        }
-        if (!state.getBoolean("met")) {
-            return;
-        }
-        long gameTime = player.serverLevel().getGameTime();
-        boolean throttled = gameTime - state.getLong("last_sniff_game_time") < 100L;
-        if (stack.is(UnderstoryItems.RUNE_FRAGMENT.get())) {
-            if (!state.getBoolean("sniffed_rune_fragment")) {
-                state.putBoolean("sniffed_rune_fragment", true);
-                state.putLong("last_sniff_game_time", gameTime);
-                say(player, state, "sniff_rune_fragment", "ノミ「……おれも、読めない字だ。」");
+        PlayerNomiState.Editor state = editState(player);
+        try {
+            recordSalvage(player, state, stack, origin);
+            if (!state.salvageLogStarted()) {
+                state.setSalvageLogStarted(true);
             }
-            return;
-        }
-        if (origin == null) {
-            if (!state.getBoolean("sniffed_world_object") && !throttled) {
-                state.putBoolean("sniffed_world_object", true);
-                state.putLong("last_sniff_game_time", gameTime);
-                say(player, state, "sniff_world_object", "ノミ「それ、あんたの世界の物だね。……おれには、そういうのが分かるんだ。」");
+            if (state.met() && !state.said("salvage_log")) {
+                say(player, state, "salvage_log", "ノミ「拾った物は、おれが覚えておく」");
             }
-            return;
-        }
-        boolean own = origin.ownerUuid().map(owner -> owner.equals(player.getUUID())).orElse(false);
-        if (smallEncounterExposed) {
-            state.putLong("last_sniff_game_time", gameTime);
+            if (!state.met()) {
+                return;
+            }
+            long gameTime = player.serverLevel().getGameTime();
+            boolean throttled = gameTime - state.lastSniffGameTime() < 100L;
+            if (stack.is(UnderstoryItems.RUNE_FRAGMENT.get())) {
+                if (!state.sniffed("rune_fragment")) {
+                    state.setSniffed("rune_fragment", true);
+                    state.setLastSniffGameTime(gameTime);
+                    say(player, state, "sniff_rune_fragment", "ノミ「……おれも、読めない字だ。」");
+                }
+                return;
+            }
+            if (origin == null) {
+                if (!state.sniffed("world_object") && !throttled) {
+                    state.setSniffed("world_object", true);
+                    state.setLastSniffGameTime(gameTime);
+                    say(player, state, "sniff_world_object", "ノミ「それ、あんたの世界の物だね。……おれには、そういうのが分かるんだ。」");
+                }
+                return;
+            }
+            boolean own = origin.ownerUuid().map(owner -> owner.equals(player.getUUID())).orElse(false);
+            if (smallEncounterExposed) {
+                state.setLastSniffGameTime(gameTime);
+                if (own) {
+                    state.setSniffed("encounter_own", true);
+                    say(player, state, "sniff_encounter_own", "ノミ「届くはずだった場所があったんだ。……あんたを、待ってた。」");
+                } else {
+                    state.setSniffed("encounter_other", true);
+                    say(player, state, "sniff_encounter_other", "ノミ「届くはずだった場所があったんだ。……届くのを、ずっと待ってた。」");
+                }
+                return;
+            }
+            boolean firstOfKind = own ? !state.sniffed("own") : !state.sniffed("other");
+            if (!firstOfKind && throttled) {
+                return;
+            }
             if (own) {
-                state.putBoolean("sniffed_encounter_own", true);
-                say(player, state, "sniff_encounter_own", "ノミ「届くはずだった場所があったんだ。……あんたを、待ってた。」");
+                state.setSniffed("own", true);
+                state.setLastSniffGameTime(gameTime);
+                say(player, state, "sniff_own", "ノミ「これ、あんたが捨てたやつだ。……覚えてるか？」");
             } else {
-                state.putBoolean("sniffed_encounter_other", true);
-                say(player, state, "sniff_encounter_other", "ノミ「届くはずだった場所があったんだ。……届くのを、ずっと待ってた。」");
+                state.setSniffed("other", true);
+                state.setLastSniffGameTime(gameTime);
+                say(player, state, "sniff_other", "ノミ「誰かの宝物だった」");
             }
-            return;
-        }
-        boolean firstOfKind = own ? !state.getBoolean("sniffed_own") : !state.getBoolean("sniffed_other");
-        if (!firstOfKind && throttled) {
-            return;
-        }
-        if (own) {
-            state.putBoolean("sniffed_own", true);
-            state.putLong("last_sniff_game_time", gameTime);
-            say(player, state, "sniff_own", "ノミ「これ、あんたが捨てたやつだ。……覚えてるか？」");
-        } else {
-            state.putBoolean("sniffed_other", true);
-            state.putLong("last_sniff_game_time", gameTime);
-            say(player, state, "sniff_other", "ノミ「誰かの宝物だった」");
+        } finally {
+            player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), state.build());
         }
     }
 
-    private static void recordSalvage(ServerPlayer player, CompoundTag state, ItemStack stack, OriginData origin) {
+    private static void recordSalvage(ServerPlayer player, PlayerNomiState.Editor state, ItemStack stack, OriginData origin) {
         if (stack.isEmpty()) {
             return;
         }
         String itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-        CompoundTag records = state.getCompound("salvage_records");
-        if (!state.contains("salvage_records")) {
-            state.put("salvage_records", records);
-        }
-        CompoundTag entry = records.getCompound(itemId);
         long gameTime = player.serverLevel().getGameTime();
-        if (!records.contains(itemId)) {
-            entry.putLong("first_game_time", gameTime);
-            records.put(itemId, entry);
-        }
-        long nextCount = (long)entry.getInt("count") + stack.getCount();
-        entry.putInt("count", (int)Math.min(Integer.MAX_VALUE, nextCount));
-        entry.putLong("last_game_time", gameTime);
+        String originKind = "";
         if (origin != null) {
             boolean own = origin.ownerUuid().map(owner -> owner.equals(player.getUUID())).orElse(false);
-            entry.putString("last_origin_kind", own ? "own" : "other");
+            originKind = own ? "own" : "other";
         }
+        state.recordSalvage(itemId, stack.getCount(), gameTime, originKind);
     }
 
-    private static void say(ServerPlayer player, CompoundTag state, String key, String line) {
+    private static void say(ServerPlayer player, PlayerNomiState.Editor state, String key, String line) {
         player.sendSystemMessage(Component.literal(line));
-        state.putString("last_message_key", key);
-        state.putString("last_message", line);
-        state.putBoolean("said_" + key, true);
+        state.setLastMessage(key, line);
+        state.setSaid(key, true);
     }
 
     private static Vec3 personalOffset(UUID owner) {
@@ -548,6 +536,9 @@ public final class NomiService {
 
     /** 検証用に現在のノミを返す。実装の一般経路は ensureNomi 側で再構成する。 */
     public static NomiEntity currentNomi(ServerPlayer player) {
-        return findNomi(player.serverLevel(), player, state(player));
+        PlayerNomiState.Editor state = editState(player);
+        NomiEntity nomi = findNomi(player.serverLevel(), player, state);
+        player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), state.build());
+        return nomi;
     }
 }

@@ -2,6 +2,7 @@ package com.understory.verify;
 
 import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerDiscards;
+import com.understory.attachment.PlayerNomiState;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.attachment.PlayerPrologueState;
 import com.understory.block.UnderstoryBlocks;
@@ -262,8 +263,8 @@ public final class Vs20PrologueVerification {
         BlockPos seat = anchorPos("nomi_seat_rock");
         player.moveTo(seat.getX() + 4.5, seat.getY() + 1.0, seat.getZ() + 0.5, 0.0F, 0.0F);
         NomiService.evaluatePlayer(player, 100L);
-        CompoundTag nomi = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
-        check.expect(nomi.getBoolean("met") && "ノミ「来たか。待っていた」".equals(nomi.getString("last_message")),
+        PlayerNomiState nomi = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        check.expect(nomi.met() && "ノミ「来たか。待っていた」".equals(nomi.lastMessage()),
                 "座り岩でノミの確定文による出会いが始まる");
 
         SalvageObjectEntity firstBook = findObject(country, "understory:vs20_tx00_f01_moon_picture");
@@ -285,7 +286,7 @@ public final class Vs20PrologueVerification {
         check.expect(picked && discards.acquiredLoreIds().contains("understory:prologue_f01_moon_picture"),
                 "潮溜まりで拾得トークンを拾うとロア取得記録が始まる");
         check.expect(exact, "拾った漂着文書をdocs/52の実文のまま読み返せる");
-        check.expect(player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).getBoolean("salvage_log_started"),
+        check.expect(player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).salvageLogStarted(),
                 "拾得後にノミの記録が始まる");
     }
 
@@ -296,9 +297,9 @@ public final class Vs20PrologueVerification {
                 .withDiscard(new PlayerDiscards.DiscardRecord("understory:molder_plank", 1, 0L, "molder_material", ""))
                 .withDiscard(new PlayerDiscards.DiscardRecord("understory:unclassifiable_object", 1, 0L, "unclassifiable", ""));
         player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), data);
-        CompoundTag nomiState = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
-        nomiState.putBoolean("met", true);
-        player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), nomiState);
+        PlayerNomiState.Editor nomiState = player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).edit();
+        nomiState.setMet(true);
+        player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), nomiState.build());
 
         String placementId = "discard_object:" + player.getUUID() + ":molder_material:understory:molder_plank:1";
         ItemStack stack = new ItemStack(UnderstoryItems.MOLDER_PLANK.get(), 1);
@@ -311,7 +312,7 @@ public final class Vs20PrologueVerification {
         object.discard();
         check.expect(picked && player.getData(UnderstoryAttachments.PLAYER_PROLOGUE.get()).reclaimedTypes().contains("molder_material"),
                 "自分の没素材を拾い直すと個人層へ選択が残る");
-        check.expect(picked && player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).getBoolean("sniffed_own"),
+        check.expect(picked && player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).sniffed("own"),
                 "自分の物を拾い直すとノミが自分の捨て物として反応する");
 
         boolean returned = TransferService.enterVillageCommonBin(player, server, VillageCommonBinService.anchorPos());

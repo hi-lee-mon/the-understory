@@ -2,6 +2,7 @@ package com.understory.verify;
 
 import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerDiscards;
+import com.understory.attachment.PlayerNomiState;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.attachment.PlayerPrologueState;
 import com.understory.chapter.ChapterEndingService;
@@ -372,9 +373,9 @@ public final class Vs28EndToEndVerification {
             nomiEntityA = NomiService.evaluatePlayer(first, 100L);
             nomiEntityB = NomiService.evaluatePlayer(second, 100L);
         }
-        CompoundTag nomiA = first.getData(UnderstoryAttachments.PLAYER_NOMI.get());
-        CompoundTag nomiB = second.getData(UnderstoryAttachments.PLAYER_NOMI.get());
-        check.expect(nomiA.getBoolean("met") && nomiB.getBoolean("met"), "2人ともノミに出会う");
+        PlayerNomiState nomiA = first.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        PlayerNomiState nomiB = second.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        check.expect(nomiA.met() && nomiB.met(), "2人ともノミに出会う");
         check.expect(nomiEntityA != null && nomiEntityB != null
                         && !nomiEntityA.getUUID().equals(nomiEntityB.getUUID())
                         && PLAYER_A.equals(nomiEntityA.getOwnerUUID())

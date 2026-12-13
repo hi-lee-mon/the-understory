@@ -1,5 +1,6 @@
 package com.understory.nomi;
 
+import com.understory.attachment.PlayerNomiState;
 import com.understory.attachment.UnderstoryAttachments;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -153,7 +154,9 @@ public class NomiEntity extends TamableAnimal implements GeoEntity {
             this.setCustomName(customName);
             this.setPersistenceRequired();
             if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-                serverPlayer.getData(UnderstoryAttachments.PLAYER_NOMI.get()).putString("custom_name", customName.getString());
+                PlayerNomiState.Editor nomiState = serverPlayer.getData(UnderstoryAttachments.PLAYER_NOMI.get()).edit();
+                nomiState.setCustomName(customName.getString());
+                serverPlayer.setData(UnderstoryAttachments.PLAYER_NOMI.get(), nomiState.build());
             }
             if (!player.getAbilities().instabuild) {
                 held.shrink(1);
@@ -173,7 +176,7 @@ public class NomiEntity extends TamableAnimal implements GeoEntity {
                 && this.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
             net.minecraft.server.level.ServerPlayer owner = serverLevel.getServer().getPlayerList().getPlayer(this.getOwnerUUID());
             if (owner != null) {
-                String expected = owner.getData(UnderstoryAttachments.PLAYER_NOMI.get()).getString("entity_uuid");
+                String expected = owner.getData(UnderstoryAttachments.PLAYER_NOMI.get()).entityUuid();
                 if (!expected.isEmpty() && !expected.equals(this.getUUID().toString())) {
                     // 個人層のUUIDが正本。未ロードだった旧実体が後から出ても残さない。
                     this.discard();

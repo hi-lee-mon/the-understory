@@ -152,15 +152,14 @@
     },
     {
       "key": "player_nomi",
-      "type": "CompoundTag",
+      "type": "PlayerNomiState",
       "layer": "personal",
       "schema_version": 1,
-      "schema_storage": "raw_payload_decentralized",
+      "schema_storage": "typed_nbt_serializer",
       "sync": "none",
       "copy_on_death": true,
-      "migration_status": "raw_typed_record_pending",
-      "raw_exception_reason": "VS-19当時のspike形式。NomiServiceがschema_version=1を書くが型付きrecordへ移行する",
-      "responsibility": "ノミの出会い、命名、迷子リカバリ、異物片道の個人進行"
+      "migration_status": "stable",
+      "responsibility": "ノミの出会い、命名、迷子リカバリ、嗅ぎ分け、salvage記録、異物片道の個人進行"
     },
     {
       "key": "player_prologue",

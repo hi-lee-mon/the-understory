@@ -28,6 +28,19 @@ public final class UnknownTagFields {
         return captured.isEmpty() ? EMPTY : new UnknownTagFields(captured);
     }
 
+    public static UnknownTagFields of(CompoundTag source) {
+        return source == null || source.isEmpty() ? EMPTY : new UnknownTagFields(source);
+    }
+
+    public UnknownTagFields without(String key) {
+        if (!values.contains(key)) {
+            return this;
+        }
+        CompoundTag updated = values.copy();
+        updated.remove(key);
+        return updated.isEmpty() ? EMPTY : new UnknownTagFields(updated);
+    }
+
     public void mergeInto(CompoundTag target) {
         for (String key : values.getAllKeys()) {
             if (!target.contains(key) && values.get(key) != null) {

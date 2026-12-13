@@ -1,5 +1,6 @@
 package com.understory.foreign;
 
+import com.understory.attachment.PlayerNomiState;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.discard.DiscardSiteService;
 import com.understory.item.UnderstoryItems;
@@ -420,8 +421,10 @@ public final class ForeignChunkService {
         }
 
         storeLeftovers(player, site, preparation.leftovers());
-        player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).putBoolean("foreign_route", true);
-        player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).putBoolean("foreign_recipe_pending", true);
+        PlayerNomiState.Editor nomiState = player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).edit();
+        nomiState.setForeignRoute(true);
+        nomiState.setForeignRecipePending(true);
+        player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), nomiState.build());
         player.playNotifySound(com.understory.sound.UnderstorySoundEvents.EVENT_TRANSIT_BREAK.get(), SoundSource.PLAYERS, 0.55F, 1.0F);
         return true;
     }

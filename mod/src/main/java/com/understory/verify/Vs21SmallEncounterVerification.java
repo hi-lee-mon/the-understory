@@ -2,6 +2,7 @@ package com.understory.verify;
 
 import com.mojang.authlib.GameProfile;
 import com.understory.TheUnderstory;
+import com.understory.attachment.PlayerNomiState;
 import com.understory.attachment.PlayerSmallEncounterState;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.discard.OriginDeliveryData;
@@ -86,9 +87,9 @@ public final class Vs21SmallEncounterVerification {
         CompoundTag deliveriesBefore = deliveries.save(new CompoundTag(), server.registryAccess());
         CompoundTag placementsBefore = placements.save(new CompoundTag(), server.registryAccess());
         PlayerSmallEncounterState encounterAttachmentBefore = player.getData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get());
-        CompoundTag nomiBefore = player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).copy();
+        PlayerNomiState nomiBefore = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
         player.setData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get(), PlayerSmallEncounterState.EMPTY);
-        player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), new CompoundTag());
+        player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), PlayerNomiState.EMPTY);
         player.getInventory().clearContent();
         try {
             verifyNumericContract(check);
@@ -105,7 +106,7 @@ public final class Vs21SmallEncounterVerification {
                 deliveries.restoreFrom(deliveriesBefore, server.registryAccess());
                 placements.restoreFrom(placementsBefore, server.registryAccess());
                 player.setData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get(), encounterAttachmentBefore);
-                player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), nomiBefore.copy());
+                player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), nomiBefore);
                 player.getInventory().clearContent();
                 restoreForcedChunks(level, forcedBefore);
             } catch (Exception e) {
@@ -114,6 +115,12 @@ public final class Vs21SmallEncounterVerification {
             }
         }
         finish(server, check);
+    }
+
+    private static void setNomiMet(ServerPlayer player) {
+        PlayerNomiState.Editor state = player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).edit();
+        state.setMet(true);
+        player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), state.build());
     }
 
     private static void verifyNumericContract(VerificationChecker check) {
@@ -145,7 +152,7 @@ public final class Vs21SmallEncounterVerification {
 
     private static void verifyFallbackEndToEnd(VerificationChecker check, MinecraftServer server, ServerLevel level, ServerPlayer player) {
         resetScenario(server, level);
-        player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).putBoolean("met", true);
+        setNomiMet(player);
         MolderMassEntity mass = MolderMassService.syncNow(level);
         check.expect(mass != null && mass.isAlive(), "呼び水がない世界では誰かの由来物を核に没腐の塊が出る");
         SalvageObjectEntity fallback = findObject(level, MolderMassService.FALLBACK_PLACEMENT_ID);
@@ -183,8 +190,8 @@ public final class Vs21SmallEncounterVerification {
         check.expect("reclaimed".equals(small.latest().result()) && !small.latest().unfinishedPage()
                         && "reclaimed".equals(small.recordFor("stagnant_hollow").result()),
                 "拾い直しが個人層で終わらせた選択として記録される");
-        CompoundTag nomi = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
-        check.expect("ノミ「届くはずだった場所があったんだ。……届くのを、ずっと待ってた。」".equals(nomi.getString("last_message")),
+        PlayerNomiState nomi = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        check.expect("ノミ「届くはずだった場所があったんだ。……届くのを、ずっと待ってた。」".equals(nomi.lastMessage()),
                 "誰かの由来物でノミの説明が待ち続けた物へ分岐する");
         check.expect(MolderMassService.data(server).phase() == EncounterStateMachine.Phase.COMPLETED
                         && mass.stateMachine().phase() == EncounterStateMachine.Phase.COMPLETED,
@@ -193,7 +200,7 @@ public final class Vs21SmallEncounterVerification {
 
     private static void verifyBaitEndToEnd(VerificationChecker check, MinecraftServer server, ServerLevel level, ServerPlayer player) {
         resetScenario(server, level);
-        player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).putBoolean("met", true);
+        setNomiMet(player);
         player.getInventory().clearContent();
         MolderMassEntity fallbackMass = MolderMassService.syncNow(level);
         check.expect(fallbackMass != null && MolderMassService.data(server).fallbackCore(),
@@ -225,8 +232,8 @@ public final class Vs21SmallEncounterVerification {
         OriginDeliveryData.DeliveryRecord pickedRecord = OriginDeliveryService.deliveryData(server).record(deliveryId).orElse(null);
         check.expect(pickedRecord != null && OriginDeliveryData.STATUS_RETURNED_TO_OWNER.equals(pickedRecord.status),
                 "所有者が拾うとVS-18の返却状態へ正しく接続する");
-        CompoundTag nomi = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
-        check.expect("ノミ「届くはずだった場所があったんだ。……あんたを、待ってた。」".equals(nomi.getString("last_message")),
+        PlayerNomiState nomi = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        check.expect("ノミ「届くはずだった場所があったんだ。……あんたを、待ってた。」".equals(nomi.lastMessage()),
                 "呼び水由来物でノミの説明が自分を待っていた物へ分岐する");
     }
 

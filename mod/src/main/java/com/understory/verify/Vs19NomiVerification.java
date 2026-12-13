@@ -3,6 +3,7 @@ package com.understory.verify;
 import com.mojang.authlib.GameProfile;
 import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerDiscards;
+import com.understory.attachment.PlayerNomiState;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.item.OriginData;
 import com.understory.item.UnderstoryDataComponents;
@@ -86,12 +87,12 @@ public final class Vs19NomiVerification {
         ServerPlayer playerC = FakePlayerFactory.get(level, new GameProfile(PLAYER_C, "vs19_c"));
         ServerPlayer playerD = FakePlayerFactory.get(level, new GameProfile(PLAYER_D, "vs19_d"));
         List<ServerPlayer> players = List.of(playerA, playerB, playerC, playerD);
-        Map<UUID, CompoundTag> nomiBefore = new HashMap<>();
+        Map<UUID, PlayerNomiState> nomiBefore = new HashMap<>();
         Map<UUID, PlayerDiscards> discardsBefore = new HashMap<>();
         for (ServerPlayer player : players) {
-            nomiBefore.put(player.getUUID(), player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).copy());
+            nomiBefore.put(player.getUUID(), player.getData(UnderstoryAttachments.PLAYER_NOMI.get()));
             discardsBefore.put(player.getUUID(), player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()));
-            player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), new CompoundTag());
+            player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), PlayerNomiState.EMPTY);
             player.getInventory().clearContent();
         }
         removeTestNomi(level);
@@ -109,7 +110,7 @@ public final class Vs19NomiVerification {
             try {
                 removeTestNomi(level);
                 for (ServerPlayer player : players) {
-                    player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), nomiBefore.get(player.getUUID()).copy());
+                    player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), nomiBefore.get(player.getUUID()));
                     player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), discardsBefore.get(player.getUUID()));
                     player.getInventory().clearContent();
                 }
@@ -133,7 +134,7 @@ public final class Vs19NomiVerification {
         NomiService.evaluatePlayer(playerC, 50L);
         NomiEntity waitingNomi = NomiService.currentNomi(playerC);
         check.expect(waitingNomi != null
-                        && !playerC.getData(UnderstoryAttachments.PLAYER_NOMI.get()).getBoolean("met")
+                        && !playerC.getData(UnderstoryAttachments.PLAYER_NOMI.get()).met()
                         && waitingNomi.isNoAi()
                         && waitingNomi.distanceToSqr(playerC) > 32.0 * 32.0,
                 "座り岩へ近づくとノミが岩で待ち、未出会いのまま引き寄せない");
@@ -141,9 +142,9 @@ public final class Vs19NomiVerification {
         playerB.moveTo(seat.getX() + 2.5, seat.getY() + 1.0, seat.getZ() + 2.5, 0.0F, 0.0F);
         NomiService.evaluatePlayer(playerA, 100L);
         NomiService.evaluatePlayer(playerB, 100L);
-        CompoundTag stateA = playerA.getData(UnderstoryAttachments.PLAYER_NOMI.get());
-        CompoundTag stateB = playerB.getData(UnderstoryAttachments.PLAYER_NOMI.get());
-        check.expect(stateA.getBoolean("met") && "meeting".equals(stateA.getString("last_message_key")),
+        PlayerNomiState stateA = playerA.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        PlayerNomiState stateB = playerB.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        check.expect(stateA.met() && "meeting".equals(stateA.lastMessageKey()),
                 "座り岩で初回出会いの短い台詞が一度だけ出る");
         NomiEntity nomiA = NomiService.currentNomi(playerA);
         NomiEntity nomiB = NomiService.currentNomi(playerB);
@@ -201,26 +202,29 @@ public final class Vs19NomiVerification {
         check.expect(recreated != null
                         && !oldUuid.equals(recreated.getUUID().toString())
                         && "ホタル".equals(recreated.getCustomName() == null ? "" : recreated.getCustomName().getString())
-                        && "ホタル".equals(playerA.getData(UnderstoryAttachments.PLAYER_NOMI.get()).getString("custom_name")),
+                        && "ホタル".equals(playerA.getData(UnderstoryAttachments.PLAYER_NOMI.get()).customName()),
                 "ノミ再構成でも命名が個人層から復元される");
     }
 
     private static void verifySniffingAndPickupLog(VerificationChecker check, MinecraftServer server, ServerLevel level, ServerPlayer playerA) {
         playerA.getInventory().clearContent();
-        CompoundTag state = playerA.getData(UnderstoryAttachments.PLAYER_NOMI.get());
-        state.remove("salvage_log_started");
-        state.remove("sniffed_own");
-        state.remove("sniffed_other");
+        PlayerNomiState.Editor reset = playerA.getData(UnderstoryAttachments.PLAYER_NOMI.get()).edit();
+        reset.setSalvageLogStarted(false);
+        reset.removeSniffed("own");
+        reset.removeSniffed("other");
+        playerA.setData(UnderstoryAttachments.PLAYER_NOMI.get(), reset.build());
 
         pickOrigin(check, server, level, playerA, "vs19_own_origin", OriginData.of(PLAYER_A, "vs19_a", "test", "origin_object", ""));
-        check.expect(state.getBoolean("salvage_log_started"), "序章の拾得でノミの記録開始フラグが立つ");
-        CompoundTag paperRecord = state.getCompound("salvage_records").getCompound("minecraft:paper");
-        check.expect(paperRecord.getInt("count") > 0 && "own".equals(paperRecord.getString("last_origin_kind")),
+        PlayerNomiState afterOwn = playerA.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        check.expect(afterOwn.salvageLogStarted(), "序章の拾得でノミの記録開始フラグが立つ");
+        PlayerNomiState.SalvageRecord paperRecord = afterOwn.salvageRecord("minecraft:paper");
+        check.expect(paperRecord.count() > 0 && "own".equals(paperRecord.lastOriginKind()),
                 "拾得物の種類・個数・由来区分が個人層へ記録される");
-        check.expect(state.getBoolean("sniffed_own"), "自分の由来物を拾うと自分の物と嗅ぎ分ける");
+        check.expect(afterOwn.sniffed("own"), "自分の由来物を拾うと自分の物と嗅ぎ分ける");
         pickOrigin(check, server, level, playerA, "vs19_other_origin", OriginData.of(PLAYER_B, "vs19_b", "test", "origin_object", ""));
-        check.expect(state.getBoolean("sniffed_other"), "他人の由来物を拾うと誰かの宝物と嗅ぎ分ける");
-        check.expect(state.getCompound("salvage_records").getCompound("minecraft:paper").getInt("count") >= 2,
+        PlayerNomiState afterOther = playerA.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        check.expect(afterOther.sniffed("other"), "他人の由来物を拾うと誰かの宝物と嗅ぎ分ける");
+        check.expect(afterOther.salvageRecord("minecraft:paper").count() >= 2,
                 "冊子の器がなくても拾得記録が件数へ積み上がる");
     }
 
@@ -245,58 +249,76 @@ public final class Vs19NomiVerification {
         PlayerDiscards discards = playerA.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
         playerA.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), discards.withDiscardSiteGenerated(true));
         NomiService.evaluatePlayer(playerA, 300L);
-        CompoundTag state = playerA.getData(UnderstoryAttachments.PLAYER_NOMI.get());
-        check.expect(state.getBoolean("said_stagnation"), "淀みの窪地へ近づくと場所反応の短い台詞が出る");
+        check.expect(playerA.getData(UnderstoryAttachments.PLAYER_NOMI.get()).said("stagnation"),
+                "淀みの窪地へ近づくと場所反応の短い台詞が出る");
         NomiService.evaluatePlayer(playerA, 320L);
-        check.expect(state.getBoolean("said_discard_site"), "自分の捨て場生成済みという進行へ反応する");
+        check.expect(playerA.getData(UnderstoryAttachments.PLAYER_NOMI.get()).said("discard_site"),
+                "自分の捨て場生成済みという進行へ反応する");
     }
 
     private static void verifyStationaryRecovery(VerificationChecker check, ServerPlayer playerC) {
-        CompoundTag state = playerC.getData(UnderstoryAttachments.PLAYER_NOMI.get());
-        for (String key : List.of("motion_initialized", "anchor_x", "anchor_z", "still_since", "last_cell", "visited_cells", "trail_started", "loop_reentries", "lost_since", "recovery_stage", "lost_x", "lost_z")) {
-            state.remove(key);
-        }
-        state.putBoolean("met", true);
+        PlayerNomiState.Editor reset = playerC.getData(UnderstoryAttachments.PLAYER_NOMI.get()).edit();
+        reset.setMotionInitialized(false);
+        reset.setAnchor(0.0D, 0.0D);
+        reset.setStillSince(0L);
+        reset.setLastCell("");
+        reset.setVisitedCells(List.of());
+        reset.setTrailStarted(0L);
+        reset.setLoopReentries(0);
+        reset.setLostSince(0L);
+        reset.setRecoveryStage(0);
+        reset.setLostPosition(0.0D, 0.0D);
+        reset.setMet(true);
+        playerC.setData(UnderstoryAttachments.PLAYER_NOMI.get(), reset.build());
         playerC.moveTo(200.5, 70.0, 200.5, 0.0F, 0.0F);
         NomiService.evaluatePlayer(playerC, 0L);
         NomiService.evaluatePlayer(playerC, 1800L);
-        check.expect(state.getInt("recovery_stage") == 1, "90秒滞留で環境再提示が最初に発火する");
+        check.expect(playerC.getData(UnderstoryAttachments.PLAYER_NOMI.get()).motion().recoveryStage() == 1,
+                "90秒滞留で環境再提示が最初に発火する");
         NomiService.evaluatePlayer(playerC, 2000L);
-        check.expect(state.getInt("recovery_stage") == 2, "環境再提示の次に没腐コンパスが発火する");
+        check.expect(playerC.getData(UnderstoryAttachments.PLAYER_NOMI.get()).motion().recoveryStage() == 2,
+                "環境再提示の次に没腐コンパスが発火する");
         NomiService.evaluatePlayer(playerC, 2200L);
-        check.expect(state.getInt("recovery_stage") == 3, "没腐コンパスの次にノミ最小語りが発火する");
+        check.expect(playerC.getData(UnderstoryAttachments.PLAYER_NOMI.get()).motion().recoveryStage() == 3,
+                "没腐コンパスの次にノミ最小語りが発火する");
         NomiService.evaluatePlayer(playerC, 4000L);
-        check.expect(state.getInt("recovery_stage") == 3, "270秒前で同一区画2回もない滞留では明示増強しない");
+        check.expect(playerC.getData(UnderstoryAttachments.PLAYER_NOMI.get()).motion().recoveryStage() == 3,
+                "270秒前で同一区画2回もない滞留では明示増強しない");
         NomiService.evaluatePlayer(playerC, 7200L);
-        check.expect(state.getInt("recovery_stage") == 4 && state.getBoolean("said_recover_explicit"),
+        PlayerNomiState explicit = playerC.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        check.expect(explicit.motion().recoveryStage() == 4 && explicit.said("recover_explicit"),
                 "270秒滞留後に明示増強が最後に発火する");
         playerC.moveTo(playerC.getX() + 30.0, playerC.getY(), playerC.getZ(), 0.0F, 0.0F);
         NomiService.evaluatePlayer(playerC, 7400L);
-        check.expect(state.getLong("lost_since") == 0L && state.getInt("recovery_stage") == 0,
+        PlayerNomiState recovered = playerC.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        check.expect(recovered.motion().lostSince() == 0L && recovered.motion().recoveryStage() == 0,
                 "迷子状態から離脱したら案内状態をリセットする");
     }
 
     private static void verifyLoopRecovery(VerificationChecker check, ServerPlayer playerD) {
-        CompoundTag state = playerD.getData(UnderstoryAttachments.PLAYER_NOMI.get());
-        state.putBoolean("met", true);
+        PlayerNomiState.Editor reset = playerD.getData(UnderstoryAttachments.PLAYER_NOMI.get()).edit();
+        reset.setMet(true);
+        playerD.setData(UnderstoryAttachments.PLAYER_NOMI.get(), reset.build());
         playerD.moveTo(100.5, 70.0, 100.5, 0.0F, 0.0F);
         NomiService.evaluatePlayer(playerD, 0L);
         playerD.moveTo(117.5, 70.0, 100.5, 0.0F, 0.0F);
         NomiService.evaluatePlayer(playerD, 20L);
         playerD.moveTo(100.5, 70.0, 100.5, 0.0F, 0.0F);
         NomiService.evaluatePlayer(playerD, 40L);
-        check.expect(state.getLong("lost_since") == 40L && state.getInt("recovery_stage") == 1,
+        PlayerNomiState lost = playerD.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        check.expect(lost.motion().lostSince() == 40L && lost.motion().recoveryStage() == 1,
                 "同一地点周回でも迷子判定が始まる");
         playerD.moveTo(117.5, 70.0, 100.5, 0.0F, 0.0F);
         NomiService.evaluatePlayer(playerD, 60L);
         playerD.moveTo(100.5, 70.0, 100.5, 0.0F, 0.0F);
         NomiService.evaluatePlayer(playerD, 80L);
-        check.expect(state.getInt("loop_reentries") >= 2 && state.getInt("recovery_stage") == 1,
+        PlayerNomiState looping = playerD.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        check.expect(looping.motion().loopReentries() >= 2 && looping.motion().recoveryStage() == 1,
                 "同一区画2回でも段階1と2を飛ばさない");
         NomiService.evaluatePlayer(playerD, 240L);
         NomiService.evaluatePlayer(playerD, 440L);
         NomiService.evaluatePlayer(playerD, 460L);
-        check.expect(state.getInt("recovery_stage") == 4,
+        check.expect(playerD.getData(UnderstoryAttachments.PLAYER_NOMI.get()).motion().recoveryStage() == 4,
                 "同一区画2回の明示増強は4段目として発火する");
     }
 

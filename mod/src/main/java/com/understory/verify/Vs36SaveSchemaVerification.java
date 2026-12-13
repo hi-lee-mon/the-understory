@@ -4,6 +4,7 @@ import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerChapter01State;
 import com.understory.attachment.PlayerForeignLeftoversState;
 import com.understory.attachment.PlayerMolderState;
+import com.understory.attachment.PlayerNomiState;
 import com.understory.attachment.PlayerPrologueState;
 import com.understory.attachment.PlayerSmallEncounterState;
 import com.understory.attachment.PlayerVillageState;
@@ -35,6 +36,7 @@ public final class Vs36SaveSchemaVerification {
         verifyMolder(check);
         verifySmallEncounter(check);
         verifyForeignLeftovers(check, event.getServer().registryAccess());
+        verifyNomi(check);
         verifySchemaRules(check);
         check.finish("vs36");
         if (Boolean.parseBoolean(System.getProperty("understory.vs36halt", "true"))) {
@@ -417,6 +419,216 @@ public final class Vs36SaveSchemaVerification {
             }
         }
         return null;
+    }
+
+
+    private static void verifyNomi(VerificationChecker check) {
+        CompoundTag legacy = new CompoundTag();
+        legacy.putBoolean("met", true);
+        legacy.putBoolean("foreign_route", true);
+        legacy.putBoolean("foreign_recipe_pending", true);
+        legacy.putBoolean("motion_initialized", true);
+        legacy.putDouble("anchor_x", 12.5D);
+        legacy.putDouble("anchor_z", -8.25D);
+        legacy.putLong("still_since", 100L);
+        legacy.putString("last_cell", "1:2");
+        legacy.putString("visited_cells", "0:2,1:2,0:2");
+        legacy.putLong("trail_started", 90L);
+        legacy.putInt("loop_reentries", 2);
+        legacy.putLong("lost_since", 140L);
+        legacy.putInt("recovery_stage", 3);
+        legacy.putDouble("lost_x", 33.5D);
+        legacy.putDouble("lost_z", 44.5D);
+        legacy.putString("entity_uuid", "9f037e09-c0cb-3564-9bb9-efaa6e53acce");
+        legacy.putString("custom_name", "ホタル");
+        legacy.putBoolean("salvage_log_started", true);
+        legacy.putLong("last_sniff_game_time", 160L);
+        legacy.putString("last_message_key", "sniff_own");
+        legacy.putString("last_message", "ノミ「これ、あんたが捨てたやつだ。……覚えてるか？」");
+        legacy.putBoolean("said_meeting", true);
+        legacy.putBoolean("sniffed_own", true);
+        legacy.putBoolean("said_stagnation", false);
+        legacy.putBoolean("sniffed_other", true);
+
+        CompoundTag records = new CompoundTag();
+        CompoundTag paper = new CompoundTag();
+        paper.putLong("first_game_time", 10L);
+        paper.putInt("count", 3);
+        paper.putLong("last_game_time", 20L);
+        paper.putString("last_origin_kind", "own");
+        paper.putString("future_record_key", "keep-paper-record");
+        CompoundTag nestedUnknown = new CompoundTag();
+        nestedUnknown.putString("inner", "keep-nested-record");
+        paper.put("future_record_nested", nestedUnknown);
+        records.put("minecraft:paper", paper);
+        CompoundTag missing = new CompoundTag();
+        missing.putLong("first_game_time", 30L);
+        missing.putInt("count", 1);
+        missing.putLong("last_game_time", 30L);
+        missing.putString("last_origin_kind", "other");
+        records.put("understory:missing_future_item", missing);
+        legacy.put("salvage_records", records);
+        legacy.putString("future_nomi_root", "keep-nomi-root");
+
+        PlayerNomiState state = PlayerNomiState.fromTag(legacy);
+        CompoundTag saved = state.toTag();
+        check.expect(state.schemaVersion() == 1 && saved.getInt("schema_version") == 1,
+                "player_nomi: 未版legacyを初版1として読みschema_version=1を書く");
+        check.expect(saved.getBoolean("met") && saved.getBoolean("foreign_route")
+                        && saved.getBoolean("foreign_recipe_pending")
+                        && saved.getBoolean("motion_initialized")
+                        && saved.getDouble("anchor_x") == 12.5D && saved.getDouble("anchor_z") == -8.25D
+                        && saved.getLong("still_since") == 100L
+                        && "1:2".equals(saved.getString("last_cell"))
+                        && saved.getLong("trail_started") == 90L
+                        && saved.getInt("loop_reentries") == 2
+                        && saved.getLong("lost_since") == 140L
+                        && saved.getInt("recovery_stage") == 3
+                        && saved.getDouble("lost_x") == 33.5D && saved.getDouble("lost_z") == 44.5D,
+                "player_nomi: 出会い・異物経路・迷子状態の固定キーが往復する");
+        check.expect("0:2,1:2,0:2".equals(saved.getString("visited_cells"))
+                        && state.motion().visitedCells().equals(List.of("0:2", "1:2", "0:2")),
+                "player_nomi: visited_cellsの順序と重複を既存CSV形で往復する");
+        check.expect("9f037e09-c0cb-3564-9bb9-efaa6e53acce".equals(saved.getString("entity_uuid"))
+                        && "ホタル".equals(saved.getString("custom_name"))
+                        && saved.getBoolean("salvage_log_started")
+                        && saved.getLong("last_sniff_game_time") == 160L
+                        && "sniff_own".equals(saved.getString("last_message_key"))
+                        && saved.getString("last_message").startsWith("ノミ「これ、あんたが捨てた"),
+                "player_nomi: 命名・entity UUID・記録開始・最終メッセージが往復する");
+        List<String> dynamicKeys = List.copyOf(saved.getAllKeys()).stream()
+                .filter(key -> key.startsWith("said_") || key.startsWith("sniffed_"))
+                .toList();
+        check.expect(dynamicKeys.size() == 4
+                        && dynamicKeys.containsAll(List.of("said_meeting", "sniffed_own", "said_stagnation", "sniffed_other"))
+                        && saved.getBoolean("said_meeting") && saved.getBoolean("sniffed_own")
+                        && !saved.getBoolean("said_stagnation") && saved.getBoolean("sniffed_other"),
+                "player_nomi: said_*/sniffed_*の件数・キー・真偽値が往復する");
+        CompoundTag savedRecords = saved.getCompound("salvage_records");
+        check.expect(savedRecords.getAllKeys().size() == 2
+                        && savedRecords.contains("minecraft:paper")
+                        && savedRecords.contains("understory:missing_future_item"),
+                "player_nomi: salvage_recordsのitem id件数と内容が往復する");
+        CompoundTag savedPaper = savedRecords.getCompound("minecraft:paper");
+        CompoundTag savedMissing = savedRecords.getCompound("understory:missing_future_item");
+        check.expect(savedPaper.getLong("first_game_time") == 10L && savedPaper.getInt("count") == 3
+                        && savedPaper.getLong("last_game_time") == 20L
+                        && "own".equals(savedPaper.getString("last_origin_kind"))
+                        && savedMissing.getInt("count") == 1
+                        && "other".equals(savedMissing.getString("last_origin_kind")),
+                "player_nomi: salvage_recordsのfirst/count/last/originが型付きで往復する");
+        check.expect("keep-paper-record".equals(savedPaper.getString("future_record_key"))
+                        && "keep-nested-record".equals(savedPaper.getCompound("future_record_nested").getString("inner"))
+                        && "keep-nomi-root".equals(saved.getString("future_nomi_root")),
+                "player_nomi: salvage record内未知キーとroot未知キーを落とさない");
+
+        PlayerNomiState.Editor update = state.edit();
+        update.recordSalvage("minecraft:paper", 2, 99L, "other");
+        update.setSaid("future_place", true);
+        PlayerNomiState updated = update.build();
+        CompoundTag updatedTag = updated.toTag();
+        CompoundTag updatedPaper = updatedTag.getCompound("salvage_records").getCompound("minecraft:paper");
+        check.expect(updatedPaper.getLong("first_game_time") == 10L && updatedPaper.getInt("count") == 5
+                        && updatedPaper.getLong("last_game_time") == 99L
+                        && "other".equals(updatedPaper.getString("last_origin_kind"))
+                        && "keep-paper-record".equals(updatedPaper.getString("future_record_key"))
+                        && updatedTag.getBoolean("said_future_place"),
+                "player_nomi: typed更新で件数と由来を進めても初回時刻と未知キーを消さない");
+
+        PlayerNomiState.Editor zeroTime = PlayerNomiState.EMPTY.edit();
+        zeroTime.recordSalvage("minecraft:paper", 2, 0L, "own");
+        zeroTime.recordSalvage("minecraft:paper", 3, 5L, "other");
+        PlayerNomiState zeroTimeState = zeroTime.build();
+        check.expect(zeroTimeState.salvageRecord("minecraft:paper").firstGameTime() == 0L
+                        && zeroTimeState.salvageRecord("minecraft:paper").count() == 5
+                        && zeroTimeState.salvageRecord("minecraft:paper").lastGameTime() == 5L,
+                "player_nomi: gameTime 0で始まった初回拾得時刻を2回目で上書きしない");
+
+        CompoundTag emptyVisited = new CompoundTag();
+        emptyVisited.putString("visited_cells", "");
+        CompoundTag emptyVisitedSaved = PlayerNomiState.fromTag(emptyVisited).toTag();
+        check.expect(emptyVisitedSaved.contains("visited_cells", Tag.TAG_STRING)
+                        && "".equals(emptyVisitedSaved.getString("visited_cells")),
+                "player_nomi: 明示された空のvisited_cellsも既存v1どおり落とさない");
+
+        CompoundTag malformedDynamics = new CompoundTag();
+        malformedDynamics.putBoolean("said_valid", true);
+        malformedDynamics.putString("said_broken", "not-a-boolean");
+        malformedDynamics.putBoolean("sniffed_valid", false);
+        CompoundTag brokenSniffed = new CompoundTag();
+        brokenSniffed.putString("raw", "keep-sniffed-raw");
+        malformedDynamics.put("sniffed_broken", brokenSniffed);
+        malformedDynamics.putString("met", "met-is-not-a-boolean");
+        malformedDynamics.putInt("visited_cells", 7);
+        CompoundTag malformedDynamicSaved = PlayerNomiState.fromTag(malformedDynamics).toTag();
+        check.expect(malformedDynamicSaved.getBoolean("said_valid")
+                        && !malformedDynamicSaved.getBoolean("sniffed_valid")
+                        && "not-a-boolean".equals(malformedDynamicSaved.getString("said_broken"))
+                        && "keep-sniffed-raw".equals(malformedDynamicSaved.getCompound("sniffed_broken").getString("raw")),
+                "player_nomi: said_*/sniffed_*の型不正値を落とさない");
+        check.expect("met-is-not-a-boolean".equals(malformedDynamicSaved.getString("met"))
+                        && malformedDynamicSaved.getInt("visited_cells") == 7,
+                "player_nomi: 固定キーの型不正値もcanonical defaultで影付けしない");
+
+        CompoundTag numericCompatible = new CompoundTag();
+        numericCompatible.putInt("still_since", 5);
+        numericCompatible.putInt("said_numeric_flag", 1);
+        CompoundTag numericRecords = new CompoundTag();
+        CompoundTag numericPaper = new CompoundTag();
+        numericPaper.putLong("count", 2L);
+        numericRecords.put("minecraft:paper", numericPaper);
+        numericCompatible.put("salvage_records", numericRecords);
+        CompoundTag numericCompatibleSaved = PlayerNomiState.fromTag(numericCompatible).toTag();
+        check.expect(numericCompatibleSaved.getTagType("still_since") == Tag.TAG_LONG
+                        && numericCompatibleSaved.getLong("still_since") == 5L
+                        && numericCompatibleSaved.getBoolean("said_numeric_flag")
+                        && numericCompatibleSaved.getCompound("salvage_records")
+                                .getCompound("minecraft:paper").getInt("count") == 2,
+                "player_nomi: v1のget*相当である数値型互換は意味を保ってcanonical型へ書き直す");
+
+        CompoundTag malformedRecords = new CompoundTag();
+        CompoundTag container = new CompoundTag();
+        CompoundTag valid = new CompoundTag();
+        valid.putLong("first_game_time", 0L);
+        valid.putInt("count", 2);
+        valid.putLong("last_game_time", 50L);
+        valid.putString("last_origin_kind", "own");
+        container.put("minecraft:paper", valid);
+        container.putString("minecraft:scalar_entry", "raw-scalar-entry");
+        CompoundTag wrongField = new CompoundTag();
+        wrongField.putString("count", "count-is-not-int");
+        wrongField.putString("future_raw", "keep-wrong-field-entry");
+        container.put("minecraft:wrong_field", wrongField);
+        malformedRecords.put("salvage_records", container);
+        CompoundTag malformedRecordsSaved = PlayerNomiState.fromTag(malformedRecords).toTag();
+        CompoundTag malformedRecordsContainer = malformedRecordsSaved.getCompound("salvage_records");
+        check.expect("raw-scalar-entry".equals(malformedRecordsContainer.getString("minecraft:scalar_entry"))
+                        && "count-is-not-int".equals(malformedRecordsContainer.getCompound("minecraft:wrong_field").getString("count"))
+                        && "keep-wrong-field-entry".equals(malformedRecordsContainer.getCompound("minecraft:wrong_field").getString("future_raw"))
+                        && malformedRecordsContainer.getCompound("minecraft:paper").getInt("count") == 2,
+                "player_nomi: salvage_records内の型不正entryをvalid recordと一緒に残す");
+
+        CompoundTag malformedContainer = new CompoundTag();
+        malformedContainer.putString("salvage_records", "records-is-not-a-compound");
+        CompoundTag malformedContainerSaved = PlayerNomiState.fromTag(malformedContainer).toTag();
+        check.expect("records-is-not-a-compound".equals(malformedContainerSaved.getString("salvage_records")),
+                "player_nomi: salvage_recordsコンテナ自体の型不正値も再保存まで残す");
+
+        CompoundTag futureNomi = new CompoundTag();
+        futureNomi.putInt("schema_version", 2);
+        futureNomi.putString("future_v2_nomi", "keep-nomi-v2");
+        CompoundTag futureNomiSaved = PlayerNomiState.fromTag(futureNomi).toTag();
+        check.expect(futureNomiSaved.getInt("schema_version") == 2
+                        && "keep-nomi-v2".equals(futureNomiSaved.getString("future_v2_nomi")),
+                "player_nomi: 未来版schemaを保持する");
+        CompoundTag malformedNomiSchema = new CompoundTag();
+        malformedNomiSchema.putString("schema_version", "broken");
+        malformedNomiSchema.putBoolean("met", true);
+        CompoundTag repairedNomi = PlayerNomiState.fromTag(malformedNomiSchema).toTag();
+        check.expect(repairedNomi.getTagType("schema_version") == Tag.TAG_INT
+                        && repairedNomi.getInt("schema_version") == 1
+                        && repairedNomi.getBoolean("met"),
+                "player_nomi: int以外schemaはv1として修復する");
     }
 
     private static void verifySchemaRules(VerificationChecker check) {

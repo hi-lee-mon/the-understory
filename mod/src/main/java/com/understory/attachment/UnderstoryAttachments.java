@@ -25,9 +25,9 @@ public final class UnderstoryAttachments {
                     .build());
 
     /** VS-19：ノミの出会い・嗅ぎ分け・迷子リカバリ進行。サーバー権威のため同期しない。 */
-    public static final Supplier<AttachmentType<net.minecraft.nbt.CompoundTag>> PLAYER_NOMI = ATTACHMENTS.register("player_nomi",
-            () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(() -> new net.minecraft.nbt.CompoundTag())
-                    .serialize(net.minecraft.nbt.CompoundTag.CODEC)
+    public static final Supplier<AttachmentType<PlayerNomiState>> PLAYER_NOMI = ATTACHMENTS.register("player_nomi",
+            () -> AttachmentType.<PlayerNomiState>builder(() -> PlayerNomiState.EMPTY)
+                    .serialize(PlayerNomiState.SERIALIZER)
                     .copyOnDeath()
                     .build());
 

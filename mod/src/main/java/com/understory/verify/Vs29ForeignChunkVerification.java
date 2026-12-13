@@ -453,7 +453,7 @@ public final class Vs29ForeignChunkVerification {
                         && countContained(bundleAfter, Items.IRON_INGOT) == 2
                         && ForeignChunkService.countLeftoverItems(player, personal, Items.REDSTONE) == 3,
                 "携行器そのものは届きつつ、中の素材だけが入れ子で残置/携行へ分かれる");
-        check.expect(player.getData(com.understory.attachment.UnderstoryAttachments.PLAYER_NOMI.get()).getBoolean("foreign_route"),
+        check.expect(player.getData(com.understory.attachment.UnderstoryAttachments.PLAYER_NOMI.get()).foreignRoute(),
                 "片道異物経由であることが個人進行へ残る");
 
         CompoundTag saved = ForeignChunkService.data(server).save(new CompoundTag(), server.registryAccess());

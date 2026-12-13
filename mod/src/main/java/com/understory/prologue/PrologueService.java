@@ -38,7 +38,7 @@ public final class PrologueService {
         if (player.getInventory().contains(new net.minecraft.world.item.ItemStack(Items.NAME_TAG))) {
             updated = updated.withNameTagOpportunity();
         }
-        if (!player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).getString("custom_name").isEmpty()) {
+        if (!player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).customName().isEmpty()) {
             updated = updated.withNomiNamed();
         }
         if (!updated.equals(state)) {

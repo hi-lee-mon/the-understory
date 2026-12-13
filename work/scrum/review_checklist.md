@@ -98,6 +98,7 @@
 - [ ] **D40 型不正containerのraw保全をcanonical defaultで影付けしていないか**：入れ子list/compoundの型不正値をunknown側へ残すとき、toTagが先にcanonicalな空containerや既定値を書き、unknown mergeの `contains` 判定でraw値を落としていないか。raw保全とcanonical更新のどちらを選ぶかを状態で判断するか（既出事例：SAVE-02b実装レビューで、scalar化した `item_slots` をunknownへ残しつつ空listを先に書き、再保存でraw値が消える欠陥をVS-36が検出）
 - [ ] **D41 正本索引と派生投影を独立状態として保持していないか**：canonical mapと、そこから派生するはずのlatest/summary/objectを両方の独立fieldへ保持し、片方だけの更新で不整合にならないか。派生側はIDだけを持って参照時に正本から引くか、保存時に再構成するか（既出事例：SAVE-02b実装レビューで、small encounterのlatest record objectとsites正本がcompass更新で分岐しうるためlatestSite参照へ変更）
 - [ ] **D42 状態遷移で反対側の履歴時刻を0クリアしていないか**：完了/未完・開始/終了のように排他状態へ見える時刻でも、v1保存が両方を履歴として保持していた場合、immutable record再構成で未設定側を0へ落としていないか。0は未設定として既存値を引き継ぎ、遷移往復のfixtureで確認するか（既出事例：SAVE-02bレビューで、小遭遇完了時に旧式では残る未完開始時刻が消える欠陥を検出）
+- [ ] **D43 NBT数値型の寛容な読み方を厳格な単一型判定で壊していないか**：`CompoundTag#getInt/getLong/getDouble/getBoolean` は数値tag全般を受け取る。typed migrationで期待型だけを有効扱いし、intで保存されたlong相当値や数値booleanをmalformed/既定値へ落としていないか。数値はv1どおり意味を読み、非数値だけraw保全し、canonical保存では既定の型へ書き直すか（既出事例：SAVE-02c実装レビューで、`still_since` や `said_*` を厳格なTAG_LONG/TAG_BYTEだけで判定すると旧来の数値互換意味を失う欠陥を検出）
 
 ## E. 受入れ条件の質
 
@@ -226,3 +227,4 @@
 | D40 型不正containerのcanonical default影付け | SAVE-02b実装レビューで検出した、unknownへ残したscalar `item_slots` がcanonical空listへ負けるパターン | 2026-12-13 |
 | D41 正本索引と派生投影の独立保持 | SAVE-02b実装レビューで検出した、latest record objectとsites正本が更新後に分岐しうるパターン | 2026-12-13 |
 | D42 状態遷移時の反対側履歴時刻クリア | SAVE-02bレビューで検出した、小遭遇完了で未完開始時刻を0へ落とすパターン | 2026-12-13 |
+| D43 NBT数値型の寛容な読み方 | SAVE-02c実装レビューで検出した、数値tag全般を読めるv1アクセサを厳格な単一型へ絞り込むパターン | 2026-12-13 |
