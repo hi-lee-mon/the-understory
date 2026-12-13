@@ -383,12 +383,18 @@ public final class Vs35StructureVillageVerification {
         check.expect(adopted && afterAdopt.size() == 1 && state.isMaterialized(testObjectId),
                 "台帳なしのhidden既存拾得表示を新規生成せず採用する count=" + afterAdopt.size());
 
+        afterAdopt.getFirst().discard();
+        SalvageObjectEntity pickedCopy = createLifecycleProbeObject(level, testObjectId, testObject, testPos, stack);
         SalvageObjectEntity pickupResidual = createLifecycleProbeObject(level, testObjectId, testObject, testPos, stack);
-        level.entityManager.addLegacyChunkEntities(java.util.stream.Stream.of(pickupResidual));
+        // probeのxはchunk先頭へ揃えてある。拾う側を+2chunk側、残余を-2chunk側へ座席直し相当でずらし、
+        // 拾った位置中心では残余chunkを外れる境界ケースにする。section登録前に座標を決める。
+        pickedCopy.setPos(testPos.x() + 2.5D, testPos.y() + 1.0D, testPos.z() + 0.5D);
+        pickupResidual.setPos(testPos.x() - 1.5D, testPos.y() + 1.0D, testPos.z() + 0.5D);
+        level.entityManager.addLegacyChunkEntities(java.util.stream.Stream.of(pickedCopy, pickupResidual));
         List<SalvageObjectEntity> beforePickup = salvageObjectsInEntitySections(level, testPos, testObjectId);
         net.minecraft.server.level.ServerPlayer picker = FakePlayerFactory.get(level, new GameProfile(
                 java.util.UUID.fromString("7e571737-0000-4000-8000-000000000037"), "vs35_lifecycle"));
-        boolean picked = SalvagePickupService.tryPickup(picker, afterAdopt.getFirst());
+        boolean picked = SalvagePickupService.tryPickup(picker, pickedCopy);
         List<SalvageObjectEntity> afterPickup = salvageObjectsInEntitySections(level, testPos, testObjectId);
         check.expect(beforePickup.size() == 2 && picked && afterPickup.isEmpty() && state.isTaken(testObjectId),
                 "拾得成功時にhidden残余表示まで同じ配置IDからretireする before=" + beforePickup.size()

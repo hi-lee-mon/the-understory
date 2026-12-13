@@ -2,8 +2,11 @@ package com.understory.salvage;
 
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.UnderstoryAttachments;
+import com.understory.content.UnderstoryContentManager;
 import com.understory.item.OriginData;
 import com.understory.item.UnderstoryDataComponents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -114,9 +117,22 @@ public final class SalvagePickupService {
                 0.55F,
                 0.9F);
         entity.discard();
-        // hiddenへ残った同IDの重複表示まで掃除する。未読section分はretire側のdeferred再開と次回materializeで掃除する。
+        // hiddenへ残った同IDの重複表示まで掃除する。拾った実体が座席直しで境界を跨いでいても、
+        // 走査中心は配置正本へ戻す。動配置など定義へないIDだけ、拾った位置をfallbackにする。
+        BlockPos retireCenter = retirementCenter(entity);
         ContentPlacementService.retireSalvageObjectCopies(
-                player.serverLevel(), entity.blockPosition(), entity.placementId(), entity.targetUuid());
+                player.serverLevel(), retireCenter, entity.placementId(), entity.targetUuid());
         return true;
+    }
+
+    private static BlockPos retirementCenter(SalvageObjectEntity entity) {
+        ResourceLocation placementKey = ResourceLocation.tryParse(entity.placementId());
+        var placement = placementKey == null ? null : UnderstoryContentManager.placements().get(placementKey);
+        if (placement == null) {
+            return entity.blockPosition();
+        }
+        return ContentPlacementService.resolvePosition(placement)
+                .map(ContentPlacementService::blockPos)
+                .orElse(entity.blockPosition());
     }
 }
