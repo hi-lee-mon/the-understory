@@ -25,6 +25,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.npc.Villager;
@@ -32,6 +33,7 @@ import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.WrittenBookContent;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
@@ -48,6 +50,13 @@ import java.util.Optional;
 /** VS-23 自動検証——月の林探索骨格。実行：-Dunderstory.vs23verify=true */
 public final class Vs23MoonForestVerification {
     private static boolean tickStarted = false;
+    // radius 0のregion ticketはFullChunkStatus.FULLまで引き上げる。entity tickingへは上げず、
+    // 検証実体をvisible storageへ載せるTRACKEDだけを確保して余計なmob/random tickを避ける。
+    private static final int VISIBLE_CHUNK_TICKET_RADIUS = 0;
+    private static final TicketType<ChunkPos> VISIBILITY_TICKET = TicketType.create(
+            "understory_vs23_visibility",
+            java.util.Comparator.comparingLong(ChunkPos::toLong));
+    private static final List<ChunkPos> VISIBLE_CHUNKS = new ArrayList<>();
 
     private static final List<String> EXPECTED_SEQUENCE = List.of(
             "letter_path_entrance", "approach_path", "unwritten_orchard",
@@ -98,12 +107,23 @@ public final class Vs23MoonForestVerification {
         if (level == null) {
             return;
         }
+        tickStarted = false;
+        VISIBLE_CHUNKS.clear();
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
             if (!entry.getKey().getPath().startsWith("vs23_")) {
                 continue;
             }
             Optional<Position> position = ContentPlacementService.resolvePosition(entry.getValue());
-            position.ifPresent(pos -> level.getChunkSource().getChunk(pos.x() >> 4, pos.z() >> 4, true));
+            position.ifPresent(pos -> {
+                level.getChunkSource().getChunk(pos.x() >> 4, pos.z() >> 4, true);
+                ChunkPos chunkPos = new ChunkPos(pos.x() >> 4, pos.z() >> 4);
+                if (!VISIBLE_CHUNKS.contains(chunkPos)) {
+                    // 生成だけ済んだhidden chunkへ置いた表示実体は、player ticketが無いと
+                    // visible entity storageへ入らない。検証専用ticketで、その間だけ実体を可視化する。
+                    level.getChunkSource().addRegionTicket(VISIBILITY_TICKET, chunkPos, VISIBLE_CHUNK_TICKET_RADIUS, chunkPos);
+                    VISIBLE_CHUNKS.add(chunkPos);
+                }
+            });
         }
     }
 
@@ -163,6 +183,10 @@ public final class Vs23MoonForestVerification {
                 deliveries.restoreFrom(deliveriesBefore, server.overworld().registryAccess());
                 twice.restoreFrom(twiceBefore, server.overworld().registryAccess());
                 materializeAll(level);
+                for (ChunkPos chunkPos : VISIBLE_CHUNKS) {
+                    level.getChunkSource().removeRegionTicket(VISIBILITY_TICKET, chunkPos, VISIBLE_CHUNK_TICKET_RADIUS, chunkPos);
+                }
+                VISIBLE_CHUNKS.clear();
             } catch (Exception e) {
                 check.expect(false, "検証状態を復元できる");
                 TheUnderstory.LOGGER.error("[VS-23] restore exception", e);

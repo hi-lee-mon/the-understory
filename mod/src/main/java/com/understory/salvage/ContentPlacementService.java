@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * VS-16：静的配置定義をチャンク読込時に冪等へ実体化する最小サービス。
@@ -206,16 +207,21 @@ public final class ContentPlacementService {
             }
         }
 
-        AABB chunkBox = chunkBox(level, pos);
-        List<SalvageObjectEntity> matches = new ArrayList<>(level.getEntitiesOfClass(
-                SalvageObjectEntity.class,
-                chunkBox,
-                entity -> !entity.isRemoved()
-                        && placementId.equals(entity.placementId())
-                        && entity.targetUuid().equals(placement.targetUuid())));
+        // hidden chunkの実体はvisible storageへ出ない。生成済み/読込済みでもここで見落とすと、
+        // 再起動や事前生成のたびに同じ世界一意品が増える。座席直しが境界を跨ぐ可能性まで見て、
+        // 周辺chunkの永続実体sectionをvisible/hidden両方から冪等化対象として読む。
+        List<SalvageObjectEntity> matches = salvageObjectsAroundIncludingHidden(
+                level, pos, placementId, placement.targetUuid());
         SalvageObjectEntity kept = matches.isEmpty() ? null : matches.getFirst();
         for (int i = 1; i < matches.size(); i++) {
             matches.get(i).discard();
+        }
+        boolean persistentEntitiesLoaded = persistentEntitiesLoadedAround(level, pos);
+        if (kept == null && state.isMaterialized(placementId) && !persistentEntitiesLoaded) {
+            // hidden chunkでは保存済み実体がentity managerへまだ載らない。ここで新規生成すると、
+            // 後からvisibleになった保存済み実体と必ず二重になる。台帳済みなら実体ロード後へ判断を遅らせ、
+            // ロード済みで欠けている場合だけ下の通常経路で修復生成する。
+            return true;
         }
         if (kept == null) {
             var lorePage = placement.lorePageId()
@@ -232,6 +238,49 @@ public final class ContentPlacementService {
             }
         }
         state.markMaterialized(placementId, PLACEMENT_SCHEMA_VERSION);
+        return true;
+    }
+
+    /**
+     * 配置IDと対象者の組は一意なので、visibleなAABBだけでなくentity section内のhidden実体まで読む。
+     * vanillaの公開走査はhiddenを返さず、チャンク読込順へ依存した二重生成の原因になる。
+     */
+    private static List<SalvageObjectEntity> salvageObjectsAroundIncludingHidden(
+            ServerLevel level,
+            Position pos,
+            String placementId,
+            Optional<UUID> targetUuid) {
+        List<SalvageObjectEntity> matches = new ArrayList<>();
+        int centerChunkX = pos.x() >> 4;
+        int centerChunkZ = pos.z() >> 4;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                long chunkKey = net.minecraft.world.level.ChunkPos.asLong(centerChunkX + dx, centerChunkZ + dz);
+                level.entityManager.sectionStorage.getExistingSectionsInChunk(chunkKey).forEach(section ->
+                        section.getEntities()
+                                .filter(SalvageObjectEntity.class::isInstance)
+                                .map(SalvageObjectEntity.class::cast)
+                                .filter(entity -> !entity.isRemoved()
+                                        && placementId.equals(entity.placementId())
+                                        && entity.targetUuid().equals(targetUuid))
+                                .forEach(matches::add));
+            }
+        }
+        return matches;
+    }
+
+    /** 座席直しは最大2ブロック横へ動くため、中心chunkだけでなく走査対象と同じ周辺chunkの実体ロードを待つ。 */
+    private static boolean persistentEntitiesLoadedAround(ServerLevel level, Position pos) {
+        int centerChunkX = pos.x() >> 4;
+        int centerChunkZ = pos.z() >> 4;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                long chunkKey = net.minecraft.world.level.ChunkPos.asLong(centerChunkX + dx, centerChunkZ + dz);
+                if (!level.entityManager.areEntitiesLoaded(chunkKey)) {
+                    return false;
+                }
+            }
+        }
         return true;
     }
 
@@ -507,7 +556,8 @@ public final class ContentPlacementService {
             for (int y = base.getY() + 2; y >= base.getY() - 6; y--) {
                 BlockPos candidate = new BlockPos(base.getX(), y, base.getZ());
                 BlockState current = level.getBlockState(candidate);
-                if ((current.isAir() || current.canBeReplaced()) && level.getBlockState(candidate.below()).isSolid()) {
+                if ((current.isAir() || current.canBeReplaced() || current.is(Blocks.OAK_SIGN))
+                        && level.getBlockState(candidate.below()).isSolid()) {
                     return candidate;
                 }
             }
@@ -515,6 +565,11 @@ public final class ContentPlacementService {
         // 通常の環境文字は配置アンカー高さを正本にする。Heightmap を使うと、先に建つ骨格の床や梁を
         // 地表と誤認し、台帳喪失後の再配置で看板が構造物の上へ乗り上がる。
         BlockPos candidate = base;
+        if (level.getBlockState(candidate).is(Blocks.OAK_SIGN)) {
+            // 既に実体化した看板は障害物ではなく正典位置そのもの。障害物として上へ避けると、
+            // 再実体化のたびに1段ずつ登って複製される。
+            return candidate;
+        }
         for (int i = 0; i < 8 && !level.isEmptyBlock(candidate) && !level.getBlockState(candidate).canBeReplaced(); i++) {
             candidate = candidate.above();
         }
@@ -575,12 +630,6 @@ public final class ContentPlacementService {
         Position base = anchor.position();
         Position offset = anchorRef.offset();
         return Optional.of(new Position(base.x() + offset.x(), base.y() + offset.y(), base.z() + offset.z()));
-    }
-
-    private static AABB chunkBox(ServerLevel level, Position pos) {
-        int minX = (pos.x() >> 4) << 4;
-        int minZ = (pos.z() >> 4) << 4;
-        return new AABB(minX, level.getMinBuildHeight(), minZ, minX + 16.0D, level.getMaxBuildHeight(), minZ + 16.0D);
     }
 
     public static BlockPos blockPos(Position pos) {

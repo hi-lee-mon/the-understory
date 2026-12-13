@@ -218,10 +218,12 @@ public final class Vs32MoonlitIsletVerification {
                         && landingChest != null
                         && "understory:vs32_loot_chest_landing".equals(com.understory.village.MoonForestContentService.lootChestAt(level, landingChest)),
                 "着座後の宝箱が右クリック戦利品へ結線される");
-        check.expect(signNearbyContains(level, new BlockPos(339, 66, 135), "摘まれなかった実の島")
-                        && signNearbyContains(level, new BlockPos(319, 65, 115), "沖に出ると、月が近くなる")
-                        && signNearbyContains(level, new BlockPos(328, 65, 126), "ここにも、誰かの捨てた物"),
-                "隠しロアと落書き2本が読める");
+        check.expect(signNearbyContains(level, new BlockPos(339, 66, 135), "摘まれなかった実の島"),
+                "隠しロアが読める");
+        check.expect(signNearbyContains(level, new BlockPos(319, 65, 115), "沖に出ると、月が近くなる"),
+                "浅瀬の落書きが読める");
+        check.expect(signNearbyContains(level, new BlockPos(328, 65, 126), "ここにも、誰かの捨てた物"),
+                "窪地の落書きが読める");
         SalvageObjectEntity book = findObject(level, "understory:vs32_tx01_f10");
         SalvageObjectEntity record = findObject(level, "understory:vs32_tx01_rec01");
         check.expect(book != null && record != null, "祠へ絵本断片とレコードが置かれる");

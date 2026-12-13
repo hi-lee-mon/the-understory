@@ -5,6 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.Villager;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 import java.util.List;
 import java.util.Optional;
@@ -43,7 +44,7 @@ public final class VillageNpcService {
         }
         Villager kept = matches.isEmpty() ? null : matches.getFirst();
         for (int i = 1; i < matches.size(); i++) {
-            matches.get(i).discard();
+            discardFixedNpc(matches.get(i));
         }
         if (dailyLifeRole) {
             // S2-06の日常巡回NPCは、chunk再読込や配置冪等化で初期postへ引き戻さない。
@@ -85,6 +86,96 @@ public final class VillageNpcService {
             RECENTLY_SEATED.computeIfAbsent(level.getServer(), unused -> new java.util.HashMap<>()).put(placementId, kept);
         }
         return true;
+    }
+
+    /**
+     * 固定NPCの重複は、配置アンカーのチャンク読込だけでは畳めない。
+     * 巡回中の身体が別チャンクへ保存されていると、アンカー側だけ先に読まれた tick では
+     * 旧身体が見えず新しい身体が立つ。後から旧身体のチャンクが読まれた時点で、
+     * joinイベント側でも同じ固定キーを1体へ畳む。
+     */
+    public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
+        if (!(event.getEntity() instanceof Villager joining)
+                || event.getLevel().isClientSide()
+                || !(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        String key = uniqueKeyOf(joining);
+        if (key.isEmpty()) {
+            return;
+        }
+        List<Villager> matches = new java.util.ArrayList<>();
+        for (net.minecraft.world.entity.Entity entity : level.getAllEntities()) {
+            if (entity instanceof Villager loaded
+                    && loaded != joining
+                    && !loaded.isRemoved()
+                    && key.equals(uniqueKeyOf(loaded))) {
+                matches.add(loaded);
+            }
+        }
+        if (matches.isEmpty()) {
+            return;
+        }
+        // joinイベントは実体がLevelへ入る前に発火する。既に読み込まれた身体を正として、
+        // 後から来た同キーの身体は入場させない。既存側に複数残っている場合もここで畳む。
+        event.setCanceled(true);
+        matches.sort(java.util.Comparator.comparing(villager -> villager.getUUID().toString()));
+        for (int i = 1; i < matches.size(); i++) {
+            discardFixedNpc(matches.get(i));
+        }
+    }
+
+    /** hidden chunkからvisibleへ変わった実体にも効くよう、現在visibleな固定NPCを定期監視用に1体ずつへ畳む。 */
+    public static int dedupeLoadedFixedNpcs(ServerLevel level) {
+        List<Villager> fixed = new java.util.ArrayList<>();
+        for (net.minecraft.world.entity.Entity entity : level.getAllEntities()) {
+            if (entity instanceof Villager villager && !villager.isRemoved() && !uniqueKeyOf(villager).isEmpty()) {
+                fixed.add(villager);
+            }
+        }
+        fixed.sort(java.util.Comparator.comparing(villager -> villager.getUUID().toString()));
+        java.util.Map<String, Villager> kept = new java.util.HashMap<>();
+        int discarded = 0;
+        for (Villager villager : fixed) {
+            String key = uniqueKeyOf(villager);
+            if (kept.putIfAbsent(key, villager) == null) {
+                continue;
+            }
+            discardFixedNpc(villager);
+            discarded++;
+        }
+        return discarded;
+    }
+
+    private static void discardFixedNpc(Villager villager) {
+        VillageDailyLifeService.clearPath(villager.getUUID());
+        villager.discard();
+    }
+
+    /** 固定NPCの一意性を表すキー。月見翁は救出前後で配置IDを跨ぐため役割自体を正本にする。 */
+    public static String uniqueKeyOf(Villager villager) {
+        String role = roleOf(villager);
+        if ("moon_viewing_elder".equals(role)) {
+            return "role:" + role;
+        }
+        String placement = villager.getPersistentData().getString(PLACEMENT_TAG);
+        if (!placement.isEmpty()) {
+            return "placement:" + placement;
+        }
+        for (net.minecraft.resources.ResourceLocation placementId : com.understory.content.UnderstoryContentManager.placements().keySet()) {
+            if (matchesPlacement(villager, placementId.toString())) {
+                return "placement:" + placementId;
+            }
+        }
+        for (String tag : villager.getTags()) {
+            if (tag.startsWith("understory_npc_place_")) {
+                return "tag:" + tag;
+            }
+        }
+        if ("village_elder".equals(role) || "scrap_child".equals(role)) {
+            return "role:" + role;
+        }
+        return "";
     }
 
     private static boolean matchesPlacement(Villager villager, String placementId) {

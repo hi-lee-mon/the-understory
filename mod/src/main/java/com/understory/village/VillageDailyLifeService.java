@@ -93,12 +93,44 @@ public final class VillageDailyLifeService {
         AABB villageBox = villageBox();
         List<Villager> villagers = country.getEntitiesOfClass(Villager.class, villageBox,
                 villager -> ROLE_ROUTES.containsKey(VillageNpcService.roleOf(villager)));
+        villagers = collapseDuplicateVillagers(villagers);
         for (Villager villager : villagers) {
             tickResident(country, villager, now);
+        }
+        if (server.getTickCount() % 20 == 0) {
+            // hiddenな保存チャンクが後からvisibleになるとjoinイベント以外で重複が見える。
+            // 1秒ごとのvisible全体監視を保険にし、村の外側へ保存された巡回身体も畳む。
+            VillageNpcService.dedupeLoadedFixedNpcs(country);
         }
         if (server.getTickCount() % 40 == 0) {
             enforceVillageSafety(country);
         }
+    }
+
+    static void clearPath(UUID villagerUuid) {
+        PATHS.remove(villagerUuid);
+    }
+
+    /** 同じ固定役割の複製が同時にvisibleな間は、日常動作を片側へだけ実行させる。 */
+    private static List<Villager> collapseDuplicateVillagers(List<Villager> villagers) {
+        List<Villager> sorted = new ArrayList<>(villagers);
+        sorted.sort(java.util.Comparator.comparing(villager -> villager.getUUID().toString()));
+        Map<String, Villager> kept = new HashMap<>();
+        List<Villager> result = new ArrayList<>();
+        for (Villager villager : sorted) {
+            String key = VillageNpcService.uniqueKeyOf(villager);
+            if (key.isEmpty()) {
+                result.add(villager);
+                continue;
+            }
+            if (kept.putIfAbsent(key, villager) == null) {
+                result.add(villager);
+            } else {
+                PATHS.remove(villager.getUUID());
+                villager.discard();
+            }
+        }
+        return result;
     }
 
     public static void enforceVillageSafety(ServerLevel country) {

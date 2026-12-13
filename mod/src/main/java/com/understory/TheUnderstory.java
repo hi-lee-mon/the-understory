@@ -101,6 +101,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.salvage.ContentPlacementService::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(com.understory.salvage.ContentPlacementService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.salvage.ContentPlacementService::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(com.understory.village.VillageNpcService::onEntityJoinLevel);
         // VS-10：村区画の灯り・共同箱着座・村成立状態の結線
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageDistrictService::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs10VillageSkeletonVerification::onServerStarted);

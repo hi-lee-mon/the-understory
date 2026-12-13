@@ -12,6 +12,7 @@ import com.understory.foreign.ForeignChunkService;
 import com.understory.foreign.ForeignWorldData;
 import com.understory.salvage.ContentPlacementData;
 import com.understory.salvage.ContentPlacementService;
+import com.understory.salvage.SalvageObjectEntity;
 import com.understory.village.EdgeRuinTemplateBuilder;
 import com.understory.village.ModularStructureAssembler;
 import com.understory.village.VillageDailyLifeService;
@@ -194,6 +195,57 @@ public final class Vs35StructureVillageVerification {
                         && !level.getBlockState(oldDoorwaySign).is(Blocks.OAK_SIGN)
                         && level.getBlockState(BlockPos.of(movedSign.orElseThrow())).is(Blocks.OAK_SIGN),
                 "入口を塞ぐ旧位置の生成看板は正典位置へ非破壊移行される");
+
+        String hiddenObjectId = "understory:vs23_letter_scrap_entrance_2";
+        PlacementDefinition hiddenObject = UnderstoryContentManager.placements().get(ResourceLocation.parse(hiddenObjectId));
+        Position hiddenObjectPos = ContentPlacementService.resolvePosition(hiddenObject).orElseThrow();
+        level.getChunk(hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4);
+        boolean hiddenFirst = ContentPlacementService.materialize(level, hiddenObjectId, hiddenObject, hiddenObjectPos);
+        List<SalvageObjectEntity> initialHiddenCopies = salvageObjectsInEntitySections(level, hiddenObjectPos, hiddenObjectId);
+        boolean duplicateAdded = false;
+        if (!initialHiddenCopies.isEmpty()) {
+            SalvageObjectEntity original = initialHiddenCopies.getFirst();
+            var lorePage = hiddenObject.lorePageId()
+                    .map(ResourceLocation::parse)
+                    .map(UnderstoryContentManager::lorePage)
+                    .orElse(null);
+            SalvageObjectEntity duplicate = new SalvageObjectEntity(
+                    com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
+            duplicate.configure(hiddenObjectId, hiddenObject.layer(), hiddenObject.lorePageId(), hiddenObject.targetUuid(),
+                    com.understory.salvage.SalvageObjectFactory.createStack(hiddenObjectId, hiddenObject, lorePage));
+            duplicate.setPos(original.getX(), original.getY(), original.getZ());
+            duplicateAdded = level.addFreshEntity(duplicate);
+        }
+        boolean hiddenSecond = ContentPlacementService.materialize(level, hiddenObjectId, hiddenObject, hiddenObjectPos);
+        List<SalvageObjectEntity> hiddenCopies = salvageObjectsInEntitySections(level, hiddenObjectPos, hiddenObjectId);
+        boolean hiddenSectionObserved = hiddenCopies.stream().anyMatch(entity -> {
+            long chunkKey = net.minecraft.world.level.ChunkPos.asLong(
+                    entity.blockPosition().getX() >> 4, entity.blockPosition().getZ() >> 4);
+            return level.entityManager.sectionStorage.getExistingSectionsInChunk(chunkKey)
+                    .anyMatch(section -> !section.getStatus().isAccessible());
+        });
+        check.expect(hiddenFirst && duplicateAdded && hiddenSecond && hiddenCopies.size() == 1 && hiddenSectionObserved,
+                "hidden chunk内の拾得表示も二重実体化せず1体へ畳む first=" + hiddenFirst
+                        + " duplicateAdded=" + duplicateAdded + " second=" + hiddenSecond
+                        + " count=" + hiddenCopies.size() + " hidden=" + hiddenSectionObserved);
+    }
+
+    private static List<SalvageObjectEntity> salvageObjectsInEntitySections(ServerLevel level, Position center, String placementId) {
+        List<SalvageObjectEntity> matches = new ArrayList<>();
+        int centerChunkX = center.x() >> 4;
+        int centerChunkZ = center.z() >> 4;
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                long chunkKey = net.minecraft.world.level.ChunkPos.asLong(centerChunkX + dx, centerChunkZ + dz);
+                level.entityManager.sectionStorage.getExistingSectionsInChunk(chunkKey).forEach(section ->
+                        section.getEntities()
+                                .filter(SalvageObjectEntity.class::isInstance)
+                                .map(SalvageObjectEntity.class::cast)
+                                .filter(entity -> placementId.equals(entity.placementId()))
+                                .forEach(matches::add));
+            }
+        }
+        return matches;
     }
 
     private static void verifyDailyLifeAndSafety(VerificationChecker check, MinecraftServer server, ServerLevel level) {
@@ -226,6 +278,19 @@ public final class Vs35StructureVillageVerification {
                     villager -> "village_elder".equals(VillageNpcService.roleOf(villager))).size();
             check.expect(eldersAfterRematerialize == 1,
                     "巡回中の住人を初期post検索へ戻さず再実体化しても重複しない count=" + eldersAfterRematerialize);
+            Villager duplicateJoin = new Villager(EntityType.VILLAGER, level);
+            duplicateJoin.getPersistentData().putString(VillageNpcService.PLACEMENT_TAG, "understory:vs22_village_elder");
+            duplicateJoin.getPersistentData().putString(VillageNpcService.ROLE_TAG, "village_elder");
+            duplicateJoin.addTag("understory_npc");
+            duplicateJoin.addTag("understory_npc_role_village_elder");
+            duplicateJoin.addTag("understory_npc_place_understory_vs22_village_elder");
+            duplicateJoin.setPos(elder.position());
+            boolean duplicateJoinAdded = level.addFreshEntity(duplicateJoin);
+            int eldersAfterDuplicateJoin = level.getEntitiesOfClass(Villager.class, VillageDailyLifeService.villageBox(),
+                    villager -> "village_elder".equals(VillageNpcService.roleOf(villager))).size();
+            check.expect(eldersAfterDuplicateJoin == 1,
+                    "チャンク再読込相当の同配置NPC joinも1体へ畳む added=" + duplicateJoinAdded
+                            + " count=" + eldersAfterDuplicateJoin);
             elder = level.getEntitiesOfClass(Villager.class, VillageDailyLifeService.villageBox(),
                     villager -> "village_elder".equals(VillageNpcService.roleOf(villager))).getFirst();
             // S2-06実機で観測された、農園側の低い地形へ寄ったまま進めなくなる開始位置をそのまま再生する。
