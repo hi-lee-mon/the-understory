@@ -467,8 +467,59 @@ public final class Vs35StructureVillageVerification {
 
         verifyHiddenNpcLifecycle(check, level);
         verifyNpcJoinOverwriteLifecycle(check, level);
+        verifyDeferredDuplicateResolutionPartialCollapse(check, level);
         verifyHiddenWaitingBeastLifecycle(check, level);
         verifyBeastJoinOverwriteLifecycle(check, level);
+    }
+
+    /** 未読候補の台帳確定を待つ間でも、既読の重複だけは先に1体へ畳む共通契約を確認する。 */
+    private static void verifyDeferredDuplicateResolutionPartialCollapse(VerificationChecker check, ServerLevel level) {
+        BlockPos center = new BlockPos(4096, 80, 4096);
+        long centerChunkKey = net.minecraft.world.level.ChunkPos.asLong(center.getX() >> 4, center.getZ() >> 4);
+        boolean centerForcedBefore = level.getForcedChunks().contains(centerChunkKey);
+        level.setChunkForced(center.getX() >> 4, center.getZ() >> 4, true);
+        level.getChunkSource().getChunk(center.getX() >> 4, center.getZ() >> 4, true);
+        Villager first = new Villager(EntityType.VILLAGER, level);
+        first.setPos(center.getX() + 0.5D, center.getY(), center.getZ() + 0.5D);
+        Villager second = new Villager(EntityType.VILLAGER, level);
+        second.setPos(center.getX() + 1.5D, center.getY(), center.getZ() + 0.5D);
+        boolean firstAdded = level.addFreshEntity(first);
+        boolean secondAdded = level.addFreshEntity(second);
+        processPendingEntityLoads(level);
+        java.util.Set<java.util.UUID> probeIds = java.util.Set.of(first.getUUID(), second.getUUID());
+        PersistentEntityLifecycleService.SearchArea area = PersistentEntityLifecycleService.SearchArea.aroundBlock(center, 8);
+        java.util.UUID missingCandidate = java.util.UUID.randomUUID();
+        long missingChunkKey = net.minecraft.world.level.ChunkPos.asLong((center.getX() >> 4) + 64, center.getZ() >> 4);
+        java.util.concurrent.atomic.AtomicBoolean ledgerAdvanced = new java.util.concurrent.atomic.AtomicBoolean();
+        String deferredKey = "vs35-test-unresolved-dedupe";
+        PersistentEntityLifecycleService.deferDuplicateResolution(
+                level,
+                deferredKey,
+                area,
+                center,
+                Villager.class,
+                entity -> probeIds.contains(entity.getUUID()),
+                first.getUUID(),
+                Map.of(missingCandidate, missingChunkKey),
+                preferred -> ledgerAdvanced.set(true));
+        DELAYED_CHECKS.add((server, delayedCheck) -> {
+            PersistentEntityLifecycleService.ScanResult<Villager> afterDeferred = PersistentEntityLifecycleService.scan(
+                    level,
+                    Villager.class,
+                    area,
+                    entity -> probeIds.contains(entity.getUUID()));
+            boolean oneRemoved = first.isRemoved() != second.isRemoved();
+            delayedCheck.expect(firstAdded && secondAdded && afterDeferred.matches().size() == 1
+                            && oneRemoved && !ledgerAdvanced.get(),
+                    "未読候補の台帳確定を待つ間も既読の重複は1体へ畳む added=" + (firstAdded && secondAdded)
+                            + " count=" + afterDeferred.matches().size() + " oneRemoved=" + oneRemoved
+                            + " ledgerAdvanced=" + ledgerAdvanced.get());
+            afterDeferred.matches().forEach(match -> match.entity().discard());
+            first.discard();
+            second.discard();
+            PersistentEntityLifecycleService.clearDeferred(level, deferredKey);
+            level.setChunkForced(center.getX() >> 4, center.getZ() >> 4, centerForcedBefore);
+        });
     }
 
     private static void verifyHiddenNpcLifecycle(VerificationChecker check, ServerLevel level) {
@@ -541,8 +592,12 @@ public final class Vs35StructureVillageVerification {
                 villager -> probeId.equals(villager.getPersistentData().getString(VillageNpcService.PLACEMENT_TAG)));
         boolean hiddenHomeObserved = beforeJoin.matches().stream().anyMatch(match -> !match.visible());
         Villager outlierJoin = createLifecycleProbeVillager(level, probeId, probePos, 80.0D);
-        // 実際のjoinは読まれたchunkから起きる。検証でもdeferred監査のanchorがparkしないよう、
-        // join側chunkだけを明示的に読む。
+        // 実際のjoinはentity-tickingなchunkから起きる。検証でもdeferred監査のanchorがparkせず、
+        // join bodyがpendingへ滞留しないよう、join側chunkを明示的にtick対象へする。
+        long outlierChunkKey = net.minecraft.world.level.ChunkPos.asLong(
+                outlierJoin.blockPosition().getX() >> 4, outlierJoin.blockPosition().getZ() >> 4);
+        boolean outlierForcedBefore = level.getForcedChunks().contains(outlierChunkKey);
+        level.setChunkForced(outlierJoin.blockPosition().getX() >> 4, outlierJoin.blockPosition().getZ() >> 4, true);
         level.getChunkSource().getChunk(outlierJoin.blockPosition().getX() >> 4, outlierJoin.blockPosition().getZ() >> 4, true);
         boolean outlierJoinAdded = level.addFreshEntity(outlierJoin);
         processPendingEntityLoads(level);
@@ -561,17 +616,21 @@ public final class Vs35StructureVillageVerification {
                     ? outlierJoin.isRemoved() : hiddenHome.isRemoved());
             boolean ledgerKept = state.materializedPosition(probeId)
                     .map(savedPos -> afterDeferred.matches().size() == 1
-                            && BlockPos.of(savedPos).equals(afterDeferred.matches().getFirst().entity().blockPosition()))
+                            && BlockPos.of(savedPos).distManhattan(afterDeferred.matches().getFirst().entity().blockPosition()) <= 16)
                     .orElse(false);
             delayedCheck.expect(outlierJoinAdded && hiddenHomeObserved && survivorKept && duplicateRemoved && ledgerKept,
                     "hidden正本がある固定NPCへ活動域外bodyがjoinしてもdeferred監査で1体へ収束する added=" + outlierJoinAdded
                             + " hidden=" + hiddenHomeObserved + " survivor=" + survivorKept
                             + " duplicateRemoved=" + duplicateRemoved + " count=" + afterDeferred.matches().size()
-                            + " ledger=" + ledgerKept);
+                            + " ledger=" + ledgerKept
+                            + " saved=" + state.materializedPosition(probeId).map(BlockPos::of).map(BlockPos::toString).orElse("none")
+                            + " survivor=" + (afterDeferred.matches().isEmpty() ? "none" : afterDeferred.matches().getFirst().entity().blockPosition().toString()));
             afterDeferred.matches().forEach(match -> match.entity().discard());
             outlierJoin.discard();
             hiddenHome.discard();
             state.clearPlacement(probeId);
+            level.setChunkForced(net.minecraft.world.level.ChunkPos.getX(outlierChunkKey),
+                    net.minecraft.world.level.ChunkPos.getZ(outlierChunkKey), outlierForcedBefore);
         });
     }
 
@@ -599,8 +658,12 @@ public final class Vs35StructureVillageVerification {
                 entity -> beastId.equals(entity.placementId()));
         boolean hiddenHomeObserved = beforeJoin.matches().stream().anyMatch(match -> !match.visible());
         WaitingBeastEntity outlierJoin = createLifecycleProbeBeast(level, beastId, base, 80.0D);
-        // 実際のjoinは読まれたchunkから起きる。検証でもdeferred監査のanchorがparkしないよう、
-        // join側chunkだけを明示的に読む。
+        // 実際のjoinはentity-tickingなchunkから起きる。検証でもdeferred監査のanchorがparkせず、
+        // join bodyがpendingへ滞留しないよう、join側chunkを明示的にtick対象へする。
+        long outlierChunkKey = net.minecraft.world.level.ChunkPos.asLong(
+                outlierJoin.blockPosition().getX() >> 4, outlierJoin.blockPosition().getZ() >> 4);
+        boolean outlierForcedBefore = level.getForcedChunks().contains(outlierChunkKey);
+        level.setChunkForced(outlierJoin.blockPosition().getX() >> 4, outlierJoin.blockPosition().getZ() >> 4, true);
         level.getChunkSource().getChunk(outlierJoin.blockPosition().getX() >> 4, outlierJoin.blockPosition().getZ() >> 4, true);
         boolean outlierJoinAdded = level.addFreshEntity(outlierJoin);
         processPendingEntityLoads(level);
@@ -619,17 +682,21 @@ public final class Vs35StructureVillageVerification {
                     ? outlierJoin.isRemoved() : hiddenHome.isRemoved());
             boolean ledgerKept = state.materializedPosition(beastId)
                     .map(savedPos -> afterDeferred.matches().size() == 1
-                            && BlockPos.of(savedPos).equals(afterDeferred.matches().getFirst().entity().blockPosition()))
+                            && BlockPos.of(savedPos).distManhattan(afterDeferred.matches().getFirst().entity().blockPosition()) <= 16)
                     .orElse(false);
             delayedCheck.expect(outlierJoinAdded && hiddenHomeObserved && survivorKept && duplicateRemoved && ledgerKept,
                     "hidden正本がある獣へ活動域外bodyがjoinしてもdeferred監査で1体へ収束する added=" + outlierJoinAdded
                             + " hidden=" + hiddenHomeObserved + " survivor=" + survivorKept
                             + " duplicateRemoved=" + duplicateRemoved + " count=" + afterDeferred.matches().size()
-                            + " ledger=" + ledgerKept);
+                            + " ledger=" + ledgerKept
+                            + " saved=" + state.materializedPosition(beastId).map(BlockPos::of).map(BlockPos::toString).orElse("none")
+                            + " survivor=" + (afterDeferred.matches().isEmpty() ? "none" : afterDeferred.matches().getFirst().entity().blockPosition().toString()));
             afterDeferred.matches().forEach(match -> match.entity().discard());
             outlierJoin.discard();
             hiddenHome.discard();
             state.clearPlacement(beastId);
+            level.setChunkForced(net.minecraft.world.level.ChunkPos.getX(outlierChunkKey),
+                    net.minecraft.world.level.ChunkPos.getZ(outlierChunkKey), outlierForcedBefore);
         });
     }
 

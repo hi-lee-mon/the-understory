@@ -244,14 +244,18 @@ public final class PersistentEntityLifecycleService {
             Consumer<T> preferredConsumer) {
         int maxWaitPasses = 5;
         int[] waitPasses = new int[1];
+        Map<UUID, Long> unresolvedCandidateChunks = new HashMap<>(knownCandidateChunks);
         Runnable[] retry = new Runnable[1];
         retry[0] = () -> {
             ScanResult<T> scan = scan(level, type, area, filter);
-            boolean unresolvedKnownCandidate = knownCandidateChunks.entrySet().stream()
+            scan.matches().forEach(match -> unresolvedCandidateChunks.remove(match.entity().getUUID()));
+            boolean unresolvedKnownCandidate = unresolvedCandidateChunks.entrySet().stream()
                     .anyMatch(candidate -> scan.matches().stream()
                             .noneMatch(match -> candidate.getKey().equals(match.entity().getUUID()))
                             && !level.entityManager.areEntitiesLoaded(candidate.getValue()));
             if (unresolvedKnownCandidate) {
+                // 未読候補の台帳更新は待つが、現在読めている重複まで残さない。
+                discardDuplicates(scan);
                 defer(level, key, area, anchor, retry[0]);
                 return;
             }
