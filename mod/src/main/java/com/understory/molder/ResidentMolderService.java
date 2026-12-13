@@ -245,6 +245,14 @@ public final class ResidentMolderService {
                 if (adjustedX * adjustedX + adjustedZ * adjustedZ < 1.0E-6) {
                     event.setCanceled(true);
                 } else {
+                    // vanillaは残ったratioを正規化してからstrengthを掛ける。
+                    // 投影で小さくなった分だけstrengthも縮め、接線方向へ必要以上に強く飛ばさない。
+                    double originalLength = Math.sqrt(event.getRatioX() * event.getRatioX()
+                            + event.getRatioZ() * event.getRatioZ());
+                    double adjustedLength = Math.sqrt(adjustedX * adjustedX + adjustedZ * adjustedZ);
+                    if (originalLength > 1.0E-6) {
+                        event.setStrength((float) (event.getStrength() * adjustedLength / originalLength));
+                    }
                     event.setRatioX(-adjustedX);
                     event.setRatioZ(-adjustedZ);
                 }

@@ -340,10 +340,12 @@ public final class Vs30MolderEconomyVerification {
             double expectedTangentZ = tangentZ / diagonalLength;
             boolean tangentKept = Math.abs(diagonalKnockback.getRatioX() + expectedTangentX) < 1.0E-6
                     && Math.abs(diagonalKnockback.getRatioZ() + expectedTangentZ) < 1.0E-6;
+            boolean strengthScaled = Math.abs(diagonalKnockback.getStrength() - (float) (1.0D / diagonalLength)) < 1.0E-6F;
             check.expect(outwardKnockback.isCanceled() && !inwardKnockback.isCanceled()
-                            && !diagonalKnockback.isCanceled() && tangentKept,
-                    "住人のノックバックは活動域の外側成分だけを止め内側と接線成分は残す diagonalRatio="
-                            + diagonalKnockback.getRatioX() + "," + diagonalKnockback.getRatioZ());
+                            && !diagonalKnockback.isCanceled() && tangentKept && strengthScaled,
+                    "住人のノックバックは活動域の外側成分だけを止め接線強さも投影分へ縮める diagonalRatio="
+                            + diagonalKnockback.getRatioX() + "," + diagonalKnockback.getRatioZ()
+                            + " strength=" + diagonalKnockback.getStrength());
         } else {
             check.expect(false, "ノックバック検証用に住人を配置中心から動かせている");
         }
