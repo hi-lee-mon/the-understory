@@ -44,7 +44,8 @@ run_once() {
     if [ "$verify" = "vs37" ]; then
       extra_props="$extra_props -Dunderstory.vs37phase=$phase"
     fi
-    export JAVA_TOOL_OPTIONS="-Dunderstory.verificationHalt=true $extra_props ${JAVA_TOOL_OPTIONS:-}"
+    # 既存JAVA_TOOL_OPTIONSに古い検証phaseが残っていても、ランナー指定を後ろへ置いて確実に勝たせる。
+    export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Dunderstory.verificationHalt=true -Dunderstory.${verify}verify=true $extra_props"
     scripts/gradle-run.sh runServer -PunderstoryRunDir="$run_dir"
   ) >"$log" 2>&1 &
   local runner_pid=$!
@@ -66,10 +67,14 @@ run_once() {
   set -e
   kill_disposable_server "$run_dir" "" KILL
 
+  local expected_name="$verify"
+  if [ "$verify" = "vs37" ]; then
+    expected_name="vs37_$phase"
+  fi
   local result
-  result=$(grep -oE 'verification end:? pass=[0-9]+ fail=[0-9]+' "$log" | tail -1 || true)
+  result=$(grep -oE "$expected_name verification end:? pass=[0-9]+ fail=[0-9]+" "$log" | tail -1 || true)
   if [ -z "$result" ]; then
-    result='verification end の集計行なし'
+    result="$expected_name verification end の集計行なし"
   fi
   local save_line='全dimension保存ログなし'
   if grep -q 'ThreadedAnvilChunkStorage: All dimensions are saved' "$log"; then
