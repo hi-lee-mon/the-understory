@@ -496,6 +496,50 @@ public final class Vs35StructureVillageVerification {
                             && adoptedUuid.equals(afterAdopt.matches().getFirst().entity().getUUID())
                             && state.isMaterialized(probeId),
                     "台帳なしのhidden固定NPCを新規生成せず採用する count=" + afterAdopt.matches().size());
+
+            // last-seen台帳を持つhidden bodyがあるとき、配置付近の後着bodyへ台帳を写す前に
+            // join scanがledger位置まで読み、hidden側を畳むことを固定する。
+            scanLifecycleProbeVillagers(level, probeId, probePos).matches().forEach(match -> match.entity().discard());
+            state.clearPlacement(probeId);
+            Villager hiddenOutlier = createLifecycleProbeVillager(level, probeId, probePos, 80.0D);
+            level.entityManager.addLegacyChunkEntities(java.util.stream.Stream.of(hiddenOutlier));
+            state.markMaterializedAt(probeId, ContentPlacementService.PLACEMENT_SCHEMA_VERSION, hiddenOutlier.blockPosition().asLong());
+            PersistentEntityLifecycleService.SearchArea npcAuditArea = PersistentEntityLifecycleService.SearchArea.union(
+                    VillageNpcService.searchAreaFor("reef_resident_watch", ContentPlacementService.blockPos(probePos)),
+                    VillageNpcService.searchAreaFor("reef_resident_watch", hiddenOutlier.blockPosition()));
+            PersistentEntityLifecycleService.ScanResult<Villager> beforeJoinOverwrite = PersistentEntityLifecycleService.scan(
+                    level,
+                    Villager.class,
+                    npcAuditArea,
+                    villager -> probeId.equals(villager.getPersistentData().getString(VillageNpcService.PLACEMENT_TAG)));
+            boolean hiddenOutlierObserved = beforeJoinOverwrite.matches().stream().anyMatch(match -> !match.visible());
+            Villager baseJoin = createLifecycleProbeVillager(level, probeId, probePos, 2.0D);
+            boolean baseJoinAdded = level.addFreshEntity(baseJoin);
+            processPendingEntityLoads(level);
+            boolean overwriteMaterialized = ContentPlacementService.materialize(level, probeId, probe, probePos);
+            PersistentEntityLifecycleService.ScanResult<Villager> afterJoinOverwrite = PersistentEntityLifecycleService.scan(
+                    level,
+                    Villager.class,
+                    npcAuditArea,
+                    villager -> probeId.equals(villager.getPersistentData().getString(VillageNpcService.PLACEMENT_TAG)));
+            boolean npcLedgerKept = state.materializedPosition(probeId)
+                    .map(savedPos -> afterJoinOverwrite.matches().size() == 1
+                            && BlockPos.of(savedPos).equals(afterJoinOverwrite.matches().getFirst().entity().blockPosition()))
+                    .orElse(false);
+            boolean npcSurvivorKept = afterJoinOverwrite.matches().size() == 1
+                    && (baseJoin.getUUID().equals(afterJoinOverwrite.matches().getFirst().entity().getUUID())
+                    || hiddenOutlier.getUUID().equals(afterJoinOverwrite.matches().getFirst().entity().getUUID()));
+            boolean npcDuplicateRemoved = npcSurvivorKept
+                    && (baseJoin.getUUID().equals(afterJoinOverwrite.matches().getFirst().entity().getUUID())
+                    ? hiddenOutlier.isRemoved() : baseJoin.isRemoved());
+            check.expect(baseJoinAdded && overwriteMaterialized && hiddenOutlierObserved
+                            && npcSurvivorKept && npcDuplicateRemoved && npcLedgerKept,
+                    "hidden正本がある固定NPCへ後着bodyがjoinしても畳んでからlast-seenを更新する added=" + baseJoinAdded
+                            + " materialized=" + overwriteMaterialized
+                            + " hidden=" + hiddenOutlierObserved + " survivor=" + npcSurvivorKept
+                            + " duplicateRemoved=" + npcDuplicateRemoved
+                            + " count=" + afterJoinOverwrite.matches().size() + " ledger=" + npcLedgerKept);
+            afterJoinOverwrite.matches().forEach(match -> match.entity().discard());
         } finally {
             scanLifecycleProbeVillagers(level, probeId, probePos).matches().forEach(match -> match.entity().discard());
             state.clearPlacement(probeId);
@@ -558,6 +602,51 @@ public final class Vs35StructureVillageVerification {
             check.expect(auditDiscarded >= 1 && afterAudit.matches().size() == 1,
                     "joinが出ないhidden可視化経路でも定期監査が獣を1体へ畳む discarded=" + auditDiscarded
                             + " count=" + afterAudit.matches().size());
+
+            // last-seen台帳を持つhidden bodyがあるとき、配置付近の後着bodyへ台帳を写す前に
+            // join scanがledger位置まで読み、hidden側を畳むことを固定する。
+            scanLifecycleProbeBeasts(level, beastId, base).matches().forEach(match -> match.entity().discard());
+            state.clearPlacement(beastId);
+            WaitingBeastEntity hiddenOutlier = createLifecycleProbeBeast(level, beastId, base, 80.0D);
+            level.entityManager.addLegacyChunkEntities(java.util.stream.Stream.of(hiddenOutlier));
+            state.markMaterializedAt(beastId, ContentPlacementService.PLACEMENT_SCHEMA_VERSION, hiddenOutlier.blockPosition().asLong());
+            PersistentEntityLifecycleService.SearchArea beastAuditArea = PersistentEntityLifecycleService.SearchArea.union(
+                    com.understory.moonlight.MoonlightEnvironmentService.searchAreaForBeast(base),
+                    com.understory.moonlight.MoonlightEnvironmentService.searchAreaForBeast(hiddenOutlier.blockPosition()));
+            PersistentEntityLifecycleService.ScanResult<WaitingBeastEntity> beforeJoinOverwrite = PersistentEntityLifecycleService.scan(
+                    level,
+                    WaitingBeastEntity.class,
+                    beastAuditArea,
+                    entity -> beastId.equals(entity.placementId()));
+            boolean hiddenOutlierObserved = beforeJoinOverwrite.matches().stream().anyMatch(match -> !match.visible());
+            WaitingBeastEntity baseJoin = createLifecycleProbeBeast(level, beastId, base, 2.0D);
+            boolean baseJoinAdded = level.addFreshEntity(baseJoin);
+            processPendingEntityLoads(level);
+            boolean overwriteMaterialized = com.understory.moonlight.MoonlightEnvironmentService.materializeBeast(
+                    level, beastId, beastPos, state);
+            PersistentEntityLifecycleService.ScanResult<WaitingBeastEntity> afterJoinOverwrite = PersistentEntityLifecycleService.scan(
+                    level,
+                    WaitingBeastEntity.class,
+                    beastAuditArea,
+                    entity -> beastId.equals(entity.placementId()));
+            boolean beastLedgerKept = state.materializedPosition(beastId)
+                    .map(savedPos -> afterJoinOverwrite.matches().size() == 1
+                            && BlockPos.of(savedPos).equals(afterJoinOverwrite.matches().getFirst().entity().blockPosition()))
+                    .orElse(false);
+            boolean beastSurvivorKept = afterJoinOverwrite.matches().size() == 1
+                    && (baseJoin.getUUID().equals(afterJoinOverwrite.matches().getFirst().entity().getUUID())
+                    || hiddenOutlier.getUUID().equals(afterJoinOverwrite.matches().getFirst().entity().getUUID()));
+            boolean beastDuplicateRemoved = beastSurvivorKept
+                    && (baseJoin.getUUID().equals(afterJoinOverwrite.matches().getFirst().entity().getUUID())
+                    ? hiddenOutlier.isRemoved() : baseJoin.isRemoved());
+            check.expect(baseJoinAdded && overwriteMaterialized && hiddenOutlierObserved
+                            && beastSurvivorKept && beastDuplicateRemoved && beastLedgerKept,
+                    "hidden正本がある獣へ後着bodyがjoinしても畳んでからlast-seenを更新する added=" + baseJoinAdded
+                            + " materialized=" + overwriteMaterialized
+                            + " hidden=" + hiddenOutlierObserved + " survivor=" + beastSurvivorKept
+                            + " duplicateRemoved=" + beastDuplicateRemoved
+                            + " count=" + afterJoinOverwrite.matches().size() + " ledger=" + beastLedgerKept);
+            afterJoinOverwrite.matches().forEach(match -> match.entity().discard());
 
             String joinProbeId = "understory:vs35_lifecycle_beast_join_probe";
             PlacementDefinition joinProbe = UnderstoryContentManager.placements().get(ResourceLocation.parse(joinProbeId));
@@ -632,6 +721,17 @@ public final class Vs35StructureVillageVerification {
         } finally {
             scanLifecycleProbeBeasts(level, beastId, base).matches().forEach(match -> match.entity().discard());
             state.clearPlacement(beastId);
+        }
+    }
+
+    /** addFreshEntity直後のentityを、通常1tick後と同じvisible/hidden section状態へ進める検証専用の helper。 */
+    private static void processPendingEntityLoads(ServerLevel level) {
+        try {
+            java.lang.reflect.Method process = level.entityManager.getClass().getDeclaredMethod("processPendingLoads");
+            process.setAccessible(true);
+            process.invoke(level.entityManager);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("entity pending loadを検証用に進められない", e);
         }
     }
 

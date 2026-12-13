@@ -247,13 +247,15 @@ public final class VillageNpcService {
                 area,
                 villager -> villager != joining && key.equals(uniqueKeyOf(villager)));
         if (!scan.hasMatches() || scan.matches().stream().noneMatch(PersistentEntityLifecycleService.EntityMatch::visible)) {
-            // 正本より先に活動域外のlegacy bodyが読まれた場合でも、last-seen位置を台帳へ残す。
-            // 後続materializeが配置周辺だけへ狭まらず、同じ身体をboundedに採用できるようにする。
-            placementIdForJoin(level, joining, role).ifPresent(placementId ->
-                    com.understory.salvage.ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
-                            placementId,
-                            com.understory.salvage.ContentPlacementService.PLACEMENT_SCHEMA_VERSION,
-                            joining.blockPosition().asLong()));
+            // 既にhidden一致があるときはlast-seenを後着bodyへ上書きしない。
+            // materialize/定期監査がledger位置と配置位置の両方を見て、visible優先で畳む。
+            if (!scan.hasMatches()) {
+                placementIdForJoin(level, joining, role).ifPresent(placementId ->
+                        com.understory.salvage.ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
+                                placementId,
+                                com.understory.salvage.ContentPlacementService.PLACEMENT_SCHEMA_VERSION,
+                                joining.blockPosition().asLong()));
+            }
             return;
         }
         // joinイベントは実体がLevelへ入る前に発火する。visibleな身体を正として、
@@ -317,13 +319,14 @@ public final class VillageNpcService {
         return PersistentEntityLifecycleService.SearchArea.union(area, villageLifecycleArea());
     }
 
-    /** join畳み込みは配置アンカー由来の活動域に、joinした身体の周辺だけを足す。 */
+    /** join畳み込みは配置アンカー由来の活動域に、joinした身体とlast-seen位置の周辺だけを足す。 */
     private static PersistentEntityLifecycleService.SearchArea joinSearchArea(ServerLevel level, Villager joining, String role) {
         PersistentEntityLifecycleService.SearchArea joiningArea =
                 PersistentEntityLifecycleService.SearchArea.aroundBlock(joining.blockPosition(), 12);
-        String placementId = joining.getPersistentData().getString(PLACEMENT_TAG);
-        if (!placementId.isEmpty()) {
-            net.minecraft.resources.ResourceLocation placementKey = net.minecraft.resources.ResourceLocation.tryParse(placementId);
+        Optional<String> placementId = placementIdForJoin(level, joining, role);
+        PersistentEntityLifecycleService.SearchArea placementArea = null;
+        if (placementId.isPresent()) {
+            net.minecraft.resources.ResourceLocation placementKey = net.minecraft.resources.ResourceLocation.tryParse(placementId.orElseThrow());
             com.understory.content.ContentDefinitions.PlacementDefinition placement = placementKey == null
                     ? null
                     : com.understory.content.UnderstoryContentManager.placements().get(placementKey);
@@ -331,35 +334,25 @@ public final class VillageNpcService {
                 Optional<com.understory.content.ReefLayoutDefinitions.Position> resolved =
                         com.understory.salvage.ContentPlacementService.resolvePosition(placement);
                 if (resolved.isPresent()) {
-                    return PersistentEntityLifecycleService.SearchArea.union(
-                            includePostRescueVillage(role,
-                                    searchAreaFor(role, com.understory.salvage.ContentPlacementService.blockPos(resolved.orElseThrow()))),
-                            joiningArea);
+                    placementArea = includePostRescueVillage(role,
+                            searchAreaFor(role, com.understory.salvage.ContentPlacementService.blockPos(resolved.orElseThrow())));
                 }
             }
         }
-        if ("moon_viewing_elder".equals(role)) {
-            // 救出時に作られた古い翁はplacement永続データを持たない。役割keyの正本なので、
-            // 現在の月見翁配置アンカーから林側の活動域を引く。
-            for (com.understory.content.ContentDefinitions.PlacementDefinition placement
-                    : com.understory.content.UnderstoryContentManager.placements().values()) {
-                if (!"npc".equals(placement.type()) || placement.subject().isEmpty()
-                        || !role.equals(placement.subject().orElseThrow())
-                        || !placement.dimension().equals(level.dimension().location().toString())) {
-                    continue;
-                }
-                Optional<com.understory.content.ReefLayoutDefinitions.Position> resolved =
-                        com.understory.salvage.ContentPlacementService.resolvePosition(placement);
-                if (resolved.isPresent()) {
-                    return PersistentEntityLifecycleService.SearchArea.union(
-                            includePostRescueVillage(role,
-                                    searchAreaFor(role, com.understory.salvage.ContentPlacementService.blockPos(resolved.orElseThrow()))),
-                            joiningArea);
-                }
+        if (placementArea == null) {
+            placementArea = includePostRescueVillage(role, searchAreaFor(role, joining.blockPosition()));
+        }
+        PersistentEntityLifecycleService.SearchArea area = PersistentEntityLifecycleService.SearchArea.union(
+                placementArea, joiningArea);
+        if (placementId.isPresent()) {
+            Optional<Long> materializedPos = com.understory.salvage.ContentPlacementService.placementData(level.getServer())
+                    .materializedPosition(placementId.orElseThrow());
+            if (materializedPos.isPresent()) {
+                area = PersistentEntityLifecycleService.SearchArea.union(area,
+                        searchAreaFor(role, BlockPos.of(materializedPos.orElseThrow())));
             }
         }
-        return PersistentEntityLifecycleService.SearchArea.union(
-                includePostRescueVillage(role, searchAreaFor(role, joining.blockPosition())), joiningArea);
+        return area;
     }
 
     /** 配置された固定NPCの活動域だけを、hidden既読sectionも含めて1体ずつへ畳む。 */

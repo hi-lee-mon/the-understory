@@ -359,10 +359,12 @@ public final class MoonlightEnvironmentService {
                 area,
                 entity -> entity != joining && joining.placementId().equals(entity.placementId()));
         if (!scan.hasMatches() || scan.matches().stream().noneMatch(PersistentEntityLifecycleService.EntityMatch::visible)) {
-            // 正本より先に巡回域外のlegacy bodyが読まれた場合でも、その位置を台帳へ残す。
-            // 後続materializeは配置周辺だけでなくlast-seen位置もbounded scanへ合成できる。
-            ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
-                    joining.placementId(), ContentPlacementService.PLACEMENT_SCHEMA_VERSION, joining.blockPosition().asLong());
+            // 既にhidden一致があるときはlast-seenを後着bodyへ上書きしない。
+            // materialize/定期監査がledger位置と配置位置の両方を見て、visible優先で畳む。
+            if (!scan.hasMatches()) {
+                ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
+                        joining.placementId(), ContentPlacementService.PLACEMENT_SCHEMA_VERSION, joining.blockPosition().asLong());
+            }
             return;
         }
         event.setCanceled(true);
@@ -372,18 +374,24 @@ public final class MoonlightEnvironmentService {
     }
 
     private static PersistentEntityLifecycleService.SearchArea joinSearchArea(ServerLevel level, WaitingBeastEntity joining) {
-        PersistentEntityLifecycleService.SearchArea joiningArea = beastSearchArea(joining.blockPosition());
+        PersistentEntityLifecycleService.SearchArea area = beastSearchArea(joining.blockPosition());
         ResourceLocation placementKey = ResourceLocation.tryParse(joining.placementId());
         PlacementDefinition placement = placementKey == null ? null : UnderstoryContentManager.placements().get(placementKey);
         if (placement != null && placement.dimension().equals(level.dimension().location().toString())) {
             Optional<Position> resolved = ContentPlacementService.resolvePosition(placement);
             if (resolved.isPresent()) {
                 Position pos = resolved.orElseThrow();
-                return PersistentEntityLifecycleService.SearchArea.union(
-                        beastSearchArea(new BlockPos(pos.x(), pos.y() + 1, pos.z())), joiningArea);
+                area = PersistentEntityLifecycleService.SearchArea.union(
+                        area, beastSearchArea(new BlockPos(pos.x(), pos.y() + 1, pos.z())));
             }
         }
-        return joiningArea;
+        Optional<Long> materializedPos = ContentPlacementService.placementData(level.getServer())
+                .materializedPosition(joining.placementId());
+        if (materializedPos.isPresent()) {
+            area = PersistentEntityLifecycleService.SearchArea.union(
+                    area, beastSearchArea(BlockPos.of(materializedPos.orElseThrow())));
+        }
+        return area;
     }
 
     /** 撃破はmissingではなく終端。同じ配置IDが後のchunk loadで欠損修復されないよう記録する。 */
