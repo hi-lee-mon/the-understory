@@ -10,7 +10,7 @@
 - セッション終了時はノードを追加/更新し、`python3 scripts/handoff_graph.py generate` を実行してSTATEと索引を再生成する。
 
 ## 現在のフェーズ
-- [HG-0002](work/handoff/nodes/HG-0002-current-phase.md) Phase 1の垂直スライス実装中だが、2026-12-13監査に従い第2章量産前の構造修正を優先する
+- [HG-0002](work/handoff/nodes/HG-0002-current-phase.md) Phase 1の垂直スライス実装中。監査に従い保存基盤まで完了し、次は実体/配置の構造修正を優先する
 
 ## プロジェクト概要
 - [HG-0001](work/handoff/nodes/HG-0001-project-overview.md) The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱
@@ -25,21 +25,20 @@
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
 
 ## 次に進める順序
-1. [HG-0103](work/handoff/nodes/HG-0103-restart-regression.md) 回帰検証が結果行を見て強制終了するだけでなく、正常停止・再起動・再検証を通るようにする
-2. [HG-0104](work/handoff/nodes/HG-0104-persistent-entity-lifecycle.md) 住人・拾得物・看板などの冪等化を個別修正ではなく、配置台帳+visible/hidden両対応の共通基盤へ寄せる
-3. [HG-0105](work/handoff/nodes/HG-0105-placement-indexing.md) 配置レコードを走査中心からID/座標/種別索引へ寄せ、章量産で増える配置検索を安定させる
-4. [HG-0106](work/handoff/nodes/HG-0106-persistent-data-lifecycle.md) 捨て履歴・配達記録・配置世代などの無制限増加へ、正本を落とさない圧縮/索引/縮退を入れる
-5. [HG-0107](work/handoff/nodes/HG-0107-measurement-jsonl-logger.md) 迷子・拾得・転移・戦闘・性能をJSONLで記録し、プレイテストと性能判断を証拠化する
-6. [HG-0108](work/handoff/nodes/HG-0108-chapter-production-base.md) 共通章状態・章schema v2・JSON/generator/lintを作り、第2章をデータ追加中心で作れるようにする（Issue #140）
-7. [HG-0109](work/handoff/nodes/HG-0109-traceability-accessibility-ux.md) 正典IDトレーサビリティ、docs/63コンフィグ、UI/UX事前レビューとshader検証を量産前に整える
-8. [HG-0110](work/handoff/nodes/HG-0110-multiplayer-owner-privacy-pattern.md) 所有者限定データ・容器・UIを追加するたびに穴が出ないよう、同期/操作/描画の雛形とlintを作る
-9. [HG-0111](work/handoff/nodes/HG-0111-client-performance-verification.md) FPS/frame time/VRAM/実体数とshader 3系統+Distant Horizonsの検証行列を作る
-10. [HG-0112](work/handoff/nodes/HG-0112-release-security-package.md) 公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える
-11. [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる
-12. [HG-0201](work/handoff/nodes/HG-0201-s207-suspended-design.md) S2-07設計はブランチ保存済み。監査フォロー後に、checklist以外の設計本体を安全に分解して戻る（Issue #137/#173/#174/#175）
+1. [HG-0104](work/handoff/nodes/HG-0104-persistent-entity-lifecycle.md) 住人・拾得物・看板などの冪等化を個別修正ではなく、配置台帳+visible/hidden両対応の共通基盤へ寄せる
+2. [HG-0105](work/handoff/nodes/HG-0105-placement-indexing.md) 配置レコードを走査中心からID/座標/種別索引へ寄せ、章量産で増える配置検索を安定させる
+3. [HG-0106](work/handoff/nodes/HG-0106-persistent-data-lifecycle.md) 捨て履歴・配達記録・配置世代などの無制限増加へ、正本を落とさない圧縮/索引/縮退を入れる
+4. [HG-0107](work/handoff/nodes/HG-0107-measurement-jsonl-logger.md) 迷子・拾得・転移・戦闘・性能をJSONLで記録し、プレイテストと性能判断を証拠化する
+5. [HG-0108](work/handoff/nodes/HG-0108-chapter-production-base.md) 共通章状態・章schema v2・JSON/generator/lintを作り、第2章をデータ追加中心で作れるようにする（Issue #140）
+6. [HG-0109](work/handoff/nodes/HG-0109-traceability-accessibility-ux.md) 正典IDトレーサビリティ、docs/63コンフィグ、UI/UX事前レビューとshader検証を量産前に整える
+7. [HG-0110](work/handoff/nodes/HG-0110-multiplayer-owner-privacy-pattern.md) 所有者限定データ・容器・UIを追加するたびに穴が出ないよう、同期/操作/描画の雛形とlintを作る
+8. [HG-0111](work/handoff/nodes/HG-0111-client-performance-verification.md) FPS/frame time/VRAM/実体数とshader 3系統+Distant Horizonsの検証行列を作る
+9. [HG-0112](work/handoff/nodes/HG-0112-release-security-package.md) 公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える
+10. [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる
+11. [HG-0201](work/handoff/nodes/HG-0201-s207-suspended-design.md) S2-07設計はブランチ保存済み。監査フォロー後に、checklist以外の設計本体を安全に分解して戻る（Issue #137/#173/#174/#175）
+12. [HG-0205](work/handoff/nodes/HG-0205-s2-remaining-followups.md) S2-08/09/13とN-DEV-301/N-ECO-301は監査フォロー後に順序再評価する。S2-07とは分けて追跡する（Issue #138/#139/#157/#160/#171）
 
 ## 保留・低優先
-- [HG-0205](work/handoff/nodes/HG-0205-s2-remaining-followups.md) S2-08/09/13とN-DEV-301/N-ECO-301は監査フォロー後に順序再評価する。S2-07とは分けて追跡する（Issue #138/#139/#157/#160/#171）
 - [HG-0203](work/handoff/nodes/HG-0203-future-workstreams.md) 音楽生成アプリ連携と宣伝Webサイトは将来ワークストリーム。公開・音制作フェーズまで優先しない（Issue #26/#27）
 - [HG-0204](work/handoff/nodes/HG-0204-txlf-lore-residual.md) Issue #37から分離したTX-LF系実文はIssue #179で追跡し、次領域ロア実装前にdocs/52へ着地させる（Issue #179）
 - [HG-0208](work/handoff/nodes/HG-0208-legacy-state-approval-cleanup.md) 旧STATEに残る再設計方向の承認待ち表記や旧Issueクローズ判断を、現在有効な未決事項と陳腐化した記録へ分ける
@@ -54,6 +53,7 @@
 - [HG-0302](work/handoff/nodes/HG-0302-handoff-graph-implementation.md) STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入する（Issue #180、PR #181）
 - [HG-0301](work/handoff/nodes/HG-0301-review-checklist-repair.md) S2-07設計に混ざっていた再発防止項目の本文復元をPR #178でmainへ分離マージした（Issue #177、PR #178）
 - [HG-0300](work/handoff/nodes/HG-0300-issue-triage-2026-12-13.md) 長期滞留Issueを完了・常時・将来・判断待ちへ分類し、14件をクローズ。TX-LF残件はIssue #179へ分離（Issue #33/#179）
+- [HG-0103](work/handoff/nodes/HG-0103-restart-regression.md) 正常停止・全dimension保存・同一world再起動・再起動後の永続化読み戻しを通る代表回帰を導入した（Issue #198、PR #199）
 - [HG-0102](work/handoff/nodes/HG-0102-save-schema-foundation.md) 全保存データのschema_version・移行手続き・raw CompoundTag脱却方針を統一する（Issue #183/#186/#187/#188/#189、PR #184/#190/#192/#194/#196）
 - [HG-0101](work/handoff/nodes/HG-0101-operations-stopgap.md) checklist修復・Issue棚卸し・引き継ぎグラフ最小schemaを先に終わらせ、後続作業の土台を整える（Issue #177/#180、PR #178/#181）
 
