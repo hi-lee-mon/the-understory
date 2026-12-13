@@ -23,7 +23,7 @@
 
 ## 現在の作業
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
-- [HG-0104](work/handoff/nodes/HG-0104-persistent-entity-lifecycle.md) 共通マテリアライズ基盤と拾得表示移行は完了。次は固定NPC/待ちぼうけの獣移行（Issue #201/#202/#203/#204、PR #205/#206）
+- [HG-0104](work/handoff/nodes/HG-0104-persistent-entity-lifecycle.md) 共通基盤・拾得表示・固定NPC/待ちぼうけの獣移行は完了。次は環境物語と4系統回帰（Issue #201/#202/#203/#204、PR #205/#206/#210）
 
 ## 次に進める順序
 1. [HG-0105](work/handoff/nodes/HG-0105-placement-indexing.md) 配置レコードを走査中心からID/座標/種別索引へ寄せ、章量産で増える配置検索を安定させる

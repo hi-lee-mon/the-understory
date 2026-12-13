@@ -7,10 +7,10 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-13",
-  "summary": "共通マテリアライズ基盤と拾得表示移行は完了。次は固定NPC/待ちぼうけの獣移行",
+  "summary": "共通基盤・拾得表示・固定NPC/待ちぼうけの獣移行は完了。次は環境物語と4系統回帰",
   "priority": 40,
   "issues": [201, 202, 203, 204],
-  "prs": [205, 206],
+  "prs": [205, 206, 210],
   "refs": [
     "work/scrum/review_checklist.md",
     "work/audits/2026-12-13_problem_inventory.md"
@@ -56,7 +56,7 @@
 ## 実装分割
 
 - Issue #202 HG-0104a：共通scan/dedupe/defer/retire基盤と拾得表示——**完了（PR #206）**
-- Issue #203 HG-0104b：固定NPCと待ちぼうけの獣の移行
+- Issue #203 HG-0104b：固定NPCと待ちぼうけの獣の移行——**完了（PR #210）**
 - Issue #204 HG-0104c：環境物語lifecycle、foreign leftover/edge compass、4系統回帰
 
 ## HG-0104a 実装結果（Issue #202 / PR #206）
@@ -67,9 +67,17 @@
 - deferred retryは現在のデータ駆動配置へ解決し直し、配置削除・別type・別dimension化では復活させない。位置変更またぎでは旧位置も合成したbounded areaを見る
 - 検証は通常回帰vs16/17/20/28/35/36と再起動vs35/vs37でPASS。最終Devin Reviewは0 findings
 
+## HG-0104b 実装結果（Issue #203 / PR #210）
+
+- 固定NPCと待ちぼうけの獣は共通 `PersistentEntityLifecycleService` のscan/dedupe/deferred契約へ移し、配置アンカーではなく確認した身体位置をlast-seen台帳へ残す
+- mobile実体は未読sectionがある間に新規生成せず、台帳なし旧bodyは採用する。join時は配置・join位置・last-seenを合成したbounded areaで活動域外bodyも畳む
+- 撃破済みの獣はmissing修復と区別するterminal状態としてschema v4へ記録し、chunk再読込で復活させない
+- join後のdeferred監査では、旧候補がchunk unloadで見えない状態と実際の消滅を区別する。未読候補の台帳確定を待つ間も、既読の重複は先に1体へ畳む
+- 検証はVS-35 `pass=83 fail=0`、VS-22 `pass=67 fail=0`、build/schema/handoff PASS。最終Devin Reviewは0 findings、CI PASS
+
 ## 次の実施
 
-Issue #203で固定NPCと待ちぼうけの獣を同じ基盤へ移す。mobile実体は位置正本が現在の身体なので、salvage objectより厳密なdeferred/adopt policyを使う。
+Issue #204で環境物語lifecycle、foreign leftover/edge compass、4系統回帰を整える。environment textはentity scanへ無理に乗せず、配置台帳・正典位置・自己修復の契約だけ共通化する。
 
 ## 検証方針
 

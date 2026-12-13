@@ -15,7 +15,7 @@
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
 | [HG-0006](nodes/HG-0006-phase-boundary-risk-review.md) | workflow | 6 | Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する | Issue #7 | part_of→HG-0003 references→HG-0005 |
 | [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0104 |
-| [HG-0104](nodes/HG-0104-persistent-entity-lifecycle.md) | implementation | 40 | 共通マテリアライズ基盤と拾得表示移行は完了。次は固定NPC/待ちぼうけの獣移行 | Issue #201/#202/#203/#204、PR #205/#206 | part_of→HG-0100 depends_on→HG-0103 next→HG-0105 |
+| [HG-0104](nodes/HG-0104-persistent-entity-lifecycle.md) | implementation | 40 | 共通基盤・拾得表示・固定NPC/待ちぼうけの獣移行は完了。次は環境物語と4系統回帰 | Issue #201/#202/#203/#204、PR #205/#206/#210 | part_of→HG-0100 depends_on→HG-0103 next→HG-0105 |
 
 ## Pending
 
