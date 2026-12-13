@@ -7,6 +7,7 @@ import com.understory.foreign.ForeignWorldData;
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.item.UnderstoryItems;
 import com.understory.network.EdgeCompassTargetPayload;
+import com.understory.persistence.PersistentEntityLifecycleService;
 import com.understory.nomi.NomiService;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectEntity;
@@ -262,9 +263,33 @@ public final class Vs29ForeignChunkVerification {
             ForeignWorldData.ForeignSite edge,
             ForeignWorldData.ForeignSite personal) {
         BlockPos edgeCenter = edge.centerPos();
-        player.moveTo(edgeCenter.getX() + 0.5, edgeCenter.getY(), edgeCenter.getZ() + 0.5, 0.0F, 0.0F);
-        ForeignChunkService.ensureEdgeCompassOffer(player);
         String compassId = "edge_compass:" + edge.id + ":" + player.getUUID();
+        player.moveTo(edgeCenter.getX() + 0.5, edgeCenter.getY(), edgeCenter.getZ() + 0.5, 0.0F, 0.0F);
+        loadEntityChunksAround(overworld, edgeCenter, 1);
+
+        // hidden sectionへ残った羅針盤をvisible AABBだけで見落とすと、同じ本人向け表示が
+        // chunk再読込/再起動のたびに増える。生成前にhidden側も採用できることを先へ固定する。
+        SalvageObjectEntity hiddenOffer = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), overworld);
+        hiddenOffer.configure(compassId, com.understory.salvage.SalvageObjectData.INDIVIDUAL,
+                java.util.Optional.empty(), java.util.Optional.of(player.getUUID()), new ItemStack(UnderstoryItems.EDGE_COMPASS.get(), 1));
+        hiddenOffer.setPos(edgeCenter.getX() + 0.5, edgeCenter.getY() + 0.2, edgeCenter.getZ() + 0.5);
+        overworld.entityManager.addLegacyChunkEntities(java.util.stream.Stream.of(hiddenOffer));
+        processPendingEntityLoads(overworld);
+        overworld.entityManager.updateChunkStatus(new net.minecraft.world.level.ChunkPos(edgeCenter), net.minecraft.world.level.entity.Visibility.HIDDEN);
+        ForeignChunkService.ensureEdgeCompassOffer(player);
+        PersistentEntityLifecycleService.ScanResult<SalvageObjectEntity> hiddenScan = PersistentEntityLifecycleService.scan(
+                overworld,
+                SalvageObjectEntity.class,
+                PersistentEntityLifecycleService.SearchArea.aroundBlock(edgeCenter, 0),
+                entity -> compassId.equals(entity.placementId()));
+        check.expect(hiddenScan.matches().size() == 1
+                        && hiddenScan.matches().getFirst().entity().getUUID().equals(hiddenOffer.getUUID()),
+                "縁の羅針盤はhidden sectionの既存表示を採用し、近接生成で増やさない");
+        hiddenOffer.discard();
+        overworld.entityManager.updateChunkStatus(new net.minecraft.world.level.ChunkPos(edgeCenter), net.minecraft.world.level.entity.Visibility.TICKING);
+        markChunkEntitiesLoaded(overworld, net.minecraft.world.level.ChunkPos.asLong(edgeCenter.getX() >> 4, edgeCenter.getZ() >> 4));
+
+        ForeignChunkService.ensureEdgeCompassOffer(player);
         List<SalvageObjectEntity> offers = overworld.getEntitiesOfClass(
                 SalvageObjectEntity.class,
                 new AABB(edgeCenter).inflate(8.0),
@@ -494,6 +519,7 @@ public final class Vs29ForeignChunkVerification {
                 "再入後も同じフォールバック帰還が成立する");
 
         player.moveTo(center.getX() + 0.5, center.getY(), center.getZ() + 0.5, 0.0F, 0.0F);
+        loadEntityChunksAround(overworld, center, 1);
         ForeignChunkService.ensureLeftoverEntities(player);
         int recovered = 0;
         for (int round = 0; round < 8; round++) {
@@ -504,6 +530,55 @@ public final class Vs29ForeignChunkVerification {
                             && !entity.isRemoved());
             if (leftovers.isEmpty()) {
                 break;
+            }
+            if (round == 0) {
+                SalvageObjectEntity visible = leftovers.getFirst();
+                net.minecraft.world.level.ChunkPos duplicateChunk = new net.minecraft.world.level.ChunkPos(visible.blockPosition());
+                SalvageObjectEntity visibleDuplicate = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), overworld);
+                visibleDuplicate.configure(visible.placementId(), com.understory.salvage.SalvageObjectData.INDIVIDUAL,
+                        java.util.Optional.empty(), java.util.Optional.of(player.getUUID()), visible.carriedItem());
+                visibleDuplicate.setPos(visible.getX(), visible.getY(), visible.getZ());
+                overworld.entityManager.addLegacyChunkEntities(java.util.stream.Stream.of(visibleDuplicate));
+                processPendingEntityLoads(overworld);
+                ForeignChunkService.ensureLeftoverEntities(player);
+                PersistentEntityLifecycleService.ScanResult<SalvageObjectEntity> visibleDuplicateScan = PersistentEntityLifecycleService.scan(
+                        overworld,
+                        SalvageObjectEntity.class,
+                        PersistentEntityLifecycleService.SearchArea.aroundBlock(visible.blockPosition(), 0),
+                        entity -> visible.placementId().equals(entity.placementId()));
+                check.expect(visibleDuplicateScan.matches().size() == 1,
+                        "残置品はvisible重複を近接scanで1表示へ畳む count=" + visibleDuplicateScan.matches().size()
+                                + " duplicateRemoved=" + visibleDuplicate.isRemoved());
+                if (!visibleDuplicate.isRemoved()) {
+                    visibleDuplicate.discard();
+                }
+
+                SalvageObjectEntity hiddenDuplicate = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), overworld);
+                hiddenDuplicate.configure(visible.placementId(), com.understory.salvage.SalvageObjectData.INDIVIDUAL,
+                        java.util.Optional.empty(), java.util.Optional.of(player.getUUID()), visible.carriedItem());
+                hiddenDuplicate.setPos(visible.getX(), visible.getY(), visible.getZ());
+                overworld.entityManager.addLegacyChunkEntities(java.util.stream.Stream.of(hiddenDuplicate));
+                processPendingEntityLoads(overworld);
+                overworld.entityManager.updateChunkStatus(duplicateChunk, net.minecraft.world.level.entity.Visibility.HIDDEN);
+                ForeignChunkService.ensureLeftoverEntities(player);
+                PersistentEntityLifecycleService.ScanResult<SalvageObjectEntity> hiddenDuplicateScan = PersistentEntityLifecycleService.scan(
+                        overworld,
+                        SalvageObjectEntity.class,
+                        PersistentEntityLifecycleService.SearchArea.aroundBlock(visible.blockPosition(), 0),
+                        entity -> visible.placementId().equals(entity.placementId()));
+                check.expect(hiddenDuplicateScan.matches().size() == 1,
+                        "残置品はhidden重複も近接scanで1表示へ畳む count=" + hiddenDuplicateScan.matches().size()
+                                + " duplicateRemoved=" + hiddenDuplicate.isRemoved());
+                overworld.entityManager.updateChunkStatus(duplicateChunk, net.minecraft.world.level.entity.Visibility.TICKING);
+                markChunkEntitiesLoaded(overworld, duplicateChunk.toLong());
+                if (!hiddenDuplicate.isRemoved()) {
+                    hiddenDuplicate.discard();
+                }
+                leftovers = overworld.getEntitiesOfClass(
+                        SalvageObjectEntity.class,
+                        new AABB(center).inflate(10.0),
+                        entity -> entity.placementId().startsWith("foreign_leftover:" + personal.id + ":")
+                                && !entity.isRemoved());
             }
             for (SalvageObjectEntity leftover : leftovers) {
                 if (SalvagePickupService.tryPickup(player, leftover)) {
@@ -518,6 +593,54 @@ public final class Vs29ForeignChunkVerification {
                 "異物へ再訪すると残置品が本人限定表示として復帰し、拾うと個別層記録から外れる");
     }
 
+
+
+    private static void loadEntityChunksAround(ServerLevel level, BlockPos center, int chunkRadius) {
+        int centerX = center.getX() >> 4;
+        int centerZ = center.getZ() >> 4;
+        Map<Long, Boolean> forcedBefore = new LinkedHashMap<>();
+        for (int x = centerX - chunkRadius; x <= centerX + chunkRadius; x++) {
+            for (int z = centerZ - chunkRadius; z <= centerZ + chunkRadius; z++) {
+                long key = net.minecraft.world.level.ChunkPos.asLong(x, z);
+                forcedBefore.put(key, level.getForcedChunks().contains(key));
+                level.setChunkForced(x, z, true);
+                level.getChunkSource().getChunk(x, z, true);
+                // 実プレイヤー接近時にchunk systemが行うentity load完了を、同期検証内で deterministic に再現する。
+                level.entityManager.updateChunkStatus(new net.minecraft.world.level.ChunkPos(x, z), net.minecraft.world.level.entity.Visibility.TICKING);
+                markChunkEntitiesLoaded(level, key);
+            }
+        }
+        processPendingEntityLoads(level);
+        forcedBefore.forEach((key, forced) -> {
+            int x = net.minecraft.world.level.ChunkPos.getX(key);
+            int z = net.minecraft.world.level.ChunkPos.getZ(key);
+            level.setChunkForced(x, z, forced);
+        });
+    }
+
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void markChunkEntitiesLoaded(ServerLevel level, long chunkKey) {
+        try {
+            java.lang.reflect.Field statusesField = level.entityManager.getClass().getDeclaredField("chunkLoadStatuses");
+            statusesField.setAccessible(true);
+            Map<Long, Object> statuses = (Map<Long, Object>) statusesField.get(level.entityManager);
+            Class<?> statusClass = Class.forName("net.minecraft.world.level.entity.PersistentEntitySectionManager$ChunkLoadStatus");
+            statuses.put(chunkKey, Enum.valueOf((Class<? extends Enum>) statusClass, "LOADED"));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("検証用にentity chunk読込完了状態を作れませんでした", e);
+        }
+    }
+
+    private static void processPendingEntityLoads(ServerLevel level) {
+        try {
+            java.lang.reflect.Method process = level.entityManager.getClass().getDeclaredMethod("processPendingLoads");
+            process.setAccessible(true);
+            process.invoke(level.entityManager);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("検証用にentity pending loadを進められませんでした", e);
+        }
+    }
 
     @SuppressWarnings("unchecked")
     private static List<ServerPlayer> mutableOnlinePlayers(MinecraftServer server) {

@@ -5,6 +5,7 @@ import com.understory.attachment.UnderstoryAttachments;
 import com.understory.discard.DiscardSiteService;
 import com.understory.item.UnderstoryItems;
 import com.understory.network.EdgeCompassTargetPayload;
+import com.understory.persistence.PersistentEntityLifecycleService;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectData;
 import com.understory.salvage.SalvageObjectEntity;
@@ -705,17 +706,20 @@ public final class ForeignChunkService {
                     continue;
                 }
                 BlockPos pos = leftoverPosition(level, center, slot);
-                List<SalvageObjectEntity> existing = level.getEntitiesOfClass(
+                // 近接生成でもvisible AABBだけではhidden sectionの保存実体を見落とす。
+                // 反対に全chunkを読みに行くと毎tick負荷が増えるため、表示位置周辺だけを共通scanする。
+                PersistentEntityLifecycleService.reconcile(
+                        level,
                         SalvageObjectEntity.class,
-                        new AABB(pos).inflate(4.0),
-                        entity -> placementId.equals(entity.placementId()) && !entity.isRemoved());
-                if (!existing.isEmpty()) {
-                    continue;
-                }
-                SalvageObjectEntity entity = new SalvageObjectEntity(UnderstoryEntities.SALVAGE_OBJECT.get(), level);
-                entity.configure(placementId, SalvageObjectData.INDIVIDUAL, Optional.empty(), Optional.of(player.getUUID()), stack);
-                entity.setPos(pos.getX() + 0.5, pos.getY() + 0.15, pos.getZ() + 0.5);
-                level.addFreshEntity(entity);
+                        PersistentEntityLifecycleService.SearchArea.aroundBlock(pos, 4),
+                        entity -> placementId.equals(entity.placementId()),
+                        true,
+                        true,
+                        () -> new SalvageObjectEntity(UnderstoryEntities.SALVAGE_OBJECT.get(), level),
+                        entity -> {
+                            entity.configure(placementId, SalvageObjectData.INDIVIDUAL, Optional.empty(), Optional.of(player.getUUID()), stack);
+                            entity.setPos(pos.getX() + 0.5, pos.getY() + 0.15, pos.getZ() + 0.5);
+                        });
             }
         }
     }
@@ -738,18 +742,22 @@ public final class ForeignChunkService {
                 continue;
             }
             ServerLevel level = player.serverLevel();
-            List<SalvageObjectEntity> existing = level.getEntitiesOfClass(
+            ItemStack compass = new ItemStack(UnderstoryItems.EDGE_COMPASS.get(), 1);
+            PersistentEntityLifecycleService.Resolution<SalvageObjectEntity> offer = PersistentEntityLifecycleService.reconcile(
+                    level,
                     SalvageObjectEntity.class,
-                    new AABB(center).inflate(8.0),
-                    entity -> placementId.equals(entity.placementId()) && !entity.isRemoved());
-            if (!existing.isEmpty()) {
+                    PersistentEntityLifecycleService.SearchArea.aroundBlock(center, 8),
+                    entity -> placementId.equals(entity.placementId()),
+                    true,
+                    true,
+                    () -> new SalvageObjectEntity(UnderstoryEntities.SALVAGE_OBJECT.get(), level),
+                    entity -> {
+                        entity.configure(placementId, SalvageObjectData.INDIVIDUAL, Optional.empty(), Optional.of(player.getUUID()), compass);
+                        entity.setPos(center.getX() + 0.5, center.getY() + 0.2, center.getZ() + 0.5);
+                    });
+            if (offer.action() != PersistentEntityLifecycleService.LifecycleAction.SPAWNED) {
                 return;
             }
-            ItemStack compass = new ItemStack(UnderstoryItems.EDGE_COMPASS.get(), 1);
-            SalvageObjectEntity entity = new SalvageObjectEntity(UnderstoryEntities.SALVAGE_OBJECT.get(), level);
-            entity.configure(placementId, SalvageObjectData.INDIVIDUAL, Optional.empty(), Optional.of(player.getUUID()), compass);
-            entity.setPos(center.getX() + 0.5, center.getY() + 0.2, center.getZ() + 0.5);
-            level.addFreshEntity(entity);
             player.connection.send(new ClientboundSoundPacket(
                     BuiltInRegistries.SOUND_EVENT.wrapAsHolder(com.understory.sound.UnderstorySoundEvents.WORLD_FOREIGN_ECHO.get()), SoundSource.AMBIENT,
                     center.getX() + 0.5, center.getY() + 0.6, center.getZ() + 0.5,

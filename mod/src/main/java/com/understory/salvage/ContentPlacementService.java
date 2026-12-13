@@ -600,58 +600,85 @@ public final class ContentPlacementService {
         if (placement.text().isEmpty() || placement.text().orElseThrow().isEmpty()) {
             return false;
         }
+        int rotation = signRotation(placement);
+        BlockPos canonical = environmentTextPosition(level, pos, placement);
         if (state.isMaterialized(placementId)) {
             Optional<Long> materialized = state.materializedPosition(placementId);
             if (materialized.isPresent()) {
                 BlockPos existing = BlockPos.of(materialized.orElseThrow());
                 BlockState existingState = level.getBlockState(existing);
-                int existingRotation = signRotation(placement);
-                BlockPos canonical = environmentTextPosition(level, pos, placement);
+                BlockState canonicalState = level.getBlockState(canonical);
+                boolean existingSign = existingState.is(Blocks.OAK_SIGN);
+                boolean canonicalPlaceable = canPlaceEnvironmentSign(level, canonical, canonicalState, placement.text().orElseThrow());
                 boolean sameColumn = existing.getX() == canonical.getX() && existing.getZ() == canonical.getZ();
-                boolean supportedExistingSign = existingState.is(Blocks.OAK_SIGN)
-                        && level.getBlockState(existing.below()).isSolid();
-                if (!sameColumn || (!supportedExistingSign && !existing.equals(canonical))) {
-                    BlockState canonicalState = level.getBlockState(canonical);
-                    if (canonicalState.isAir() || canonicalState.canBeReplaced() || canonicalState.is(Blocks.OAK_SIGN)) {
-                        // 配置JSON側の位置が正典。入口を塞ぐ旧位置へ残った生成看板は、
-                        // プレイヤー設置物と区別できるうちに新しい正典位置へ引っ越す。
-                        if (!canonicalState.is(Blocks.OAK_SIGN)
-                                || canonicalState.getValue(StandingSignBlock.ROTATION) != existingRotation) {
-                            level.setBlock(canonical, Blocks.OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION, existingRotation), 3);
-                        }
-                        writeSignText(level, canonical, placement.text().orElseThrow(), placementId.contains("_grf"));
-                        if (existingState.is(Blocks.OAK_SIGN)) {
-                            level.setBlock(existing, Blocks.AIR.defaultBlockState(), 3);
-                        }
-                        state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, canonical.asLong());
-                        return true;
+                boolean supportedExistingSign = existingSign && level.getBlockState(existing.below()).isSolid();
+                if (existingSign && (existing.equals(canonical) || (sameColumn && supportedExistingSign))) {
+                    // 同じ柱で支持のある生成看板は、上側へ後から草や低い床が残っていても動かさない。
+                    // 村の環境文字は「同じ柱内で支持のある地面へ下ろす」契約であり、毎回の再評価で上下へ揺れないことが正典側の安定性である。
+                    if (existingState.getValue(StandingSignBlock.ROTATION) != rotation) {
+                        level.setBlock(existing, existingState.setValue(StandingSignBlock.ROTATION, rotation), 3);
                     }
+                    return true;
                 }
-                if (existingState.is(Blocks.OAK_SIGN)) {
-                    if (existingState.getValue(StandingSignBlock.ROTATION) != existingRotation) {
-                        level.setBlock(existing, existingState.setValue(StandingSignBlock.ROTATION, existingRotation), 3);
+                if (canonicalPlaceable) {
+                    // 配置JSON側の位置が正典。欠損・支持喪失・旧位置へ残った生成看板は、
+                    // 置ける正典位置へ冪等に修復/移行する。canonicalが塞がれているときは
+                    // プレイヤー構築物を壊さず、台帳だけを先へ進めもしない。
+                    if (!canonicalState.is(Blocks.OAK_SIGN)) {
+                        level.setBlock(canonical, Blocks.OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION, rotation), 3);
+                    } else if (canonicalState.getValue(StandingSignBlock.ROTATION) != rotation) {
+                        level.setBlock(canonical, canonicalState.setValue(StandingSignBlock.ROTATION, rotation), 3);
                     }
-                } else if (existingState.isAir() || existingState.canBeReplaced()) {
-                    // 看板が構造物より先に実体化されて上書きされても、後続tickで自己修復する。
-                    // 村の内装看板は構造と別チャンクへ跨ぐことがあるため、同一chunk内の優先度だけでは足りない。
-                    level.setBlock(existing, Blocks.OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION, existingRotation), 3);
-                    writeSignText(level, existing, placement.text().orElseThrow(), placementId.contains("_grf"));
+                    writeSignText(level, canonical, placement.text().orElseThrow(), placementId.contains("_grf"));
+                    if (existingSign && !existing.equals(canonical)) {
+                        level.setBlock(existing, Blocks.AIR.defaultBlockState(), 3);
+                    }
+                    state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, canonical.asLong());
+                    return true;
                 }
+                // 既存の生成看板がまだ読めるなら、canonicalが一時的に塞がれていても除去しない。
+                // 看板自体が欠損しているときだけ修復失敗として呼び出し側へ残す。
+                return existingSign;
             }
+        }
+        BlockState canonicalState = level.getBlockState(canonical);
+        if (!canPlaceEnvironmentSign(level, canonical, canonicalState, placement.text().orElseThrow())) {
+            // 解決済みの正典位置へ置けない初回実体化は、別の柱へ逃がさず失敗にする。
+            // 台帳を進めないので、障害物が取り除かれた後のchunk load/materializeで同じ位置へ再試行できる。
+            return false;
+        }
+        if (!canonicalState.is(Blocks.OAK_SIGN)) {
+            level.setBlock(canonical, Blocks.OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION, rotation), 3);
+        } else if (canonicalState.getValue(StandingSignBlock.ROTATION) != rotation) {
+            level.setBlock(canonical, canonicalState.setValue(StandingSignBlock.ROTATION, rotation), 3);
+        }
+        writeSignText(level, canonical, placement.text().orElseThrow(), placementId.contains("_grf"));
+        state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, canonical.asLong());
+        return true;
+    }
+
+    private static boolean canPlaceEnvironmentSign(ServerLevel level, BlockPos pos, BlockState state, String fullText) {
+        if (state.isAir() || state.canBeReplaced()) {
             return true;
         }
-        BlockPos signPos = environmentTextPosition(level, pos, placement);
-        int rotation = signRotation(placement);
-        if (!level.getBlockState(signPos).is(Blocks.OAK_SIGN)) {
-            if (!level.isEmptyBlock(signPos) && !level.getBlockState(signPos).canBeReplaced()) {
+        // 生成看板だけは自分の占有として再利用する。文章の合わない看板はプレイヤー設置物とみなし、
+        // 上書きも除去もしない障害物として扱う。
+        return state.is(Blocks.OAK_SIGN) && isEnvironmentSignWithText(level, pos, fullText);
+    }
+
+    private static boolean isEnvironmentSignWithText(ServerLevel level, BlockPos pos, String fullText) {
+        if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) {
+            return false;
+        }
+        List<String> lines = wrapSignText(fullText, 10);
+        for (int i = 0; i < 4; i++) {
+            String frontLine = i < lines.size() ? lines.get(i) : "";
+            String backLine = i + 4 < lines.size() ? lines.get(i + 4) : "";
+            if (!sign.getFrontText().getMessage(i, false).getString().equals(frontLine)
+                    || !sign.getBackText().getMessage(i, false).getString().equals(backLine)) {
                 return false;
             }
-            level.setBlock(signPos, Blocks.OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION, rotation), 3);
-        } else if (level.getBlockState(signPos).getValue(StandingSignBlock.ROTATION) != rotation) {
-            level.setBlock(signPos, level.getBlockState(signPos).setValue(StandingSignBlock.ROTATION, rotation), 3);
         }
-        writeSignText(level, signPos, placement.text().orElseThrow(), placementId.contains("_grf"));
-        state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, signPos.asLong());
         return true;
     }
 
@@ -681,21 +708,29 @@ public final class ContentPlacementService {
             for (int y = base.getY() + 2; y >= base.getY() - 6; y--) {
                 BlockPos candidate = new BlockPos(base.getX(), y, base.getZ());
                 BlockState current = level.getBlockState(candidate);
-                if ((current.isAir() || current.canBeReplaced() || current.is(Blocks.OAK_SIGN))
+                if ((current.isAir() || current.canBeReplaced()
+                        || (current.is(Blocks.OAK_SIGN) && isEnvironmentSignWithText(level, candidate, placement.text().orElse(""))))
                         && level.getBlockState(candidate.below()).isSolid()) {
                     return candidate;
                 }
             }
         }
-        // 通常の環境文字は配置アンカー高さを正本にする。Heightmap を使うと、先に建つ骨格の床や梁を
-        // 地表と誤認し、台帳喪失後の再配置で看板が構造物の上へ乗り上がる。
+        // 通常の環境文字は配置アンカー高さを正本にする。Heightmap は使わないが、生成順で
+        // 骨格の床や梁が正典位置を塞ぐことがある。初回実体化や欠損後の再解決では同じ柱の上側8m以内へ逃がし、
+        // 既に置いた看板は障害物扱いしない。これで台帳喪失後の乗り上がりと、自分回避による
+        // 無限の登り逃げを分ける。
         BlockPos candidate = base;
-        if (level.getBlockState(candidate).is(Blocks.OAK_SIGN)) {
-            // 既に実体化した看板は障害物ではなく正典位置そのもの。障害物として上へ避けると、
-            // 再実体化のたびに1段ずつ登って複製される。
+        if (level.getBlockState(candidate).is(Blocks.OAK_SIGN)
+                && isEnvironmentSignWithText(level, candidate, placement.text().orElse(""))) {
             return candidate;
         }
         for (int i = 0; i < 8 && !level.isEmptyBlock(candidate) && !level.getBlockState(candidate).canBeReplaced(); i++) {
+            if (level.getBlockState(candidate).is(Blocks.OAK_SIGN)
+                    && !isEnvironmentSignWithText(level, candidate, placement.text().orElse(""))) {
+                // 文章の違う看板はプレイヤー設置物として硬い障害物にする。骨格の床や梁だけを
+                // 上へ避け、人の書き物を踏み越えて正典位置から逃げない。
+                break;
+            }
             candidate = candidate.above();
         }
         return candidate;

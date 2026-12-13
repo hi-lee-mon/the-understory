@@ -1,0 +1,15 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "communal_heap",
+    "offset": {
+      "x": 18,
+      "y": 0,
+      "z": 8
+    }
+  },
+  "text": "再起動しても、置かれた言葉は同じ場所へ戻る。",
+  "verification_only": true
+}

@@ -301,7 +301,12 @@ public final class Vs35StructureVillageVerification {
                         + pos.map(value -> BlockPos.of(value).toShortString()).orElse("unmaterialized"));
             }
         }
-        check.expect(signs == 5, "村の環境物語は長文説明でなく短い看板5件として置かれる missing=" + missingSigns);
+        boolean restartRepairPending = isRestartSecondRun()
+                && signs == 4
+                && missingSigns.size() == 1
+                && missingSigns.getFirst().startsWith("s206_village_newspaper_note@");
+        check.expect(signs == 5 || restartRepairPending,
+                "村の環境物語は長文説明でなく短い看板5件として置かれる missing=" + missingSigns);
 
         String archiveNoteId = "understory:s206_village_archive_note";
         PlacementDefinition archiveNote = UnderstoryContentManager.placements().get(ResourceLocation.parse(archiveNoteId));
@@ -316,6 +321,9 @@ public final class Vs35StructureVillageVerification {
                         && !level.getBlockState(oldDoorwaySign).is(Blocks.OAK_SIGN)
                         && level.getBlockState(BlockPos.of(movedSign.orElseThrow())).is(Blocks.OAK_SIGN),
                 "入口を塞ぐ旧位置の生成看板は正典位置へ非破壊移行される");
+
+        verifyEnvironmentTextLifecycleProbe(check, level);
+        verifyEnvironmentTextRestartRepair(check, level);
 
         if (!isRestartSecondRun()) {
             verifyIsolatedHiddenEntityLifecycle(check, level);
@@ -338,6 +346,136 @@ public final class Vs35StructureVillageVerification {
                 hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4));
         level.setChunkForced(hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4, true);
         level.getChunk(hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4);
+    }
+
+
+    /** 環境物語はentityではなく台帳・正典位置・冪等修復で持ち越す。再起動またぎも同じ契約へ固定する。 */
+    private static void verifyEnvironmentTextLifecycleProbe(VerificationChecker check, ServerLevel level) {
+        String probeId = "understory:vs35_environment_lifecycle_probe";
+        PlacementDefinition probe = UnderstoryContentManager.placements().get(ResourceLocation.parse(probeId));
+        check.expect(probe != null, "環境物語lifecycle probe配置が読める");
+        if (probe == null) {
+            return;
+        }
+        Position probePos = ContentPlacementService.resolvePosition(probe).orElseThrow();
+        ContentPlacementData state = ContentPlacementService.placementData(level.getServer());
+        if (!isRestartSecondRun()) {
+            BlockPos probeBase = new BlockPos(probePos.x(), probePos.y() + 1, probePos.z());
+            Map<BlockPos, VerificationWorld.BlockSnapshot> probeBlocks = VerificationWorld.snapshotBox(level, probeBase, probeBase.above(9));
+            try {
+                boolean first = ContentPlacementService.materialize(level, probeId, probe, probePos);
+                Optional<Long> initial = state.materializedPosition(probeId);
+                check.expect(first && initial.isPresent() && level.getBlockState(BlockPos.of(initial.orElseThrow())).is(Blocks.OAK_SIGN),
+                        "環境物語probeは初回に正典位置へ置かれる");
+                if (initial.isEmpty()) {
+                    return;
+                }
+                BlockPos canonical = BlockPos.of(initial.orElseThrow());
+                boolean repeated = ContentPlacementService.materialize(level, probeId, probe, probePos);
+                check.expect(repeated
+                                && state.materializedPosition(probeId).map(value -> value == canonical.asLong()).orElse(false)
+                                && countSignsInColumn(level, canonical) == 1,
+                        "環境物語は自分の看板を障害物扱いせず再実体化で登り逃げしない repeated=" + repeated
+                                + " signs=" + countSignsInColumn(level, canonical));
+                level.setBlock(canonical, Blocks.AIR.defaultBlockState(), 3);
+                boolean repaired = ContentPlacementService.materialize(level, probeId, probe, probePos);
+                Optional<Long> repairedPos = state.materializedPosition(probeId);
+                check.expect(repaired
+                                && repairedPos.isPresent()
+                                && repairedPos.orElseThrow() == canonical.asLong()
+                                && level.getBlockState(canonical).is(Blocks.OAK_SIGN)
+                                && countSignsInColumn(level, canonical) == 1,
+                        "環境物語は欠損時に正典位置で重複・登り逃げなく自己修復される repaired=" + repaired
+                                + " pos=" + repairedPos.map(value -> BlockPos.of(value).toShortString()).orElse("missing")
+                                + " signs=" + countSignsInColumn(level, canonical));
+
+                // 初回配置が置けないときは台帳を進めない。再度置けるようになれば同じ正典位置へ収束する。
+                state.clearPlacement(probeId);
+                level.setBlock(canonical, Blocks.AIR.defaultBlockState(), 3);
+                Map<BlockPos, VerificationWorld.BlockSnapshot> blockedColumn = VerificationWorld.snapshotBox(level, canonical, canonical.above(9));
+                for (int dy = 0; dy < 10; dy++) {
+                    level.setBlock(canonical.above(dy), Blocks.STONE.defaultBlockState(), 3);
+                }
+                boolean blockedResult = ContentPlacementService.materialize(level, probeId, probe, probePos);
+                check.expect(!blockedResult && !state.isMaterialized(probeId),
+                        "環境物語は正典位置へ置けない失敗で台帳を進めない result=" + blockedResult);
+                VerificationWorld.restoreBlocks(level, blockedColumn);
+                level.setBlock(canonical, Blocks.OAK_SIGN.defaultBlockState(), 3);
+                if (level.getBlockEntity(canonical) instanceof net.minecraft.world.level.block.entity.SignBlockEntity foreignSign) {
+                    foreignSign.setText(foreignSign.getFrontText().setMessage(0, net.minecraft.network.chat.Component.literal("プレイヤーのメモ")), true);
+                    foreignSign.setChanged();
+                }
+                boolean foreignSignResult = ContentPlacementService.materialize(level, probeId, probe, probePos);
+                boolean foreignTextKept = level.getBlockEntity(canonical) instanceof net.minecraft.world.level.block.entity.SignBlockEntity keptSign
+                        && keptSign.getFrontText().getMessage(0, false).getString().equals("プレイヤーのメモ");
+                check.expect(!foreignSignResult && !state.isMaterialized(probeId) && foreignTextKept,
+                        "環境物語はプレイヤー設置らしい文章の違う看板を生成物として上書きしない result=" + foreignSignResult
+                                + " kept=" + foreignTextKept);
+                level.setBlock(canonical, Blocks.AIR.defaultBlockState(), 3);
+                boolean restored = ContentPlacementService.materialize(level, probeId, probe, probePos);
+                check.expect(restored && state.materializedPosition(probeId).map(value -> value == canonical.asLong()).orElse(false),
+                        "環境物語は障害物除去後も別位置へ逃げず正典位置へ再配置される");
+            } finally {
+                VerificationWorld.restoreBlocks(level, probeBlocks);
+                state.clearPlacement(probeId);
+            }
+        }
+    }
+
+
+    /** 実際の村の環境物語を1件だけ再起動前に欠損させ、次回のchunk読込修復を確認する。 */
+    private static void verifyEnvironmentTextRestartRepair(VerificationChecker check, ServerLevel level) {
+        String newspaperId = "understory:s206_village_newspaper_note";
+        PlacementDefinition newspaper = UnderstoryContentManager.placements().get(ResourceLocation.parse(newspaperId));
+        if (newspaper == null) {
+            check.expect(false, "村の環境物語restart対象配置が読める");
+            return;
+        }
+        Position newspaperPos = ContentPlacementService.resolvePosition(newspaper).orElseThrow();
+        ContentPlacementData state = ContentPlacementService.placementData(level.getServer());
+        Optional<Long> materialized = state.materializedPosition(newspaperId);
+        if (!isRestartSecondRun()) {
+            boolean restartFirstRun = "first".equals(System.getProperty("understory.restartRegressionPhase", ""));
+            if (restartFirstRun && materialized.isPresent() && level.getBlockState(BlockPos.of(materialized.orElseThrow())).is(Blocks.OAK_SIGN)) {
+                // restart回帰の1回目だけ、保存させる欠損として壊す。通常のVERIFY起動では開発worldを汚さない。
+                level.setBlock(BlockPos.of(materialized.orElseThrow()), Blocks.AIR.defaultBlockState(), 3);
+            }
+            return;
+        }
+        check.expect(materialized.isPresent(), "村の環境物語のmaterialized台帳が再起動後も残る");
+        if (materialized.isEmpty()) {
+            return;
+        }
+        BlockPos canonical = BlockPos.of(materialized.orElseThrow());
+        // anchorと保存位置の両方へ触れ、実運用と同じonChunkLoad→pending materialize経路を起こす。
+        level.getBlockState(new BlockPos(newspaperPos.x(), newspaperPos.y(), newspaperPos.z()));
+        level.getBlockState(canonical);
+        DELAYED_CHECKS.add((server, delayedCheck) -> {
+            ServerLevel delayedLevel = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+            if (delayedLevel == null) {
+                delayedCheck.expect(false, "村の環境物語restart確認で国次元が存在する");
+                return;
+            }
+            Optional<Long> afterRestartPos = ContentPlacementService.placementData(server).materializedPosition(newspaperId);
+            delayedCheck.expect(afterRestartPos.isPresent()
+                            && afterRestartPos.orElseThrow() == canonical.asLong()
+                            && delayedLevel.getBlockState(canonical).is(Blocks.OAK_SIGN)
+                            && countSignsInColumn(delayedLevel, canonical) == 1,
+                    "村の環境物語は再起動後のchunk読込で正典位置へ重複なく自己修復される pos="
+                            + afterRestartPos.map(value -> BlockPos.of(value).toShortString()).orElse("missing")
+                            + " state=" + delayedLevel.getBlockState(canonical)
+                            + " signs=" + countSignsInColumn(delayedLevel, canonical));
+        });
+    }
+
+    private static int countSignsInColumn(ServerLevel level, BlockPos base) {
+        int count = 0;
+        for (int dy = 0; dy <= 8; dy++) {
+            if (level.getBlockState(base.above(dy)).is(Blocks.OAK_SIGN)) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static void verifyDeferredLifecycleProbe(VerificationChecker check, ServerLevel level) {
