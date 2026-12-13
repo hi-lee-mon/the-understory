@@ -13,6 +13,7 @@
 | [HG-0003](nodes/HG-0003-operating-rules.md) | workflow | 3 | AGENTS.mdのスクラム運用、レビューchecklist、改善メモ、リスク受入を使う。設計判断は推奨案つきで行う |  | references→HG-0001 |
 | [HG-0004](nodes/HG-0004-verification-commands.md) | verification | 4 | GradleはJava 21で scripts/gradle-run.sh を使い、VERIFY=vsXXと run-vs-regression.sh で検証する |  | references→HG-0003 |
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
+| [HG-0006](nodes/HG-0006-phase-boundary-risk-review.md) | workflow | 6 | Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する | Issue #7 | part_of→HG-0003 references→HG-0005 |
 | [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0102 |
 
 ## Pending
@@ -35,13 +36,16 @@
 | [HG-0205](nodes/HG-0205-s2-remaining-followups.md) | workstream | 155 | S2-08/09/13とN-DEV-301/N-ECO-301は監査フォロー後に順序再評価する。S2-07とは分けて追跡する | Issue #138/#139/#157/#160/#171 | part_of→HG-0002 depends_on→HG-0101 references→HG-0201 |
 | [HG-0203](nodes/HG-0203-future-workstreams.md) | workstream | 170 | 音楽生成アプリ連携と宣伝Webサイトは将来ワークストリーム。公開・音制作フェーズまで優先しない | Issue #26/#27 | part_of→HG-0002 depends_on→HG-0112 |
 | [HG-0204](nodes/HG-0204-txlf-lore-residual.md) | workstream | 180 | Issue #37から分離したTX-LF系実文はIssue #179で追跡し、次領域ロア実装前にdocs/52へ着地させる | Issue #179 | part_of→HG-0002 references→HG-0200 |
+| [HG-0208](nodes/HG-0208-legacy-state-approval-cleanup.md) | decision | 185 | 旧STATEに残る再設計方向の承認待ち表記や旧Issueクローズ判断を、現在有効な未決事項と陳腐化した記録へ分ける |  | part_of→HG-0002 references→HG-9001 references→HG-0300 |
 
 ## Blocked
 
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
 | [HG-0200](nodes/HG-0200-chapter2-gate.md) | workstream | 140 | Issue #140の第2章設計は、章量産基盤ができるまで開始しない | Issue #140 | part_of→HG-0100 depends_on→HG-0108 |
+| [HG-0207](nodes/HG-0207-github-security-settings.md) | release | 150 | dependency alerts・Dependabot security updates・private vulnerability reportingはAPI権限不足のため所有者がGitHub設定で有効化する必要がある |  | part_of→HG-0112 |
 | [HG-0202](nodes/HG-0202-approval-waiting-designs.md) | decision | 160 | Issue #39の没mob/没構造設計は要承認27件が残る。承認なしに正典確定や実装へ進めない | Issue #39 | part_of→HG-0002 references→HG-0109 |
+| [HG-0206](nodes/HG-0206-environment-approval-waiting.md) | decision | 160 | 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない |  | part_of→HG-0002 references→HG-0004 |
 
 ## Completed
 

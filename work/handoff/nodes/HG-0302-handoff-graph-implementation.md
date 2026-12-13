@@ -44,3 +44,7 @@
 2. `python3 scripts/handoff_graph.py generate`
 3. `python3 scripts/handoff_graph.py check`
 4. 変更をPRへ入れる
+
+## 導入後レビューの補完
+
+初回移行では現在作業を優先しすぎて、Phase境界手続き・環境更新承認待ち・GitHub security設定など、旧STATEの未決/長期監視項目の一部が初期ノードへ漏れた。closeoutで HG-0006/HG-0206/HG-0207/HG-0208 を追加し、この型を review_checklist C36 へ登録した。旧STATEの残表記の棚卸しは HG-0208 で追う。
