@@ -81,6 +81,11 @@ public record PlayerSmallEncounterState(
                     coreDeliveryId, completedGameTime, unfinishedSinceGameTime, lastSmallCompassGameTime, newUnknownFields);
         }
 
+        private EncounterRecord withLifecycleTimes(long newCompletedGameTime, long newUnfinishedSinceGameTime) {
+            return new EncounterRecord(site, result, choice, unfinishedPage, fallbackCore, fixedCore,
+                    coreDeliveryId, newCompletedGameTime, newUnfinishedSinceGameTime, lastSmallCompassGameTime, unknownFields);
+        }
+
         private static EncounterRecord fromTag(CompoundTag tag, boolean captureUnknown) {
             Set<String> claimed = captureUnknown ? SITE_KNOWN_KEYS : Set.of();
             return new EncounterRecord(
@@ -234,6 +239,12 @@ public record PlayerSmallEncounterState(
             existing = latest();
         }
         EncounterRecord replacement = existing == null ? record : record.withUnknownFields(existing.unknownFields());
+        if (existing != null) {
+            // v1のwriterは状態遷移で反対側の時刻を消さなかった。0は未設定として既存値を引き継ぐ。
+            replacement = replacement.withLifecycleTimes(
+                    replacement.completedGameTime() != 0L ? replacement.completedGameTime() : existing.completedGameTime(),
+                    replacement.unfinishedSinceGameTime() != 0L ? replacement.unfinishedSinceGameTime() : existing.unfinishedSinceGameTime());
+        }
         updated.put(record.site(), replacement);
         return new PlayerSmallEncounterState(schemaVersion, replacement.site(), lastSmallCompassGameTime, updated, unknownFields, unknownSiteEntries);
     }

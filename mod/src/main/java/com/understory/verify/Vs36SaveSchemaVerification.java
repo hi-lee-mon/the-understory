@@ -239,6 +239,21 @@ public final class Vs36SaveSchemaVerification {
                         .getCompound("future_hollow").getCompound("future_site_nested").getString("inner")),
                 "player_small_encounter: 既存siteをtyped更新しても未知キーを引き継ぐ");
 
+        PlayerSmallEncounterState completedAfterUnfinished = migrated.withSiteRecord(
+                new PlayerSmallEncounterState.EncounterRecord(
+                        "stagnant_hollow", "reclaimed", "end", false, true, false, "delivery-1",
+                        200L, 0L, 0L, com.understory.save.UnknownTagFields.empty()));
+        check.expect(completedAfterUnfinished.recordFor("stagnant_hollow").completedGameTime() == 200L
+                        && completedAfterUnfinished.recordFor("stagnant_hollow").unfinishedSinceGameTime() == 100L,
+                "player_small_encounter: 完了しても未完開始時刻を消さない");
+        PlayerSmallEncounterState unfinishedAgain = completedAfterUnfinished.withSiteRecord(
+                new PlayerSmallEncounterState.EncounterRecord(
+                        "stagnant_hollow", "unfinished", "leave", true, true, false, "delivery-1",
+                        0L, 300L, 0L, com.understory.save.UnknownTagFields.empty()));
+        check.expect(unfinishedAgain.recordFor("stagnant_hollow").completedGameTime() == 200L
+                        && unfinishedAgain.recordFor("stagnant_hollow").unfinishedSinceGameTime() == 300L,
+                "player_small_encounter: 再び未完へ戻っても完了時刻を消さない");
+
         CompoundTag staleProjection = new CompoundTag();
         staleProjection.putString("site", "older_hollow");
         staleProjection.putString("result", "reclaimed");

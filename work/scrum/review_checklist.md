@@ -97,6 +97,7 @@
 - [ ] **D39 接尾辞を持つ動的キーの型別役割を誤判定していないか**：`chest:<id>` と `chest:<id>:first` のように、一方のID文字列が他方のsuffixと衝突しうる動的キーをsuffixだけで分類していないか。値のNBT型まで見て、有効な型なら本来の役割へ落とし、型不正だけunknown側へ残すか（既出事例：SAVE-02aレビューで、path=firstの宝箱開封byteが報酬key側へ誤分類され、再ログイン後に未開封へ戻る欠陥を検出）
 - [ ] **D40 型不正containerのraw保全をcanonical defaultで影付けしていないか**：入れ子list/compoundの型不正値をunknown側へ残すとき、toTagが先にcanonicalな空containerや既定値を書き、unknown mergeの `contains` 判定でraw値を落としていないか。raw保全とcanonical更新のどちらを選ぶかを状態で判断するか（既出事例：SAVE-02b実装レビューで、scalar化した `item_slots` をunknownへ残しつつ空listを先に書き、再保存でraw値が消える欠陥をVS-36が検出）
 - [ ] **D41 正本索引と派生投影を独立状態として保持していないか**：canonical mapと、そこから派生するはずのlatest/summary/objectを両方の独立fieldへ保持し、片方だけの更新で不整合にならないか。派生側はIDだけを持って参照時に正本から引くか、保存時に再構成するか（既出事例：SAVE-02b実装レビューで、small encounterのlatest record objectとsites正本がcompass更新で分岐しうるためlatestSite参照へ変更）
+- [ ] **D42 状態遷移で反対側の履歴時刻を0クリアしていないか**：完了/未完・開始/終了のように排他状態へ見える時刻でも、v1保存が両方を履歴として保持していた場合、immutable record再構成で未設定側を0へ落としていないか。0は未設定として既存値を引き継ぎ、遷移往復のfixtureで確認するか（既出事例：SAVE-02bレビューで、小遭遇完了時に旧式では残る未完開始時刻が消える欠陥を検出）
 
 ## E. 受入れ条件の質
 
@@ -224,3 +225,4 @@
 | D39 接尾辞動的キーの型別役割誤判定 | SAVE-02aレビューで検出した、path=firstの宝箱開封byteが報酬key側へ誤分類されるパターン | 2026-12-13 |
 | D40 型不正containerのcanonical default影付け | SAVE-02b実装レビューで検出した、unknownへ残したscalar `item_slots` がcanonical空listへ負けるパターン | 2026-12-13 |
 | D41 正本索引と派生投影の独立保持 | SAVE-02b実装レビューで検出した、latest record objectとsites正本が更新後に分岐しうるパターン | 2026-12-13 |
+| D42 状態遷移時の反対側履歴時刻クリア | SAVE-02bレビューで検出した、小遭遇完了で未完開始時刻を0へ落とすパターン | 2026-12-13 |
