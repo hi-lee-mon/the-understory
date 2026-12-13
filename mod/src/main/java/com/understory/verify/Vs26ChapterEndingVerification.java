@@ -218,21 +218,22 @@ public final class Vs26ChapterEndingVerification {
         check.expect(record.lettersMoved && record.reportIssued, choice.id() + "：手紙の束と村報第1号が残る");
 
         BlockPos farm = driftAnchor("village_farm_expansion_plot").orElse(new BlockPos(-89, 64, 33));
-        BlockPos cropPos = new BlockPos(farm.getX(), farm.getY() + 1, farm.getZ());
         if (choice == ChapterProgressData.EndingChoice.FULL_MOON) {
             check.expect(cycle.active() && !cycle.paused(), "A：月が再び動き始める");
             MoonWolfService.data(server).state(com.understory.encounter.MoonWolfData.CombatState.COMPLETED);
             MoonWolfService.tickEncounter(server);
             check.expect(cycle.phase() == MoonlightCycleData.Phase.FULL_MOON_WINDOW,
                     "A：一度だけ満月窓を迎える");
-            check.expect(level.getBlockState(cropPos).is(com.understory.block.UnderstoryBlocks.FULL_MOON_CROP.get()),
+            check.expect(countCrop(level, farm, com.understory.block.UnderstoryBlocks.FULL_MOON_CROP.get()) >= 20
+                            && countCrop(level, farm, com.understory.block.UnderstoryBlocks.EVE_FRUIT_CROP.get()) == 0,
                     "A：農園が満月の実系作物へ変わる");
             check.expect(findDisplay(level, "chapter01_full_moon_harvest") != null,
                     "A：一度だけ大実の収穫が共有世界へ出る");
         } else {
             check.expect(cycle.active() && cycle.paused() && cycle.phase() == MoonlightCycleData.Phase.WANING,
                     "B：月は欠けたまま止まる");
-            check.expect(level.getBlockState(cropPos).is(com.understory.block.UnderstoryBlocks.EVE_FRUIT_CROP.get()),
+            check.expect(countCrop(level, farm, com.understory.block.UnderstoryBlocks.EVE_FRUIT_CROP.get()) >= 20
+                            && countCrop(level, farm, com.understory.block.UnderstoryBlocks.FULL_MOON_CROP.get()) == 0,
                     "B：農園が宵の実系作物へ変わる");
             BlockPos orchard = moonAnchor("unwritten_orchard").orElse(new BlockPos(286, 66, 33));
             check.expect(level.getBlockState(new BlockPos(orchard.getX() - 5, orchard.getY() + 8, orchard.getZ() - 3)).is(Blocks.END_ROD),
@@ -266,6 +267,20 @@ public final class Vs26ChapterEndingVerification {
                             && book.pages().get(forecastIndex).contains("東の淀み"),
                     choice.id() + "：予告頁本文が直接開いて提示され閉じて読み返せる");
         }
+    }
+
+    private static int countCrop(ServerLevel level, BlockPos farm, net.minecraft.world.level.block.Block crop) {
+        int count = 0;
+        for (int x = farm.getX() - 8; x <= farm.getX() + 8; x++) {
+            for (int y = farm.getY(); y <= farm.getY() + 3; y++) {
+                for (int z = farm.getZ() - 6; z <= farm.getZ() + 6; z++) {
+                    if (level.getBlockState(new BlockPos(x, y, z)).is(crop)) {
+                        count++;
+                    }
+                }
+            }
+        }
+        return count;
     }
 
     private static void verifyBooks(VerificationChecker check, MinecraftServer server, ServerPlayer binder,
