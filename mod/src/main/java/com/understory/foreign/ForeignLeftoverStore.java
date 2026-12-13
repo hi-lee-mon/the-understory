@@ -1,9 +1,8 @@
 package com.understory.foreign;
 
+import com.understory.attachment.PlayerForeignLeftoversState;
 import com.understory.attachment.UnderstoryAttachments;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import com.understory.save.SerializedItemStack;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -26,9 +25,10 @@ final class ForeignLeftoverStore {
         if (stacks.isEmpty()) {
             return;
         }
-        CompoundTag siteTag = siteTag(player, siteId, true);
-        Map<Integer, ItemStack> items = readItems(siteTag, registries);
-        int nextSlot = siteTag.getInt("next_slot");
+        PlayerForeignLeftoversState state = player.getData(UnderstoryAttachments.PLAYER_FOREIGN_LEFTOVERS.get());
+        PlayerForeignLeftoversState.SiteRecord site = state.site(siteId);
+        Map<Integer, SerializedItemStack> items = new LinkedHashMap<>(site.items());
+        int nextSlot = site.nextSlot();
         for (ItemStack source : stacks) {
             ItemStack rest = source.copy();
             // 既存スロットへ併合すると、再発現済み実体の所持数と正本レコードがずれる。
@@ -37,37 +37,38 @@ final class ForeignLeftoverStore {
                 int moved = Math.min(rest.getCount(), rest.getMaxStackSize());
                 ItemStack portion = rest.copy();
                 portion.setCount(moved);
-                items.put(nextSlot++, portion);
+                items.put(nextSlot, SerializedItemStack.fromStack(portion, nextSlot, registries));
+                nextSlot++;
                 rest.shrink(moved);
             }
         }
-        writeItems(siteTag, items, nextSlot, registries);
+        player.setData(UnderstoryAttachments.PLAYER_FOREIGN_LEFTOVERS.get(),
+                state.withSite(siteId, site.withItems(items, nextSlot)));
     }
 
     static List<Integer> occupiedSlots(ServerPlayer player, String siteId, net.minecraft.core.HolderLookup.Provider registries) {
-        List<Integer> slots = new ArrayList<>(readItems(siteTag(player, siteId, false), registries).keySet());
+        List<Integer> slots = new ArrayList<>(readItems(siteRecord(player, siteId), registries).keySet());
         slots.sort(Integer::compareTo);
         return slots;
     }
 
     static ItemStack stackAt(ServerPlayer player, String siteId, int slot, net.minecraft.core.HolderLookup.Provider registries) {
-        return readItems(siteTag(player, siteId, false), registries).getOrDefault(slot, ItemStack.EMPTY).copy();
+        return readItems(siteRecord(player, siteId), registries).getOrDefault(slot, ItemStack.EMPTY).copy();
     }
 
     static void removeStack(ServerPlayer player, String siteId, int slot, net.minecraft.core.HolderLookup.Provider registries) {
-        CompoundTag siteTag = siteTag(player, siteId, false);
-        if (siteTag.isEmpty()) {
+        PlayerForeignLeftoversState state = player.getData(UnderstoryAttachments.PLAYER_FOREIGN_LEFTOVERS.get());
+        PlayerForeignLeftoversState.SiteRecord site = state.site(siteId);
+        if (!site.items().containsKey(slot)) {
             return;
         }
-        Map<Integer, ItemStack> items = readItems(siteTag, registries);
-        int nextSlot = siteTag.getInt("next_slot");
-        items.remove(slot);
-        writeItems(siteTag, items, nextSlot, registries);
+        player.setData(UnderstoryAttachments.PLAYER_FOREIGN_LEFTOVERS.get(),
+                state.withSite(siteId, site.withoutSlot(slot)));
     }
 
     static int countItem(ServerPlayer player, String siteId, Item item, net.minecraft.core.HolderLookup.Provider registries) {
         int count = 0;
-        for (ItemStack stack : readItems(siteTag(player, siteId, false), registries).values()) {
+        for (ItemStack stack : readItems(siteRecord(player, siteId), registries).values()) {
             if (stack.is(item)) {
                 count += stack.getCount();
             }
@@ -76,47 +77,18 @@ final class ForeignLeftoverStore {
     }
 
     static boolean isEmpty(ServerPlayer player, String siteId, net.minecraft.core.HolderLookup.Provider registries) {
-        return readItems(siteTag(player, siteId, false), registries).values().stream().allMatch(ItemStack::isEmpty);
+        return readItems(siteRecord(player, siteId), registries).values().stream().allMatch(ItemStack::isEmpty);
     }
 
-    private static CompoundTag siteTag(ServerPlayer player, String siteId, boolean create) {
-        CompoundTag root = player.getData(UnderstoryAttachments.PLAYER_FOREIGN_LEFTOVERS.get());
-        if (!root.contains("schema_version")) {
-            root.putInt("schema_version", 1);
-        }
-        CompoundTag sites = root.getCompound("sites");
-        if (!root.contains("sites")) {
-            root.put("sites", sites);
-        }
-        CompoundTag siteTag = sites.getCompound(siteId);
-        if (create && !sites.contains(siteId)) {
-            sites.put(siteId, siteTag);
-        }
-        return siteTag;
+    private static PlayerForeignLeftoversState.SiteRecord siteRecord(ServerPlayer player, String siteId) {
+        return player.getData(UnderstoryAttachments.PLAYER_FOREIGN_LEFTOVERS.get()).site(siteId);
     }
 
-    private static Map<Integer, ItemStack> readItems(CompoundTag siteTag, net.minecraft.core.HolderLookup.Provider registries) {
+    private static Map<Integer, ItemStack> readItems(PlayerForeignLeftoversState.SiteRecord site, net.minecraft.core.HolderLookup.Provider registries) {
         Map<Integer, ItemStack> items = new LinkedHashMap<>();
-        ListTag list = siteTag.getList("item_slots", Tag.TAG_COMPOUND);
-        for (int i = 0; i < list.size(); i++) {
-            CompoundTag itemTag = list.getCompound(i);
-            int slot = itemTag.getInt("slot");
-            ItemStack.parse(registries, itemTag).ifPresent(stack -> items.put(slot, stack));
+        for (Map.Entry<Integer, SerializedItemStack> entry : site.items().entrySet()) {
+            entry.getValue().parse(registries).ifPresent(stack -> items.put(entry.getKey(), stack));
         }
         return items;
-    }
-
-    private static void writeItems(CompoundTag siteTag, Map<Integer, ItemStack> items, int nextSlot, net.minecraft.core.HolderLookup.Provider registries) {
-        ListTag list = new ListTag();
-        for (Map.Entry<Integer, ItemStack> entry : items.entrySet()) {
-            if (entry.getValue().isEmpty()) {
-                continue;
-            }
-            CompoundTag itemTag = new CompoundTag();
-            itemTag.putInt("slot", entry.getKey());
-            list.add(entry.getValue().save(registries, itemTag));
-        }
-        siteTag.put("item_slots", list);
-        siteTag.putInt("next_slot", Math.max(nextSlot, items.keySet().stream().mapToInt(Integer::intValue).max().orElse(-1) + 1));
     }
 }

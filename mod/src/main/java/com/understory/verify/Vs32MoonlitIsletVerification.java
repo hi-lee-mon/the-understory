@@ -2,6 +2,7 @@ package com.understory.verify;
 
 import com.mojang.authlib.GameProfile;
 import com.understory.TheUnderstory;
+import com.understory.attachment.PlayerSmallEncounterState;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.ReefLayoutDefinitions.Position;
@@ -91,8 +92,8 @@ public final class Vs32MoonlitIsletVerification {
         CompoundTag encounterBefore = encounter.save(new CompoundTag(), server.registryAccess());
         CompoundTag prologueEncounterBefore = prologueEncounter.save(new CompoundTag(), server.registryAccess());
         CompoundTag placementsBeforeAll = placements.save(new CompoundTag(), server.registryAccess());
-        CompoundTag encounterAttachmentBefore = player.getData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get()).copy();
-        player.setData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get(), new CompoundTag());
+        PlayerSmallEncounterState encounterAttachmentBefore = player.getData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get());
+        player.setData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get(), PlayerSmallEncounterState.EMPTY);
         player.getInventory().clearContent();
         try {
             verifyContentContract(check, server);
@@ -111,7 +112,7 @@ public final class Vs32MoonlitIsletVerification {
                 encounter.restoreFrom(encounterBefore, server.registryAccess());
                 prologueEncounter.restoreFrom(prologueEncounterBefore, server.registryAccess());
                 placements.restoreFrom(placementsBeforeAll, server.registryAccess());
-                player.setData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get(), encounterAttachmentBefore.copy());
+                player.setData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get(), encounterAttachmentBefore);
                 player.getInventory().clearContent();
                 restoreForcedChunks(level, forcedBefore);
             } catch (Exception e) {
@@ -298,10 +299,11 @@ public final class Vs32MoonlitIsletVerification {
             carried |= stack.is(UnderstoryItems.MOON_CRYSTAL_SHARD.get());
         }
         check.expect(picked && carried, "露出した欠けた月の結晶を拾える");
-        CompoundTag small = player.getData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get());
-        check.expect("moonlit_trial".equals(small.getString("site"))
-                        && "reclaimed".equals(small.getString("result"))
-                        && !small.getBoolean("unfinished_page"),
+        PlayerSmallEncounterState small = player.getData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get());
+        check.expect("moonlit_trial".equals(small.latest().site())
+                        && "reclaimed".equals(small.latest().result())
+                        && !small.latest().unfinishedPage()
+                        && "reclaimed".equals(small.recordFor("moonlit_trial").result()),
                 "拾い直しが小島の個人層記録へ残る");
         check.expect(MoonlitTrialService.data(server).phase() == EncounterStateMachine.Phase.COMPLETED
                         && mass.stateMachine().phase() == EncounterStateMachine.Phase.COMPLETED,
@@ -343,14 +345,14 @@ public final class Vs32MoonlitIsletVerification {
         legacyPrologue.putString("result", "unfinished");
         legacyPrologue.putString("choice", "leave");
         legacyPrologue.putBoolean("unfinished_page", true);
-        player.setData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get(), legacyPrologue);
+        player.setData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get(), PlayerSmallEncounterState.fromTag(legacyPrologue));
         MoonlitTrialService.markPersonalUnfinishedForPlayer(player, "left", level.getGameTime());
         boolean prologueCompass = com.understory.encounter.MolderMassService.emitUnfinishedCompassForPlayer(
                 player, com.understory.encounter.MolderMassService.data(server), level.getGameTime() + 201L);
-        CompoundTag indexedRoot = player.getData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get());
+        PlayerSmallEncounterState indexedRoot = player.getData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get());
         check.expect(prologueCompass
-                        && indexedRoot.getCompound("sites").contains("stagnant_hollow")
-                        && indexedRoot.getCompound("sites").contains("moonlit_trial"),
+                        && indexedRoot.sites().containsKey("stagnant_hollow")
+                        && indexedRoot.sites().containsKey("moonlit_trial"),
                 "小島の記録が旧形式の序章未完コンパスを消さない");
 
         resetTrialScenario(server, level, placementsAfterMaterialize);

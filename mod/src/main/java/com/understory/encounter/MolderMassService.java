@@ -15,7 +15,6 @@ import com.understory.salvage.SalvageObjectEntity;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -375,16 +374,8 @@ public final class MolderMassService {
                 mass.complete();
             }
         }
-        CompoundTag state = SmallEncounterPersonalRecords.beginWrite(player);
-        state.putInt("schema_version", 1);
-        state.putString("site", "stagnant_hollow");
-        state.putString("result", "reclaimed");
-        state.putString("choice", "end");
-        state.putBoolean("unfinished_page", false);
-        state.putBoolean("fallback_core", data.fallbackCore());
-        state.putString("core_delivery_id", data.coreDeliveryId());
-        state.putLong("completed_game_time", player.serverLevel().getGameTime());
-        SmallEncounterPersonalRecords.putSiteRecord(player, "stagnant_hollow", state);
+        SmallEncounterPersonalRecords.writeCompleted(player, "stagnant_hollow", "reclaimed",
+                data.fallbackCore(), false, data.coreDeliveryId(), player.serverLevel().getGameTime());
         markPersonalCompletedForParticipants(server, data, player.getUUID(), player.serverLevel().getGameTime());
     }
 
@@ -398,16 +389,8 @@ public final class MolderMassService {
             if (participantPlayer == null) {
                 continue;
             }
-            CompoundTag state = SmallEncounterPersonalRecords.beginWrite(participantPlayer);
-            state.putInt("schema_version", 1);
-            state.putString("site", "stagnant_hollow");
-            state.putString("result", "witnessed_end");
-            state.putString("choice", "end");
-            state.putBoolean("unfinished_page", false);
-            state.putBoolean("fallback_core", data.fallbackCore());
-            state.putString("core_delivery_id", data.coreDeliveryId());
-            state.putLong("completed_game_time", gameTime);
-            SmallEncounterPersonalRecords.putSiteRecord(participantPlayer, "stagnant_hollow", state);
+            SmallEncounterPersonalRecords.writeCompleted(participantPlayer, "stagnant_hollow", "witnessed_end",
+                    data.fallbackCore(), false, data.coreDeliveryId(), gameTime);
         }
     }
 
@@ -423,16 +406,8 @@ public final class MolderMassService {
 
     /** 未完の頁1件分の個人層記録。検証用FakePlayerはPlayerListへ出ないため、この最小単位も直接検証する。 */
     public static void markPersonalUnfinishedForPlayer(ServerPlayer player, SmallEncounterData data, String cause, long gameTime) {
-        CompoundTag state = SmallEncounterPersonalRecords.beginWrite(player);
-        state.putInt("schema_version", 1);
-        state.putString("site", "stagnant_hollow");
-        state.putString("result", "unfinished");
-        state.putString("choice", "left".equals(cause) ? "leave" : "undecided");
-        state.putBoolean("unfinished_page", true);
-        state.putBoolean("fallback_core", data.fallbackCore());
-        state.putString("core_delivery_id", data.coreDeliveryId());
-        state.putLong("unfinished_since_game_time", gameTime);
-        SmallEncounterPersonalRecords.putSiteRecord(player, "stagnant_hollow", state);
+        SmallEncounterPersonalRecords.writeUnfinished(player, "stagnant_hollow", cause,
+                data.fallbackCore(), false, data.coreDeliveryId(), gameTime);
     }
 
     private static void emitUnfinishedCompass(ServerLevel level, SmallEncounterData data) {
@@ -447,14 +422,15 @@ public final class MolderMassService {
 
     /** 未完の頁を持つ1人へ没腐コンパスを再提示する。間引きは個人層の前回発火時刻で行う。 */
     public static boolean emitUnfinishedCompassForPlayer(ServerPlayer player, SmallEncounterData data, long gameTime) {
-        CompoundTag state = SmallEncounterPersonalRecords.recordFor(player, "stagnant_hollow");
-        if (!state.getBoolean("unfinished_page")
-                || gameTime - state.getLong("last_small_compass_game_time") < 200L) {
+        com.understory.attachment.PlayerSmallEncounterState.EncounterRecord state =
+                SmallEncounterPersonalRecords.recordFor(player, "stagnant_hollow");
+        if (!state.unfinishedPage()
+                || gameTime - Math.max(
+                        state.lastSmallCompassGameTime(),
+                        player.getData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get()).lastSmallCompassGameTime()) < 200L) {
             return false;
         }
-        state.putLong("last_small_compass_game_time", gameTime);
-        player.getData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get())
-                .putLong("last_small_compass_game_time", gameTime);
+        SmallEncounterPersonalRecords.markCompassEmitted(player, "stagnant_hollow", gameTime);
         com.understory.nomi.NomiService.showStagnationCue(player, 7.0D);
         data.lastCompassGameTime(gameTime);
         return true;

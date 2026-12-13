@@ -197,26 +197,24 @@
     },
     {
       "key": "player_small_encounter",
-      "type": "CompoundTag",
+      "type": "PlayerSmallEncounterState",
       "layer": "personal",
       "schema_version": 1,
-      "schema_storage": "raw_payload_decentralized",
+      "schema_storage": "typed_nbt_serializer",
       "sync": "none",
       "copy_on_death": true,
-      "migration_status": "raw_typed_record_pending",
-      "raw_exception_reason": "小遭遇ごとのsite索引を持つspike形式。複数writerがschema_version=1を書くため型付きrecordで一元化する",
+      "migration_status": "stable",
       "responsibility": "没腐の塊・月下の小試練など小遭遇の個人結果と窪地別記録"
     },
     {
       "key": "player_foreign_leftovers",
-      "type": "CompoundTag",
+      "type": "PlayerForeignLeftoversState",
       "layer": "personal",
       "schema_version": 1,
-      "schema_storage": "raw_payload_decentralized",
+      "schema_storage": "typed_nbt_serializer",
       "sync": "none",
       "copy_on_death": true,
-      "migration_status": "raw_typed_record_pending",
-      "raw_exception_reason": "S2-01の残置レコードspike形式。ForeignLeftoverStoreがschema_version=1を補うが型付きrecordへ移行する",
+      "migration_status": "stable",
       "responsibility": "異物片道で届かなかった品の個人残置レコード"
     },
     {

@@ -2,6 +2,7 @@ package com.understory.verify;
 
 import com.mojang.authlib.GameProfile;
 import com.understory.TheUnderstory;
+import com.understory.attachment.PlayerSmallEncounterState;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.discard.OriginDeliveryData;
 import com.understory.discard.OriginDeliveryService;
@@ -84,9 +85,9 @@ public final class Vs21SmallEncounterVerification {
         CompoundTag encounterBefore = encounter.save(new CompoundTag(), server.registryAccess());
         CompoundTag deliveriesBefore = deliveries.save(new CompoundTag(), server.registryAccess());
         CompoundTag placementsBefore = placements.save(new CompoundTag(), server.registryAccess());
-        CompoundTag encounterAttachmentBefore = player.getData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get()).copy();
+        PlayerSmallEncounterState encounterAttachmentBefore = player.getData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get());
         CompoundTag nomiBefore = player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).copy();
-        player.setData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get(), new CompoundTag());
+        player.setData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get(), PlayerSmallEncounterState.EMPTY);
         player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), new CompoundTag());
         player.getInventory().clearContent();
         try {
@@ -103,7 +104,7 @@ public final class Vs21SmallEncounterVerification {
                 encounter.restoreFrom(encounterBefore, server.registryAccess());
                 deliveries.restoreFrom(deliveriesBefore, server.registryAccess());
                 placements.restoreFrom(placementsBefore, server.registryAccess());
-                player.setData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get(), encounterAttachmentBefore.copy());
+                player.setData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get(), encounterAttachmentBefore);
                 player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), nomiBefore.copy());
                 player.getInventory().clearContent();
                 restoreForcedChunks(level, forcedBefore);
@@ -178,8 +179,9 @@ public final class Vs21SmallEncounterVerification {
                         && !carried.has(UnderstoryDataComponents.SMALL_ENCOUNTER_EXPOSED.get())
                         && "たねまき".equals(carried.get(DataComponents.CUSTOM_NAME) == null ? "" : carried.get(DataComponents.CUSTOM_NAME).getString()),
                 "露出した誰かの由来物を拾い直せる");
-        CompoundTag small = player.getData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get());
-        check.expect("reclaimed".equals(small.getString("result")) && !small.getBoolean("unfinished_page"),
+        PlayerSmallEncounterState small = player.getData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get());
+        check.expect("reclaimed".equals(small.latest().result()) && !small.latest().unfinishedPage()
+                        && "reclaimed".equals(small.recordFor("stagnant_hollow").result()),
                 "拾い直しが個人層で終わらせた選択として記録される");
         CompoundTag nomi = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
         check.expect("ノミ「届くはずだった場所があったんだ。……届くのを、ずっと待ってた。」".equals(nomi.getString("last_message")),
@@ -230,7 +232,7 @@ public final class Vs21SmallEncounterVerification {
 
     private static void verifyInterruptionDeathAndLeftChoice(VerificationChecker check, MinecraftServer server, ServerLevel level, ServerPlayer player) {
         resetScenario(server, level);
-        player.setData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get(), new CompoundTag());
+        player.setData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get(), PlayerSmallEncounterState.EMPTY);
         MolderMassEntity mass = MolderMassService.syncNow(level);
         SmallEncounterData data = MolderMassService.data(server);
         if (mass == null) {
@@ -262,7 +264,8 @@ public final class Vs21SmallEncounterVerification {
         // FakePlayerはPlayerListへ載らないため、実機では参加者ループが行う個人層記録の最小単位を同じAPIで確認する。
         MolderMassService.markPersonalUnfinishedForPlayer(player, data, "left", level.getGameTime());
         fallback = findObject(level, MolderMassService.FALLBACK_PLACEMENT_ID);
-        CompoundTag small = player.getData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get());
+        PlayerSmallEncounterState small = player.getData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get());
+        PlayerSmallEncounterState.EncounterRecord stagnantRecord = small.recordFor("stagnant_hollow");
         check.expect(data.phase() == EncounterStateMachine.Phase.WAITING
                         && data.unfinished()
                         && fallback != null
@@ -273,14 +276,15 @@ public final class Vs21SmallEncounterVerification {
                         + " exposedAt=" + data.exposedAtGameTime() + " gameTime=" + level.getGameTime()
                         + " object=" + (fallback != null) + " objectExposed=" + (fallback != null && fallback.carriedItem().has(UnderstoryDataComponents.SMALL_ENCOUNTER_EXPOSED.get()))
                         + " health=" + mass.getHealth() + " massPhase=" + mass.stateMachine().phase());
-        check.expect(small.getBoolean("unfinished_page") && "leave".equals(small.getString("choice")),
+        check.expect(stagnantRecord.unfinishedPage() && "leave".equals(stagnantRecord.choice()),
                 "残す選択で未完の頁が個人層へ記録される");
         boolean compass = MolderMassService.emitUnfinishedCompassForPlayer(player, data, level.getGameTime());
+        PlayerSmallEncounterState smallAfterCompass = player.getData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get());
         check.expect(compass && data.lastCompassGameTime() == level.getGameTime()
-                        && small.getLong("last_small_compass_game_time") == level.getGameTime(),
+                        && smallAfterCompass.lastSmallCompassGameTime() == level.getGameTime(),
                 "未完の間は没腐コンパスの指示が継続する"
                         + " emitted=" + compass + " sharedAt=" + data.lastCompassGameTime()
-                        + " personalAt=" + small.getLong("last_small_compass_game_time")
+                        + " personalAt=" + smallAfterCompass.lastSmallCompassGameTime()
                         + " gameTime=" + level.getGameTime());
     }
 

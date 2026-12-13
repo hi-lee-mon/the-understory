@@ -1,6 +1,7 @@
 package com.understory.verify;
 
 import com.understory.TheUnderstory;
+import com.understory.attachment.PlayerForeignLeftoversState;
 import com.understory.foreign.ForeignChunkService;
 import com.understory.foreign.ForeignWorldData;
 import com.understory.item.UnderstoryDataComponents;
@@ -457,10 +458,9 @@ public final class Vs29ForeignChunkVerification {
 
         CompoundTag saved = ForeignChunkService.data(server).save(new CompoundTag(), server.registryAccess());
         ForeignWorldData loaded = ForeignWorldData.load(saved, server.registryAccess());
-        CompoundTag leftoverState = player.getData(com.understory.attachment.UnderstoryAttachments.PLAYER_FOREIGN_LEFTOVERS.get());
+        PlayerForeignLeftoversState leftoverState = player.getData(com.understory.attachment.UnderstoryAttachments.PLAYER_FOREIGN_LEFTOVERS.get());
         check.expect(loaded.site(personal.id).map(site -> !site.overlayBlocks.isEmpty()).orElse(false)
-                        && leftoverState.getCompound("sites").getCompound(personal.id)
-                                .getList("item_slots", net.minecraft.nbt.Tag.TAG_COMPOUND).size() > 0,
+                        && !leftoverState.site(personal.id).items().isEmpty(),
                 "異物・偽表示は世界台帳へ、残置は本人の個別層プレイヤーデータへ保持される");
 
         ServerLevel country = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);

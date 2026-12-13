@@ -36,6 +36,10 @@ public final class UnknownTagFields {
         }
     }
 
+    public boolean isEmpty() {
+        return values.isEmpty();
+    }
+
     @Override
     public boolean equals(Object other) {
         return other instanceof UnknownTagFields fields && values.equals(fields.values);

@@ -54,16 +54,16 @@ public final class UnderstoryAttachments {
                     .build());
 
     /** VS-21：没腐の塊の小選択と未完の頁。サーバー権威のため同期しない。 */
-    public static final Supplier<AttachmentType<net.minecraft.nbt.CompoundTag>> PLAYER_SMALL_ENCOUNTER = ATTACHMENTS.register("player_small_encounter",
-            () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(() -> new net.minecraft.nbt.CompoundTag())
-                    .serialize(net.minecraft.nbt.CompoundTag.CODEC)
+    public static final Supplier<AttachmentType<PlayerSmallEncounterState>> PLAYER_SMALL_ENCOUNTER = ATTACHMENTS.register("player_small_encounter",
+            () -> AttachmentType.<PlayerSmallEncounterState>builder(() -> PlayerSmallEncounterState.EMPTY)
+                    .serialize(PlayerSmallEncounterState.SERIALIZER)
                     .copyOnDeath()
                     .build());
 
     /** S2-01：異物片道で届かなかった品の個別層レコード。共有ワールドへ置かず、死亡後も魂側へ残す。 */
-    public static final Supplier<AttachmentType<net.minecraft.nbt.CompoundTag>> PLAYER_FOREIGN_LEFTOVERS = ATTACHMENTS.register("player_foreign_leftovers",
-            () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(() -> new net.minecraft.nbt.CompoundTag())
-                    .serialize(net.minecraft.nbt.CompoundTag.CODEC)
+    public static final Supplier<AttachmentType<PlayerForeignLeftoversState>> PLAYER_FOREIGN_LEFTOVERS = ATTACHMENTS.register("player_foreign_leftovers",
+            () -> AttachmentType.<PlayerForeignLeftoversState>builder(() -> PlayerForeignLeftoversState.EMPTY)
+                    .serialize(PlayerForeignLeftoversState.SERIALIZER)
                     .copyOnDeath()
                     .build());
 

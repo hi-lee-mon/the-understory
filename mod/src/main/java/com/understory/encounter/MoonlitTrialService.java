@@ -1,6 +1,5 @@
 package com.understory.encounter;
 
-import com.understory.attachment.UnderstoryAttachments;
 import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
 import com.understory.content.ReefLayoutDefinitions.Position;
@@ -11,7 +10,6 @@ import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectEntity;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -291,15 +289,8 @@ public final class MoonlitTrialService {
                 mass.complete();
             }
         }
-        CompoundTag state = SmallEncounterPersonalRecords.beginWrite(player);
-        state.putInt("schema_version", 1);
-        state.putString("site", ENCOUNTER_KEY);
-        state.putString("result", "reclaimed");
-        state.putString("choice", "end");
-        state.putBoolean("unfinished_page", false);
-        state.putBoolean("fixed_core", true);
-        state.putLong("completed_game_time", player.serverLevel().getGameTime());
-        SmallEncounterPersonalRecords.putSiteRecord(player, ENCOUNTER_KEY, state);
+        SmallEncounterPersonalRecords.writeCompleted(player, ENCOUNTER_KEY, "reclaimed",
+                false, true, "", player.serverLevel().getGameTime());
         markPersonalCompletedForParticipants(server, data, player.getUUID(), player.serverLevel().getGameTime());
     }
 
@@ -312,15 +303,8 @@ public final class MoonlitTrialService {
             if (participantPlayer == null) {
                 continue;
             }
-            CompoundTag state = SmallEncounterPersonalRecords.beginWrite(participantPlayer);
-            state.putInt("schema_version", 1);
-            state.putString("site", ENCOUNTER_KEY);
-            state.putString("result", "witnessed_end");
-            state.putString("choice", "end");
-            state.putBoolean("unfinished_page", false);
-            state.putBoolean("fixed_core", true);
-            state.putLong("completed_game_time", gameTime);
-            SmallEncounterPersonalRecords.putSiteRecord(participantPlayer, ENCOUNTER_KEY, state);
+            SmallEncounterPersonalRecords.writeCompleted(participantPlayer, ENCOUNTER_KEY, "witnessed_end",
+                    false, true, "", gameTime);
         }
     }
 
@@ -335,15 +319,8 @@ public final class MoonlitTrialService {
     }
 
     public static void markPersonalUnfinishedForPlayer(ServerPlayer player, String cause, long gameTime) {
-        CompoundTag state = SmallEncounterPersonalRecords.beginWrite(player);
-        state.putInt("schema_version", 1);
-        state.putString("site", ENCOUNTER_KEY);
-        state.putString("result", "unfinished");
-        state.putString("choice", "left".equals(cause) ? "leave" : "undecided");
-        state.putBoolean("unfinished_page", true);
-        state.putBoolean("fixed_core", true);
-        state.putLong("unfinished_since_game_time", gameTime);
-        SmallEncounterPersonalRecords.putSiteRecord(player, ENCOUNTER_KEY, state);
+        SmallEncounterPersonalRecords.writeUnfinished(player, ENCOUNTER_KEY, cause,
+                false, true, "", gameTime);
     }
 
     public static boolean isPickupLocked(MinecraftServer server, String placementId) {

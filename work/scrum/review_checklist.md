@@ -95,6 +95,8 @@
 - [ ] **D37 schema_version欠損の読み替えは初版へ固定しているか**：未版管理時代のSavedData/attachmentを読むとき、欠損したschema_versionを `CURRENT_SCHEMA_VERSION` へ読み替えていないか。未版データは初版（通常1）として読み、将来版へ移行する途中経路を残すか。未来版は現在版へ黙って押し戻さず、少なくとも版保持や警告で判断可能にするか（既出事例：SAVE-01設計レビューで、4件のSavedDataへ版を足す際に欠損値を現在版へ読むと将来の移行をskipする潜在欠陥を検出）
 - [ ] **D38 immutable状態のstale snapshot上書きはないか**：typed recordやimmutable状態へ移した更新で、途中の副作用が別fieldを書き得るのに、最初に読んだsnapshotへ後から全量上書きしていないか。副作用の後に最新状態を読み直し、担当fieldだけを重ねるか（既出事例：SAVE-02a実装レビューで、村滞在回復が没腐度閾値更新を呼んだ後、古い時計snapshotでlastStage更新を消しうる欠陥を検出）
 - [ ] **D39 接尾辞を持つ動的キーの型別役割を誤判定していないか**：`chest:<id>` と `chest:<id>:first` のように、一方のID文字列が他方のsuffixと衝突しうる動的キーをsuffixだけで分類していないか。値のNBT型まで見て、有効な型なら本来の役割へ落とし、型不正だけunknown側へ残すか（既出事例：SAVE-02aレビューで、path=firstの宝箱開封byteが報酬key側へ誤分類され、再ログイン後に未開封へ戻る欠陥を検出）
+- [ ] **D40 型不正containerのraw保全をcanonical defaultで影付けしていないか**：入れ子list/compoundの型不正値をunknown側へ残すとき、toTagが先にcanonicalな空containerや既定値を書き、unknown mergeの `contains` 判定でraw値を落としていないか。raw保全とcanonical更新のどちらを選ぶかを状態で判断するか（既出事例：SAVE-02b実装レビューで、scalar化した `item_slots` をunknownへ残しつつ空listを先に書き、再保存でraw値が消える欠陥をVS-36が検出）
+- [ ] **D41 正本索引と派生投影を独立状態として保持していないか**：canonical mapと、そこから派生するはずのlatest/summary/objectを両方の独立fieldへ保持し、片方だけの更新で不整合にならないか。派生側はIDだけを持って参照時に正本から引くか、保存時に再構成するか（既出事例：SAVE-02b実装レビューで、small encounterのlatest record objectとsites正本がcompass更新で分岐しうるためlatestSite参照へ変更）
 
 ## E. 受入れ条件の質
 
@@ -220,3 +222,5 @@
 | D37 schema_version欠損の初版固定と未来版押し戻し禁止 | SAVE-01実装レビューで検出した、未版データを現在版へ読み替えると将来の移行をskipするパターン | 2026-12-13 |
 | D38 immutable状態のstale snapshot上書き | SAVE-02a実装レビューで検出した、副作用後に古いsnapshotで別field更新を消すパターン | 2026-12-13 |
 | D39 接尾辞動的キーの型別役割誤判定 | SAVE-02aレビューで検出した、path=firstの宝箱開封byteが報酬key側へ誤分類されるパターン | 2026-12-13 |
+| D40 型不正containerのcanonical default影付け | SAVE-02b実装レビューで検出した、unknownへ残したscalar `item_slots` がcanonical空listへ負けるパターン | 2026-12-13 |
+| D41 正本索引と派生投影の独立保持 | SAVE-02b実装レビューで検出した、latest record objectとsites正本が更新後に分岐しうるパターン | 2026-12-13 |
