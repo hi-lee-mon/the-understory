@@ -596,17 +596,33 @@ public final class Vs36SaveSchemaVerification {
         container.put("minecraft:paper", valid);
         container.putString("minecraft:scalar_entry", "raw-scalar-entry");
         CompoundTag wrongField = new CompoundTag();
+        wrongField.putLong("first_game_time", 40L);
         wrongField.putString("count", "count-is-not-int");
+        wrongField.putLong("last_game_time", 50L);
         wrongField.putString("future_raw", "keep-wrong-field-entry");
         container.put("minecraft:wrong_field", wrongField);
         malformedRecords.put("salvage_records", container);
-        CompoundTag malformedRecordsSaved = PlayerNomiState.fromTag(malformedRecords).toTag();
+        PlayerNomiState malformedRecordsState = PlayerNomiState.fromTag(malformedRecords);
+        CompoundTag malformedRecordsSaved = malformedRecordsState.toTag();
         CompoundTag malformedRecordsContainer = malformedRecordsSaved.getCompound("salvage_records");
         check.expect("raw-scalar-entry".equals(malformedRecordsContainer.getString("minecraft:scalar_entry"))
                         && "count-is-not-int".equals(malformedRecordsContainer.getCompound("minecraft:wrong_field").getString("count"))
                         && "keep-wrong-field-entry".equals(malformedRecordsContainer.getCompound("minecraft:wrong_field").getString("future_raw"))
+                        && malformedRecordsContainer.getCompound("minecraft:wrong_field").getLong("first_game_time") == 40L
+                        && malformedRecordsContainer.getCompound("minecraft:wrong_field").getLong("last_game_time") == 50L
                         && malformedRecordsContainer.getCompound("minecraft:paper").getInt("count") == 2,
                 "player_nomi: salvage_records内の型不正entryをvalid recordと一緒に残す");
+
+        PlayerNomiState.Editor repairMalformed = malformedRecordsState.edit();
+        repairMalformed.recordSalvage("minecraft:wrong_field", 2, 60L, "other");
+        CompoundTag repairedWrongField = repairMalformed.build().toTag()
+                .getCompound("salvage_records").getCompound("minecraft:wrong_field");
+        check.expect(repairedWrongField.getLong("first_game_time") == 40L
+                        && repairedWrongField.getInt("count") == 2
+                        && repairedWrongField.getLong("last_game_time") == 60L
+                        && "other".equals(repairedWrongField.getString("last_origin_kind"))
+                        && "keep-wrong-field-entry".equals(repairedWrongField.getString("future_raw")),
+                "player_nomi: 一部だけ型不正なrecordを拾得更新しても正常な履歴と未知キーを失わない");
 
         CompoundTag malformedContainer = new CompoundTag();
         malformedContainer.putString("salvage_records", "records-is-not-a-compound");

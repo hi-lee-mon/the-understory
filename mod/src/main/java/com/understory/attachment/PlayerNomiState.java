@@ -100,7 +100,7 @@ public record PlayerNomiState(
             CompoundTag container = tag.getCompound("salvage_records");
             for (String itemId : container.getAllKeys()) {
                 net.minecraft.nbt.Tag entry = container.get(itemId);
-                if (entry instanceof CompoundTag entryTag && validSalvageEntry(entryTag)) {
+                if (entry instanceof CompoundTag entryTag) {
                     salvageRecords.put(itemId, SalvageRecord.fromTag(entryTag));
                 } else if (entry != null) {
                     malformedSalvage.put(itemId, entry.copy());
@@ -248,17 +248,6 @@ public record PlayerNomiState(
         };
     }
 
-    private static boolean validSalvageEntry(CompoundTag tag) {
-        return validOptional(tag, "first_game_time", 99)
-                && validOptional(tag, "count", 99)
-                && validOptional(tag, "last_game_time", 99)
-                && validOptional(tag, "last_origin_kind", Tag.TAG_STRING);
-    }
-
-    private static boolean validOptional(CompoundTag tag, String key, int type) {
-        return !tag.contains(key) || tag.contains(key, type);
-    }
-
     private static boolean readBoolean(CompoundTag tag, String key) {
         return tag.contains(key, 99) && tag.getBoolean(key);
     }
@@ -391,21 +380,29 @@ public record PlayerNomiState(
             String lastOriginKind,
             UnknownTagFields unknownFields) {
         public static final SalvageRecord EMPTY = new SalvageRecord(0L, 0, 0L, "", UnknownTagFields.empty());
-        private static final Set<String> KNOWN_KEYS = Set.of(
-                "first_game_time", "count", "last_game_time", "last_origin_kind");
-
         public SalvageRecord {
             lastOriginKind = lastOriginKind == null ? "" : lastOriginKind;
             unknownFields = unknownFields == null ? UnknownTagFields.empty() : unknownFields;
         }
 
         public static SalvageRecord fromTag(CompoundTag tag) {
+            Set<String> claimed = new HashSet<>();
+            claimIfValid(tag, claimed, "first_game_time", 99);
+            claimIfValid(tag, claimed, "count", 99);
+            claimIfValid(tag, claimed, "last_game_time", 99);
+            claimIfValid(tag, claimed, "last_origin_kind", Tag.TAG_STRING);
             return new SalvageRecord(
                     tag.getLong("first_game_time"),
                     tag.getInt("count"),
                     tag.getLong("last_game_time"),
                     tag.getString("last_origin_kind"),
-                    UnknownTagFields.capture(tag, KNOWN_KEYS));
+                    UnknownTagFields.capture(tag, claimed));
+        }
+
+        private static void claimIfValid(CompoundTag tag, Set<String> claimed, String key, int type) {
+            if (!tag.contains(key) || tag.contains(key, type)) {
+                claimed.add(key);
+            }
         }
 
         public CompoundTag toTag() {
