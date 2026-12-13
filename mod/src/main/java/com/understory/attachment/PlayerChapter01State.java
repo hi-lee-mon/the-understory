@@ -79,12 +79,11 @@ public record PlayerChapter01State(
             if (!key.startsWith("chest:")) {
                 continue;
             }
-            if (key.endsWith(":first")) {
-                if (tag.getTagType(key) == Tag.TAG_STRING) {
-                    String chestId = key.substring("chest:".length(), key.length() - ":first".length());
-                    chestFirst.put(chestId, tag.getString(key));
-                    claimed.add(key);
-                }
+            // byteの `chest:...:first` はpath=firstの宝箱本体の開封flagになりうるため、報酬keyはstringだけへ限定する。
+            if (key.endsWith(":first") && tag.getTagType(key) == Tag.TAG_STRING) {
+                String chestId = key.substring("chest:".length(), key.length() - ":first".length());
+                chestFirst.put(chestId, tag.getString(key));
+                claimed.add(key);
                 continue;
             }
             if (tag.getTagType(key) == Tag.TAG_BYTE) {

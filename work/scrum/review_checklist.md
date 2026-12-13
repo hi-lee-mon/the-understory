@@ -94,6 +94,7 @@
 - [ ] **D36 optional dependencyのクラス解決を隔離したか**：soft dependencyのAPI型・processor・画面呼び出しを通常クラスのフィールド/メソッドシグネチャや早期参照へ置いていないか。compat層へ隔離し、未導入環境の起動でNoClassDefFoundErrorがないことを検証するか
 - [ ] **D37 schema_version欠損の読み替えは初版へ固定しているか**：未版管理時代のSavedData/attachmentを読むとき、欠損したschema_versionを `CURRENT_SCHEMA_VERSION` へ読み替えていないか。未版データは初版（通常1）として読み、将来版へ移行する途中経路を残すか。未来版は現在版へ黙って押し戻さず、少なくとも版保持や警告で判断可能にするか（既出事例：SAVE-01設計レビューで、4件のSavedDataへ版を足す際に欠損値を現在版へ読むと将来の移行をskipする潜在欠陥を検出）
 - [ ] **D38 immutable状態のstale snapshot上書きはないか**：typed recordやimmutable状態へ移した更新で、途中の副作用が別fieldを書き得るのに、最初に読んだsnapshotへ後から全量上書きしていないか。副作用の後に最新状態を読み直し、担当fieldだけを重ねるか（既出事例：SAVE-02a実装レビューで、村滞在回復が没腐度閾値更新を呼んだ後、古い時計snapshotでlastStage更新を消しうる欠陥を検出）
+- [ ] **D39 接尾辞を持つ動的キーの型別役割を誤判定していないか**：`chest:<id>` と `chest:<id>:first` のように、一方のID文字列が他方のsuffixと衝突しうる動的キーをsuffixだけで分類していないか。値のNBT型まで見て、有効な型なら本来の役割へ落とし、型不正だけunknown側へ残すか（既出事例：SAVE-02aレビューで、path=firstの宝箱開封byteが報酬key側へ誤分類され、再ログイン後に未開封へ戻る欠陥を検出）
 
 ## E. 受入れ条件の質
 
@@ -218,3 +219,4 @@
 | C36 ログ/台帳移行での未決・長期監視項目の落失 | 引き継ぎgraph移行レビューで検出した、現在作業だけを移し承認待ち・所有者作業・Phase境界を落とすパターン | 2026-12-13 |
 | D37 schema_version欠損の初版固定と未来版押し戻し禁止 | SAVE-01実装レビューで検出した、未版データを現在版へ読み替えると将来の移行をskipするパターン | 2026-12-13 |
 | D38 immutable状態のstale snapshot上書き | SAVE-02a実装レビューで検出した、副作用後に古いsnapshotで別field更新を消すパターン | 2026-12-13 |
+| D39 接尾辞動的キーの型別役割誤判定 | SAVE-02aレビューで検出した、path=firstの宝箱開封byteが報酬key側へ誤分類されるパターン | 2026-12-13 |

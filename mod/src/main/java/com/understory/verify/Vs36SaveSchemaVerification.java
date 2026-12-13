@@ -98,6 +98,8 @@ public final class Vs36SaveSchemaVerification {
         legacy.putBoolean("farm_reveal_seen", true);
         legacy.putBoolean("chest:understory:vs32_loot_chest_shrine", true);
         legacy.putString("chest:understory:vs32_loot_chest_shrine:first", "understory:moon_dew");
+        legacy.putBoolean("chest:understory:first", true);
+        legacy.putInt("chest:understory:broken:first", 3);
         legacy.putString("stagnation_broken", "not-an-int");
         legacy.putString("future_chapter_key", "keep-chapter");
         PlayerChapter01State state = PlayerChapter01State.fromTag(legacy);
@@ -114,11 +116,14 @@ public final class Vs36SaveSchemaVerification {
                         && saved.getBoolean("chest:understory:vs32_loot_chest_shrine")
                         && "understory:moon_dew".equals(saved.getString("chest:understory:vs32_loot_chest_shrine:first")),
                 "player_chapter01: chest:<id>と:firstが往復する");
+        check.expect(state.chestOpened("understory:first") && saved.getBoolean("chest:understory:first"),
+                "player_chapter01: pathがfirstの宝箱も開封記録として往復する");
         check.expect("bound".equals(state.chapterRegistryChapter01())
                         && "chapter02_unread_harbor".equals(state.forecastTarget())
                         && state.forecastHarborWritten() && state.farmRevealSeen(),
                 "player_chapter01: registry写し・予告頁・農園揭示が往復する");
         check.expect("not-an-int".equals(saved.getString("stagnation_broken"))
+                        && saved.getInt("chest:understory:broken:first") == 3
                         && "keep-chapter".equals(saved.getString("future_chapter_key")),
                 "player_chapter01: dynamic値の型不正と未知キーを落とさない");
     }
