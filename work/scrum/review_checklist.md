@@ -103,6 +103,7 @@
 - [ ] **D45 永続実体のdeferred化は同期API契約を壊していないか**：冪等性を厳密化するために生成を非同期へ変えるとき、従来の `materialize`/検証/演出が同tick実体を前提にしていないか。台帳済みで既存実体の可能性がある場合だけ遅らせ、台帳なし初回生成は同期性を保つなど、policy分岐を明示するか（既出事例：HG-0104aで初回生成まで一律deferredへすると、VS-28の序盤拾得以降が連鎖失敗した）
 - [ ] **D46 deferred実体処理はunloadで失われずticket level変化でも起きるか**：deferred workをchunk unloadだけで破棄すると、hidden residualの掃除や修復が再開しないことがある。必要chunkが外れている間はparkし、`ChunkEvent.Load` だけでなく entity-ticking へのticket level上昇でもwakeするか。逆にアンロード中の全量走査はしないか（既出事例：HG-0104a実装レビューで、メモリへ残ったchunkの可視性変化がChunkEvent.Loadへ載らない抜け道を検出）
 - [ ] **D47 実体lifecycle IDをResourceLocationへ無条件parseしていないか**：data-driven配置IDはResourceLocationだが、世代・owner・由来を含む動的実体IDは複数colonや自由文字を含みうる。台帳検索・配置参照・deferred再開で `ResourceLocation.parse` へ直接通さず、無効IDは動的IDとしてfallbackするか（既出事例：HG-0104aレビュー対応で、拾得retire中心解決が動的拾得IDをparse例外へ落としうる欠陥を検出）
+- [ ] **D48 deferred再開はdata-driven定義と旧位置またぎを監査しているか**：deferred retryへ配置定義・座標・layer・targetを捕捉したまま固定しないか。datapack再読込後は現在定義へ解決し直し、正典位置が動いた場合は旧位置の実体もbounded areaへ含めて二重生成/残余retire漏れを防ぐか（既出事例：HG-0104aレビューで、配置削除後の復活と再読込移動時の二重生成が指摘された）
 
 ## E. 受入れ条件の質
 
@@ -238,3 +239,4 @@
 | D45 永続実体deferred化の同期API契約 | HG-0104a実装レビューで検出した、初回生成まで一律deferred化して同期materialize前提を壊すパターン | 2026-12-13 |
 | D46 deferred実体処理のticket level wake | HG-0104a実装レビューで検出した、ChunkEvent.Loadだけではメモリ残留chunkの可視性変化を拾えないパターン | 2026-12-13 |
 | D47 lifecycle IDのResourceLocation無条件parse | HG-0104aレビュー対応で検出した、動的実体IDを配置IDへ無条件parseするパターン | 2026-12-13 |
+| D48 deferred再開のdata-driven再解決と旧位置監査 | HG-0104aレビューで検出した、datapack再読込後に古い配置定義や新位置だけを見るパターン | 2026-12-13 |

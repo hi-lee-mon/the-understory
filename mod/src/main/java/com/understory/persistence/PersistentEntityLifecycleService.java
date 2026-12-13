@@ -55,6 +55,17 @@ public final class PersistentEntityLifecycleService {
         public boolean containsChunk(long chunkKey) {
             return chunkKeys.contains(chunkKey);
         }
+
+        /** 位置変更またぎの監査用に、2つのbounded areaを重複なく合成する。 */
+        public static SearchArea union(SearchArea first, SearchArea second) {
+            List<Long> keys = new ArrayList<>(first.chunkKeys());
+            for (long key : second.chunkKeys()) {
+                if (!keys.contains(key)) {
+                    keys.add(key);
+                }
+            }
+            return new SearchArea(keys);
+        }
     }
 
     public record EntityMatch<T extends Entity>(T entity, boolean visible) {

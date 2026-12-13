@@ -175,6 +175,16 @@ public final class ContentPlacementService {
 
     /** 検証・後続の動的生成からも使える実体化処理。戻り値は新規実体化・既存再利用・deferred受付のいずれかが起きたか。 */
     public static boolean materialize(ServerLevel level, String placementId, PlacementDefinition placement, Position pos) {
+        return materialize(level, placementId, placement, pos, salvageSearchArea(pos), pos);
+    }
+
+    private static boolean materialize(
+            ServerLevel level,
+            String placementId,
+            PlacementDefinition placement,
+            Position pos,
+            PersistentEntityLifecycleService.SearchArea searchArea,
+            Position legacyPos) {
         ContentPlacementData state = placementData(level.getServer());
         if ("environment_text".equals(placement.type())) {
             return materializeEnvironmentText(level, placementId, placement, pos, state);
@@ -212,14 +222,14 @@ public final class ContentPlacementService {
         if (sharedTerminal || individualTerminal) {
             // 拾得済みでもhiddenへ残った重複表示を放置すると、後からvisibleになったとき二重拾得へ戻る。
             // 読めているvisible/hidden sectionから一致実体を掃除し、未読sectionへは次回chunk load/materializeで再度掛ける。
-            retireSalvageObjectCopies(level, blockPos(pos), placementId, placement.targetUuid());
+            retireSalvageObjectCopiesInArea(level, searchArea, blockPos(pos), placementId, placement.targetUuid());
             return false;
         }
 
         PersistentEntityLifecycleService.Resolution<SalvageObjectEntity> resolution = PersistentEntityLifecycleService.reconcile(
                 level,
                 SalvageObjectEntity.class,
-                salvageSearchArea(pos),
+                searchArea,
                 entity -> placementId.equals(entity.placementId()) && entity.targetUuid().equals(placement.targetUuid()),
                 true,
                 // 台帳なし初回は同tick生成を保ち、既存実体がありうる台帳済み配置だけ厳密にdeferredへする。
@@ -236,8 +246,8 @@ public final class ContentPlacementService {
                     entity.setPos(seated.getX() + 0.5D, seated.getY(), seated.getZ() + 0.5D);
                 });
         if (resolution.action() == PersistentEntityLifecycleService.LifecycleAction.DEFERRED_UNLOADED) {
-            PersistentEntityLifecycleService.defer(level, lifecycleKey, salvageSearchArea(pos), blockPos(pos),
-                    () -> materializeCurrentSalvageObject(level, placementId));
+            PersistentEntityLifecycleService.defer(level, lifecycleKey, searchArea, blockPos(pos),
+                    () -> materializeCurrentSalvageObject(level, placementId, legacyPos));
             return true;
         }
         if (resolution.presentOrDeferred()) {
@@ -252,7 +262,7 @@ public final class ContentPlacementService {
      * deferred再試行では配置定義を捕捉済みオブジェクトへ固定せず、現在のデータ駆動定義へ解決し直す。
      * datapack再読込で削除・別type・別dimensionへ変わった配置は、古い定義から復活させずdeferredを閉じる。
      */
-    private static void materializeCurrentSalvageObject(ServerLevel level, String placementId) {
+    private static void materializeCurrentSalvageObject(ServerLevel level, String placementId, Position legacyPos) {
         ResourceLocation placementKey = ResourceLocation.tryParse(placementId);
         PlacementDefinition current = placementKey == null ? null : UnderstoryContentManager.placements().get(placementKey);
         boolean usable = current != null
@@ -263,7 +273,13 @@ public final class ContentPlacementService {
             PersistentEntityLifecycleService.clearDeferred(level, salvageLifecycleKey(placementId));
             return;
         }
-        materialize(level, placementId, current, currentPos.get());
+        PersistentEntityLifecycleService.SearchArea auditArea = salvageSearchArea(currentPos.get());
+        if (!currentPos.get().equals(legacyPos)) {
+            // datapack再読込で正典位置が動いても、旧位置へ保存済みの実体を見落として二重生成しない。
+            // 位置移行の扱いは別課題にし、ここでは同一配置IDの実体を採用して一意性を守る。
+            auditArea = PersistentEntityLifecycleService.SearchArea.union(auditArea, salvageSearchArea(legacyPos));
+        }
+        materialize(level, placementId, current, currentPos.get(), auditArea, legacyPos);
     }
 
     /** 座席直しは最大2ブロック横へ動くため、実際に横切りうるchunkだけを走査対象にする。 */
@@ -277,7 +293,21 @@ public final class ContentPlacementService {
 
     /** 拾得・世代交代の直後に、同じ配置ID/対象者の残余表示をvisible/hidden sectionから除去する。 */
     public static int retireSalvageObjectCopies(ServerLevel level, BlockPos center, String placementId, Optional<UUID> targetUuid) {
-        PersistentEntityLifecycleService.SearchArea area = PersistentEntityLifecycleService.SearchArea.aroundBlock(center, 2);
+        return retireSalvageObjectCopiesInArea(
+                level,
+                PersistentEntityLifecycleService.SearchArea.aroundBlock(center, 2),
+                center,
+                placementId,
+                targetUuid);
+    }
+
+    /** 位置変更またぎや座席ずれを含むときは、呼び出し側が合成したbounded areaを渡す。 */
+    static int retireSalvageObjectCopiesInArea(
+            ServerLevel level,
+            PersistentEntityLifecycleService.SearchArea area,
+            BlockPos center,
+            String placementId,
+            Optional<UUID> targetUuid) {
         PersistentEntityLifecycleService.RetireResult<SalvageObjectEntity> retired = PersistentEntityLifecycleService.retire(
                 level,
                 SalvageObjectEntity.class,

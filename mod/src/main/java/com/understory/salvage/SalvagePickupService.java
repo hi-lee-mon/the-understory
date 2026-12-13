@@ -5,6 +5,7 @@ import com.understory.attachment.UnderstoryAttachments;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.item.OriginData;
 import com.understory.item.UnderstoryDataComponents;
+import com.understory.persistence.PersistentEntityLifecycleService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -120,8 +121,15 @@ public final class SalvagePickupService {
         // hiddenへ残った同IDの重複表示まで掃除する。拾った実体が座席直しで境界を跨いでいても、
         // 走査中心は配置正本へ戻す。動配置など定義へないIDだけ、拾った位置をfallbackにする。
         BlockPos retireCenter = retirementCenter(entity);
-        ContentPlacementService.retireSalvageObjectCopies(
-                player.serverLevel(), retireCenter, entity.placementId(), entity.targetUuid());
+        PersistentEntityLifecycleService.SearchArea retireArea =
+                PersistentEntityLifecycleService.SearchArea.aroundBlock(retireCenter, 2);
+        if (!retireCenter.equals(entity.blockPosition())) {
+            retireArea = PersistentEntityLifecycleService.SearchArea.union(
+                    retireArea,
+                    PersistentEntityLifecycleService.SearchArea.aroundBlock(entity.blockPosition(), 2));
+        }
+        ContentPlacementService.retireSalvageObjectCopiesInArea(
+                player.serverLevel(), retireArea, retireCenter, entity.placementId(), entity.targetUuid());
         return true;
     }
 
