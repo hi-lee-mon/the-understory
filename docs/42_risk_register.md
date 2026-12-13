@@ -560,11 +560,11 @@ Issue #7 の完了条件は「docs/42_risk_register.md 作成」。Issue 熟考�
 | 発生確率 | P2 |
 | 現在スコア | 6・黄 |
 | 早期警戒指標 | ① スライス専用のハードコード（座標・条件・対象の直書き）が拡張前提の記述なしに設計に残る（観測源：設計レビュー・実装記録）② 「スライスでは動くが次章で書き直し」が判明した実装の発生（契機：イベント駆動——発覚時・コードレビュー時）③ 外挿の入力実績（「一回限り vs 章当たり」の工数分離——docs/40 §6）が取れない粒度の実装記録（観測源：docs/40 §6 工数記録）④ 章追加＝アンカー座標登録で済む構造（57-U1-Q1 案C 採用済み）から逸脱する実装の兆候（観測源：設計レビュー） |
-| 緩和設計 | docs/40 §4.7 の拡張前提規格＋ADR-0002 のデータ駆動方針（構造物・バイオーム・肌＝JSON、骨格＝決定論関数）＋設計レビュー時に「この実装は次章で再利用できるか」の観点を必須化。負債化が判明した実装は「作り捨て」として分離し量産母数から除外する。 |
+| 緩和設計 | docs/40 §4.7 の拡張前提規格＋ADR-0002 のデータ駆動方針（構造物・バイオーム・肌＝JSON、骨格＝決定論関数）＋設計レビュー時に「この実装は次章で再利用できるか」の観点を必須化＋保存schema棚卸し `work/schema/save_schema_inventory.json` と `scripts/check_save_schema.py` によるSavedData/attachmentの版・raw例外・CI退行検出（SAVE-01——2026-12-13追加）。負債化が判明した実装は「作り捨て」として分離し量産母数から除外する。 |
 | 発生時対処 | 該当実装を本行に列挙（場所・内容・量産時改修見込み）し、docs/40 §7 台帳へ「量産フェーズ改善候補」として書き戻す。基盤改修が正典変更を伴う場合は §4 要承認化。発生記録自体が判断履歴として残る（P-RR-06）。 |
 | 残存リスク | スライス期の速度優先との緊張——負債の許容自体は否定せず「記録された負債」と「隠れた負債」を分ける運用で緩和（記録されれば判断履歴になる）。**想定残存スコア＝S2×P2＝4（緑）** |
 | 状態 | watching |
-| 接続先 | docs/40 §4.7/§7・P-VS-04・ADR-0002・docs/57 §2 57-H-07（アンカー方式）・docs/40 §6（外挿モデル） |
+| 接続先 | docs/40 §4.7/§7・P-VS-04・ADR-0002・docs/57 §2 57-H-07（アンカー方式）・docs/40 §6（外挿モデル）・docs/77_save_schema_inventory.md・work/schema/save_schema_inventory.json・scripts/check_save_schema.py・PR #184 |
 | 出典 | 本ユニットの棚卸し検出——docs/40 §4.7/§6・P-VS-04 からの派生リスク |
 
 ---
@@ -1459,6 +1459,8 @@ P-RR-06（終了条件の設計）と §1.10 の運用面：
 
 
 | RV-2026-12-13-02 | Issue 受入票 | Devin セッション（Issue #180 運用基盤工程） | —（新規行 0 件）・R-13（監視継続） | Issue #180（引き継ぎログのグラフ構造と部分読込仕組み）の完了時走査——`work/handoff/nodes/` を正本、生成 `STATE.md`/`INDEX.md` をビューとする schema v1、29初期ノード、validate/generate/check script、CI check、ADR-0011、旧STATEのHG-9001 archiveを導入し、closeoutで4ノードを追加して33 nodes・0 warningsの `python3 scripts/handoff_graph.py check` PASSを確認。重複ID/参照切れ/型不正/stale生成物は一時不正データで exit 1 を確認。導入後レビューで旧STATEの未決・長期監視項目の一部（Phase境界手続き、環境更新承認待ち、GitHub security設定、旧承認待ち残表記）が初期ノードへ漏れていたため、同じcloseoutで HG-0006/HG-0206/HG-0207/HG-0208 を追加し、review_checklist C36へ再発防止を追加（最終33 nodes）。**P1**：完了対象の Issue #180・work/handoff・ADR-0011に「Issue #7」「リスク台帳」「docs/42」宛の手渡し行はなかった。**P2**：新規リスク・前提・依存・課題の行化なし。**P3**：R-13（属人化）は引き継ぎノード化で緩和が強化されたため接続先と早期警戒指標を更新したが、運用開始直後でノード更新忘れが未観測のため 5・黄 watching のまま据置。**P4・追加しない/行化しない判断3件**（G-RR-06）：(a) `review_after` と孤児がwarning止まりな点＝導入初期は未整備ノードのノイズを避ける運用判断。警告が放置される実害が出た場合にfail化を再検討する (b) 過去STATEの意味分割が未完な点＝HG-9001に原本を保存し、必要時抜き出しを意図的な段階移行とする。現行判断に必要な情報が欠けた場合だけ個別ノード化を再検討する (c) 一部の古いdocsが「STATE.mdへ転記」表現を残す点＝生成STATEに互換節名を残し、AGENTS/README/impl_guideでノード更新を優先する。実際に直接編集や参照切れが起きた場合にdocs更新を再検討する。R-13・R-16など既存監視行は継続 | Issue #180完了コメントへ摘要・R-13更新・work/handoffノード追加・review_checklist C36追加 | PR #181・本票 |
+
+| RV-2026-12-13-03 | Issue 受入票 | Devin セッション（Issue #183/SAVE-01 実装工程） | —（新規行 0 件）・R-16（監視継続）・R-46（closed維持） | Issue #183（SAVE-01 保存schema棚卸し・lint・共有SavedData版管理）の完了時走査——15 SavedData/8 attachmentの棚卸しmanifest、生成docs/77、schema lint、CI組込み、`BinBindingsData`/`VillageProgressData`/`SharedChronicleData`/`TwiceDiscardedData` のschema_version=1、schema欠損の初版1読み替え、`PlayerDiscards` 未来版押し戻し禁止、VS-11旧tag検証を実装。`scripts/gradle-run.sh build` PASS、`python3 scripts/check_save_schema.py check` PASS（15 SavedData/8 attachments）、`python3 scripts/handoff_graph.py check` PASS（33 nodes/0 warnings）、VS-11 pass=35 fail=0・VS-28 pass=63 fail=0・VS-03 pass=15 fail=0。lint悪例では未登録SavedData、未版管理SavedData、typed schema不一致、ルートschema削除、改行した未登録attachment、不完全manifest行、import済み`CompoundTag`短名、引数改行を確認し、検出/誤判定回避へ修正した。**P1**：Issue #183・docs/77・棚卸しmanifest・対象Javaに「Issue #7」「リスク台帳」「docs/42」宛の手渡し行はなかった。`BinBindingsData` コメントのdocs/42 R-46参照だけを検出。**P2**：新規リスク・前提・依存・課題の行化なし。**P3**：R-16（拡張前提を欠いた技術負債）は保存schema棚卸しとCI lintで緩和が強化されたため緩和設計・接続先へ追加したが、raw attachment typed record化・共通migration helper・章量産lintは未完なので 6・黄 watching のまま据置。R-46（口紐付無制限増加）はschema版追加で台帳掃除の既存仕様を変更しておらず、VS-03回帰もPASSのため closed を維持。**P4・追加しない/行化しない判断3件**（G-RR-06）：(a) raw `CompoundTag` attachmentのtyped record化と未知フィールド保全はSAVE-01の明示非スコープであり、監査プログラムHG-0102内の次段として追跡する。独立リスクへ重複起票せず、次チケットでraw例外が残るまま第2章量産へ進む場合だけ再検討する (b) 保存→完全停止→再起動回帰はHG-0103で扱う既定の検証課題であり、SAVE-01のschema読み替えだけでは証明しない。再起動後にschema_versionや個別/共有状態が消える観測が出た場合に課題行化を再検討する (c) lintはJava構文解析器ではなく静的文字列ガードで、共通base導入時は更新が必要——現行の直接`extends SavedData`と`UnderstoryAttachments`登録形では悪例検出を確認済み。間接継承や別登録方式を導入する設計が出た場合だけ強化範囲を再検討する。R-15・R-16など既存監視行は継続 | Issue #183完了コメントへ摘要・R-16更新・work/handoffノード更新・review_checklist D37追加 | PR #184・本票 |
 
 ### 3.9 台帳自体の保守と改訂権限
 
