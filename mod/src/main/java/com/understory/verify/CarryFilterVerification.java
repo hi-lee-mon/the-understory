@@ -152,8 +152,7 @@ public final class CarryFilterVerification {
         TheUnderstory.LOGGER.info("[H-05][D3] 死亡喪失 5個→切捨1個: {}", d3 ? "PASS" : "FAIL");
 
         TheUnderstory.LOGGER.info("[H-05] verification end: pass={} fail={}", pass, fail);
-        TheUnderstory.LOGGER.info("[H-05] verification complete — halting server");
-        server.halt(false);
+        VerificationChecker.haltServerIfGloballyEnabled(server);
     }
     private static java.util.function.Predicate<ItemStack> registeredAs(ItemStack target) {
         java.util.Optional<String> key = com.understory.registry.SalvageRegistryService.registrationKey(target);

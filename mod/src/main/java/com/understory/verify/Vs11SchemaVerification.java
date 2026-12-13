@@ -78,8 +78,7 @@ public final class Vs11SchemaVerification {
 
         TheUnderstory.LOGGER.info("[VS-11] verification end: pass={} fail={}", check.pass, check.fail);
         if (Boolean.parseBoolean(System.getProperty("understory.vs11halt", "true"))) {
-            TheUnderstory.LOGGER.info("[VS-11] verification complete — halting server");
-            server.halt(false);
+            VerificationChecker.haltServerIfGloballyEnabled(server);
         }
     }
 

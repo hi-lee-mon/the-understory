@@ -147,8 +147,7 @@ public final class Vs16SalvageObjectVerification {
     private static void finish(MinecraftServer server, VerificationChecker check) {
         TheUnderstory.LOGGER.info("[VS-16] verification end: pass={} fail={}", check.pass, check.fail);
         if (Boolean.parseBoolean(System.getProperty("understory.vs16halt", "true"))) {
-            TheUnderstory.LOGGER.info("[VS-16] verification complete — halting server");
-            server.halt(false);
+            VerificationChecker.haltServerIfGloballyEnabled(server);
         }
     }
 

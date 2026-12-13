@@ -53,8 +53,7 @@ public final class DimensionVerification {
         // 検証ランは自動停止——専用サーバーがポートを占有し続けて次回起動を阻害するのを防ぐ
         // （-Dunderstory.h01halt=false で停止を無効化——対話探索したい場合用）
         if (Boolean.parseBoolean(System.getProperty("understory.h01halt", "true"))) {
-            TheUnderstory.LOGGER.info("[H-01] verification complete — halting server");
-            server.halt(false);
+            VerificationChecker.haltServerIfGloballyEnabled(server);
         }
     }
 

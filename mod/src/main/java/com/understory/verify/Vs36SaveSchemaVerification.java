@@ -39,10 +39,6 @@ public final class Vs36SaveSchemaVerification {
         verifyNomi(check);
         verifySchemaRules(check);
         check.finish("vs36");
-        if (Boolean.parseBoolean(System.getProperty("understory.vs36halt", "true"))) {
-            TheUnderstory.LOGGER.info("[VS-36] verification complete — halting server");
-            event.getServer().halt(false);
-        }
     }
 
     private static void verifyVillage(VerificationChecker check) {

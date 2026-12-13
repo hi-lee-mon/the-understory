@@ -381,8 +381,7 @@ public final class Vs18OriginDeliveryVerification {
             }
             TheUnderstory.LOGGER.info("[VS-18] verification end: pass={} fail={}", check.pass, check.fail);
             if (Boolean.parseBoolean(System.getProperty("understory.vs18halt", "true"))) {
-                TheUnderstory.LOGGER.info("[VS-18] verification complete — halting server");
-                server.halt(false);
+                VerificationChecker.haltServerIfGloballyEnabled(server);
             }
         }
 

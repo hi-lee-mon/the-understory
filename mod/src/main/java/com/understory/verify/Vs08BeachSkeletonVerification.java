@@ -800,7 +800,7 @@ public final class Vs08BeachSkeletonVerification {
         private void finish() {
             TheUnderstory.LOGGER.info("[VS-08] verification end: pass={} fail={}", check.pass, check.fail);
             if (Boolean.parseBoolean(System.getProperty("understory.vs08halt", "true"))) {
-                server.halt(false);
+                VerificationChecker.haltServerIfGloballyEnabled(server);
             }
         }
     }

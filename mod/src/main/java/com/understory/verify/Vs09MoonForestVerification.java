@@ -721,7 +721,7 @@ public final class Vs09MoonForestVerification {
         private void finish() {
             TheUnderstory.LOGGER.info("[VS-09] verification end: pass={} fail={}", check.pass, check.fail);
             if (Boolean.parseBoolean(System.getProperty("understory.vs09halt", "true"))) {
-                server.halt(false);
+                VerificationChecker.haltServerIfGloballyEnabled(server);
             }
         }
     }

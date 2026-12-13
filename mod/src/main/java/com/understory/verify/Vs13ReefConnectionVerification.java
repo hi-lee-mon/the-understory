@@ -377,7 +377,7 @@ public final class Vs13ReefConnectionVerification {
         private void finish() {
             TheUnderstory.LOGGER.info("[VS-13] verification end: pass={} fail={}", check.pass, check.fail);
             if (Boolean.parseBoolean(System.getProperty("understory.vs13halt", "true"))) {
-                server.halt(false);
+                VerificationChecker.haltServerIfGloballyEnabled(server);
             }
         }
     }

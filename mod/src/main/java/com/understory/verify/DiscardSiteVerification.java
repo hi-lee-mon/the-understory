@@ -235,8 +235,7 @@ public final class DiscardSiteVerification {
 
         TheUnderstory.LOGGER.info("[VS-12] verification end: pass={} fail={}", pass, fail);
         if (Boolean.parseBoolean(System.getProperty("understory.h01halt", "true"))) {
-            TheUnderstory.LOGGER.info("[VS-12] verification complete — halting server");
-            server.halt(false);
+            VerificationChecker.haltServerIfGloballyEnabled(server);
         }
     }
 

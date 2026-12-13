@@ -131,8 +131,7 @@ public final class TransferVerification {
 
         TheUnderstory.LOGGER.info("[H-03] verification end: pass={} fail={}", pass, fail);
         if (Boolean.parseBoolean(System.getProperty("understory.h01halt", "true"))) {
-            TheUnderstory.LOGGER.info("[H-03] verification complete — halting server");
-            server.halt(false);
+            VerificationChecker.haltServerIfGloballyEnabled(server);
         }
     }
 

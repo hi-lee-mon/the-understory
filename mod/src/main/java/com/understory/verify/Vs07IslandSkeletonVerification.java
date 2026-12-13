@@ -369,7 +369,7 @@ public final class Vs07IslandSkeletonVerification {
                     generationMillis.size(), format(p95), format(worst), format(syncWaitP95), format(mspt), format(initialTransferMillis));
             TheUnderstory.LOGGER.info("[VS-07] verification end: pass={} fail={}", check.pass, check.fail);
             if (Boolean.parseBoolean(System.getProperty("understory.vs07halt", "true"))) {
-                server.halt(false);
+                VerificationChecker.haltServerIfGloballyEnabled(server);
             }
         }
 

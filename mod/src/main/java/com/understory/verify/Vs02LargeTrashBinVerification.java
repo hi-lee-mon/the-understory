@@ -149,8 +149,7 @@ public final class Vs02LargeTrashBinVerification {
 
         TheUnderstory.LOGGER.info("[VS-02] verification end: pass={} fail={}", check.pass, check.fail);
         if (Boolean.parseBoolean(System.getProperty("understory.vs02halt", "true"))) {
-            TheUnderstory.LOGGER.info("[VS-02] verification complete — halting server");
-            server.halt(false);
+            VerificationChecker.haltServerIfGloballyEnabled(server);
         }
     }
 

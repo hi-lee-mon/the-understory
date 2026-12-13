@@ -456,8 +456,7 @@ public final class Vs32MoonlitIsletVerification {
     private static void finish(MinecraftServer server, VerificationChecker check) {
         TheUnderstory.LOGGER.info("[VS-32] verification end: pass={} fail={}", check.pass, check.fail);
         if (Boolean.parseBoolean(System.getProperty("understory.vs32halt", "true"))) {
-            TheUnderstory.LOGGER.info("[VS-32] verification complete — halting server");
-            server.halt(false);
+            VerificationChecker.haltServerIfGloballyEnabled(server);
         }
     }
 }

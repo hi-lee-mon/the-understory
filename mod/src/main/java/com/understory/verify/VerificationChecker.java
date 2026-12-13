@@ -1,6 +1,8 @@
 package com.understory.verify;
 
 import com.understory.TheUnderstory;
+import net.minecraft.server.MinecraftServer;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /** VS検証のカウントとログ形式を束ねる共通部品。従来の出力形式を変えずに置き換えられるよう style で保持する。 */
 final class VerificationChecker {
@@ -44,5 +46,20 @@ final class VerificationChecker {
 
     void finish(String name) {
         TheUnderstory.LOGGER.info("[UnderstoryVerify] {} verification end pass={} fail={}", name, pass, fail);
+        boolean specificallyEnabled = Boolean.parseBoolean(System.getProperty("understory." + name + "halt", "true"));
+        if (!specificallyEnabled) {
+            return;
+        }
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server != null) {
+            haltServerIfGloballyEnabled(server);
+        }
+    }
+
+    /** 検証サーバーを止める。対話確認や高速回帰では -Dunderstory.verificationHalt=false で無効化する。 */
+    static void haltServerIfGloballyEnabled(MinecraftServer server) {
+        if (Boolean.parseBoolean(System.getProperty("understory.verificationHalt", "true"))) {
+            server.halt(false);
+        }
     }
 }

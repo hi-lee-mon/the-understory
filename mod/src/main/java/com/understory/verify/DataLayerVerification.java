@@ -165,8 +165,7 @@ public final class DataLayerVerification {
 
         TheUnderstory.LOGGER.info("[H-15/04] verification end: pass={} fail={}", pass, fail);
         if (Boolean.parseBoolean(System.getProperty("understory.h01halt", "true"))) {
-            TheUnderstory.LOGGER.info("[H-15/04] verification complete — halting server");
-            server.halt(false);
+            VerificationChecker.haltServerIfGloballyEnabled(server);
         }
     }
 }

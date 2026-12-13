@@ -71,5 +71,8 @@ jobs:
         env:
           VERIFY: vs05
 
+      - name: VS-37 restart persistence regression
+        run: scripts/run-vs-restart-regression.sh vs37
+
       - name: OSV dependency audit
         run: scripts/security-audit.py

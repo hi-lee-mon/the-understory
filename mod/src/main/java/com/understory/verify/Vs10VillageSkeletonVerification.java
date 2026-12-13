@@ -483,7 +483,7 @@ public final class Vs10VillageSkeletonVerification {
         private void finish() {
             TheUnderstory.LOGGER.info("[VS-10] verification end: pass={} fail={}", check.pass, check.fail);
             if (Boolean.parseBoolean(System.getProperty("understory.vs10halt", "true"))) {
-                server.halt(false);
+                VerificationChecker.haltServerIfGloballyEnabled(server);
             }
         }
     }

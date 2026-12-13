@@ -36,6 +36,7 @@ bin/
 run/
 run-client*/
 run-regression/
+run-restart-regression/
 !**/src/**/run/
 **/src/generated/**/.cache/
 repo/

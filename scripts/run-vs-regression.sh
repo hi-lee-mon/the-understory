@@ -3,6 +3,8 @@
 # 使い方: scripts/run-vs-regression.sh [vs02 ...]
 # 集計行が出た時点で検証は完了している。R-48の停止遅延で残る使い捨てサーバーは、
 # runディレクトリをcwdに持つdevlaunchプロセスだけを特定して止める。
+# 高速回帰では従来どおり集計後に切断するため central halt は無効化し、
+# 正常停止・保存・再起動は scripts/run-vs-restart-regression.sh で検証する。
 # 地形検証は結果を再現可能にするため、既定では既存開発ワールドと同じ固定シードを使う。
 # 単一シードの偶然合格を疑うときは別シードでも地形系を実行する:
 # UNDERSTORY_REGRESSION_SEED=<seed> scripts/run-vs-regression.sh vs08 vs09 vs13
@@ -50,7 +52,7 @@ for verify in "${verifications[@]}"; do
   : >"$log"
   echo "== $verify =="
 
-  VERIFY="$verify" scripts/gradle-run.sh runServer -PunderstoryRunDir="$run_dir" >"$log" 2>&1 &
+  VERIFY="$verify" JAVA_TOOL_OPTIONS="-Dunderstory.verificationHalt=false ${JAVA_TOOL_OPTIONS:-}" scripts/gradle-run.sh runServer -PunderstoryRunDir="$run_dir" >"$log" 2>&1 &
   runner_pid=$!
   deadline=$((SECONDS + 180))
   stopped_after_result=false

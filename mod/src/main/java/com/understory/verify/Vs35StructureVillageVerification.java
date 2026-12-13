@@ -39,27 +39,41 @@ import java.util.Optional;
 /** S2-06 自動検証——構造量産規格・内装密度・住人AI・施設運用・配置schema移行。実行：-Dunderstory.vs35verify=true */
 public final class Vs35StructureVillageVerification {
     private static boolean tickStarted = false;
+    private static long finishAt = -1L;
+    private static VerificationChecker pendingCheck;
+    private static String restartHiddenObjectId;
+    private static Position restartHiddenObjectPos;
+    private static boolean restartHiddenFirst;
+    private static boolean restartHiddenSecond;
+    private static boolean restartHiddenForcedBefore;
 
     private Vs35StructureVillageVerification() {
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {
-        if (!Boolean.parseBoolean(System.getProperty("understory.vs35verify", "false")) || tickStarted) {
+        if (!Boolean.parseBoolean(System.getProperty("understory.vs35verify", "false"))) {
             return;
         }
-        if (event.getServer().getTickCount() < 40) {
+        if (!tickStarted) {
+            if (event.getServer().getTickCount() < 40) {
+                return;
+            }
+            tickStarted = true;
+            finishAt = event.getServer().getTickCount() + 20;
+            runVerification(event.getServer());
             return;
         }
-        tickStarted = true;
-        runVerification(event.getServer());
+        if (pendingCheck != null && event.getServer().getTickCount() >= finishAt) {
+            finishVerification(event.getServer());
+        }
     }
 
     private static void runVerification(MinecraftServer server) {
         VerificationChecker check = new VerificationChecker("S2-06", VerificationChecker.Style.STATUS_THEN_LABEL_ERROR);
+        pendingCheck = check;
         ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         if (level == null) {
             check.expect(false, "国次元が存在する");
-            check.finish("vs35");
             return;
         }
         try {
@@ -75,6 +89,36 @@ public final class Vs35StructureVillageVerification {
         } catch (Exception e) {
             check.expect(false, "検証で例外が発生しない");
             TheUnderstory.LOGGER.error("[S2-06] verification exception", e);
+        }
+    }
+
+    private static void finishVerification(MinecraftServer server) {
+        VerificationChecker check = pendingCheck;
+        pendingCheck = null;
+        if (check == null) {
+            return;
+        }
+        try {
+            if (restartHiddenObjectId != null && restartHiddenObjectPos != null) {
+                ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+                if (level == null) {
+                    check.expect(false, "再起動後のhidden chunk確認で国次元が存在する");
+                } else {
+                    try {
+                        ContentPlacementData state = ContentPlacementService.placementData(server);
+                        List<SalvageObjectEntity> copies = salvageObjectsInEntitySections(level, restartHiddenObjectPos, restartHiddenObjectId);
+                        check.expect(restartHiddenFirst && restartHiddenSecond
+                                        && state.isMaterialized(restartHiddenObjectId)
+                                        && copies.size() == 1,
+                                "再起動後のhidden chunk実体が遅延読込後も重複なく1件へ畳まれる count=" + copies.size());
+                    } finally {
+                        level.setChunkForced(restartHiddenObjectPos.x() >> 4, restartHiddenObjectPos.z() >> 4, restartHiddenForcedBefore);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            check.expect(false, "再起動後の遅延確認で例外が発生しない");
+            TheUnderstory.LOGGER.error("[S2-06] delayed verification exception", e);
         }
         check.finish("vs35");
     }
@@ -151,17 +195,24 @@ public final class Vs35StructureVillageVerification {
         Position archivePos = ContentPlacementService.resolvePosition(archive).orElseThrow();
         BlockPos barrelPos = new BlockPos(archivePos.x() - 2, archivePos.y() + 1, archivePos.z());
         BlockPos carpetPos = new BlockPos(archivePos.x() - 1, archivePos.y() + 1, archivePos.z() + 1);
-        level.setBlock(barrelPos, Blocks.DIAMOND_BLOCK.defaultBlockState(), 3);
-        level.setBlock(carpetPos, Blocks.AIR.defaultBlockState(), 3);
-        state.clearPlacement(archiveId);
-        state.markMaterializedAt(archiveId, 2, new BlockPos(archivePos.x(), archivePos.y(), archivePos.z()).asLong());
-        ContentPlacementService.materialize(level, archiveId, archive, archivePos);
-        check.expect(level.getBlockState(barrelPos).is(Blocks.DIAMOND_BLOCK),
-                "schema移行はプレイヤー改変済みブロックを上書きしない");
-        check.expect(level.getBlockState(carpetPos).is(Blocks.BLUE_CARPET),
-                "schema移行は空いている内装欠損だけを補う");
-        check.expect(state.materializedSchemaVersion(archiveId) == ContentPlacementService.PLACEMENT_SCHEMA_VERSION,
-                "schema v1/v2の村構造行が冪等に現行schemaへ進む");
+        var originalBarrelState = level.getBlockState(barrelPos);
+        var originalCarpetState = level.getBlockState(carpetPos);
+        try {
+            level.setBlock(barrelPos, Blocks.DIAMOND_BLOCK.defaultBlockState(), 3);
+            level.setBlock(carpetPos, Blocks.AIR.defaultBlockState(), 3);
+            state.clearPlacement(archiveId);
+            state.markMaterializedAt(archiveId, 2, new BlockPos(archivePos.x(), archivePos.y(), archivePos.z()).asLong());
+            ContentPlacementService.materialize(level, archiveId, archive, archivePos);
+            check.expect(level.getBlockState(barrelPos).is(Blocks.DIAMOND_BLOCK),
+                    "schema移行はプレイヤー改変済みブロックを上書きしない");
+            check.expect(level.getBlockState(carpetPos).is(Blocks.BLUE_CARPET),
+                    "schema移行は空いている内装欠損だけを補う");
+            check.expect(state.materializedSchemaVersion(archiveId) == ContentPlacementService.PLACEMENT_SCHEMA_VERSION,
+                    "schema v1/v2の村構造行が冪等に現行schemaへ進む");
+        } finally {
+            level.setBlock(barrelPos, originalBarrelState, 3);
+            level.setBlock(carpetPos, originalCarpetState, 3);
+        }
     }
 
     private static void verifyEnvironmentalStorytelling(VerificationChecker check, ServerLevel level) {
@@ -199,6 +250,19 @@ public final class Vs35StructureVillageVerification {
         String hiddenObjectId = "understory:vs23_letter_scrap_entrance_2";
         PlacementDefinition hiddenObject = UnderstoryContentManager.placements().get(ResourceLocation.parse(hiddenObjectId));
         Position hiddenObjectPos = ContentPlacementService.resolvePosition(hiddenObject).orElseThrow();
+        if (isRestartSecondRun()) {
+            // 再起動直後は保存実体がentity sectionへ乗っていない。先に冪等化だけ行い、
+            // その後の自然なchunk読み込み相当で保存実体が1件だけ復帰することを20tick後に確認する。
+            restartHiddenObjectId = hiddenObjectId;
+            restartHiddenObjectPos = hiddenObjectPos;
+            restartHiddenFirst = ContentPlacementService.materialize(level, hiddenObjectId, hiddenObject, hiddenObjectPos);
+            restartHiddenSecond = ContentPlacementService.materialize(level, hiddenObjectId, hiddenObject, hiddenObjectPos);
+            restartHiddenForcedBefore = level.getForcedChunks().contains(net.minecraft.world.level.ChunkPos.asLong(
+                    hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4));
+            level.setChunkForced(hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4, true);
+            level.getChunk(hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4);
+            return;
+        }
         level.getChunk(hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4);
         boolean hiddenFirst = ContentPlacementService.materialize(level, hiddenObjectId, hiddenObject, hiddenObjectPos);
         List<SalvageObjectEntity> initialHiddenCopies = salvageObjectsInEntitySections(level, hiddenObjectPos, hiddenObjectId);
@@ -228,6 +292,11 @@ public final class Vs35StructureVillageVerification {
                 "hidden chunk内の拾得表示も二重実体化せず1体へ畳む first=" + hiddenFirst
                         + " duplicateAdded=" + duplicateAdded + " second=" + hiddenSecond
                         + " count=" + hiddenCopies.size() + " hidden=" + hiddenSectionObserved);
+    }
+
+    private static boolean isRestartSecondRun() {
+        return "restart".equals(System.getProperty("understory.restartRegressionPhase", ""))
+                || "verify".equals(System.getProperty("understory.restartRegressionPhase", ""));
     }
 
     private static List<SalvageObjectEntity> salvageObjectsInEntitySections(ServerLevel level, Position center, String placementId) {
@@ -497,17 +566,28 @@ public final class Vs35StructureVillageVerification {
                             + " biomes=" + addFeatures.biomes().size() + " features=" + addFeatures.features().size());
         }
         ForeignWorldData data = ForeignChunkService.data(server);
+        boolean restartSecondRun = isRestartSecondRun();
+        Optional<ForeignWorldData.ForeignSite> persistedSite = data.site("foreign_shared_spawn");
         long featureEvaluationsBefore = com.understory.worldgen.feature.ForeignObjectFeature.targetEvaluationsForVerification();
         server.overworld().getChunk(plannedForeign.getX() >> 4, plannedForeign.getZ() >> 4);
         long featureEvaluationsAfter = com.understory.worldgen.feature.ForeignObjectFeature.targetEvaluationsForVerification();
-        check.expect(featureEvaluationsBefore > 0 || featureEvaluationsAfter > featureEvaluationsBefore,
-                "共有異物の正式worldgen featureが目標chunkまで評価される");
+        if (restartSecondRun) {
+            check.expect(persistedSite.isPresent()
+                            && persistedSite.orElseThrow().isWorldgenComplete()
+                            && persistedSite.orElseThrow().overlayBlocks.size() >= 30,
+                    "再起動後は完了済みの共有異物worldgen台帳が残る");
+        } else {
+            check.expect(featureEvaluationsBefore > 0 || featureEvaluationsAfter > featureEvaluationsBefore,
+                    "共有異物の正式worldgen featureが目標chunkまで評価される");
+        }
         ForeignChunkService.processQueuedWorldgenSeeds(server);
         check.expect(data.site("foreign_shared_spawn").isPresent(),
                 "正式worldgen評価から共有異物サイトがserver tick側へ種付けされる");
         ForeignWorldData.ForeignSite site = data.site("foreign_shared_spawn").orElseThrow();
-        check.expect(ForeignWorldData.GENERATION_WORLDGEN_STAGED.equals(site.generationMode),
-                "共有異物は正式worldgen契機と同じシーダーで段階生成へ入る");
+        if (!restartSecondRun) {
+            check.expect(ForeignWorldData.GENERATION_WORLDGEN_STAGED.equals(site.generationMode),
+                    "共有異物は正式worldgen契機と同じシーダーで段階生成へ入る");
+        }
         List<Long> nanos = new ArrayList<>();
         for (int i = 0; i < 220 && !site.isWorldgenComplete(); i++) {
             nanos.add(ForeignChunkService.processWorldgenStaging(server));
@@ -516,8 +596,10 @@ public final class Vs35StructureVillageVerification {
         double worst = nanos.stream().mapToDouble(v -> v / 1_000_000.0D).max().orElse(999.0D);
         check.expect(site.isWorldgenComplete() && site.overlayBlocks.size() >= 30,
                 "共有異物の地表捕捉が段階ジョブで完了する");
-        check.expect(p95 <= 50.0D,
-                "共有異物の段階生成負荷 p95 が50ms以内 p95=" + format(p95) + "ms worst=" + format(worst) + "ms");
+        if (!restartSecondRun) {
+            check.expect(p95 <= 50.0D,
+                    "共有異物の段階生成負荷 p95 が50ms以内 p95=" + format(p95) + "ms worst=" + format(worst) + "ms");
+        }
     }
 
     private static void verifyVillageTickPerformance(VerificationChecker check, MinecraftServer server, ServerLevel level) {

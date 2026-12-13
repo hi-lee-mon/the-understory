@@ -116,7 +116,7 @@ public final class Vs28EndToEndVerification {
         ServerLevel country = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         if (country == null) {
             check.expect(false, "国次元が存在する");
-            finish(server, check);
+            finish(check);
             return;
         }
 
@@ -234,7 +234,7 @@ public final class Vs28EndToEndVerification {
                 TheUnderstory.LOGGER.error("[VS-28] restore exception", e);
             }
         }
-        finish(server, check);
+        finish(check);
     }
 
     private static void prepareDeterministicState(MinecraftServer server, ContentPlacementData placements,
@@ -862,11 +862,8 @@ public final class Vs28EndToEndVerification {
         return String.format(java.util.Locale.ROOT, "%.2f", value);
     }
 
-    private static void finish(MinecraftServer server, VerificationChecker check) {
+    private static void finish(VerificationChecker check) {
         check.finish("vs28");
-        if (Boolean.parseBoolean(System.getProperty("understory.vs28halt", "true"))) {
-            server.halt(false);
-        }
     }
 
 }

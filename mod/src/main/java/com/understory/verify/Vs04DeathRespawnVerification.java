@@ -113,7 +113,7 @@ public final class Vs04DeathRespawnVerification {
 
         TheUnderstory.LOGGER.info("[VS-04] verification end: pass={} fail={}", check.pass, check.fail);
         if (Boolean.parseBoolean(System.getProperty("understory.vs04halt", "true"))) {
-            server.halt(false);
+            VerificationChecker.haltServerIfGloballyEnabled(server);
         }
     }
 

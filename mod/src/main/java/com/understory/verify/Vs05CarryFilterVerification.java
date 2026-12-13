@@ -65,8 +65,7 @@ public final class Vs05CarryFilterVerification {
 
         TheUnderstory.LOGGER.info("[VS-05] verification end: pass={} fail={}", check.pass, check.fail);
         if (Boolean.parseBoolean(System.getProperty("understory.vs05halt", "true"))) {
-            TheUnderstory.LOGGER.info("[VS-05] verification complete — halting server");
-            server.halt(false);
+            VerificationChecker.haltServerIfGloballyEnabled(server);
         }
     }
 

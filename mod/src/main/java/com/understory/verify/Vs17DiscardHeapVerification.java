@@ -410,8 +410,7 @@ public final class Vs17DiscardHeapVerification {
 
             TheUnderstory.LOGGER.info("[VS-17] verification end: pass={} fail={}", check.pass, check.fail);
             if (Boolean.parseBoolean(System.getProperty("understory.vs17halt", "true"))) {
-                TheUnderstory.LOGGER.info("[VS-17] verification complete — halting server");
-                server.halt(false);
+                VerificationChecker.haltServerIfGloballyEnabled(server);
             }
         }
 
