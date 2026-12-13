@@ -23,7 +23,6 @@
 
 ## 現在の作業
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
-- [HG-0104](work/handoff/nodes/HG-0104-persistent-entity-lifecycle.md) 共通基盤・拾得表示・固定NPC/待ちぼうけの獣移行は完了。次は環境物語と4系統回帰（Issue #201/#202/#203/#204、PR #205/#206/#210）
 
 ## 次に進める順序
 1. [HG-0105](work/handoff/nodes/HG-0105-placement-indexing.md) 配置レコードを走査中心からID/座標/種別索引へ寄せ、章量産で増える配置検索を安定させる
@@ -53,6 +52,7 @@
 - [HG-0302](work/handoff/nodes/HG-0302-handoff-graph-implementation.md) STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入する（Issue #180、PR #181）
 - [HG-0301](work/handoff/nodes/HG-0301-review-checklist-repair.md) S2-07設計に混ざっていた再発防止項目の本文復元をPR #178でmainへ分離マージした（Issue #177、PR #178）
 - [HG-0300](work/handoff/nodes/HG-0300-issue-triage-2026-12-13.md) 長期滞留Issueを完了・常時・将来・判断待ちへ分類し、14件をクローズ。TX-LF残件はIssue #179へ分離（Issue #33/#179）
+- [HG-0104](work/handoff/nodes/HG-0104-persistent-entity-lifecycle.md) 共通基盤・拾得表示・固定NPC/待ちぼうけの獣・環境物語・foreign表示を移行し、hidden/chunk再読込/次元往復/再起動の回帰を固定。次は配置索引化（Issue #201/#202/#203/#204、PR #205/#206/#210/#212）
 - [HG-0103](work/handoff/nodes/HG-0103-restart-regression.md) 正常停止・全dimension保存・同一world再起動・再起動後の永続化読み戻しを通る代表回帰を導入した（Issue #198、PR #199）
 - [HG-0102](work/handoff/nodes/HG-0102-save-schema-foundation.md) 全保存データのschema_version・移行手続き・raw CompoundTag脱却方針を統一する（Issue #183/#186/#187/#188/#189、PR #184/#190/#192/#194/#196）
 - [HG-0101](work/handoff/nodes/HG-0101-operations-stopgap.md) checklist修復・Issue棚卸し・引き継ぎグラフ最小schemaを先に終わらせ、後続作業の土台を整える（Issue #177/#180、PR #178/#181）

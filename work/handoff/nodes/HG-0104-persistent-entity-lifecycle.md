@@ -3,14 +3,14 @@
   "id": "HG-0104",
   "title": "永続実体とhidden chunkの共通基盤",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-13",
-  "summary": "共通基盤・拾得表示・固定NPC/待ちぼうけの獣移行は完了。次は環境物語と4系統回帰",
+  "summary": "共通基盤・拾得表示・固定NPC/待ちぼうけの獣・環境物語・foreign表示を移行し、hidden/chunk再読込/次元往復/再起動の回帰を固定。次は配置索引化",
   "priority": 40,
   "issues": [201, 202, 203, 204],
-  "prs": [205, 206, 210],
+  "prs": [205, 206, 210, 212],
   "refs": [
     "work/scrum/review_checklist.md",
     "work/audits/2026-12-13_problem_inventory.md"
@@ -57,7 +57,7 @@
 
 - Issue #202 HG-0104a：共通scan/dedupe/defer/retire基盤と拾得表示——**完了（PR #206）**
 - Issue #203 HG-0104b：固定NPCと待ちぼうけの獣の移行——**完了（PR #210）**
-- Issue #204 HG-0104c：環境物語lifecycle、foreign leftover/edge compass、4系統回帰
+- Issue #204 HG-0104c：環境物語lifecycle、foreign leftover/edge compass、4系統回帰——**完了（PR #212）**
 
 ## HG-0104a 実装結果（Issue #202 / PR #206）
 
@@ -75,9 +75,26 @@
 - join後のdeferred監査では、旧候補がchunk unloadで見えない状態と実際の消滅を区別する。未読候補の台帳確定を待つ間も、既読の重複は先に1体へ畳む
 - 検証はVS-35 `pass=83 fail=0`、VS-22 `pass=67 fail=0`、build/schema/handoff PASS。最終Devin Reviewは0 findings、CI PASS
 
+## HG-0104c 実装結果（Issue #204 / PR #212）
+
+- 環境物語はentity scanへ乗せず、台帳位置・正典位置・自己修復・失敗時に台帳を進めない契約へ揃えた。自分が生成した看板は文章一致で判別して再利用し、文章の違う看板はプレイヤー設置物として上書き・除去・乗り越ししない
+- foreign leftoverと縁の羅針盤は共通のbounded visible/hidden scanへ移した。近接chunk未読時は新規生成せず、visible/hidden duplicateを1表示へ畳む。leftover半径4、compass半径8だけを見るため定常負荷は増やさない
+- 残置品の表示位置は現在の地表から毎回求め、既存表示も地形の上下へ追従させる。地形隆起後に埋まったまま再利用しない
+- VS-29にhidden縁の羅針盤、visible/hidden leftover duplicate、地形追従を固定。VS-35に環境物語probe、所有判別、欠損修復、再起動後修復を固定。再起動用の欠損はrestart回帰の1回目だけ作り、通常VERIFY起動で開発worldを汚さない
+- 検証はbuild/schema/handoff PASS、通常回帰vs20/vs23/vs28/vs29/vs35 ALL PASS（vs29は最終pass46）、再起動回帰vs35/vs37 ALL PASS。最終Devin Reviewは指摘1件を修正済みでCI PASS
+
+## 4系統回帰行列
+
+| 系統 | 固定場所 | 内容 |
+|---|---|---|
+| hidden chunk | VS-29 / VS-35 | VS-29でhidden縁の羅針盤とhidden leftover duplicate、VS-35でhidden salvage/NPC/待ちぼうけの獣のscan・dedupeを確認する |
+| chunk再読込 | VS-29 / VS-35 | VS-29で異物再訪時のleftover復帰、VS-35で同配置NPC joinの畳み込みと環境物語の修復/移行を確認する |
+| 次元往復 | VS-29 | overworld→Understory→overworldの再入・帰還後に羅針盤同期とleftover回収が壊れないことを確認する |
+| サーバー再起動 | restart VS-35 / restart VS-37 | restart VS-35で村の環境物語がchunk読込経由で正典位置へ重複なく修復され、restart VS-37でlegacy/typed永続fixtureが読み戻されることを確認する |
+
 ## 次の実施
 
-Issue #204で環境物語lifecycle、foreign leftover/edge compass、4系統回帰を整える。environment textはentity scanへ無理に乗せず、配置台帳・正典位置・自己修復の契約だけ共通化する。
+HG-0104は完了。監査の推奨順どおり、次はHG-0105で配置台帳の索引化を設計・実装する。配置ID正規化や索引本体はここで扱い、HG-0104の実体lifecycle契約へは原則として手を広げない。
 
 ## 検証方針
 
