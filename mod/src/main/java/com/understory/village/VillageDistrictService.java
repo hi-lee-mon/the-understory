@@ -4,6 +4,7 @@ import com.understory.TheUnderstory;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
 import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
+import com.understory.content.PlacementIndex;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.discard.DiscardSiteService;
 import com.understory.transfer.VillageCommonBinService;
@@ -63,16 +64,16 @@ public final class VillageDistrictService {
     /** schema版に関係なく、既存の村建物入口だけは起動時に歩行可能へ補修する。 */
     private static boolean ensureStructureEntranceAccess(ServerLevel level) {
         boolean changed = false;
-        for (var entry : UnderstoryContentManager.placements().entrySet()) {
-            var placement = entry.getValue();
-            if (!"structure".equals(placement.type()) || placement.subject().isEmpty()) {
+        String dimension = level.dimension().location().toString();
+        for (PlacementIndex.IndexedPlacement indexed : UnderstoryContentManager.placementIndex().ofType(dimension, "structure")) {
+            var placement = indexed.definition();
+            if (placement.subject().isEmpty()
+                    || !com.understory.salvage.ContentPlacementService.isPlacementActive(level, placement)) {
                 continue;
             }
-            var pos = com.understory.salvage.ContentPlacementService.resolvePosition(placement);
-            if (pos.isPresent()) {
-                BlockPos anchor = new BlockPos(pos.get().x(), pos.get().y(), pos.get().z());
-                changed |= TemplateStructureBuilder.ensureSouthEntranceAccess(level, anchor, placement.subject().orElseThrow());
-            }
+            var pos = indexed.position();
+            BlockPos anchor = new BlockPos(pos.x(), pos.y(), pos.z());
+            changed |= TemplateStructureBuilder.ensureSouthEntranceAccess(level, anchor, placement.subject().orElseThrow());
         }
         return changed;
     }

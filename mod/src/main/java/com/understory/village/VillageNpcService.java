@@ -1,5 +1,6 @@
 package com.understory.village;
 
+import com.understory.content.PlacementIndex;
 import com.understory.persistence.PersistentEntityLifecycleService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -309,13 +310,11 @@ public final class VillageNpcService {
         if (!"moon_viewing_elder".equals(role)) {
             return Optional.empty();
         }
-        for (Map.Entry<net.minecraft.resources.ResourceLocation, com.understory.content.ContentDefinitions.PlacementDefinition> entry
-                : com.understory.content.UnderstoryContentManager.placements().entrySet()) {
-            com.understory.content.ContentDefinitions.PlacementDefinition placement = entry.getValue();
-            if ("npc".equals(placement.type()) && placement.subject().isPresent()
-                    && role.equals(placement.subject().orElseThrow())
-                    && placement.dimension().equals(level.dimension().location().toString())) {
-                return Optional.of(entry.getKey().toString());
+        String dimension = level.dimension().location().toString();
+        for (PlacementIndex.IndexedPlacement indexed : com.understory.content.UnderstoryContentManager.placementIndex()
+                .ofTypeAndSubject(dimension, "npc", role)) {
+            if (com.understory.salvage.ContentPlacementService.isPlacementActive(level, indexed.definition())) {
+                return Optional.of(indexed.id().toString());
             }
         }
         return Optional.empty();
@@ -325,19 +324,14 @@ public final class VillageNpcService {
     public static PersistentEntityLifecycleService.SearchArea moonElderRescueArea(ServerLevel level, BlockPos fallbackHutPos) {
         String role = "moon_viewing_elder";
         PersistentEntityLifecycleService.SearchArea area = searchAreaFor(role, fallbackHutPos);
-        for (com.understory.content.ContentDefinitions.PlacementDefinition placement
-                : com.understory.content.UnderstoryContentManager.placements().values()) {
-            if (!"npc".equals(placement.type()) || placement.subject().isEmpty()
-                    || !role.equals(placement.subject().orElseThrow())
-                    || !placement.dimension().equals(level.dimension().location().toString())) {
+        String dimension = level.dimension().location().toString();
+        for (PlacementIndex.IndexedPlacement indexed : com.understory.content.UnderstoryContentManager.placementIndex()
+                .ofTypeAndSubject(dimension, "npc", role)) {
+            if (!com.understory.salvage.ContentPlacementService.isPlacementActive(level, indexed.definition())) {
                 continue;
             }
-            Optional<com.understory.content.ReefLayoutDefinitions.Position> resolved =
-                    com.understory.salvage.ContentPlacementService.resolvePosition(placement);
-            if (resolved.isPresent()) {
-                area = PersistentEntityLifecycleService.SearchArea.union(area,
-                        searchAreaFor(role, com.understory.salvage.ContentPlacementService.blockPos(resolved.orElseThrow())));
-            }
+            area = PersistentEntityLifecycleService.SearchArea.union(area,
+                    searchAreaFor(role, com.understory.salvage.ContentPlacementService.blockPos(indexed.position())));
         }
         return includePostRescueVillage(role, area);
     }
@@ -417,22 +411,17 @@ public final class VillageNpcService {
     /** 定期監査は全worldや月の林全域へ広げず、現在のNPC配置アンカーから導いた活動域だけを合成する。 */
     private static PersistentEntityLifecycleService.SearchArea fixedNpcAuditArea(ServerLevel level) {
         java.util.ArrayList<Long> keys = new java.util.ArrayList<>();
-        for (Map.Entry<net.minecraft.resources.ResourceLocation, com.understory.content.ContentDefinitions.PlacementDefinition> entry
-                : com.understory.content.UnderstoryContentManager.placements().entrySet()) {
-            com.understory.content.ContentDefinitions.PlacementDefinition placement = entry.getValue();
-            if (!"npc".equals(placement.type()) || placement.verificationOnly()
-                    || !placement.dimension().equals(level.dimension().location().toString())) {
-                continue;
-            }
-            Optional<com.understory.content.ReefLayoutDefinitions.Position> resolved =
-                    com.understory.salvage.ContentPlacementService.resolvePosition(placement);
-            if (resolved.isEmpty() || placement.subject().isEmpty()) {
+        String dimension = level.dimension().location().toString();
+        for (PlacementIndex.IndexedPlacement indexed : com.understory.content.UnderstoryContentManager.placementIndex()
+                .ofType(dimension, "npc")) {
+            com.understory.content.ContentDefinitions.PlacementDefinition placement = indexed.definition();
+            if (placement.verificationOnly() || placement.subject().isEmpty()) {
                 continue;
             }
             String role = placement.subject().orElseThrow();
             PersistentEntityLifecycleService.SearchArea area = searchAreaFor(
                     role,
-                    com.understory.salvage.ContentPlacementService.blockPos(resolved.orElseThrow()));
+                    com.understory.salvage.ContentPlacementService.blockPos(indexed.position()));
             // 救出後は村側へ移る。移行中に林と村へ分かれた重複も、boundedな定期監査で畳む。
             area = includePostRescueVillage(role, area);
             for (long key : area.chunkKeys()) {
@@ -459,9 +448,11 @@ public final class VillageNpcService {
         if (!placement.isEmpty()) {
             return "placement:" + placement;
         }
-        for (net.minecraft.resources.ResourceLocation placementId : com.understory.content.UnderstoryContentManager.placements().keySet()) {
-            if (matchesPlacement(villager, placementId.toString())) {
-                return "placement:" + placementId;
+        String dimension = villager.level().dimension().location().toString();
+        for (PlacementIndex.IndexedPlacement indexed : com.understory.content.UnderstoryContentManager.placementIndex()
+                .ofType(dimension, "npc")) {
+            if (matchesPlacement(villager, indexed.id().toString())) {
+                return "placement:" + indexed.id();
             }
         }
         for (String tag : villager.getTags()) {

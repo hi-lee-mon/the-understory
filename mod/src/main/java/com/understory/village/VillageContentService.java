@@ -6,6 +6,7 @@ import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
 import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
+import com.understory.content.PlacementIndex;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.item.UnderstoryItems;
@@ -140,16 +141,15 @@ public final class VillageContentService {
         if (level.dimension() != UnderstoryLevelStems.THE_UNDERSTORY_LEVEL) {
             return "";
         }
-        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
-            PlacementDefinition placement = entry.getValue();
-            if (!"structure".equals(placement.type()) || placement.subject().isEmpty()) {
+        String dimension = level.dimension().location().toString();
+        for (PlacementIndex.IndexedPlacement indexed : UnderstoryContentManager.placementIndex()
+                .nearHorizontally(dimension, pos.getX(), pos.getZ(), 5)) {
+            PlacementDefinition placement = indexed.definition();
+            if (!"structure".equals(placement.type()) || placement.subject().isEmpty()
+                    || !ContentPlacementService.isPlacementActive(level, placement)) {
                 continue;
             }
-            Optional<Position> resolved = ContentPlacementService.resolvePosition(placement);
-            if (resolved.isEmpty()) {
-                continue;
-            }
-            Position base = resolved.get();
+            Position base = indexed.position();
             int dx = Math.abs(pos.getX() - base.x());
             int dz = Math.abs(pos.getZ() - base.z());
             int dy = Math.abs(pos.getY() - base.y());

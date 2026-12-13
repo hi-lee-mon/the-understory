@@ -11,5 +11,6 @@
     }
   },
   "text": "月の欠片がどこかに落ちてるはずだ。全部集めれば、月は直る",
-  "subject": "sign_south"
+  "subject": "sign_south",
+  "text_style": "faded"
 }

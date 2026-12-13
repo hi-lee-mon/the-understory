@@ -1,6 +1,8 @@
 package com.understory.content;
 
+import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.UUIDUtil;
@@ -138,24 +140,71 @@ public final class ContentDefinitions {
             String flavor,
             Optional<String> text,
             Optional<String> subject,
+            String textStyle,
             boolean verificationOnly) {
-        public static final Codec<PlacementDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                Codec.STRING.fieldOf("type").forGetter(PlacementDefinition::type),
-                Codec.STRING.optionalFieldOf("dimension", "understory:the_understory").forGetter(PlacementDefinition::dimension),
-                ReefLayoutDefinitions.Position.CODEC.optionalFieldOf("position").forGetter(PlacementDefinition::position),
-                PlacementAnchor.CODEC.optionalFieldOf("anchor").forGetter(PlacementDefinition::anchor),
-                Codec.STRING.optionalFieldOf("item_id", "minecraft:paper").forGetter(PlacementDefinition::itemId),
-                Codec.STRING.optionalFieldOf("layer", "world_unique").forGetter(PlacementDefinition::layer),
-                Codec.STRING.optionalFieldOf("lore_page_id").forGetter(PlacementDefinition::lorePageId),
-                UUIDUtil.STRING_CODEC.optionalFieldOf("target_uuid").forGetter(PlacementDefinition::targetUuid),
-                UUIDUtil.STRING_CODEC.optionalFieldOf("owner_uuid").forGetter(PlacementDefinition::ownerUuid),
-                Codec.STRING.optionalFieldOf("owner_name", "").forGetter(PlacementDefinition::ownerName),
-                Codec.STRING.optionalFieldOf("discarded_location", "").forGetter(PlacementDefinition::discardedLocation),
-                Codec.STRING.optionalFieldOf("origin_type", "").forGetter(PlacementDefinition::originType),
-                Codec.STRING.optionalFieldOf("flavor", "").forGetter(PlacementDefinition::flavor),
-                Codec.STRING.optionalFieldOf("text").forGetter(PlacementDefinition::text),
-                Codec.STRING.optionalFieldOf("subject").forGetter(PlacementDefinition::subject),
-                Codec.BOOL.optionalFieldOf("verification_only", false).forGetter(PlacementDefinition::verificationOnly)
-        ).apply(instance, PlacementDefinition::new));
+        private record PlacementCore(
+                String type,
+                String dimension,
+                Optional<ReefLayoutDefinitions.Position> position,
+                Optional<PlacementAnchor> anchor,
+                String itemId,
+                String layer,
+                Optional<String> lorePageId,
+                Optional<UUID> targetUuid,
+                Optional<UUID> ownerUuid,
+                String ownerName,
+                String discardedLocation,
+                String originType,
+                String flavor,
+                Optional<String> text,
+                Optional<String> subject) {
+        }
+
+        private record PlacementTail(String textStyle, boolean verificationOnly) {
+        }
+
+        private static final MapCodec<PlacementCore> CORE_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                Codec.STRING.fieldOf("type").forGetter(PlacementCore::type),
+                Codec.STRING.optionalFieldOf("dimension", "understory:the_understory").forGetter(PlacementCore::dimension),
+                ReefLayoutDefinitions.Position.CODEC.optionalFieldOf("position").forGetter(PlacementCore::position),
+                PlacementAnchor.CODEC.optionalFieldOf("anchor").forGetter(PlacementCore::anchor),
+                Codec.STRING.optionalFieldOf("item_id", "minecraft:paper").forGetter(PlacementCore::itemId),
+                Codec.STRING.optionalFieldOf("layer", "world_unique").forGetter(PlacementCore::layer),
+                Codec.STRING.optionalFieldOf("lore_page_id").forGetter(PlacementCore::lorePageId),
+                UUIDUtil.STRING_CODEC.optionalFieldOf("target_uuid").forGetter(PlacementCore::targetUuid),
+                UUIDUtil.STRING_CODEC.optionalFieldOf("owner_uuid").forGetter(PlacementCore::ownerUuid),
+                Codec.STRING.optionalFieldOf("owner_name", "").forGetter(PlacementCore::ownerName),
+                Codec.STRING.optionalFieldOf("discarded_location", "").forGetter(PlacementCore::discardedLocation),
+                Codec.STRING.optionalFieldOf("origin_type", "").forGetter(PlacementCore::originType),
+                Codec.STRING.optionalFieldOf("flavor", "").forGetter(PlacementCore::flavor),
+                Codec.STRING.optionalFieldOf("text").forGetter(PlacementCore::text),
+                Codec.STRING.optionalFieldOf("subject").forGetter(PlacementCore::subject)
+        ).apply(instance, PlacementCore::new));
+
+        private static final MapCodec<PlacementTail> TAIL_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+                Codec.STRING.optionalFieldOf("text_style", "normal").forGetter(PlacementTail::textStyle),
+                Codec.BOOL.optionalFieldOf("verification_only", false).forGetter(PlacementTail::verificationOnly)
+        ).apply(instance, PlacementTail::new));
+
+        /** 17項目はRecordCodecBuilderの上限を超えるため、同じ平坦JSONへ2つのMapCodecを重ねる。 */
+        public static final Codec<PlacementDefinition> CODEC = Codec.mapPair(CORE_CODEC, TAIL_CODEC)
+                .xmap(
+                        pair -> merge(pair.getFirst(), pair.getSecond()),
+                        placement -> Pair.of(splitCore(placement), new PlacementTail(placement.textStyle(), placement.verificationOnly())))
+                .codec();
+
+        private static PlacementDefinition merge(PlacementCore core, PlacementTail tail) {
+            return new PlacementDefinition(
+                    core.type(), core.dimension(), core.position(), core.anchor(), core.itemId(), core.layer(),
+                    core.lorePageId(), core.targetUuid(), core.ownerUuid(), core.ownerName(), core.discardedLocation(),
+                    core.originType(), core.flavor(), core.text(), core.subject(), tail.textStyle(), tail.verificationOnly());
+        }
+
+        private static PlacementCore splitCore(PlacementDefinition placement) {
+            return new PlacementCore(
+                    placement.type(), placement.dimension(), placement.position(), placement.anchor(), placement.itemId(),
+                    placement.layer(), placement.lorePageId(), placement.targetUuid(), placement.ownerUuid(), placement.ownerName(),
+                    placement.discardedLocation(), placement.originType(), placement.flavor(), placement.text(), placement.subject());
+        }
     }
 }

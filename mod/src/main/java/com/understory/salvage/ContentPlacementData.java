@@ -10,8 +10,10 @@ import net.minecraft.world.level.saveddata.SavedData;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -23,7 +25,7 @@ public class ContentPlacementData extends SavedData {
     public static final String DATA_NAME = "understory_content_placements";
 
     private int schemaVersion = CURRENT_SCHEMA_VERSION;
-    private final Map<String, PlacementState> placements = new HashMap<>();
+    private final NavigableMap<String, PlacementState> placements = new TreeMap<>();
 
     public static ContentPlacementData create() {
         return new ContentPlacementData();
@@ -109,8 +111,8 @@ public class ContentPlacementData extends SavedData {
     /** 世代つき動配置で、実体化された最新世代の数値を返す。世代はprefix直後の整数。 */
     public Optional<Integer> latestMaterializedGeneration(String placementIdPrefix) {
         int latest = -1;
-        for (Map.Entry<String, PlacementState> entry : placements.entrySet()) {
-            if (!entry.getKey().startsWith(placementIdPrefix) || !entry.getValue().materialized || entry.getValue().superseded) {
+        for (Map.Entry<String, PlacementState> entry : entriesWithPrefix(placementIdPrefix)) {
+            if (!entry.getValue().materialized || entry.getValue().superseded) {
                 continue;
             }
             try {
@@ -144,10 +146,9 @@ public class ContentPlacementData extends SavedData {
     /** 古い実体が後から読み込まれても残らないよう、指定世代以外の同系統実体化を無効化する。 */
     public void supersedeMaterializedPrefixExcept(String placementIdPrefix, String keepPlacementId, int schemaVersion) {
         boolean changed = false;
-        for (Map.Entry<String, PlacementState> entry : placements.entrySet()) {
+        for (Map.Entry<String, PlacementState> entry : entriesWithPrefix(placementIdPrefix)) {
             PlacementState state = entry.getValue();
-            if (entry.getKey().startsWith(placementIdPrefix)
-                    && !entry.getKey().equals(keepPlacementId)
+            if (!entry.getKey().equals(keepPlacementId)
                     && state.materialized
                     && state.takenBy == null
                     && !state.superseded) {
@@ -201,8 +202,8 @@ public class ContentPlacementData extends SavedData {
     /** 世代つき動配置で、拾われた最新世代の数値を返す。世代はprefix直後の整数。 */
     public Optional<Integer> latestTakenGeneration(String placementIdPrefix) {
         int latest = -1;
-        for (Map.Entry<String, PlacementState> entry : placements.entrySet()) {
-            if (!entry.getKey().startsWith(placementIdPrefix) || entry.getValue().takenBy == null) {
+        for (Map.Entry<String, PlacementState> entry : entriesWithPrefix(placementIdPrefix)) {
+            if (entry.getValue().takenBy == null) {
                 continue;
             }
             try {
@@ -245,15 +246,28 @@ public class ContentPlacementData extends SavedData {
 
     /** 世代つき動的配置の検証用隔離。対象prefixにぶら下がる世代をまとめて消す。 */
     public void clearPlacementPrefix(String placementIdPrefix) {
-        java.util.List<String> keys = placements.keySet().stream()
-                .filter(key -> key.startsWith(placementIdPrefix))
-                .toList();
+        java.util.List<String> keys = new java.util.ArrayList<>();
+        for (Map.Entry<String, PlacementState> entry : entriesWithPrefix(placementIdPrefix)) {
+            keys.add(entry.getKey());
+        }
         for (String key : keys) {
             placements.remove(key);
         }
         if (!keys.isEmpty()) {
             setDirty();
         }
+    }
+
+    /** 世代prefixに一致するkeyだけを、全行ではなく順序付きkeyの範囲から返す。 */
+    private Iterable<Map.Entry<String, PlacementState>> entriesWithPrefix(String placementIdPrefix) {
+        java.util.List<Map.Entry<String, PlacementState>> matches = new java.util.ArrayList<>();
+        for (Map.Entry<String, PlacementState> entry : placements.tailMap(placementIdPrefix, true).entrySet()) {
+            if (!entry.getKey().startsWith(placementIdPrefix)) {
+                break;
+            }
+            matches.add(entry);
+        }
+        return matches;
     }
 
     public int schemaVersion() {

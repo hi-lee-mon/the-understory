@@ -11,5 +11,6 @@
     }
   },
   "text": "狼は翁の見回りをしてる",
-  "subject": "sign_west"
+  "subject": "sign_west",
+  "text_style": "faded"
 }

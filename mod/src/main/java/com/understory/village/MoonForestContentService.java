@@ -4,6 +4,7 @@ import com.understory.attachment.PlayerChapter01State;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.ReefLayoutDefinitions.Position;
+import com.understory.content.PlacementIndex;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.item.UnderstoryItems;
 import com.understory.salvage.ContentPlacementService;
@@ -196,22 +197,22 @@ public final class MoonForestContentService {
             return "";
         }
         var placementData = ContentPlacementService.placementData(level.getServer());
-        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
-            if (!"loot_chest".equals(entry.getValue().type())) {
+        String dimension = level.dimension().location().toString();
+        for (PlacementIndex.IndexedPlacement indexed : UnderstoryContentManager.placementIndex()
+                .nearHorizontally(dimension, pos.getX(), pos.getZ(), 0)) {
+            if (!"loot_chest".equals(indexed.definition().type())
+                    || !ContentPlacementService.isPlacementActive(level, indexed.definition())) {
                 continue;
             }
-            String placementId = entry.getKey().toString();
+            String placementId = indexed.id().toString();
             Optional<Long> materialized = placementData.materializedPosition(placementId);
             if (materialized.isPresent() && BlockPos.of(materialized.get()).equals(pos)) {
                 return placementId;
             }
-            Optional<Position> resolved = ContentPlacementService.resolvePosition(entry.getValue());
-            if (resolved.isPresent()) {
-                Position base = resolved.get();
-                BlockPos chestPos = new BlockPos(base.x(), base.y() + 1, base.z());
-                if (chestPos.equals(pos)) {
-                    return placementId;
-                }
+            Position base = indexed.position();
+            BlockPos chestPos = new BlockPos(base.x(), base.y() + 1, base.z());
+            if (chestPos.equals(pos)) {
+                return placementId;
             }
         }
         return "";

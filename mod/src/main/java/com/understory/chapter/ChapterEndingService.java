@@ -6,6 +6,7 @@ import com.understory.attachment.UnderstoryAttachments;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
 import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
+import com.understory.content.PlacementIndex;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.encounter.MoonWolfData;
 import com.understory.encounter.MoonWolfService;
@@ -501,13 +502,11 @@ public final class ChapterEndingService {
     }
 
     private static boolean moonElderPlacementMaterialized(ServerLevel level) {
-        for (java.util.Map.Entry<ResourceLocation, com.understory.content.ContentDefinitions.PlacementDefinition> entry
-                : UnderstoryContentManager.placements().entrySet()) {
-            com.understory.content.ContentDefinitions.PlacementDefinition placement = entry.getValue();
-            if ("npc".equals(placement.type()) && placement.subject().isPresent()
-                    && "moon_viewing_elder".equals(placement.subject().orElseThrow())
-                    && placement.dimension().equals(level.dimension().location().toString())
-                    && ContentPlacementService.placementData(level.getServer()).isMaterialized(entry.getKey().toString())) {
+        String dimension = level.dimension().location().toString();
+        for (PlacementIndex.IndexedPlacement indexed : UnderstoryContentManager.placementIndex()
+                .ofTypeAndSubject(dimension, "npc", "moon_viewing_elder")) {
+            if (ContentPlacementService.isPlacementActive(level, indexed.definition())
+                    && ContentPlacementService.placementData(level.getServer()).isMaterialized(indexed.id().toString())) {
                 return true;
             }
         }

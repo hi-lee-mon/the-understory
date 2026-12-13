@@ -68,6 +68,10 @@ public final class UnderstoryContentManager {
         return data.placements();
     }
 
+    public static PlacementIndex placementIndex() {
+        return data.placementIndex();
+    }
+
     public static Map<ResourceLocation, ReefLayoutDefinition> reefLayouts() {
         return data.reefLayouts();
     }
@@ -103,6 +107,15 @@ public final class UnderstoryContentManager {
         return null;
     }
 
+
+    /** 配置validationを検証からも直接確認できる公開入口。実運用のloaderと同じ手続きを呼ぶ。 */
+    public static void validatePlacements(
+            Map<ResourceLocation, PlacementDefinition> placements,
+            Map<ResourceLocation, LorePageDefinition> lorePages,
+            Map<ResourceLocation, ReefLayoutDefinition> reefLayouts) {
+        Loader.validatePlacements(placements, lorePages, reefLayouts);
+    }
+
     public static ReefLayoutDefinition reefLayout(ResourceLocation id) {
         return data.reefLayouts().get(id);
     }
@@ -115,8 +128,9 @@ public final class UnderstoryContentManager {
             Map<ResourceLocation, PortableContainerDefinition> portableContainers,
             Map<ResourceLocation, PlacementDefinition> placements,
             Map<ResourceLocation, ReefLayoutDefinition> reefLayouts,
-            Map<ResourceLocation, StructureTemplateDefinition> structureTemplates) {
-        private static final ContentData EMPTY = new ContentData(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+            Map<ResourceLocation, StructureTemplateDefinition> structureTemplates,
+            PlacementIndex placementIndex) {
+        private static final ContentData EMPTY = new ContentData(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), PlacementIndex.EMPTY);
     }
 
     private record Prepared(Map<String, Map<ResourceLocation, JsonElement>> raw) {
@@ -163,7 +177,8 @@ public final class UnderstoryContentManager {
                     decode(prepared.raw().getOrDefault("portable_containers", Map.of()), PortableContainerDefinition.CODEC),
                     placements,
                     reefLayouts,
-                    structureTemplates);
+                    structureTemplates,
+                    PlacementIndex.build(placements, reefLayouts));
             data = loaded;
             TheUnderstory.LOGGER.info(
                     "[UnderstoryContent] loaded: chapters={} lorePages={} mobStats={} guidance={} portableContainers={} placements={} reefLayouts={}",
@@ -189,7 +204,7 @@ public final class UnderstoryContentManager {
             }
         }
 
-        private static void validatePlacements(
+        public static void validatePlacements(
                 Map<ResourceLocation, PlacementDefinition> placements,
                 Map<ResourceLocation, LorePageDefinition> lorePages,
                 Map<ResourceLocation, ReefLayoutDefinition> reefLayouts) {
@@ -212,6 +227,12 @@ public final class UnderstoryContentManager {
                     throw new IllegalStateException("配置は position か anchor のどちらか一方だけが必要です: " + entry.getKey());
                 }
                 requireResourceLocation(entry.getKey(), "dimension", placement.dimension());
+                if (!Set.of("normal", "faded").contains(placement.textStyle())) {
+                    throw new IllegalStateException("配置の text_style が不正です: " + entry.getKey() + " text_style=" + placement.textStyle());
+                }
+                if ("faded".equals(placement.textStyle()) && !environmentText) {
+                    throw new IllegalStateException("faded text_style は environment_text 専用です: " + entry.getKey());
+                }
                 if (environmentText) {
                     if (placement.text().isEmpty() || placement.text().orElseThrow().isEmpty()) {
                         throw new IllegalStateException("environment_text には text が必要です: " + entry.getKey());

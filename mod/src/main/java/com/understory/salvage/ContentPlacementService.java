@@ -1,11 +1,9 @@
 package com.understory.salvage;
 
 import com.understory.TheUnderstory;
-import com.understory.content.ContentDefinitions.PlacementAnchor;
 import com.understory.content.ContentDefinitions.PlacementDefinition;
-import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
 import com.understory.content.ReefLayoutDefinitions.Position;
-import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
+import com.understory.content.PlacementIndex;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.persistence.PersistentEntityLifecycleService;
 import net.minecraft.core.BlockPos;
@@ -49,20 +47,13 @@ public final class ContentPlacementService {
             return;
         }
         ChunkPos chunkPos = event.getChunk().getPos();
-        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
-            PlacementDefinition placement = entry.getValue();
+        String dimension = level.dimension().location().toString();
+        for (PlacementIndex.IndexedPlacement indexed : UnderstoryContentManager.placementIndex().inChunk(dimension, chunkPos)) {
+            PlacementDefinition placement = indexed.definition();
             if (!shouldHandle(level, placement)) {
                 continue;
             }
-            Optional<Position> resolved = resolvePosition(placement);
-            if (resolved.isEmpty()) {
-                TheUnderstory.LOGGER.warn("[VS-16] 配置座標を解決できません: {}", entry.getKey());
-                continue;
-            }
-            Position pos = resolved.get();
-            if ((pos.x() >> 4) == chunkPos.x && (pos.z() >> 4) == chunkPos.z) {
-                queueMaterialization(level, entry.getKey().toString(), chunkPos);
-            }
+            queueMaterialization(level, indexed.id().toString(), chunkPos);
         }
         PersistentEntityLifecycleService.wakeForChunk(level, chunkPos);
     }
@@ -432,20 +423,18 @@ public final class ContentPlacementService {
     /** 看板が構造物より先へ実体化されても、構造物の完成直後に同じ村の内装へ置き直す。 */
     private static void repairEnvironmentTextsNear(ServerLevel level, BlockPos center, int horizontalRadius) {
         ContentPlacementData state = placementData(level.getServer());
-        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
-            PlacementDefinition candidate = entry.getValue();
+        String dimension = level.dimension().location().toString();
+        for (PlacementIndex.IndexedPlacement indexed : UnderstoryContentManager.placementIndex()
+                .nearHorizontally(dimension, center.getX(), center.getZ(), horizontalRadius)) {
+            PlacementDefinition candidate = indexed.definition();
             if (!"environment_text".equals(candidate.type()) || !shouldHandle(level, candidate)) {
                 continue;
             }
-            Optional<Position> resolved = resolvePosition(candidate);
-            if (resolved.isEmpty()) {
-                continue;
-            }
-            Position pos = resolved.orElseThrow();
+            Position pos = indexed.position();
             if (Math.abs(pos.x() - center.getX()) <= horizontalRadius
                     && Math.abs(pos.z() - center.getZ()) <= horizontalRadius
                     && Math.abs(pos.y() - center.getY()) <= horizontalRadius + 4) {
-                materializeEnvironmentText(level, entry.getKey().toString(), candidate, pos, state);
+                materializeEnvironmentText(level, indexed.id().toString(), candidate, pos, state);
             }
         }
     }
@@ -629,7 +618,7 @@ public final class ContentPlacementService {
                     } else if (canonicalState.getValue(StandingSignBlock.ROTATION) != rotation) {
                         level.setBlock(canonical, canonicalState.setValue(StandingSignBlock.ROTATION, rotation), 3);
                     }
-                    writeSignText(level, canonical, placement.text().orElseThrow(), placementId.contains("_grf"));
+                    writeSignText(level, canonical, placement.text().orElseThrow(), "faded".equals(placement.textStyle()));
                     if (existingSign && !existing.equals(canonical)) {
                         level.setBlock(existing, Blocks.AIR.defaultBlockState(), 3);
                     }
@@ -652,7 +641,7 @@ public final class ContentPlacementService {
         } else if (canonicalState.getValue(StandingSignBlock.ROTATION) != rotation) {
             level.setBlock(canonical, canonicalState.setValue(StandingSignBlock.ROTATION, rotation), 3);
         }
-        writeSignText(level, canonical, placement.text().orElseThrow(), placementId.contains("_grf"));
+        writeSignText(level, canonical, placement.text().orElseThrow(), "faded".equals(placement.textStyle()));
         state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, canonical.asLong());
         return true;
     }
@@ -772,24 +761,7 @@ public final class ContentPlacementService {
     }
 
     public static Optional<Position> resolvePosition(PlacementDefinition placement) {
-        if (placement.position().isPresent() == placement.anchor().isPresent()) {
-            return Optional.empty();
-        }
-        if (placement.position().isPresent()) {
-            return placement.position();
-        }
-        PlacementAnchor anchorRef = placement.anchor().orElseThrow();
-        ReefLayoutDefinition reef = UnderstoryContentManager.reefLayout(ResourceLocation.parse(anchorRef.reef()));
-        if (reef == null) {
-            return Optional.empty();
-        }
-        LayoutAnchor anchor = reef.anchor(anchorRef.name());
-        if (anchor == null) {
-            return Optional.empty();
-        }
-        Position base = anchor.position();
-        Position offset = anchorRef.offset();
-        return Optional.of(new Position(base.x() + offset.x(), base.y() + offset.y(), base.z() + offset.z()));
+        return com.understory.content.PlacementPositions.resolve(placement, UnderstoryContentManager.reefLayouts());
     }
 
     public static BlockPos blockPos(Position pos) {

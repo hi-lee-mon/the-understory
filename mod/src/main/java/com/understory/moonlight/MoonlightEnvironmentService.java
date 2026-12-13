@@ -5,6 +5,7 @@ import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
 import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
+import com.understory.content.PlacementIndex;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.foreign.UnderstoryEntities;
 import com.understory.network.MoonlightCycleSyncPayload;
@@ -37,8 +38,6 @@ import java.util.Set;
 
 /** VS-24：月光の筋・没腐の根・待ちぼうけの獣・45秒月齢のサーバー権威サービス。 */
 public final class MoonlightEnvironmentService {
-    private static final String ROOT_PREFIX = "understory:vs24_molder_root_";
-    private static final String BEAST_PREFIX = "understory:vs24_waiting_beast_";
     private static final long ROOT_CLOSE_DELAY_TICKS = 60L;
     private static final Map<String, Long> EMPTY_DYNAMIC_ROOT_SINCE = new HashMap<>();
 
@@ -258,36 +257,28 @@ public final class MoonlightEnvironmentService {
     public static int dedupeLoadedWaitingBeasts(ServerLevel level, boolean includeVerificationOnly) {
         int discarded = 0;
         ContentPlacementData state = ContentPlacementService.placementData(level.getServer());
-        for (java.util.Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
-            PlacementDefinition placement = entry.getValue();
-            if (!"waiting_beast".equals(placement.type())
-                    || !placement.dimension().equals(level.dimension().location().toString())
-                    || (placement.verificationOnly() && !includeVerificationOnly)) {
+        String dimension = level.dimension().location().toString();
+        for (PlacementIndex.IndexedPlacement indexed : UnderstoryContentManager.placementIndex().ofType(dimension, "waiting_beast")) {
+            PlacementDefinition placement = indexed.definition();
+            if (placement.verificationOnly() && !includeVerificationOnly) {
                 continue;
             }
-            String placementId = entry.getKey().toString();
+            String placementId = indexed.id().toString();
             if (state.isDefeated(placementId)) {
                 // 撃破終端後にhiddenへ残った重複だけは、読めている範囲で除去する。
-                Optional<Position> defeatedPos = ContentPlacementService.resolvePosition(placement);
-                if (defeatedPos.isPresent()) {
-                    Position pos = defeatedPos.orElseThrow();
-                    PersistentEntityLifecycleService.scan(
-                            level,
-                            WaitingBeastEntity.class,
-                            beastSearchArea(new BlockPos(pos.x(), pos.y() + 1, pos.z())),
-                            entity -> placementId.equals(entity.placementId()))
-                            .matches().forEach(match -> match.entity().discard());
-                }
+                Position pos = indexed.position();
+                PersistentEntityLifecycleService.scan(
+                        level,
+                        WaitingBeastEntity.class,
+                        beastSearchArea(new BlockPos(pos.x(), pos.y() + 1, pos.z())),
+                        entity -> placementId.equals(entity.placementId()))
+                        .matches().forEach(match -> match.entity().discard());
                 continue;
             }
-            Optional<Position> resolved = ContentPlacementService.resolvePosition(placement);
-            if (resolved.isEmpty()) {
-                continue;
-            }
-            Position pos = resolved.orElseThrow();
+            Position pos = indexed.position();
             BlockPos base = new BlockPos(pos.x(), pos.y() + 1, pos.z());
             PersistentEntityLifecycleService.SearchArea area = beastSearchArea(base);
-            Optional<Long> materializedPos = state.materializedPosition(entry.getKey().toString());
+            Optional<Long> materializedPos = state.materializedPosition(placementId);
             if (materializedPos.isPresent()) {
                 BlockPos ledgerBase = BlockPos.of(materializedPos.orElseThrow());
                 if (!ledgerBase.equals(base)) {
@@ -298,7 +289,7 @@ public final class MoonlightEnvironmentService {
                     level,
                     WaitingBeastEntity.class,
                     area,
-                    entity -> entry.getKey().toString().equals(entity.placementId()));
+                    entity -> indexed.id().toString().equals(entity.placementId()));
             for (int i = 1; i < scan.matches().size(); i++) {
                 scan.matches().get(i).entity().discard();
                 discarded++;
@@ -481,9 +472,11 @@ public final class MoonlightEnvironmentService {
     /** 強制節はteachの証跡として開いたまま、近道/寄り道だけが利用後に静かへ戻る。 */
     public static void closeEmptyDynamicRoots(ServerLevel level, long now) {
         ContentPlacementData placements = ContentPlacementService.placementData(level.getServer());
-        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : com.understory.content.UnderstoryContentManager.placements().entrySet()) {
-            String placementId = entry.getKey().toString();
-            if (!placementId.startsWith(ROOT_PREFIX) || entry.getValue().subject().orElse("").startsWith("forced")) {
+        String dimension = level.dimension().location().toString();
+        for (PlacementIndex.IndexedPlacement indexed : com.understory.content.UnderstoryContentManager.placementIndex().ofType(dimension, "molder_root")) {
+            String placementId = indexed.id().toString();
+            if (indexed.definition().subject().orElse("").startsWith("forced")
+                    || !ContentPlacementService.isPlacementActive(level, indexed.definition())) {
                 continue;
             }
             Optional<Long> materialized = placements.materializedPosition(placementId);
@@ -513,9 +506,10 @@ public final class MoonlightEnvironmentService {
     /** 月が止まっている骨格では、月光の筋へ乗った根へ近づくことを照射発火の再現として使う。 */
     public static void tryOpenRootsForPlayer(ServerLevel level, ServerPlayer player) {
         ContentPlacementData placements = ContentPlacementService.placementData(level.getServer());
-        for (ResourceLocation id : com.understory.content.UnderstoryContentManager.placements().keySet()) {
-            String placementId = id.toString();
-            if (!placementId.startsWith(ROOT_PREFIX)) {
+        String dimension = level.dimension().location().toString();
+        for (PlacementIndex.IndexedPlacement indexed : com.understory.content.UnderstoryContentManager.placementIndex().ofType(dimension, "molder_root")) {
+            String placementId = indexed.id().toString();
+            if (!ContentPlacementService.isPlacementActive(level, indexed.definition())) {
                 continue;
             }
             Optional<Long> materialized = placements.materializedPosition(placementId);
@@ -558,7 +552,7 @@ public final class MoonlightEnvironmentService {
             case HALF, WAXING -> 1;
             case FULL_MOON_WINDOW -> 2;
         };
-        for (BlockPos pos : dynamicMoonlightPositions()) {
+        for (BlockPos pos : dynamicMoonlightPositions(level)) {
             if (!level.isLoaded(pos)) {
                 continue;
             }
@@ -571,19 +565,16 @@ public final class MoonlightEnvironmentService {
     }
 
     /** 主径の筋と、枝路の根口へ落ちる一点だけの月光。誘導線そのものは枝路へ伸ばさない。 */
-    public static List<BlockPos> dynamicMoonlightPositions() {
+    public static List<BlockPos> dynamicMoonlightPositions(ServerLevel level) {
         Set<BlockPos> positions = new LinkedHashSet<>(streakPositions());
-        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
-            if (!entry.getKey().toString().startsWith(ROOT_PREFIX)) {
+        String dimension = level.dimension().location().toString();
+        for (PlacementIndex.IndexedPlacement indexed : UnderstoryContentManager.placementIndex().ofType(dimension, "molder_root")) {
+            if (!ContentPlacementService.isPlacementActive(level, indexed.definition())) {
                 continue;
             }
-            Optional<Position> resolved = ContentPlacementService.resolvePosition(entry.getValue());
-            if (resolved.isEmpty()) {
-                continue;
-            }
-            Position pos = resolved.orElseThrow();
+            Position pos = indexed.position();
             BlockPos base = new BlockPos(pos.x(), pos.y(), pos.z());
-            positions.add(rootGlintPosition(base, entry.getValue()));
+            positions.add(rootGlintPosition(base, indexed.definition()));
         }
         return List.copyOf(positions);
     }
