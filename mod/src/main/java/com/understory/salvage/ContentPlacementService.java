@@ -321,7 +321,7 @@ public final class ContentPlacementService {
         } else {
             // 未読sectionに残余がいるかはこの時点では分からない。終端状態でも確定するまで再開する。
             PersistentEntityLifecycleService.defer(level, lifecycleKey, area, center,
-                    () -> retireSalvageObjectCopies(level, center, placementId, targetUuid));
+                    () -> retireSalvageObjectCopiesInArea(level, area, center, placementId, targetUuid));
         }
         return discarded;
     }
