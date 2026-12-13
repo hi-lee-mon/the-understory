@@ -68,11 +68,13 @@ run_once() {
   kill_disposable_server "$run_dir" "" KILL
 
   local expected_name="$verify"
+  local result_pattern="(${verify}|\[${verify}\]) verification end:? pass=[0-9]+ fail=[0-9]+"
   if [ "$verify" = "vs37" ]; then
     expected_name="vs37_$phase"
+    result_pattern="${expected_name} verification end:? pass=[0-9]+ fail=[0-9]+"
   fi
   local result
-  result=$(grep -oE "$expected_name verification end:? pass=[0-9]+ fail=[0-9]+" "$log" | tail -1 || true)
+  result=$(grep -oiE "$result_pattern" "$log" | tail -1 || true)
   if [ -z "$result" ]; then
     result="$expected_name verification end の集計行なし"
   fi
