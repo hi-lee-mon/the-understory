@@ -9,7 +9,6 @@ import com.understory.item.UnderstoryItems;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;

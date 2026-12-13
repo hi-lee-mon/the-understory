@@ -28,24 +28,12 @@ public final class UnknownTagFields {
         return captured.isEmpty() ? EMPTY : new UnknownTagFields(captured);
     }
 
-    public static UnknownTagFields of(CompoundTag values) {
-        return values == null || values.isEmpty() ? EMPTY : new UnknownTagFields(values);
-    }
-
     public void mergeInto(CompoundTag target) {
         for (String key : values.getAllKeys()) {
             if (!target.contains(key) && values.get(key) != null) {
                 target.put(key, values.get(key).copy());
             }
         }
-    }
-
-    public CompoundTag copyTag() {
-        return values.copy();
-    }
-
-    public boolean isEmpty() {
-        return values.isEmpty();
     }
 
     @Override

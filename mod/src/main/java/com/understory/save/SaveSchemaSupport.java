@@ -32,14 +32,14 @@ public final class SaveSchemaSupport {
         if (raw instanceof IntTag intTag) {
             int stored = intTag.getAsInt();
             if (stored >= 1) {
-                if (stored > currentVersion && WARNED.add(owner + ":future:" + stored)) {
+                if (stored > currentVersion && WARNED.add(owner + ":future")) {
                     TheUnderstory.LOGGER.warn("{} schema_version {} is newer than supported {}. Preserving the version and reading known v{} fields only.",
                             owner, stored, currentVersion, currentVersion);
                 }
                 return new VersionRead(Math.min(stored, currentVersion), stored, false);
             }
         }
-        if (WARNED.add(owner + ":malformed:" + raw)) {
+        if (WARNED.add(owner + ":malformed")) {
             TheUnderstory.LOGGER.warn("{} schema_version is malformed ({}). Treating it as unversioned v{} data and repairing it on the next save.",
                     owner, raw, UNVERSIONED_SCHEMA_VERSION);
         }
