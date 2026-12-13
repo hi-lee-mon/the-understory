@@ -7,6 +7,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -43,6 +44,21 @@ public final class PersistentEntityLifecycleService {
             int maxChunkX = (center.getX() + horizontalRadiusBlocks) >> 4;
             int minChunkZ = (center.getZ() - horizontalRadiusBlocks) >> 4;
             int maxChunkZ = (center.getZ() + horizontalRadiusBlocks) >> 4;
+            List<Long> keys = new ArrayList<>();
+            for (int x = minChunkX; x <= maxChunkX; x++) {
+                for (int z = minChunkZ; z <= maxChunkZ; z++) {
+                    keys.add(ChunkPos.asLong(x, z));
+                }
+            }
+            return new SearchArea(keys);
+        }
+
+        /** block座標ではなく活動域AABBで与えられるmobile実体向けのbounded area。 */
+        public static SearchArea aroundBox(AABB box) {
+            int minChunkX = ((int) Math.floor(box.minX)) >> 4;
+            int maxChunkX = ((int) Math.floor(box.maxX)) >> 4;
+            int minChunkZ = ((int) Math.floor(box.minZ)) >> 4;
+            int maxChunkZ = ((int) Math.floor(box.maxZ)) >> 4;
             List<Long> keys = new ArrayList<>();
             for (int x = minChunkX; x <= maxChunkX; x++) {
                 for (int z = minChunkZ; z <= maxChunkZ; z++) {
@@ -221,12 +237,14 @@ public final class PersistentEntityLifecycleService {
             DeferredWork existing = DEFERRED.get(deferredKey);
             if (existing == null) {
                 DEFERRED.put(deferredKey, new DeferredWork(area, anchor, retry,
-                        level.getServer().getTickCount() + INITIAL_RETRY_DELAY_TICKS, INITIAL_RETRY_DELAY_TICKS));
+                        level.getServer().getTickCount() + INITIAL_RETRY_DELAY_TICKS, INITIAL_RETRY_DELAY_TICKS,
+                        loadedChunkCount(level, area)));
                 return;
             }
             existing.area = area;
             existing.anchor = anchor;
             existing.retry = retry;
+            existing.loadedChunks = loadedChunkCount(level, area);
             if (existing.nextTick == Long.MAX_VALUE) {
                 // park中へ新しい判断要求が来たら、待ちっぱなしにせず短い間隔で起こす。
                 existing.delayTicks = INITIAL_RETRY_DELAY_TICKS;
@@ -274,8 +292,25 @@ public final class PersistentEntityLifecycleService {
         List<Map.Entry<DeferredKey, DeferredWork>> due = new ArrayList<>();
         synchronized (DEFERRED) {
             for (Map.Entry<DeferredKey, DeferredWork> entry : DEFERRED.entrySet()) {
-                if (entry.getKey().server() == server && entry.getValue().nextTick <= server.getTickCount()) {
-                    due.add(Map.entry(entry.getKey(), entry.getValue()));
+                if (entry.getKey().server() != server) {
+                    continue;
+                }
+                DeferredWork work = entry.getValue();
+                ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(
+                        net.minecraft.core.registries.Registries.DIMENSION,
+                        ResourceLocation.parse(entry.getKey().dimension())));
+                if (level != null) {
+                    // entity persistent storageの非同期読込完了には専用イベントがない。
+                    // backoff中でも読めたchunk数が増えたかを見て、増えたら次tickへ起こす。
+                    int loadedChunks = loadedChunkCount(level, work.area);
+                    if (loadedChunks > work.loadedChunks) {
+                        work.nextTick = Math.min(work.nextTick, server.getTickCount() + 1);
+                        work.delayTicks = INITIAL_RETRY_DELAY_TICKS;
+                    }
+                    work.loadedChunks = loadedChunks;
+                }
+                if (work.nextTick <= server.getTickCount()) {
+                    due.add(Map.entry(entry.getKey(), work));
                 }
             }
         }
@@ -305,6 +340,15 @@ public final class PersistentEntityLifecycleService {
             }
             try {
                 work.retry.run();
+                synchronized (DEFERRED) {
+                    DeferredWork current = DEFERRED.get(key);
+                    if (current == work && current.nextTick <= server.getTickCount()) {
+                        // retryが成功もdeferred再登録もしなかった場合、nextTickが過去のままだと
+                        // 毎tickの空転になる。失敗を永久保持せず、同じ上限付きbackoffへ戻す。
+                        current.delayTicks = Math.min(current.delayTicks * 2, MAX_RETRY_DELAY_TICKS);
+                        current.nextTick = server.getTickCount() + current.delayTicks;
+                    }
+                }
             } catch (Exception e) {
                 TheUnderstory.LOGGER.error("[PersistentEntityLifecycle] deferred retry failed key={}", key.key(), e);
                 synchronized (DEFERRED) {
@@ -323,6 +367,17 @@ public final class PersistentEntityLifecycleService {
         }
     }
 
+
+    private static int loadedChunkCount(ServerLevel level, SearchArea area) {
+        int loaded = 0;
+        for (long chunkKey : area.chunkKeys()) {
+            if (level.entityManager.areEntitiesLoaded(chunkKey)) {
+                loaded++;
+            }
+        }
+        return loaded;
+    }
+
     private record DeferredKey(MinecraftServer server, String dimension, String key) {
     }
 
@@ -332,13 +387,15 @@ public final class PersistentEntityLifecycleService {
         private Runnable retry;
         private long nextTick;
         private int delayTicks;
+        private int loadedChunks;
 
-        private DeferredWork(SearchArea area, BlockPos anchor, Runnable retry, long nextTick, int delayTicks) {
+        private DeferredWork(SearchArea area, BlockPos anchor, Runnable retry, long nextTick, int delayTicks, int loadedChunks) {
             this.area = area;
             this.anchor = anchor;
             this.retry = retry;
             this.nextTick = nextTick;
             this.delayTicks = delayTicks;
+            this.loadedChunks = loadedChunks;
         }
     }
 }

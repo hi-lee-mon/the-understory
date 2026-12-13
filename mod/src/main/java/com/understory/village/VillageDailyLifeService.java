@@ -99,7 +99,7 @@ public final class VillageDailyLifeService {
         }
         if (server.getTickCount() % 20 == 0) {
             // hiddenな保存チャンクが後からvisibleになるとjoinイベント以外で重複が見える。
-            // 1秒ごとのvisible全体監視を保険にし、村の外側へ保存された巡回身体も畳む。
+            // 1秒ごとのbounded監査を保険にし、既読hidden sectionへ残った巡回身体も畳む。
             VillageNpcService.dedupeLoadedFixedNpcs(country);
         }
         if (server.getTickCount() % 40 == 0) {

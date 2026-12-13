@@ -14,6 +14,8 @@ import com.understory.moonlight.MoonlightCycleData;
 import com.understory.network.EndingBlackoutPayload;
 import com.understory.network.EndingVisualPayload;
 import com.understory.network.OpenEndingScreenPayload;
+import com.understory.persistence.PersistentEntityLifecycleService;
+import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectData;
 import com.understory.salvage.SalvageObjectEntity;
 import com.understory.village.VillageNpcService;
@@ -64,7 +66,7 @@ public final class ChapterEndingService {
         if (server.getTickCount() % 20 == 0) {
             ensureFinalPageAfterDefeat(server, progress, record);
         }
-        if (record.worldEffectsApplied && server.getTickCount() % 100 == 0) {
+        if (record.worldEffectsApplied && server.getTickCount() % (record.elderRescued ? 100 : 20) == 0) {
             ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
             if (level != null) {
                 rescueElder(level, record);
@@ -452,36 +454,42 @@ public final class ChapterEndingService {
 
     private static void rescueElder(ServerLevel level, ChapterProgressData.ChapterRecord record) {
         BlockPos farm = driftAnchor("village_farm_expansion_plot").orElse(new BlockPos(-89, 64, 33));
-        // 戦闘終了時の丘と元の小屋を先に読み、保存済みの翁が未読込チャンクへ残ったまま複製されないようにする。
+        BlockPos hut = moonAnchor("moon_view_hut").orElse(new BlockPos(314, 65, 16));
+        PersistentEntityLifecycleService.SearchArea area = VillageNpcService.moonElderRescueArea(level, hut);
         if (!record.elderRescued) {
-            BlockPos arena = MoonWolfService.arenaCenter();
-            level.getChunk(arena.getX() >> 4, arena.getZ() >> 4);
-            BlockPos hut = moonAnchor("moon_view_hut").orElse(new BlockPos(314, 65, 16));
-            level.getChunk(hut.getX() >> 4, hut.getZ() >> 4);
-        }
-        List<Villager> elders = new ArrayList<>();
-        for (Villager villager : level.getEntitiesOfClass(Villager.class,
-                new net.minecraft.world.phys.AABB(-140, 30, -80, 430, 130, 130),
-                entity -> "moon_viewing_elder".equals(VillageNpcService.roleOf(entity)))) {
-            elders.add(villager);
-        }
-        Villager elder = elders.isEmpty() ? null : elders.getFirst();
-        for (int i = 1; i < elders.size(); i++) {
-            elders.get(i).discard();
-        }
-        if (elder == null) {
-            elder = new Villager(net.minecraft.world.entity.EntityType.VILLAGER, level);
-            elder.getPersistentData().putString(VillageNpcService.ROLE_TAG, "moon_viewing_elder");
-            elder.addTag("understory_npc");
-            elder.addTag("understory_npc_role_moon_viewing_elder");
-            elder.setCustomName(Component.literal("月見翁"));
-            elder.setCustomNameVisible(true);
-            elder.setPersistenceRequired();
-            elder.setInvulnerable(true);
-            if (!level.addFreshEntity(elder)) {
-                return;
+            // 救出は一度きりの例外経路だが、hiddenへ残った翁を見落として複製してはいけない。
+            // 林側の巡回線と村側の移行先だけをboundedに読み、台帳上の身体があるときはentity dataの非同期読込を待つ。
+            for (long chunkKey : area.chunkKeys()) {
+                level.getChunk(net.minecraft.world.level.ChunkPos.getX(chunkKey), net.minecraft.world.level.ChunkPos.getZ(chunkKey));
             }
         }
+        boolean existingBodyExpected = moonElderPlacementMaterialized(level);
+        PersistentEntityLifecycleService.Resolution<Villager> resolution = PersistentEntityLifecycleService.reconcile(
+                level,
+                Villager.class,
+                area,
+                entity -> "moon_viewing_elder".equals(VillageNpcService.roleOf(entity)),
+                true,
+                existingBodyExpected,
+                () -> new Villager(net.minecraft.world.entity.EntityType.VILLAGER, level),
+                villager -> {
+                    villager.getPersistentData().putString(VillageNpcService.ROLE_TAG, "moon_viewing_elder");
+                    villager.addTag("understory_npc");
+                    villager.addTag("understory_npc_role_moon_viewing_elder");
+                    villager.setCustomName(Component.literal("月見翁"));
+                    villager.setCustomNameVisible(true);
+                    villager.setPersistenceRequired();
+                    villager.setInvulnerable(true);
+                });
+        if (resolution.action() == PersistentEntityLifecycleService.LifecycleAction.DEFERRED_UNLOADED) {
+            // 配置台帳上は既に身体があるのに、保存実体の読込だけが終わっていない。
+            // ここで新規生成すると再起動・次元往復後のhidden重複へ戻るため、次の短い再試行へ任せる。
+            return;
+        }
+        if (resolution.entity().isEmpty()) {
+            return;
+        }
+        Villager elder = resolution.entity().orElseThrow();
         elder.addTag("understory_npc_manual_position");
         // S2-06以降の動きは村日常巡回サービスが正本。vanilla AIと二重運転すると、
         // 農園から勝手に離れて施設手入れの演技が読めない。
@@ -490,6 +498,20 @@ public final class ChapterEndingService {
             elder.teleportTo(farm.getX() + 2.5D, farm.getY() + 1.0D, farm.getZ() + 1.5D);
         }
         record.elderRescued = true;
+    }
+
+    private static boolean moonElderPlacementMaterialized(ServerLevel level) {
+        for (java.util.Map.Entry<ResourceLocation, com.understory.content.ContentDefinitions.PlacementDefinition> entry
+                : UnderstoryContentManager.placements().entrySet()) {
+            com.understory.content.ContentDefinitions.PlacementDefinition placement = entry.getValue();
+            if ("npc".equals(placement.type()) && placement.subject().isPresent()
+                    && "moon_viewing_elder".equals(placement.subject().orElseThrow())
+                    && placement.dimension().equals(level.dimension().location().toString())
+                    && ContentPlacementService.placementData(level.getServer()).isMaterialized(entry.getKey().toString())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void moveLettersToElderDesk(ServerLevel level, ChapterProgressData.ChapterRecord record) {

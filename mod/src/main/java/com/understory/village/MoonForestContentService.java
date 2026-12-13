@@ -96,7 +96,13 @@ public final class MoonForestContentService {
                 Vec3 away = resident.position().subtract(player.position());
                 if (away.lengthSqr() > 1.0E-4) {
                     away = away.normalize().scale(0.16D);
-                    resident.move(net.minecraft.world.entity.MoverType.SELF, away);
+                    // 逃げる住人は移動するが、固定NPCのlifecycle監査が追える配置周辺からは出ない。
+                    // 外へ出る成分だけを止め、内側へ戻る動きは許す。
+                    Vec3 next = resident.position().add(away);
+                    boolean canMove = VillageNpcService.canMoveWithinPlacementArea(resident, next, 10.0D);
+                    if (canMove) {
+                        resident.move(net.minecraft.world.entity.MoverType.SELF, away);
+                    }
                     resident.getPersistentData().putLong("understory_last_flee_tick", resident.tickCount);
                 }
             } else if ("reef_resident_watch".equals(role) && resident.distanceToSqr(player) < 100.0D) {

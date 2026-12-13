@@ -1,0 +1,15 @@
+{
+  "type": "waiting_beast",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "village_archive_plot",
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  },
+  "subject": "path_patrol",
+  "verification_only": true
+}

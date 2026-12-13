@@ -117,14 +117,27 @@ public final class Vs23MoonForestVerification {
             Optional<Position> position = ContentPlacementService.resolvePosition(entry.getValue());
             position.ifPresent(pos -> {
                 level.getChunkSource().getChunk(pos.x() >> 4, pos.z() >> 4, true);
-                ChunkPos chunkPos = new ChunkPos(pos.x() >> 4, pos.z() >> 4);
-                if (!VISIBLE_CHUNKS.contains(chunkPos)) {
-                    // 生成だけ済んだhidden chunkへ置いた表示実体は、player ticketが無いと
-                    // visible entity storageへ入らない。検証専用ticketで、その間だけ実体を可視化する。
-                    level.getChunkSource().addRegionTicket(VISIBILITY_TICKET, chunkPos, VISIBLE_CHUNK_TICKET_RADIUS, chunkPos);
-                    VISIBLE_CHUNKS.add(chunkPos);
+                addVisibilityTicket(level, new ChunkPos(pos.x() >> 4, pos.z() >> 4));
+                if ("npc".equals(entry.getValue().type()) && entry.getValue().subject().isPresent()) {
+                    // strictなmobile NPC lifecycleは活動域のentity sectionが読めるまで生成を遅らせる。
+                    // 検証ではプレイヤー滞在相当として、活動域全体をvisibleへ引き上げる。
+                    var area = VillageNpcService.searchAreaFor(entry.getValue().subject().orElseThrow(),
+                            ContentPlacementService.blockPos(pos));
+                    for (long chunkKey : area.chunkKeys()) {
+                        addVisibilityTicket(level, new ChunkPos(chunkKey));
+                    }
                 }
             });
+        }
+    }
+
+
+    private static void addVisibilityTicket(ServerLevel level, ChunkPos chunkPos) {
+        if (!VISIBLE_CHUNKS.contains(chunkPos)) {
+            // 生成だけ済んだhidden chunkへ置いた表示実体は、player ticketが無いと
+            // visible entity storageへ入らない。検証専用ticketで、その間だけ実体を可視化する。
+            level.getChunkSource().addRegionTicket(VISIBILITY_TICKET, chunkPos, VISIBLE_CHUNK_TICKET_RADIUS, chunkPos);
+            VISIBLE_CHUNKS.add(chunkPos);
         }
     }
 
@@ -415,6 +428,36 @@ public final class Vs23MoonForestVerification {
         Villager watch = findRole(level, "reef_resident_watch");
         Villager pick = findRole(level, "reef_resident_pick");
         check.expect(flee != null && flee.getPersistentData().contains("understory_last_flee_tick"), "逃げる住人が逃げる仕草だけを行う");
+        if (flee != null) {
+            String placementId = flee.getPersistentData().getString(VillageNpcService.PLACEMENT_TAG);
+            for (int i = 0; i < 90; i++) {
+                player.setPos(flee.getX() + 1.0D, flee.getY(), flee.getZ());
+                MoonForestContentService.applyResidentGestures(player);
+            }
+            double fleeDrift = VillageNpcService.placementPosition(placementId)
+                    .map(home -> Math.hypot(flee.getX() - (home.x() + 0.5D), flee.getZ() - (home.z() + 0.5D)))
+                    .orElse(Double.MAX_VALUE);
+            check.expect(fleeDrift <= 12.0D,
+                    "逃げる住人はlifecycle監査域から外れない drift=" + fleeDrift);
+            ResourceLocation fleePlacementKey = ResourceLocation.tryParse(placementId);
+            PlacementDefinition fleePlacement = fleePlacementKey == null
+                    ? null
+                    : UnderstoryContentManager.placements().get(fleePlacementKey);
+            if (fleePlacement == null) {
+                check.expect(false, "逃げる住人の配置定義を現在の正本から解決できる");
+            } else {
+                Position fleePost = ContentPlacementService.resolvePosition(fleePlacement).orElseThrow();
+                double bodyX = flee.getX();
+                double bodyZ = flee.getZ();
+                // 旧セーブには移動後でもmanual_positionタグのない身体が残りうる。
+                // 役割がmobileなら、tag欠損を直す再着座でも身体位置を巻き戻さないことを確認する。
+                flee.removeTag("understory_npc_manual_position");
+                boolean rematerialized = ContentPlacementService.materialize(level, placementId, fleePlacement, fleePost);
+                double bodyResetDrift = Math.hypot(flee.getX() - bodyX, flee.getZ() - bodyZ);
+                check.expect(rematerialized && bodyResetDrift < 0.1D,
+                        "逃げた住人の身体位置を初期postへ戻さない drift=" + bodyResetDrift);
+            }
+        }
         check.expect(watch != null && watch.getPersistentData().contains("understory_last_watch_tick"), "眺める住人が眺める仕草だけを行う");
         check.expect(pick != null && pick.getPersistentData().contains("understory_last_pick_tick"), "拾う住人が拾う仕草だけを行う");
     }

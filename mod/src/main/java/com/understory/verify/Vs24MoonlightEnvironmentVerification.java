@@ -17,6 +17,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -32,6 +34,11 @@ import java.util.Optional;
 /** VS-24 自動検証——月光環境基盤。実行：-Dunderstory.vs24verify=true */
 public final class Vs24MoonlightEnvironmentVerification {
     private static boolean tickStarted = false;
+    private static final int VISIBLE_CHUNK_TICKET_RADIUS = 0;
+    private static final TicketType<ChunkPos> VISIBILITY_TICKET = TicketType.create(
+            "understory_vs24_visibility",
+            java.util.Comparator.comparingLong(ChunkPos::toLong));
+    private static final List<ChunkPos> VISIBLE_CHUNKS = new ArrayList<>();
 
     private Vs24MoonlightEnvironmentVerification() {
     }
@@ -44,12 +51,32 @@ public final class Vs24MoonlightEnvironmentVerification {
         if (level == null) {
             return;
         }
+        VISIBLE_CHUNKS.clear();
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
             if (!entry.getKey().getPath().startsWith("vs24_")) {
                 continue;
             }
             Optional<Position> position = ContentPlacementService.resolvePosition(entry.getValue());
-            position.ifPresent(pos -> level.getChunkSource().getChunk(pos.x() >> 4, pos.z() >> 4, true));
+            position.ifPresent(pos -> {
+                level.getChunkSource().getChunk(pos.x() >> 4, pos.z() >> 4, true);
+                if ("waiting_beast".equals(entry.getValue().type())) {
+                    BlockPos base = new BlockPos(pos.x(), pos.y() + 1, pos.z());
+                    for (long chunkKey : com.understory.moonlight.MoonlightEnvironmentService
+                            .searchAreaForBeast(base).chunkKeys()) {
+                        addVisibilityTicket(level, new ChunkPos(chunkKey));
+                    }
+                } else {
+                    addVisibilityTicket(level, new ChunkPos(pos.x() >> 4, pos.z() >> 4));
+                }
+            });
+        }
+    }
+
+
+    private static void addVisibilityTicket(ServerLevel level, ChunkPos chunkPos) {
+        if (!VISIBLE_CHUNKS.contains(chunkPos)) {
+            level.getChunkSource().addRegionTicket(VISIBILITY_TICKET, chunkPos, VISIBLE_CHUNK_TICKET_RADIUS, chunkPos);
+            VISIBLE_CHUNKS.add(chunkPos);
         }
     }
 
@@ -123,6 +150,10 @@ public final class Vs24MoonlightEnvironmentVerification {
                 placements.restoreFrom(placementsBefore, server.overworld().registryAccess());
                 cycle.restoreFrom(cycleBefore, server.overworld().registryAccess());
                 materializeAll(level);
+                for (ChunkPos chunkPos : VISIBLE_CHUNKS) {
+                    level.getChunkSource().removeRegionTicket(VISIBILITY_TICKET, chunkPos, VISIBLE_CHUNK_TICKET_RADIUS, chunkPos);
+                }
+                VISIBLE_CHUNKS.clear();
             } catch (Exception e) {
                 check.expect(false, "検証状態を復元できる");
                 TheUnderstory.LOGGER.error("[VS-24] restore exception", e);
@@ -315,6 +346,17 @@ public final class Vs24MoonlightEnvironmentVerification {
         beast.tick();
         check.expect(noEarlyHit && player.getHealth() < healthBeforeWindup,
                 "唸り突進は1.2秒の予備が終わるまで当たらない");
+
+        beast.resetToPatrol();
+        BlockPos farFromPatrol = beast.currentPatrolPoint().offset(100, 0, 0);
+        beast.setPos(farFromPatrol.getX() + 0.5D, farFromPatrol.getY(), farFromPatrol.getZ() + 0.5D);
+        player.setPos(beast.getX(), beast.getY(), beast.getZ());
+        beast.provoke(player, "attack");
+        for (int i = 0; i < WaitingBeastEntity.WINDUP_TICKS; i++) {
+            beast.tick();
+        }
+        check.expect(!beast.isProvoked(),
+                "応戦中でも獣は固定巡回網から追い出されずpatrolへ戻る");
 
         BlockPos moonlit = MoonlightEnvironmentService.streakPositions().stream()
                 .filter(pos -> level.getBlockState(pos).is(com.understory.block.UnderstoryBlocks.MOONLIGHT_STREAK.get()))

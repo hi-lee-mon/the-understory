@@ -304,6 +304,49 @@ public final class Vs30MolderEconomyVerification {
         check.expect(ResidentMolderService.phaseOf(player.server, resident) == EncounterStateMachine.Phase.HOSTILE
                         && resident.getMaxHealth() == 28.0F && resident.getHealth() == 28.0F,
                 "個人没腐度8以上では一部の住人がHP28で敵対化する");
+        String residentPlacementId = resident.getPersistentData().getString(VillageNpcService.PLACEMENT_TAG);
+        for (int i = 0; i < 160; i++) {
+            player.moveTo(resident.getX() + 8.0D, resident.getY(), resident.getZ(), 0.0F, 0.0F);
+            ResidentMolderService.evaluateResident(country, resident);
+        }
+        double hostileDrift = VillageNpcService.placementPosition(residentPlacementId)
+                .map(home -> Math.hypot(resident.getX() - (home.x() + 0.5D), resident.getZ() - (home.z() + 0.5D)))
+                .orElse(Double.MAX_VALUE);
+        check.expect(hostileDrift <= 12.0D,
+                "敵対住人はlifecycle監査域の外へ追い出されない drift=" + hostileDrift);
+        double awayX = resident.getX() - (VillageNpcService.placementPosition(residentPlacementId).orElseThrow().x() + 0.5D);
+        double awayZ = resident.getZ() - (VillageNpcService.placementPosition(residentPlacementId).orElseThrow().z() + 0.5D);
+        double awayLength = Math.hypot(awayX, awayZ);
+        if (awayLength > 0.01D) {
+            double ratioX = awayX / awayLength;
+            double ratioZ = awayZ / awayLength;
+            // knockbackの実速度はratio逆符号。外側へ飛ぶ実速度に対応するratioを外向き検証へ使う。
+            net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent outwardKnockback =
+                    new net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent(resident, 1.0F, -ratioX, -ratioZ);
+            NeoForge.EVENT_BUS.post(outwardKnockback);
+            net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent inwardKnockback =
+                    new net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent(resident, 1.0F, ratioX, ratioZ);
+            NeoForge.EVENT_BUS.post(inwardKnockback);
+            double tangentX = -ratioZ;
+            double tangentZ = ratioX;
+            double diagonalLength = Math.sqrt(2.0D);
+            double diagonalVelocityX = (ratioX + tangentX) / diagonalLength;
+            double diagonalVelocityZ = (ratioZ + tangentZ) / diagonalLength;
+            net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent diagonalKnockback =
+                    new net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent(
+                            resident, 1.0F, -diagonalVelocityX, -diagonalVelocityZ);
+            NeoForge.EVENT_BUS.post(diagonalKnockback);
+            double expectedTangentX = tangentX / diagonalLength;
+            double expectedTangentZ = tangentZ / diagonalLength;
+            boolean tangentKept = Math.abs(diagonalKnockback.getRatioX() + expectedTangentX) < 1.0E-6
+                    && Math.abs(diagonalKnockback.getRatioZ() + expectedTangentZ) < 1.0E-6;
+            check.expect(outwardKnockback.isCanceled() && !inwardKnockback.isCanceled()
+                            && !diagonalKnockback.isCanceled() && tangentKept,
+                    "住人のノックバックは活動域の外側成分だけを止め内側と接線成分は残す diagonalRatio="
+                            + diagonalKnockback.getRatioX() + "," + diagonalKnockback.getRatioZ());
+        } else {
+            check.expect(false, "ノックバック検証用に住人を配置中心から動かせている");
+        }
         Villager watcher = findResident(country, "reef_resident_watch");
         if (watcher != null) {
             player.moveTo(watcher.getX() + 2.0D, watcher.getY(), watcher.getZ(), 0.0F, 0.0F);

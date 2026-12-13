@@ -46,6 +46,7 @@ import java.util.UUID;
 /** VS-22 自動検証——構造物配置基盤と村の中核棟骨格。実行：-Dunderstory.vs22verify=true */
 public final class Vs22VillageCoreVerification {
     private static boolean tickStarted = false;
+    private static final Map<Long, Boolean> VILLAGE_LIFECYCLE_FORCED_BEFORE = new java.util.HashMap<>();
 
     private static final List<String> STRUCTURES = List.of(
             "vs22_village_common_bin_shelter",
@@ -72,6 +73,15 @@ public final class Vs22VillageCoreVerification {
         }
         // 保存済みNPCはチャンクが FULL になるまで実体問い合わせへ出ないことがある。
         // tick20 の検証開始前に村のチャンクだけを先に FULL 化し、再読込時の重複判定を実際の経路に近づける。
+        for (long chunkKey : VillageNpcService.searchAreaFor("village_elder", BlockPos.ZERO).chunkKeys()) {
+            int chunkX = net.minecraft.world.level.ChunkPos.getX(chunkKey);
+            int chunkZ = net.minecraft.world.level.ChunkPos.getZ(chunkKey);
+            // mobile NPCは未ロードsectionで新規生成しない。検証では村へ居るプレイヤー相当として、
+            // 活動域をentity-tickingにしてdeferred再開まで辿れる状態にする。
+            VILLAGE_LIFECYCLE_FORCED_BEFORE.put(chunkKey, level.getForcedChunks().contains(chunkKey));
+            level.setChunkForced(chunkX, chunkZ, true);
+            level.getChunkSource().getChunk(chunkX, chunkZ, true);
+        }
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
             if (!entry.getKey().getPath().startsWith("vs22_village_")) {
                 continue;
@@ -127,6 +137,11 @@ public final class Vs22VillageCoreVerification {
                     player.discard();
                 }
                 progress.restoreFrom(progressBefore, server.overworld().registryAccess());
+                for (Map.Entry<Long, Boolean> forced : VILLAGE_LIFECYCLE_FORCED_BEFORE.entrySet()) {
+                    level.setChunkForced(net.minecraft.world.level.ChunkPos.getX(forced.getKey()),
+                            net.minecraft.world.level.ChunkPos.getZ(forced.getKey()), forced.getValue());
+                }
+                VILLAGE_LIFECYCLE_FORCED_BEFORE.clear();
             } catch (Exception e) {
                 check.expect(false, "検証状態を復元できる");
                 TheUnderstory.LOGGER.error("[VS-22] restore exception", e);

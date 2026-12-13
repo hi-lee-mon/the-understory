@@ -104,6 +104,16 @@
 - [ ] **D46 deferred実体処理はunloadで失われずticket level変化でも起きるか**：deferred workをchunk unloadだけで破棄すると、hidden residualの掃除や修復が再開しないことがある。必要chunkが外れている間はparkし、`ChunkEvent.Load` だけでなく entity-ticking へのticket level上昇でもwakeするか。逆にアンロード中の全量走査はしないか（既出事例：HG-0104a実装レビューで、メモリへ残ったchunkの可視性変化がChunkEvent.Loadへ載らない抜け道を検出）
 - [ ] **D47 実体lifecycle IDをResourceLocationへ無条件parseしていないか**：data-driven配置IDはResourceLocationだが、世代・owner・由来を含む動的実体IDは複数colonや自由文字を含みうる。台帳検索・配置参照・deferred再開で `ResourceLocation.parse` へ直接通さず、無効IDは動的IDとしてfallbackするか（既出事例：HG-0104aレビュー対応で、拾得retire中心解決が動的拾得IDをparse例外へ落としうる欠陥を検出）
 - [ ] **D48 deferred再開はdata-driven定義と旧位置またぎを監査しているか**：deferred retryへ配置定義・座標・layer・targetを捕捉したまま固定しないか。datapack再読込後は現在定義へ解決し直し、正典位置が動いた場合は旧位置の実体もbounded areaへ含めて二重生成/残余retire漏れを防ぐか（既出事例：HG-0104aレビューで、配置削除後の復活と再読込移動時の二重生成が指摘された）
+- [ ] **D49 entity persistent storageの非同期読込進行でもdeferredが起きるか**：block-loaded済みchunkのentity data読込完了ではchunk/ticket eventが出ないことがある。deferred再開はbackoffへ寝かせっぱなしにせず、既読chunk数の増加もwake条件へ含めるか（既出事例：HG-0104b回帰で強制chunk化後もentity dataの非同期待ちがbackoffへ隠れ、検証期限内にNPC/拾得表示が出なかった）
+- [ ] **D50 deferred retryの無言失敗をhot loopへ残さないか**：retryが成功によるclearもdeferred再登録もしなかった場合、nextTickが過去のまま残ると毎tick走査する。共通runner側で上限付きbackoffへ戻すか（既出事例：HG-0104b実装レビューで、spawn失敗時にledgerを立てない修正後もdeferred workだけが空転しうる型を検出）
+- [ ] **D51 mobile実体の実移動域とlifecycle監査域は一致しているか**：追跡・応戦・押し出しで身体がbounded scan areaの外へ出ると、hidden残存を見落として修復生成が重複する。移動AIへleashを付けるか、監査域を実移動域まで広げるか（既出事例：HG-0104b実装レビューで、待ちぼうけの獣が応戦中プレイヤーへ無制限追随でき、配置周辺16mの監査域を抜ける型を検出。HG-0104bでは逃げる住人と警戒/敵対住人も配置 leash なしで監査域を抜けうることを検出）
+- [ ] **D52 終端・譲渡済み実体のdeferredを閉じているか**：taken/rescued/supersededなど配置の役目が終わった後もdeferred retryを残すと、状態遷移後の復活や無駄な定期走査になる。終端判定ではmaterializeせずlifecycle keyをclearするか（既出事例：HG-0104b実装レビューで、月見翁救出前のdeferredが救出後も林側配置を叩き続ける型を検出）
+- [ ] **D53 永続実体の二重索引を再着座時に正規化しているか**：persistent dataとentity tagの両方に配置/役割を持つ場合、付け足しだけだと古いtagが残り、役割検索と配置identityが分裂する。採用・修復・再着座では古い索引tagを消して現在の正本へ揃えるか（既出事例：HG-0104b実装レビューで、legacy NPCが複数のrole/place tagを持つと採用判定が分裂しうる型を検出）
+- [ ] **D54 一章物語の特例生成も実体lifecycleを通しているか**：救出・搬入・イベント退場など配置サービス外の特別生成がvisible走査だけで身体を作ると、hidden保存体を見落として世界一意NPCを複製する。特例でもbounded scan・役割key・台帳・deferred/再試行のどれで一意性を守るかを示すか（既出事例：HG-0104b実装レビューで、月見翁救出が広いvisible走査だけで無ければ生成する型を検出）
+- [ ] **D55 部分scanで1件採用できた後も後続重複を閉じているか**：既読sectionで1件見つかっただけでは、未読sectionに別bodyがないことは証明できない。採用・生成成功後もsectionsLoadedがfalseならdeferred再開またはbounded監査で、読み切った後の重複畳み込みまで確認するか（既出事例：HG-0104b実装レビューで、NPCが1件採用されるとdeferredをclearし、未読sectionの後出し重複を残しうる型を検出）
+- [ ] **D56 過去に活動域外へ逃げたlegacy bodyをjoinで拾えるか**：leash導入後の新規移動は bounded area へ収まっても、導入前や押し出しで外へ残ったbodyは配置アンカー由来の監査域へ出ない。join畳み込みでは配置活動域へ加えて、joinした身体の周辺だけをboundedに合成し、全world走査へは戻さないか（既出事例：HG-0104b実装レビューで、配置域外へ残った古いNPC/獣がvisible正本へ畳まれない型を検出）
+- [ ] **D57 実体spawn失敗を台帳なし終端へしないか**：配置ledgerを立てないだけでは、addFreshEntityの一時的なjoin競合で固定実体が永久に欠損する。失敗時もledgerは立てず、同じbounded areaでbackoff再試行し、次回scanで既存bodyを採用できるか（既出事例：HG-0104b実装レビューで、spawn失敗時にmaterializedを立てない修正が修復停止へ化けうる型を検出）
+- [ ] **D58 方向イベントの実速度符号を確認したか**：knockback・投射・推力では、event引数名やattacker方向だけで向きを決めない。`LivingEntity#knockback` は正規化ratioを減算して速度へ入れるため実速度はratio逆符号であり、実装と検証の両方でその物理方向へ合わせるか（既出事例：HG-0104b実装レビューで、ratio正符号を外向きと誤解し、住人ノックバック抑制が逆方向へ効く型を検出）
 
 ## E. 受入れ条件の質
 
@@ -240,3 +250,13 @@
 | D46 deferred実体処理のticket level wake | HG-0104a実装レビューで検出した、ChunkEvent.Loadだけではメモリ残留chunkの可視性変化を拾えないパターン | 2026-12-13 |
 | D47 lifecycle IDのResourceLocation無条件parse | HG-0104aレビュー対応で検出した、動的実体IDを配置IDへ無条件parseするパターン | 2026-12-13 |
 | D48 deferred再開のdata-driven再解決と旧位置監査 | HG-0104aレビューで検出した、datapack再読込後に古い配置定義や新位置だけを見るパターン | 2026-12-13 |
+| D49 entity persistent storage非同期読込の進行wake | HG-0104b回帰で検出した、block-loaded済みchunkのentity data読込完了ではchunk/ticket eventが出ず、backoff中のdeferred再開が検証期限へ間に合わないパターン。読めたchunk数の増加もwake条件へ含める | 2026-12-13 |
+| D50 deferred retry無言失敗のhot loop | HG-0104b実装レビューで検出した、retryがclearも再deferもしないとnextTick過去のまま毎tick空転するパターン | 2026-12-13 |
+| D51 mobile実体の実移動域と監査域一致 | HG-0104b実装レビューで検出した、応戦追随がbounded scan areaを抜けてhidden重複を見逃すパターン | 2026-12-13 |
+| D52 終端実体のdeferred終了 | HG-0104b実装レビューで検出した、救出/終端後もdeferred retryが残るパターン | 2026-12-13 |
+| D53 実体二重索引の正規化 | HG-0104b実装レビューで検出した、persistent dataとentity tagの食い違いパターン | 2026-12-13 |
+| D54 物語特例生成のlifecycle通過 | HG-0104b実装レビューで検出した、救出イベントがvisible走査だけで世界一意NPCを生成するパターン | 2026-12-13 |
+| D55 部分scan採用後の後続重複閉じ込め | HG-0104b実装レビューで検出した、既読1件の採用で未読sectionの重複確認を終えてしまうパターン | 2026-12-13 |
+| D56 活動域外legacy bodyのjoin合成 | HG-0104b実装レビューで検出した、配置監査域外の古いbodyがjoin時にもvisible正本へ畳まれないパターン | 2026-12-13 |
+| D57 spawn失敗の台帳なし再試行 | HG-0104b実装レビューで検出した、addFreshEntity失敗が固定実体の永久欠損へ化けるパターン | 2026-12-13 |
+| D58 方向イベントの実速度符号確認 | HG-0104b実装レビューで検出した、knockback ratioの符号と実速度を逆に読むパターン | 2026-12-13 |

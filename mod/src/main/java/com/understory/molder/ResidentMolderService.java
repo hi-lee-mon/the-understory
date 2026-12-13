@@ -94,6 +94,9 @@ public final class ResidentMolderService {
     private static void tickResident(ServerLevel level, Villager resident) {
         MolderEconomyData data = MolderEconomyData.get(level.getServer());
         MolderEconomyData.CreatureRecord record = record(level.getServer(), resident);
+        if (record.phase != EncounterStateMachine.Phase.STILLED) {
+            enforcePlacementBoundary(resident);
+        }
         if (record.entityUuid == null || !record.entityUuid.equals(resident.getUUID())) {
             record.entityUuid = resident.getUUID();
             record.pos = resident.blockPosition().asLong();
@@ -204,13 +207,61 @@ public final class ResidentMolderService {
         }
     }
 
+    /** 外へ押し出された身体は、その場で固定せず配置周辺の活動域へゆっくり戻す。 */
+    private static void enforcePlacementBoundary(Villager resident) {
+        String placementId = resident.getPersistentData().getString(VillageNpcService.PLACEMENT_TAG);
+        VillageNpcService.placementPosition(placementId).ifPresent(home -> {
+            double homeX = home.x() + 0.5D;
+            double homeZ = home.z() + 0.5D;
+            double dx = homeX - resident.getX();
+            double dz = homeZ - resident.getZ();
+            double distanceSqr = dx * dx + dz * dz;
+            if (distanceSqr > 10.0D * 10.0D && distanceSqr > 1.0E-4) {
+                double distance = Math.sqrt(distanceSqr);
+                resident.move(MoverType.SELF, new Vec3(dx / distance * 0.12D, 0.0D, dz / distance * 0.12D));
+            }
+        });
+    }
+
+    /** 攻撃ノックバックでも配置活動域の外へ出さない。内側へ戻す成分は残す。 */
+    public static void onLivingKnockBack(net.neoforged.neoforge.event.entity.living.LivingKnockBackEvent event) {
+        if (!(event.getEntity() instanceof Villager resident) || !isReefResident(resident)) {
+            return;
+        }
+        String placementId = resident.getPersistentData().getString(VillageNpcService.PLACEMENT_TAG);
+        VillageNpcService.placementPosition(placementId).ifPresent(home -> {
+            double awayX = resident.getX() - (home.x() + 0.5D);
+            double awayZ = resident.getZ() - (home.z() + 0.5D);
+            // LivingEntity#knockback は正規化したratioを減算して速度へ入れる。
+            // 実際の水平方向はratioの逆符号。斜めの撃退では外側成分だけを除き、
+            // 接線・内側成分は残す。純粋な外向きではratioを0へするとvanillaが乱択するためcancelする。
+            double velocityX = -event.getRatioX();
+            double velocityZ = -event.getRatioZ();
+            double awayLengthSqr = awayX * awayX + awayZ * awayZ;
+            double outward = awayX * velocityX + awayZ * velocityZ;
+            if (outward > 0.0D && awayLengthSqr > 1.0E-6) {
+                double adjustedX = velocityX - awayX * outward / awayLengthSqr;
+                double adjustedZ = velocityZ - awayZ * outward / awayLengthSqr;
+                if (adjustedX * adjustedX + adjustedZ * adjustedZ < 1.0E-6) {
+                    event.setCanceled(true);
+                } else {
+                    event.setRatioX(-adjustedX);
+                    event.setRatioZ(-adjustedZ);
+                }
+            }
+        });
+    }
+
     private static void alertMove(Villager resident, ServerPlayer player) {
         if (player == null || resident.distanceToSqr(player) > 8.0D * 8.0D) {
             return;
         }
         Vec3 away = resident.position().subtract(player.position());
         if (away.lengthSqr() > 1.0E-4) {
-            resident.move(MoverType.SELF, away.normalize().scale(0.10D));
+            Vec3 move = away.normalize().scale(0.10D);
+            if (VillageNpcService.canMoveWithinPlacementArea(resident, resident.position().add(move), 10.0D)) {
+                resident.move(MoverType.SELF, move);
+            }
         }
     }
 
@@ -228,7 +279,10 @@ public final class ResidentMolderService {
         if (distance > 2.0D * 2.0D) {
             Vec3 toward = target.position().subtract(resident.position());
             if (toward.lengthSqr() > 1.0E-4) {
-                resident.move(MoverType.SELF, toward.normalize().scale(0.11D));
+                Vec3 move = toward.normalize().scale(0.11D);
+                if (VillageNpcService.canMoveWithinPlacementArea(resident, resident.position().add(move), 10.0D)) {
+                    resident.move(MoverType.SELF, move);
+                }
             }
             resident.getPersistentData().putInt(WINDUP_KEY, 0);
             return;

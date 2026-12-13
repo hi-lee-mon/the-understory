@@ -8,6 +8,7 @@ import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.foreign.UnderstoryEntities;
 import com.understory.network.MoonlightCycleSyncPayload;
+import com.understory.persistence.PersistentEntityLifecycleService;
 import com.understory.salvage.ContentPlacementData;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.worldgen.UnderstoryLevelStems;
@@ -21,6 +22,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -173,30 +175,183 @@ public final class MoonlightEnvironmentService {
         return rootPassagePositions(base).stream().anyMatch(pos -> level.getBlockState(pos).isAir());
     }
 
-    /** 獣は配置台帳を正本に一度だけ湧かせ、検証用隔離や旧ワールドでは配置ID付きの既存実体を再利用する。 */
+    /** 獣は配置台帳を正本に欠損修復し、hidden既読sectionの身体は採用して重複を畳む。 */
     public static boolean materializeBeast(ServerLevel level, String placementId, Position pos, ContentPlacementData state) {
-        if (state.isMaterialized(placementId)) {
+        return materializeBeast(level, placementId, pos, state, pos);
+    }
+
+    public static boolean materializeBeast(
+            ServerLevel level,
+            String placementId,
+            Position pos,
+            ContentPlacementData state,
+            Position legacyPos) {
+        BlockPos base = new BlockPos(pos.x(), pos.y() + 1, pos.z());
+        PersistentEntityLifecycleService.SearchArea area = beastSearchArea(base);
+        if (!pos.equals(legacyPos)) {
+            BlockPos legacyBase = new BlockPos(legacyPos.x(), legacyPos.y() + 1, legacyPos.z());
+            area = PersistentEntityLifecycleService.SearchArea.union(area, beastSearchArea(legacyBase));
+        }
+        Optional<Long> materializedPos = state.materializedPosition(placementId);
+        if (materializedPos.isPresent()) {
+            BlockPos ledgerBase = BlockPos.of(materializedPos.orElseThrow());
+            if (!ledgerBase.equals(base)) {
+                area = PersistentEntityLifecycleService.SearchArea.union(area, beastSearchArea(ledgerBase));
+            }
+        }
+        PersistentEntityLifecycleService.Resolution<WaitingBeastEntity> resolution = PersistentEntityLifecycleService.reconcile(
+                level,
+                WaitingBeastEntity.class,
+                area,
+                entity -> placementId.equals(entity.placementId()),
+                true,
+                // 獣は移動する身体が正本なので、拾得表示より厳しく、初回でも未ロードsectionでは作らない。
+                true,
+                () -> new WaitingBeastEntity(UnderstoryEntities.WAITING_BEAST.get(), level),
+                entity -> {
+                    entity.setPos(base.getX() + 0.5D, base.getY(), base.getZ() + 0.5D);
+                    entity.configure(placementId, patrolPoints(base, placementId));
+                });
+        String lifecycleKey = beastLifecycleKey(placementId);
+        if (resolution.action() == PersistentEntityLifecycleService.LifecycleAction.DEFERRED_UNLOADED) {
+            PersistentEntityLifecycleService.defer(level, lifecycleKey, area, base,
+                    () -> materializeCurrentBeast(level, placementId, legacyPos, lifecycleKey));
             return true;
         }
-        BlockPos base = new BlockPos(pos.x(), pos.y() + 1, pos.z());
-        List<WaitingBeastEntity> matches = level.getEntitiesOfClass(WaitingBeastEntity.class, moonForestBox(),
-                entity -> placementId.equals(entity.placementId()) && !entity.isRemoved());
-        WaitingBeastEntity kept = matches.isEmpty() ? null : matches.getFirst();
-        for (int i = 1; i < matches.size(); i++) {
-            matches.get(i).discard();
+        if (resolution.entity().isEmpty()) {
+            // addFreshEntityがjoin競合で失敗しても、既存身体を後続scanで採用できることがある。
+            // 台帳だけ立てて修復を止めず、同じlifecycle keyでbackoff再試行する。
+            PersistentEntityLifecycleService.defer(level, lifecycleKey, area, base,
+                    () -> materializeCurrentBeast(level, placementId, legacyPos, lifecycleKey));
+            return true;
         }
-        if (kept == null) {
-            kept = new WaitingBeastEntity(UnderstoryEntities.WAITING_BEAST.get(), level);
-            kept.setPos(base.getX() + 0.5D, base.getY(), base.getZ() + 0.5D);
-            kept.configure(placementId, patrolPoints(base, placementId));
-            if (!level.addFreshEntity(kept)) {
-                return false;
-            }
-        } else {
-            kept.configure(placementId, patrolPoints(base, placementId));
+        // 既存実体の身体位置と巡回進行は正本なので移動・巻き戻しをせず、巡回網だけ必要時に合わせる。
+        if (resolution.action() != PersistentEntityLifecycleService.LifecycleAction.SPAWNED) {
+            resolution.entity().orElseThrow().configureIfChanged(placementId, patrolPoints(base, placementId));
         }
         state.markMaterializedAt(placementId, ContentPlacementService.PLACEMENT_SCHEMA_VERSION, base.asLong());
+        if (!resolution.scan().sectionsLoaded()) {
+            // 1体採用できても、未読sectionへ別の身体が残っている可能性は残る。
+            // 読み切れた後にもう一度reconcileし、後出しの重複まで畳む。
+            PersistentEntityLifecycleService.defer(level, lifecycleKey, area, base,
+                    () -> materializeCurrentBeast(level, placementId, legacyPos, lifecycleKey));
+        } else {
+            PersistentEntityLifecycleService.clearDeferred(level, lifecycleKey);
+        }
         return true;
+    }
+
+    /** 配置された獣の活動域だけを、hidden既読sectionも含めて1体ずつへ畳む。 */
+    public static int dedupeLoadedWaitingBeasts(ServerLevel level) {
+        return dedupeLoadedWaitingBeasts(level, false);
+    }
+
+    /** verification-only配置は本番監査から外し、検証からは明示的に含められるようにする。 */
+    public static int dedupeLoadedWaitingBeasts(ServerLevel level, boolean includeVerificationOnly) {
+        int discarded = 0;
+        ContentPlacementData state = ContentPlacementService.placementData(level.getServer());
+        for (java.util.Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
+            PlacementDefinition placement = entry.getValue();
+            if (!"waiting_beast".equals(placement.type())
+                    || !placement.dimension().equals(level.dimension().location().toString())
+                    || (placement.verificationOnly() && !includeVerificationOnly)) {
+                continue;
+            }
+            Optional<Position> resolved = ContentPlacementService.resolvePosition(placement);
+            if (resolved.isEmpty()) {
+                continue;
+            }
+            Position pos = resolved.orElseThrow();
+            BlockPos base = new BlockPos(pos.x(), pos.y() + 1, pos.z());
+            PersistentEntityLifecycleService.SearchArea area = beastSearchArea(base);
+            Optional<Long> materializedPos = state.materializedPosition(entry.getKey().toString());
+            if (materializedPos.isPresent()) {
+                BlockPos ledgerBase = BlockPos.of(materializedPos.orElseThrow());
+                if (!ledgerBase.equals(base)) {
+                    area = PersistentEntityLifecycleService.SearchArea.union(area, beastSearchArea(ledgerBase));
+                }
+            }
+            PersistentEntityLifecycleService.ScanResult<WaitingBeastEntity> scan = PersistentEntityLifecycleService.scan(
+                    level,
+                    WaitingBeastEntity.class,
+                    area,
+                    entity -> entry.getKey().toString().equals(entity.placementId()));
+            for (int i = 1; i < scan.matches().size(); i++) {
+                scan.matches().get(i).entity().discard();
+                discarded++;
+            }
+        }
+        return discarded;
+    }
+
+    /** 獣のlifecycle検査域。巡回網からの応戦 leash を含めても全域走査へならない範囲。 */
+    public static PersistentEntityLifecycleService.SearchArea searchAreaForBeast(BlockPos base) {
+        return PersistentEntityLifecycleService.SearchArea.aroundBlock(base, 32);
+    }
+
+    private static PersistentEntityLifecycleService.SearchArea beastSearchArea(BlockPos base) {
+        return searchAreaForBeast(base);
+    }
+
+    private static String beastLifecycleKey(String placementId) {
+        return "waiting_beast:placement:" + placementId;
+    }
+
+    /** deferred再試行では削除・種別変更を復活させず、現在の配置定義へ解決し直す。 */
+    private static void materializeCurrentBeast(ServerLevel level, String placementId, Position legacyPos, String fallbackLifecycleKey) {
+        ResourceLocation placementKey = ResourceLocation.tryParse(placementId);
+        PlacementDefinition current = placementKey == null ? null : UnderstoryContentManager.placements().get(placementKey);
+        boolean usable = current != null
+                && "waiting_beast".equals(current.type())
+                && ContentPlacementService.isPlacementActive(level, current);
+        Optional<Position> currentPos = usable ? ContentPlacementService.resolvePosition(current) : Optional.empty();
+        String currentLifecycleKey = usable && currentPos.isPresent() ? beastLifecycleKey(placementId) : "";
+        if (!fallbackLifecycleKey.equals(currentLifecycleKey)) {
+            PersistentEntityLifecycleService.clearDeferred(level, fallbackLifecycleKey);
+        }
+        if (!usable || currentPos.isEmpty()) {
+            return;
+        }
+        materializeBeast(level, placementId, currentPos.get(), ContentPlacementService.placementData(level.getServer()), legacyPos);
+    }
+
+
+    /** 後からvisibleになった重複した獣は、既にvisibleな身体を残して入場させない。 */
+    public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
+        if (!(event.getEntity() instanceof WaitingBeastEntity joining)
+                || event.getLevel().isClientSide()
+                || !(event.getLevel() instanceof ServerLevel level)
+                || joining.placementId().isEmpty()) {
+            return;
+        }
+        PersistentEntityLifecycleService.SearchArea area = joinSearchArea(level, joining);
+        PersistentEntityLifecycleService.ScanResult<WaitingBeastEntity> scan = PersistentEntityLifecycleService.scan(
+                level,
+                WaitingBeastEntity.class,
+                area,
+                entity -> entity != joining && joining.placementId().equals(entity.placementId()));
+        if (!scan.hasMatches() || scan.matches().stream().noneMatch(PersistentEntityLifecycleService.EntityMatch::visible)) {
+            return;
+        }
+        event.setCanceled(true);
+        for (int i = 1; i < scan.matches().size(); i++) {
+            scan.matches().get(i).entity().discard();
+        }
+    }
+
+    private static PersistentEntityLifecycleService.SearchArea joinSearchArea(ServerLevel level, WaitingBeastEntity joining) {
+        PersistentEntityLifecycleService.SearchArea joiningArea = beastSearchArea(joining.blockPosition());
+        ResourceLocation placementKey = ResourceLocation.tryParse(joining.placementId());
+        PlacementDefinition placement = placementKey == null ? null : UnderstoryContentManager.placements().get(placementKey);
+        if (placement != null && placement.dimension().equals(level.dimension().location().toString())) {
+            Optional<Position> resolved = ContentPlacementService.resolvePosition(placement);
+            if (resolved.isPresent()) {
+                Position pos = resolved.orElseThrow();
+                return PersistentEntityLifecycleService.SearchArea.union(
+                        beastSearchArea(new BlockPos(pos.x(), pos.y() + 1, pos.z())), joiningArea);
+            }
+        }
+        return joiningArea;
     }
 
     private static List<BlockPos> patrolPoints(BlockPos base, String placementId) {
@@ -222,6 +377,9 @@ public final class MoonlightEnvironmentService {
             updatePassiveProvocation(level);
         }
         if (server.getTickCount() % 20 == 0) {
+            // chunkがメモリへ残ったままhidden→visibleへ変わる経路ではjoinが出ないことがある。
+            // 獣の配置活動域だけを見るbounded監査で、後出しの重複を1秒以内に畳む。
+            dedupeLoadedWaitingBeasts(level);
             updateStreakIntensity(level, cycle);
             syncCycle(server, level, cycle);
         }

@@ -151,6 +151,11 @@ public final class ContentPlacementService {
         };
     }
 
+    /** deferred再試行が、verification_onlyや次元条件を含む現在の配置有効性を再評価するための入口。 */
+    public static boolean isPlacementActive(ServerLevel level, PlacementDefinition placement) {
+        return shouldHandle(level, placement);
+    }
+
     private static boolean shouldHandle(ServerLevel level, PlacementDefinition placement) {
         if (!Set.of("salvage_object", "environment_text", "structure", "npc", "loot_chest",
                 "moonlight_streak", "molder_root", "waiting_beast").contains(placement.type())) {
@@ -193,7 +198,7 @@ public final class ContentPlacementService {
             return materializeStructure(level, placementId, placement, pos, state);
         }
         if ("npc".equals(placement.type())) {
-            return materializeNpc(level, placementId, placement, pos, state);
+            return materializeNpc(level, placementId, placement, pos, legacyPos, state);
         }
         if ("loot_chest".equals(placement.type())) {
             return materializeLootChest(level, placementId, pos, state);
@@ -205,7 +210,7 @@ public final class ContentPlacementService {
             return com.understory.moonlight.MoonlightEnvironmentService.materializeRoot(level, placementId, placement, pos, state);
         }
         if ("waiting_beast".equals(placement.type())) {
-            return com.understory.moonlight.MoonlightEnvironmentService.materializeBeast(level, placementId, pos, state);
+            return com.understory.moonlight.MoonlightEnvironmentService.materializeBeast(level, placementId, pos, state, legacyPos);
         }
         boolean sharedTerminal = (SalvageObjectData.WORLD_UNIQUE.equals(placement.layer()) || SalvageObjectData.SHARED_ORIGIN.equals(placement.layer()))
                 && state.isTaken(placementId);
@@ -252,10 +257,20 @@ public final class ContentPlacementService {
         }
         if (resolution.presentOrDeferred()) {
             state.markMaterialized(placementId, PLACEMENT_SCHEMA_VERSION);
-            PersistentEntityLifecycleService.clearDeferred(level, lifecycleKey);
+            if (!resolution.scan().sectionsLoaded()) {
+                // 初回生成や1件採用が済んでも、未読sectionには別の表示実体が残りうる。
+                // 同期生成契約は保ったまま、読み切った後の重複畳み込みだけdeferredへ送る。
+                PersistentEntityLifecycleService.defer(level, lifecycleKey, searchArea, blockPos(pos),
+                        () -> materializeCurrentSalvageObject(level, placementId, legacyPos));
+            } else {
+                PersistentEntityLifecycleService.clearDeferred(level, lifecycleKey);
+            }
             return true;
         }
-        return false;
+        // addFreshEntityの一時失敗でも台帳なし終端へせず、次回scanで既存表示を採用する。
+        PersistentEntityLifecycleService.defer(level, lifecycleKey, searchArea, blockPos(pos),
+                () -> materializeCurrentSalvageObject(level, placementId, legacyPos));
+        return true;
     }
 
     /**
@@ -479,20 +494,85 @@ public final class ContentPlacementService {
             String placementId,
             PlacementDefinition placement,
             Position pos,
+            Position legacyPos,
             ContentPlacementData state) {
         if (placement.subject().isEmpty()) {
             return false;
         }
-        if ("moon_viewing_elder".equals(placement.subject().orElseThrow())
+        String role = placement.subject().orElseThrow();
+        String lifecycleKey = com.understory.village.VillageNpcService.lifecycleKey(placementId, role);
+        if ("moon_viewing_elder".equals(role)
                 && com.understory.chapter.ChapterProgressData.get(level.getServer())
                         .chapter(com.understory.chapter.ChapterEndingService.CHAPTER01).elderRescued) {
-            // 救出後の翁は村側の共有状態が正本。林の配置アンカーへ二度目の身体を戻さない。
+            // 救出後の翁は村側の共有状態が正本。林の配置アンカーへ二度目の身体を戻さず、
+            // 救出前に残ったdeferred実体化も終端として閉じる。
+            PersistentEntityLifecycleService.clearDeferred(level, lifecycleKey);
             return false;
         }
-        boolean present = com.understory.village.VillageNpcService.materialize(
-                level, placementId, placement.subject().orElseThrow(), displayNameForRole(placement.subject().orElseThrow()), blockPos(pos));
-        state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, blockPos(pos).asLong());
-        return present;
+        BlockPos currentPos = blockPos(pos);
+        PersistentEntityLifecycleService.SearchArea area = com.understory.village.VillageNpcService.searchAreaAcrossPositions(
+                role, currentPos, blockPos(legacyPos));
+        Optional<Long> materializedPos = state.materializedPosition(placementId);
+        if (materializedPos.isPresent()) {
+            BlockPos ledgerPos = BlockPos.of(materializedPos.orElseThrow());
+            if (!ledgerPos.equals(currentPos) && !ledgerPos.equals(blockPos(legacyPos))) {
+                area = PersistentEntityLifecycleService.SearchArea.union(area,
+                        com.understory.village.VillageNpcService.searchAreaFor(role, ledgerPos));
+            }
+        }
+        PersistentEntityLifecycleService.Resolution<net.minecraft.world.entity.npc.Villager> resolution =
+                com.understory.village.VillageNpcService.materialize(
+                        level,
+                        placementId,
+                        role,
+                        displayNameForRole(role),
+                        currentPos,
+                        true,
+                        area);
+        if (resolution.action() == PersistentEntityLifecycleService.LifecycleAction.DEFERRED_UNLOADED) {
+            PersistentEntityLifecycleService.defer(level, lifecycleKey, area, currentPos,
+                    () -> materializeCurrentNpc(level, placementId, legacyPos, lifecycleKey));
+            return true;
+        }
+        if (resolution.entity().isEmpty()) {
+            // 生成要求がjoin競合などで失敗した場合も、台帳を立てずに終端へしない。
+            // 次の再試行では既存身体を採用できることがあるため、同じbounded areaでbackoffへ乗せる。
+            PersistentEntityLifecycleService.defer(level, lifecycleKey, area, currentPos,
+                    () -> materializeCurrentNpc(level, placementId, legacyPos, lifecycleKey));
+            return true;
+        }
+        state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, currentPos.asLong());
+        if (!resolution.scan().sectionsLoaded()) {
+            // 1体採用できても、未読sectionへ別の身体が残っている可能性は残る。
+            // 獣と同じく、読み切れた後のreconcileで後出しの重複まで畳む。
+            PersistentEntityLifecycleService.defer(level, lifecycleKey, area, currentPos,
+                    () -> materializeCurrentNpc(level, placementId, legacyPos, lifecycleKey));
+        } else {
+            PersistentEntityLifecycleService.clearDeferred(level, lifecycleKey);
+        }
+        return true;
+    }
+
+    /** NPCのdeferred再試行も現在の配置定義へ解決し直し、削除・種別変更・次元変更を復活させない。 */
+    private static void materializeCurrentNpc(ServerLevel level, String placementId, Position legacyPos, String fallbackLifecycleKey) {
+        ResourceLocation placementKey = ResourceLocation.tryParse(placementId);
+        PlacementDefinition current = placementKey == null ? null : UnderstoryContentManager.placements().get(placementKey);
+        boolean usable = current != null
+                && "npc".equals(current.type())
+                && shouldHandle(level, current);
+        Optional<Position> currentPos = usable ? resolvePosition(current) : Optional.empty();
+        String currentLifecycleKey = usable && currentPos.isPresent() && current.subject().isPresent()
+                ? com.understory.village.VillageNpcService.lifecycleKey(placementId, current.subject().orElseThrow())
+                : "";
+        // retryは古いkeyの仕事として呼ばれる。同じkeyで続くときはbackoff状態を残し、
+        // 役割や配置が変わったときだけ古い仕事を閉じて新しいkeyでdeferし直す。
+        if (!fallbackLifecycleKey.equals(currentLifecycleKey)) {
+            PersistentEntityLifecycleService.clearDeferred(level, fallbackLifecycleKey);
+        }
+        if (!usable || currentPos.isEmpty()) {
+            return;
+        }
+        materialize(level, placementId, current, currentPos.get(), salvageSearchArea(currentPos.get()), legacyPos);
     }
 
     private static java.util.Optional<String> displayNameForRole(String role) {

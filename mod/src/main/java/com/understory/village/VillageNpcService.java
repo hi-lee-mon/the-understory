@@ -1,5 +1,6 @@
 package com.understory.village;
 
+import com.understory.persistence.PersistentEntityLifecycleService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -7,15 +8,19 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.Villager;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /** VS-22：村の固定NPCを配置IDで冪等に再構成する。 */
 public final class VillageNpcService {
     public static final String PLACEMENT_TAG = "understory_npc_placement";
     public static final String ROLE_TAG = "understory_npc_role";
 
-    private static final java.util.Map<net.minecraft.server.MinecraftServer, java.util.Map<String, Villager>> RECENTLY_SEATED = new java.util.WeakHashMap<>();
+    private static final Set<String> BODY_POSITION_ROLES = Set.of("village_elder", "scrap_child", "moon_viewing_elder");
+    private static final Map<net.minecraft.server.MinecraftServer, Map<String, Villager>> RECENTLY_SEATED = new java.util.WeakHashMap<>();
 
     private VillageNpcService() {
     }
@@ -24,75 +29,205 @@ public final class VillageNpcService {
         RECENTLY_SEATED.remove(server);
     }
 
-    public static boolean materialize(ServerLevel level, String placementId, String role, Optional<String> displayName, BlockPos pos) {
-        List<Villager> matches = new java.util.ArrayList<>();
-        boolean dailyLifeRole = java.util.Set.of("village_elder", "scrap_child", "moon_viewing_elder").contains(role);
-        Villager recent = RECENTLY_SEATED.computeIfAbsent(level.getServer(), unused -> new java.util.HashMap<>()).get(placementId);
-        if (recent != null && !recent.isRemoved() && recent.level() == level) {
-            matches.add(recent);
+    /** 配置IDの現在の解決位置。datapack再読込後の座標もここで正本へ合わせる。 */
+    public static Optional<com.understory.content.ReefLayoutDefinitions.Position> placementPosition(String placementId) {
+        if (placementId.isEmpty()) {
+            return Optional.empty();
         }
-        for (net.minecraft.world.entity.Entity entity : level.getAllEntities()) {
-            if (entity instanceof Villager villager
-                    && !villager.isRemoved()
-                    && matchesPlacement(villager, placementId)
-                    && (dailyLifeRole
-                            || villager.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D) <= 100.0D)) {
-                if (!matches.contains(villager)) {
-                    matches.add(villager);
-                }
+        net.minecraft.resources.ResourceLocation placementKey = net.minecraft.resources.ResourceLocation.tryParse(placementId);
+        if (placementKey == null) {
+            return Optional.empty();
+        }
+        com.understory.content.ContentDefinitions.PlacementDefinition placement =
+                com.understory.content.UnderstoryContentManager.placements().get(placementKey);
+        if (placement == null) {
+            return Optional.empty();
+        }
+        return com.understory.salvage.ContentPlacementService.resolvePosition(placement);
+    }
+
+    /** 配置を正本にしたmobile NPCの水平移動可否。外へ出る動きは止め、内側へ戻る動きは許す。 */
+    public static boolean canMoveWithinPlacementArea(
+            net.minecraft.world.entity.Entity entity,
+            net.minecraft.world.phys.Vec3 next,
+            double horizontalRadius) {
+        String placementId = entity.getPersistentData().getString(PLACEMENT_TAG);
+        return placementPosition(placementId)
+                .map(home -> {
+                    double homeX = home.x() + 0.5D;
+                    double homeZ = home.z() + 0.5D;
+                    double currentDx = entity.getX() - homeX;
+                    double currentDz = entity.getZ() - homeZ;
+                    double nextDx = next.x - homeX;
+                    double nextDz = next.z - homeZ;
+                    double currentDistanceSqr = currentDx * currentDx + currentDz * currentDz;
+                    double nextDistanceSqr = nextDx * nextDx + nextDz * nextDz;
+                    double radiusSqr = horizontalRadius * horizontalRadius;
+                    return nextDistanceSqr <= radiusSqr || nextDistanceSqr < currentDistanceSqr;
+                })
+                .orElse(false);
+    }
+
+    /** 固定NPCの活動域。mobileな村NPCは村区域、月見翁と気配級住人は月の林へ限定する。 */
+    public static PersistentEntityLifecycleService.SearchArea searchAreaFor(String role, BlockPos pos) {
+        if ("village_elder".equals(role) || "scrap_child".equals(role)) {
+            return villageLifecycleArea();
+        }
+        if ("moon_viewing_elder".equals(role)) {
+            // 月狼イベント中は小屋から採取の丘の縁まで進む。半径だけでは端まで届かず、
+            // 全域走査にもしたくないので、小屋から arena までの巡回線へ沿って絞る。
+            return moonElderForestArea(pos);
+        }
+        if (role.startsWith("reef_resident_")) {
+            // 移動leashは10mだが、攻撃ノックバックや保存/読込の端数を含めても漏らさないよう監査は16m。
+            return PersistentEntityLifecycleService.SearchArea.aroundBlock(pos, 16);
+        }
+        return PersistentEntityLifecycleService.SearchArea.aroundBlock(pos, 10);
+    }
+
+
+    /** 村側のlifecycle監査域。境界での接触押し出しを拾うため、歩行区域より水平8mだけ広く読む。 */
+    private static PersistentEntityLifecycleService.SearchArea villageLifecycleArea() {
+        return PersistentEntityLifecycleService.SearchArea.aroundBox(
+                VillageDailyLifeService.villageBox().inflate(8.0D, 0.0D, 8.0D));
+    }
+
+    /** 月見翁が小屋と採取の丘の間を往復する線分だけを、重複のないchunk集合へ変換する。 */
+    private static PersistentEntityLifecycleService.SearchArea moonElderForestArea(BlockPos hutPos) {
+        BlockPos arena = com.understory.encounter.MoonWolfService.arenaCenter();
+        PersistentEntityLifecycleService.SearchArea area =
+                PersistentEntityLifecycleService.SearchArea.aroundBlock(hutPos, 16);
+        double dx = arena.getX() - hutPos.getX();
+        double dz = arena.getZ() - hutPos.getZ();
+        int steps = Math.max(1, (int) Math.ceil(Math.sqrt(dx * dx + dz * dz) / 16.0D));
+        for (int i = 1; i <= steps; i++) {
+            int x = (int) Math.round(hutPos.getX() + dx * i / steps);
+            int z = (int) Math.round(hutPos.getZ() + dz * i / steps);
+            int y = (int) Math.round(hutPos.getY() + (arena.getY() - hutPos.getY()) * (double) i / steps);
+            area = PersistentEntityLifecycleService.SearchArea.union(area,
+                    PersistentEntityLifecycleService.SearchArea.aroundBlock(new BlockPos(x, y, z), 16));
+        }
+        return area;
+    }
+
+    public static PersistentEntityLifecycleService.SearchArea searchAreaAcrossPositions(
+            String role, BlockPos pos, BlockPos legacyPos) {
+        PersistentEntityLifecycleService.SearchArea area = searchAreaFor(role, pos);
+        if (!pos.equals(legacyPos)) {
+            area = PersistentEntityLifecycleService.SearchArea.union(area, searchAreaFor(role, legacyPos));
+        }
+        return area;
+    }
+
+    public static String lifecycleKey(String placementId, String role) {
+        return "npc:" + canonicalIdentityKey(placementId, role);
+    }
+
+    private static String canonicalIdentityKey(String placementId, String role) {
+        if ("moon_viewing_elder".equals(role)) {
+            return "role:" + role;
+        }
+        return "placement:" + placementId;
+    }
+
+    /**
+     * mobile NPCは初期postへ戻さず、活動域内の現在の身体を採用する。
+     * 返したResolutionのentityが入ったときだけ、呼び出し側が配置台帳をmaterializedへ進めること。
+     */
+    public static PersistentEntityLifecycleService.Resolution<Villager> materialize(
+            ServerLevel level,
+            String placementId,
+            String role,
+            Optional<String> displayName,
+            BlockPos pos,
+            boolean deferWhenUnloaded,
+            PersistentEntityLifecycleService.SearchArea area) {
+        boolean bodyPositionAuthoritative = isBodyPositionAuthoritative(role);
+        PersistentEntityLifecycleService.Resolution<Villager> resolution = PersistentEntityLifecycleService.reconcile(
+                level,
+                Villager.class,
+                area,
+                villager -> matchesIdentity(villager, placementId, role),
+                true,
+                deferWhenUnloaded,
+                () -> new Villager(EntityType.VILLAGER, level),
+                villager -> {
+                    applyIdentity(villager, placementId, role, displayName);
+                    villager.setPos(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D);
+                    if (bodyPositionAuthoritative) {
+                        villager.addTag("understory_npc_manual_position");
+                    }
+                });
+        if (resolution.action() == PersistentEntityLifecycleService.LifecycleAction.DEDUPED) {
+            for (int i = 1; i < resolution.scan().matches().size(); i++) {
+                VillageDailyLifeService.clearPath(resolution.scan().matches().get(i).entity().getUUID());
             }
         }
-        Villager kept = matches.isEmpty() ? null : matches.getFirst();
-        for (int i = 1; i < matches.size(); i++) {
-            discardFixedNpc(matches.get(i));
+        resolution.entity().ifPresent(villager -> {
+            configureExisting(villager, placementId, role, displayName, pos, bodyPositionAuthoritative);
+            RECENTLY_SEATED.computeIfAbsent(level.getServer(), unused -> new HashMap<>()).put(placementId, villager);
+        });
+        return resolution;
+    }
+
+    private static boolean isBodyPositionAuthoritative(String role) {
+        // 気配級住人も警戒・敵対では移動する。WAITING中の仕草が静かでも、
+        // 身体が動きうる役割はすべて初期postではなく現在位置を正本にする。
+        return BODY_POSITION_ROLES.contains(role) || role.startsWith("reef_resident_");
+    }
+
+    private static void configureExisting(
+            Villager villager,
+            String placementId,
+            String role,
+            Optional<String> displayName,
+            BlockPos pos,
+            boolean bodyPositionAuthoritative) {
+        boolean manualPosition = villager.getTags().contains("understory_npc_manual_position");
+        applyIdentity(villager, placementId, role, displayName);
+        if (bodyPositionAuthoritative) {
+            // 日常巡回・逃走などで動くNPCは、chunk再読込や配置冪等化で初期postへ引き戻さない。
+            villager.addTag("understory_npc_manual_position");
         }
-        if (dailyLifeRole) {
-            // S2-06の日常巡回NPCは、chunk再読込や配置冪等化で初期postへ引き戻さない。
-            // 位置の正本は台帳アンカーでなく現在の巡回身体へ移す。
-            if (kept != null) {
-                kept.addTag("understory_npc_manual_position");
+        if (!manualPosition && !bodyPositionAuthoritative) {
+            villager.setPos(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D);
+        }
+    }
+
+    private static void applyIdentity(Villager villager, String placementId, String role, Optional<String> displayName) {
+        // 旧tagが残ったまま再着座するとroleOf/uniqueKeyOfが配置と食い違う。
+        // 役割tagは一意の索引なので、付け替え前に古いものを落として正本へ揃える。
+        for (String tag : List.copyOf(villager.getTags())) {
+            if (tag.startsWith("understory_npc_role_") || tag.startsWith("understory_npc_place_")) {
+                villager.removeTag(tag);
             }
         }
-        if (kept == null) {
-            kept = new Villager(EntityType.VILLAGER, level);
-            kept.getPersistentData().putString(PLACEMENT_TAG, placementId);
-            kept.getPersistentData().putString(ROLE_TAG, role);
-            kept.addTag("understory_npc");
-            kept.addTag(roleTag(role));
-            kept.addTag(placementTag(placementId));
-            kept.setPos(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D);
-            Villager spawned = kept;
-            displayName.ifPresent(name -> spawned.setCustomName(Component.literal(name)));
-            kept.setCustomNameVisible(true);
-            kept.setPersistenceRequired();
-            kept.setInvulnerable(true);
-            kept.setNoAi(true);
-            if (dailyLifeRole) {
-                kept.addTag("understory_npc_manual_position");
-            }
-            if (!level.addFreshEntity(kept)) {
-                return false;
-            }
-            RECENTLY_SEATED.computeIfAbsent(level.getServer(), unused -> new java.util.HashMap<>()).put(placementId, kept);
-        } else {
-            kept.getPersistentData().putString(PLACEMENT_TAG, placementId);
-            kept.getPersistentData().putString(ROLE_TAG, role);
-            kept.addTag("understory_npc");
-            kept.addTag(roleTag(role));
-            kept.addTag(placementTag(placementId));
-            if (!kept.getTags().contains("understory_npc_manual_position")) {
-                kept.setPos(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D);
-            }
-            RECENTLY_SEATED.computeIfAbsent(level.getServer(), unused -> new java.util.HashMap<>()).put(placementId, kept);
+        villager.getPersistentData().putString(PLACEMENT_TAG, placementId);
+        villager.getPersistentData().putString(ROLE_TAG, role);
+        villager.addTag("understory_npc");
+        villager.addTag(roleTag(role));
+        villager.addTag(placementTag(placementId));
+        displayName.ifPresent(name -> villager.setCustomName(Component.literal(name)));
+        villager.setCustomNameVisible(true);
+        villager.setPersistenceRequired();
+        villager.setInvulnerable(true);
+        villager.setNoAi(true);
+    }
+
+    private static boolean matchesIdentity(Villager villager, String placementId, String role) {
+        String uniqueKey = uniqueKeyOf(villager);
+        if (canonicalIdentityKey(placementId, role).equals(uniqueKey)) {
+            return true;
         }
-        return true;
+        // 古い村NPCは配置タグを持たず役割だけで保存されていた。現在の村役割は1人ずつなので、
+        // legacy role-onlyの身体は採用して配置IDを補写する。複数配置を持つ気配級住人へは使わない。
+        return ("village_elder".equals(role) || "scrap_child".equals(role))
+                && ("role:" + role).equals(uniqueKey);
     }
 
     /**
      * 固定NPCの重複は、配置アンカーのチャンク読込だけでは畳めない。
-     * 巡回中の身体が別チャンクへ保存されていると、アンカー側だけ先に読まれた tick では
-     * 旧身体が見えず新しい身体が立つ。後から旧身体のチャンクが読まれた時点で、
-     * joinイベント側でも同じ固定キーを1体へ畳む。
+     * visibleな既存身体があるjoinだけを止め、hiddenだけの一致は後続のbounded監査へ残す。
      */
     public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
         if (!(event.getEntity() instanceof Villager joining)
@@ -104,39 +239,116 @@ public final class VillageNpcService {
         if (key.isEmpty()) {
             return;
         }
-        List<Villager> matches = new java.util.ArrayList<>();
-        for (net.minecraft.world.entity.Entity entity : level.getAllEntities()) {
-            if (entity instanceof Villager loaded
-                    && loaded != joining
-                    && !loaded.isRemoved()
-                    && key.equals(uniqueKeyOf(loaded))) {
-                matches.add(loaded);
-            }
-        }
-        if (matches.isEmpty()) {
+        String role = roleOf(joining);
+        PersistentEntityLifecycleService.SearchArea area = joinSearchArea(level, joining, role);
+        PersistentEntityLifecycleService.ScanResult<Villager> scan = PersistentEntityLifecycleService.scan(
+                level,
+                Villager.class,
+                area,
+                villager -> villager != joining && key.equals(uniqueKeyOf(villager)));
+        if (!scan.hasMatches() || scan.matches().stream().noneMatch(PersistentEntityLifecycleService.EntityMatch::visible)) {
             return;
         }
-        // joinイベントは実体がLevelへ入る前に発火する。既に読み込まれた身体を正として、
+        // joinイベントは実体がLevelへ入る前に発火する。visibleな身体を正として、
         // 後から来た同キーの身体は入場させない。既存側に複数残っている場合もここで畳む。
         event.setCanceled(true);
-        matches.sort(java.util.Comparator.comparing(villager -> villager.getUUID().toString()));
-        for (int i = 1; i < matches.size(); i++) {
-            discardFixedNpc(matches.get(i));
+        for (int i = 1; i < scan.matches().size(); i++) {
+            discardFixedNpc(scan.matches().get(i).entity());
         }
     }
 
-    /** hidden chunkからvisibleへ変わった実体にも効くよう、現在visibleな固定NPCを定期監視用に1体ずつへ畳む。 */
-    public static int dedupeLoadedFixedNpcs(ServerLevel level) {
-        List<Villager> fixed = new java.util.ArrayList<>();
-        for (net.minecraft.world.entity.Entity entity : level.getAllEntities()) {
-            if (entity instanceof Villager villager && !villager.isRemoved() && !uniqueKeyOf(villager).isEmpty()) {
-                fixed.add(villager);
+
+    /** 救出時の月見翁を、林側の巡回線と村側の移行先へ限定して探すための公開境界。 */
+    public static PersistentEntityLifecycleService.SearchArea moonElderRescueArea(ServerLevel level, BlockPos fallbackHutPos) {
+        String role = "moon_viewing_elder";
+        PersistentEntityLifecycleService.SearchArea area = searchAreaFor(role, fallbackHutPos);
+        for (com.understory.content.ContentDefinitions.PlacementDefinition placement
+                : com.understory.content.UnderstoryContentManager.placements().values()) {
+            if (!"npc".equals(placement.type()) || placement.subject().isEmpty()
+                    || !role.equals(placement.subject().orElseThrow())
+                    || !placement.dimension().equals(level.dimension().location().toString())) {
+                continue;
+            }
+            Optional<com.understory.content.ReefLayoutDefinitions.Position> resolved =
+                    com.understory.salvage.ContentPlacementService.resolvePosition(placement);
+            if (resolved.isPresent()) {
+                area = PersistentEntityLifecycleService.SearchArea.union(area,
+                        searchAreaFor(role, com.understory.salvage.ContentPlacementService.blockPos(resolved.orElseThrow())));
             }
         }
-        fixed.sort(java.util.Comparator.comparing(villager -> villager.getUUID().toString()));
-        java.util.Map<String, Villager> kept = new java.util.HashMap<>();
+        return includePostRescueVillage(role, area);
+    }
+
+    /** 月見翁は救出後に村へ移るため、join畳み込みでも林側と村側の両方を見る。 */
+    private static PersistentEntityLifecycleService.SearchArea includePostRescueVillage(
+            String role,
+            PersistentEntityLifecycleService.SearchArea area) {
+        if (!"moon_viewing_elder".equals(role)) {
+            return area;
+        }
+        return PersistentEntityLifecycleService.SearchArea.union(area, villageLifecycleArea());
+    }
+
+    /** join畳み込みは配置アンカー由来の活動域に、joinした身体の周辺だけを足す。 */
+    private static PersistentEntityLifecycleService.SearchArea joinSearchArea(ServerLevel level, Villager joining, String role) {
+        PersistentEntityLifecycleService.SearchArea joiningArea =
+                PersistentEntityLifecycleService.SearchArea.aroundBlock(joining.blockPosition(), 12);
+        String placementId = joining.getPersistentData().getString(PLACEMENT_TAG);
+        if (!placementId.isEmpty()) {
+            net.minecraft.resources.ResourceLocation placementKey = net.minecraft.resources.ResourceLocation.tryParse(placementId);
+            com.understory.content.ContentDefinitions.PlacementDefinition placement = placementKey == null
+                    ? null
+                    : com.understory.content.UnderstoryContentManager.placements().get(placementKey);
+            if (placement != null && placement.dimension().equals(level.dimension().location().toString())) {
+                Optional<com.understory.content.ReefLayoutDefinitions.Position> resolved =
+                        com.understory.salvage.ContentPlacementService.resolvePosition(placement);
+                if (resolved.isPresent()) {
+                    return PersistentEntityLifecycleService.SearchArea.union(
+                            includePostRescueVillage(role,
+                                    searchAreaFor(role, com.understory.salvage.ContentPlacementService.blockPos(resolved.orElseThrow()))),
+                            joiningArea);
+                }
+            }
+        }
+        if ("moon_viewing_elder".equals(role)) {
+            // 救出時に作られた古い翁はplacement永続データを持たない。役割keyの正本なので、
+            // 現在の月見翁配置アンカーから林側の活動域を引く。
+            for (com.understory.content.ContentDefinitions.PlacementDefinition placement
+                    : com.understory.content.UnderstoryContentManager.placements().values()) {
+                if (!"npc".equals(placement.type()) || placement.subject().isEmpty()
+                        || !role.equals(placement.subject().orElseThrow())
+                        || !placement.dimension().equals(level.dimension().location().toString())) {
+                    continue;
+                }
+                Optional<com.understory.content.ReefLayoutDefinitions.Position> resolved =
+                        com.understory.salvage.ContentPlacementService.resolvePosition(placement);
+                if (resolved.isPresent()) {
+                    return PersistentEntityLifecycleService.SearchArea.union(
+                            includePostRescueVillage(role,
+                                    searchAreaFor(role, com.understory.salvage.ContentPlacementService.blockPos(resolved.orElseThrow()))),
+                            joiningArea);
+                }
+            }
+        }
+        return PersistentEntityLifecycleService.SearchArea.union(
+                includePostRescueVillage(role, searchAreaFor(role, joining.blockPosition())), joiningArea);
+    }
+
+    /** 配置された固定NPCの活動域だけを、hidden既読sectionも含めて1体ずつへ畳む。 */
+    public static int dedupeLoadedFixedNpcs(ServerLevel level) {
+        PersistentEntityLifecycleService.SearchArea scanArea = fixedNpcAuditArea(level);
+        if (scanArea.chunkKeys().isEmpty()) {
+            return 0;
+        }
+        PersistentEntityLifecycleService.ScanResult<Villager> scan = PersistentEntityLifecycleService.scan(
+                level,
+                Villager.class,
+                scanArea,
+                villager -> !uniqueKeyOf(villager).isEmpty());
+        Map<String, Villager> kept = new HashMap<>();
         int discarded = 0;
-        for (Villager villager : fixed) {
+        for (PersistentEntityLifecycleService.EntityMatch<Villager> match : scan.matches()) {
+            Villager villager = match.entity();
             String key = uniqueKeyOf(villager);
             if (kept.putIfAbsent(key, villager) == null) {
                 continue;
@@ -145,6 +357,37 @@ public final class VillageNpcService {
             discarded++;
         }
         return discarded;
+    }
+
+
+    /** 定期監査は全worldや月の林全域へ広げず、現在のNPC配置アンカーから導いた活動域だけを合成する。 */
+    private static PersistentEntityLifecycleService.SearchArea fixedNpcAuditArea(ServerLevel level) {
+        java.util.ArrayList<Long> keys = new java.util.ArrayList<>();
+        for (Map.Entry<net.minecraft.resources.ResourceLocation, com.understory.content.ContentDefinitions.PlacementDefinition> entry
+                : com.understory.content.UnderstoryContentManager.placements().entrySet()) {
+            com.understory.content.ContentDefinitions.PlacementDefinition placement = entry.getValue();
+            if (!"npc".equals(placement.type()) || placement.verificationOnly()
+                    || !placement.dimension().equals(level.dimension().location().toString())) {
+                continue;
+            }
+            Optional<com.understory.content.ReefLayoutDefinitions.Position> resolved =
+                    com.understory.salvage.ContentPlacementService.resolvePosition(placement);
+            if (resolved.isEmpty() || placement.subject().isEmpty()) {
+                continue;
+            }
+            String role = placement.subject().orElseThrow();
+            PersistentEntityLifecycleService.SearchArea area = searchAreaFor(
+                    role,
+                    com.understory.salvage.ContentPlacementService.blockPos(resolved.orElseThrow()));
+            // 救出後は村側へ移る。移行中に林と村へ分かれた重複も、boundedな定期監査で畳む。
+            area = includePostRescueVillage(role, area);
+            for (long key : area.chunkKeys()) {
+                if (!keys.contains(key)) {
+                    keys.add(key);
+                }
+            }
+        }
+        return new PersistentEntityLifecycleService.SearchArea(keys);
     }
 
     private static void discardFixedNpc(Villager villager) {
@@ -179,16 +422,13 @@ public final class VillageNpcService {
     }
 
     private static boolean matchesPlacement(Villager villager, String placementId) {
-        if (placementId.equals(villager.getPersistentData().getString(PLACEMENT_TAG))
-                || villager.getTags().contains(placementTag(placementId))) {
-            return true;
-        }
-        return false;
+        return placementId.equals(villager.getPersistentData().getString(PLACEMENT_TAG))
+                || villager.getTags().contains(placementTag(placementId));
     }
 
     /** 直近に同じサーバー内で実体化したNPCを返す。チャンクの可視化前でも検証が実体そのものを追えるようにする。 */
     public static Optional<Villager> recentlySeated(net.minecraft.server.MinecraftServer server, String placementId) {
-        Villager villager = RECENTLY_SEATED.getOrDefault(server, java.util.Map.of()).get(placementId);
+        Villager villager = RECENTLY_SEATED.getOrDefault(server, Map.of()).get(placementId);
         return villager == null || villager.isRemoved() ? Optional.empty() : Optional.of(villager);
     }
 

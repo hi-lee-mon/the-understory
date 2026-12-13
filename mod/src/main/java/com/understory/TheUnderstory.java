@@ -103,6 +103,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.salvage.ContentPlacementService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.salvage.ContentPlacementService::onServerStopping);
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageNpcService::onEntityJoinLevel);
+        NeoForge.EVENT_BUS.addListener(com.understory.moonlight.MoonlightEnvironmentService::onEntityJoinLevel);
         // VS-10：村区画の灯り・共同箱着座・村成立状態の結線
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageDistrictService::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs10VillageSkeletonVerification::onServerStarted);
@@ -148,6 +149,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs33MoonForestDensityVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs33MoonForestDensityVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs34PresentationPolishVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs35StructureVillageVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs35StructureVillageVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs36SaveSchemaVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs37RestartPersistenceVerification::onServerTick);
@@ -157,6 +159,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ResidentMolderService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ResidentMolderService::onAttackEntity);
+        NeoForge.EVENT_BUS.addListener(com.understory.molder.ResidentMolderService::onLivingKnockBack);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ResidentMolderService::onLivingIncomingDamage);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ResidentMolderService::onLivingDamagePre);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ResidentMolderService::onLivingDeath);

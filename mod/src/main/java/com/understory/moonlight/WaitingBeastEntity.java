@@ -40,6 +40,7 @@ public class WaitingBeastEntity extends Wolf implements GeoEntity {
     private static final int ATTACK_COOLDOWN_TICKS = 20;
     private static final double ATTACK_RANGE_SQR = 2.35D * 2.35D;
     private static final double PATROL_REACHED_SQR = 1.7D * 1.7D;
+    private static final double PATROL_LEASH_SQR = 24.0D * 24.0D;
 
     private static final int STATE_PATROL = 0;
     private static final int STATE_WINDUP = 1;
@@ -140,6 +141,13 @@ public class WaitingBeastEntity extends Wolf implements GeoEntity {
         patrolPoints.clear();
         patrolPoints.addAll(points);
         patrolIndex = 0;
+    }
+
+    /** 再着座や冪等化では巡回進行を巻き戻さず、識別子か巡回網が変わったときだけ再設定する。 */
+    public void configureIfChanged(String placementId, List<BlockPos> points) {
+        if (!placementId.equals(this.placementId) || !patrolPoints.equals(points)) {
+            configure(placementId, points);
+        }
     }
 
     public String placementId() {
@@ -284,7 +292,10 @@ public class WaitingBeastEntity extends Wolf implements GeoEntity {
 
     private void attackTick() {
         LivingEntity target = getTarget();
-        if (!(target instanceof ServerPlayer player) || !target.isAlive() || target.isSpectator() || distanceToSqr(target) > 20.0D * 20.0D) {
+        if (!(target instanceof ServerPlayer player) || !target.isAlive() || target.isSpectator()
+                || distanceToSqr(target) > 20.0D * 20.0D || horizontalDistanceSqrToPatrolCenter() > PATROL_LEASH_SQR) {
+            // 応戦は巡回網の周りで起きる。プレイヤーへ無制限に引きずられて固定巡回から
+            // 外れると、ライフサイクル監査が想定する活動域からも身体が抜ける。
             resetToPatrol();
             return;
         }
@@ -300,6 +311,24 @@ public class WaitingBeastEntity extends Wolf implements GeoEntity {
             player.hurt(damageSources().mobAttack(this), growlingChargeDamage(player));
             attackCooldownTicks = moonlit ? ATTACK_COOLDOWN_TICKS * 2 : ATTACK_COOLDOWN_TICKS;
         }
+    }
+
+
+    private double horizontalDistanceSqrToPatrolCenter() {
+        if (patrolPoints.isEmpty()) {
+            return 0.0D;
+        }
+        double centerX = 0.0D;
+        double centerZ = 0.0D;
+        for (BlockPos point : patrolPoints) {
+            centerX += point.getX() + 0.5D;
+            centerZ += point.getZ() + 0.5D;
+        }
+        centerX /= patrolPoints.size();
+        centerZ /= patrolPoints.size();
+        double dx = getX() - centerX;
+        double dz = getZ() - centerZ;
+        return dx * dx + dz * dz;
     }
 
     private void patrolTick() {

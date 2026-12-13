@@ -12,6 +12,7 @@ import com.understory.content.UnderstoryContentManager;
 import com.understory.foreign.ForeignChunkService;
 import com.understory.foreign.ForeignWorldData;
 import com.understory.persistence.PersistentEntityLifecycleService;
+import com.understory.moonlight.WaitingBeastEntity;
 import com.understory.salvage.ContentPlacementData;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectEntity;
@@ -33,6 +34,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.ArrayList;
@@ -57,13 +59,31 @@ public final class Vs35StructureVillageVerification {
     private static boolean lifecycleHiddenInitialCall;
     private static int lifecycleHiddenImmediateCopies;
     private static final Map<Long, Boolean> lifecycleHiddenForcedBefore = new java.util.HashMap<>();
+    private static final Map<Long, Boolean> villageLifecycleForcedBefore = new java.util.HashMap<>();
+    private static boolean villageLifecycleChunksPrepared;
 
     private Vs35StructureVillageVerification() {
+    }
+
+    public static void onServerStarted(ServerStartedEvent event) {
+        if (!Boolean.parseBoolean(System.getProperty("understory.vs35verify", "false"))) {
+            return;
+        }
+        ServerLevel level = event.getServer().getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (level != null) {
+            prepareVillageLifecycleChunks(level);
+        }
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {
         if (!Boolean.parseBoolean(System.getProperty("understory.vs35verify", "false"))) {
             return;
+        }
+        if (!villageLifecycleChunksPrepared && event.getServer().getTickCount() >= 5) {
+            ServerLevel level = event.getServer().getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+            if (level != null) {
+                prepareVillageLifecycleChunks(level);
+            }
         }
         if (!tickStarted) {
             if (event.getServer().getTickCount() < 40) {
@@ -134,7 +154,31 @@ public final class Vs35StructureVillageVerification {
             TheUnderstory.LOGGER.error("[S2-06] delayed verification exception", e);
         }
         finishLifecycleFoundationVerification(server, check);
+        ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (level != null) {
+            restoreVillageLifecycleChunks(level);
+        }
         check.finish("vs35");
+    }
+
+    /** 検証開始前に村へ居るプレイヤー相当のentity-tickingを作り、strictなmobile NPC deferredを完了させる。 */
+    private static void prepareVillageLifecycleChunks(ServerLevel level) {
+        villageLifecycleChunksPrepared = true;
+        for (long chunkKey : VillageNpcService.searchAreaFor("village_elder", BlockPos.ZERO).chunkKeys()) {
+            int chunkX = net.minecraft.world.level.ChunkPos.getX(chunkKey);
+            int chunkZ = net.minecraft.world.level.ChunkPos.getZ(chunkKey);
+            villageLifecycleForcedBefore.put(chunkKey, level.getForcedChunks().contains(chunkKey));
+            level.setChunkForced(chunkX, chunkZ, true);
+            level.getChunkSource().getChunk(chunkX, chunkZ, true);
+        }
+    }
+
+    private static void restoreVillageLifecycleChunks(ServerLevel level) {
+        for (Map.Entry<Long, Boolean> forced : villageLifecycleForcedBefore.entrySet()) {
+            level.setChunkForced(net.minecraft.world.level.ChunkPos.getX(forced.getKey()),
+                    net.minecraft.world.level.ChunkPos.getZ(forced.getKey()), forced.getValue());
+        }
+        villageLifecycleForcedBefore.clear();
     }
 
     private static void verifyTemplateDefinitions(VerificationChecker check) {
@@ -408,6 +452,155 @@ public final class Vs35StructureVillageVerification {
         check.expect(beforeTerminal.size() == 1 && !terminalResult && afterRetire.isEmpty(),
                 "taken後の残余拾得表示をhiddenまで含めてretireする before=" + beforeTerminal.size()
                         + " count=" + afterRetire.size());
+
+        verifyHiddenNpcLifecycle(check, level);
+        verifyHiddenWaitingBeastLifecycle(check, level);
+    }
+
+    private static void verifyHiddenNpcLifecycle(VerificationChecker check, ServerLevel level) {
+        String probeId = "understory:vs35_lifecycle_npc_probe";
+        PlacementDefinition probe = UnderstoryContentManager.placements().get(ResourceLocation.parse(probeId));
+        Position probePos = ContentPlacementService.resolvePosition(probe).orElseThrow();
+        ContentPlacementData state = ContentPlacementService.placementData(level.getServer());
+        state.clearPlacement(probeId);
+        PersistentEntityLifecycleService.scan(
+                level,
+                Villager.class,
+                VillageNpcService.searchAreaFor("reef_resident_watch", ContentPlacementService.blockPos(probePos)),
+                villager -> probeId.equals(villager.getPersistentData().getString(VillageNpcService.PLACEMENT_TAG)))
+                .matches().forEach(match -> match.entity().discard());
+        Villager first = createLifecycleProbeVillager(level, probeId, probePos, 0.0D);
+        Villager second = createLifecycleProbeVillager(level, probeId, probePos, 1.0D);
+        level.entityManager.addLegacyChunkEntities(java.util.stream.Stream.of(first, second));
+        try {
+            PersistentEntityLifecycleService.ScanResult<Villager> before = scanLifecycleProbeVillagers(level, probeId, probePos);
+            boolean hiddenObserved = before.matches().stream().anyMatch(match -> !match.visible());
+            java.util.UUID preferredUuid = before.preferredEntity().map(Villager::getUUID).orElse(null);
+            double preferredX = before.preferredEntity().map(Villager::getX).orElse(Double.NaN);
+            boolean collapsed = ContentPlacementService.materialize(level, probeId, probe, probePos);
+            PersistentEntityLifecycleService.ScanResult<Villager> after = scanLifecycleProbeVillagers(level, probeId, probePos);
+            boolean sameBodyKept = after.matches().size() == 1
+                    && preferredUuid != null
+                    && preferredUuid.equals(after.matches().getFirst().entity().getUUID())
+                    && after.matches().getFirst().entity().getX() == preferredX;
+            check.expect(before.matches().size() == 2 && hiddenObserved && collapsed && after.matches().size() == 1
+                            && sameBodyKept && state.isMaterialized(probeId),
+                    "hidden entity sectionの重複固定NPCをvisible化前に1体へ畳み身体位置を保つ before=" + before.matches().size()
+                            + " hidden=" + hiddenObserved + " count=" + after.matches().size() + " sameBody=" + sameBodyKept);
+
+            state.clearPlacement(probeId);
+            java.util.UUID adoptedUuid = after.matches().getFirst().entity().getUUID();
+            boolean adopted = ContentPlacementService.materialize(level, probeId, probe, probePos);
+            PersistentEntityLifecycleService.ScanResult<Villager> afterAdopt = scanLifecycleProbeVillagers(level, probeId, probePos);
+            check.expect(adopted && afterAdopt.matches().size() == 1
+                            && adoptedUuid.equals(afterAdopt.matches().getFirst().entity().getUUID())
+                            && state.isMaterialized(probeId),
+                    "台帳なしのhidden固定NPCを新規生成せず採用する count=" + afterAdopt.matches().size());
+        } finally {
+            scanLifecycleProbeVillagers(level, probeId, probePos).matches().forEach(match -> match.entity().discard());
+            state.clearPlacement(probeId);
+        }
+    }
+
+    private static Villager createLifecycleProbeVillager(ServerLevel level, String placementId, Position pos, double xOffset) {
+        Villager villager = new Villager(EntityType.VILLAGER, level);
+        String role = "reef_resident_watch";
+        villager.getPersistentData().putString(VillageNpcService.PLACEMENT_TAG, placementId);
+        villager.getPersistentData().putString(VillageNpcService.ROLE_TAG, role);
+        villager.addTag("understory_npc");
+        villager.addTag("understory_npc_role_" + role);
+        villager.addTag("understory_npc_place_" + placementId.replace(':', '_'));
+        villager.setPos(pos.x() + 0.5D + xOffset, pos.y() + 1.0D, pos.z() + 0.5D);
+        return villager;
+    }
+
+    private static PersistentEntityLifecycleService.ScanResult<Villager> scanLifecycleProbeVillagers(
+            ServerLevel level, String placementId, Position pos) {
+        return PersistentEntityLifecycleService.scan(
+                level,
+                Villager.class,
+                VillageNpcService.searchAreaFor("reef_resident_watch", ContentPlacementService.blockPos(pos)),
+                villager -> placementId.equals(villager.getPersistentData().getString(VillageNpcService.PLACEMENT_TAG)));
+    }
+
+    private static void verifyHiddenWaitingBeastLifecycle(VerificationChecker check, ServerLevel level) {
+        String beastId = "understory:vs35_lifecycle_beast_hidden_probe";
+        PlacementDefinition beast = UnderstoryContentManager.placements().get(ResourceLocation.parse(beastId));
+        Position beastPos = ContentPlacementService.resolvePosition(beast).orElseThrow();
+        BlockPos base = new BlockPos(beastPos.x(), beastPos.y() + 1, beastPos.z());
+        ContentPlacementData state = ContentPlacementService.placementData(level.getServer());
+        state.clearPlacement(beastId);
+        scanLifecycleProbeBeasts(level, beastId, base).matches().forEach(match -> match.entity().discard());
+        WaitingBeastEntity first = createLifecycleProbeBeast(level, beastId, base, 0.0D);
+        WaitingBeastEntity second = createLifecycleProbeBeast(level, beastId, base, 1.0D);
+        level.entityManager.addLegacyChunkEntities(java.util.stream.Stream.of(first, second));
+        try {
+            PersistentEntityLifecycleService.ScanResult<WaitingBeastEntity> before = scanLifecycleProbeBeasts(level, beastId, base);
+            boolean hiddenObserved = before.matches().stream().anyMatch(match -> !match.visible());
+            java.util.UUID preferredUuid = before.preferredEntity().map(WaitingBeastEntity::getUUID).orElse(null);
+            double preferredX = before.preferredEntity().map(WaitingBeastEntity::getX).orElse(Double.NaN);
+            boolean collapsed = com.understory.moonlight.MoonlightEnvironmentService.materializeBeast(level, beastId, beastPos, state);
+            PersistentEntityLifecycleService.ScanResult<WaitingBeastEntity> after = scanLifecycleProbeBeasts(level, beastId, base);
+            boolean sameBodyKept = after.matches().size() == 1
+                    && preferredUuid != null
+                    && preferredUuid.equals(after.matches().getFirst().entity().getUUID())
+                    && after.matches().getFirst().entity().getX() == preferredX;
+            check.expect(before.matches().size() == 2 && hiddenObserved && collapsed && after.matches().size() == 1
+                            && sameBodyKept && state.isMaterialized(beastId),
+                    "hidden entity sectionの重複した待ちぼうけの獣を配置IDで1体へ畳み身体位置を保つ before="
+                            + before.matches().size() + " hidden=" + hiddenObserved
+                            + " count=" + after.matches().size() + " sameBody=" + sameBodyKept);
+
+            level.entityManager.addLegacyChunkEntities(java.util.stream.Stream.of(
+                    createLifecycleProbeBeast(level, beastId, base, 1.5D)));
+            int auditDiscarded = com.understory.moonlight.MoonlightEnvironmentService.dedupeLoadedWaitingBeasts(level, true);
+            PersistentEntityLifecycleService.ScanResult<WaitingBeastEntity> afterAudit = scanLifecycleProbeBeasts(level, beastId, base);
+            check.expect(auditDiscarded >= 1 && afterAudit.matches().size() == 1,
+                    "joinが出ないhidden可視化経路でも定期監査が獣を1体へ畳む discarded=" + auditDiscarded
+                            + " count=" + afterAudit.matches().size());
+
+            String joinProbeId = "understory:vs35_lifecycle_beast_join_probe";
+            PlacementDefinition joinProbe = UnderstoryContentManager.placements().get(ResourceLocation.parse(joinProbeId));
+            Position joinProbePos = ContentPlacementService.resolvePosition(joinProbe).orElseThrow();
+            BlockPos joinBase = new BlockPos(joinProbePos.x(), joinProbePos.y() + 1, joinProbePos.z());
+            scanLifecycleProbeBeasts(level, joinProbeId, joinBase).matches().forEach(match -> match.entity().discard());
+            WaitingBeastEntity visibleFirst = createLifecycleProbeBeast(level, joinProbeId, joinBase, 2.0D);
+            boolean firstAdded = level.addFreshEntity(visibleFirst);
+            WaitingBeastEntity duplicateJoin = createLifecycleProbeBeast(level, joinProbeId, joinBase, 3.0D);
+            boolean duplicateAdded = level.addFreshEntity(duplicateJoin);
+            PersistentEntityLifecycleService.ScanResult<WaitingBeastEntity> afterJoin =
+                    scanLifecycleProbeBeasts(level, joinProbeId, joinBase);
+            check.expect(firstAdded && !duplicateAdded && afterJoin.matches().size() == 1,
+                    "visibleな待ちぼうけの獣がある配置IDの後出しjoinを止める first=" + firstAdded
+                            + " added=" + duplicateAdded + " count=" + afterJoin.matches().size());
+            WaitingBeastEntity farDuplicateJoin = createLifecycleProbeBeast(level, joinProbeId, joinBase, 80.0D);
+            boolean farDuplicateAdded = level.addFreshEntity(farDuplicateJoin);
+            check.expect(!farDuplicateAdded,
+                    "固定巡回網の外に残った古い獣bodyもjoin時にvisible正本へ畳む added=" + farDuplicateAdded);
+            if (farDuplicateAdded) {
+                farDuplicateJoin.discard();
+            }
+            scanLifecycleProbeBeasts(level, joinProbeId, joinBase).matches().forEach(match -> match.entity().discard());
+        } finally {
+            scanLifecycleProbeBeasts(level, beastId, base).matches().forEach(match -> match.entity().discard());
+            state.clearPlacement(beastId);
+        }
+    }
+
+    private static WaitingBeastEntity createLifecycleProbeBeast(ServerLevel level, String placementId, BlockPos base, double xOffset) {
+        WaitingBeastEntity beast = new WaitingBeastEntity(com.understory.foreign.UnderstoryEntities.WAITING_BEAST.get(), level);
+        beast.configure(placementId, java.util.List.of(base));
+        beast.setPos(base.getX() + 0.5D + xOffset, base.getY(), base.getZ() + 0.5D);
+        return beast;
+    }
+
+    private static PersistentEntityLifecycleService.ScanResult<WaitingBeastEntity> scanLifecycleProbeBeasts(
+            ServerLevel level, String placementId, BlockPos base) {
+        return PersistentEntityLifecycleService.scan(
+                level,
+                WaitingBeastEntity.class,
+                com.understory.moonlight.MoonlightEnvironmentService.searchAreaForBeast(base),
+                entity -> placementId.equals(entity.placementId()));
     }
 
     private static SalvageObjectEntity createLifecycleProbeObject(
@@ -461,18 +654,34 @@ public final class Vs35StructureVillageVerification {
         }
         List<Villager> elders = level.getEntitiesOfClass(Villager.class, VillageDailyLifeService.villageBox(),
                 villager -> "village_elder".equals(VillageNpcService.roleOf(villager)));
-        check.expect(elders.size() == 1, "村役割NPCの日常巡回対象が重複なく存在する");
+        PersistentEntityLifecycleService.ScanResult<Villager> elderSectionScan = PersistentEntityLifecycleService.scan(
+                level,
+                Villager.class,
+                VillageNpcService.searchAreaFor("village_elder", BlockPos.ZERO),
+                villager -> "village_elder".equals(VillageNpcService.roleOf(villager)));
+        check.expect(elders.size() == 1 && elderSectionScan.matches().size() == 1 && elderSectionScan.sectionsLoaded(),
+                "村役割NPCの日常巡回対象がhiddenまで含めて重複なく存在する visible=" + elders.size()
+                + " sections=" + elderSectionScan.matches().size()
+                + " hidden=" + elderSectionScan.matches().stream().filter(match -> !match.visible()).count()
+                + " loaded=" + elderSectionScan.sectionsLoaded());
         if (!elders.isEmpty()) {
             Villager elder = elders.getFirst();
-            BlockPos archive = anchorPos("village_archive_plot");
-            elder.teleportTo(archive.getX() + 0.5D, archive.getY() + 1.0D, archive.getZ() + 0.5D);
+            BlockPos patrolStop = anchorPos("village_listening_plot");
+            elder.teleportTo(patrolStop.getX() + 0.5D, patrolStop.getY() + 1.0D, patrolStop.getZ() + 0.5D);
             PlacementDefinition elderPlacement = UnderstoryContentManager.placements().get(ResourceLocation.parse("understory:vs22_village_elder"));
-            ContentPlacementService.materialize(level, "understory:vs22_village_elder", elderPlacement,
-                    ContentPlacementService.resolvePosition(elderPlacement).orElseThrow());
+            Position elderPost = ContentPlacementService.resolvePosition(elderPlacement).orElseThrow();
+            ContentPlacementService.materialize(level, "understory:vs22_village_elder", elderPlacement, elderPost);
             int eldersAfterRematerialize = level.getEntitiesOfClass(Villager.class, VillageDailyLifeService.villageBox(),
                     villager -> "village_elder".equals(VillageNpcService.roleOf(villager))).size();
             check.expect(eldersAfterRematerialize == 1,
                     "巡回中の住人を初期post検索へ戻さず再実体化しても重複しない count=" + eldersAfterRematerialize);
+            double patrolCenterX = patrolStop.getX() + 0.5D;
+            double patrolCenterZ = patrolStop.getZ() + 0.5D;
+            double bodyDrift = Math.hypot(elder.getX() - patrolCenterX, elder.getZ() - patrolCenterZ);
+            double postDistance = Math.hypot(patrolStop.getX() - elderPost.x(), patrolStop.getZ() - elderPost.z());
+            check.expect(bodyDrift < 0.1D && postDistance > 5.0D,
+                    "巡回中の住人の身体位置を初期postへ戻さない drift=" + format(bodyDrift)
+                            + " postDistance=" + format(postDistance));
             Villager duplicateJoin = new Villager(EntityType.VILLAGER, level);
             duplicateJoin.getPersistentData().putString(VillageNpcService.PLACEMENT_TAG, "understory:vs22_village_elder");
             duplicateJoin.getPersistentData().putString(VillageNpcService.ROLE_TAG, "village_elder");
@@ -486,6 +695,19 @@ public final class Vs35StructureVillageVerification {
             check.expect(eldersAfterDuplicateJoin == 1,
                     "チャンク再読込相当の同配置NPC joinも1体へ畳む added=" + duplicateJoinAdded
                             + " count=" + eldersAfterDuplicateJoin);
+            Villager farDuplicateJoin = new Villager(EntityType.VILLAGER, level);
+            farDuplicateJoin.getPersistentData().putString(VillageNpcService.PLACEMENT_TAG, "understory:vs22_village_elder");
+            farDuplicateJoin.getPersistentData().putString(VillageNpcService.ROLE_TAG, "village_elder");
+            farDuplicateJoin.addTag("understory_npc");
+            farDuplicateJoin.addTag("understory_npc_role_village_elder");
+            farDuplicateJoin.addTag("understory_npc_place_understory_vs22_village_elder");
+            farDuplicateJoin.setPos(elder.getX() + 80.0D, elder.getY(), elder.getZ());
+            boolean farDuplicateAdded = level.addFreshEntity(farDuplicateJoin);
+            check.expect(!farDuplicateAdded,
+                    "配置活動域の外に残った古いNPC bodyもjoin時にvisible正本へ畳む added=" + farDuplicateAdded);
+            if (farDuplicateAdded) {
+                farDuplicateJoin.discard();
+            }
             elder = level.getEntitiesOfClass(Villager.class, VillageDailyLifeService.villageBox(),
                     villager -> "village_elder".equals(VillageNpcService.roleOf(villager))).getFirst();
             // S2-06実機で観測された、農園側の低い地形へ寄ったまま進めなくなる開始位置をそのまま再生する。
