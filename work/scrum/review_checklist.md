@@ -102,6 +102,7 @@
 - [ ] **D44 入れ子recordを一部項目の型不正で全損扱いしていないか**：compound自体は期待型なら、1項目でも不正だからと全履歴をraw扱い/作り直しにせず、有効な既知fieldはtyped側へ読み、型不正fieldだけunknownへ残すか。typed更新で初回時刻・有効累計・未知キーが失われないfixtureを持つか（既出事例：SAVE-02cレビューで、countだけ不正なsalvage recordを同品拾得時に新規作成し、正常なfirst_game_timeまで消える欠陥を検出）
 - [ ] **D45 永続実体のdeferred化は同期API契約を壊していないか**：冪等性を厳密化するために生成を非同期へ変えるとき、従来の `materialize`/検証/演出が同tick実体を前提にしていないか。台帳済みで既存実体の可能性がある場合だけ遅らせ、台帳なし初回生成は同期性を保つなど、policy分岐を明示するか（既出事例：HG-0104aで初回生成まで一律deferredへすると、VS-28の序盤拾得以降が連鎖失敗した）
 - [ ] **D46 deferred実体処理はunloadで失われずticket level変化でも起きるか**：deferred workをchunk unloadだけで破棄すると、hidden residualの掃除や修復が再開しないことがある。必要chunkが外れている間はparkし、`ChunkEvent.Load` だけでなく entity-ticking へのticket level上昇でもwakeするか。逆にアンロード中の全量走査はしないか（既出事例：HG-0104a実装レビューで、メモリへ残ったchunkの可視性変化がChunkEvent.Loadへ載らない抜け道を検出）
+- [ ] **D47 実体lifecycle IDをResourceLocationへ無条件parseしていないか**：data-driven配置IDはResourceLocationだが、世代・owner・由来を含む動的実体IDは複数colonや自由文字を含みうる。台帳検索・配置参照・deferred再開で `ResourceLocation.parse` へ直接通さず、無効IDは動的IDとしてfallbackするか（既出事例：HG-0104aレビュー対応で、拾得retire中心解決が動的拾得IDをparse例外へ落としうる欠陥を検出）
 
 ## E. 受入れ条件の質
 
@@ -236,3 +237,4 @@
 | E25 再起動検証の初回生成前提分離 | HG-0103実装レビューで検出した、再起動後も初回worldgen過程や性能計測を要求するパターン | 2026-12-13 |
 | D45 永続実体deferred化の同期API契約 | HG-0104a実装レビューで検出した、初回生成まで一律deferred化して同期materialize前提を壊すパターン | 2026-12-13 |
 | D46 deferred実体処理のticket level wake | HG-0104a実装レビューで検出した、ChunkEvent.Loadだけではメモリ残留chunkの可視性変化を拾えないパターン | 2026-12-13 |
+| D47 lifecycle IDのResourceLocation無条件parse | HG-0104aレビュー対応で検出した、動的実体IDを配置IDへ無条件parseするパターン | 2026-12-13 |
