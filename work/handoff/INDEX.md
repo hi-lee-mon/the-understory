@@ -15,12 +15,12 @@
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
 | [HG-0006](nodes/HG-0006-phase-boundary-risk-review.md) | workflow | 6 | Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する | Issue #7 | part_of→HG-0003 references→HG-0005 |
 | [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0104 |
+| [HG-0104](nodes/HG-0104-persistent-entity-lifecycle.md) | implementation | 40 | 固定NPC・拾得表示・環境物語の重複/消失を防ぐ共通マテリアライズ基盤を設計済み。実装はa/b/cへ分割 | Issue #201/#202/#203/#204 | part_of→HG-0100 depends_on→HG-0103 next→HG-0105 |
 
 ## Pending
 
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
-| [HG-0104](nodes/HG-0104-persistent-entity-lifecycle.md) | implementation | 40 | 住人・拾得物・看板などの冪等化を個別修正ではなく、配置台帳+visible/hidden両対応の共通基盤へ寄せる |  | part_of→HG-0100 depends_on→HG-0103 next→HG-0105 |
 | [HG-0105](nodes/HG-0105-placement-indexing.md) | implementation | 50 | 配置レコードを走査中心からID/座標/種別索引へ寄せ、章量産で増える配置検索を安定させる |  | part_of→HG-0100 depends_on→HG-0104 next→HG-0106 |
 | [HG-0106](nodes/HG-0106-persistent-data-lifecycle.md) | implementation | 60 | 捨て履歴・配達記録・配置世代などの無制限増加へ、正本を落とさない圧縮/索引/縮退を入れる |  | part_of→HG-0100 depends_on→HG-0105 next→HG-0107 |
 | [HG-0107](nodes/HG-0107-measurement-jsonl-logger.md) | implementation | 70 | 迷子・拾得・転移・戦闘・性能をJSONLで記録し、プレイテストと性能判断を証拠化する |  | part_of→HG-0100 depends_on→HG-0106 next→HG-0108 |
