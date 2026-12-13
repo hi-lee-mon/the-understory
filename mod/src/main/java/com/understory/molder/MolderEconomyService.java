@@ -1,6 +1,7 @@
 package com.understory.molder;
 
 import com.understory.attachment.PlayerDiscards;
+import com.understory.attachment.PlayerMolderState;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.transfer.CarrySchema;
@@ -8,7 +9,6 @@ import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,15 +28,6 @@ import java.util.List;
 
 /** S2-02：個人没腐度の増減・閾値演出・携行品没腐化。数値正本は PlayerDiscards、時計は PLAYER_MOLDER。 */
 public final class MolderEconomyService {
-    private static final String HAS_VISITED = "has_visited_country";
-    private static final String LAST_VISIT_MS = "last_visit_ms";
-    private static final String ABSENCE_ADDED = "absence_added";
-    private static final String VILLAGE_STAY_TICKS = "village_stay_ticks";
-    private static final String VILLAGE_STAY_RECOVERED = "village_stay_recovered";
-    private static final String ITEM_MOLDER_PROGRESS = "item_molder_progress";
-    private static final String ITEM_MOLDER_CYCLES = "item_molder_cycles";
-    private static final String LAST_STAGE = "last_stage";
-    private static final String CHAPTER01_RECOVERED = "chapter01_recovered";
     private static final long DAY_MS = 86_400_000L;
     private static final int[] ABSENCE_THRESHOLDS_DAYS = {7, 12, 15, 18};
     private static final int VILLAGE_RECOVERY_TICKS = 12_000;
@@ -51,11 +42,11 @@ public final class MolderEconomyService {
         return player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).molderDegree();
     }
 
-    public static CompoundTag meta(ServerPlayer player) {
-        return player.getData(UnderstoryAttachments.PLAYER_MOLDER.get()).copy();
+    public static PlayerMolderState meta(ServerPlayer player) {
+        return player.getData(UnderstoryAttachments.PLAYER_MOLDER.get());
     }
 
-    private static void putMeta(ServerPlayer player, CompoundTag meta) {
+    private static void putMeta(ServerPlayer player, PlayerMolderState meta) {
         player.setData(UnderstoryAttachments.PLAYER_MOLDER.get(), meta);
     }
 
@@ -115,16 +106,15 @@ public final class MolderEconomyService {
     private static void notifyThresholdIfNeeded(ServerPlayer player, int before, int after) {
         String beforeStage = stageName(before);
         String afterStage = stageName(after);
-        CompoundTag meta = meta(player);
-        String last = meta.getString(LAST_STAGE);
+        PlayerMolderState meta = meta(player);
+        String last = meta.lastStage();
         if (last.isEmpty()) {
             last = beforeStage;
         }
         if (beforeStage.equals(afterStage) && last.equals(afterStage)) {
             return;
         }
-        meta.putString(LAST_STAGE, afterStage);
-        putMeta(player, meta);
+        putMeta(player, meta.withLastStage(afterStage));
         if (beforeStage.equals(afterStage)) {
             return;
         }
@@ -153,12 +143,11 @@ public final class MolderEconomyService {
 
     /** 章の救出 -3 と綴じ -2 を正典どおり同一機会で -5 として一度だけ適用する。 */
     public static void applyChapterClearRecovery(ServerPlayer player) {
-        CompoundTag meta = meta(player);
-        if (meta.getBoolean(CHAPTER01_RECOVERED)) {
+        PlayerMolderState meta = meta(player);
+        if (meta.chapter01Recovered()) {
             return;
         }
-        meta.putBoolean(CHAPTER01_RECOVERED, true);
-        putMeta(player, meta);
+        putMeta(player, meta.withChapter01Recovered());
         addDegree(player, -5);
     }
 
@@ -184,38 +173,33 @@ public final class MolderEconomyService {
     }
 
     private static void markCountryVisit(ServerPlayer player) {
-        CompoundTag meta = meta(player);
-        meta.putBoolean(HAS_VISITED, true);
-        meta.putLong(LAST_VISIT_MS, System.currentTimeMillis());
-        meta.putInt(ABSENCE_ADDED, 0);
-        putMeta(player, meta);
+        putMeta(player, meta(player).withCountryVisit(System.currentTimeMillis()));
     }
 
     /** 検証でも同じ時間経過路を通すための公開入口。戻り値は今回増えた放置由来の回数。 */
     public static int evaluateAbsence(ServerPlayer player, long nowMs) {
-        int before = meta(player).getInt(ABSENCE_ADDED);
+        int before = meta(player).absenceAdded();
         tickAbsence(player, nowMs);
-        return meta(player).getInt(ABSENCE_ADDED) - before;
+        return meta(player).absenceAdded() - before;
     }
 
     private static void tickAbsence(ServerPlayer player, long nowMs) {
-        CompoundTag meta = meta(player);
-        if (!meta.getBoolean(HAS_VISITED)) {
+        PlayerMolderState meta = meta(player);
+        if (!meta.hasVisitedCountry()) {
             return;
         }
-        long start = meta.getLong(LAST_VISIT_MS);
+        long start = meta.lastVisitMs();
         if (start <= 0L) {
             return;
         }
-        int added = meta.getInt(ABSENCE_ADDED);
+        int added = meta.absenceAdded();
         int gained = 0;
         while (added + gained < ABSENCE_THRESHOLDS_DAYS.length
                 && nowMs - start >= ABSENCE_THRESHOLDS_DAYS[added + gained] * DAY_MS) {
             gained++;
         }
         if (gained > 0) {
-            meta.putInt(ABSENCE_ADDED, added + gained);
-            putMeta(player, meta);
+            putMeta(player, meta.withAbsenceAdded(added + gained));
             addDegree(player, gained);
         }
     }
@@ -240,9 +224,9 @@ public final class MolderEconomyService {
             resetVillageStay(player);
             return;
         }
-        CompoundTag meta = meta(player);
-        int stay = meta.getInt(VILLAGE_STAY_TICKS) + ticks;
-        int recovered = meta.getInt(VILLAGE_STAY_RECOVERED);
+        PlayerMolderState meta = meta(player);
+        int stay = meta.villageStayTicks() + ticks;
+        int recovered = meta.villageStayRecovered();
         while (stay >= VILLAGE_RECOVERY_TICKS && recovered < 3) {
             stay -= VILLAGE_RECOVERY_TICKS;
             recovered++;
@@ -251,17 +235,14 @@ public final class MolderEconomyService {
         if (recovered >= 3) {
             stay = Math.min(stay, VILLAGE_RECOVERY_TICKS - 1);
         }
-        meta.putInt(VILLAGE_STAY_TICKS, stay);
-        meta.putInt(VILLAGE_STAY_RECOVERED, recovered);
-        putMeta(player, meta);
+        // 回復中に閾値通知がlastStageを更新しうるため、時計だけ最新状態へ重ねる。
+        putMeta(player, meta(player).withVillageStay(stay, recovered));
     }
 
     private static void resetVillageStay(ServerPlayer player) {
-        CompoundTag meta = meta(player);
-        if (meta.getInt(VILLAGE_STAY_TICKS) != 0 || meta.getInt(VILLAGE_STAY_RECOVERED) != 0) {
-            meta.putInt(VILLAGE_STAY_TICKS, 0);
-            meta.putInt(VILLAGE_STAY_RECOVERED, 0);
-            putMeta(player, meta);
+        PlayerMolderState meta = meta(player);
+        if (meta.villageStayTicks() != 0 || meta.villageStayRecovered() != 0) {
+            putMeta(player, meta.withVillageStay(0, 0));
         }
     }
 
@@ -275,15 +256,14 @@ public final class MolderEconomyService {
         if (degree < 5) {
             return;
         }
-        CompoundTag meta = meta(player);
-        int progress = meta.getInt(ITEM_MOLDER_PROGRESS) + ticks;
+        PlayerMolderState meta = meta(player);
+        int progress = meta.itemMolderProgress() + ticks;
         int cycles = 0;
         while (progress >= ITEM_MOLDER_INTERVAL_TICKS) {
             progress -= ITEM_MOLDER_INTERVAL_TICKS;
             cycles++;
         }
-        meta.putInt(ITEM_MOLDER_PROGRESS, progress);
-        putMeta(player, meta);
+        putMeta(player, meta.withItemMolderProgress(progress));
         for (int i = 0; i < cycles; i++) {
             contaminatePortableItems(player);
         }
@@ -292,10 +272,9 @@ public final class MolderEconomyService {
     /** 携行品内の未登録・未加工拾得物を没腐化する。戻り値は汚染した個数。 */
     public static int contaminatePortableItems(ServerPlayer player) {
         int rate = degree(player) >= 8 ? 25 : 10;
-        CompoundTag meta = meta(player);
-        int cycle = meta.getInt(ITEM_MOLDER_CYCLES);
-        meta.putInt(ITEM_MOLDER_CYCLES, cycle + 1);
-        putMeta(player, meta);
+        PlayerMolderState meta = meta(player);
+        int cycle = meta.itemMolderCycles();
+        putMeta(player, meta.withItemMolderCycles(cycle + 1));
         int seed = player.getUUID().hashCode() + cycle * 0x9E3779B9;
         int contaminated = 0;
         java.util.function.Predicate<ItemStack> registered = stack ->

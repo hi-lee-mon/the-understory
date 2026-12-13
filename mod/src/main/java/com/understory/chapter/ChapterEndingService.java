@@ -1,6 +1,7 @@
 package com.understory.chapter;
 
 import com.understory.TheUnderstory;
+import com.understory.attachment.PlayerChapter01State;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
 import com.understory.content.ReefLayoutDefinitions.Position;
@@ -120,28 +121,30 @@ public final class ChapterEndingService {
                 continue;
             }
             ensureFinalPage(player);
-            CompoundTag state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-            if (!state.getBoolean("ending_screen_auto_opened")) {
-                state.putBoolean("ending_screen_auto_opened", true);
-                player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), state);
+            PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
+            if (!state.endingScreenAutoOpened()) {
+                player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), state.withEndingScreenAutoOpened());
                 openEndingScreen(player);
             }
         }
     }
 
     public static void ensureFinalPage(ServerPlayer player) {
-        CompoundTag state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
+        PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
+        PlayerChapter01State updated = state;
         if (player.getInventory().countItem(UnderstoryItems.BLANK_FINAL_PAGE.get()) > 0) {
-            state.putBoolean("blank_final_page_received", true);
-        } else if (!state.getBoolean("blank_final_page_received")) {
+            updated = updated.withBlankFinalPage(false);
+        } else if (!state.blankFinalPageReceived()) {
             ItemStack page = new ItemStack(UnderstoryItems.BLANK_FINAL_PAGE.get());
-            state.putBoolean("blank_final_page_received", true);
-            if (!player.getInventory().add(page) && !state.getBoolean("blank_final_page_overflow_dropped")) {
+            updated = updated.withBlankFinalPage(false);
+            if (!player.getInventory().add(page) && !updated.blankFinalPageOverflowDropped()) {
                 player.drop(page, false);
-                state.putBoolean("blank_final_page_overflow_dropped", true);
+                updated = updated.withBlankFinalPage(true);
             }
         }
-        player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), state);
+        if (!updated.equals(state)) {
+            player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), updated);
+        }
     }
 
     /** 最終頁の実体を失くしても、自分のノミへ話しかければ綴じ画面へ戻れるようにする。 */
@@ -153,8 +156,8 @@ public final class ChapterEndingService {
                 || MoonWolfService.data(player.server).state() != MoonWolfData.CombatState.COMPLETED) {
             return;
         }
-        CompoundTag state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-        if (!state.getBoolean("blank_final_page_received")) {
+        PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
+        if (!state.blankFinalPageReceived()) {
             return;
         }
         openEndingScreen(player);
@@ -183,10 +186,10 @@ public final class ChapterEndingService {
         }
         ChapterProgressData progress = ChapterProgressData.get(player.server);
         ChapterProgressData.ChapterRecord record = progress.chapter(CHAPTER01);
-        CompoundTag state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
+        PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
         if (player.level().dimension() != UnderstoryLevelStems.THE_UNDERSTORY_LEVEL
                 || MoonWolfService.data(player.server).state() != MoonWolfData.CombatState.COMPLETED
-                || !state.getBoolean("blank_final_page_received")) {
+                || !state.blankFinalPageReceived()) {
             return;
         }
         if (record.isBound()) {
@@ -252,12 +255,9 @@ public final class ChapterEndingService {
 
     private static void markPersonalRecord(ServerPlayer player, ChapterProgressData progress,
                                            ChapterProgressData.ChapterRecord record, String role) {
-        CompoundTag state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-        state.putString("chapter01_ending_role", role);
-        state.putString("chapter01_ending", record.ending.id());
-        state.putBoolean("chapter01_record_written", true);
+        PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
+        player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), state.withPersonalRecord(role, record.ending.id()));
         updatePersonalRegistry(player, progress, record);
-        player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), state);
     }
 
     /** 検証や後続イベントから個別の「見届けた」記録を補うための入口。 */
@@ -268,13 +268,10 @@ public final class ChapterEndingService {
 
     /** 12-U2-Q2：淀み指標の参照入力は個別層派生。共有層の結末は読むだけで、個人側へ写す。 */
     public static void updatePersonalRegistry(ServerPlayer player, ChapterProgressData progress, ChapterProgressData.ChapterRecord record) {
-        CompoundTag state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-        state.putString("chapter_registry_chapter01", record.worldEffectsApplied ? "rescued" : record.isBound() ? "bound" : "unbound");
-        for (java.util.Map.Entry<String, Integer> entry : progress.stagnationIndexes().entrySet()) {
-            state.putInt("stagnation_" + entry.getKey(), entry.getValue());
-        }
-        state.putString("forecast_target", progress.mostStagnantChapter());
-        player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), state);
+        PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
+        String registryState = record.worldEffectsApplied ? "rescued" : record.isBound() ? "bound" : "unbound";
+        player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), state.withRegistry(
+                registryState, progress.stagnationIndexes(), progress.mostStagnantChapter()));
     }
 
     public static int endingFragmentCount(ServerPlayer player) {
@@ -526,13 +523,12 @@ public final class ChapterEndingService {
     }
 
     private static void ensureForecastPage(ServerPlayer player, ChapterProgressData.ChapterRecord record) {
-        CompoundTag state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-        if (state.getBoolean("forecast_harbor_written")) {
+        PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
+        if (state.forecastHarborWritten()) {
             return;
         }
-        state.putBoolean("forecast_harbor_written", true);
-        state.putString("forecast_harbor_line", "封を切られなかった手紙が積もる港へ");
-        player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), state);
+        player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(),
+                state.withForecastHarborWritten("封を切られなかった手紙が積もる港へ"));
         player.sendSystemMessage(Component.literal("ノミ「……東だ。手紙の気配が、淀んでいる」"));
         com.understory.village.VillageBookService.openGuidebookAtForecastPage(player);
         showHarborCue(player);
@@ -553,12 +549,11 @@ public final class ChapterEndingService {
         if (center.isEmpty() || player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(center.get())) > 18.0D * 18.0D) {
             return;
         }
-        CompoundTag state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-        if (state.getBoolean("farm_reveal_seen")) {
+        PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
+        if (state.farmRevealSeen()) {
             return;
         }
-        state.putBoolean("farm_reveal_seen", true);
-        player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), state);
+        player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), state.withFarmRevealSeen());
         player.sendSystemMessage(Component.literal("月見翁が連れた種で、村の農園はもう植え終わっている。"));
         BlockPos farm = driftAnchor("village_farm_expansion_plot").orElse(center.get());
         player.serverLevel().sendParticles(player, ParticleTypes.HAPPY_VILLAGER, false,

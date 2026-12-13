@@ -32,24 +32,24 @@ public final class UnderstoryAttachments {
                     .build());
 
     /** VS-20：序章の小選択・命名機会・初回帰還の進行。サーバー権威のため同期しない。 */
-    public static final Supplier<AttachmentType<net.minecraft.nbt.CompoundTag>> PLAYER_PROLOGUE = ATTACHMENTS.register("player_prologue",
-            () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(() -> new net.minecraft.nbt.CompoundTag())
-                    .serialize(net.minecraft.nbt.CompoundTag.CODEC)
+    public static final Supplier<AttachmentType<PlayerPrologueState>> PLAYER_PROLOGUE = ATTACHMENTS.register("player_prologue",
+            () -> AttachmentType.<PlayerPrologueState>builder(() -> PlayerPrologueState.EMPTY)
+                    .serialize(PlayerPrologueState.SERIALIZER)
                     .copyOnDeath()
                     .build());
 
     /** VS-22：村初到達・手記受取の進行。サーバー権威のため同期しない。 */
-    public static final Supplier<AttachmentType<net.minecraft.nbt.CompoundTag>> PLAYER_VILLAGE = ATTACHMENTS.register("player_village",
-            () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(() -> new net.minecraft.nbt.CompoundTag())
-                    .serialize(net.minecraft.nbt.CompoundTag.CODEC)
+    public static final Supplier<AttachmentType<PlayerVillageState>> PLAYER_VILLAGE = ATTACHMENTS.register("player_village",
+            () -> AttachmentType.<PlayerVillageState>builder(() -> PlayerVillageState.EMPTY)
+                    .serialize(PlayerVillageState.SERIALIZER)
                     .copyOnDeath()
                     .build());
 
 
     /** VS-23：月の林の宝箱開封と探索進行。サーバー権威のため同期しない。 */
-    public static final Supplier<AttachmentType<net.minecraft.nbt.CompoundTag>> PLAYER_CHAPTER01 = ATTACHMENTS.register("player_chapter01",
-            () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(() -> new net.minecraft.nbt.CompoundTag())
-                    .serialize(net.minecraft.nbt.CompoundTag.CODEC)
+    public static final Supplier<AttachmentType<PlayerChapter01State>> PLAYER_CHAPTER01 = ATTACHMENTS.register("player_chapter01",
+            () -> AttachmentType.<PlayerChapter01State>builder(() -> PlayerChapter01State.EMPTY)
+                    .serialize(PlayerChapter01State.SERIALIZER)
                     .copyOnDeath()
                     .build());
 
@@ -68,9 +68,9 @@ public final class UnderstoryAttachments {
                     .build());
 
     /** S2-02：没腐度経済の時計・閾値表示状態。カウンタ正本は PlayerDiscards、ここは増減の履歴用メタデータ。 */
-    public static final Supplier<AttachmentType<net.minecraft.nbt.CompoundTag>> PLAYER_MOLDER = ATTACHMENTS.register("player_molder",
-            () -> AttachmentType.<net.minecraft.nbt.CompoundTag>builder(() -> new net.minecraft.nbt.CompoundTag())
-                    .serialize(net.minecraft.nbt.CompoundTag.CODEC)
+    public static final Supplier<AttachmentType<PlayerMolderState>> PLAYER_MOLDER = ATTACHMENTS.register("player_molder",
+            () -> AttachmentType.<PlayerMolderState>builder(() -> PlayerMolderState.EMPTY)
+                    .serialize(PlayerMolderState.SERIALIZER)
                     .copyOnDeath()
                     .build());
 

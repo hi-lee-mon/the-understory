@@ -115,6 +115,7 @@ def scan_attachments() -> dict[str, dict]:
             "raw": type_name in {"net.minecraft.nbt.CompoundTag", "CompoundTag"},
             "copy_on_death": ".copyOnDeath()" in block,
             "synced": ".sync(" in block,
+            "uses_record_serializer": re.search(r"\.serialize\(\s*\w+\.SERIALIZER\s*\)", block) is not None,
         }
     return rows
 
@@ -235,8 +236,8 @@ def validate(manifest: dict, saved_scan: dict[str, dict], attachment_scan: dict[
                 errors.append(f"{rel(MANIFEST_PATH)}: attachment `{key}` のraw例外は migration_status=raw_typed_record_pending である必要があります")
             if not row.get("raw_exception_reason"):
                 errors.append(f"{rel(MANIFEST_PATH)}: attachment `{key}` のraw例外理由がありません")
-        elif row.get("schema_storage") != "typed_codec":
-            errors.append(f"{rel(MANIFEST_PATH)}: attachment `{key}` はtypedなのでschema_storage=typed_codecにしてください")
+        elif row.get("schema_storage") not in {"typed_codec", "typed_nbt_serializer"}:
+            errors.append(f"{rel(MANIFEST_PATH)}: attachment `{key}` はtypedなのでschema_storageをtyped_codecまたはtyped_nbt_serializerにしてください")
         else:
             type_name = row.get("type")
             type_files = list(JAVA_ROOT.rglob(f"{type_name}.java")) if isinstance(type_name, str) else []
@@ -249,6 +250,10 @@ def validate(manifest: dict, saved_scan: dict[str, dict], attachment_scan: dict[
                     errors.append(f"{rel(type_files[0])}: typed attachment `{key}` にCURRENT_SCHEMA_VERSIONがありません")
                 elif int(version_match.group(1)) != row.get("schema_version"):
                     errors.append(f"{rel(type_files[0])}: typed attachment `{key}` のschema_versionがmanifestと一致しません")
+        if row.get("schema_storage") == "typed_nbt_serializer" and not scan["uses_record_serializer"]:
+            errors.append(f"{rel(MANIFEST_PATH)}: attachment `{key}` はtyped_nbt_serializerですがソースがrecord SERIALIZERを使っていません")
+        if row.get("schema_storage") == "typed_codec" and scan["uses_record_serializer"]:
+            errors.append(f"{rel(MANIFEST_PATH)}: attachment `{key}` はtyped_codecですがソースはrecord SERIALIZERを使っています")
         if bool(row.get("copy_on_death")) != scan["copy_on_death"]:
             errors.append(f"{rel(MANIFEST_PATH)}: attachment `{key}` copy_on_death がソースと一致しません")
         manifest_sync = row.get("sync")

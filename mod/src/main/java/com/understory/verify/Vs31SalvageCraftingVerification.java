@@ -3,6 +3,7 @@ package com.understory.verify;
 import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.UnderstoryAttachments;
+import com.understory.attachment.PlayerMolderState;
 import com.understory.crafting.NamingStandMenu;
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.item.UnderstoryItems;
@@ -15,7 +16,6 @@ import com.understory.transfer.CarrySchema;
 import com.understory.transfer.DeathLossCalculator;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -111,7 +111,7 @@ public final class Vs31SalvageCraftingVerification {
 
     private static void reset(ServerPlayer player) {
         player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), PlayerDiscards.EMPTY);
-        player.setData(UnderstoryAttachments.PLAYER_MOLDER.get(), new CompoundTag());
+        player.setData(UnderstoryAttachments.PLAYER_MOLDER.get(), PlayerMolderState.EMPTY);
         player.getInventory().clearContent();
     }
 

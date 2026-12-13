@@ -2,6 +2,7 @@ package com.understory.verify;
 
 import com.understory.TheUnderstory;
 import com.understory.attachment.UnderstoryAttachments;
+import com.understory.attachment.PlayerChapter01State;
 import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.UnderstoryContentManager;
@@ -381,14 +382,14 @@ public final class Vs23MoonForestVerification {
         int firstCount = first.getInventory().items.stream().mapToInt(ItemStack::getCount).sum();
         MoonForestContentService.openLootChest(first, chestId);
         int firstAgain = first.getInventory().items.stream().mapToInt(ItemStack::getCount).sum();
-        CompoundTag firstState = first.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-        CompoundTag secondState = second.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
+        PlayerChapter01State firstState = first.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
+        PlayerChapter01State secondState = second.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
         check.expect(firstCount > 0 && firstCount == firstAgain, "宝箱は開封ごとに材料/フレーバー品を返し再開封で増えない");
-        check.expect(firstState.getBoolean("chest:" + chestId) && !secondState.getBoolean("chest:" + chestId),
+        check.expect(firstState.chestOpened(chestId) && !secondState.chestOpened(chestId),
                 "宝箱開封は開けた者ごとの個別層へ記録される");
         MoonForestContentService.openLootChest(second, chestId);
         int secondCount = second.getInventory().items.stream().mapToInt(ItemStack::getCount).sum();
-        check.expect(secondCount > 0 && second.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).getBoolean("chest:" + chestId),
+        check.expect(secondCount > 0 && second.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).chestOpened(chestId),
                 "先に開けた者がいても後の者へ全員分の宝箱が用意される");
         boolean noEndFragments = first.getInventory().items.stream().noneMatch(stack -> stack.is(Items.WRITTEN_BOOK))
                 && second.getInventory().items.stream().noneMatch(stack -> stack.is(Items.WRITTEN_BOOK));

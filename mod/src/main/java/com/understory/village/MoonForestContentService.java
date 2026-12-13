@@ -1,5 +1,6 @@
 package com.understory.village;
 
+import com.understory.attachment.PlayerChapter01State;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.ReefLayoutDefinitions.Position;
@@ -122,9 +123,8 @@ public final class MoonForestContentService {
         if (definition == null || !"loot_chest".equals(definition.type())) {
             return;
         }
-        CompoundTag state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).copy();
-        String key = "chest:" + chestId;
-        if (state.getBoolean(key)) {
+        PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
+        if (state.chestOpened(chestId)) {
             player.sendSystemMessage(Component.literal("もう開けた宝箱だ"));
             return;
         }
@@ -134,9 +134,8 @@ public final class MoonForestContentService {
                 player.drop(stack, false);
             }
         }
-        state.putBoolean(key, true);
-        state.putString(key + ":first", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(loot.getFirst().getItem()).toString());
-        player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), state);
+        String firstItem = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(loot.getFirst().getItem()).toString();
+        player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), state.withChestOpened(chestId, firstItem));
     }
 
     private static List<ItemStack> lootFor(String chestId, UUID playerId) {

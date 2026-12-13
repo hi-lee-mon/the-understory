@@ -3,6 +3,7 @@ package com.understory.verify;
 import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.UnderstoryAttachments;
+import com.understory.attachment.PlayerChapter01State;
 import com.understory.chapter.ChapterEndingService;
 import com.understory.chapter.ChapterProgressData;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
@@ -171,12 +172,12 @@ public final class Vs26ChapterEndingVerification {
         check.expect(binderPackets.lastSoundEvent() == com.understory.sound.UnderstorySoundEvents.UI_PAGE_BIND.get()
                         && witnessPackets.lastSoundEvent() == com.understory.sound.UnderstorySoundEvents.UI_PAGE_BIND.get(),
                 "暗転中の綴じ音が距離に潰されず各プレイヤーへ直接届く");
-        check.expect("binder".equals(binder.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).getString("chapter01_ending_role")),
+        check.expect("binder".equals(binder.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).chapter01EndingRole()),
                 "綴じた者の個人記録はbinderになる");
         ChapterEndingService.handleSelect(witness, "new_moon");
         check.expect(record.ending == ChapterProgressData.EndingChoice.FULL_MOON,
                 "後から別結末を選んでも先着不可逆で変わらない");
-        check.expect("witness".equals(witness.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).getString("chapter01_ending_role"))
+        check.expect("witness".equals(witness.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).chapter01EndingRole())
                         && record.witnessNames.contains("vs26_witness"),
                 "見届けた者の個人記録はwitnessに分かれる");
         CompoundTag saved = progress.save(new CompoundTag(), server.overworld().registryAccess());
@@ -186,14 +187,14 @@ public final class Vs26ChapterEndingVerification {
                         && restoredRecord.witnessNames.contains("vs26_witness"),
                 "共有の結末記録がSavedData保存/復元を往復する");
         ChapterEndingService.updatePersonalRegistry(witness, progress, record);
-        CompoundTag registry = witness.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-        check.expect("bound".equals(registry.getString("chapter_registry_chapter01")),
+        PlayerChapter01State registry = witness.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
+        check.expect("bound".equals(registry.chapterRegistryChapter01()),
                 "章進行状態が個別層派生レジストリへ写る");
-        check.expect(registry.getInt("stagnation_chapter02_unread_harbor") == 12
-                        && registry.getInt("stagnation_chapter03_unchosen_mine") == 11
-                        && registry.getInt("stagnation_chapter04_unsung_tower") == 10,
+        check.expect(Integer.valueOf(12).equals(registry.stagnationIndexes().get("chapter02_unread_harbor"))
+                        && Integer.valueOf(11).equals(registry.stagnationIndexes().get("chapter03_unchosen_mine"))
+                        && Integer.valueOf(10).equals(registry.stagnationIndexes().get("chapter04_unsung_tower")),
                 "淀み指標の第2〜4章登録値が最小レジストリへ入る");
-        check.expect("chapter02_unread_harbor".equals(registry.getString("forecast_target")),
+        check.expect("chapter02_unread_harbor".equals(registry.forecastTarget()),
                 "淀み最大・同値昇順の結果として港を指す");
     }
 
@@ -248,7 +249,7 @@ public final class Vs26ChapterEndingVerification {
                 choice.id() + "：手紙の束が翁の机へ移される");
 
         ChapterEndingService.evaluatePlayer(binder);
-        check.expect(binder.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).getBoolean("forecast_harbor_written"),
+        check.expect(binder.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).forecastHarborWritten(),
                 choice.id() + "：読まれなかった港の予告頁が図鑑へ綴じられる");
         if (choice == ChapterProgressData.EndingChoice.FULL_MOON) {
             OpenBookPayload book = binderPackets.lastOpenBook();

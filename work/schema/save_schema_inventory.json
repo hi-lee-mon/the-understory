@@ -164,38 +164,35 @@
     },
     {
       "key": "player_prologue",
-      "type": "CompoundTag",
+      "type": "PlayerPrologueState",
       "layer": "personal",
       "schema_version": 1,
-      "schema_storage": "raw_payload_decentralized",
+      "schema_storage": "typed_nbt_serializer",
       "sync": "none",
       "copy_on_death": true,
-      "migration_status": "raw_typed_record_pending",
-      "raw_exception_reason": "VS-20当時のspike形式。PrologueServiceがschema_version=1を書くが型付きrecordへ移行する",
+      "migration_status": "stable",
       "responsibility": "序章の小選択、命名機会、初回帰還の個人進行"
     },
     {
       "key": "player_village",
-      "type": "CompoundTag",
+      "type": "PlayerVillageState",
       "layer": "personal",
-      "schema_version": null,
-      "schema_storage": "unversioned_raw_payload",
+      "schema_version": 1,
+      "schema_storage": "typed_nbt_serializer",
       "sync": "none",
       "copy_on_death": true,
-      "migration_status": "raw_typed_record_pending",
-      "raw_exception_reason": "VS-22当時のspike形式。現状はjournal/対話flagのみだが版がなく、型付きrecord化時にversion 1へ移行する",
+      "migration_status": "stable",
       "responsibility": "村初到達、手記受取、固定NPC対話の個人進行"
     },
     {
       "key": "player_chapter01",
-      "type": "CompoundTag",
+      "type": "PlayerChapter01State",
       "layer": "personal",
-      "schema_version": null,
-      "schema_storage": "unversioned_raw_payload",
+      "schema_version": 1,
+      "schema_storage": "typed_nbt_serializer",
       "sync": "none",
       "copy_on_death": true,
-      "migration_status": "raw_typed_record_pending",
-      "raw_exception_reason": "VS-23/26で積み増された章個人状態。共通章schemaへ移すまでの例外",
+      "migration_status": "stable",
       "responsibility": "第1章の宝箱開封、最終頁、結末画面、個人完走記録"
     },
     {
@@ -224,14 +221,13 @@
     },
     {
       "key": "player_molder",
-      "type": "CompoundTag",
+      "type": "PlayerMolderState",
       "layer": "personal",
-      "schema_version": null,
-      "schema_storage": "unversioned_raw_payload",
+      "schema_version": 1,
+      "schema_storage": "typed_nbt_serializer",
       "sync": "none",
       "copy_on_death": true,
-      "migration_status": "raw_typed_record_pending",
-      "raw_exception_reason": "S2-02の没腐度時計spike形式。数値正本はPlayerDiscardsだが時計metadataは型付きrecord化する",
+      "migration_status": "stable",
       "responsibility": "没腐度の増減時計、閾値表示状態、アイテム没腐化進行"
     }
   ]

@@ -31,14 +31,14 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 
 | key | type | schema | storage | sync | copyOnDeath | status | 責務 |
 |---|---|---:|---|---|---|---|---|
-| `player_chapter01` | CompoundTag | なし | unversioned_raw_payload | none | true | raw_typed_record_pending | 第1章の宝箱開封、最終頁、結末画面、個人完走記録 |
+| `player_chapter01` | PlayerChapter01State | 1 | typed_nbt_serializer | none | true | stable | 第1章の宝箱開封、最終頁、結末画面、個人完走記録 |
 | `player_discards` | PlayerDiscards | 3 | typed_codec | owner_only | true | stable | 捨て場生成、個人没腐度、発見済み異物、投棄履歴/統計、ロア取得、拾得登録、招待状状態 |
 | `player_foreign_leftovers` | CompoundTag | 1 | raw_payload_decentralized | none | true | raw_typed_record_pending | 異物片道で届かなかった品の個人残置レコード |
-| `player_molder` | CompoundTag | なし | unversioned_raw_payload | none | true | raw_typed_record_pending | 没腐度の増減時計、閾値表示状態、アイテム没腐化進行 |
+| `player_molder` | PlayerMolderState | 1 | typed_nbt_serializer | none | true | stable | 没腐度の増減時計、閾値表示状態、アイテム没腐化進行 |
 | `player_nomi` | CompoundTag | 1 | raw_payload_decentralized | none | true | raw_typed_record_pending | ノミの出会い、命名、迷子リカバリ、異物片道の個人進行 |
-| `player_prologue` | CompoundTag | 1 | raw_payload_decentralized | none | true | raw_typed_record_pending | 序章の小選択、命名機会、初回帰還の個人進行 |
+| `player_prologue` | PlayerPrologueState | 1 | typed_nbt_serializer | none | true | stable | 序章の小選択、命名機会、初回帰還の個人進行 |
 | `player_small_encounter` | CompoundTag | 1 | raw_payload_decentralized | none | true | raw_typed_record_pending | 没腐の塊・月下の小試練など小遭遇の個人結果と窪地別記録 |
-| `player_village` | CompoundTag | なし | unversioned_raw_payload | none | true | raw_typed_record_pending | 村初到達、手記受取、固定NPC対話の個人進行 |
+| `player_village` | PlayerVillageState | 1 | typed_nbt_serializer | none | true | stable | 村初到達、手記受取、固定NPC対話の個人進行 |
 
 ## raw attachment例外の扱い
 

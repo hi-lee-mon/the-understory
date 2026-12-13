@@ -1,5 +1,6 @@
 package com.understory.village;
 
+import com.understory.attachment.PlayerVillageState;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
@@ -68,8 +69,8 @@ public final class VillageContentService {
         if (center == null || horizontalDistance(player, center) > 16.0D) {
             return;
         }
-        CompoundTag state = player.getData(UnderstoryAttachments.PLAYER_VILLAGE.get());
-        if (state.getBoolean("journal_received")) {
+        PlayerVillageState state = player.getData(UnderstoryAttachments.PLAYER_VILLAGE.get());
+        if (state.journalReceived()) {
             return;
         }
         if (player.getInventory().countItem(UnderstoryItems.VILLAGE_JOURNAL.get()) == 0) {
@@ -78,9 +79,7 @@ public final class VillageContentService {
                 player.drop(journal, false);
             }
         }
-        CompoundTag updated = state.copy();
-        updated.putBoolean("journal_received", true);
-        player.setData(UnderstoryAttachments.PLAYER_VILLAGE.get(), updated);
+        player.setData(UnderstoryAttachments.PLAYER_VILLAGE.get(), state.withJournalReceived());
         player.sendSystemMessage(Component.literal("拾い人の翁「" + ELDER_FIRST + "」"));
     }
 
@@ -93,16 +92,14 @@ public final class VillageContentService {
             return;
         }
         event.setCanceled(true);
-        CompoundTag state = player.getData(UnderstoryAttachments.PLAYER_VILLAGE.get()).copy();
+        PlayerVillageState state = player.getData(UnderstoryAttachments.PLAYER_VILLAGE.get());
         if ("village_elder".equals(role)) {
-            boolean first = !state.getBoolean("elder_met");
-            state.putBoolean("elder_met", true);
-            player.setData(UnderstoryAttachments.PLAYER_VILLAGE.get(), state);
+            boolean first = !state.elderMet();
+            player.setData(UnderstoryAttachments.PLAYER_VILLAGE.get(), state.withElderMet());
             player.sendSystemMessage(Component.literal("拾い人の翁「" + (first ? ELDER_FIRST : ELDER_REPEAT) + "」"));
         } else {
-            boolean first = !state.getBoolean("scrap_child_met");
-            state.putBoolean("scrap_child_met", true);
-            player.setData(UnderstoryAttachments.PLAYER_VILLAGE.get(), state);
+            boolean first = !state.scrapChildMet();
+            player.setData(UnderstoryAttachments.PLAYER_VILLAGE.get(), state.withScrapChildMet());
             player.sendSystemMessage(Component.literal("拾い子「" + (first ? CHILD_FIRST : CHILD_REPEAT) + "」"));
         }
     }

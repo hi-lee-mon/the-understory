@@ -3,6 +3,7 @@ package com.understory.verify;
 import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.UnderstoryAttachments;
+import com.understory.attachment.PlayerPrologueState;
 import com.understory.block.UnderstoryBlocks;
 import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
@@ -308,13 +309,13 @@ public final class Vs20PrologueVerification {
         country.addFreshEntity(object);
         boolean picked = SalvagePickupService.tryPickup(player, object);
         object.discard();
-        check.expect(picked && player.getData(UnderstoryAttachments.PLAYER_PROLOGUE.get()).getString("reclaimed_types").contains("molder_material"),
+        check.expect(picked && player.getData(UnderstoryAttachments.PLAYER_PROLOGUE.get()).reclaimedTypes().contains("molder_material"),
                 "自分の没素材を拾い直すと個人層へ選択が残る");
         check.expect(picked && player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).getBoolean("sniffed_own"),
                 "自分の物を拾い直すとノミが自分の捨て物として反応する");
 
         boolean returned = TransferService.enterVillageCommonBin(player, server, VillageCommonBinService.anchorPos());
-        CompoundTag prologue = player.getData(UnderstoryAttachments.PLAYER_PROLOGUE.get());
+        PlayerPrologueState prologue = player.getData(UnderstoryAttachments.PLAYER_PROLOGUE.get());
         check.expect(returned && player.level().dimension().equals(Level.OVERWORLD), "村共同箱から現実へ帰還できる");
         ServerLevel arrivalLevel = server.overworld();
         BlockPos arrival = player.blockPosition();
@@ -322,10 +323,10 @@ public final class Vs20PrologueVerification {
                 && arrivalLevel.isEmptyBlock(arrival.above())
                 && !arrivalLevel.getBlockState(arrival.below()).getCollisionShape(arrivalLevel, arrival.below()).isEmpty();
         check.expect(returned && safeArrival, "村共同箱の現実側着地点が地表の立てる空間になる");
-        check.expect(prologue.getBoolean("completed")
-                        && "village_common_bin".equals(prologue.getString("first_return_route"))
-                        && prologue.getString("left_types").contains("unclassifiable")
-                        && !prologue.getBoolean("name_tag_available_at_completion"),
+        check.expect(prologue.completed()
+                        && "village_common_bin".equals(prologue.firstReturnRoute())
+                        && prologue.leftTypes().contains("unclassifiable")
+                        && !prologue.nameTagAvailableAtCompletion(),
                 "名札がなくても村共同箱の初回帰還で序章完了と置いていった種別が記録される");
     }
 
@@ -347,12 +348,12 @@ public final class Vs20PrologueVerification {
         player.getInventory().add(new ItemStack(Items.NAME_TAG, 1));
         PrologueService.evaluatePlayer(player);
         boolean returned = TransferService.enterMouth(player, opened.id(), server);
-        CompoundTag prologue = player.getData(UnderstoryAttachments.PLAYER_PROLOGUE.get());
+        PlayerPrologueState prologue = player.getData(UnderstoryAttachments.PLAYER_PROLOGUE.get());
         check.expect(returned && player.level().dimension().equals(Level.OVERWORLD), "浜の箱の口から現実へ帰還できる");
-        check.expect(prologue.getBoolean("completed")
-                        && "own_mouth".equals(prologue.getString("first_return_route"))
-                        && prologue.getBoolean("name_tag_opportunity")
-                        && prologue.getBoolean("name_tag_available_at_completion"),
+        check.expect(prologue.completed()
+                        && "own_mouth".equals(prologue.firstReturnRoute())
+                        && prologue.nameTagOpportunity()
+                        && prologue.nameTagAvailableAtCompletion(),
                 "名札所持機会が浜の箱ルートの序章完了へ記録される");
     }
 

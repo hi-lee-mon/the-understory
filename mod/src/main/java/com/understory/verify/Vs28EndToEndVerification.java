@@ -3,6 +3,7 @@ package com.understory.verify;
 import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.UnderstoryAttachments;
+import com.understory.attachment.PlayerPrologueState;
 import com.understory.chapter.ChapterEndingService;
 import com.understory.chapter.ChapterProgressData;
 import com.understory.content.UnderstoryContentManager;
@@ -568,8 +569,8 @@ public final class Vs28EndToEndVerification {
         ChapterEndingService.handleSelect(second, "new_moon");
         check.expect(record.ending == ChapterProgressData.EndingChoice.FULL_MOON,
                 "後発の別選択は先着不可逆を崩せない");
-        check.expect("binder".equals(first.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).getString("chapter01_ending_role"))
-                        && "witness".equals(second.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).getString("chapter01_ending_role")),
+        check.expect("binder".equals(first.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).chapter01EndingRole())
+                        && "witness".equals(second.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).chapter01EndingRole()),
                 "綴じた者と見届けた者が個別層で分かれる");
         for (int i = 0; i < ChapterEndingService.BLACKOUT_TICKS; i++) {
             ChapterEndingService.tick(server);
@@ -621,9 +622,9 @@ public final class Vs28EndToEndVerification {
                             && first.level().dimension().equals(overworld.dimension())
                             && second.level().dimension().equals(overworld.dimension()),
                     "村共同箱から2人とも現実へ帰れる");
-            CompoundTag prologueA = first.getData(UnderstoryAttachments.PLAYER_PROLOGUE.get());
-            check.expect(prologueA.getBoolean("completed")
-                            && "village_common_bin".equals(prologueA.getString("first_return_route")),
+            PlayerPrologueState prologueA = first.getData(UnderstoryAttachments.PLAYER_PROLOGUE.get());
+            check.expect(prologueA.completed()
+                            && "village_common_bin".equals(prologueA.firstReturnRoute()),
                     "村が初回帰還点として序章完了へ記録される");
         }
     }

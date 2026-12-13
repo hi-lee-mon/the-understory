@@ -3,6 +3,7 @@ package com.understory.verify;
 import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.UnderstoryAttachments;
+import com.understory.attachment.PlayerMolderState;
 import com.understory.block.UnderstoryBlocks;
 import com.understory.encounter.EncounterStateMachine;
 import com.understory.item.OriginData;
@@ -136,7 +137,7 @@ public final class Vs30MolderEconomyVerification {
 
     private static void resetPersonal(ServerPlayer player) {
         player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), PlayerDiscards.EMPTY);
-        player.setData(UnderstoryAttachments.PLAYER_MOLDER.get(), new CompoundTag());
+        player.setData(UnderstoryAttachments.PLAYER_MOLDER.get(), PlayerMolderState.EMPTY);
         player.getInventory().clearContent();
         player.containerMenu.setCarried(ItemStack.EMPTY);
         for (int slot = 0; slot < player.inventoryMenu.getCraftSlots().getContainerSize(); slot++) {
@@ -168,27 +169,25 @@ public final class Vs30MolderEconomyVerification {
         check.expect(MolderEconomyService.degree(player) == beforeDeath + 1,
                 "国での死亡イベントは個人没腐度を+1する");
 
-        CompoundTag meta = MolderEconomyService.meta(player);
         long now = System.currentTimeMillis();
-        meta.putBoolean("has_visited_country", true);
-        meta.putLong("last_visit_ms", now - 7L * 86_400_000L - 1000L);
-        player.setData(UnderstoryAttachments.PLAYER_MOLDER.get(), meta);
+        player.setData(UnderstoryAttachments.PLAYER_MOLDER.get(),
+                MolderEconomyService.meta(player).withAbsenceClock(true, now - 7L * 86_400_000L - 1000L, 0));
         int degreeBeforeAbsence = MolderEconomyService.degree(player);
         check.expect(MolderEconomyService.evaluateAbsence(player, now) == 1
                         && MolderEconomyService.degree(player) == degreeBeforeAbsence + 1,
                 "7日放置で放置由来の没腐度が+1される");
-        meta = MolderEconomyService.meta(player);
-        meta.putLong("last_visit_ms", now - 12L * 86_400_000L - 1000L);
-        player.setData(UnderstoryAttachments.PLAYER_MOLDER.get(), meta);
+        PlayerMolderState absenceMeta = MolderEconomyService.meta(player);
+        player.setData(UnderstoryAttachments.PLAYER_MOLDER.get(), absenceMeta.withAbsenceClock(
+                true, now - 12L * 86_400_000L - 1000L, absenceMeta.absenceAdded()));
         MolderEconomyService.evaluateAbsence(player, now);
-        check.expect(MolderEconomyService.meta(player).getInt("absence_added") == 2,
+        check.expect(MolderEconomyService.meta(player).absenceAdded() == 2,
                 "同じ放置の継続では次の閾値12日で2回目へ進む");
 
         MolderEconomyService.setDegree(player, 6);
         player.moveTo(-78.5D, 66.0D, 8.5D, 0.0F, 0.0F);
         MolderEconomyService.simulateVillageStay(player, 12_000);
         check.expect(MolderEconomyService.degree(player) == 5
-                        && MolderEconomyService.meta(player).getInt("village_stay_recovered") == 1,
+                        && MolderEconomyService.meta(player).villageStayRecovered() == 1,
                 "村滞在10分で没腐度が-1される");
         MolderEconomyService.setDegree(player, 8);
         MolderEconomyService.applyChapterClearRecovery(player);

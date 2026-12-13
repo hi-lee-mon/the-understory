@@ -154,7 +154,7 @@ public final class VillageBookService {
             pages.add("発行済みの号：0件");
         }
         var chapterState = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-        if (chapterState.getBoolean("forecast_harbor_written")) {
+        if (chapterState.forecastHarborWritten()) {
             pages.add("予告頁\n\n封を切られなかった手紙が積もっている。東の淀みに、港めいた灯りの気配がある。");
         }
         return limitPages(pages);
