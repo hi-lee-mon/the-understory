@@ -708,7 +708,7 @@ public final class ForeignChunkService {
                 BlockPos pos = leftoverPosition(level, center, slot);
                 // 近接生成でもvisible AABBだけではhidden sectionの保存実体を見落とす。
                 // 反対に全chunkを読みに行くと毎tick負荷が増えるため、表示位置周辺だけを共通scanする。
-                PersistentEntityLifecycleService.reconcile(
+                PersistentEntityLifecycleService.Resolution<SalvageObjectEntity> leftover = PersistentEntityLifecycleService.reconcile(
                         level,
                         SalvageObjectEntity.class,
                         PersistentEntityLifecycleService.SearchArea.aroundBlock(pos, 4),
@@ -720,6 +720,12 @@ public final class ForeignChunkService {
                             entity.configure(placementId, SalvageObjectData.INDIVIDUAL, Optional.empty(), Optional.of(player.getUUID()), stack);
                             entity.setPos(pos.getX() + 0.5, pos.getY() + 0.15, pos.getZ() + 0.5);
                         });
+                // 残置位置は現在の地表から毎回求める。表示後に地形が上下しても、
+                // 既存表示を埋まったまま/浮いたまま再利用しない。
+                leftover.entity().ifPresent(entity -> entity.setPos(
+                        pos.getX() + 0.5,
+                        pos.getY() + 0.15,
+                        pos.getZ() + 0.5));
             }
         }
     }

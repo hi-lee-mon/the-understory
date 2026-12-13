@@ -533,6 +533,23 @@ public final class Vs29ForeignChunkVerification {
             }
             if (round == 0) {
                 SalvageObjectEntity visible = leftovers.getFirst();
+                BlockPos visiblePos = visible.blockPosition();
+                double originalY = visible.getY();
+                Map<BlockPos, VerificationWorld.BlockSnapshot> terrainColumn = VerificationWorld.snapshotBox(
+                        overworld,
+                        visiblePos.below(),
+                        new BlockPos(visiblePos.getX(), visiblePos.getY() + 5, visiblePos.getZ()));
+                for (int dy = 0; dy < 4; dy++) {
+                    overworld.setBlock(visiblePos.above(dy), Blocks.STONE.defaultBlockState(), 3);
+                }
+                ForeignChunkService.ensureLeftoverEntities(player);
+                double raisedY = visible.getY();
+                VerificationWorld.restoreBlocks(overworld, terrainColumn);
+                ForeignChunkService.ensureLeftoverEntities(player);
+                double restoredY = visible.getY();
+                check.expect(raisedY > originalY + 2.5 && Math.abs(restoredY - originalY) < 0.01,
+                        "残置品は地形の上下で埋まらず現在の地表表示へ追従する original=" + originalY
+                                + " raised=" + raisedY + " restored=" + restoredY);
                 net.minecraft.world.level.ChunkPos duplicateChunk = new net.minecraft.world.level.ChunkPos(visible.blockPosition());
                 SalvageObjectEntity visibleDuplicate = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), overworld);
                 visibleDuplicate.configure(visible.placementId(), com.understory.salvage.SalvageObjectData.INDIVIDUAL,
