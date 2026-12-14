@@ -55,6 +55,7 @@ public final class MeasurementGameplayService {
     private static final Map<UUID, Set<String>> PRIMED_FOREIGN_SITES = new HashMap<>();
     private static final Map<UUID, Map<String, Integer>> ANCHOR_DWELL_TICKS = new HashMap<>();
     private static final Map<UUID, Integer> FIRST_VIEW_DWELL_TICKS = new HashMap<>();
+    private static final Set<UUID> FIRST_VIEW_MOMENT_RETRY = new HashSet<>();
     private static final Map<UUID, Integer> RETURN_BIN_DWELL_TICKS = new HashMap<>();
 
     private static final double FIRST_VIEW_DISTANCE = 14.0D;
@@ -329,6 +330,7 @@ public final class MeasurementGameplayService {
             PENDING_RESPAWN_POINTS.remove(player.getUUID());
             ANCHOR_DWELL_TICKS.remove(player.getUUID());
             FIRST_VIEW_DWELL_TICKS.remove(player.getUUID());
+            FIRST_VIEW_MOMENT_RETRY.remove(player.getUUID());
             RETURN_BIN_DWELL_TICKS.remove(player.getUUID());
         }
     }
@@ -338,6 +340,7 @@ public final class MeasurementGameplayService {
         PENDING_RESPAWN_POINTS.clear();
         ANCHOR_DWELL_TICKS.clear();
         FIRST_VIEW_DWELL_TICKS.clear();
+        FIRST_VIEW_MOMENT_RETRY.clear();
         RETURN_BIN_DWELL_TICKS.clear();
     }
 
@@ -464,10 +467,12 @@ public final class MeasurementGameplayService {
         PlayerMeasurementState state = player.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get());
         if (state.discardFirstView()) {
             FIRST_VIEW_DWELL_TICKS.remove(player.getUUID());
-            // first view本体は受け付け済みでも、その後のmoment emitだけ失敗しうる。
-            // moment側の永続dedupは独立しているため、発火済みならここで静かに再試行する。
-            if (player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).invitationTriggers().primaryTriggered()) {
-                fireMomentsForHook(player, "discard_first_view");
+            // first view本体は受け付け済みでも、その瞬間のmoment emitだけ失敗しうる。
+            // ただし再試行資格は初視認時点でnamed由来物経路だった場合に限る。
+            // 後からprimary条件を満たしただけでは、M-00-3の「初めて見て不在へ気づく」意味へ遡及させない。
+            if (FIRST_VIEW_MOMENT_RETRY.contains(player.getUUID())
+                    && fireMomentsForHook(player, "discard_first_view")) {
+                FIRST_VIEW_MOMENT_RETRY.remove(player.getUUID());
             }
             return;
         }
@@ -502,7 +507,11 @@ public final class MeasurementGameplayService {
             boolean namedObjectRoute = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get())
                     .invitationTriggers().primaryTriggered();
             if (namedObjectRoute) {
-                fireMomentsForHook(player, "discard_first_view");
+                if (fireMomentsForHook(player, "discard_first_view")) {
+                    FIRST_VIEW_MOMENT_RETRY.remove(player.getUUID());
+                } else {
+                    FIRST_VIEW_MOMENT_RETRY.add(player.getUUID());
+                }
             }
         }
     }
