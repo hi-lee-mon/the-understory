@@ -38,6 +38,7 @@ public final class Vs39MeasurementFoundationVerification {
     private static final UUID PLAYER_C = UUID.fromString("6aeec188-d377-326b-8072-ae0176e8bb24");
     private static final UUID PLAYER_D = UUID.fromString("7f37c623-4f0d-4f0d-9f8e-1a2b3c4d5e6f");
     private static final UUID PLAYER_E = UUID.fromString("8a48d734-5f1e-4f1e-9f8e-2b3c4d5e6f70");
+    private static final UUID PLAYER_F = UUID.fromString("9a59d834-6f2e-4f2e-9f8e-3b4c5d6e7f80");
     private static boolean tickStarted;
 
     private Vs39MeasurementFoundationVerification() {
@@ -281,6 +282,40 @@ public final class Vs39MeasurementFoundationVerification {
                         && earlyRows.stream().anyMatch(row -> MeasurementEvents.SESSION_LOGOUT.equals(row.get("event").getAsString())),
                 "early disconnect flushes login before logout");
 
+        ServerPlayer rapidReconnect = VerificationPlayers.realPlayer(overworld, PLAYER_F, "MeasureF");
+        ChannelAttributes.getOrCreateAdHocChannels(rapidReconnect.connection.getConnection()).add(MeasurementControlPayload.TYPE.id());
+        service.handlePlayerLogin(rapidReconnect);
+        Object firstReconnectSession = measurementSession(service, PLAYER_F);
+        setSessionField(firstReconnectSession, "probe", null);
+        setSessionField(firstReconnectSession, "probePending", true);
+        setSessionField(firstReconnectSession, "nextProbeTick", 0);
+        service.handlePlayerLogout(rapidReconnect, "player_logout");
+        service.handlePlayerLogin(rapidReconnect);
+        Object secondReconnectSession = measurementSession(service, PLAYER_F);
+        check.expect(firstReconnectSession != null && secondReconnectSession != null && firstReconnectSession != secondReconnectSession,
+                "rapid relogin preserves unresolved predecessor session");
+        service.handleClientHello(rapidReconnect, new MeasurementClientHelloPayload("unknown", "", 8, false, "not_implemented", false));
+        for (int i = 0; i < 5; i++) {
+            setSessionField(secondReconnectSession, "nextProbeTick", 0);
+            service.tick();
+        }
+        check.expect(service.awaitQuiescence(3000), "writer quiescent after rapid reconnect");
+        Path rapidPath = service.outputDirectory().resolve(service.sessionFileName(rapidReconnect));
+        List<JsonObject> rapidRows = readRows(rapidPath);
+        long rapidMetaCount = rapidRows.stream().filter(row -> MeasurementEvents.SESSION_META.equals(row.get("event").getAsString())).count();
+        long rapidLoginCount = rapidRows.stream().filter(row -> MeasurementEvents.SESSION_LOGIN.equals(row.get("event").getAsString())).count();
+        long rapidLogoutCount = rapidRows.stream().filter(row -> MeasurementEvents.SESSION_LOGOUT.equals(row.get("event").getAsString())).count();
+        long rapidJoinCount = rapidRows.stream().filter(row -> MeasurementEvents.MULTI_PLAYER_JOIN.equals(row.get("event").getAsString())).count();
+        long rapidLeaveCount = rapidRows.stream().filter(row -> MeasurementEvents.MULTI_PLAYER_LEAVE.equals(row.get("event").getAsString())).count();
+        List<JsonObject> rapidLoginRows = rapidRows.stream()
+                .filter(row -> MeasurementEvents.SESSION_LOGIN.equals(row.get("event").getAsString()))
+                .toList();
+        check.expect(rapidMetaCount == 1 && rapidLoginCount == 2 && rapidLogoutCount == 1 && rapidJoinCount == 2 && rapidLeaveCount == 1
+                        && rapidLoginRows.size() == 2
+                        && "missing_disconnect".equals(rapidLoginRows.get(0).getAsJsonObject("data").get("client_hello_state").getAsString())
+                        && "received".equals(rapidLoginRows.get(1).getAsJsonObject("data").get("client_hello_state").getAsString()),
+                "rapid relogin keeps predecessor login logout and successor login in order");
+
         ServerLevel country = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         ServerPlayer sharedRecipient = VerificationPlayers.realPlayer(country, PLAYER_E, "MeasureE");
         ChannelAttributes.getOrCreateAdHocChannels(sharedRecipient.connection.getConnection()).add(MeasurementControlPayload.TYPE.id());
@@ -428,6 +463,26 @@ public final class Vs39MeasurementFoundationVerification {
                 Files.deleteIfExists(blockedParent);
             } catch (IOException ignored) {
             }
+        }
+    }
+
+    private static Object measurementSession(MeasurementService service, UUID uuid) {
+        try {
+            java.lang.reflect.Field field = MeasurementService.class.getDeclaredField("sessions");
+            field.setAccessible(true);
+            return ((java.util.Map<?, ?>) field.get(service)).get(uuid);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("measurement session fixture", e);
+        }
+    }
+
+    private static void setSessionField(Object session, String fieldName, Object value) {
+        try {
+            java.lang.reflect.Field field = session.getClass().getDeclaredField(fieldName);
+            field.setAccessible(true);
+            field.set(session, value);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("measurement session fixture field " + fieldName, e);
         }
     }
 

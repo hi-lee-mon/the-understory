@@ -155,10 +155,13 @@ public final class MeasurementService {
         if (existing != null && existing.closed) {
             return;
         }
+        PlayerSession predecessor = existing != null && !existing.rejected && !existing.closed
+                && (existing.probePending || !existing.initialized) ? existing : null;
         MeasurementConfig.StringTester tester = config.testerFor(uuid, seed);
         Path path = outputDirectory.resolve(tester.testerId() + "_" + tester.sessionId() + "_" + build + "_" + seedForFile(seed) + ".jsonl");
-        MeasurementSessionFile.Probe probe = awaitQuiescence(2000) ? MeasurementSessionFile.probe(path) : null;
+        MeasurementSessionFile.Probe probe = predecessor == null && awaitQuiescence(2000) ? MeasurementSessionFile.probe(path) : null;
         PlayerSession session = new PlayerSession(uuid, tester, path, probe, server.getTickCount());
+        session.predecessor = predecessor;
         if (probe != null && (!probe.valid() || probe.closed())) {
             session.rejected = true;
             sessions.put(uuid, session);
@@ -231,6 +234,9 @@ public final class MeasurementService {
             ServerPlayer player = server.getPlayerList().getPlayer(session.uuid);
             if (player != null) {
                 updateSnapshot(session, player);
+            }
+            if (!preparePredecessors(session, false)) {
+                continue;
             }
             if (!resolveProbeIfNeeded(session, player, false)) {
                 continue;
@@ -427,6 +433,52 @@ public final class MeasurementService {
             session.pendingLogoutReason = null;
             completeLogout(session, null, pendingLogoutReason);
         }
+    }
+
+    private boolean preparePredecessors(PlayerSession session, boolean force) {
+        if (session.predecessor == null) {
+            return true;
+        }
+        List<PlayerSession> chain = new ArrayList<>();
+        for (PlayerSession predecessor = session.predecessor; predecessor != null; predecessor = predecessor.predecessor) {
+            chain.add(predecessor);
+        }
+        for (int i = chain.size() - 1; i >= 0; i--) {
+            if (!settlePredecessor(chain.get(i), force)) {
+                return false;
+            }
+        }
+        session.predecessor = null;
+        return true;
+    }
+
+    private boolean settlePredecessor(PlayerSession predecessor, boolean force) {
+        if (predecessor.probePending) {
+            resolveProbeIfNeeded(predecessor, null, force);
+            if (predecessor.probePending) {
+                return false;
+            }
+        }
+        if (predecessor.rejected || predecessor.closed) {
+            return true;
+        }
+        if (!predecessor.initialized) {
+            if (predecessor.helloPending && (force || server.getTickCount() >= predecessor.helloDeadlineTick)) {
+                initializeSession(predecessor, null, force ? "missing_disconnect" : "missing", null);
+            }
+            if (!predecessor.initialized) {
+                return false;
+            }
+        }
+        if (!predecessor.logoutWritten && predecessor.pendingLogoutReason != null) {
+            String reason = predecessor.pendingLogoutReason;
+            predecessor.pendingLogoutReason = null;
+            completeLogout(predecessor, null, reason);
+        }
+        if (!predecessor.logoutWritten && force) {
+            completeLogout(predecessor, null, "server_stop");
+        }
+        return predecessor.logoutWritten || predecessor.closed || predecessor.rejected;
     }
 
     private boolean resolveProbeIfNeeded(PlayerSession session, ServerPlayer player, boolean force) {
@@ -776,6 +828,7 @@ public final class MeasurementService {
             handlePlayerLogout(player, "server_stop");
         }
         for (PlayerSession session : List.copyOf(sessions.values())) {
+            preparePredecessors(session, true);
             resolveProbeIfNeeded(session, null, true);
         }
         shutdownWriter();
@@ -860,6 +913,7 @@ public final class MeasurementService {
         private String deferredHelloState;
         private JsonObject deferredHello;
         private String pendingLogoutReason;
+        private PlayerSession predecessor;
         private boolean rejected;
         private boolean closed;
         private boolean initialized;

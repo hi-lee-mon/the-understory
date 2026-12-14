@@ -160,6 +160,7 @@
 - [ ] **D98 非同期writerのclose/probe順序を同じqueueで直列化しているか**：session fileやshared logを再開するとき、直前logoutでenqueue済みのcloseがまだ走っていないと、probeは閉じる前の内容を読み、最初のwriteでcloseが後追い実行されて以降の行を失う。probe前にwriter quiescence barrierを置くか、close完了をfile handle単位で待つか（既出事例：HG-0107a実装レビューで、即時再接続やSERVERログ初期化がclose済み判定をすり抜ける型を検出）
 - [ ] **D99 canonical化後の値もprivacy guardでは意味 whitelistで扱っているか**：shader名・zone・enumなどserver側で canonical 化した値でも、プレイヤー名と偶然一致すれば行を落とし、逆にkey名だけの免除では自由文の逃げ道になる。canonical値の集合をguardへ明示し、集合外は落とし、集合内はplayer名照合をskipするか（既出事例：HG-0107aレビューで、canonical shader名 `bsl` が同名プレイヤーと一致しsession meta/configを落とす型を検出）
 - [ ] **D100 非同期処理の一時timeoutを永続拒否へ変えていないか**：writer・network・world loadの確認が一度timeoutしただけで、session・配置・実体を永久reject/missingへ確定していないか。順序保証が必要ならprobe pendingとして後続tickで回復し、初期時刻と初期座標は当時のsnapshotへ固定し、bufferが無制限にならない上限も持つか（既出事例：HG-0107aレビューで、writer quiescence timeoutがsession永久欠測へなる型と、hello待ち後のlogin行が移動後座標を持つ型を検出）
+- [ ] **D101 未確定の前世代を新世代で上書きしていないか**：session・実体・配置などに世代があるとき、前回のprobe/初期化/logoutが未確定なまま新しいlogin/生成/割当で正本参照を置き換えていないか。前世代をchainまたはqueueで先に確定し、終端状態は後世代へ引き継がず、再開側は前世代のmeta/terminalを読み直すか（既出事例：HG-0107aレビューで、probe待ちlogout後の再接続が旧sessionを上書きし、前回login/logoutとterminal closeを失う型を検出）
 
 ## E. 受入れ条件の質
 
@@ -334,3 +335,4 @@
 | D93 client/server時計比較、D94 条件つきbuild marker残留、D95 optional payloadの未知channel送信 | HG-0107設計レビューで検出した、`multi.event.sync` のclock skew、playtest markerの増分build残留、optional登録を送信安全と読み替える型 | 2026-12-14 |
 | D96 派生IDへの生UUID/自由文混入、D97 network payload自由文字列、D98 非同期writer close/probe競合、E26 否定系matrix/終端追記fixture | HG-0107a実装レビュー・Devin Reviewで検出した、foreign zone UUID・shader自由文・tester/session区切り衝突・writer close後追い・不正config起動失敗・終端後scan未検証の型 | 2026-12-14 |
 | D99 canonical値の意味whitelist、D100 一時timeoutのdeferred回復と初期snapshot、E27 fixture汚染復元/否定系fail集計 | HG-0107a round2レビュー・Devin Reviewで検出した、canonical shader名の誤ドロップ・writer timeout永久欠測・login座標ずれ・ForeignWorldData残置・inactive fail空振りの型 | 2026-12-14 |
+| D101 未確定前世代のchain確定 | HG-0107a round3 Devin Reviewで検出した、probe未確定logout後の再接続で前回login/logoutとterminal closeを失う型 | 2026-12-14 |
