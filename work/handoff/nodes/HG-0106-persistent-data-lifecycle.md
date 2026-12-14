@@ -7,10 +7,10 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-14",
-  "summary": "HG-0106cのplacement世代ceiling・配達terminal archive化が完了。次はIssue #229 HG-0106dでcanonical degradationを実装する",
+  "summary": "HG-0106dのactive-only容量・個数単位degrade・heap合成が完了。次はIssue #230 HG-0106eでterminal truth compression/guardを実装する",
   "priority": 55,
   "issues": [225, 226, 227, 228, 229, 230],
-  "prs": [231, 232, 234, 236],
+  "prs": [231, 232, 234, 236, 238],
   "refs": [
     "work/audits/2026-12-13_problem_inventory.md"
   ],
@@ -55,7 +55,7 @@
 - Issue #226 HG-0106a：配達台帳lifecycle/index、compact archive、client sync whitelist——**完了（PR #232）**
 - Issue #227 HG-0106b：heap統計、discardHistory ring、consumer移行——**完了（PR #234）**
 - Issue #228 HG-0106c：discard object世代とplacement terminal行の圧縮——**完了（PR #236）**
-- Issue #229 HG-0106d：canonical graceful degradation
+- Issue #229 HG-0106d：canonical graceful degradation——**完了（PR #238）**
 - Issue #230 HG-0106e：二度棄て・特大物のterminal truth compression/guard
 
 
@@ -84,6 +84,16 @@ v1/v2/v4 migrationは旧履歴全量を読み、base統計補完→heap統計構
 `isTaken`・`latestTakenGeneration`・`isSuperseded` はceilingを読み、行削除後もhiddenな旧世代から二重取得できない。実物漂着syncは現在countと矛盾するceilingを警告つきで修復する。`clearPlacementPrefix` は正確な行だけを消してceilingを残し、`clearPlacementPrefixForVerification` だけが検証用にceilingも消す。origin deliveryはcompact archiveへterminalを確定できた場合だけplacement行を消し、archive欠損時は旧行をfallbackとして残す。起動後1回の照合で旧terminal行をarchiveへ寄せる。
 
 検証は build/save schema/handoff graph/placement index/discard statistics lintがPASS、通常回帰 `vs16/vs17/vs18/vs21/vs28/vs29/vs36` がALL PASS、VS-36は `pass=122 fail=0`。再起動回帰は VS-35 first `pass=90 fail=0` / restart `pass=67 fail=0`、VS-37 write `pass=4 fail=0` / verify `pass=33 fail=0`。VS-17ではhiddenな拾得済み世代の実体から二重取得できないこと、VS-18ではterminal placement行削除後のno-respawn、VS-37ではlegacy fixtureからのmigrationとterminal行照合を確認した。実装レビュー指摘はD84/D85としてchecklistへ追加済み。
+
+## HG-0106dの実装結果（Issue #229 / PR #238）
+
+`OriginDeliveryData` を schema v3 へ移し、装置容量を active-in-flow の個数だけへ変更した。custody/closedでは容量を解放し、新規投入を優先して、容量不足分は同じ装置の古い active memory から `gameTime/sequence/id` のdeterministic順で個数単位degradeする。`memoryCount = activeMemoryCount + degradedCount + custodyCount` を保ち、snapshot countとmaterialized stack countを同量だけ減らし、0件になったrecordだけ closed/degraded へ進める。degrade分は `OriginDeliveryData` 内の owner×item 集計へ入り、v1/v2のclosed行やinvalid化した既知物品量もmigration/repairで失わない。
+
+heap表示は通常投棄統計とdegrade集計を合成し、degrade分は非由来の種類×量として数える。集約山の補正は既存の種類別数を読み、不足分だけを空きへ足す。同種ブロックはプレイヤー設置物と区別できないため置き換えない。不在札は active individual memory が残る間だけ出し、全てcustody/degradeへ進んだら畳む。進行保護は `DeliveryProtectionProbe` 登録へ分離し、没腐塊のactive core/pickup locked、月狼戦闘領域、序章完了前のinvitationBaitを候補から外す。
+
+hidden chunkに残った旧実体は拾得時に実体stackでなく配達台帳の active memory を正本として補正し、join/reconcile時にも active量へ合わせる。degraded/invalidだけでなく item-custody 確定後のhidden実体も再表示せず除去する。terminal化したdelivery placement行は再起動照合を待たず状態遷移時に削除する。
+
+検証は build/save schema/handoff graphがPASS、通常回帰 `vs02/vs15/vs16/vs17/vs18/vs21/vs25/vs28/vs29/vs36` がALL PASS、VS-17は `pass=21 fail=0`、VS-18は `pass=32 fail=0`、VS-36は `pass=132 fail=0`。再起動回帰は VS-35 first `pass=90 fail=0` / restart `pass=67 fail=0`、VS-37 write `pass=4 fail=0` / verify `pass=34 fail=0`。レビュー指摘はD86/D87としてchecklistへ追加済み。装置置き直し時の同一性は現行どおり位置+種類を維持したが、正典確認は Issue #239 へ分離した。
 
 ## レビュー結果
 
