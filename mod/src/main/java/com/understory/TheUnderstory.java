@@ -179,6 +179,8 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs39MeasurementFoundationVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs40MeasurementGameplayVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs41DiscoveryMeasurementVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs42BossEndingMeasurementVerification::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs42BossEndingMeasurementVerification::onServerTick);
         // S2-02：個人没腐度経済・住人敵対化・素材の精
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerLoggedIn);

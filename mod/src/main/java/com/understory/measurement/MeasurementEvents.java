@@ -74,7 +74,7 @@ public final class MeasurementEvents {
             Map.entry(NAVIGATION_LOST_FINAL_STAGE, "server"), Map.entry(MOMENT_FIRED, "server"),
             Map.entry(DISCARD_GENERATED, "server"), Map.entry(DISCARD_FIRST_VIEW, "server"),
             Map.entry(INSPECT_LORE, "hybrid"), Map.entry(FOREIGN_DISCOVERED, "server"), Map.entry(ITEM_PICKUP, "server"),
-            Map.entry(DISCARD_REPICK, "server"), Map.entry(CHOICE_SMALL, "server"), Map.entry(UI_BIND_OPEN, "client"),
+            Map.entry(DISCARD_REPICK, "server"), Map.entry(CHOICE_SMALL, "server"), Map.entry(UI_BIND_OPEN, "server"),
             Map.entry(UI_BIND_CLOSE, "client"), Map.entry(CHOICE_ENDING, "server"), Map.entry(BOSS_FIGHT_START, "server"),
             Map.entry(BOSS_FIGHT_END, "server"), Map.entry(BOSS_TELEGRAPH_SHOWN, "hybrid"),
             Map.entry(BOSS_WINDOW_OPEN, "server"), Map.entry(BOSS_WINDOW_CLOSE, "server"),

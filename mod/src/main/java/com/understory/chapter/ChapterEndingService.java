@@ -11,6 +11,7 @@ import com.understory.content.UnderstoryContentManager;
 import com.understory.encounter.MoonWolfData;
 import com.understory.encounter.MoonWolfService;
 import com.understory.item.UnderstoryItems;
+import com.understory.measurement.MeasurementGameplayService;
 import com.understory.moonlight.MoonlightCycleData;
 import com.understory.network.EndingBlackoutPayload;
 import com.understory.network.EndingVisualPayload;
@@ -169,12 +170,15 @@ public final class ChapterEndingService {
         ChapterProgressData progress = ChapterProgressData.get(player.server);
         ChapterProgressData.ChapterRecord record = progress.chapter(CHAPTER01);
         updatePersonalRegistry(player, progress, record);
+        boolean canChoose = !record.isBound();
+        int fragmentCount = endingFragmentCount(player);
         PacketDistributor.sendToPlayer(player, new OpenEndingScreenPayload(
                 record.ending.id(),
                 record.binderName,
-                endingFragmentCount(player),
+                fragmentCount,
                 ENDING_FRAGMENT_TOTAL,
-                !record.isBound()));
+                canChoose));
+        MeasurementGameplayService.recordUiBindOpen(player, canChoose, fragmentCount);
     }
 
     public static void handleSelect(ServerPlayer player, String choiceId) {
@@ -207,11 +211,13 @@ public final class ChapterEndingService {
         record.blackoutTicksRemaining = BLACKOUT_TICKS;
         progress.stagnationIndex(CHAPTER01, 0);
         progress.markDirty();
+        MeasurementGameplayService.recordChoiceEnding(player, choice);
 
         VillageProgressData.get(player.server).markChapterCompleted(CHAPTER01, player);
         markPersonalRecord(player, progress, record, "binder");
         MoonWolfData wolf = MoonWolfService.data(player.server);
         BlockPos arena = MoonWolfService.arenaCenter();
+        List<ServerPlayer> endingAudience = new ArrayList<>();
         for (ServerPlayer online : playersInUnderstory(player.server)) {
             if (online.level().dimension() != UnderstoryLevelStems.THE_UNDERSTORY_LEVEL) {
                 continue;
@@ -228,12 +234,16 @@ public final class ChapterEndingService {
                 com.understory.molder.MolderEconomyService.applyChapterClearRecovery(online);
             }
             if (witness || online.getUUID().equals(player.getUUID())) {
+                endingAudience.add(online);
                 PacketDistributor.sendToPlayer(online, new EndingBlackoutPayload(BLACKOUT_TICKS));
                 online.playNotifySound(com.understory.sound.UnderstorySoundEvents.EVENT_CURTAIN_FALL.get(),
                         net.minecraft.sounds.SoundSource.AMBIENT, 0.85F, 1.0F);
                 online.sendSystemMessage(Component.literal(record.binderName + "が結末を綴じた。"));
             }
         }
+        MeasurementGameplayService.recordEndingFirstBind(player.server, player, endingAudience);
+        MeasurementGameplayService.recordSequenceStep(player.server, endingAudience, "bind");
+        MeasurementGameplayService.recordSequenceStep(player.server, endingAudience, "curtain");
         progress.markDirty();
         playBindingSound(player.server, 0.9F);
     }
@@ -258,8 +268,10 @@ public final class ChapterEndingService {
     private static void markPersonalRecord(ServerPlayer player, ChapterProgressData progress,
                                            ChapterProgressData.ChapterRecord record, String role) {
         PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
+        boolean firstPersonalRecord = !state.chapter01RecordWritten();
         player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), state.withPersonalRecord(role, record.ending.id()));
         updatePersonalRegistry(player, progress, record);
+        MeasurementGameplayService.recordChapterClear(player, role, firstPersonalRecord);
     }
 
     /** 検証や後続イベントから個別の「見届けた」記録を補うための入口。 */
@@ -319,12 +331,16 @@ public final class ChapterEndingService {
         progress.markDirty();
 
         SharedChronicleData.get(server).addEntry(record.binderName + "が" + CHAPTER01 + "を" + record.ending.id() + "で綴じた");
+        List<ServerPlayer> visualRecipients = new ArrayList<>();
         for (ServerPlayer online : playersInUnderstory(server)) {
             if (online.level().dimension() == UnderstoryLevelStems.THE_UNDERSTORY_LEVEL) {
+                visualRecipients.add(online);
                 PacketDistributor.sendToPlayer(online, new EndingVisualPayload(record.ending.id(), 200));
                 online.sendSystemMessage(Component.literal("幕が開いた。色と動きと音が、村へ戻ってくる。"));
+                MeasurementGameplayService.fireMomentsForHook(online, "moon_chapter_epilogue_viewed");
             }
         }
+        MeasurementGameplayService.recordSequenceStep(server, visualRecipients, "color_return");
         BlockPos village = driftAnchor("village_center").orElse(new BlockPos(-76, 66, 8));
         level.playSound(null, village, com.understory.sound.UnderstorySoundEvents.EVENT_RESCUE_RETURN.get(), SoundSource.AMBIENT, 0.85F, 1.0F);
         level.sendParticles(ParticleTypes.END_ROD, village.getX() + 0.5D, village.getY() + 3.0D, village.getZ() + 0.5D,
@@ -498,7 +514,11 @@ public final class ChapterEndingService {
         if (elder.distanceToSqr(farm.getX() + 2.5D, farm.getY() + 1.0D, farm.getZ() + 1.5D) > 20.0D * 20.0D) {
             elder.teleportTo(farm.getX() + 2.5D, farm.getY() + 1.0D, farm.getZ() + 1.5D);
         }
+        boolean firstRescue = !record.elderRescued;
         record.elderRescued = true;
+        if (firstRescue) {
+            MeasurementGameplayService.recordSequenceStep(level.getServer(), playersInUnderstory(level.getServer()), "rescue");
+        }
     }
 
     private static boolean moonElderPlacementMaterialized(ServerLevel level) {
@@ -552,6 +572,8 @@ public final class ChapterEndingService {
         player.sendSystemMessage(Component.literal("ノミ「……東だ。手紙の気配が、淀んでいる」"));
         com.understory.village.VillageBookService.openGuidebookAtForecastPage(player);
         showHarborCue(player);
+        MeasurementGameplayService.recordSequenceStep(player, "preview");
+        MeasurementGameplayService.fireMomentsForHook(player, "next_chapter_forecast_delivered");
     }
 
     private static void showHarborCue(ServerPlayer player) {
@@ -578,6 +600,9 @@ public final class ChapterEndingService {
         BlockPos farm = driftAnchor("village_farm_expansion_plot").orElse(center.get());
         player.serverLevel().sendParticles(player, ParticleTypes.HAPPY_VILLAGER, false,
                 farm.getX() + 0.5D, farm.getY() + 2.0D, farm.getZ() + 0.5D, 30, 4.0D, 1.0D, 3.0D, 0.0D);
+        if (record.elderRescued) {
+            MeasurementGameplayService.fireMomentsForHook(player, "village_elder_farm_assignment");
+        }
     }
 
     private static Optional<BlockPos> driftAnchor(String name) {

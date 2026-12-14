@@ -349,6 +349,10 @@ public class MoonWolfEntity extends Wolf implements GeoEntity {
         }
         attackKind = next;
         attackTicks = windupTicksFor(next);
+        if (!level().isClientSide && level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            com.understory.measurement.MeasurementGameplayService.recordBossTelegraph(
+                    serverLevel.getServer(), MoonWolfService.data(serverLevel.getServer()), attackName(next), attackTicks);
+        }
         getNavigation().stop();
         if (!level().isClientSide) {
             SoundEvent cue = next == ATTACK_ROAR

@@ -1,8 +1,10 @@
 package com.understory.measurement;
 
 import com.google.gson.JsonObject;
+import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.PlayerMeasurementState;
 import com.understory.attachment.UnderstoryAttachments;
+import com.understory.chapter.ChapterProgressData;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import com.understory.content.UnderstoryContentManager;
@@ -28,6 +30,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -42,8 +45,11 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -295,6 +301,237 @@ public final class MeasurementGameplayService {
         }
     }
 
+    /** 綴じ画面open。read_only表示はdeliberation開始時刻へ使わず、選択可能な初回openだけを保持する。 */
+    public static void recordUiBindOpen(ServerPlayer player, boolean canChoose, int fragmentCount) {
+        MeasurementService service = measurement(player);
+        if (service == null) {
+            return;
+        }
+        JsonObject event = new JsonObject();
+        event.addProperty("read_only", !canChoose);
+        event.addProperty("fragment_count", fragmentCount);
+        event.addProperty("fragment_total", com.understory.chapter.ChapterEndingService.ENDING_FRAGMENT_TOTAL);
+        if (!service.emit(player, MeasurementEvents.UI_BIND_OPEN, event)) {
+            return;
+        }
+        if (canChoose) {
+            PlayerMeasurementState state = player.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get());
+            if (!state.uiBindOpen()) {
+                player.setData(UnderstoryAttachments.PLAYER_MEASUREMENT.get(), state.openUiBind(System.currentTimeMillis()));
+            }
+        }
+    }
+
+    public static void recordChoiceEnding(ServerPlayer player, ChapterProgressData.EndingChoice choice) {
+        MeasurementService service = measurement(player);
+        if (service == null || choice == null) {
+            return;
+        }
+        PlayerMeasurementState state = player.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get());
+        long deliberationMs = state.uiBindOpenedWallMs() > 0L
+                ? Math.max(0L, System.currentTimeMillis() - state.uiBindOpenedWallMs()) : 0L;
+        JsonObject event = new JsonObject();
+        event.addProperty("choice", choice == ChapterProgressData.EndingChoice.FULL_MOON ? "A" : "B");
+        event.addProperty("internal_choice", choice.id());
+        event.addProperty("deliberation_ms", deliberationMs);
+        service.emit(player, MeasurementEvents.CHOICE_ENDING, event);
+        player.setData(UnderstoryAttachments.PLAYER_MEASUREMENT.get(), state.closeUiBind());
+        fireMomentsForHook(player, "moon_chapter_ending_selected");
+    }
+
+    /** binder/witnessの個別record確定。markPersonalRecordが再適用されても、初回確定だけを出す。 */
+    public static void recordChapterClear(ServerPlayer player, String role, boolean firstPersonalRecord) {
+        MeasurementService service = measurement(player);
+        if (service == null || !firstPersonalRecord) {
+            return;
+        }
+        JsonObject event = new JsonObject();
+        event.addProperty("chapter", com.understory.chapter.ChapterEndingService.CHAPTER01);
+        event.addProperty("role", role);
+        service.emit(player, MeasurementEvents.CHAPTER_CLEAR, event);
+    }
+
+    public static void recordEndingFirstBind(MinecraftServer server, ServerPlayer binder, Collection<ServerPlayer> recipients) {
+        MeasurementService service = measurement(server);
+        if (service == null || binder == null) {
+            return;
+        }
+        JsonObject event = new JsonObject();
+        event.addProperty("winner_id", service.pseudonymousId(binder.getUUID()));
+        event.addProperty("chapter", com.understory.chapter.ChapterEndingService.CHAPTER01);
+        service.emitShared(List.copyOf(recipients), MeasurementEvents.ENDING_FIRST_BIND, event);
+    }
+
+    public static void recordSequenceStep(MinecraftServer server, Collection<ServerPlayer> recipients, String stepId) {
+        MeasurementService service = measurement(server);
+        if (service == null || recipients == null || recipients.isEmpty()) {
+            return;
+        }
+        JsonObject event = new JsonObject();
+        event.addProperty("step_id", stepId);
+        service.emitShared(List.copyOf(recipients), MeasurementEvents.SEQUENCE_STEP, event);
+    }
+
+    /** 予告頁のようにplayerごとに別時刻で交付される段階はshared複写しない。 */
+    public static void recordSequenceStep(ServerPlayer player, String stepId) {
+        MeasurementService service = measurement(player);
+        if (service == null) {
+            return;
+        }
+        JsonObject event = new JsonObject();
+        event.addProperty("step_id", stepId);
+        service.emit(player, MeasurementEvents.SEQUENCE_STEP, event);
+    }
+
+    public static void fireMomentsForPlayers(Collection<ServerPlayer> recipients, String hook) {
+        if (recipients == null) {
+            return;
+        }
+        for (ServerPlayer recipient : recipients) {
+            fireMomentsForHook(recipient, hook);
+        }
+    }
+
+    /** 自分の捨て場が増築段へ育った後、所有者がその区画を見たproxy。発火済みはpersisted momentが止める。 */
+    public static void evaluateDiscardSiteGrowthSeen(ServerPlayer player) {
+        MeasurementService service = measurement(player);
+        if (service == null || !player.level().dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)) {
+            return;
+        }
+        PlayerDiscards discards = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
+        if (!discards.discardSiteGenerated() || discards.expansionStage() < 2) {
+            return;
+        }
+        Long packed = DiscardSiteService.sharedData(player.getServer()).discardSiteAssignments().get(player.getUUID());
+        if (packed == null) {
+            return;
+        }
+        BlockPos center = BlockPos.of(packed);
+        Vec3 target = Vec3.atCenterOf(center);
+        if (player.distanceToSqr(target) <= 14.0D * 14.0D
+                && lookingAt(player, target, 0.55D)
+                && hasLineOfSightToBlock(player, target, center)) {
+            fireMomentsForHook(player, "village_discard_site_growth_seen");
+        }
+    }
+
+    /** 図鑑を開いた時点で、本人の拾得記録が実体として積まれている場合だけM-V-2とする。 */
+    public static void recordGuidebookOpened(ServerPlayer player) {
+        if (!player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).registeredSalvageKeys().isEmpty()) {
+            fireMomentsForHook(player, "village_guidebook_unlocked");
+        }
+    }
+
+    public static void recordBossFightStarted(MinecraftServer server, MoonWolfData data, boolean resumedFromInterlude, long gameTime) {
+        MeasurementService service = measurement(server);
+        if (service == null || data == null) {
+            return;
+        }
+        List<ServerPlayer> recipients = bossAudience(server, data);
+        JsonObject event = new JsonObject();
+        event.addProperty("participants", data.participantCount());
+        event.addProperty("arena_zone", "moon_forest:picking_hill");
+        event.addProperty("resumed_from_interlude", resumedFromInterlude);
+        event.addProperty("attempt_start_tick", gameTime);
+        service.emitShared(recipients, MeasurementEvents.BOSS_FIGHT_START, event);
+    }
+
+    public static void recordBossFightEnded(MinecraftServer server, MoonWolfData data, String result, String endState,
+                                            long startedGameTime, long endGameTime) {
+        MeasurementService service = measurement(server);
+        if (service == null || data == null || !Set.of("victory", "wipe", "flee").contains(result)) {
+            return;
+        }
+        List<ServerPlayer> recipients = bossAudience(server, data);
+        JsonObject event = new JsonObject();
+        event.addProperty("result", result);
+        event.addProperty("duration_ms", Math.max(0L, endGameTime - startedGameTime) * 50L);
+        event.addProperty("participants", data.participantCount());
+        event.addProperty("attempt_start_tick", startedGameTime);
+        if (endState != null && !endState.isEmpty()) {
+            event.addProperty("end_state", endState);
+        }
+        service.emitShared(recipients, MeasurementEvents.BOSS_FIGHT_END, event);
+    }
+
+    public static void recordBossTelegraph(MinecraftServer server, MoonWolfData data, String attackKind, int windupTicks) {
+        MeasurementService service = measurement(server);
+        if (service == null || data == null || attackKind == null || attackKind.isEmpty()) {
+            return;
+        }
+        JsonObject event = new JsonObject();
+        event.addProperty("type", "roar".equals(attackKind) ? "aoe" : "single");
+        event.addProperty("attack_kind", attackKind);
+        event.addProperty("duration_ms", Math.max(0, windupTicks) * 50L);
+        service.emitShared(bossAudience(server, data), MeasurementEvents.BOSS_TELEGRAPH_SHOWN, event);
+    }
+
+    public static void recordBossWindowTransition(MinecraftServer server, MoonWolfData data, boolean opening, String phase) {
+        MeasurementService service = measurement(server);
+        if (service == null || data == null) {
+            return;
+        }
+        List<ServerPlayer> recipients = bossAudience(server, data);
+        JsonObject event = new JsonObject();
+        event.addProperty("phase", phase);
+        service.emitShared(recipients, opening ? MeasurementEvents.BOSS_WINDOW_OPEN : MeasurementEvents.BOSS_WINDOW_CLOSE, event);
+        if (opening) {
+            fireMomentsForAudience(recipients, "boss_full_moon_window");
+        }
+    }
+
+    public static void recordAttackInWindow(MinecraftServer server, MoonWolfData data, DamageSource source) {
+        MeasurementService service = measurement(server);
+        if (service == null || data == null) {
+            return;
+        }
+        Entity direct = source == null ? null : source.getDirectEntity();
+        Entity owner = source == null ? null : source.getEntity();
+        String attackKind = direct != null && direct != owner ? "projectile"
+                : owner instanceof ServerPlayer ? "melee" : "indirect";
+        JsonObject event = new JsonObject();
+        event.addProperty("attack_kind", attackKind);
+        event.addProperty("target_player", false);
+        service.emitShared(bossAudience(server, data), MeasurementEvents.ATTACK_IN_WINDOW, event);
+    }
+
+    /** 満月窓の充填・翁到着・光帰還はshared演出。行そのものは観測者個人のmomentとして分ける。 */
+    public static void fireBossMomentForAudience(MinecraftServer server, MoonWolfData data, String hook) {
+        if (measurement(server) != null && data != null) {
+            fireMomentsForAudience(bossAudience(server, data), hook);
+        }
+    }
+
+    /** 遅れて観測範囲へ入ったplayerにも、継続中のshared演出だけを個人到達として記録する。 */
+    public static void evaluateBossMoments(ServerPlayer player) {
+        MeasurementService service = measurement(player);
+        if (service == null || !player.level().dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)) {
+            return;
+        }
+        MoonWolfData data = MoonWolfService.data(player.getServer());
+        if (!isBossAudience(player, data)) {
+            return;
+        }
+        if (data.state() == MoonWolfData.CombatState.ENGAGED
+                && MoonWolfService.cycleData(player.getServer()).phase()
+                        == com.understory.moonlight.MoonlightCycleData.Phase.FULL_MOON_WINDOW) {
+            fireMomentsForHook(player, "boss_full_moon_window");
+        }
+        if (data.chargeStage() > 0
+                && (data.state() == MoonWolfData.CombatState.ENGAGED
+                || data.state() == MoonWolfData.CombatState.INTERLUDE
+                || data.state() == MoonWolfData.CombatState.RETURNING_LIGHT)) {
+            fireMomentsForHook(player, "moon_progress_visibility");
+        }
+        if (data.elderStage() == MoonWolfData.ElderStage.MOVING
+                || data.elderStage() == MoonWolfData.ElderStage.ENTRANCE) {
+            fireMomentsForHook(player, "moon_wolf_elder_arrival");
+        }
+        if (data.state() == MoonWolfData.CombatState.RETURNING_LIGHT) {
+            fireMomentsForHook(player, "moon_wolf_light_return");
+        }
+    }
+
     /** 小遭遇の完了はshared演出でも、観測者個人の到達として居合わせた参加者へ記録する。 */
     public static void recordSmallEncounterCompleted(MinecraftServer server, Collection<UUID> participants, ServerPlayer picker) {
         if (server == null || picker == null) {
@@ -355,6 +592,8 @@ public final class MeasurementGameplayService {
             evaluateDiscardFirstView(player, 5);
             evaluateReturnBinView(player, 5);
             evaluateMoonWolfPatrolSeen(player);
+            evaluateBossMoments(player);
+            evaluateDiscardSiteGrowthSeen(player);
         }
     }
 
@@ -565,6 +804,44 @@ public final class MeasurementGameplayService {
         }
     }
 
+    private static void fireMomentsForAudience(Collection<ServerPlayer> recipients, String hook) {
+        for (ServerPlayer recipient : recipients) {
+            fireMomentsForHook(recipient, hook);
+        }
+    }
+
+    private static List<ServerPlayer> bossAudience(MinecraftServer server, MoonWolfData data) {
+        ServerLevel level = server == null ? null : server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (level == null || data == null) {
+            return List.of();
+        }
+        Map<UUID, ServerPlayer> recipients = new LinkedHashMap<>();
+        for (ServerPlayer player : level.players()) {
+            if (isBossAudience(player, data)) {
+                recipients.put(player.getUUID(), player);
+            }
+        }
+        return new ArrayList<>(recipients.values());
+    }
+
+    private static boolean isBossAudience(ServerPlayer player, MoonWolfData data) {
+        if (player == null || data == null
+                || !player.level().dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)) {
+            return false;
+        }
+        // participantは死亡直後のwipe行も本人sessionへ残す。観測者側だけ生存/視点条件を掛ける。
+        if (data.isParticipant(player.getUUID())) {
+            return true;
+        }
+        if (!player.isAlive() || player.isSpectator()) {
+            return false;
+        }
+        BlockPos center = MoonWolfService.arenaCenter();
+        double dx = player.getX() - (center.getX() + 0.5D);
+        double dz = player.getZ() - (center.getZ() + 0.5D);
+        return dx * dx + dz * dz <= 48.0D * 48.0D;
+    }
+
     public static boolean fireMomentsForHook(ServerPlayer player, String hook) {
         boolean fired = false;
         for (MeasurementContent.MomentTrigger trigger : MeasurementContent.domainHook(hook)) {
@@ -676,6 +953,14 @@ public final class MeasurementGameplayService {
             return "foreign:culminated_" + relation;
         }
         return site.id;
+    }
+
+    private static MeasurementService measurement(MinecraftServer server) {
+        if (server == null) {
+            return null;
+        }
+        MeasurementService service = MeasurementService.of(server);
+        return service.isActive() ? service : null;
     }
 
     private static MeasurementService measurement(ServerPlayer player) {

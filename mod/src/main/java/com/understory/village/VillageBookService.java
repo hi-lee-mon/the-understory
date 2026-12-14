@@ -101,6 +101,7 @@ public final class VillageBookService {
             }
         }
         PacketDistributor.sendToPlayer(player, new OpenBookPayload(pages, initialPage));
+        com.understory.measurement.MeasurementGameplayService.recordGuidebookOpened(player);
     }
 
     /** Patchouli API への参照を分離し、Patchouli 非導入環境でクラス解決されないようにする。 */

@@ -6,6 +6,7 @@ import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.item.UnderstoryItems;
+import com.understory.measurement.MeasurementGameplayService;
 import com.understory.moonlight.MoonlightCycleData;
 import com.understory.moonlight.MoonlightEnvironmentService;
 import com.understory.salvage.ContentPlacementService;
@@ -110,7 +111,18 @@ public final class MoonWolfService {
 
     private static void tickMoonCycle(MinecraftServer server, ServerLevel level, MoonWolfData data) {
         MoonlightCycleData cycle = cycleData(server);
+        MoonlightCycleData.Phase previous = cycle.phase();
         if (cycle.tick(level.getGameTime())) {
+            if (data.state() == MoonWolfData.CombatState.ENGAGED) {
+                boolean opening = previous != MoonlightCycleData.Phase.FULL_MOON_WINDOW
+                        && cycle.phase() == MoonlightCycleData.Phase.FULL_MOON_WINDOW;
+                boolean closing = previous == MoonlightCycleData.Phase.FULL_MOON_WINDOW
+                        && cycle.phase() != MoonlightCycleData.Phase.FULL_MOON_WINDOW;
+                if (opening || closing) {
+                    MeasurementGameplayService.recordBossWindowTransition(
+                            server, data, opening, cycle.phase().name().toLowerCase(java.util.Locale.ROOT));
+                }
+            }
             MoonlightEnvironmentService.firePhaseCue(level, cycle, level.players());
             MoonlightEnvironmentService.syncCycle(server, level, cycle);
         }
@@ -188,6 +200,7 @@ public final class MoonWolfService {
                 cycle.activate();
                 wolf.engageCombat();
                 MoonlightEnvironmentService.syncCycle(server, level, cycle);
+                MeasurementGameplayService.recordBossFightStarted(server, data, false, gameTime);
             }
             return;
         }
@@ -199,10 +212,12 @@ public final class MoonWolfService {
                             || MoonlightEnvironmentService.shouldActivateCombatCycle(player));
             if (resumed && wolf != null) {
                 data.state(MoonWolfData.CombatState.ENGAGED);
+                data.combatStartedGameTime(gameTime);
                 data.emptySinceGameTime(-1L);
                 cycle.activate();
                 wolf.engageCombat();
                 MoonlightEnvironmentService.syncCycle(server, level, cycle);
+                MeasurementGameplayService.recordBossFightStarted(server, data, true, gameTime);
             }
             return;
         }
@@ -229,10 +244,13 @@ public final class MoonWolfService {
                 data.emptySinceGameTime(gameTime);
             }
             if (gameTime - data.emptySinceGameTime() >= EMPTY_INTERRUPT_TICKS && wolf != null) {
+                long startedGameTime = data.combatStartedGameTime();
                 data.state(MoonWolfData.CombatState.INTERLUDE);
                 cycle.pause();
                 wolf.pauseCombat();
                 MoonlightEnvironmentService.syncCycle(server, level, cycle);
+                MeasurementGameplayService.recordBossFightEnded(
+                        server, data, "flee", "interlude", startedGameTime, gameTime);
             }
         }
     }
@@ -301,6 +319,7 @@ public final class MoonWolfService {
             data.savedHealth(wolf.getHealth());
         }
         if (responsible != null && cycleData(level.getServer()).phase() == MoonlightCycleData.Phase.FULL_MOON_WINDOW) {
+            MeasurementGameplayService.recordAttackInWindow(level.getServer(), data, source);
             registerFullWindowHit(level, wolf, responsible);
         }
     }
@@ -334,6 +353,7 @@ public final class MoonWolfService {
         }
         data.lastChargedWindowSerial(windowSerial);
         data.chargeStage(data.chargeStage() + 1);
+        MeasurementGameplayService.fireBossMomentForAudience(level.getServer(), data, "moon_progress_visibility");
         level.playSound(null, wolf.blockPosition(), com.understory.sound.UnderstorySoundEvents.WORLD_MOON_PHASE.get(), SoundSource.AMBIENT, 0.85F, 1.0F);
         if (data.chargeStage() >= 3) {
             beginLightReturn(level, data, wolf);
@@ -350,6 +370,12 @@ public final class MoonWolfService {
     }
 
     private static void beginLightReturn(ServerLevel level, MoonWolfData data, MoonWolfEntity wolf) {
+        MeasurementGameplayService.recordBossFightEnded(
+                level.getServer(), data, "victory", null, data.combatStartedGameTime(), level.getGameTime());
+        MeasurementGameplayService.fireBossMomentForAudience(level.getServer(), data, "moon_wolf_light_return");
+        if (cycleData(level.getServer()).phase() == MoonlightCycleData.Phase.FULL_MOON_WINDOW) {
+            MeasurementGameplayService.recordBossWindowTransition(level.getServer(), data, false, "waxing");
+        }
         data.state(MoonWolfData.CombatState.RETURNING_LIGHT);
         data.returnLightTicks(0);
         data.returnStart(wolf.getX(), wolf.getY() + 0.8D, wolf.getZ());
@@ -417,6 +443,11 @@ public final class MoonWolfService {
             return;
         }
         MoonWolfEntity wolf = ensureWolf(level, data);
+        MeasurementGameplayService.recordBossFightEnded(
+                server, data, "wipe", null, data.combatStartedGameTime(), level.getGameTime());
+        if (cycleData(server).phase() == MoonlightCycleData.Phase.FULL_MOON_WINDOW) {
+            MeasurementGameplayService.recordBossWindowTransition(server, data, false, "waning");
+        }
         data.rewindCombat();
         cycleData(server).resetForCombat();
         if (wolf != null) {
@@ -451,6 +482,7 @@ public final class MoonWolfService {
             elder.setPos(entrance.getX() + 0.5D, entrance.getY(), entrance.getZ() + 0.5D);
             data.elderStage(MoonWolfData.ElderStage.MOVING);
             data.elderMoveTicks(0);
+            MeasurementGameplayService.fireBossMomentForAudience(level.getServer(), data, "moon_wolf_elder_arrival");
         }
         if (data.elderStage() != MoonWolfData.ElderStage.MOVING
                 && data.elderStage() != MoonWolfData.ElderStage.ENTRANCE) {
