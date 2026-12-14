@@ -16,6 +16,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -23,6 +27,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** VS-19：ノミの出会い・随伴・嗅ぎ分け・迷子リカバリのサーバー権威サービス。 */
 public final class NomiService {
@@ -31,7 +38,14 @@ public final class NomiService {
     private static final ResourceLocation MOONLIT_ISLET = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "moonlit_islet");
     private static final int STATIONARY_LOST_TICKS = 90 * 20;
     private static final int EXPLICIT_LOST_TICKS = 270 * 20;
-    private static final int STAGE_INTERVAL_TICKS = 10 * 20;
+    private static final int STAGE_INTERVAL_TICKS = 90 * 20;
+    private static final int COMBAT_TIMER_GRACE_TICKS = 5 * 20;
+    private static final int MINING_TIMER_GRACE_TICKS = 3 * 20;
+    private static final String TRIGGER_DWELL_90S = "dwell_90s";
+    private static final String TRIGGER_LOOP_SILT = "loop_silt";
+    private static final Map<UUID, Long> COMBAT_TIMER_UNTIL = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> MINING_TIMER_UNTIL = new ConcurrentHashMap<>();
+    private static final Set<UUID> READING_OBSERVED = ConcurrentHashMap.newKeySet();
 
     private NomiService() {
     }
@@ -54,6 +68,12 @@ public final class NomiService {
         ServerLevel level = player.serverLevel();
         PlayerNomiState.Editor state = editState(player);
         initializeMotionState(player, state, gameTime);
+        // 読書close echoが届かなかった場合の移動解除は、出会い前も含めて機能させる。
+        // 出会い前に招待状を読む経路が正典の初手なので、met判定より先に置く。
+        if (READING_OBSERVED.contains(player.getUUID())
+                && horizontalDistanceSqr(player, state.motion().anchorX(), state.motion().anchorZ()) > 16.0) {
+            READING_OBSERVED.remove(player.getUUID());
+        }
 
         BlockPos seatRock = anchor("nomi_seat_rock");
         boolean justMet = false;
@@ -117,8 +137,8 @@ public final class NomiService {
     private static void resetMotionWindow(ServerPlayer player, PlayerNomiState.Editor state, long gameTime) {
         state.setAnchor(player.getX(), player.getZ());
         state.setStillSince(gameTime);
-        state.setLastCell(cellKey(player));
-        state.setVisitedCells(List.of(cellKey(player)));
+        state.setLastCell(zoneKey(player));
+        state.setVisitedCells(List.of(zoneKey(player)));
         state.setTrailStarted(gameTime);
     }
 
@@ -176,31 +196,70 @@ public final class NomiService {
         return packed != null && player.distanceToSqr(Vec3.atCenterOf(BlockPos.of(packed))) <= radius * radius;
     }
 
+    private static double horizontalDistanceSqr(ServerPlayer player, double x, double z) {
+        double dx = player.getX() - x;
+        double dz = player.getZ() - z;
+        return dx * dx + dz * dz;
+    }
+
     private static void evaluateLostState(ServerPlayer player, PlayerNomiState.Editor state, long gameTime) {
+        long previousTimerGameTime = state.motion().timerGameTime();
+        if (previousTimerGameTime <= 0L || previousTimerGameTime > gameTime) {
+            previousTimerGameTime = gameTime;
+        }
+        long elapsedTicks = Math.max(0L, gameTime - previousTimerGameTime);
+        boolean timerPaused = isLostTimerPaused(player, gameTime);
+        boolean insidePrimaryCorridor = com.understory.navigation.NavigationRouteContent.insidePrimaryCorridor(
+                player.getServer(), player.level().dimension(), player.blockPosition());
+        if (elapsedTicks > 0L) {
+            if (timerPaused || insidePrimaryCorridor) {
+                state.setStillSince(state.motion().stillSince() + elapsedTicks);
+            }
+        }
+        state.setTimerGameTime(gameTime);
+
         boolean movedAway = horizontalDistanceSqr(player, state.motion().anchorX(), state.motion().anchorZ()) > 16.0;
         if (movedAway) {
+            READING_OBSERVED.remove(player.getUUID());
             state.setAnchor(player.getX(), player.getZ());
             state.setStillSince(gameTime);
         }
 
         updateLoopTrail(player, state, gameTime);
-        boolean stationaryLost = gameTime - state.motion().stillSince() >= STATIONARY_LOST_TICKS;
-        boolean circlingLost = state.motion().loopReentries() >= 1;
+        boolean stationaryLost = !timerPaused && !insidePrimaryCorridor
+                && gameTime - state.motion().stillSince() >= STATIONARY_LOST_TICKS;
+        boolean circlingLost = hasUndigestedStagnation(player) && state.motion().loopReentries() >= 1;
         if ((stationaryLost || circlingLost) && state.motion().lostSince() == 0L) {
+            String zone = zoneKey(player);
             state.setLostSince(gameTime);
             state.setRecoveryStage(0);
             state.setLostPosition(player.getX(), player.getZ());
+            state.setLostZone(zone);
+            state.setLostTrigger(circlingLost ? TRIGGER_LOOP_SILT : TRIGGER_DWELL_90S);
+            state.incrementLostZoneCount(zone);
         }
         if (state.motion().lostSince() == 0L) {
             return;
         }
-        if (horizontalDistanceSqr(player, state.motion().lostX(), state.motion().lostZ()) > 24.0 * 24.0) {
+        if (recoveredToMainline(player, state, insidePrimaryCorridor)) {
             resetLostState(player, state, gameTime);
             return;
         }
 
         long lostTicks = gameTime - state.motion().lostSince();
         boolean moonlit = isMoonlitTravelArea(player);
+        // navigation.lost_assist_level=enhanced 自体は未実装のため、180秒早発化を偽装せずstandardの270秒だけを使う。
+        boolean finalStage = lostTicks >= EXPLICIT_LOST_TICKS
+                || state.lostZoneCount(state.motion().lostZone()) >= 2;
+        if (finalStage && state.motion().recoveryStage() < 4) {
+            state.setRecoveryStage(4);
+            say(player, state, "recover_explicit", explicitDirectionLine(player));
+            showDirectionCue(player, recoveryTarget(player), 12.0);
+            return;
+        }
+        if (state.motion().recoveryStage() >= 4) {
+            return;
+        }
         if (state.motion().recoveryStage() < 1) {
             state.setRecoveryStage(1);
             say(player, state, "recover_environment", moonlit
@@ -230,52 +289,234 @@ public final class NomiService {
                     : "ノミ「迷ったな。淀みはこっちだ」");
             showDirectionCue(player, recoveryTarget(player), 9.0);
         }
-        boolean explicitAllowed = lostTicks >= EXPLICIT_LOST_TICKS || state.motion().loopReentries() >= 2;
-        if (explicitAllowed && state.motion().recoveryStage() >= 3 && state.motion().recoveryStage() < 4) {
-            state.setRecoveryStage(4);
-            say(player, state, "recover_explicit", explicitDirectionLine(player));
-            showDirectionCue(player, recoveryTarget(player), 12.0);
+    }
+
+    private static boolean recoveredToMainline(ServerPlayer player, PlayerNomiState.Editor state, boolean insidePrimaryCorridor) {
+        String trigger = state.motion().lostTrigger();
+        if (TRIGGER_DWELL_90S.equals(trigger)) {
+            return insidePrimaryCorridor;
         }
+        if (TRIGGER_LOOP_SILT.equals(trigger)) {
+            // 周回迷子は一次導線上で起きうるため、入線だけでは回復と言えない。
+            // 発火点の局所円環を抜けたことを主線復帰の実装proxyとして使う。
+            return horizontalDistanceSqr(player, state.motion().lostX(), state.motion().lostZ()) > 24.0 * 24.0;
+        }
+        // schema v1には発火種別がない。推測でdwellへ決めず、主線入線か旧来の局所離脱のどちらでも回復しうる互換挙動へ残す。
+        return insidePrimaryCorridor
+                || horizontalDistanceSqr(player, state.motion().lostX(), state.motion().lostZ()) > 24.0 * 24.0;
     }
 
     private static void resetLostState(ServerPlayer player, PlayerNomiState.Editor state, long gameTime) {
+        String via = switch (state.motion().recoveryStage()) {
+            case 1 -> "env_represent";
+            case 2 -> "device_compass";
+            case 3 -> "nomi_voice";
+            case 4 -> "final_stage";
+            default -> "";
+        };
+        if (!via.isEmpty()) {
+            state.setLastRecoveryVia(via);
+        }
         state.setLostSince(0L);
         state.setRecoveryStage(0);
+        state.setLostZone("");
+        state.setLostTrigger("");
         state.setLoopReentries(0);
         resetMotionWindow(player, state, gameTime);
     }
 
     private static void updateLoopTrail(ServerPlayer player, PlayerNomiState.Editor state, long gameTime) {
+        String zone = zoneKey(player);
+        if (isLegacyGridKey(state.motion().lastCell())
+                || state.motion().visitedCells().stream().anyMatch(NomiService::isLegacyGridKey)) {
+            // schema v1の16block履歴はzone周回へ換算しない。raw値は保存互換として読むが、
+            // 初回のcanonical zone遷移で時計だけを張り替え、旧周回数で即時迷子へしない。
+            state.setLastCell("");
+            state.setVisitedCells(List.of());
+            state.setLoopReentries(0);
+            state.setTrailStarted(gameTime);
+        }
+        if (!trackableLoopZone(zone)) {
+            // 未 zone 化の海上は履歴へ数えないが、境を挟んだ再入まで消さない。
+            // ここで履歴を空にすると、区画境界をまたぐだけで周回検知を免れてしまう。
+            state.setLastCell(zone);
+            return;
+        }
         if (gameTime - state.motion().trailStarted() > STATIONARY_LOST_TICKS) {
             state.setTrailStarted(gameTime);
-            state.setVisitedCells(List.of(cellKey(player)));
+            state.setVisitedCells(List.of(zone));
             state.setLoopReentries(0);
         }
-        String cell = cellKey(player);
-        if (cell.equals(state.motion().lastCell())) {
+        if (zone.equals(state.motion().lastCell())) {
             return;
         }
         List<String> visited = new ArrayList<>(state.motion().visitedCells());
-        if (visited.contains(cell)) {
+        if (visited.contains(zone)) {
             state.incrementLoopReentries();
         } else {
-            visited.add(cell);
+            visited.add(zone);
             while (visited.size() > 24) {
                 visited.remove(0);
             }
             state.setVisitedCells(visited);
         }
-        state.setLastCell(cell);
+        state.setLastCell(zone);
     }
 
-    private static String cellKey(ServerPlayer player) {
-        return (int)Math.floor(player.getX() / 16.0) + ":" + (int)Math.floor(player.getZ() / 16.0);
+    private static String zoneKey(ServerPlayer player) {
+        return com.understory.world.ZoneResolver.resolve(player);
     }
 
-    private static double horizontalDistanceSqr(ServerPlayer player, double x, double z) {
-        double dx = player.getX() - x;
-        double dz = player.getZ() - z;
-        return dx * dx + dz * dz;
+    private static boolean trackableLoopZone(String zone) {
+        return zone != null && !zone.isEmpty() && !"country:unzoned".equals(zone);
+    }
+
+    private static boolean isLegacyGridKey(String value) {
+        if (value == null) {
+            return false;
+        }
+        int separator = value.indexOf(':');
+        if (separator <= 0 || separator == value.length() - 1 || value.indexOf(':', separator + 1) >= 0) {
+            return false;
+        }
+        try {
+            Integer.parseInt(value.substring(0, separator));
+            Integer.parseInt(value.substring(separator + 1));
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private static boolean hasUndigestedStagnation(ServerPlayer player) {
+        var small = player.getData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get());
+        for (com.understory.navigation.NavigationRouteContent.NavigationRoute route
+                : com.understory.navigation.NavigationRouteContent.routes().values()) {
+            for (String encounterKey : route.siltEncounters()) {
+                String result = small.recordFor(encounterKey).result();
+                // 消化済みとして確定できるのは現行の終端語彙だけ。未着手・unfinished・未知の未来語彙を
+                // 消化済みへ推測で倒さず、迷子側の救済を欠かない保守判定にする。
+                if (!("reclaimed".equals(result) || "witnessed_end".equals(result))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean isLostTimerPaused(ServerPlayer player, long gameTime) {
+        if (player.swinging || READING_OBSERVED.contains(player.getUUID())) {
+            return true;
+        }
+        return activeUntil(COMBAT_TIMER_UNTIL, player.getUUID(), gameTime)
+                || activeUntil(MINING_TIMER_UNTIL, player.getUUID(), gameTime);
+    }
+
+    private static boolean activeUntil(Map<UUID, Long> timers, UUID playerId, long gameTime) {
+        Long until = timers.get(playerId);
+        if (until == null) {
+            return false;
+        }
+        if (gameTime >= until) {
+            timers.remove(playerId, until);
+            return false;
+        }
+        return true;
+    }
+
+    /** serverが攻撃・被弾として観測できた戦闘活動。client宣言や将来の交戦推定へは偽装しない。 */
+    public static void noteCombatActivity(ServerPlayer player, long gameTime) {
+        COMBAT_TIMER_UNTIL.put(player.getUUID(), gameTime + COMBAT_TIMER_GRACE_TICKS);
+    }
+
+    /** serverが破壊完了・採掘動作として観測できた採掘活動。 */
+    public static void noteMiningActivity(ServerPlayer player, long gameTime) {
+        MINING_TIMER_UNTIL.put(player.getUUID(), gameTime + MINING_TIMER_GRACE_TICKS);
+    }
+
+    /**
+     * serverが開いたことを観測できた読書。mod/vanilla/Patchouliの書物画面はclient close echoで解除し、
+     * echo未到着時も移動で解除する保守的な停止として扱う。戦闘・採掘と読書が重なっても読書停止を消さない。
+     */
+    public static void noteReadingObserved(ServerPlayer player) {
+        READING_OBSERVED.add(player.getUUID());
+    }
+
+    public static void noteReadingClosed(ServerPlayer player) {
+        READING_OBSERVED.remove(player.getUUID());
+    }
+
+    public static void clearObservedActivity(ServerPlayer player) {
+        UUID id = player.getUUID();
+        COMBAT_TIMER_UNTIL.remove(id);
+        MINING_TIMER_UNTIL.remove(id);
+        READING_OBSERVED.remove(id);
+    }
+
+    public static void onAttackEntity(net.neoforged.neoforge.event.entity.player.AttackEntityEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && !player.level().isClientSide()) {
+            noteCombatActivity(player, player.serverLevel().getGameTime());
+        }
+    }
+
+    public static void onLivingIncomingDamage(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+        if (event.getEntity() instanceof ServerPlayer victim && !victim.level().isClientSide()) {
+            noteCombatActivity(victim, victim.serverLevel().getGameTime());
+        }
+        if (event.getSource().getEntity() instanceof ServerPlayer attacker && !attacker.level().isClientSide()) {
+            noteCombatActivity(attacker, attacker.serverLevel().getGameTime());
+        }
+    }
+
+    public static void onBlockBreak(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event) {
+        if (event.getPlayer() instanceof ServerPlayer player && !player.level().isClientSide()) {
+            noteMiningActivity(player, player.serverLevel().getGameTime());
+        }
+    }
+
+    public static void onRightClickItem(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.level().isClientSide()) {
+            return;
+        }
+        if (event.getItemStack().is(Items.WRITTEN_BOOK) || event.getItemStack().is(Items.WRITABLE_BOOK)) {
+            noteReadingObserved(player);
+        }
+        if (event.getItemStack().getItem() instanceof BowItem
+                || event.getItemStack().getItem() instanceof CrossbowItem
+                || event.getItemStack().getItem() instanceof TridentItem) {
+            noteCombatActivity(player, player.serverLevel().getGameTime());
+        }
+    }
+
+    public static void onArrowLoose(net.neoforged.neoforge.event.entity.player.ArrowLooseEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && !player.level().isClientSide()) {
+            noteCombatActivity(player, player.serverLevel().getGameTime());
+        }
+    }
+
+    public static void onLeftClickBlock(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock event) {
+        if (event.getEntity() instanceof ServerPlayer player && !player.level().isClientSide()) {
+            noteMiningActivity(player, player.serverLevel().getGameTime());
+        }
+    }
+
+    /** ServerPlayerGameModeが採掘継続中に毎tick進捗計算するため、長時間採掘もserver観測で止められる。 */
+    public static void onBreakSpeed(net.neoforged.neoforge.event.entity.player.PlayerEvent.BreakSpeed event) {
+        if (event.getEntity() instanceof ServerPlayer player && !player.level().isClientSide() && event.getPosition().isPresent()) {
+            noteMiningActivity(player, player.serverLevel().getGameTime());
+        }
+    }
+
+    public static void onPlayerLoggedOut(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            clearObservedActivity(player);
+        }
+    }
+
+    public static void onServerStopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+        COMBAT_TIMER_UNTIL.clear();
+        MINING_TIMER_UNTIL.clear();
+        READING_OBSERVED.clear();
     }
 
     /** VS-21：未完の小遭遇でも同じ没腐コンパス演出を再利用する。 */

@@ -518,8 +518,9 @@ public final class Vs36SaveSchemaVerification {
 
         PlayerNomiState state = PlayerNomiState.fromTag(legacy);
         CompoundTag saved = state.toTag();
-        check.expect(state.schemaVersion() == 1 && saved.getInt("schema_version") == 1,
-                "player_nomi: 未版legacyを初版1として読みschema_version=1を書く");
+        check.expect(state.schemaVersion() == 2 && saved.getInt("schema_version") == 2
+                        && state.lostZoneCounts().isEmpty() && !saved.contains("lost_zone_counts"),
+                "player_nomi: 未版legacyをschema v2へ移し旧cell履歴からzone発火回数を捏造しない");
         check.expect(saved.getBoolean("met") && saved.getBoolean("foreign_route")
                         && saved.getBoolean("foreign_recipe_pending")
                         && saved.getBoolean("motion_initialized")
@@ -567,6 +568,40 @@ public final class Vs36SaveSchemaVerification {
                         && "keep-nested-record".equals(savedPaper.getCompound("future_record_nested").getString("inner"))
                         && "keep-nomi-root".equals(saved.getString("future_nomi_root")),
                 "player_nomi: salvage record内未知キーとroot未知キーを落とさない");
+
+        CompoundTag schemaV2 = saved.copy();
+        schemaV2.putLong("timer_game_time", 880L);
+        schemaV2.putString("lost_zone", "moon_forest:moon_view_hut");
+        schemaV2.putString("lost_trigger", "dwell_90s");
+        schemaV2.putString("last_recovery_via", "env_represent");
+        CompoundTag zoneCounts = new CompoundTag();
+        zoneCounts.putInt("moon_forest:moon_view_hut", 2);
+        zoneCounts.putString("broken_zone_entry", "keep-malformed-zone-count");
+        schemaV2.put("lost_zone_counts", zoneCounts);
+        PlayerNomiState schemaV2State = PlayerNomiState.fromTag(schemaV2);
+        CompoundTag schemaV2Saved = schemaV2State.toTag();
+        check.expect(schemaV2State.schemaVersion() == 2
+                        && schemaV2State.motion().timerGameTime() == 880L
+                        && "moon_forest:moon_view_hut".equals(schemaV2State.motion().lostZone())
+                        && "dwell_90s".equals(schemaV2State.motion().lostTrigger())
+                        && schemaV2State.lostZoneCount("moon_forest:moon_view_hut") == 2
+                        && "env_represent".equals(schemaV2State.lastRecoveryVia())
+                        && schemaV2Saved.getCompound("lost_zone_counts").getInt("moon_forest:moon_view_hut") == 2
+                        && "keep-malformed-zone-count".equals(schemaV2Saved.getCompound("lost_zone_counts").getString("broken_zone_entry")),
+                "player_nomi: schema v2のtimer/lost_zone/trigger/recovery via/zone発火回数と不正entryを往復する");
+        CompoundTag malformedZoneCountContainer = new CompoundTag();
+        malformedZoneCountContainer.putString("lost_zone_counts", "counts-is-not-a-compound");
+        CompoundTag malformedZoneCountContainerSaved = PlayerNomiState.fromTag(malformedZoneCountContainer).toTag();
+        check.expect("counts-is-not-a-compound".equals(malformedZoneCountContainerSaved.getString("lost_zone_counts")),
+                "player_nomi: lost_zone_countsコンテナ自体の型不正値も再保存まで残す");
+
+        PlayerNomiState.Editor zoneEditor = PlayerNomiState.EMPTY.edit();
+        zoneEditor.incrementLostZoneCount("moon_forest:moon_view_hut");
+        zoneEditor.incrementLostZoneCount("moon_forest:moon_view_hut");
+        PlayerNomiState zoneRoundTrip = PlayerNomiState.fromTag(zoneEditor.build().toTag());
+        check.expect(zoneRoundTrip.schemaVersion() == 2
+                        && zoneRoundTrip.lostZoneCount("moon_forest:moon_view_hut") == 2,
+                "player_nomi: zone発火回数は再起動相当の保存往復でも残る");
 
         PlayerNomiState.Editor update = state.edit();
         update.recordSalvage("minecraft:paper", 2, 99L, "other");
@@ -677,20 +712,20 @@ public final class Vs36SaveSchemaVerification {
                 "player_nomi: salvage_recordsコンテナ自体の型不正値も再保存まで残す");
 
         CompoundTag futureNomi = new CompoundTag();
-        futureNomi.putInt("schema_version", 2);
-        futureNomi.putString("future_v2_nomi", "keep-nomi-v2");
+        futureNomi.putInt("schema_version", 3);
+        futureNomi.putString("future_v3_nomi", "keep-nomi-v3");
         CompoundTag futureNomiSaved = PlayerNomiState.fromTag(futureNomi).toTag();
-        check.expect(futureNomiSaved.getInt("schema_version") == 2
-                        && "keep-nomi-v2".equals(futureNomiSaved.getString("future_v2_nomi")),
+        check.expect(futureNomiSaved.getInt("schema_version") == 3
+                        && "keep-nomi-v3".equals(futureNomiSaved.getString("future_v3_nomi")),
                 "player_nomi: 未来版schemaを保持する");
         CompoundTag malformedNomiSchema = new CompoundTag();
         malformedNomiSchema.putString("schema_version", "broken");
         malformedNomiSchema.putBoolean("met", true);
         CompoundTag repairedNomi = PlayerNomiState.fromTag(malformedNomiSchema).toTag();
         check.expect(repairedNomi.getTagType("schema_version") == Tag.TAG_INT
-                        && repairedNomi.getInt("schema_version") == 1
+                        && repairedNomi.getInt("schema_version") == 2
                         && repairedNomi.getBoolean("met"),
-                "player_nomi: int以外schemaはv1として修復する");
+                "player_nomi: int以外schemaはv1互換で読み現在版v2へ修復する");
     }
 
 

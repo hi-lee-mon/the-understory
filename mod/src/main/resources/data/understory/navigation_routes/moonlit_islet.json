@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "reef": "moonlit_islet",
+  "corridor_radius": 12.0,
+  "silt_encounters": [],
+  "routes": [
+    {
+      "id": "trial_loop",
+      "anchors": [
+        "islet_shallow_landing",
+        "moonlit_vista_rim",
+        "moonlit_trial_hollow",
+        "moonlit_shrine"
+      ]
+    }
+  ]
+}

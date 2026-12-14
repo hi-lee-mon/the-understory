@@ -23,6 +23,7 @@ public final class VillageBookService {
     }
 
     public static void openJournal(ServerPlayer player) {
+        com.understory.nomi.NomiService.noteReadingObserved(player);
         PacketDistributor.sendToPlayer(player, new OpenBookPayload(journalPages(player)));
     }
 
@@ -80,6 +81,7 @@ public final class VillageBookService {
     }
 
     private static void openGuidebook(ServerPlayer player, boolean openForecastPage) {
+        com.understory.nomi.NomiService.noteReadingObserved(player);
         // VS-26骨格：章の結末・村報・予告頁は進行依存の動的頁。Patchouli側の雛形へ
         // 後続で移植するまで、第1章完了後は自前書物器へフォールバックして確実に載せる。
         boolean chapter01Reported = com.understory.chapter.ChapterProgressData.get(player.server)
@@ -177,10 +179,12 @@ public final class VillageBookService {
             pages.add("村報 第1号");
             pages.add("月見翁が村へ戻った。農園は開かれ、手紙の束は翁の机にある。村の灯りがひとつ増えた。帰り道は、いつもどおり村の共同箱だ。");
         }
+        com.understory.nomi.NomiService.noteReadingObserved(player);
         PacketDistributor.sendToPlayer(player, new OpenBookPayload(pages));
     }
 
     public static void openNamingStand(ServerPlayer player) {
+        com.understory.nomi.NomiService.noteReadingObserved(player);
         PacketDistributor.sendToPlayer(player, new OpenBookPayload(List.of(
                 "名付けの台",
                 "名を選んでやる。——名を持たないものに、名を与える。",

@@ -20,6 +20,8 @@ public record PlayerNomiState(
         boolean foreignRoute,
         boolean foreignRecipePending,
         MotionState motion,
+        Map<String, Integer> lostZoneCounts,
+        String lastRecoveryVia,
         String entityUuid,
         String customName,
         boolean salvageLogStarted,
@@ -31,12 +33,13 @@ public record PlayerNomiState(
         boolean salvageRecordsPresent,
         boolean salvageRecordsContainerMalformed,
         UnknownTagFields malformedSalvageEntries,
+        UnknownTagFields unknownLostZoneCountEntries,
         UnknownTagFields unknownFields) {
-    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
     public static final PlayerNomiState EMPTY = new PlayerNomiState(
-            CURRENT_SCHEMA_VERSION, false, false, false, MotionState.EMPTY, "", "",
+            CURRENT_SCHEMA_VERSION, false, false, false, MotionState.EMPTY, Map.of(), "", "", "",
             false, 0L, "", "", Map.of(), Map.of(), false, false,
-            UnknownTagFields.empty(), UnknownTagFields.empty());
+            UnknownTagFields.empty(), UnknownTagFields.empty(), UnknownTagFields.empty());
     public static final NbtAttachmentSerializer<PlayerNomiState> SERIALIZER = new NbtAttachmentSerializer<>(
             (tag, provider) -> fromTag(tag),
             (value, provider) -> value.toTag());
@@ -45,8 +48,8 @@ public record PlayerNomiState(
             "schema_version", "met", "foreign_route", "foreign_recipe_pending",
             "motion_initialized", "anchor_x", "anchor_z", "still_since", "last_cell",
             "visited_cells", "trail_started", "loop_reentries", "lost_since",
-            "recovery_stage", "lost_x", "lost_z", "entity_uuid", "custom_name",
-            "salvage_log_started", "last_sniff_game_time", "last_message_key",
+            "recovery_stage", "lost_x", "lost_z", "lost_zone", "lost_trigger", "timer_game_time", "lost_zone_counts", "last_recovery_via",
+            "entity_uuid", "custom_name", "salvage_log_started", "last_sniff_game_time", "last_message_key",
             "last_message", "salvage_records");
 
     public PlayerNomiState {
@@ -57,8 +60,15 @@ public record PlayerNomiState(
         lastMessage = lastMessage == null ? "" : lastMessage;
         dynamicFlags = orderedBooleanCopy(dynamicFlags);
         salvageRecords = orderedSalvageCopy(salvageRecords);
+        lostZoneCounts = orderedIntegerCopy(lostZoneCounts);
+        lastRecoveryVia = lastRecoveryVia == null ? "" : lastRecoveryVia;
         malformedSalvageEntries = malformedSalvageEntries == null ? UnknownTagFields.empty() : malformedSalvageEntries;
+        unknownLostZoneCountEntries = unknownLostZoneCountEntries == null ? UnknownTagFields.empty() : unknownLostZoneCountEntries;
         unknownFields = unknownFields == null ? UnknownTagFields.empty() : unknownFields;
+    }
+
+    public int lostZoneCount(String zone) {
+        return lostZoneCounts.getOrDefault(zone, 0);
     }
 
     public static PlayerNomiState fromTag(CompoundTag tag) {
@@ -82,7 +92,24 @@ public record PlayerNomiState(
                 readLong(tag, "lost_since"),
                 readInt(tag, "recovery_stage"),
                 readDouble(tag, "lost_x"),
-                readDouble(tag, "lost_z"));
+                readDouble(tag, "lost_z"),
+                readString(tag, "lost_zone"),
+                readString(tag, "lost_trigger"),
+                readLong(tag, "timer_game_time"));
+
+        Map<String, Integer> lostZoneCounts = new LinkedHashMap<>();
+        CompoundTag malformedZoneCounts = new CompoundTag();
+        if (tag.contains("lost_zone_counts", Tag.TAG_COMPOUND)) {
+            CompoundTag container = tag.getCompound("lost_zone_counts");
+            for (String zone : container.getAllKeys()) {
+                net.minecraft.nbt.Tag entry = container.get(zone);
+                if (entry instanceof net.minecraft.nbt.NumericTag numeric && numeric.getAsInt() >= 0) {
+                    lostZoneCounts.put(zone, numeric.getAsInt());
+                } else if (entry != null) {
+                    malformedZoneCounts.put(zone, entry.copy());
+                }
+            }
+        }
 
         Map<String, Boolean> dynamicFlags = new LinkedHashMap<>();
         for (String key : tag.getAllKeys()) {
@@ -111,11 +138,15 @@ public record PlayerNomiState(
         UnknownTagFields rootUnknown = UnknownTagFields.capture(tag, claimed);
 
         return new PlayerNomiState(
-                version.storedVersion(),
+                // v2はreading compatだけの追加版なので、未版v1は既定値補完後にv2として書き直せる。
+                // 未来版はMath.maxで押し戻さない。
+                Math.max(version.storedVersion(), CURRENT_SCHEMA_VERSION),
                 readBoolean(tag, "met"),
                 readBoolean(tag, "foreign_route"),
                 readBoolean(tag, "foreign_recipe_pending"),
                 motion,
+                lostZoneCounts,
+                readString(tag, "last_recovery_via"),
                 readString(tag, "entity_uuid"),
                 readString(tag, "custom_name"),
                 readBoolean(tag, "salvage_log_started"),
@@ -127,6 +158,7 @@ public record PlayerNomiState(
                 salvagePresent,
                 salvageMalformed,
                 UnknownTagFields.of(malformedSalvage),
+                UnknownTagFields.of(malformedZoneCounts),
                 rootUnknown);
     }
 
@@ -143,6 +175,17 @@ public record PlayerNomiState(
             tag.putBoolean("foreign_recipe_pending", true);
         }
         writeMotion(tag, motion);
+        if (!lostZoneCounts.isEmpty() || !unknownLostZoneCountEntries.isEmpty()) {
+            CompoundTag container = new CompoundTag();
+            for (Map.Entry<String, Integer> entry : lostZoneCounts.entrySet()) {
+                container.putInt(entry.getKey(), entry.getValue());
+            }
+            unknownLostZoneCountEntries.mergeInto(container);
+            tag.put("lost_zone_counts", container);
+        }
+        if (!lastRecoveryVia.isEmpty()) {
+            tag.putString("last_recovery_via", lastRecoveryVia);
+        }
         if (!entityUuid.isEmpty()) {
             tag.putString("entity_uuid", entityUuid);
         }
@@ -231,6 +274,15 @@ public record PlayerNomiState(
         if (motion.lostZ() != 0.0D) {
             tag.putDouble("lost_z", motion.lostZ());
         }
+        if (!motion.lostZone().isEmpty()) {
+            tag.putString("lost_zone", motion.lostZone());
+        }
+        if (!motion.lostTrigger().isEmpty()) {
+            tag.putString("lost_trigger", motion.lostTrigger());
+        }
+        if (motion.timerGameTime() != 0L) {
+            tag.putLong("timer_game_time", motion.timerGameTime());
+        }
     }
 
     private static boolean validFixedType(CompoundTag tag, String key) {
@@ -240,10 +292,10 @@ public record PlayerNomiState(
         return switch (key) {
             case "met", "foreign_route", "foreign_recipe_pending", "motion_initialized", "salvage_log_started",
                     "anchor_x", "anchor_z", "lost_x", "lost_z", "still_since", "trail_started", "lost_since",
-                    "last_sniff_game_time", "loop_reentries", "recovery_stage" -> tag.contains(key, 99);
-            case "last_cell", "visited_cells", "entity_uuid", "custom_name", "last_message_key", "last_message" ->
+                    "last_sniff_game_time", "loop_reentries", "recovery_stage", "timer_game_time" -> tag.contains(key, 99);
+            case "last_cell", "visited_cells", "lost_zone", "lost_trigger", "entity_uuid", "custom_name", "last_message_key", "last_message", "last_recovery_via" ->
                     tag.contains(key, Tag.TAG_STRING);
-            case "salvage_records" -> tag.contains(key, Tag.TAG_COMPOUND);
+            case "salvage_records", "lost_zone_counts" -> tag.contains(key, Tag.TAG_COMPOUND);
             default -> true;
         };
     }
@@ -290,7 +342,14 @@ public record PlayerNomiState(
         return Collections.unmodifiableMap(new LinkedHashMap<>(source));
     }
 
-    /** 迷子検知に使う移動履歴。NBT上はv1どおりrootの固定キーへ平坦に書く。 */
+    private static Map<String, Integer> orderedIntegerCopy(Map<String, Integer> source) {
+        if (source == null || source.isEmpty()) {
+            return Map.of();
+        }
+        return Collections.unmodifiableMap(new LinkedHashMap<>(source));
+    }
+
+    /** 迷子検知に使う移動履歴。NBT上は後方互換のためrootの固定キーへ平坦に書く。 */
     public record MotionState(
             boolean initialized,
             double anchorX,
@@ -303,72 +362,93 @@ public record PlayerNomiState(
             long lostSince,
             int recoveryStage,
             double lostX,
-            double lostZ) {
+            double lostZ,
+            String lostZone,
+            String lostTrigger,
+            long timerGameTime) {
         public static final MotionState EMPTY = new MotionState(
-                false, 0.0D, 0.0D, 0L, "", List.of(), 0L, 0, 0L, 0, 0.0D, 0.0D);
+                false, 0.0D, 0.0D, 0L, "", List.of(), 0L, 0, 0L, 0, 0.0D, 0.0D, "", "", 0L);
 
         public MotionState {
             lastCell = lastCell == null ? "" : lastCell;
+            lostZone = lostZone == null ? "" : lostZone;
+            lostTrigger = lostTrigger == null ? "" : lostTrigger;
             visitedCells = visitedCells == null ? List.of() : List.copyOf(visitedCells);
         }
 
         private MotionState copy(boolean newInitialized, double newAnchorX, double newAnchorZ, long newStillSince,
                                  String newLastCell, List<String> newVisitedCells, long newTrailStarted,
                                  int newLoopReentries, long newLostSince, int newRecoveryStage,
-                                 double newLostX, double newLostZ) {
+                                 double newLostX, double newLostZ, String newLostZone, String newLostTrigger,
+                                 long newTimerGameTime) {
             return new MotionState(newInitialized, newAnchorX, newAnchorZ, newStillSince, newLastCell,
                     newVisitedCells, newTrailStarted, newLoopReentries, newLostSince, newRecoveryStage,
-                    newLostX, newLostZ);
+                    newLostX, newLostZ, newLostZone, newLostTrigger, newTimerGameTime);
         }
 
         public MotionState withInitialized(boolean value) {
             return copy(value, anchorX, anchorZ, stillSince, lastCell, visitedCells, trailStarted,
-                    loopReentries, lostSince, recoveryStage, lostX, lostZ);
+                    loopReentries, lostSince, recoveryStage, lostX, lostZ, lostZone, lostTrigger, timerGameTime);
         }
 
         public MotionState withAnchor(double x, double z) {
             return copy(initialized, x, z, stillSince, lastCell, visitedCells, trailStarted,
-                    loopReentries, lostSince, recoveryStage, lostX, lostZ);
+                    loopReentries, lostSince, recoveryStage, lostX, lostZ, lostZone, lostTrigger, timerGameTime);
         }
 
         public MotionState withStillSince(long value) {
             return copy(initialized, anchorX, anchorZ, value, lastCell, visitedCells, trailStarted,
-                    loopReentries, lostSince, recoveryStage, lostX, lostZ);
+                    loopReentries, lostSince, recoveryStage, lostX, lostZ, lostZone, lostTrigger, timerGameTime);
         }
 
         public MotionState withLastCell(String value) {
             return copy(initialized, anchorX, anchorZ, stillSince, value, visitedCells, trailStarted,
-                    loopReentries, lostSince, recoveryStage, lostX, lostZ);
+                    loopReentries, lostSince, recoveryStage, lostX, lostZ, lostZone, lostTrigger, timerGameTime);
         }
 
         public MotionState withVisitedCells(List<String> value) {
             return copy(initialized, anchorX, anchorZ, stillSince, lastCell, value, trailStarted,
-                    loopReentries, lostSince, recoveryStage, lostX, lostZ);
+                    loopReentries, lostSince, recoveryStage, lostX, lostZ, lostZone, lostTrigger, timerGameTime);
         }
 
         public MotionState withTrailStarted(long value) {
             return copy(initialized, anchorX, anchorZ, stillSince, lastCell, visitedCells, value,
-                    loopReentries, lostSince, recoveryStage, lostX, lostZ);
+                    loopReentries, lostSince, recoveryStage, lostX, lostZ, lostZone, lostTrigger, timerGameTime);
         }
 
         public MotionState withLoopReentries(int value) {
             return copy(initialized, anchorX, anchorZ, stillSince, lastCell, visitedCells, trailStarted,
-                    value, lostSince, recoveryStage, lostX, lostZ);
+                    value, lostSince, recoveryStage, lostX, lostZ, lostZone, lostTrigger, timerGameTime);
         }
 
         public MotionState withLostSince(long value) {
             return copy(initialized, anchorX, anchorZ, stillSince, lastCell, visitedCells, trailStarted,
-                    loopReentries, value, recoveryStage, lostX, lostZ);
+                    loopReentries, value, recoveryStage, lostX, lostZ, lostZone, lostTrigger, timerGameTime);
         }
 
         public MotionState withRecoveryStage(int value) {
             return copy(initialized, anchorX, anchorZ, stillSince, lastCell, visitedCells, trailStarted,
-                    loopReentries, lostSince, value, lostX, lostZ);
+                    loopReentries, lostSince, value, lostX, lostZ, lostZone, lostTrigger, timerGameTime);
         }
 
         public MotionState withLostPosition(double x, double z) {
             return copy(initialized, anchorX, anchorZ, stillSince, lastCell, visitedCells, trailStarted,
-                    loopReentries, lostSince, recoveryStage, x, z);
+                    loopReentries, lostSince, recoveryStage, x, z, lostZone, lostTrigger, timerGameTime);
+        }
+
+        public MotionState withLostZone(String value) {
+            return copy(initialized, anchorX, anchorZ, stillSince, lastCell, visitedCells, trailStarted,
+                    loopReentries, lostSince, recoveryStage, lostX, lostZ, value, lostTrigger, timerGameTime);
+        }
+
+        public MotionState withLostTrigger(String value) {
+            return copy(initialized, anchorX, anchorZ, stillSince, lastCell, visitedCells, trailStarted,
+                    loopReentries, lostSince, recoveryStage, lostX, lostZ, lostZone, value, timerGameTime);
+        }
+
+        public MotionState withTimerGameTime(long value) {
+            return copy(initialized, anchorX, anchorZ, stillSince, lastCell, visitedCells, trailStarted,
+                    loopReentries, lostSince, recoveryStage, lostX, lostZ, lostZone, lostTrigger, value);
         }
     }
 
@@ -441,6 +521,8 @@ public record PlayerNomiState(
         private boolean foreignRoute;
         private boolean foreignRecipePending;
         private MotionState motion;
+        private final LinkedHashMap<String, Integer> lostZoneCounts;
+        private String lastRecoveryVia;
         private String entityUuid;
         private String customName;
         private boolean salvageLogStarted;
@@ -452,6 +534,7 @@ public record PlayerNomiState(
         private final boolean salvageRecordsPresent;
         private final boolean salvageRecordsContainerMalformed;
         private UnknownTagFields malformedSalvageEntries;
+        private UnknownTagFields unknownLostZoneCountEntries;
         private UnknownTagFields unknownFields;
 
         private Editor(PlayerNomiState source) {
@@ -460,6 +543,8 @@ public record PlayerNomiState(
             this.foreignRoute = source.foreignRoute;
             this.foreignRecipePending = source.foreignRecipePending;
             this.motion = source.motion;
+            this.lostZoneCounts = new LinkedHashMap<>(source.lostZoneCounts);
+            this.lastRecoveryVia = source.lastRecoveryVia;
             this.entityUuid = source.entityUuid;
             this.customName = source.customName;
             this.salvageLogStarted = source.salvageLogStarted;
@@ -471,14 +556,15 @@ public record PlayerNomiState(
             this.salvageRecordsPresent = source.salvageRecordsPresent;
             this.salvageRecordsContainerMalformed = source.salvageRecordsContainerMalformed;
             this.malformedSalvageEntries = source.malformedSalvageEntries;
+            this.unknownLostZoneCountEntries = source.unknownLostZoneCountEntries;
             this.unknownFields = source.unknownFields;
         }
 
         public PlayerNomiState build() {
             return new PlayerNomiState(schemaVersion, met, foreignRoute, foreignRecipePending, motion,
-                    entityUuid, customName, salvageLogStarted, lastSniffGameTime, lastMessageKey, lastMessage,
-                    dynamicFlags, salvageRecords, salvageRecordsPresent, salvageRecordsContainerMalformed,
-                    malformedSalvageEntries, unknownFields);
+                    lostZoneCounts, lastRecoveryVia, entityUuid, customName, salvageLogStarted, lastSniffGameTime,
+                    lastMessageKey, lastMessage, dynamicFlags, salvageRecords, salvageRecordsPresent,
+                    salvageRecordsContainerMalformed, malformedSalvageEntries, unknownLostZoneCountEntries, unknownFields);
         }
 
         public boolean met() {
@@ -510,6 +596,38 @@ public record PlayerNomiState(
 
         public MotionState motion() {
             return motion;
+        }
+
+        public int lostZoneCount(String zone) {
+            return lostZoneCounts.getOrDefault(zone, 0);
+        }
+
+        public int incrementLostZoneCount(String zone) {
+            if (zone == null || zone.isEmpty()) {
+                return 0;
+            }
+            int current = lostZoneCount(zone);
+            int next = current == Integer.MAX_VALUE ? Integer.MAX_VALUE : current + 1;
+            lostZoneCounts.put(zone, next);
+            unknownLostZoneCountEntries = unknownLostZoneCountEntries.without(zone);
+            touchFixed("lost_zone_counts");
+            return next;
+        }
+
+        /** 検証fixtureの隔離用。ゲーム内の回復ではzone別発火回数を消さない。 */
+        public void clearLostZoneCounts() {
+            lostZoneCounts.clear();
+            unknownLostZoneCountEntries = UnknownTagFields.empty();
+            touchFixed("lost_zone_counts");
+        }
+
+        public String lastRecoveryVia() {
+            return lastRecoveryVia;
+        }
+
+        public void setLastRecoveryVia(String value) {
+            lastRecoveryVia = value == null ? "" : value;
+            touchFixed("last_recovery_via");
         }
 
         public void setMotionInitialized(boolean value) {
@@ -566,6 +684,21 @@ public record PlayerNomiState(
             motion = motion.withLostPosition(x, z);
             touchFixed("lost_x");
             touchFixed("lost_z");
+        }
+
+        public void setLostZone(String value) {
+            motion = motion.withLostZone(value);
+            touchFixed("lost_zone");
+        }
+
+        public void setLostTrigger(String value) {
+            motion = motion.withLostTrigger(value);
+            touchFixed("lost_trigger");
+        }
+
+        public void setTimerGameTime(long value) {
+            motion = motion.withTimerGameTime(value);
+            touchFixed("timer_game_time");
         }
 
         public String entityUuid() {

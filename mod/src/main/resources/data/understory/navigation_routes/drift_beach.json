@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "reef": "drift_beach",
+  "corridor_radius": 16.0,
+  "silt_encounters": [
+    "stagnant_hollow"
+  ],
+  "routes": [
+    {
+      "id": "shore_mainline",
+      "anchors": [
+        "landing_point",
+        "nomi_seat_rock",
+        "tidepool_scatter",
+        "communal_heap",
+        "predecessor_shore",
+        "stagnant_hollow",
+        "scenic_cape",
+        "forest_crossing_start"
+      ]
+    },
+    {
+      "id": "village_branch",
+      "anchors": [
+        "communal_heap",
+        "village_path",
+        "village_light_route_entry",
+        "village_light_route_mid",
+        "village_light_route_gate",
+        "village_light_plaza_north",
+        "village_center"
+      ]
+    }
+  ]
+}

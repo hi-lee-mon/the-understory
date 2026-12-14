@@ -34,6 +34,7 @@ public class UnderstoryClient {
         NeoForge.EVENT_BUS.addListener(TransferFxClient::onComputeFov);
         NeoForge.EVENT_BUS.addListener(TransferFxClient::onRenderFog);
         NeoForge.EVENT_BUS.addListener(TransferFxClient::onRenderGui);
+        NeoForge.EVENT_BUS.addListener(BookReadingClientHooks::onScreenClosing);
         NeoForge.EVENT_BUS.addListener(TransferFxClient::clear);
         NeoForge.EVENT_BUS.addListener(EndingClientHooks::clear);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MoonlightClientState.clear());

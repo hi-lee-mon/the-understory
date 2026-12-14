@@ -42,6 +42,7 @@ public class InvitationCardItem extends Item {
         ItemStack stack = player.getItemInHand(usedHand);
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
             List<String> pages = isAddressedTo(stack, serverPlayer) ? OWNER_PAGES : OTHER_PAGES;
+            com.understory.nomi.NomiService.noteReadingObserved(serverPlayer);
             PacketDistributor.sendToPlayer(serverPlayer, new OpenInvitationPayload(pages));
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());

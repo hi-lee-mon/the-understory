@@ -15,6 +15,7 @@ import com.understory.discard.OriginDeliveryData;
 import com.understory.discard.OriginDeliveryService;
 import com.understory.encounter.SmallEncounterData;
 import com.understory.molder.MolderEconomyData;
+import com.understory.nomi.NomiService;
 import com.understory.salvage.ContentPlacementData;
 import com.understory.salvage.ContentPlacementIds;
 import com.understory.salvage.ContentPlacementService;
@@ -372,7 +373,11 @@ public final class Vs37RestartPersistenceVerification {
         editor.setLoopReentries(2);
         editor.setLostSince(1_300L);
         editor.setRecoveryStage(1);
-        editor.setLostPosition(44.5D, 45.5D);
+        editor.setLostPosition(-15.5D, 20.5D);
+        editor.setLostZone("drift_beach:predecessor_shore");
+        editor.setLostTrigger("loop_silt");
+        editor.setTimerGameTime(1_200L);
+        editor.incrementLostZoneCount("drift_beach:predecessor_shore");
         editor.setEntityUuid(NOMI_ENTITY_UUID.toString());
         editor.setCustomName("再起動ノミ");
         editor.setSalvageLogStarted(true);
@@ -469,9 +474,14 @@ public final class Vs37RestartPersistenceVerification {
                         && state.motion().loopReentries() == 2
                         && state.motion().lostSince() == 1_300L
                         && state.motion().recoveryStage() == 1
-                        && state.motion().lostX() == 44.5D
-                        && state.motion().lostZ() == 45.5D,
+                        && state.motion().lostX() == -15.5D
+                        && state.motion().lostZ() == 20.5D
+                        && "drift_beach:predecessor_shore".equals(state.motion().lostZone())
+                        && "loop_silt".equals(state.motion().lostTrigger())
+                        && state.motion().timerGameTime() == 1_200L,
                 "player_nomiの滞留・巡回・迷子・回復状態が順序込みで再起動後も残る");
+        check.expect(state.lostZoneCount("drift_beach:predecessor_shore") == 1,
+                "player_nomiのzone別発火回数が再起動後も残る");
         check.expect(Boolean.TRUE.equals(state.dynamicFlags().get("said_restart"))
                         && Boolean.TRUE.equals(state.dynamicFlags().get("sniffed_own"))
                         && Boolean.FALSE.equals(state.dynamicFlags().get("sniffed_other")),
@@ -483,6 +493,39 @@ public final class Vs37RestartPersistenceVerification {
                         && paper.lastGameTime() == 60L
                         && "other".equals(paper.lastOriginKind()),
                 "player_nomiの拾得記録がitem idキーと件数・由来込みで再起動後も残る");
+        verifyRestartedSecondZoneFire(server, state, check);
+    }
+
+    private static void verifyRestartedSecondZoneFire(MinecraftServer server, PlayerNomiState restartedState, VerificationChecker check) {
+        ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (level == null) {
+            check.expect(false, "再起動後の同一zone2回目検証で国次元を使える");
+            return;
+        }
+        ServerPlayer player = VerificationPlayers.realPlayer(level, PLAYER_UUID, "RestartFixture");
+        player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), restartedState);
+        long base = level.getGameTime();
+        player.moveTo(-15.5, 65.0, 20.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(player, base);
+        player.moveTo(14.5, 65.0, 20.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(player, base + 20L);
+        PlayerNomiState recovered = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        check.expect(recovered.motion().lostSince() == 0L
+                        && "env_represent".equals(recovered.lastRecoveryVia())
+                        && recovered.lostZoneCount("drift_beach:predecessor_shore") == 1,
+                "再起動後の回復でもzone別発火回数を消さず環境再提示viaを残す");
+
+        player.moveTo(-15.5, 65.0, 20.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(player, base + 40L);
+        player.moveTo(-28.5, 65.0, 2.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(player, base + 60L);
+        player.moveTo(-15.5, 65.0, 20.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(player, base + 80L);
+        PlayerNomiState second = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        check.expect(second.motion().lostSince() == base + 80L
+                        && second.motion().recoveryStage() == 4
+                        && second.lostZoneCount("drift_beach:predecessor_shore") == 2,
+                "再起動後も同一zone2回目発火で最終段へ進む");
     }
 
 

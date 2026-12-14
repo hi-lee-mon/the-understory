@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "reef": "moon_forest",
+  "corridor_radius": 14.0,
+  "silt_encounters": [],
+  "routes": [
+    {
+      "id": "mainline",
+      "anchors": [
+        "letter_path_entrance",
+        "approach_path",
+        "main_turn_before_orchard",
+        "unwritten_orchard",
+        "main_turn_before_hut",
+        "moon_view_hut",
+        "main_turn_before_reading",
+        "moon_reading_hill",
+        "picking_hill"
+      ]
+    },
+    {
+      "id": "shortcut",
+      "anchors": [
+        "unwritten_orchard",
+        "shortcut_mouth",
+        "shortcut_mid1",
+        "shortcut_mid2",
+        "shortcut_exit",
+        "moon_reading_hill"
+      ]
+    },
+    {
+      "id": "detour",
+      "anchors": [
+        "moon_view_hut",
+        "detour_mouth",
+        "detour_bend",
+        "detour_return",
+        "moon_reading_hill"
+      ]
+    }
+  ]
+}

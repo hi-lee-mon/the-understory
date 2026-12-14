@@ -85,7 +85,17 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.CarryFilterVerification::onServerStarted);
         // VS-11：静的コンテンツ JSON のデータ駆動ロードとスキーマ検証
         NeoForge.EVENT_BUS.addListener(com.understory.content.UnderstoryContentManager::onAddReloadListener);
+        NeoForge.EVENT_BUS.addListener(com.understory.navigation.NavigationRouteContent::onAddReloadListener);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementContent::onAddReloadListener);
+        NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onAttackEntity);
+        NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onLivingIncomingDamage);
+        NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onBlockBreak);
+        NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onRightClickItem);
+        NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onArrowLoose);
+        NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onLeftClickBlock);
+        NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onBreakSpeed);
+        NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onServerStopped);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs11SchemaVerification::onServerStarted);
         // VS-06：環礁アンカー配置表の検証
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs06LayoutVerification::onServerStarted);

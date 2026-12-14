@@ -75,6 +75,14 @@ public final class UnderstoryNetwork {
                         menu.setItemName(payload.name());
                     }
                 }));
+        registrar.playToServer(
+                CloseBookPayload.TYPE,
+                CloseBookPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer player) {
+                        com.understory.nomi.NomiService.noteReadingClosed(player);
+                    }
+                }));
 
         // HG-0107a：計測payloadはoptional登録し、未対応peerとの接続自体は拒否しない。
         PayloadRegistrar measurement = registrar.versioned(VERSION).optional();

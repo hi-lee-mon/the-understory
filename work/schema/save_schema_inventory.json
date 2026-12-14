@@ -154,12 +154,12 @@
       "key": "player_nomi",
       "type": "PlayerNomiState",
       "layer": "personal",
-      "schema_version": 1,
+      "schema_version": 2,
       "schema_storage": "typed_nbt_serializer",
       "sync": "none",
       "copy_on_death": true,
       "migration_status": "stable",
-      "responsibility": "ノミの出会い、命名、迷子リカバリ、嗅ぎ分け、salvage記録、異物片道の個人進行"
+      "responsibility": "ノミの出会い、命名、正典zone迷子判定/trigger/発火回数/回復via、嗅ぎ分け、salvage記録、異物片道の個人進行"
     },
     {
       "key": "player_prologue",
