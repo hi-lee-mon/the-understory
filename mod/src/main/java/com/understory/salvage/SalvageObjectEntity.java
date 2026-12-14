@@ -1,5 +1,6 @@
 package com.understory.salvage;
 
+import com.understory.content.PlacementIdMigration;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -117,7 +118,7 @@ public class SalvageObjectEntity extends Display.ItemDisplay {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        placementId = tag.getString("understory_placement_id");
+        placementId = PlacementIdMigration.canonicalize(tag.getString("understory_placement_id"));
         layer = tag.getString("understory_layer");
         if (layer.isEmpty()) {
             layer = SalvageObjectData.WORLD_UNIQUE;

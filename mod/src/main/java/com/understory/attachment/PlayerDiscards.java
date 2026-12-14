@@ -3,6 +3,7 @@ package com.understory.attachment;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.understory.TheUnderstory;
+import com.understory.content.PlacementIdMigration;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -38,7 +39,7 @@ public record PlayerDiscards(
         Set<String> registeredSalvageKeys,
         InvitationTriggerState invitationTriggers) {
 
-    public static final int CURRENT_SCHEMA_VERSION = 3;
+    public static final int CURRENT_SCHEMA_VERSION = 4;
 
     public static final PlayerDiscards EMPTY = new PlayerDiscards(
             CURRENT_SCHEMA_VERSION,
@@ -139,9 +140,7 @@ public record PlayerDiscards(
                     value.schemaVersion(),
                     CURRENT_SCHEMA_VERSION);
         }
-        if (value.schemaVersion() >= CURRENT_SCHEMA_VERSION) {
-            return value;
-        }
+        Set<String> registeredSalvageKeys = canonicalizeRegisteredSalvageKeys(value.registeredSalvageKeys());
         Map<String, Integer> statistics = value.discardStatistics();
         if (value.schemaVersion() < 2) {
             Map<String, Integer> migratedStatistics = new java.util.HashMap<>(value.discardStatistics());
@@ -150,8 +149,14 @@ public record PlayerDiscards(
             }
             statistics = Map.copyOf(migratedStatistics);
         }
+        int schemaVersion = Math.max(value.schemaVersion(), CURRENT_SCHEMA_VERSION);
+        if (schemaVersion == value.schemaVersion()
+                && statistics.equals(value.discardStatistics())
+                && registeredSalvageKeys.equals(value.registeredSalvageKeys())) {
+            return value;
+        }
         return new PlayerDiscards(
-                CURRENT_SCHEMA_VERSION,
+                schemaVersion,
                 value.discardSiteGenerated(),
                 value.molderDegree(),
                 value.expansionStage(),
@@ -159,8 +164,27 @@ public record PlayerDiscards(
                 value.discardHistory(),
                 statistics,
                 value.acquiredLoreIds(),
-                value.registeredSalvageKeys(),
+                registeredSalvageKeys,
                 value.invitationTriggers());
+    }
+
+    /** v4 migration：拾得図鑑へ登録済みの配置IDだけをcanonicalへ揃える。由来指紋や動的IDは触らない。 */
+    private static Set<String> canonicalizeRegisteredSalvageKeys(Set<String> keys) {
+        Set<String> migrated = new HashSet<>();
+        boolean changed = false;
+        for (String key : keys) {
+            String next = key;
+            if (key.startsWith("object:")) {
+                String placementId = key.substring("object:".length());
+                String canonical = PlacementIdMigration.canonicalize(placementId);
+                if (!canonical.equals(placementId)) {
+                    next = "object:" + canonical;
+                    changed = true;
+                }
+            }
+            migrated.add(next);
+        }
+        return changed || migrated.size() != keys.size() ? Set.copyOf(migrated) : keys;
     }
 
     /**

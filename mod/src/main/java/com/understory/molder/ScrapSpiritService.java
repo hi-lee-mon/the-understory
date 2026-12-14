@@ -302,7 +302,7 @@ public final class ScrapSpiritService {
     private static void spawnMaterial(ServerLevel level, BlockPos pos, String spiritId) {
         ItemStack stack = new ItemStack(UnderstoryItems.MOLDER_PLANK.get(), 1);
         stack.set(DataComponents.CUSTOM_NAME, Component.literal("静まった素材"));
-        MolderRemnantService.spawn(level, pos, "s202_spirit_material_" + spiritId.replace(':', '_'), stack);
+        MolderRemnantService.spawn(level, pos, com.understory.salvage.ContentPlacementIds.spiritMaterial(spiritId), stack);
         level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5D, pos.getY() + 0.8D, pos.getZ() + 0.5D,
                 18, 0.2D, 0.3D, 0.2D, 0.02D);
     }

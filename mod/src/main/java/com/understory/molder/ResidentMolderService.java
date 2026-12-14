@@ -1,6 +1,7 @@
 package com.understory.molder;
 
 import com.understory.attachment.UnderstoryAttachments;
+import com.understory.content.PlacementIdMigration;
 import com.understory.encounter.EncounterStateMachine;
 import com.understory.item.UnderstoryItems;
 import com.understory.village.VillageNpcService;
@@ -58,7 +59,7 @@ public final class ResidentMolderService {
     private static String recordId(Villager villager) {
         String placement = villager.getPersistentData().getString(VillageNpcService.PLACEMENT_TAG);
         if (!placement.isEmpty()) {
-            return placement;
+            return PlacementIdMigration.canonicalize(placement);
         }
         return "resident:" + villager.getUUID();
     }
@@ -403,7 +404,7 @@ public final class ResidentMolderService {
     private static void spawnResidentRemnant(ServerLevel level, Villager resident, MolderEconomyData.CreatureRecord record) {
         ItemStack stack = new ItemStack(UnderstoryItems.MOLDER_PLANK.get(), 1);
         stack.set(DataComponents.CUSTOM_NAME, Component.literal("静まった住人の残滓"));
-        String id = "s202_resident_stilled_" + record.id.replace(':', '_').replace('/', '_');
+        String id = com.understory.salvage.ContentPlacementIds.residentStilled(record.id);
         MolderRemnantService.spawn(level, resident.blockPosition(), id, stack);
         level.sendParticles(ParticleTypes.END_ROD, resident.getX(), resident.getY() + 1.2D, resident.getZ(),
                 24, 0.25D, 0.45D, 0.25D, 0.02D);

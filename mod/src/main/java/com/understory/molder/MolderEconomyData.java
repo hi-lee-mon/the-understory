@@ -1,5 +1,7 @@
 package com.understory.molder;
 
+import com.understory.TheUnderstory;
+import com.understory.content.PlacementIdMigration;
 import com.understory.encounter.EncounterStateMachine;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -17,7 +19,7 @@ import java.util.UUID;
 /** S2-02：住人敵対化と素材の精の共有事実。没腐度そのものはここへ置かず、結果だけを残す。 */
 public class MolderEconomyData extends SavedData {
     public static final String DATA_NAME = "understory_molder_economy";
-    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
 
     private int schemaVersion = CURRENT_SCHEMA_VERSION;
     private final Map<String, CreatureRecord> creatures = new LinkedHashMap<>();
@@ -55,12 +57,15 @@ public class MolderEconomyData extends SavedData {
 
     public static MolderEconomyData load(CompoundTag tag, HolderLookup.Provider registries) {
         MolderEconomyData data = new MolderEconomyData();
-        data.schemaVersion = tag.getInt("schema_version");
+        data.schemaVersion = Math.max(tag.getInt("schema_version"), CURRENT_SCHEMA_VERSION);
+        Map<String, Boolean> canonicalSources = new LinkedHashMap<>();
         ListTag rows = tag.getList("creatures", Tag.TAG_COMPOUND);
         for (int i = 0; i < rows.size(); i++) {
             CompoundTag row = rows.getCompound(i);
             CreatureRecord record = new CreatureRecord();
-            record.id = row.getString("id");
+            String storedId = row.getString("id");
+            record.id = PlacementIdMigration.canonicalize(storedId);
+            boolean canonicalSource = record.id.equals(storedId);
             record.kind = row.getString("kind");
             record.pos = row.getLong("pos");
             if (row.hasUUID("entity")) {
@@ -77,13 +82,46 @@ public class MolderEconomyData extends SavedData {
                 record.attackCounts.put(key, attacks.getInt(key));
             }
             if (!record.id.isEmpty()) {
-                data.creatures.put(record.id, record);
+                CreatureRecord existing = data.creatures.get(record.id);
+                if (existing == null) {
+                    data.creatures.put(record.id, record);
+                    canonicalSources.put(record.id, canonicalSource);
+                } else {
+                    mergeCreatureRecord(record.id, existing, record,
+                            canonicalSources.getOrDefault(record.id, true), canonicalSource);
+                    canonicalSources.put(record.id, canonicalSources.getOrDefault(record.id, true) || canonicalSource);
+                }
             }
         }
-        if (data.schemaVersion <= 0) {
-            data.schemaVersion = CURRENT_SCHEMA_VERSION;
-        }
         return data;
+    }
+
+    /** v2 migration：住人配置IDの旧rowとcanonical rowを1件へ畳む。scalarはcanonical row、攻撃回数はUUIDごとの大きい方。 */
+    private static void mergeCreatureRecord(String id, CreatureRecord target, CreatureRecord incoming,
+                                            boolean targetCanonicalSource, boolean incomingCanonicalSource) {
+        boolean diverged = !target.kind.equals(incoming.kind)
+                || target.pos != incoming.pos
+                || !java.util.Objects.equals(target.entityUuid, incoming.entityUuid)
+                || target.phase != incoming.phase
+                || !java.util.Objects.equals(target.stilledBy, incoming.stilledBy)
+                || target.stilledAtGameTime != incoming.stilledAtGameTime
+                || target.decayedHostile != incoming.decayedHostile
+                || !target.attackCounts.equals(incoming.attackCounts);
+        if (diverged) {
+            TheUnderstory.LOGGER.warn("Molder economy migration merged diverged creature rows for {} (canonical row preferred)", id);
+        }
+        if (incomingCanonicalSource && !targetCanonicalSource) {
+            target.kind = incoming.kind;
+            target.pos = incoming.pos;
+            target.entityUuid = incoming.entityUuid;
+            target.phase = incoming.phase;
+            target.stilledBy = incoming.stilledBy;
+            target.stilledAtGameTime = incoming.stilledAtGameTime;
+            target.decayedHostile = incoming.decayedHostile;
+        }
+        for (Map.Entry<String, Integer> entry : incoming.attackCounts.entrySet()) {
+            target.attackCounts.merge(entry.getKey(), entry.getValue(), Math::max);
+        }
     }
 
     @Override

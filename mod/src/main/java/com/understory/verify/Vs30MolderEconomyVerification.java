@@ -273,7 +273,7 @@ public final class Vs30MolderEconomyVerification {
 
     private static void verifyResidents(VerificationChecker check, ServerLevel country, ServerPlayer player, ServerPlayer observer) {
         resetPersonal(player);
-        var placements = VerificationWorld.materializePlacements(country, "vs23_resident");
+        var placements = VerificationWorld.materializePlacements(country, "chapter01/moon_forest/resident");
         Villager resident = findResident(country, "reef_resident_pick");
         check.expect(resident != null, "拾う仕草の環礁住人を検証へ配置できる materialized=" + placements.materialized() + "/" + placements.total() + " failed=" + placements.failed());
         if (resident == null) {
@@ -391,7 +391,7 @@ public final class Vs30MolderEconomyVerification {
                 "住人は撃破で消えず静まり状態として残る");
         check.expect(MolderEconomyService.degree(player) == degreeBeforeRescue - 1,
                 "住人を静まらせた本人へ村への貢献-1が入る");
-        check.expect(findRemnant(country, "s202_resident_stilled_") != null,
+        check.expect(findRemnant(country, "resident_stilled:") != null,
                 "静まった住人は拾い直せる残滓を残す");
     }
 
@@ -450,7 +450,7 @@ public final class Vs30MolderEconomyVerification {
                 "素材の精は撃破で消えず静まる");
         check.expect(MolderEconomyService.degree(player) == before - 1,
                 "素材の精を静まらせた本人へ貢献-1が入る");
-        check.expect(findRemnant(country, "s202_spirit_material_") != null,
+        check.expect(findRemnant(country, "spirit_material:") != null,
                 "静まった素材の精は本体=没素材の拾得物を残す");
     }
 
@@ -461,14 +461,14 @@ public final class Vs30MolderEconomyVerification {
         }
         AABB search = new AABB(-48.0D, level.getMinBuildHeight(), -48.0D, 368.0D, level.getMaxBuildHeight(), 144.0D);
         for (SalvageObjectEntity remnant : level.getEntitiesOfClass(SalvageObjectEntity.class, search,
-                entity -> entity.placementId().startsWith("s202_resident_stilled_")
-                        || entity.placementId().startsWith("s202_spirit_material_"))) {
+                entity -> entity.placementId().startsWith("resident_stilled:")
+                        || entity.placementId().startsWith("spirit_material:"))) {
             remnant.discard();
         }
     }
 
     private static Villager findResident(ServerLevel level, String role) {
-        var recent = VillageNpcService.recentlySeated(level.getServer(), "understory:vs23_" + role.replace("reef_", ""));
+        var recent = VillageNpcService.recentlySeated(level.getServer(), "understory:chapter01/moon_forest/" + role.replace("reef_", ""));
         if (recent.isPresent()) {
             return recent.get();
         }

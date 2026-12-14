@@ -1,5 +1,6 @@
 package com.understory.encounter;
 
+import com.understory.content.PlacementIdMigration;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -14,7 +15,7 @@ import java.util.UUID;
 
 /** VS-21：窪地の没腐の塊の論理状態。実体検索ではなくこの共有台帳を正本にする。 */
 public class SmallEncounterData extends SavedData {
-    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
     public static final String DATA_NAME = "understory_small_encounter";
 
     private int schemaVersion = CURRENT_SCHEMA_VERSION;
@@ -40,10 +41,11 @@ public class SmallEncounterData extends SavedData {
 
     public static SmallEncounterData load(CompoundTag tag, HolderLookup.Provider registries) {
         SmallEncounterData data = new SmallEncounterData();
-        data.schemaVersion = tag.contains("schema_version") ? tag.getInt("schema_version") : CURRENT_SCHEMA_VERSION;
+        int storedSchemaVersion = tag.contains("schema_version") ? tag.getInt("schema_version") : CURRENT_SCHEMA_VERSION;
+        data.schemaVersion = Math.max(storedSchemaVersion, CURRENT_SCHEMA_VERSION);
         data.phase = EncounterStateMachine.Phase.byName(tag.getString("phase"));
         data.phaseTicks = tag.getInt("phase_ticks");
-        data.coreDeliveryId = tag.getString("core_delivery_id");
+        data.coreDeliveryId = PlacementIdMigration.canonicalize(tag.getString("core_delivery_id"));
         data.fallbackCore = tag.getBoolean("fallback_core");
         data.fallbackCompleted = tag.getBoolean("fallback_completed");
         data.entityUuid = tag.getString("entity_uuid");

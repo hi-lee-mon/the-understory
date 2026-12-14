@@ -10,15 +10,19 @@ import com.understory.attachment.PlayerSmallEncounterState;
 import com.understory.attachment.PlayerVillageState;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /** SAVE-02 自動検証——raw legacy NBTからtyped recordへの移行とschema/未知キー保全。実行：-Dunderstory.vs36verify=true */
 public final class Vs36SaveSchemaVerification {
@@ -38,6 +42,7 @@ public final class Vs36SaveSchemaVerification {
         verifyForeignLeftovers(check, event.getServer().registryAccess());
         verifyNomi(check);
         verifySchemaRules(check);
+        verifyPlacementIdMigrations(check, event.getServer());
         check.finish("vs36");
     }
 
@@ -105,6 +110,8 @@ public final class Vs36SaveSchemaVerification {
         legacy.putBoolean("farm_reveal_seen", true);
         legacy.putBoolean("chest:understory:vs32_loot_chest_shrine", true);
         legacy.putString("chest:understory:vs32_loot_chest_shrine:first", "understory:moon_dew");
+        legacy.putBoolean("chest:understory:chapter01/moonlit_islet/loot_chest_shrine", false);
+        legacy.putString("chest:understory:chapter01/moonlit_islet/loot_chest_shrine:first", "understory:moon_crystal");
         legacy.putBoolean("chest:understory:first", true);
         legacy.putInt("chest:understory:broken:first", 3);
         legacy.putString("stagnation_broken", "not-an-int");
@@ -119,10 +126,12 @@ public final class Vs36SaveSchemaVerification {
                         && Integer.valueOf(11).equals(state.stagnationIndexes().get("chapter03_unchosen_mine"))
                         && saved.getInt("stagnation_chapter02_unread_harbor") == 12,
                 "player_chapter01: stagnation_*動的mapが往復する");
-        check.expect(state.chestOpened("understory:vs32_loot_chest_shrine")
-                        && saved.getBoolean("chest:understory:vs32_loot_chest_shrine")
-                        && "understory:moon_dew".equals(saved.getString("chest:understory:vs32_loot_chest_shrine:first")),
-                "player_chapter01: chest:<id>と:firstが往復する");
+        check.expect(state.chestOpened("understory:chapter01/moonlit_islet/loot_chest_shrine")
+                        && saved.getBoolean("chest:understory:chapter01/moonlit_islet/loot_chest_shrine")
+                        && !saved.contains("chest:understory:vs32_loot_chest_shrine")
+                        && "understory:moon_crystal".equals(saved.getString("chest:understory:chapter01/moonlit_islet/loot_chest_shrine:first"))
+                        && saved.getInt("schema_version") == 2,
+                "player_chapter01: legacy chest rowをcanonicalへ畳み開封ORとcanonical初回報酬を残す");
         check.expect(state.chestOpened("understory:first") && saved.getBoolean("chest:understory:first"),
                 "player_chapter01: pathがfirstの宝箱も開封記録として往復する");
         check.expect("bound".equals(state.chapterRegistryChapter01())
@@ -171,7 +180,7 @@ public final class Vs36SaveSchemaVerification {
         legacy.putString("future_small_root", "keep-small-root");
         PlayerSmallEncounterState migrated = PlayerSmallEncounterState.fromTag(legacy);
         CompoundTag migratedTag = migrated.toTag();
-        check.expect(migrated.schemaVersion() == 1
+        check.expect(migrated.schemaVersion() == 2
                         && migrated.sites().containsKey("stagnant_hollow")
                         && "unfinished".equals(migrated.latest().result())
                         && "unfinished".equals(migrated.recordFor("stagnant_hollow").result())
@@ -281,11 +290,11 @@ public final class Vs36SaveSchemaVerification {
                 "player_small_encounter: sitesコンテナ自体の型不正値も再保存まで残す");
 
         CompoundTag futureSmall = new CompoundTag();
-        futureSmall.putInt("schema_version", 2);
+        futureSmall.putInt("schema_version", 3);
         futureSmall.putString("result", "reclaimed");
         futureSmall.putString("future_v2_small", "keep-small-v2");
         CompoundTag futureSmallSaved = PlayerSmallEncounterState.fromTag(futureSmall).toTag();
-        check.expect(futureSmallSaved.getInt("schema_version") == 2
+        check.expect(futureSmallSaved.getInt("schema_version") == 3
                         && "keep-small-v2".equals(futureSmallSaved.getString("future_v2_small")),
                 "player_small_encounter: 未来版schemaを保持する");
         CompoundTag malformedSmallSchema = new CompoundTag();
@@ -293,9 +302,28 @@ public final class Vs36SaveSchemaVerification {
         malformedSmallSchema.putString("result", "unfinished");
         CompoundTag repairedSmall = PlayerSmallEncounterState.fromTag(malformedSmallSchema).toTag();
         check.expect(repairedSmall.getTagType("schema_version") == Tag.TAG_INT
-                        && repairedSmall.getInt("schema_version") == 1
+                        && repairedSmall.getInt("schema_version") == 2
                         && "unfinished".equals(repairedSmall.getString("result")),
                 "player_small_encounter: int以外schemaはv1として修復する");
+        CompoundTag fixedCoreLegacy = new CompoundTag();
+        fixedCoreLegacy.putString("site", "moonlit_trial");
+        fixedCoreLegacy.putString("result", "unfinished");
+        fixedCoreLegacy.putBoolean("fixed_core", true);
+        fixedCoreLegacy.putString("core_delivery_id", "understory:vs32_moonlit_trial_core");
+        PlayerSmallEncounterState fixedCoreState = PlayerSmallEncounterState.fromTag(fixedCoreLegacy);
+        check.expect("understory:chapter01/moonlit_islet/moonlit_trial_core"
+                        .equals(fixedCoreState.recordFor("moonlit_trial").coreDeliveryId())
+                        && fixedCoreState.schemaVersion() == 2,
+                "player_small_encounter: fixed coreだけlegacy配置IDからcanonicalへ読み替える");
+        CompoundTag dynamicCoreLegacy = new CompoundTag();
+        dynamicCoreLegacy.putString("site", "stagnant_hollow");
+        dynamicCoreLegacy.putString("result", "unfinished");
+        dynamicCoreLegacy.putString("core_delivery_id", "understory:vs32_moonlit_trial_core");
+        PlayerSmallEncounterState dynamicCoreState = PlayerSmallEncounterState.fromTag(dynamicCoreLegacy);
+        check.expect("understory:vs32_moonlit_trial_core"
+                        .equals(dynamicCoreState.recordFor("stagnant_hollow").coreDeliveryId()),
+                "player_small_encounter: fixed flagがないcoreDeliveryIdはmigration対象外のまま残す");
+
     }
 
     private static void verifyForeignLeftovers(VerificationChecker check, HolderLookup.Provider registries) {
@@ -641,6 +669,178 @@ public final class Vs36SaveSchemaVerification {
                         && repairedNomi.getInt("schema_version") == 1
                         && repairedNomi.getBoolean("met"),
                 "player_nomi: int以外schemaはv1として修復する");
+    }
+
+
+    private static void verifyPlacementIdMigrations(VerificationChecker check, net.minecraft.server.MinecraftServer server) {
+        HolderLookup.Provider registries = server.registryAccess();
+        UUID playerA = UUID.fromString("7e571737-0000-4000-8000-000000000101");
+        UUID playerB = UUID.fromString("7e571737-0000-4000-8000-000000000102");
+
+        String legacyMaterial1 = "understory:vs20_molder_material_1";
+        String canonicalMaterial1 = "understory:chapter01/drift_beach/molder_material_1";
+        String legacyMaterial2 = "understory:vs20_molder_material_2";
+        String canonicalMaterial2 = "understory:chapter01/drift_beach/molder_material_2";
+
+        CompoundTag placementLegacy = new CompoundTag();
+        placementLegacy.putInt("schema_version", 4);
+        ListTag placementRows = new ListTag();
+        placementRows.add(placementRow(legacyMaterial1, true, false, false, playerA, 100L, 111L, playerA));
+        placementRows.add(placementRow(canonicalMaterial1, false, true, true, playerB, 50L, 222L, playerB));
+        placementRows.add(placementRow(legacyMaterial2, true, false, false, playerA, 100L, 333L, playerA));
+        placementRows.add(placementRow(canonicalMaterial2, true, false, false, playerB, 100L, 444L, playerB));
+        placementLegacy.put("placements", placementRows);
+        com.understory.salvage.ContentPlacementData placements =
+                com.understory.salvage.ContentPlacementData.load(placementLegacy, registries);
+        CompoundTag placementSaved = placements.save(new CompoundTag(), registries);
+        check.expect(!placements.takenView().containsKey(legacyMaterial1)
+                        && placements.isMaterialized(canonicalMaterial1)
+                        && placements.isSuperseded(canonicalMaterial1)
+                        && placements.isDefeated(canonicalMaterial1)
+                        && placements.hasAcquired(canonicalMaterial1, playerA)
+                        && placements.hasAcquired(canonicalMaterial1, playerB)
+                        && placements.takenBy(canonicalMaterial1).map(playerB::equals).orElse(false)
+                        && placements.materializedPosition(canonicalMaterial1).map(pos -> pos == 222L).orElse(false)
+                        && placementSaved.getInt("schema_version") == 5,
+                "content_placements v5: legacy/canonical rowをmergeしUUID union・状態OR・早いtaken_at・canonical位置を残す");
+        check.expect(placements.takenBy(canonicalMaterial2).map(playerB::equals).orElse(false),
+                "content_placements v5: taken_atが同じ衝突ではcanonical rowを優先する");
+
+        com.understory.attachment.PlayerDiscards legacyDiscards = new com.understory.attachment.PlayerDiscards(
+                3, false, 0, 0, java.util.Set.of(), java.util.List.of(), java.util.Map.of(), java.util.Set.of(),
+                java.util.Set.of(
+                        "object:" + legacyMaterial1,
+                        "object:" + canonicalMaterial1,
+                        "object:decor:test",
+                        "origin|minecraft:paper|owner"),
+                com.understory.attachment.PlayerDiscards.InvitationTriggerState.EMPTY);
+        com.understory.attachment.PlayerDiscards migratedDiscards =
+                com.understory.attachment.PlayerDiscards.CODEC.encodeStart(NbtOps.INSTANCE, legacyDiscards).result()
+                        .flatMap(encoded -> com.understory.attachment.PlayerDiscards.CODEC.parse(NbtOps.INSTANCE, encoded).result())
+                        .orElse(com.understory.attachment.PlayerDiscards.EMPTY);
+        check.expect(migratedDiscards.schemaVersion() == 4
+                        && migratedDiscards.registeredSalvageKeys().contains("object:" + canonicalMaterial1)
+                        && !migratedDiscards.registeredSalvageKeys().contains("object:" + legacyMaterial1)
+                        && migratedDiscards.registeredSalvageKeys().contains("object:decor:test")
+                        && migratedDiscards.registeredSalvageKeys().contains("origin|minecraft:paper|owner")
+                        && migratedDiscards.registeredSalvageKeys().size() == 3,
+                "player_discards v4: object:<placementId>だけcanonical化し衝突を集合unionへ畳む");
+
+        CompoundTag sharedEncounterLegacy = new CompoundTag();
+        sharedEncounterLegacy.putInt("schema_version", 1);
+        sharedEncounterLegacy.putString("core_delivery_id", "understory:vs32_moonlit_trial_core");
+        com.understory.encounter.SmallEncounterData sharedEncounter =
+                com.understory.encounter.SmallEncounterData.load(sharedEncounterLegacy, registries);
+        CompoundTag sharedEncounterSaved = sharedEncounter.save(new CompoundTag(), registries);
+        check.expect("understory:chapter01/moonlit_islet/moonlit_trial_core".equals(sharedEncounter.coreDeliveryId())
+                        && sharedEncounterSaved.getInt("schema_version") == 2,
+                "small_encounter v2: 固定核のlegacy配置IDをcanonicalへ読み替える");
+        CompoundTag deliveryEncounterLegacy = new CompoundTag();
+        deliveryEncounterLegacy.putInt("schema_version", 1);
+        deliveryEncounterLegacy.putString("core_delivery_id", "delivery-not-a-placement");
+        check.expect("delivery-not-a-placement".equals(
+                        com.understory.encounter.SmallEncounterData.load(deliveryEncounterLegacy, registries).coreDeliveryId()),
+                "small_encounter v2: 動的delivery IDはmigration対象外のまま残す");
+
+        CompoundTag economyLegacy = new CompoundTag();
+        economyLegacy.putInt("schema_version", 1);
+        ListTag creatureRows = new ListTag();
+        CompoundTag legacyCreature = new CompoundTag();
+        legacyCreature.putString("id", "understory:vs23_resident_watch");
+        legacyCreature.putString("kind", "resident");
+        legacyCreature.putLong("pos", 100L);
+        legacyCreature.putString("phase", "hostile");
+        CompoundTag legacyAttacks = new CompoundTag();
+        legacyAttacks.putInt(playerA.toString(), 3);
+        legacyAttacks.putInt(playerB.toString(), 1);
+        legacyCreature.put("attacks", legacyAttacks);
+        creatureRows.add(legacyCreature);
+        CompoundTag canonicalCreature = new CompoundTag();
+        canonicalCreature.putString("id", "understory:chapter01/moon_forest/resident_watch");
+        canonicalCreature.putString("kind", "resident");
+        canonicalCreature.putLong("pos", 200L);
+        canonicalCreature.putUUID("entity", playerB);
+        canonicalCreature.putString("phase", "stilled");
+        canonicalCreature.putUUID("stilled_by", playerA);
+        canonicalCreature.putLong("stilled_at", 77L);
+        CompoundTag canonicalAttacks = new CompoundTag();
+        canonicalAttacks.putInt(playerA.toString(), 1);
+        canonicalCreature.put("attacks", canonicalAttacks);
+        creatureRows.add(canonicalCreature);
+        economyLegacy.put("creatures", creatureRows);
+        com.understory.molder.MolderEconomyData economy =
+                com.understory.molder.MolderEconomyData.load(economyLegacy, registries);
+        com.understory.molder.MolderEconomyData.CreatureRecord creature =
+                economy.creatures().get("understory:chapter01/moon_forest/resident_watch");
+        CompoundTag economySaved = economy.save(new CompoundTag(), registries);
+        check.expect(creature != null
+                        && !economy.creatures().containsKey("understory:vs23_resident_watch")
+                        && creature.pos == 200L
+                        && creature.phase == com.understory.encounter.EncounterStateMachine.Phase.STILLED
+                        && playerA.equals(creature.stilledBy)
+                        && creature.stilledAtGameTime == 77L
+                        && creature.attackCount(playerA) == 3
+                        && creature.attackCount(playerB) == 1
+                        && economySaved.getInt("schema_version") == 2,
+                "molder_economy v2: 住人rowをcanonicalへ畳みscalarはcanonical・攻撃回数はUUIDごとの最大を残す");
+
+        CompoundTag componentTag = new CompoundTag();
+        componentTag.putString("placement_id", legacyMaterial1);
+        componentTag.putString("layer", com.understory.salvage.SalvageObjectData.WORLD_UNIQUE);
+        com.understory.salvage.SalvageObjectData component =
+                com.understory.salvage.SalvageObjectData.CODEC.parse(NbtOps.INSTANCE, componentTag).result().orElseThrow();
+        check.expect(canonicalMaterial1.equals(component.placementId()),
+                "salvage object component: nested ItemStack snapshotもdecode時にcanonical IDへ読み替える");
+
+        net.minecraft.server.level.ServerLevel level = server.overworld();
+        com.understory.salvage.SalvageObjectEntity objectEntity =
+                new com.understory.salvage.SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
+        CompoundTag objectEntityTag = new CompoundTag();
+        objectEntityTag.putString("understory_placement_id", legacyMaterial1);
+        objectEntity.load(objectEntityTag);
+        check.expect(canonicalMaterial1.equals(objectEntity.placementId()),
+                "salvage object entity: 旧entity NBTをcanonical identityとして読む");
+
+        com.understory.moonlight.WaitingBeastEntity beast =
+                new com.understory.moonlight.WaitingBeastEntity(com.understory.foreign.UnderstoryEntities.WAITING_BEAST.get(), level);
+        CompoundTag beastTag = new CompoundTag();
+        beastTag.putString("understory_placement_id", "understory:vs24_waiting_beast_1");
+        beast.load(beastTag);
+        check.expect("understory:chapter01/moon_forest/waiting_beast_1".equals(beast.placementId()),
+                "waiting beast entity: 旧entity NBTをcanonical identityとして読む");
+
+        Villager legacyTaggedNpc = new Villager(EntityType.VILLAGER, level);
+        legacyTaggedNpc.addTag("understory_npc_place_understory_vs23_resident_watch");
+        Villager canonicalTaggedNpc = new Villager(EntityType.VILLAGER, level);
+        canonicalTaggedNpc.addTag("understory_npc_place_understory~3achapter01~2fmoon_forest~2fresident_watch");
+        check.expect("placement:understory:chapter01/moon_forest/resident_watch".equals(
+                        com.understory.village.VillageNpcService.uniqueKeyOf(legacyTaggedNpc))
+                        && com.understory.village.VillageNpcService.uniqueKeyOf(legacyTaggedNpc).equals(
+                        com.understory.village.VillageNpcService.uniqueKeyOf(canonicalTaggedNpc)),
+                "village NPC tag: legacy flat tagと可逆hex tagが同じcanonical identityへ解ける");
+
+        check.expect(com.understory.content.UnderstoryContentManager.placements()
+                        .get(net.minecraft.resources.ResourceLocation.parse(legacyMaterial1)) == null
+                        && com.understory.content.UnderstoryContentManager.placements()
+                        .get(net.minecraft.resources.ResourceLocation.parse(canonicalMaterial1)) != null,
+                "配置lookup: legacy IDは暗黙成功させずcanonical IDだけを本番配置として読む");
+    }
+
+    private static CompoundTag placementRow(String placementId, boolean materialized, boolean superseded, boolean defeated,
+                                            UUID takenBy, long takenAt, long position, UUID acquiredBy) {
+        CompoundTag row = new CompoundTag();
+        row.putString("placement_id", placementId);
+        row.putBoolean("materialized", materialized);
+        row.putBoolean("superseded", superseded);
+        row.putBoolean("defeated", defeated);
+        row.putInt("schema_version", 4);
+        row.putLong("taken_at", takenAt);
+        row.putLong("position", position);
+        row.putUUID("taken_by", takenBy);
+        ListTag acquired = new ListTag();
+        acquired.add(StringTag.valueOf(acquiredBy.toString()));
+        row.put("acquired_by", acquired);
+        return row;
     }
 
     private static void verifySchemaRules(VerificationChecker check) {

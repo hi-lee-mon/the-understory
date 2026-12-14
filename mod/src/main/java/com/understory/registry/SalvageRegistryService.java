@@ -1,6 +1,7 @@
 package com.understory.registry;
 
 import com.understory.attachment.PlayerDiscards;
+import com.understory.content.PlacementIdMigration;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.item.OriginData;
 import com.understory.item.UnderstoryDataComponents;
@@ -31,7 +32,7 @@ public final class SalvageRegistryService {
         }
         SalvageObjectData object = stack.get(UnderstoryDataComponents.SALVAGE_OBJECT.get());
         if (object != null && !object.placementId().isEmpty()) {
-            return Optional.of("object:" + object.placementId());
+            return Optional.of("object:" + PlacementIdMigration.canonicalize(object.placementId()));
         }
         String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         String customName = stack.has(DataComponents.CUSTOM_NAME)

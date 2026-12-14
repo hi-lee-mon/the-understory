@@ -1,5 +1,7 @@
 package com.understory.attachment;
 
+import com.understory.TheUnderstory;
+import com.understory.content.PlacementIdMigration;
 import com.understory.save.NbtAttachmentSerializer;
 import com.understory.save.SaveSchemaSupport;
 import com.understory.save.UnknownTagFields;
@@ -9,6 +11,7 @@ import net.minecraft.nbt.Tag;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -29,7 +32,7 @@ public record PlayerChapter01State(
         boolean farmRevealSeen,
         Map<String, ChestRecord> chests,
         UnknownTagFields unknownFields) {
-    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
     public static final PlayerChapter01State EMPTY = new PlayerChapter01State(
             CURRENT_SCHEMA_VERSION, false, false, false, "", "", false, "",
             Map.of(), "", false, "", false, Map.of(), UnknownTagFields.empty());
@@ -92,15 +95,10 @@ public record PlayerChapter01State(
                 claimed.add(key);
             }
         }
-        Map<String, ChestRecord> chests = new LinkedHashMap<>();
-        for (String chestId : chestOpened.keySet()) {
-            chests.put(chestId, new ChestRecord(chestOpened.get(chestId), chestFirst.getOrDefault(chestId, "")));
-        }
-        for (String chestId : chestFirst.keySet()) {
-            chests.putIfAbsent(chestId, new ChestRecord(false, chestFirst.get(chestId)));
-        }
+        Map<String, ChestRecord> chests = migrateChestRecords(chestOpened, chestFirst);
+        int schemaVersion = Math.max(version.storedVersion(), CURRENT_SCHEMA_VERSION);
         return new PlayerChapter01State(
-                version.storedVersion(),
+                schemaVersion,
                 tag.getBoolean("blank_final_page_received"),
                 tag.getBoolean("blank_final_page_overflow_dropped"),
                 tag.getBoolean("ending_screen_auto_opened"),
@@ -115,6 +113,43 @@ public record PlayerChapter01State(
                 tag.getBoolean("farm_reveal_seen"),
                 chests,
                 UnknownTagFields.capture(tag, claimed));
+    }
+
+
+    /** v2 migration：旧配置IDとcanonical rowが両方ある宝箱を1行へ畳む。開封はOR、初回報酬はcanonical側を優先する。 */
+    private static Map<String, ChestRecord> migrateChestRecords(Map<String, Boolean> chestOpened, Map<String, String> chestFirst) {
+        Map<String, ChestMigration> migrations = new LinkedHashMap<>();
+        Set<String> rawIds = new LinkedHashSet<>();
+        rawIds.addAll(chestOpened.keySet());
+        rawIds.addAll(chestFirst.keySet());
+        for (String rawId : rawIds) {
+            String canonicalId = PlacementIdMigration.canonicalize(rawId);
+            boolean canonicalSource = canonicalId.equals(rawId);
+            ChestMigration migration = migrations.computeIfAbsent(canonicalId, unused -> new ChestMigration());
+            migration.opened |= chestOpened.getOrDefault(rawId, false);
+            String first = chestFirst.getOrDefault(rawId, "");
+            if (first.isEmpty()) {
+                continue;
+            }
+            if (!migration.firstItem.isEmpty() && !migration.firstItem.equals(first)) {
+                TheUnderstory.LOGGER.warn("player_chapter01 chest migration merged different first items for {}: canonical row preferred", canonicalId);
+            }
+            if (migration.firstItem.isEmpty() || (canonicalSource && !migration.firstItemCanonical)) {
+                migration.firstItem = first;
+                migration.firstItemCanonical = canonicalSource;
+            }
+        }
+        Map<String, ChestRecord> chests = new LinkedHashMap<>();
+        for (Map.Entry<String, ChestMigration> entry : migrations.entrySet()) {
+            chests.put(entry.getKey(), new ChestRecord(entry.getValue().opened, entry.getValue().firstItem));
+        }
+        return chests;
+    }
+
+    private static final class ChestMigration {
+        private boolean opened;
+        private String firstItem = "";
+        private boolean firstItemCanonical;
     }
 
     public CompoundTag toTag() {

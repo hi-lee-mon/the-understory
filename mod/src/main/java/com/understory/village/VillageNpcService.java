@@ -1,5 +1,6 @@
 package com.understory.village;
 
+import com.understory.content.PlacementIdMigration;
 import com.understory.content.PlacementIndex;
 import com.understory.persistence.PersistentEntityLifecycleService;
 import net.minecraft.core.BlockPos;
@@ -32,6 +33,7 @@ public final class VillageNpcService {
 
     /** 配置IDの現在の解決位置。datapack再読込後の座標もここで正本へ合わせる。 */
     public static Optional<com.understory.content.ReefLayoutDefinitions.Position> placementPosition(String placementId) {
+        placementId = canonicalPlacementId(placementId);
         if (placementId.isEmpty()) {
             return Optional.empty();
         }
@@ -128,7 +130,7 @@ public final class VillageNpcService {
         if ("moon_viewing_elder".equals(role)) {
             return "role:" + role;
         }
-        return "placement:" + placementId;
+        return "placement:" + canonicalPlacementId(placementId);
     }
 
     /**
@@ -166,7 +168,7 @@ public final class VillageNpcService {
         }
         resolution.entity().ifPresent(villager -> {
             configureExisting(villager, placementId, role, displayName, pos, bodyPositionAuthoritative);
-            RECENTLY_SEATED.computeIfAbsent(level.getServer(), unused -> new HashMap<>()).put(placementId, villager);
+            RECENTLY_SEATED.computeIfAbsent(level.getServer(), unused -> new HashMap<>()).put(canonicalPlacementId(placementId), villager);
         });
         return resolution;
     }
@@ -203,7 +205,7 @@ public final class VillageNpcService {
                 villager.removeTag(tag);
             }
         }
-        villager.getPersistentData().putString(PLACEMENT_TAG, placementId);
+        villager.getPersistentData().putString(PLACEMENT_TAG, canonicalPlacementId(placementId));
         villager.getPersistentData().putString(ROLE_TAG, role);
         villager.addTag("understory_npc");
         villager.addTag(roleTag(role));
@@ -303,7 +305,7 @@ public final class VillageNpcService {
 
     /** joinしたNPCに対応する現在の配置ID。救出経路の古い月見翁だけは役割keyから配置を引く。 */
     private static Optional<String> placementIdForJoin(ServerLevel level, Villager joining, String role) {
-        String placementId = joining.getPersistentData().getString(PLACEMENT_TAG);
+        String placementId = canonicalPlacementId(joining.getPersistentData().getString(PLACEMENT_TAG));
         if (!placementId.isEmpty()) {
             return Optional.of(placementId);
         }
@@ -445,7 +447,7 @@ public final class VillageNpcService {
         if ("moon_viewing_elder".equals(role)) {
             return "role:" + role;
         }
-        String placement = villager.getPersistentData().getString(PLACEMENT_TAG);
+        String placement = canonicalPlacementId(villager.getPersistentData().getString(PLACEMENT_TAG));
         if (!placement.isEmpty()) {
             return "placement:" + placement;
         }
@@ -457,8 +459,9 @@ public final class VillageNpcService {
             }
         }
         for (String tag : villager.getTags()) {
-            if (tag.startsWith("understory_npc_place_")) {
-                return "tag:" + tag;
+            Optional<String> placementFromTag = placementIdFromTag(tag);
+            if (placementFromTag.isPresent()) {
+                return "placement:" + placementFromTag.orElseThrow();
             }
         }
         if ("village_elder".equals(role) || "scrap_child".equals(role)) {
@@ -468,13 +471,21 @@ public final class VillageNpcService {
     }
 
     private static boolean matchesPlacement(Villager villager, String placementId) {
-        return placementId.equals(villager.getPersistentData().getString(PLACEMENT_TAG))
-                || villager.getTags().contains(placementTag(placementId));
+        String canonicalTarget = canonicalPlacementId(placementId);
+        if (canonicalTarget.equals(canonicalPlacementId(villager.getPersistentData().getString(PLACEMENT_TAG)))) {
+            return true;
+        }
+        for (String tag : villager.getTags()) {
+            if (placementIdFromTag(tag).map(canonicalTarget::equals).orElse(false)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** 直近に同じサーバー内で実体化したNPCを返す。チャンクの可視化前でも検証が実体そのものを追えるようにする。 */
     public static Optional<Villager> recentlySeated(net.minecraft.server.MinecraftServer server, String placementId) {
-        Villager villager = RECENTLY_SEATED.getOrDefault(server, Map.of()).get(placementId);
+        Villager villager = RECENTLY_SEATED.getOrDefault(server, Map.of()).get(canonicalPlacementId(placementId));
         return villager == null || villager.isRemoved() ? Optional.empty() : Optional.of(villager);
     }
 
@@ -504,7 +515,58 @@ public final class VillageNpcService {
     }
 
     private static String placementTag(String placementId) {
-        return "understory_npc_place_" + placementId.replace(':', '_');
+        return "understory_npc_place_" + escapePlacementTagValue(canonicalPlacementId(placementId));
+    }
+
+    /** slashを含むcanonical IDでも一意なtag encoding。`:`/`/`/`~`など安全でない文字だけを `~` + 2桁hexへ落とす。 */
+    private static String escapePlacementTagValue(String placementId) {
+        StringBuilder escaped = new StringBuilder();
+        for (int i = 0; i < placementId.length(); i++) {
+            char c = placementId.charAt(i);
+            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-') {
+                escaped.append(c);
+            } else {
+                escaped.append('~').append(String.format(java.util.Locale.ROOT, "%02x", (int) c));
+            }
+        }
+        return escaped.toString();
+    }
+
+    private static Optional<String> placementIdFromTag(String tag) {
+        if (!tag.startsWith("understory_npc_place_")) {
+            return Optional.empty();
+        }
+        String encoded = tag.substring("understory_npc_place_".length());
+        if (encoded.indexOf('~') < 0) {
+            // HG-0105c以前は `understory:<flat>` を `understory_<flat>` へ潰していた。
+            // 旧IDはcolonを1つだけ持つため、この形だけは安全に復元できる。
+            if (encoded.startsWith("understory_")) {
+                return Optional.of(PlacementIdMigration.canonicalize("understory:" + encoded.substring("understory_".length())));
+            }
+            return Optional.of(encoded);
+        }
+        StringBuilder decoded = new StringBuilder();
+        for (int i = 0; i < encoded.length(); i++) {
+            char c = encoded.charAt(i);
+            if (c != '~') {
+                decoded.append(c);
+                continue;
+            }
+            if (i + 2 >= encoded.length()) {
+                return Optional.empty();
+            }
+            try {
+                decoded.append((char) Integer.parseInt(encoded.substring(i + 1, i + 3), 16));
+            } catch (NumberFormatException e) {
+                return Optional.empty();
+            }
+            i += 2;
+        }
+        return Optional.of(PlacementIdMigration.canonicalize(decoded.toString()));
+    }
+
+    private static String canonicalPlacementId(String placementId) {
+        return placementId == null ? "" : PlacementIdMigration.canonicalize(placementId);
     }
 
     public static boolean isVillageNpc(Villager villager, String role) {

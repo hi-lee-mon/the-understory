@@ -1,5 +1,6 @@
 package com.understory.moonlight;
 
+import com.understory.content.PlacementIdMigration;
 import com.understory.attachment.UnderstoryAttachments;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -410,7 +411,7 @@ public class WaitingBeastEntity extends Wolf implements GeoEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        placementId = tag.getString("understory_placement_id");
+        placementId = PlacementIdMigration.canonicalize(tag.getString("understory_placement_id"));
         provocationReason = tag.getString("understory_provocation_reason");
         state = tag.getInt("understory_beast_state");
         windupTicks = tag.getInt("understory_windup_ticks");

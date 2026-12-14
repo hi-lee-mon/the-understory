@@ -1,13 +1,18 @@
 package com.understory.verify;
 
 import com.understory.TheUnderstory;
+import com.understory.attachment.PlayerChapter01State;
+import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.PlayerNomiState;
+import com.understory.attachment.PlayerSmallEncounterState;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.chapter.ChapterEndingService;
 import com.understory.chapter.ChapterProgressData;
 import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.UnderstoryContentManager;
+import com.understory.encounter.SmallEncounterData;
+import com.understory.molder.MolderEconomyData;
 import com.understory.salvage.ContentPlacementData;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectEntity;
@@ -16,6 +21,7 @@ import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -43,7 +49,7 @@ public final class Vs37RestartPersistenceVerification {
     private static final UUID SHARED_OWNER_UUID = UUID.fromString("7e571737-0000-4000-8000-000000000038");
     private static final UUID NOMI_ENTITY_UUID = UUID.fromString("7e571737-0000-4000-8000-000000000039");
     private static final ResourceLocation RESTART_PLACEMENT = ResourceLocation.fromNamespaceAndPath(
-            TheUnderstory.MODID, "vs20_molder_material_2");
+            TheUnderstory.MODID, "chapter01/drift_beach/molder_material_2");
     private static final String PLAYER_NOMI_KEY = TheUnderstory.MODID + ":player_nomi";
     private static final String ATTACHMENTS_KEY = "neoforge:attachments";
     private static final long DISCARD_POS = net.minecraft.core.BlockPos.asLong(101, 64, -203);
@@ -150,7 +156,9 @@ public final class Vs37RestartPersistenceVerification {
             check.expect(!prepareFailed, "verify phaseの配置準備で例外が発生しない");
             verifySharedState(server, check);
             verifyPlayerAttachment(server, check);
+            verifyLegacyPlayerAttachmentMigration(server, check);
             verifyLegacyChapterMigration(server, check);
+            verifyLegacyPlacementIdMigration(server, check);
             ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
             check.expect(level != null && preparedPosition != null && firstMaterialize && secondMaterialize,
                     "再起動後の配置再実体化が冪等に完了する");
@@ -224,6 +232,26 @@ public final class Vs37RestartPersistenceVerification {
         editor.recordSalvage("minecraft:paper", 2, 40L, "own");
         editor.recordSalvage("minecraft:paper", 3, 60L, "other");
         player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), editor.build());
+        player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), new PlayerChapter01State(
+                1, false, false, false, "", "", false, "", Map.of(), "", false, "", false,
+                Map.of(
+                        "understory:vs32_loot_chest_shrine", new PlayerChapter01State.ChestRecord(true, "understory:moon_dew"),
+                        "understory:chapter01/moonlit_islet/loot_chest_shrine", new PlayerChapter01State.ChestRecord(false, "understory:moon_crystal")),
+                com.understory.save.UnknownTagFields.empty()));
+        player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), new PlayerDiscards(
+                3, false, 0, 0, java.util.Set.of(), java.util.List.of(), java.util.Map.of(), java.util.Set.of(),
+                java.util.Set.of(
+                        "object:understory:vs20_molder_material_1",
+                        "object:understory:chapter01/drift_beach/molder_material_1",
+                        "origin|minecraft:paper|restart_fixture"),
+                PlayerDiscards.InvitationTriggerState.EMPTY));
+        PlayerSmallEncounterState.EncounterRecord legacyEncounter = new PlayerSmallEncounterState.EncounterRecord(
+                "moonlit_trial", "unfinished", "", false, false, true,
+                "understory:vs32_moonlit_trial_core", 0L, 10L, 0L,
+                com.understory.save.UnknownTagFields.empty());
+        player.setData(UnderstoryAttachments.PLAYER_SMALL_ENCOUNTER.get(), new PlayerSmallEncounterState(
+                1, "moonlit_trial", 0L, Map.of("moonlit_trial", legacyEncounter),
+                com.understory.save.UnknownTagFields.empty(), com.understory.save.UnknownTagFields.empty()));
         pendingShutdownSavePlayer = player;
     }
 
@@ -305,6 +333,43 @@ public final class Vs37RestartPersistenceVerification {
                 "player_nomiの拾得記録がitem idキーと件数・由来込みで再起動後も残る");
     }
 
+
+    private static void verifyLegacyPlayerAttachmentMigration(MinecraftServer server, VerificationChecker check) throws Exception {
+        CompoundTag root = NbtIo.readCompressed(playerDataPath(server), NbtAccounter.unlimitedHeap());
+        if (!root.contains(ATTACHMENTS_KEY, Tag.TAG_COMPOUND)) {
+            check.expect(false, "legacy playerdata migration fixtureのattachmentsが残る");
+            return;
+        }
+        CompoundTag attachments = root.getCompound(ATTACHMENTS_KEY);
+        PlayerChapter01State chapter = PlayerChapter01State.fromTag(
+                attachments.getCompound(TheUnderstory.MODID + ":player_chapter01"));
+        CompoundTag chapterSaved = chapter.toTag();
+        check.expect(chapter.schemaVersion() == PlayerChapter01State.CURRENT_SCHEMA_VERSION
+                        && chapter.chestOpened("understory:chapter01/moonlit_islet/loot_chest_shrine")
+                        && "understory:moon_crystal".equals(chapterSaved.getString(
+                        "chest:understory:chapter01/moonlit_islet/loot_chest_shrine:first"))
+                        && !chapterSaved.contains("chest:understory:vs32_loot_chest_shrine"),
+                "playerdata内の宝箱legacy/canonical rowが再起動後にopened ORとcanonical初回報酬でmergeされる");
+
+        PlayerDiscards discards = PlayerDiscards.CODEC.parse(NbtOps.INSTANCE,
+                        attachments.getCompound(TheUnderstory.MODID + ":player_discards"))
+                .result().orElse(PlayerDiscards.EMPTY);
+        check.expect(discards.schemaVersion() == PlayerDiscards.CURRENT_SCHEMA_VERSION
+                        && discards.registeredSalvageKeys().contains("object:understory:chapter01/drift_beach/molder_material_1")
+                        && !discards.registeredSalvageKeys().contains("object:understory:vs20_molder_material_1")
+                        && discards.registeredSalvageKeys().contains("origin|minecraft:paper|restart_fixture")
+                        && discards.registeredSalvageKeys().size() == 2,
+                "playerdata内の拾得図鑑object keyだけが再起動後にcanonical化される");
+
+        PlayerSmallEncounterState small = PlayerSmallEncounterState.fromTag(
+                attachments.getCompound(TheUnderstory.MODID + ":player_small_encounter"));
+        PlayerSmallEncounterState.EncounterRecord encounter = small.recordFor("moonlit_trial");
+        check.expect(small.schemaVersion() == PlayerSmallEncounterState.CURRENT_SCHEMA_VERSION
+                        && "understory:chapter01/moonlit_islet/moonlit_trial_core".equals(encounter.coreDeliveryId())
+                        && encounter.unfinishedSinceGameTime() == 10L,
+                "playerdata内の小遭遇fixed coreが再起動後にcanonical化される");
+    }
+
     private static Path playerDataPath(MinecraftServer server) {
         return server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(PLAYER_UUID + ".dat");
     }
@@ -357,6 +422,70 @@ public final class Vs37RestartPersistenceVerification {
         return level.getEntitiesOfClass(SalvageObjectEntity.class,
                 net.minecraft.world.phys.AABB.ofSize(net.minecraft.world.phys.Vec3.atCenterOf(center), 48.0D, 32.0D, 48.0D),
                 entity -> RESTART_PLACEMENT.toString().equals(entity.placementId()) && !entity.isRemoved()).size();
+    }
+
+
+    private static void verifyLegacyPlacementIdMigration(MinecraftServer server, VerificationChecker check) {
+        UUID migrationPlayerA = UUID.fromString("7e571737-0000-4000-8000-000000000101");
+        UUID migrationPlayerB = UUID.fromString("7e571737-0000-4000-8000-000000000102");
+        String mergedMaterial = "understory:chapter01/drift_beach/molder_material_1";
+        String tieMaterial = "understory:chapter01/drift_beach/molder_material_3";
+        boolean contentFixtureExists = Files.exists(server.getWorldPath(LevelResource.ROOT)
+                .resolve("data").resolve("understory_content_placements.dat"));
+        boolean encounterFixtureExists = Files.exists(server.getWorldPath(LevelResource.ROOT)
+                .resolve("data").resolve("understory_moonlit_trial.dat"));
+        boolean economyFixtureExists = Files.exists(server.getWorldPath(LevelResource.ROOT)
+                .resolve("data").resolve("understory_molder_economy.dat"));
+        check.expect(contentFixtureExists && encounterFixtureExists && economyFixtureExists,
+                "legacy配置ID fixtureがverify phase前にworld/dataへ注入されている");
+
+        ContentPlacementData placements = ContentPlacementService.placementData(server);
+        check.expect(placements.hasAcquired(mergedMaterial, migrationPlayerA)
+                        && placements.hasAcquired(mergedMaterial, migrationPlayerB)
+                        && migrationPlayerB.equals(placements.takenBy(mergedMaterial).orElse(null))
+                        && placements.isSuperseded(mergedMaterial)
+                        && placements.isDefeated(mergedMaterial)
+                        && placements.materializedPosition(mergedMaterial).orElse(-1L) == 222L,
+                "配置台帳のlegacy/canonical rowが再起動後にacquired union・早いtaken・canonical row優先でmergeされる");
+        check.expect(migrationPlayerB.equals(placements.takenBy(tieMaterial).orElse(null))
+                        && placements.materializedPosition(tieMaterial).orElse(-1L) == 444L,
+                "同時刻のtaken衝突はcanonical rowを優先して再起動後も残る");
+        check.expect(!placements.takenView().containsKey("understory:vs20_molder_material_1")
+                        && !placements.takenView().containsKey("understory:vs20_molder_material_3"),
+                "配置台帳からlegacy row keyが消える");
+
+        try {
+            SmallEncounterData moonlit = loadSavedData(server, "understory_moonlit_trial");
+            SmallEncounterData dynamicEncounter = loadSavedData(server, "understory_small_encounter");
+            check.expect("understory:chapter01/moonlit_islet/moonlit_trial_core".equals(moonlit.coreDeliveryId()),
+                    "小遭遇固定核stateのlegacy固定核IDが再起動後にcanonical化される");
+            check.expect("origin_delivery:restart_fixture".equals(dynamicEncounter.coreDeliveryId()),
+                    "小遭遇動的delivery IDはmigration対象外のまま残る");
+        } catch (Exception e) {
+            check.expect(false, "小遭遇legacy fixtureをdecodeできる");
+            TheUnderstory.LOGGER.error("[HG-0103] encounter migration fixture decode failed", e);
+        }
+
+        MolderEconomyData economy = MolderEconomyData.get(server);
+        MolderEconomyData.CreatureRecord creature = economy.creatures()
+                .get("understory:chapter01/moon_forest/resident_watch");
+        check.expect(creature != null
+                        && creature.pos == 200L
+                        && migrationPlayerB.equals(creature.entityUuid)
+                        && migrationPlayerA.equals(creature.stilledBy)
+                        && creature.stilledAtGameTime == 77L
+                        && creature.attackCount(migrationPlayerA) == 3
+                        && creature.attackCount(migrationPlayerB) == 1,
+                "住人経済stateのlegacy/canonical rowが再起動後にcanonical scalar・攻撃回数maxでmergeされる");
+        check.expect(creature != null && !economy.creatures().containsKey("understory:vs23_resident_watch"),
+                "住人経済stateからlegacy row keyが消える");
+    }
+
+
+    private static SmallEncounterData loadSavedData(MinecraftServer server, String dataName) throws Exception {
+        Path path = server.getWorldPath(LevelResource.ROOT).resolve("data").resolve(dataName + ".dat");
+        CompoundTag root = NbtIo.readCompressed(path, NbtAccounter.unlimitedHeap());
+        return SmallEncounterData.load(root.getCompound("data"), server.registryAccess());
     }
 
     private static void verifyLegacyChapterMigration(MinecraftServer server, VerificationChecker check) {

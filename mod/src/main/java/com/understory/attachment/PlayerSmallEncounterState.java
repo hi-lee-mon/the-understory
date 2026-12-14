@@ -1,5 +1,6 @@
 package com.understory.attachment;
 
+import com.understory.content.PlacementIdMigration;
 import com.understory.save.NbtAttachmentSerializer;
 import com.understory.save.SaveSchemaSupport;
 import com.understory.save.UnknownTagFields;
@@ -20,7 +21,7 @@ public record PlayerSmallEncounterState(
         Map<String, EncounterRecord> sites,
         UnknownTagFields unknownFields,
         UnknownTagFields unknownSiteEntries) {
-    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
     public static final PlayerSmallEncounterState EMPTY = new PlayerSmallEncounterState(
             CURRENT_SCHEMA_VERSION, "", 0L, Map.of(), UnknownTagFields.empty(), UnknownTagFields.empty());
     public static final NbtAttachmentSerializer<PlayerSmallEncounterState> SERIALIZER = new NbtAttachmentSerializer<>(
@@ -95,7 +96,7 @@ public record PlayerSmallEncounterState(
                     tag.getBoolean("unfinished_page"),
                     tag.getBoolean("fallback_core"),
                     tag.getBoolean("fixed_core"),
-                    tag.getString("core_delivery_id"),
+                    canonicalFixedCoreDelivery(tag.getBoolean("fixed_core"), tag.getString("core_delivery_id")),
                     tag.getLong("completed_game_time"),
                     tag.getLong("unfinished_since_game_time"),
                     tag.getLong("last_small_compass_game_time"),
@@ -202,7 +203,7 @@ public record PlayerSmallEncounterState(
             rootClaimed.remove("sites");
         }
         return new PlayerSmallEncounterState(
-                version.storedVersion(),
+                Math.max(version.storedVersion(), CURRENT_SCHEMA_VERSION),
                 latestSite,
                 tag.getLong("last_small_compass_game_time"),
                 migratedSites,
@@ -227,6 +228,12 @@ public record PlayerSmallEncounterState(
         }
         unknownFields.mergeInto(tag);
         return tag;
+    }
+
+
+    /** 固定核として保存された配置IDだけをcanonical化する。由来配送の動的IDには触れない。 */
+    private static String canonicalFixedCoreDelivery(boolean fixedCore, String coreDeliveryId) {
+        return fixedCore ? PlacementIdMigration.canonicalize(coreDeliveryId) : coreDeliveryId;
     }
 
     public PlayerSmallEncounterState withSiteRecord(EncounterRecord record) {

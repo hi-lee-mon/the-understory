@@ -1,5 +1,7 @@
 package com.understory.salvage;
 
+import com.understory.TheUnderstory;
+import com.understory.content.PlacementIdMigration;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -23,7 +25,7 @@ import java.util.UUID;
  * 静的な配置定義は JSON に置き、ここには実体化済み/取得済みだけを置く。
  */
 public class ContentPlacementData extends SavedData {
-    public static final int CURRENT_SCHEMA_VERSION = 4;
+    public static final int CURRENT_SCHEMA_VERSION = 5;
     public static final String DATA_NAME = "understory_content_placements";
 
     private int schemaVersion = CURRENT_SCHEMA_VERSION;
@@ -36,7 +38,8 @@ public class ContentPlacementData extends SavedData {
 
     public static ContentPlacementData load(CompoundTag tag, HolderLookup.Provider registries) {
         ContentPlacementData data = new ContentPlacementData();
-        data.schemaVersion = tag.contains("schema_version") ? tag.getInt("schema_version") : 1;
+        data.schemaVersion = Math.max(tag.contains("schema_version") ? tag.getInt("schema_version") : 1, CURRENT_SCHEMA_VERSION);
+        Map<String, Boolean> canonicalSources = new HashMap<>();
         ListTag rows = tag.getList("placements", Tag.TAG_COMPOUND);
         for (int i = 0; i < rows.size(); i++) {
             CompoundTag row = rows.getCompound(i);
@@ -61,19 +64,27 @@ public class ContentPlacementData extends SavedData {
                     // 壊れた1行だけで配置台帳全体を読み落とさない。
                 }
             }
-            String placementId = row.getString("placement_id");
-            PlacementState previous = data.placements.put(placementId, state);
-            if (previous != null) {
+            String storedPlacementId = row.getString("placement_id");
+            String placementId = PlacementIdMigration.canonicalize(storedPlacementId);
+            boolean canonicalSource = placementId.equals(storedPlacementId);
+            PlacementState previous = data.placements.get(placementId);
+            if (previous == null) {
+                data.placements.put(placementId, state);
+                canonicalSources.put(placementId, canonicalSource);
+                data.indexPosition(placementId, state);
+            } else {
+                boolean previousCanonicalSource = canonicalSources.getOrDefault(placementId, true);
                 data.unindexPosition(placementId, previous);
+                mergePlacementState(placementId, previous, state, previousCanonicalSource, canonicalSource);
+                canonicalSources.put(placementId, previousCanonicalSource || canonicalSource);
+                data.indexPosition(placementId, previous);
             }
-            data.indexPosition(placementId, state);
         }
         return data;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        schemaVersion = CURRENT_SCHEMA_VERSION;
         tag.putInt("schema_version", schemaVersion);
         ListTag rows = new ListTag();
         for (Map.Entry<String, PlacementState> entry : placements.entrySet()) {
@@ -100,6 +111,65 @@ public class ContentPlacementData extends SavedData {
         }
         tag.put("placements", rows);
         return tag;
+    }
+
+
+    /** v5 migrationで旧rowとcanonical rowが衝突したとき、状態を落とさず1行へ畳む。 */
+    private static void mergePlacementState(String placementId, PlacementState target, PlacementState incoming,
+                                            boolean targetCanonicalSource, boolean incomingCanonicalSource) {
+        boolean materialized = target.materialized || incoming.materialized;
+        boolean superseded = target.superseded || incoming.superseded;
+        boolean defeated = target.defeated || incoming.defeated;
+        int schemaVersion = Math.max(target.schemaVersion, incoming.schemaVersion);
+
+        UUID takenBy = null;
+        long takenAt = 0L;
+        if (target.takenBy != null && incoming.takenBy != null) {
+            if (target.takenAt < incoming.takenAt) {
+                takenBy = target.takenBy;
+                takenAt = target.takenAt;
+            } else if (incoming.takenAt < target.takenAt) {
+                takenBy = incoming.takenBy;
+                takenAt = incoming.takenAt;
+            } else {
+                PlacementState canonical = incomingCanonicalSource && !targetCanonicalSource ? incoming : target;
+                takenBy = canonical.takenBy;
+                takenAt = canonical.takenAt;
+            }
+        } else if (target.takenBy != null) {
+            takenBy = target.takenBy;
+            takenAt = target.takenAt;
+        } else if (incoming.takenBy != null) {
+            takenBy = incoming.takenBy;
+            takenAt = incoming.takenAt;
+        }
+
+        PlacementState positionPreferred = incomingCanonicalSource && !targetCanonicalSource ? incoming : target;
+        PlacementState positionFallback = positionPreferred == incoming ? target : incoming;
+        boolean hasPosition = positionPreferred.hasPosition || positionFallback.hasPosition;
+        long position = positionPreferred.hasPosition ? positionPreferred.position : positionFallback.position;
+
+        boolean stateDiverged = target.materialized != incoming.materialized
+                || target.superseded != incoming.superseded
+                || target.defeated != incoming.defeated
+                || !java.util.Objects.equals(target.takenBy, incoming.takenBy)
+                || target.takenAt != incoming.takenAt
+                || target.hasPosition != incoming.hasPosition
+                || target.position != incoming.position
+                || !target.acquiredBy.equals(incoming.acquiredBy);
+        if (stateDiverged) {
+            TheUnderstory.LOGGER.warn("Content placement migration merged diverged rows for {} (canonical row preferred for position/taken ties)", placementId);
+        }
+
+        target.materialized = materialized;
+        target.superseded = superseded;
+        target.defeated = defeated;
+        target.schemaVersion = schemaVersion;
+        target.takenBy = takenBy;
+        target.takenAt = takenAt;
+        target.hasPosition = hasPosition;
+        target.position = position;
+        target.acquiredBy.addAll(incoming.acquiredBy);
     }
 
     /** 検証や移行で、保存済みスナップショットの内容をこのインスタンスへ復元する。 */
