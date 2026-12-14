@@ -1,6 +1,7 @@
 package com.understory.client;
 
 import com.understory.network.CloseBookPayload;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.BookEditScreen;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
@@ -13,7 +14,9 @@ public final class BookReadingClientHooks {
     }
 
     public static void onScreenClosing(ScreenEvent.Closing event) {
-        if (isBookScreen(event.getScreen())) {
+        // 切断処理に伴う画面破棄では送信先が既に無いことがある。server側はlogoutで状態を掃除するため、
+        // 接続が残る通常closeだけを送ればよい。
+        if (isBookScreen(event.getScreen()) && Minecraft.getInstance().getConnection() != null) {
             PacketDistributor.sendToServer(new CloseBookPayload());
         }
     }
