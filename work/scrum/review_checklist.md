@@ -138,6 +138,8 @@
 - [ ] **D77 派生投影を安易に第二正本へしていないか**：表示用・性能用の集計を別SavedDataへ複製するとき、元データと別ファイル/別保存周期の冪等性をsequenceだけで誤魔化していないか。既存正本から小さい集計キーやindexで再構成できるなら二重正本を避け、やむを得ず複製する場合はcrash/backup復元を含む再構築手順を持つか（既出事例：HG-0106設計レビューで、heap投影SavedDataを新設するとplayerdataとの非原子性問題を生む型を検出）
 - [ ] **D78 容量縮退やcleanupが進行中の物語対象を壊していないか**：古い順削除・degrade・アーカイブ化で、ボス/遭遇コア・序章の呼び水・pickup locked配達など進行中の物を対象へ含めていないか。保護条件と保護解除条件を明示し、保護中も容量・indexが矛盾しないか（既出事例：HG-0106設計レビューで、遭遇コアやinvitationBaitが古い物順degradeで消えうる型を検出）
 - [ ] **D79 server正本の全詳細をclientへ自動syncしていないか**：個別層attachmentやSavedDataをclientへ送るとき、現行consumerのない履歴・登録鍵・詳細統計まで全量syncしていないか。owner-onlyであってもnetwork projectionをwhitelist化し、将来必要な項目だけ明示追加するか（既出事例：HG-0106設計レビューで、`PlayerDiscards` の全詳細owner syncがclient consumerなしに残る型を検出）
+- [ ] **D80 ホットパスのmetadata巡回で重いsnapshotを深複製していないか**：定期tickやindex scanが状態・ID・件数だけを必要とするとき、SavedData行のItemStack/NBT全体をcopyしていないか。snapshotが必要な経路とmetadata projectionを分け、projection側はitemTagを空にするか軽量recordにするか（既出事例：HG-0106a実装レビューで、遭遇core選択や実体化前の状態確認がfull item snapshot付きcopyを読みうる型を検出）
+- [ ] **D81 状態別の個数分解を未設定時推定だけで済ませていないか**：active/degraded/custodyのように合計不変を持つ個数bucketを、初回migrationや0埋めだけで済ませていないか。load/putではstatusに応じて不変条件へ正規化し、active行にcustodyが混ざる等の矛盾を残さないか（既出事例：HG-0106a実装レビューで、明示値が片方だけあるrecordで合計不変が壊れうる型を検出）
 
 ## E. 受入れ条件の質
 
@@ -298,3 +300,5 @@
 | D72 migration差分の値オブジェクト参照比較、D73 migration基準集合の将来追加凍結、D74 ID renameによる否定断言空振り化 | HG-0105c実装レビューで検出した、UUID参照差による誤warn・137件migration表への本番配置全集合同定・旧prefix否定断言の恒真化の型 | 2026-12-14 |
 | D75 ID renameの決定論seed変化、D76 検証再生成対象の過剰clear | HG-0105c Devin Reviewで検出した、canonical化による巡回/宝箱抽選変化とVS-24による月の林全配置再生成の型 | 2026-12-14 |
 | C37 正典個別記憶の無選別正本化、D77 派生投影の第二正本化、D78 容量縮退による物語対象破壊、D79 server正本全詳細sync | HG-0106設計レビューで検出した、二度棄て無選別snapshot・heap投影二重化・進行コアdegrade・未使用全量syncの型 | 2026-12-14 |
+| D80 ホットパスmetadata巡回の重いsnapshot深複製 | HG-0106a実装レビューで検出した、遭遇core選択が毎秒full item snapshot付きcopyを読みうる型 | 2026-12-14 |
+| D81 状態別個数分解の未設定時推定止まり | HG-0106a実装レビューで検出した、明示値が片方だけあるrecordで合計不変が壊れうる型 | 2026-12-14 |

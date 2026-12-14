@@ -16,6 +16,8 @@ import com.understory.salvage.SalvageObjectEntity;
 import com.understory.worldgen.UnderstoryLevelStems;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -134,6 +136,10 @@ public final class OriginDeliveryService {
         record.gameTime = gameTime;
         record.serializedBytes = serializedBytes;
         record.memoryCount = individualCount;
+        record.activeMemoryCount = individualCount;
+        record.itemId = BuiltInRegistries.ITEM.getKey(snapshot.getItem()).toString();
+        var customName = snapshot.get(DataComponents.CUSTOM_NAME);
+        record.customName = customName == null ? "" : customName.getString();
         var saved = snapshot.save(player.serverLevel().registryAccess());
         if (!(saved instanceof net.minecraft.nbt.CompoundTag itemTag)) {
             return new EnqueueResult(false, "", OUTCOME_AGGREGATE_FALLBACK, serializedBytes, 0, input.getCount());
@@ -208,10 +214,8 @@ public final class OriginDeliveryService {
         OriginDeliveryData data = deliveryData(level.getServer());
         ContentPlacementData placements = ContentPlacementService.placementData(level.getServer());
         synchronized (PENDING) {
-            for (OriginDeliveryData.DeliveryRecord record : data.recordsView().values()) {
-                if ((!OriginDeliveryData.STATUS_UNDELIVERED.equals(record.status)
-                        && !OriginDeliveryData.STATUS_MATERIALIZED.equals(record.status))
-                        || placements.isTaken(record.placementId())) {
+            for (OriginDeliveryData.DeliveryRecord record : data.activeRecords()) {
+                if (placements.isTaken(record.placementId())) {
                     continue;
                 }
                 if (!isKnownDestination(record.destination)) {
@@ -231,7 +235,7 @@ public final class OriginDeliveryService {
             OriginDeliveryData data = deliveryData(event.getServer());
             ContentPlacementData placements = ContentPlacementService.placementData(event.getServer());
             synchronized (PENDING) {
-                for (OriginDeliveryData.DeliveryRecord record : data.recordsView().values()) {
+                for (OriginDeliveryData.DeliveryRecord record : data.activeRecords()) {
                     if (OriginDeliveryData.STATUS_UNDELIVERED.equals(record.status)
                             && !placements.isTaken(record.placementId())) {
                         PENDING.add(record.id);
@@ -252,11 +256,8 @@ public final class OriginDeliveryService {
     public static int syncNow(MinecraftServer server) {
         OriginDeliveryData data = deliveryData(server);
         synchronized (PENDING) {
-            for (OriginDeliveryData.DeliveryRecord record : data.recordsView().values()) {
-                if (OriginDeliveryData.STATUS_UNDELIVERED.equals(record.status)
-                        || OriginDeliveryData.STATUS_MATERIALIZED.equals(record.status)) {
-                    PENDING.add(record.id);
-                }
+            for (OriginDeliveryData.DeliveryRecord record : data.activeRecords()) {
+                PENDING.add(record.id);
             }
         }
         return processPending(server);
@@ -287,7 +288,8 @@ public final class OriginDeliveryService {
 
     private static boolean materialize(MinecraftServer server, String deliveryId) {
         OriginDeliveryData data = deliveryData(server);
-        Optional<OriginDeliveryData.DeliveryRecord> maybeRecord = data.record(deliveryId);
+        // 状態確認はmetadata projectionで行い、重いsnapshotは実際に復元する直前だけ読む。
+        Optional<OriginDeliveryData.DeliveryRecord> maybeRecord = data.recordMetadata(deliveryId);
         if (maybeRecord.isEmpty()) {
             return false;
         }
@@ -305,7 +307,10 @@ public final class OriginDeliveryService {
             return false;
         }
         boolean malformed = record.ownerUuid == null || !isKnownDestination(record.destination);
-        Optional<ItemStack> parsed = malformed ? Optional.empty() : ItemStack.parse(level.registryAccess(), record.itemTag.copy());
+        Optional<ItemStack> parsed = malformed
+                ? Optional.empty()
+                : data.record(record.id).flatMap(snapshotRecord ->
+                        ItemStack.parse(level.registryAccess(), snapshotRecord.itemTag));
         if (parsed.isEmpty() || parsed.get().isEmpty()) {
             data.markInvalid(record.id);
             TheUnderstory.LOGGER.warn("[VS-18] 由来物スナップショットを復元できないため無効化: {}", record.id);

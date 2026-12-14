@@ -97,7 +97,7 @@ public final class MolderMassService {
             return;
         }
         if (data.hasCoreDelivery()) {
-            Optional<OriginDeliveryData.DeliveryRecord> current = OriginDeliveryService.deliveryData(server).record(data.coreDeliveryId());
+            Optional<OriginDeliveryData.DeliveryRecord> current = OriginDeliveryService.deliveryData(server).recordMetadata(data.coreDeliveryId());
             if (current.isPresent() && isAvailable(server, current.get())) {
                 return;
             }
@@ -124,7 +124,7 @@ public final class MolderMassService {
     }
 
     private static Optional<OriginDeliveryData.DeliveryRecord> nextStagnationRecord(MinecraftServer server) {
-        return OriginDeliveryService.deliveryData(server).recordsView().values().stream()
+        return OriginDeliveryService.deliveryData(server).activeRecords().stream()
                 .filter(record -> OriginDeliveryService.DESTINATION_STAGNATION.equals(record.destination))
                 .filter(record -> isAvailable(server, record))
                 .min(Comparator.comparingInt(record -> record.sequence));
@@ -446,7 +446,7 @@ public final class MolderMassService {
             return false;
         }
         String deliveryId = parsedDeliveryId.orElseThrow();
-        Optional<OriginDeliveryData.DeliveryRecord> record = OriginDeliveryService.deliveryData(server).record(deliveryId);
+        Optional<OriginDeliveryData.DeliveryRecord> record = OriginDeliveryService.deliveryData(server).recordMetadata(deliveryId);
         if (record.isEmpty() || !OriginDeliveryService.DESTINATION_STAGNATION.equals(record.get().destination)) {
             return false;
         }

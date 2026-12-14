@@ -2,24 +2,33 @@ package com.understory.verify;
 
 import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerChapter01State;
+import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.PlayerForeignLeftoversState;
 import com.understory.attachment.PlayerMolderState;
 import com.understory.attachment.PlayerNomiState;
 import com.understory.attachment.PlayerPrologueState;
 import com.understory.attachment.PlayerSmallEncounterState;
 import com.understory.attachment.PlayerVillageState;
+import com.understory.discard.OriginDeliveryData;
+import io.netty.buffer.Unpooled;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.network.Filterable;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.WritableBookContent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -42,6 +51,7 @@ public final class Vs36SaveSchemaVerification {
         verifyForeignLeftovers(check, event.getServer().registryAccess());
         verifyNomi(check);
         verifySchemaRules(check);
+        verifyOriginDeliveryLifecycle(check, event.getServer());
         verifyPlacementIdMigrations(check, event.getServer());
         check.finish("vs36");
     }
@@ -827,6 +837,213 @@ public final class Vs36SaveSchemaVerification {
                         && com.understory.content.UnderstoryContentManager.placements()
                         .get(net.minecraft.resources.ResourceLocation.parse(canonicalMaterial1)) != null,
                 "配置lookup: legacy IDは暗黙成功させずcanonical IDだけを本番配置として読む");
+    }
+
+
+    private static void verifyOriginDeliveryLifecycle(VerificationChecker check, net.minecraft.server.MinecraftServer server) {
+        HolderLookup.Provider registries = server.registryAccess();
+        UUID owner = UUID.fromString("7e571737-0000-4000-8000-000000000201");
+        UUID picker = UUID.fromString("7e571737-0000-4000-8000-000000000202");
+        CompoundTag legacy = new CompoundTag();
+        legacy.putInt("schema_version", 1);
+        legacy.putInt("next_sequence", 4);
+        ListTag rows = new ListTag();
+        rows.add(deliveryRow("owner:active", 1, owner, "materialized", "device-a", 5, namedPaper(registries, 5, "届いた紙")));
+        rows.add(deliveryRow("owner:returned", 2, owner, "returned_to_owner", "device-a", 4, namedPaper(registries, 4, "返った紙")));
+        rows.add(deliveryRow("owner:invalid", 3, owner, "invalid", "device-b", 3, namedPaper(registries, 3, "壊れた紙")));
+        legacy.put("records", rows);
+
+        OriginDeliveryData data = OriginDeliveryData.load(legacy, registries);
+        CompoundTag migratedSave = data.save(new CompoundTag(), registries);
+        CompoundTag activeSaved = deliveryRowById(migratedSave, "owner:active");
+        CompoundTag returnedSaved = deliveryRowById(migratedSave, "owner:returned");
+        CompoundTag invalidSaved = deliveryRowById(migratedSave, "owner:invalid");
+        check.expect(data.schemaVersion() == 2 && migratedSave.getInt("schema_version") == 2,
+                "origin_deliveries v2: v1台帳をschema_version=2へ移行する");
+        check.expect(activeSaved != null && activeSaved.contains("item")
+                        && "minecraft:paper".equals(activeSaved.getString("item_id"))
+                        && "届いた紙".equals(activeSaved.getString("custom_name"))
+                        && activeSaved.getInt("active_memory_count") == 5,
+                "origin_deliveries v2: active行はitem snapshotとitemId/customName/active memoryを保持する");
+        check.expect(returnedSaved != null && !returnedSaved.contains("item")
+                        && "minecraft:paper".equals(returnedSaved.getString("item_id"))
+                        && "返った紙".equals(returnedSaved.getString("custom_name"))
+                        && returnedSaved.getInt("memory_count") == 4
+                        && returnedSaved.getInt("active_memory_count") == 0
+                        && returnedSaved.getInt("custody_count") == 4,
+                "origin_deliveries v2: custody行はsnapshotを落としてcompact metadataとcustody数を残す");
+        check.expect(invalidSaved != null && !invalidSaved.contains("item")
+                        && invalidSaved.getInt("degraded_count") == 3
+                        && invalidSaved.getInt("active_memory_count") == 0,
+                "origin_deliveries v2: invalid行はsnapshotを落としてclosed集計へ移す");
+        OriginDeliveryData roundtrip = OriginDeliveryData.load(migratedSave, registries);
+        OriginDeliveryData.DeliveryRecord roundtripActive = roundtrip.record("owner:active").orElseThrow();
+        OriginDeliveryData.DeliveryRecord roundtripReturned = roundtrip.record("owner:returned").orElseThrow();
+        OriginDeliveryData.DeliveryRecord roundtripInvalid = roundtrip.record("owner:invalid").orElseThrow();
+        check.expect(roundtrip.schemaVersion() == 2
+                        && !roundtripActive.itemTag.isEmpty()
+                        && roundtripReturned.itemTag.isEmpty()
+                        && roundtripInvalid.itemTag.isEmpty()
+                        && "返った紙".equals(roundtripReturned.customName)
+                        && roundtripReturned.memoryCount == roundtripReturned.activeMemoryCount
+                        + roundtripReturned.degradedCount + roundtripReturned.custodyCount,
+                "origin_deliveries v2: migration後のsave/load roundtripでactive snapshotとterminal compact archiveを保つ");
+        check.expect(data.countForDevice("device-a") == 9,
+                "origin_deliveries v2: HG-0106aでは従来の累積capacity意味を変えない");
+        check.expect(data.recordsView().values().stream()
+                        .allMatch(row -> row.memoryCount == row.activeMemoryCount + row.degradedCount + row.custodyCount),
+                "origin_deliveries v2: memoryCount=active+degraded+custodyの不変条件をmigrationで満たす");
+        OriginDeliveryData overflowData = OriginDeliveryData.create();
+        for (int index = 0; index < 2; index++) {
+            OriginDeliveryData.DeliveryRecord overflowRow = overflowData.createRecord("overflow");
+            overflowRow.ownerUuid = owner;
+            overflowRow.deviceKey = "overflow-device";
+            overflowRow.status = index == 0
+                    ? OriginDeliveryData.STATUS_MATERIALIZED
+                    : OriginDeliveryData.STATUS_RETURNED_TO_OWNER;
+            overflowRow.memoryCount = Integer.MAX_VALUE;
+            overflowData.put(overflowRow);
+        }
+        check.expect(overflowData.countForDevice("overflow-device") == Integer.MAX_VALUE,
+                "origin_deliveries v2: countForDeviceは整数溢れせず飽和する");
+        OriginDeliveryData inconsistentData = OriginDeliveryData.create();
+        OriginDeliveryData.DeliveryRecord inconsistent = inconsistentData.createRecord("inconsistent");
+        inconsistent.ownerUuid = owner;
+        inconsistent.deviceKey = "device-a";
+        inconsistent.status = OriginDeliveryData.STATUS_MATERIALIZED;
+        inconsistent.memoryCount = 10;
+        inconsistent.activeMemoryCount = 2;
+        inconsistent.degradedCount = 3;
+        inconsistent.custodyCount = 1;
+        inconsistentData.put(inconsistent);
+        OriginDeliveryData.DeliveryRecord repaired = inconsistentData.recordMetadata(inconsistent.id).orElseThrow();
+        check.expect(repaired.activeMemoryCount == 7
+                        && repaired.degradedCount == 3
+                        && repaired.custodyCount == 0
+                        && repaired.memoryCount == repaired.activeMemoryCount + repaired.degradedCount + repaired.custodyCount
+                        && repaired.itemTag.isEmpty(),
+                "origin_deliveries v2: 不整合な個数は状態別の正本分解へ修復しmetadata projectionはsnapshotを複製しない");
+        int legacyBytes = compressedSize(legacy);
+        int migratedBytes = compressedSize(migratedSave);
+        int activeRowBytes = compressedSize(activeSaved);
+        int returnedRowBytes = compressedSize(returnedSaved);
+        int invalidRowBytes = compressedSize(invalidSaved);
+        check.expect(legacyBytes > 0 && migratedBytes > 0 && migratedBytes < legacyBytes,
+                "origin_deliveries v2: terminal行圧縮fixtureで保存サイズが減る（legacy=" + legacyBytes + "B, migrated=" + migratedBytes + "B）");
+        check.expect(activeRowBytes > returnedRowBytes && activeRowBytes > invalidRowBytes,
+                "origin_deliveries v2: active/custody/closed別に保存サイズを計測しterminal行がactiveより小さい");
+
+        check.expect(data.activeRecords().size() == 1
+                        && "owner:active".equals(data.activeRecords().getFirst().id)
+                        && data.recordsForOwner(owner).size() == 3
+                        && data.recordsForDevice("device-a").size() == 2,
+                "origin_deliveries v2: status/device/owner indexがterminal行をactive列挙から外す");
+        OriginDeliveryData.DeliveryRecord detached = data.record("owner:active").orElseThrow();
+        detached.status = OriginDeliveryData.STATUS_INVALID;
+        detached.deviceKey = "mutated-copy";
+        check.expect(data.activeRecords().size() == 1
+                        && data.recordsForDevice("device-a").size() == 2,
+                "origin_deliveries v2: record読み出しcopyを書き換えても正本indexが壊れない");
+
+        data.markPicked("owner:active", picker, false);
+        OriginDeliveryData.DeliveryRecord picked = data.record("owner:active").orElseThrow();
+        check.expect(OriginDeliveryData.STATUS_HELD_FOR_RETURN.equals(picked.status)
+                        && picker.equals(picked.heldBy)
+                        && picked.itemTag.isEmpty()
+                        && picked.activeMemoryCount == 0
+                        && picked.custodyCount == 5
+                        && picked.memoryCount == picked.activeMemoryCount + picked.degradedCount + picked.custodyCount
+                        && data.activeRecords().isEmpty(),
+                "origin_deliveries v2: 拾得遷移はsnapshotを落とし個数不変条件を保つ");
+
+        PlayerDiscards detailed = PlayerDiscards.EMPTY
+                .withDiscard(new PlayerDiscards.DiscardRecord("minecraft:paper", 3, 10L, "origin_object", "", "queued", 0, "owner:active"))
+                .withDiscoveredForeignObject("foreign:test")
+                .withAcquiredLore("lore:test")
+                .withRegisteredSalvage("object:understory:test")
+                .withMolderDegree(3)
+                .withExpansionStage(2)
+                .withDiscardSiteGenerated(true)
+                .withPrimaryInvitationTriggered();
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), server.registryAccess());
+        try {
+            PlayerDiscards.STREAM_CODEC.encode(buf, detailed);
+            PlayerDiscards projected = PlayerDiscards.STREAM_CODEC.decode(buf);
+            check.expect(projected.discardHistory().isEmpty()
+                            && projected.discardStatistics().isEmpty()
+                            && projected.registeredSalvageKeys().isEmpty()
+                            && projected.acquiredLoreIds().isEmpty()
+                            && projected.discoveredForeignObjects().isEmpty()
+                            && !projected.discardSiteGenerated()
+                            && projected.molderDegree() == 0
+                            && projected.expansionStage() == 0
+                            && PlayerDiscards.InvitationTriggerState.EMPTY.equals(projected.invitationTriggers())
+                            && projected.schemaVersion() == detailed.schemaVersion(),
+                    "player_discards sync: network projectionはschemaVersion以外の詳細を送らない");
+        } finally {
+            buf.release();
+        }
+    }
+
+
+    private static int compressedSize(CompoundTag tag) {
+        java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+        try {
+            net.minecraft.nbt.NbtIo.writeCompressed(tag, output);
+            return output.size();
+        } catch (java.io.IOException e) {
+            return -1;
+        }
+    }
+
+    private static CompoundTag namedPaper(HolderLookup.Provider registries, int count, String name) {
+        ItemStack stack = new ItemStack(Items.PAPER, count);
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+        List<Filterable<String>> pages = new ArrayList<>();
+        for (int page = 0; page < 16; page++) {
+            pages.add(Filterable.passThrough(heavyPage(page + count * 31 + name.hashCode())));
+        }
+        stack.set(DataComponents.WRITABLE_BOOK_CONTENT, new WritableBookContent(pages));
+        return (CompoundTag) stack.save(registries);
+    }
+
+    private static String heavyPage(int seed) {
+        String chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789あいうえお";
+        StringBuilder pageText = new StringBuilder(1024);
+        int value = 0x5eed + seed * 997;
+        for (int index = 0; index < 1024; index++) {
+            value = value * 1103515245 + 12345;
+            pageText.append(chars.charAt((value >>> 16) & 63));
+        }
+        return pageText.toString();
+    }
+
+    private static CompoundTag deliveryRow(String id, int sequence, UUID owner, String status, String deviceKey,
+                                           int memoryCount, CompoundTag itemTag) {
+        CompoundTag row = new CompoundTag();
+        row.putString("id", id);
+        row.putInt("sequence", sequence);
+        row.putUUID("owner_uuid", owner);
+        row.putString("owner_name", "schema-owner");
+        row.putString("origin_type", "origin_object");
+        row.putString("destination", "path_corner");
+        row.putString("status", status);
+        row.putString("device_key", deviceKey);
+        row.putString("device_type", "l1");
+        row.putInt("memory_count", memoryCount);
+        row.put("item", itemTag);
+        return row;
+    }
+
+    private static CompoundTag deliveryRowById(CompoundTag saved, String id) {
+        ListTag rows = saved.getList("records", Tag.TAG_COMPOUND);
+        for (int index = 0; index < rows.size(); index++) {
+            CompoundTag row = rows.getCompound(index);
+            if (id.equals(row.getString("id"))) {
+                return row;
+            }
+        }
+        return null;
     }
 
     private static CompoundTag placementRow(String placementId, boolean materialized, boolean superseded, boolean defeated,

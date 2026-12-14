@@ -190,6 +190,8 @@ Phase 1 スパイク H-15（個別層データ構造）＋H-04（個別化アイ
 
 **残件（クライアント実機検証工程——H-01 残件とあわせて実施）**：由来札4分岐の視覚確認・LAN 2アカウントでの非漏洩（T-U2-02d）・copyOnDeath の死亡横断・リログ横断。
 
+**同期projection（HG-0106a追記）**：owner-only同期は維持するが、送信内容はserver正本の丸写しではなくwhitelist projectionにする。初版は `PlayerDiscards.schemaVersion` のみで、将来clientが必要になった項目だけを明示追加する。
+
 
 ### 6-2 H-03 検証着地：転移骨格の実装事実（2026-12-04・Issue #13 スパイク）
 

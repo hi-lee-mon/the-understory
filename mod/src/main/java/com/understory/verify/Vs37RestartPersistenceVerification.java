@@ -11,6 +11,8 @@ import com.understory.chapter.ChapterProgressData;
 import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.UnderstoryContentManager;
+import com.understory.discard.OriginDeliveryData;
+import com.understory.discard.OriginDeliveryService;
 import com.understory.encounter.SmallEncounterData;
 import com.understory.molder.MolderEconomyData;
 import com.understory.salvage.ContentPlacementData;
@@ -18,15 +20,20 @@ import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectEntity;
 import com.understory.world.SharedWorldStateData;
 import com.understory.worldgen.UnderstoryLevelStems;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -48,6 +55,7 @@ public final class Vs37RestartPersistenceVerification {
     private static final UUID PLAYER_UUID = UUID.fromString("7e571737-0000-4000-8000-000000000037");
     private static final UUID SHARED_OWNER_UUID = UUID.fromString("7e571737-0000-4000-8000-000000000038");
     private static final UUID NOMI_ENTITY_UUID = UUID.fromString("7e571737-0000-4000-8000-000000000039");
+    private static final UUID DELIVERY_OWNER_UUID = UUID.fromString("7e571737-0000-4000-8000-000000000040");
     private static final ResourceLocation RESTART_PLACEMENT = ResourceLocation.fromNamespaceAndPath(
             TheUnderstory.MODID, "chapter01/drift_beach/molder_material_2");
     private static final String PLAYER_NOMI_KEY = TheUnderstory.MODID + ":player_nomi";
@@ -109,6 +117,7 @@ public final class Vs37RestartPersistenceVerification {
         prepareFailed = false;
         try {
             writeSharedState(server);
+            writeOriginDeliveryState(server);
             writePlayerAttachment(server);
             preparedPosition = materializeRestartPlacement(server);
         } catch (Exception e) {
@@ -155,6 +164,7 @@ public final class Vs37RestartPersistenceVerification {
         try {
             check.expect(!prepareFailed, "verify phaseの配置準備で例外が発生しない");
             verifySharedState(server, check);
+            verifyOriginDeliveryState(server, check);
             verifyPlayerAttachment(server, check);
             verifyLegacyPlayerAttachmentMigration(server, check);
             verifyLegacyChapterMigration(server, check);
@@ -203,6 +213,87 @@ public final class Vs37RestartPersistenceVerification {
     private static SharedWorldStateData sharedWorldState(MinecraftServer server) {
         return server.overworld().getDataStorage()
                 .computeIfAbsent(SharedWorldStateData.factory(), SharedWorldStateData.DATA_NAME);
+    }
+
+
+    private static void writeOriginDeliveryState(MinecraftServer server) {
+        OriginDeliveryData data = OriginDeliveryService.deliveryData(server);
+        data.clearOwnerRecords(DELIVERY_OWNER_UUID);
+        data.put(deliveryFixture(server, "vs37_delivery_active", 9101, OriginDeliveryData.STATUS_MATERIALIZED, 2, "再起動後の紙"));
+        data.put(deliveryFixture(server, "vs37_delivery_returned", 9102, OriginDeliveryData.STATUS_RETURNED_TO_OWNER, 3, "戻った紙"));
+    }
+
+    private static OriginDeliveryData.DeliveryRecord deliveryFixture(
+            MinecraftServer server, String id, int sequence, String status, int count, String customName) {
+        OriginDeliveryData.DeliveryRecord record = new OriginDeliveryData.DeliveryRecord();
+        record.id = id;
+        record.sequence = sequence;
+        record.ownerUuid = DELIVERY_OWNER_UUID;
+        record.ownerName = "RestartDelivery";
+        record.discardedLocation = "現実";
+        record.originType = "origin_object";
+        record.flavor = "再起動検証の由来物";
+        record.destination = OriginDeliveryService.DESTINATION_PATH_CORNER;
+        record.status = status;
+        record.deviceKey = "vs37_restart_device";
+        record.deviceType = "l1";
+        record.gameTime = 123L;
+        record.memoryCount = count;
+        record.itemId = "minecraft:paper";
+        record.customName = customName;
+        ItemStack stack = new ItemStack(Items.PAPER, count);
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal(customName));
+        if (stack.save(server.overworld().registryAccess()) instanceof CompoundTag itemTag) {
+            record.itemTag = itemTag;
+        }
+        return record;
+    }
+
+    private static void verifyOriginDeliveryState(MinecraftServer server, VerificationChecker check) {
+        OriginDeliveryData data = OriginDeliveryService.deliveryData(server);
+        OriginDeliveryData.DeliveryRecord active = data.record("vs37_delivery_active").orElse(null);
+        OriginDeliveryData.DeliveryRecord returned = data.record("vs37_delivery_returned").orElse(null);
+        check.expect(active != null
+                        && "minecraft:paper".equals(active.itemId)
+                        && "再起動後の紙".equals(active.customName)
+                        && !active.itemTag.isEmpty()
+                        && active.memoryCount == 2
+                        && active.activeMemoryCount == 2
+                        && data.schemaVersion() == OriginDeliveryData.CURRENT_SCHEMA_VERSION,
+                "由来物配達active行のsnapshotとcompact metadataが再起動後も残る");
+        check.expect(returned != null
+                        && OriginDeliveryData.STATUS_RETURNED_TO_OWNER.equals(returned.status)
+                        && "minecraft:paper".equals(returned.itemId)
+                        && "戻った紙".equals(returned.customName)
+                        && returned.itemTag.isEmpty()
+                        && returned.memoryCount == 3
+                        && returned.activeMemoryCount == 0
+                        && returned.custodyCount == 3,
+                "由来物配達custody行はcompact archiveのまま再起動をまたぐ");
+        try {
+            Path path = server.getWorldPath(LevelResource.ROOT).resolve("data").resolve(OriginDeliveryData.DATA_NAME + ".dat");
+            CompoundTag root = NbtIo.readCompressed(path, NbtAccounter.unlimitedHeap());
+            CompoundTag saved = root.getCompound("data");
+            ListTag rows = saved.getList("records", Tag.TAG_COMPOUND);
+            boolean activeHasSnapshot = false;
+            boolean returnedCompact = false;
+            for (int index = 0; index < rows.size(); index++) {
+                CompoundTag row = rows.getCompound(index);
+                if ("vs37_delivery_active".equals(row.getString("id"))) {
+                    activeHasSnapshot = row.contains("item", Tag.TAG_COMPOUND);
+                }
+                if ("vs37_delivery_returned".equals(row.getString("id"))) {
+                    returnedCompact = !row.contains("item")
+                            && row.getInt("custody_count") == 3
+                            && "minecraft:paper".equals(row.getString("item_id"));
+                }
+            }
+            check.expect(activeHasSnapshot && returnedCompact,
+                    "world/dataの配達台帳ではactiveだけsnapshotを持ちcustodyはcompact保存になる");
+        } catch (Exception e) {
+            check.expect(false, "world/dataの配達台帳をraw NBTで確認できる");
+            TheUnderstory.LOGGER.error("[HG-0103] origin delivery persistence fixture decode failed", e);
+        }
     }
 
     private static void writePlayerAttachment(MinecraftServer server) {

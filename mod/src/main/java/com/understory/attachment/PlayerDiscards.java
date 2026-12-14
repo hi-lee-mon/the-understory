@@ -188,8 +188,27 @@ public record PlayerDiscards(
     }
 
     /**
+     * owner-only同期用のclient projection。server正本の詳細履歴・統計・登録鍵は送らず、
+     * 現在clientが必要とするwhitelistだけを残す。初版のwhitelistはschemaVersionのみ。
+     */
+    public PlayerDiscards networkProjection() {
+        return new PlayerDiscards(
+                schemaVersion,
+                false,
+                0,
+                0,
+                Set.of(),
+                List.of(),
+                Map.of(),
+                Set.of(),
+                Set.of(),
+                InvitationTriggerState.EMPTY);
+    }
+
+    /**
      * 同期用にも永続化と同じ Codec/schema_version 系を通す。
      * JSON 文字列ではなく NBT を使い、投棄履歴が増えた場合の文字列長上限を避ける。
+     * encode対象はserver正本ではなく networkProjection のwhitelist projection。
      */
     public static final StreamCodec<RegistryFriendlyByteBuf, PlayerDiscards> STREAM_CODEC = new StreamCodec<>() {
         @Override
@@ -201,7 +220,7 @@ public record PlayerDiscards(
 
         @Override
         public void encode(RegistryFriendlyByteBuf buf, PlayerDiscards value) {
-            if (!(CODEC.encodeStart(NbtOps.INSTANCE, value)
+            if (!(CODEC.encodeStart(NbtOps.INSTANCE, value.networkProjection())
                     .result()
                     .orElseThrow(() -> new IllegalStateException("PlayerDiscards の同期用エンコードに失敗")) instanceof CompoundTag tag)) {
                 throw new IllegalStateException("PlayerDiscards の同期用エンコードが CompoundTag ではありません");

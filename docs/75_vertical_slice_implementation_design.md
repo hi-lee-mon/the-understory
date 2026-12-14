@@ -331,6 +331,8 @@ R-46 への実装回答は「開いた口だけを台帳へ残す」方式とす
 
 S1 の実配置は正典の全章配達ではなく、招待状の呼び水だけを淀み待機、種・農具・月・植物系を果樹園、それ以外を径の隅へ置く最小分類とする。同じ実体は全員に見せ、由来札はツールチップだけを表示者で分岐する。所有者が拾うと `returned_to_owner`、他人が拾うと `held_for_return` を拾得アイテムと共有配達台帳へ保存する。再投棄時は由来そのものだけを残し、返却状態や旧配置IDは新しい配達へ持ち越さない。
 
+**HG-0106aの台帳寿命**：配達状態は `active-in-flow`（`undelivered/materialized`）、`item-custody`（`held_for_return/returned_to_owner`）、`closed`（`degraded/invalid`）へ分ける。full item snapshotを持つのはactiveだけで、custody/closedは `id/owner/itemId/customName/status/deviceKey/gameTime/destination/heldBy/memoryCount` を残すcompact archiveへ落とす。個数は `memoryCount = activeMemoryCount + degradedCount + custodyCount` を不変条件とし、HG-0106a時点では従来の累積capacity意味を変えない。定期巡回は全件copyせずstatus/device/owner indexのmetadata projectionを使い、実物品の復元だけがsnapshot読み出しへ行く。
+
 装置ごとの個別記憶は S1 ではアイテム個数の累積で数える。L1=64・L2=256・名づけ版は倍で、上限をまたぐ投入は収まる分だけ個別記憶へ入れ、残りを集約漂着へ縮退する。正典の「古い物から流れが弱まる」非同期縮退は、配達済み実体の個別性を後から失わせる変換と景観更新を伴うため、S1骨格では新規超過分の縮退に留める。名づけ版判定はカスタム名つき装置アイテムの設置を見る最小実装で、名札を使う正規レシピ/昇格操作は後続課題とする。
 
 NBT スナップショットはネットワークシリアライズ換算64KiBを上限とし、超過・不正な1件だけを集約縮退または無効化する。不正な配達先を既定の径の隅へ流さず、台帳全体やサーバーtickを止めない。装置記憶の合計は飽和集計し、壊れた台帳値の加算で上限判定が整数溢れで抜けないようにする。
