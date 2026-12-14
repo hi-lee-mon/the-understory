@@ -7,10 +7,10 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-14",
-  "summary": "設計レビューと実装分割が完了。次はIssue #244 HG-0107aで計測基盤とsession lifecycleを実装する",
+  "summary": "Issue #244 HG-0107aが完了。次は依存順にIssue #245/#246/#248/#249/#250/#251へ進み、#247と#252は依存完了後に実装する",
   "priority": 55,
   "issues": [243, 244, 245, 246, 247, 248, 249, 250, 251, 252],
-  "prs": [],
+  "prs": [253, 254],
   "refs": [
     "docs/41_playtest_plan.md",
     "work/audits/2026-12-13_problem_inventory.md"
@@ -36,7 +36,7 @@
 
 ## 要点
 
-監査問題06。docs/41 §3.2-2・§6.6の48イベントが48/48未実装であり、L2/L3判定の分母を作れない。Issue #243の設計レビューと実装分割は完了。正典変更は不要と判断した。
+監査問題06。docs/41 §3.2-2・§6.6の48イベントが48/48未実装であり、L2/L3判定の分母を作れない。Issue #243の設計レビューと実装分割は完了。Issue #244 HG-0107aで、後続イベント実装が乗る計測基盤・session lifecycle・公開gate・privacy lintを実装済み。正典変更は不要と判断した。
 
 ## 設計結果（Issue #243）
 
@@ -58,7 +58,7 @@
 
 ## 実装Issue分割
 
-- Issue #244 HG-0107a：計測基盤・session lifecycle・公開gate——**次に着手**
+- Issue #244 HG-0107a：計測基盤・session lifecycle・公開gate——**完了（PR #254）**
 - Issue #245 HG-0107b：転移・死亡・招待状・環礁来訪
 - Issue #246 NAV-01：迷子判定の正典適合（計測と並行するgameplay修正）
 - Issue #247 HG-0107c：navigation計測。NAV-01依存
@@ -68,7 +68,20 @@
 - Issue #251 HG-0107g：client echo・performance・multi sync
 - Issue #252 HG-0107h：catalog/lint・集計script・最終証明。全件完了後
 
-実施順は #244 を先頭にしつつ、#246 NAV-01と #245/#248/#249/#250/#251 を並行可能な作業列として扱う。#247だけはNAV-01依存、#252は全件完了後。PR競合を避けるため実際のマージは直列で進める。
+実施順は #244 を先頭にしつつ、#246 NAV-01と #245/#248/#249/#250/#251 を並行可能な作業列として扱う。#247だけはNAV-01依存、#252は全件完了後。PR競合を避けるため実際のマージは直列で進める。依存グラフは `a→(b,d,f,NAV-01)`、`NAV-01→c`、`d→e`、`(b,e)→g`、全件→h。
+
+
+## HG-0107aの実装結果（Issue #244 / PR #254）
+
+`MeasurementService` を `MinecraftServer` 単位の計測入口として実装し、server権威の append-only JSONL writer、session lifecycle、三段ゲート、optional measurement payload、client hello、共通 `ZoneResolver`、`PlayerMeasurementState` schema v1、観測運営コマンド、privacy lint、posthoc追記scriptを入れた。計測は `config.enabled`・`-Dunderstory.measurement.playtest=true`・Gradle生成marker `playtest=true` の3条件が揃ったときだけ有効で、OFF時はcommand・JSONL出力・client echo送信を起動しない。
+
+session fileは `{tester_id}_{session_id}_{build}_{seed}.jsonl`、SERVER fileは `SERVER_SERVER_{build}_{seed}.jsonl`。先頭有効行が `session.meta` でない既存fileへは追記せず、終端後はposthoc行があってもclosedと判定する。writer busyでprobeできなかった場合やprobe未確定の退出・再接続ではsessionを永久rejectせず、predecessor chainで前世代を確定してから新しいloginを書く。client helloは最大100 tick待ち、初期行はlogin時刻とlogin時点のdimension/pos/zoneを使い、早期切断では `missing_disconnect` としてlogin/logoutを落とさない。
+
+JSONL top-levelは `ts/event/tester_id/session_id/build/seed/dim/pos/layer/data` に限定し、`dim=reality/country/other`、other時だけ `data.dimension_id` を持つ。event sourceやbroadcast IDは `data` 内へ入れる。client payloadは自由JSONを受けず、hello/control/event/sync markerをoptional登録し、送信前にchannel確認する。network VERSIONは既存payloadをbaseline `"1"`、measurement payloadを `"2"` へ分けた。
+
+検証は VS-39 gate matrix `pass=65 fail=0`、privacy lint `PASS files=6`、build PASS、VERIFYなしproduction startup smoke PASS、通常回帰 `vs28 pass=69/vs35 pass=90/vs36 pass=138 fail=0`、再起動回帰 VS-35 `first pass=90/restart pass=67`・VS-37 `write pass=4/verify pass=36` いずれも `fail=0`。save schema lint、handoff graph、placement selftest、measurement privacy selftestもPASS。CI buildとDevin Reviewは最終HEAD `ccb6d9a` でPASS、Devin Reviewは新規指摘0件。
+
+残る前提は、echo handler本体・rate limit・perf/domain event hook・集計script最終版が #245〜#252 の範囲であること、fixtureのfake playerはserver player listへ入らないため `player_count` の実人数挙動は実client/multiplayer検証側で確認すること、計測クラスの物理的配布分離は公開準備問題側の範囲であること。
 
 ## レビュー結果
 
