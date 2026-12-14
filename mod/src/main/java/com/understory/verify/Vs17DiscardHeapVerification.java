@@ -250,6 +250,10 @@ public final class Vs17DiscardHeapVerification {
                     && !categories.containsKey("minecraft:paper")
                     && !categories.containsKey("minecraft:dirt");
             check.expect(aggregate, "ガラクタが正確な物品列でなく種類×量の広い素材系へ集約される");
+            boolean pileComposition = countBlocksAtHeapLevel(siteCenter, net.minecraft.world.level.block.Blocks.COARSE_DIRT) == 4
+                    && countBlocksAtHeapLevel(siteCenter, net.minecraft.world.level.block.Blocks.WHITE_WOOL) == 1;
+            check.expect(pileComposition,
+                    "素材系の登場順が変わっても既存の山を別素材へ重ねず種類×量どおりへ並べ直す");
         }
 
         private void verifyPhysicalObjectsAndAbsence() {
@@ -491,6 +495,18 @@ public final class Vs17DiscardHeapVerification {
                 }
             }
             return center.getY();
+        }
+
+        private int countBlocksAtHeapLevel(BlockPos center, net.minecraft.world.level.block.Block block) {
+            int count = 0;
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    if (country.getBlockState(center.offset(dx, 0, dz)).is(block)) {
+                        count++;
+                    }
+                }
+            }
+            return count;
         }
 
         private boolean hasAbsenceSign(BlockPos center) {

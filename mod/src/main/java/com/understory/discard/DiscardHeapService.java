@@ -400,28 +400,90 @@ public final class DiscardHeapService {
     }
 
     private static int materializeAggregate(ServerLevel level, BlockPos center, Map<HeapCategory, Integer> aggregate) {
-        int cursor = 0;
-        int placedOrPresent = 0;
-        for (Map.Entry<HeapCategory, Integer> entry : aggregate.entrySet()) {
-            int blockCount = aggregateBlockCount(entry.getValue());
-            for (int i = 0; i < blockCount && cursor < PILE_OFFSETS.length; i++, cursor++) {
-                int[] offset = PILE_OFFSETS[cursor];
-                BlockPos pos = center.offset(offset[0], 0, offset[1]);
-                if (pos.equals(center.offset(0, 0, -1))
-                        || pos.equals(center.offset(1, 0, -1))
-                        || pos.equals(center.offset(0, 0, -2))) {
-                    continue;
+        // 既存の山を台帳へ合わせる。登場順のcursorだけで置くと、後から前の素材系が増えたときに
+        // 既存ブロックを置けず、後ろの素材を重複させてしまう。
+        Map<HeapCategory, Integer> presentCounts = new LinkedHashMap<>();
+        Map<BlockPos, HeapCategory> presentPositions = new LinkedHashMap<>();
+        for (HeapCategory category : HeapCategory.values()) {
+            presentCounts.put(category, 0);
+        }
+        for (int[] offset : PILE_OFFSETS) {
+            BlockPos pos = center.offset(offset[0], 0, offset[1]);
+            if (isReservedPilePosition(center, pos)) {
+                continue;
+            }
+            HeapCategory present = heapCategoryOfBlock(level.getBlockState(pos));
+            if (present != null) {
+                presentCounts.put(present, presentCounts.get(present) + 1);
+                presentPositions.put(pos, present);
+            }
+        }
+
+        List<BlockPos> excessPositions = new ArrayList<>();
+        for (HeapCategory category : HeapCategory.values()) {
+            int excess = presentCounts.get(category) - aggregateBlockCount(aggregate.getOrDefault(category, 0));
+            if (excess <= 0) {
+                continue;
+            }
+            for (Map.Entry<BlockPos, HeapCategory> entry : presentPositions.entrySet()) {
+                if (excess <= 0) {
+                    break;
                 }
-                BlockState state = entry.getKey().block.defaultBlockState();
-                if (level.isEmptyBlock(pos) || level.getBlockState(pos).is(state.getBlock())) {
-                    if (!level.getBlockState(pos).is(state.getBlock())) {
-                        level.setBlock(pos, state, 3);
-                    }
-                    placedOrPresent++;
+                if (entry.getValue() == category) {
+                    excessPositions.add(entry.getKey());
+                    excess--;
                 }
             }
         }
+
+        int excessCursor = 0;
+        int placedOrPresent = 0;
+        for (Map.Entry<HeapCategory, Integer> entry : aggregate.entrySet()) {
+            HeapCategory category = entry.getKey();
+            int blockCount = aggregateBlockCount(entry.getValue());
+            int alreadyPresent = Math.min(blockCount, presentCounts.getOrDefault(category, 0));
+            placedOrPresent += alreadyPresent;
+            int remaining = blockCount - alreadyPresent;
+            if (remaining <= 0) {
+                continue;
+            }
+            BlockState state = category.block.defaultBlockState();
+            for (int[] offset : PILE_OFFSETS) {
+                if (remaining <= 0) {
+                    break;
+                }
+                BlockPos pos = center.offset(offset[0], 0, offset[1]);
+                if (isReservedPilePosition(center, pos) || !level.isEmptyBlock(pos)) {
+                    continue;
+                }
+                level.setBlock(pos, state, 3);
+                remaining--;
+                placedOrPresent++;
+            }
+            while (remaining > 0 && excessCursor < excessPositions.size()) {
+                // 既存配置のずれで増えすぎた既知の山材だけを、不足している素材へ置き直す。
+                BlockPos pos = excessPositions.get(excessCursor++);
+                level.setBlock(pos, state, 3);
+                remaining--;
+                placedOrPresent++;
+            }
+        }
         return placedOrPresent;
+    }
+
+    private static boolean isReservedPilePosition(BlockPos center, BlockPos pos) {
+        return pos.equals(center.offset(0, 0, -1))
+                || pos.equals(center.offset(1, 0, -1))
+                || pos.equals(center.offset(0, 0, -2));
+    }
+
+    private static HeapCategory heapCategoryOfBlock(BlockState state) {
+        for (HeapCategory category : HeapCategory.values()) {
+            if (state.is(category.block)) {
+                return category;
+            }
+        }
+        return null;
     }
 
     private static int aggregateBlockCount(int count) {
