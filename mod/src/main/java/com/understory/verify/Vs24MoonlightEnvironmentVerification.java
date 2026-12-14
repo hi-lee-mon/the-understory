@@ -30,6 +30,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /** VS-24 自動検証——月光環境基盤。実行：-Dunderstory.vs24verify=true */
 public final class Vs24MoonlightEnvironmentVerification {
@@ -39,6 +40,8 @@ public final class Vs24MoonlightEnvironmentVerification {
             "understory_vs24_visibility",
             java.util.Comparator.comparingLong(ChunkPos::toLong));
     private static final List<ChunkPos> VISIBLE_CHUNKS = new ArrayList<>();
+    private static final Set<String> VERIFICATION_PLACEMENT_TYPES = Set.of(
+            "moonlight_streak", "molder_root", "waiting_beast");
 
     private Vs24MoonlightEnvironmentVerification() {
     }
@@ -109,9 +112,10 @@ public final class Vs24MoonlightEnvironmentVerification {
         List<ServerPlayer> players = new ArrayList<>();
         try {
             captureRootPassages(level, rootPassageBefore);
-            for (ResourceLocation id : UnderstoryContentManager.placements().keySet()) {
-                if (id.getPath().startsWith("chapter01/moon_forest/")) {
-                    placements.clearPlacement(id.toString());
+            for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
+                if (entry.getKey().getPath().startsWith("chapter01/moon_forest/")
+                        && VERIFICATION_PLACEMENT_TYPES.contains(entry.getValue().type())) {
+                    placements.clearPlacement(entry.getKey().toString());
                 }
             }
             cycle.resetForTest();
@@ -163,7 +167,18 @@ public final class Vs24MoonlightEnvironmentVerification {
     }
 
     private static void materializeAll(ServerLevel level) {
-        VerificationWorld.materializePlacements(level, "chapter01/moon_forest/");
+        // VS-24が触るのは月光環境の3型だけ。構造物・宝箱・拾得物まで台帳を消して再生成すると、
+        // 既存ワールドでプレイヤーが置いたブロックを検証が上書きする。
+        for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
+            if (!entry.getKey().getPath().startsWith("chapter01/moon_forest/")
+                    || !VERIFICATION_PLACEMENT_TYPES.contains(entry.getValue().type())) {
+                continue;
+            }
+            ContentPlacementService.resolvePosition(entry.getValue()).ifPresent(pos -> {
+                level.getChunkSource().getChunk(pos.x() >> 4, pos.z() >> 4, true);
+                ContentPlacementService.materialize(level, entry.getKey().toString(), entry.getValue(), pos);
+            });
+        }
     }
 
     private static void captureRootPassages(ServerLevel level, Map<BlockPos, BlockState> out) {
