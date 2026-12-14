@@ -1,5 +1,7 @@
 package com.understory.salvage;
 
+import net.minecraft.resources.ResourceLocation;
+
 import java.util.Optional;
 import java.util.UUID;
 
@@ -33,6 +35,50 @@ public final class ContentPlacementIds {
 
     public static String discardObjectBase(UUID owner, String originType, String itemId) {
         return discardObjectOwnerPrefix(owner) + originType + ":" + itemId;
+    }
+
+
+    /**
+     * `discard_object:<owner>:<originType>:<namespace>:<path>:<generation>` の厳密な分解。
+     * itemId自身の `:` と世代suffixを混同しないよう、owner/種別/resource locationの形を先に確かめる。
+     * generationがint範囲を超える場合は overflow=true で返し、呼び出し側がceilingへ無判断で畳み込まないようにする。
+     */
+    public static Optional<DiscardObjectGeneration> parseDiscardObjectGeneration(String placementId) {
+        if (!isDiscardObject(placementId)) {
+            return Optional.empty();
+        }
+        String[] parts = placementId.split(":", -1);
+        if (parts.length != 6 || !"discard_object".equals(parts[0])) {
+            return Optional.empty();
+        }
+        try {
+            UUID.fromString(parts[1]);
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+        if (parts[2].isEmpty() || parts[3].isEmpty() || parts[4].isEmpty()
+                || ResourceLocation.tryParse(parts[3] + ":" + parts[4]) == null
+                || parts[5].isEmpty() || !parts[5].chars().allMatch(Character::isDigit)) {
+            return Optional.empty();
+        }
+        final long parsed;
+        try {
+            parsed = Long.parseLong(parts[5]);
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
+        boolean overflow = parsed > Integer.MAX_VALUE;
+        int generation = overflow ? Integer.MAX_VALUE : (int) parsed;
+        int suffixStart = placementId.lastIndexOf(':');
+        return Optional.of(new DiscardObjectGeneration(placementId.substring(0, suffixStart), generation, overflow));
+    }
+
+    public record DiscardObjectGeneration(String baseId, int generation, boolean overflow) {
+    }
+
+    /** generationを除く `discard_object:<owner>:<originType>:<namespace>:<path>` 部分の形だけを確かめる。 */
+    public static boolean isDiscardObjectBase(String baseId) {
+        return baseId != null && parseDiscardObjectGeneration(baseId + ":0").isPresent();
     }
 
     public static boolean isOriginDelivery(String placementId) {

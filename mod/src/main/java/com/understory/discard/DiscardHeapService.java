@@ -537,6 +537,18 @@ public final class DiscardHeapService {
             }
             String placementBaseId = ContentPlacementIds.discardObjectBase(owner, type.originType(), type.itemId());
             String placementId = placementBaseId + ":" + type.count();
+            Optional<Integer> takenGeneration = placementData.latestTakenGeneration(placementBaseId + ":");
+            int maxSuperseded = placementData.discardObjectMaxSupersededGeneration(placementBaseId).orElse(0);
+            boolean impossibleTaken = takenGeneration.map(taken -> taken > type.count()).orElse(false);
+            boolean impossibleSuperseded = maxSuperseded >= type.count();
+            if (impossibleTaken || impossibleSuperseded) {
+                // countは累積値なので、現在countを超えるceilingは保存破損だけが作れる。
+                // 無警告で全世代を拾得済み扱いせず、将来のcount増加へ届く範囲へ修復する。
+                TheUnderstory.LOGGER.warn("Discard object generation ceiling exceeds current count for {} (count={}, taken={}, superseded={}); clamped",
+                        placementBaseId, type.count(), takenGeneration.orElse(0), maxSuperseded);
+                placementData.clampDiscardObjectGenerationCeilings(placementBaseId, type.count());
+                takenGeneration = placementData.latestTakenGeneration(placementBaseId + ":");
+            }
             if (placementData.isTaken(placementId)) {
                 continue;
             }
@@ -550,8 +562,7 @@ public final class DiscardHeapService {
                     existing = Optional.empty();
                 }
             }
-            Optional<Integer> takenGeneration = placementData.latestTakenGeneration(placementBaseId + ":");
-            if (takenGeneration.isPresent() && takenGeneration.orElseThrow() == type.count()) {
+            if (takenGeneration.isPresent() && takenGeneration.orElseThrow() >= type.count()) {
                 continue;
             }
             Optional<Integer> materializedGeneration = placementData.latestMaterializedGeneration(placementBaseId + ":");

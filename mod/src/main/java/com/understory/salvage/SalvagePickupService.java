@@ -47,8 +47,11 @@ public final class SalvagePickupService {
             return false;
         }
         ContentPlacementData state = ContentPlacementService.placementData(player.server);
-        if ((SalvageObjectData.WORLD_UNIQUE.equals(entity.layer()) || SalvageObjectData.SHARED_ORIGIN.equals(entity.layer()))
-                && state.isTaken(entity.placementId())) {
+        boolean sharedLayer = SalvageObjectData.WORLD_UNIQUE.equals(entity.layer()) || SalvageObjectData.SHARED_ORIGIN.equals(entity.layer());
+        boolean staleDiscardGeneration = ContentPlacementIds.isDiscardObject(entity.placementId()) && state.isSuperseded(entity.placementId());
+        boolean terminalOriginDelivery = ContentPlacementIds.isOriginDelivery(entity.placementId())
+                && com.understory.discard.OriginDeliveryService.isTerminalPlacement(player.server, entity.placementId());
+        if (sharedLayer && (state.isTaken(entity.placementId()) || staleDiscardGeneration || terminalOriginDelivery)) {
             entity.discard();
             return false;
         }
@@ -89,17 +92,24 @@ public final class SalvagePickupService {
             player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), current.withAcquiredLore(loreId));
         });
         long gameTime = player.serverLevel().getGameTime();
+        boolean originDelivery = ContentPlacementIds.isOriginDelivery(entity.placementId());
         if (SalvageObjectData.INDIVIDUAL.equals(entity.layer())) {
             state.markAcquired(entity.placementId(), player.getUUID(), ContentPlacementService.PLACEMENT_SCHEMA_VERSION);
+        } else if (originDelivery) {
+            boolean archived = com.understory.discard.OriginDeliveryService.onPicked(
+                    player.getServer(), entity.placementId(), player, origin == null ? java.util.Optional.empty() : origin.ownerUuid());
+            if (archived) {
+                // terminal状態はcompact delivery archiveが正本。配置台帳には長寿命のtaken行を残さない。
+                state.removeTerminalPlacement(entity.placementId());
+            } else {
+                // archive破損時だけ旧行をfallbackとして残し、重複取得を優先して塞ぐ。
+                state.markTaken(entity.placementId(), player.getUUID(), gameTime, ContentPlacementService.PLACEMENT_SCHEMA_VERSION);
+            }
         } else {
             state.markTaken(entity.placementId(), player.getUUID(), gameTime, ContentPlacementService.PLACEMENT_SCHEMA_VERSION);
         }
         // S2-01：異物残置は表示実体だけでなく個別層レコードが正本なので、拾得成功後に同じ枠を消す。
         com.understory.foreign.ForeignChunkService.onLeftoverPicked(player, entity.placementId());
-        if (ContentPlacementIds.isOriginDelivery(entity.placementId()) && origin != null) {
-            com.understory.discard.OriginDeliveryService.onPicked(
-                    player.getServer(), entity.placementId(), player, origin.ownerUuid());
-        }
         com.understory.prologue.PrologueService.onSalvagePicked(player, entity.placementId());
         if (stack.is(com.understory.item.UnderstoryItems.EVE_FRUIT.get())) {
             com.understory.moonlight.MoonlightEnvironmentService.onEveFruitPicked(player);

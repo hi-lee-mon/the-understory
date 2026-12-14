@@ -130,7 +130,7 @@ public final class Vs18OriginDeliveryVerification {
             owner.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), PlayerDiscards.EMPTY);
             visitor.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), PlayerDiscards.EMPTY);
             deliveries.clearOwnerRecords(OWNER);
-            placements.clearPlacementPrefix("origin_delivery:" + OWNER + ":");
+            placements.clearPlacementPrefixForVerification("origin_delivery:" + OWNER + ":");
             discardStaleOwnerEntities();
             placeBin(BIN_POS, false);
             placeBin(MEMORY_BIN_POS, false);
@@ -221,8 +221,10 @@ public final class Vs18OriginDeliveryVerification {
             ItemStack ownerStack = inventoryStack(owner, orchard.placementId());
             boolean ownerReturned = pickedByOwner
                     && "returned_to_owner".equals(ownerStack.get(UnderstoryDataComponents.ORIGIN_DELIVERY_STATE.get()))
-                    && deliveries.record(orchard.id).map(record -> OriginDeliveryData.STATUS_RETURNED_TO_OWNER.equals(record.status)).orElse(false);
-            check.expect(ownerReturned, "所有者が拾うと由来を保ったまま所有者へ戻った状態が保存される");
+                    && deliveries.record(orchard.id).map(record -> OriginDeliveryData.STATUS_RETURNED_TO_OWNER.equals(record.status)).orElse(false)
+                    && placements.placementIdsWithPrefix(orchard.placementId()).isEmpty()
+                    && OriginDeliveryService.isTerminalPlacement(server, orchard.placementId());
+            check.expect(ownerReturned, "所有者が拾うと由来を保ったまま所有者へ戻った状態がcompact archiveへ保存されplacement terminal行は残らない");
 
             boolean pickedByVisitor = pathEntity != null && SalvagePickupService.tryPickup(visitor, pathEntity);
             ItemStack visitorStack = inventoryStack(visitor, path.placementId());
@@ -232,12 +234,14 @@ public final class Vs18OriginDeliveryVerification {
                     && origin.ownerUuid().map(OWNER::equals).orElse(false)
                     && "held_for_return".equals(visitorStack.get(UnderstoryDataComponents.ORIGIN_DELIVERY_STATE.get()))
                     && deliveries.record(path.id).map(record -> OriginDeliveryData.STATUS_HELD_FOR_RETURN.equals(record.status)
-                            && VISITOR.equals(record.heldBy)).orElse(false);
-            check.expect(heldForReturn, "他人が拾っても由来が残り届ける/返す状態が保存される");
+                            && VISITOR.equals(record.heldBy)).orElse(false)
+                    && placements.placementIdsWithPrefix(path.placementId()).isEmpty()
+                    && OriginDeliveryService.isTerminalPlacement(server, path.placementId());
+            check.expect(heldForReturn, "他人が拾っても由来が残り届ける/返す状態がcompact archiveへ保存されplacement terminal行は残らない");
 
             OriginDeliveryService.syncNow(server);
             boolean noRespawn = entityFor(path) == null && entityFor(orchard) == null;
-            check.expect(noRespawn, "拾われた由来物は配達台帳へ拾得済みが残り再湧きしない");
+            check.expect(noRespawn, "拾われた由来物はplacement行を失ってもcompact archiveの終端で再湧きしない");
 
             SalvageObjectEntity bait = entityFor(rows.get(0));
             String baitPlacement = bait != null ? bait.placementId() : "";

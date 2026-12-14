@@ -13,7 +13,7 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 |---|---|---|---:|---|---|
 | `BinBindingsData` | `understory_bin_bindings` | shared | 1 | versioned | 現実側ゴミ箱と国側の口の1対1紐付、同一箱再利用、開いた口の台帳 |
 | `ChapterProgressData` | `understory_chapter_progress` | shared | 2 | versioned | 章ごとの進行・結末・停滞索引・農園schemaを保持する共有進行台帳 |
-| `ContentPlacementData` | `understory_content_placements` | shared | 5 | versioned | コンテンツ配置の実体化状態、配置schema、座標スナップショット、巡回実体の撃破終端 |
+| `ContentPlacementData` | `understory_content_placements` | shared | 6 | versioned | コンテンツ配置の実体化状態、配置schema、座標スナップショット、巡回実体の撃破終端、discard object世代ceiling |
 | `DeathCustodyData` | `understory_death_custody` | personal_indexed_shared | 1 | versioned | 死亡時に預けられた個人インベントリと選択スロット |
 | `ForeignWorldData` | `understory_foreign_world` | shared | 2 | versioned | 異物チャンクの地点、縁の地、フェイク覆いの共有world状態 |
 | `MolderEconomyData` | `understory_molder_economy` | shared | 2 | versioned | 没腐度経済に関わる素材の精・獣の記録と攻撃履歴 |

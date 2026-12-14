@@ -143,6 +143,9 @@
 - [ ] **D82 履歴scanの集計key化で出現順の意味を落としていないか**：履歴の先出順が表示や記録の意味を持つとき、map key化・`Set.copyOf`・unordered集合で順序を落としていないか。順序が不要でもdeterministic sortへ揃え、必要なら初出sequenceを別値で保持するか（既出事例：HG-0106b実装レビューで、小選択flag化が履歴順をunordered setへ落としうる型を検出）
 - [ ] **D83 新規集計keyのmigrationを既存統計と同じ補完規則へ混ぜていないか**：旧schemaに存在しえない新規keyは、誤った同名keyが残っていても全量履歴からの導出値で置き換えるか。旧schemaからある統計keyだけ欠損補完し、新規keyまでmax mergeして壊れた値を残さないか（既出事例：HG-0106b実装レビューで、`discard_event_count` やheap統計を既存値優先へ混ぜるとmigration fixtureの件数が不正になる型を検出）
 
+- [ ] **D84 圧縮できない不正/範囲外IDをactiveなまま残していないか**：世代番号・連番・indexをsummaryやceilingへ圧縮するとき、parserで読めないIDや範囲外IDを無視するだけでは、hidden実体が圧縮をすり抜けて拾える。範囲外は除去またはstale扱い、非数値は証拠を残してsupersededにする等、terminal意味とrepair方針を明示するか（既出事例：HG-0106c実装レビューで、int超過generation行をceilingへ入れないだけだと拾得可能なまま残る型を検出）
+- [ ] **D85 圧縮summaryのキー境界をexact化したか**：generation ceilingや圧縮tombstoneを更新・消去するとき、呼び出しprefixがbaseキーと一致することを確認せず広いprefixへ適用していないか。row向けAPIとsummary向けAPIの意味を分け、clear/restoreがceilingを残すのか消すのかを明示するか（既出事例：HG-0106c実装レビューで、baseと無関係なprefixでもkeep IDからsummary更新でき、base付きclearがsummaryを残しうる型を検出）
+
 ## E. 受入れ条件の質
 
 - [ ] **E1 空振り合格しないか**：受入れ条件が空の入力でも合格しうる形になっていないか（既出事例：孤立した松明1本で「村の灯り」合格／空の地平で「方向が見通せる」合格）。実在・配置・構図を具体的に要求しているか
@@ -306,3 +309,4 @@
 | D81 状態別個数分解の未設定時推定止まり | HG-0106a実装レビューで検出した、明示値が片方だけあるrecordで合計不変が壊れうる型 | 2026-12-14 |
 | D82 履歴scan集計key化による出現順喪失 | HG-0106b実装レビューで検出した、小選択flag化が履歴順をunordered setへ落としうる型 | 2026-12-14 |
 | D83 新規集計key migrationの補完規則混同 | HG-0106b実装レビューで検出した、旧schemaにないkeyまで既存値max mergeへ混ぜる型 | 2026-12-14 |
+| D84 不正/範囲外IDのterminal意味未定義、D85 圧縮summaryのキー境界不明確 | HG-0106c実装レビューで検出した、overflow generationの拾得抜け道とprefix/base不一致でsummary更新・clearできる型 | 2026-12-14 |

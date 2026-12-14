@@ -52,6 +52,7 @@ public final class OriginDeliveryService {
     private static final ResourceLocation DRIFT_BEACH = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "drift_beach");
     private static final Set<String> PENDING = new HashSet<>();
     private static final List<SalvageObjectEntity> MATERIALIZED_FOR_TEST = new ArrayList<>();
+    private static boolean placementRowsReconciled;
 
     public record EnqueueResult(boolean queued, String deliveryId, String outcome, int serializedBytes, int individualCount, int overflowCount) {
     }
@@ -230,6 +231,10 @@ public final class OriginDeliveryService {
     }
 
     public static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+        if (!placementRowsReconciled) {
+            placementRowsReconciled = true;
+            reconcileTerminalPlacementRows(event.getServer());
+        }
         processPending(event.getServer());
         if (event.getServer().getTickCount() % 20 == 0) {
             OriginDeliveryData data = deliveryData(event.getServer());
@@ -250,6 +255,7 @@ public final class OriginDeliveryService {
             PENDING.clear();
         }
         MATERIALIZED_FOR_TEST.clear();
+        placementRowsReconciled = false;
     }
 
     /** 検証用に即時同期する。戻り値は今回実体化または既存実体へ結び直した件数。 */
@@ -435,15 +441,80 @@ public final class OriginDeliveryService {
         return anchor.position();
     }
 
-    /** 拾得時に配達台帳側の返却状態を更新する。 */
-    public static void onPicked(MinecraftServer server, String placementId, ServerPlayer picker, Optional<UUID> ownerUuid) {
+    /** 配達placement IDに対応するcompact archiveが物品custody/closedへ確定済みかを返す。 */
+    public static boolean isTerminalPlacement(MinecraftServer server, String placementId) {
         Optional<String> parsedId = ContentPlacementIds.originDeliveryId(placementId);
         if (parsedId.isEmpty()) {
-            return;
+            return false;
+        }
+        return deliveryData(server).recordMetadata(parsedId.orElseThrow())
+                .map(record -> OriginDeliveryData.isItemCustody(record.status) || OriginDeliveryData.isClosed(record.status))
+                .orElse(false);
+    }
+
+    /**
+     * 起動後に一度、旧terminal placement行をcompact archiveへ照合して消す。
+     * archiveが無い壊れた行だけは重複取得防止を失わないよう残し、警告対象とする。
+     */
+    public static int reconcileTerminalPlacementRows(MinecraftServer server) {
+        OriginDeliveryData data = deliveryData(server);
+        ContentPlacementData placements = ContentPlacementService.placementData(server);
+        int removed = 0;
+        int repaired = 0;
+        int missingArchive = 0;
+        for (String placementId : placements.placementIdsWithPrefix(ContentPlacementIds.ORIGIN_DELIVERY_PREFIX)) {
+            Optional<String> parsedId = ContentPlacementIds.originDeliveryId(placementId);
+            if (parsedId.isEmpty()) {
+                continue;
+            }
+            String deliveryId = parsedId.orElseThrow();
+            Optional<OriginDeliveryData.DeliveryRecord> maybeRecord = data.recordMetadata(deliveryId);
+            boolean rowTaken = placements.isTaken(placementId);
+            if (maybeRecord.isEmpty()) {
+                if (rowTaken) {
+                    missingArchive++;
+                }
+                continue;
+            }
+            OriginDeliveryData.DeliveryRecord record = maybeRecord.orElseThrow();
+            boolean archiveTerminal = OriginDeliveryData.isItemCustody(record.status) || OriginDeliveryData.isClosed(record.status);
+            if (archiveTerminal) {
+                if (placements.removeTerminalPlacement(placementId)) {
+                    removed++;
+                }
+                continue;
+            }
+            if (rowTaken) {
+                UUID picker = placements.takenBy(placementId).orElse(record.ownerUuid);
+                boolean ownerPicked = record.ownerUuid != null && record.ownerUuid.equals(picker);
+                if (data.markPicked(deliveryId, picker, ownerPicked)
+                        && placements.removeTerminalPlacement(placementId)) {
+                    repaired++;
+                }
+            }
+        }
+        if (removed > 0 || repaired > 0) {
+            TheUnderstory.LOGGER.info("Origin delivery placement reconciliation removed {} terminal row(s) and repaired {} legacy taken row(s)", removed, repaired);
+        }
+        if (missingArchive > 0) {
+            TheUnderstory.LOGGER.warn("Origin delivery placement reconciliation kept {} taken row(s) because their compact archive rows are missing", missingArchive);
+        }
+        return removed + repaired;
+    }
+
+    /** 拾得時に配達台帳側の返却状態を更新する。archiveへ書けたときだけtrue。 */
+    public static boolean onPicked(MinecraftServer server, String placementId, ServerPlayer picker, Optional<UUID> ownerUuid) {
+        Optional<String> parsedId = ContentPlacementIds.originDeliveryId(placementId);
+        if (parsedId.isEmpty()) {
+            return false;
         }
         String id = parsedId.orElseThrow();
         boolean ownerPicked = ownerUuid.map(owner -> owner.equals(picker.getUUID())).orElse(false);
-        deliveryData(server).markPicked(id, picker.getUUID(), ownerPicked);
+        boolean archived = deliveryData(server).markPicked(id, picker.getUUID(), ownerPicked);
+        if (!archived) {
+            TheUnderstory.LOGGER.warn("Origin delivery archive row is missing for picked placement {}; keeping placement row as duplicate-protection fallback", placementId);
+        }
+        return archived;
     }
 
     private static void captureMaterializedForTest(SalvageObjectEntity entity) {

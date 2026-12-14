@@ -208,6 +208,39 @@ def legacy_content_placements() -> dict[str, Any]:
             position=444,
             acquired_by=[player_b],
         ),
+        # HG-0106c: schema v4以前の動的世代行。verify側でceilingへ圧縮されることを見る。
+        placement_row(
+            "discard_object:7e571737-0000-4000-8000-000000000104:l1_bin:minecraft:paper:1",
+            materialized=True,
+            superseded=True,
+            position=501,
+        ),
+        placement_row(
+            "discard_object:7e571737-0000-4000-8000-000000000104:l1_bin:minecraft:paper:2",
+            materialized=True,
+            taken_by=player_a,
+            taken_at=200,
+            position=502,
+        ),
+        placement_row(
+            "discard_object:7e571737-0000-4000-8000-000000000104:l1_bin:minecraft:paper:4",
+            materialized=True,
+            superseded=True,
+            position=504,
+        ),
+        placement_row(
+            "discard_object:7e571737-0000-4000-8000-000000000104:l1_bin:minecraft:paper:5",
+            materialized=True,
+            position=505,
+        ),
+        # HG-0106c: write phaseでcompact archive化済みの配達に対応する旧terminal placement行。
+        placement_row(
+            "origin_delivery:vs37_delivery_returned",
+            materialized=True,
+            taken_by=player_b,
+            taken_at=300,
+            position=506,
+        ),
     ]
     return {
         "data": {

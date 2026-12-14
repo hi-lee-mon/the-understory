@@ -327,6 +327,12 @@ R-46 への実装回答は「開いた口だけを台帳へ残す」方式とす
 **HG-0106bの履歴寿命**：`PlayerDiscards.discardHistory` は生涯の全量正本ではなく、表示・検証用の直近32件ringへ限定する。生涯の事実は `discard_event_count`（投入イベント数）と `total_count`（物品個数）を分けたうえで、heap用に `heap_non_origin_count`・`origin_individual_count`・`heap_category:<5種>`・`heap_physical:<originType>|<itemId>`・`small_choice:<type>` へ蓄積する。集約量・拡張段階・実物漂着・由来不在表現・ノミ初回語り・序章小選択は履歴scanでなくこの統計を読む。村の書物は件数を生涯統計、明細を新しい順8件にする。旧履歴を持つv1/v2/v4セーブは、旧履歴の全量読込→既存統計補完→heap統計構築→小選択導出→ring化の順で一度だけ移行し、既存統計との二重計上を避ける。座行きの特大物はheap集計と個別由来集計から外し、由来物のaggregate fallback分だけをheap量へ戻す。統計は飽和加算とし、`heap_category`/`heap_physical`/`small_choice` の許可形やイベント連番keyをlintで止める。degrade分はHG-0106dで配達台帳側から合成するため、heap読み出しは統計projectionを入力に取る形へ分ける。
 
 
+**HG-0106cの配置台帳寿命**：`ContentPlacementData` は schema v6 で、実物漂着の世代をbaseごとの `maxTakenGeneration/maxSupersededGeneration` へ圧縮する。baseは `discard_object:<owner>:<originType>:<namespace>:<path>` で、末尾のgenerationだけを数値として読む。`minecraft:paper` のようにitemId自身へ `:` を含んでも、owner・種別・resource location・末尾generationの6要素で厳密に分解する。現在の未拾得generationだけは実体化位置を持つ正確な行で残し、拾得済み・世代交代済みの行はceilingへ畳む。`isTaken`・`latestTakenGeneration`・`isSuperseded` はceilingも見るため、行が消えた後もhiddenな旧世代から二重取得できない。
+
+schema v5以前のmigrationは、baseごとに最高の未拾得generationを現行行として残し、それ以外をtaken/superseded ceilingへ移す。int/long範囲外のgenerationは現行runtimeでは作れないため警告つきで除去し、非数値suffixは証拠行を残しつつsupersededへ修復する。schema v6以降のceilingが残っている正確な行と矛盾する場合は、active行を直接証拠とみなし、そのactive未満へclampする。active行が分かるbaseでは前世代をすべてstaleとみなしてsuperseded ceilingも正規化する。行が全て圧縮済みで観測最大値を知れない場合は推測で下げず、実物漂着syncが現在countと比較して警告つきで修復する。検証用の `clearPlacementPrefixForVerification` だけがceilingを消し、低レベルの `clearPlacementPrefix` は正確な行だけを消して重複取得防止を残す。
+
+由来物配達では、拾得済み/返却済みの終端をplacement行ではなくcompact delivery archiveを正本にして判定する。拾得成功時にarchiveへ状態を書けた場合だけ `origin_delivery` placement行を消し、archiveが欠けている壊れた入力では旧行をfallbackとして残す。サーバー起動後の最初のtickで旧terminal行をarchiveへ照合し、archiveがterminalなら行を消し、archiveがactiveなのに旧行だけtakenならarchiveを修復してから行を消す。
+
 ### 3.17 VS-18 実装メモ——由来物の章アフィニティ配達骨格
 
 由来物は個人層へ `ItemStack` 本体を持たせず、共有層 `OriginDeliveryData` の未配達キューへスナップショットとして保存する。個人層には投棄履歴・配達参照ID・集約へ落ちた個数だけを残し、所有者がオフラインでも共有台帳だけから実体を再構成できる。配達台帳が正本で、実体検索は既存実体への結び直しに限る。

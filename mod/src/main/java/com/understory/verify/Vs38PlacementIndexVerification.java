@@ -172,9 +172,9 @@ public final class Vs38PlacementIndexVerification {
         }
         List<String> sorted = new ArrayList<>(ids);
         java.util.Collections.sort(sorted);
-        check.expect(saved.getInt("schema_version") == 4 && ids.equals(sorted),
-                "動的台帳: SavedData schema v4のまま行順は順序付きkeyへ揃う");
-        data.clearPlacementPrefix(prefix);
+        check.expect(saved.getInt("schema_version") == 6 && ids.equals(sorted),
+                "動的台帳: SavedData schema v6でも行順は順序付きkeyへ揃う");
+        data.clearPlacementPrefixForVerification(prefix);
         check.expect(data.materializedPosition(prefix + "1").isEmpty()
                         && data.materializedPosition(prefix + "2").isEmpty()
                         && data.materializedPosition(prefix + "10").isEmpty()

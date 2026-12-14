@@ -16,6 +16,7 @@ import com.understory.discard.OriginDeliveryService;
 import com.understory.encounter.SmallEncounterData;
 import com.understory.molder.MolderEconomyData;
 import com.understory.salvage.ContentPlacementData;
+import com.understory.salvage.ContentPlacementIds;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectEntity;
 import com.understory.world.SharedWorldStateData;
@@ -544,6 +545,20 @@ public final class Vs37RestartPersistenceVerification {
         check.expect(!placements.takenView().containsKey("understory:vs20_molder_material_1")
                         && !placements.takenView().containsKey("understory:vs20_molder_material_3"),
                 "配置台帳からlegacy row keyが消える");
+
+        String restartGenerationBase = ContentPlacementIds.discardObjectBase(
+                UUID.fromString("7e571737-0000-4000-8000-000000000104"), "l1_bin", "minecraft:paper");
+        check.expect(placements.discardObjectMaxTakenGeneration(restartGenerationBase).orElseThrow() == 2
+                        && placements.discardObjectMaxSupersededGeneration(restartGenerationBase).orElseThrow() == 4
+                        && placements.isTaken(restartGenerationBase + ":2")
+                        && placements.isSuperseded(restartGenerationBase + ":4")
+                        && !placements.isTaken(restartGenerationBase + ":5")
+                        && placements.placementIdsWithPrefix(restartGenerationBase + ":")
+                                .equals(List.of(restartGenerationBase + ":5")),
+                "再起動fixtureのdiscard object旧世代行がceilingへ圧縮され現行行だけ残る");
+        check.expect(OriginDeliveryService.isTerminalPlacement(server, "origin_delivery:vs37_delivery_returned")
+                        && placements.placementIdsWithPrefix("origin_delivery:vs37_delivery_returned").isEmpty(),
+                "compact archive済みのorigin delivery terminal行が再起動後の照合で残らない");
 
         try {
             SmallEncounterData moonlit = loadSavedData(server, "understory_moonlit_trial");

@@ -250,9 +250,9 @@ public final class Vs28EndToEndVerification {
         cycle.resetForTest();
         resetRecord(chapters.chapter(ChapterEndingService.CHAPTER01));
         for (UUID owner : List.of(PLAYER_A, PLAYER_B, PLAYER_C)) {
-            placements.clearPlacementPrefix(ContentPlacementIds.discardObjectOwnerPrefix(owner));
-            placements.clearPlacementPrefix(ContentPlacementIds.originDeliveryOwnerPrefix(owner));
-            placements.clearPlacementPrefix(ContentPlacementIds.journalCopy(ChapterEndingService.CHAPTER01, owner));
+            placements.clearPlacementPrefixForVerification(ContentPlacementIds.discardObjectOwnerPrefix(owner));
+            placements.clearPlacementPrefixForVerification(ContentPlacementIds.originDeliveryOwnerPrefix(owner));
+            placements.clearPlacementPrefixForVerification(ContentPlacementIds.journalCopy(ChapterEndingService.CHAPTER01, owner));
         }
         for (String placementId : RESET_STATIC_PICKUPS) {
             placements.clearPlacement(placementId);

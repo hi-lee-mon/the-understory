@@ -385,10 +385,14 @@ public class OriginDeliveryData extends SavedData {
         setDirty();
     }
 
-    public void markPicked(String id, UUID picker, boolean ownerPicked) {
+    /** 拾得をcompact archiveへ確定する。既にterminalなら重複防止は成立済みなのでtrueを返す。 */
+    public boolean markPicked(String id, UUID picker, boolean ownerPicked) {
         DeliveryRecord record = records.get(id);
-        if (record == null || isItemCustody(record.status) || isClosed(record.status)) {
-            return;
+        if (record == null) {
+            return false;
+        }
+        if (isItemCustody(record.status) || isClosed(record.status)) {
+            return true;
         }
         if (record.activeMemoryCount > 0) {
             record.custodyCount = saturatingAdd(record.custodyCount, record.activeMemoryCount);
@@ -399,6 +403,7 @@ public class OriginDeliveryData extends SavedData {
         compactSnapshot(record);
         invalidateIndexes();
         setDirty();
+        return true;
     }
 
     private static void compactSnapshot(DeliveryRecord record) {

@@ -715,10 +715,112 @@ public final class Vs36SaveSchemaVerification {
                         && placements.hasAcquired(canonicalMaterial1, playerB)
                         && placements.takenBy(canonicalMaterial1).map(playerB::equals).orElse(false)
                         && placements.materializedPosition(canonicalMaterial1).map(pos -> pos == 222L).orElse(false)
-                        && placementSaved.getInt("schema_version") == 5,
-                "content_placements v5: legacy/canonical rowをmergeしUUID union・状態OR・早いtaken_at・canonical位置を残す");
+                        && placementSaved.getInt("schema_version") == 6,
+                "content_placements v6: legacy/canonical rowをmergeしUUID union・状態OR・早いtaken_at・canonical位置を残す");
         check.expect(placements.takenBy(canonicalMaterial2).map(playerB::equals).orElse(false),
-                "content_placements v5: taken_atが同じ衝突ではcanonical rowを優先する");
+                "content_placements v6: taken_atが同じ衝突ではcanonical rowを優先する");
+
+        UUID generationOwner = UUID.fromString("7e571737-0000-4000-8000-000000000103");
+        String paperBase = com.understory.salvage.ContentPlacementIds.discardObjectBase(generationOwner, "l1_bin", "minecraft:paper");
+        String largeBase = com.understory.salvage.ContentPlacementIds.discardObjectBase(generationOwner, "molder_material", "understory:molder_plank");
+        CompoundTag generationLegacy = new CompoundTag();
+        generationLegacy.putInt("schema_version", 5);
+        ListTag generationRows = new ListTag();
+        generationRows.add(placementRow(paperBase + ":1", true, true, false, null, 0L, 101L, playerA));
+        generationRows.add(placementRow(paperBase + ":2", true, false, false, playerA, 200L, 102L, playerA));
+        generationRows.add(placementRow(paperBase + ":4", true, true, false, null, 0L, 104L, playerA));
+        generationRows.add(placementRow(paperBase + ":5", true, false, false, null, 0L, 105L, playerA));
+        generationRows.add(placementRow(paperBase + ":broken", true, false, false, null, 0L, 106L, playerA));
+        generationRows.add(placementRow(paperBase + ":2147483648", true, false, false, null, 0L, 107L, playerA));
+        generationRows.add(placementRow(largeBase + ":2147483646", true, true, false, null, 0L, 108L, playerA));
+        generationRows.add(placementRow(largeBase + ":2147483647", true, false, false, null, 0L, 109L, playerA));
+        generationLegacy.put("placements", generationRows);
+        ListTag impossibleLegacySummaries = new ListTag();
+        CompoundTag impossibleLegacySummary = new CompoundTag();
+        impossibleLegacySummary.putString("base_id", paperBase);
+        impossibleLegacySummary.putInt("max_taken_generation", 99);
+        impossibleLegacySummary.putInt("max_superseded_generation", 99);
+        impossibleLegacySummaries.add(impossibleLegacySummary);
+        generationLegacy.put("discard_object_generations", impossibleLegacySummaries);
+        com.understory.salvage.ContentPlacementData generationMigrated =
+                com.understory.salvage.ContentPlacementData.load(generationLegacy, registries);
+        java.util.List<String> paperRows = generationMigrated.placementIdsWithPrefix(paperBase + ":");
+        java.util.List<String> largeRows = generationMigrated.placementIdsWithPrefix(largeBase + ":");
+        CompoundTag generationSaved = generationMigrated.save(new CompoundTag(), registries);
+        check.expect(generationSaved.getInt("schema_version") == 6
+                        && generationMigrated.discardObjectGenerationSummaryCount() == 2
+                        && generationMigrated.discardObjectMaxTakenGeneration(paperBase).orElseThrow() == 2
+                        && generationMigrated.discardObjectMaxSupersededGeneration(paperBase).orElseThrow() == 4
+                        && generationMigrated.isTaken(paperBase + ":1")
+                        && generationMigrated.isTaken(paperBase + ":2")
+                        && !generationMigrated.isTaken(paperBase + ":5")
+                        && generationMigrated.isSuperseded(paperBase + ":3")
+                        && generationMigrated.isSuperseded(paperBase + ":4")
+                        && !generationMigrated.isSuperseded(paperBase + ":5")
+                        && generationMigrated.latestTakenGeneration(paperBase + ":").orElseThrow() == 2
+                        && generationMigrated.latestMaterializedGeneration(paperBase + ":").orElseThrow() == 5
+                        && paperRows.size() == 2
+                        && paperRows.contains(paperBase + ":5")
+                        && paperRows.contains(paperBase + ":broken")
+                        && generationMigrated.isSuperseded(paperBase + ":broken")
+                        && generationMigrated.isSuperseded(paperBase + ":2147483648")
+                        && !paperRows.contains(paperBase + ":2147483648")
+                        && !paperRows.contains(paperBase + ":1")
+                        && !paperRows.contains(paperBase + ":2")
+                        && !paperRows.contains(paperBase + ":4")
+                        && generationSaved.getList("discard_object_generations", Tag.TAG_COMPOUND).size() == 2,
+                "content_placements v6: namespaceつきitemIdの世代行をceilingへ圧縮し現行と壊れたsuffix行だけ残しoverflow行を除去する");
+        check.expect(generationMigrated.discardObjectMaxSupersededGeneration(largeBase).orElseThrow() == 2147483646
+                        && generationMigrated.latestMaterializedGeneration(largeBase + ":").orElseThrow() == 2147483647
+                        && largeRows.equals(java.util.List.of(largeBase + ":2147483647")),
+                "content_placements v6: int上限近くの大きなgenerationをoverflowさせずに読み現行行だけ残す");
+
+        CompoundTag corruptV6 = new CompoundTag();
+        corruptV6.putInt("schema_version", 6);
+        ListTag corruptRows = new ListTag();
+        corruptRows.add(placementRow(paperBase + ":5", true, false, false, null, 0L, 105L, playerA));
+        corruptV6.put("placements", corruptRows);
+        ListTag corruptSummaries = new ListTag();
+        CompoundTag corruptSummary = new CompoundTag();
+        corruptSummary.putString("base_id", paperBase);
+        corruptSummary.putInt("max_taken_generation", 10);
+        corruptSummary.putInt("max_superseded_generation", 10);
+        corruptSummary.putInt("schema_version", 6);
+        corruptSummaries.add(corruptSummary);
+        corruptV6.put("discard_object_generations", corruptSummaries);
+        com.understory.salvage.ContentPlacementData corruptRepaired =
+                com.understory.salvage.ContentPlacementData.load(corruptV6, registries);
+        check.expect(corruptRepaired.discardObjectMaxTakenGeneration(paperBase).orElseThrow() == 4
+                        && corruptRepaired.discardObjectMaxSupersededGeneration(paperBase).orElseThrow() == 4
+                        && corruptRepaired.placementIdsWithPrefix(paperBase + ":").contains(paperBase + ":5")
+                        && !corruptRepaired.isTaken(paperBase + ":5"),
+                "content_placements v6: active行と矛盾する壊れたceilingはactive未満へclampし全世代をtaken扱いしない");
+
+        com.understory.salvage.ContentPlacementData generationRuntime = com.understory.salvage.ContentPlacementData.create();
+        generationRuntime.markMaterializedAt(paperBase + ":5", 3, 500L);
+        generationRuntime.markMaterializedAt(paperBase + ":7", 3, 700L);
+        generationRuntime.supersedeMaterializedPrefixExcept(paperBase + ":", paperBase + ":6", 3);
+        boolean supersedeCompressed = generationRuntime.discardObjectMaxSupersededGeneration(paperBase).orElseThrow() == 5
+                && generationRuntime.isSuperseded(paperBase + ":5")
+                && generationRuntime.isSuperseded(paperBase + ":7")
+                && !generationRuntime.placementIdsWithPrefix(paperBase + ":").contains(paperBase + ":5");
+        generationRuntime.markMaterializedAt(paperBase + ":6", 3, 600L);
+        generationRuntime.markTaken(paperBase + ":6", playerA, 700L, 3);
+        generationRuntime.markMaterializedAt(paperBase + ":5", 3, 501L);
+        check.expect(supersedeCompressed
+                        && generationRuntime.discardObjectMaxTakenGeneration(paperBase).orElseThrow() == 6
+                        && generationRuntime.isTaken(paperBase + ":6")
+                        && generationRuntime.latestTakenGeneration(paperBase + ":").orElseThrow() == 6
+                        && !generationRuntime.placementIdsWithPrefix(paperBase + ":").contains(paperBase + ":6")
+                        && !generationRuntime.placementIdsWithPrefix(paperBase + ":").contains(paperBase + ":5"),
+                "content_placements v6: 世代交代と拾得後は正確な行を残さずceilingだけで重複取得を防ぐ");
+        generationRuntime.clearPlacementPrefix(paperBase + ":");
+        boolean lowLevelClearKeepsCeiling = generationRuntime.discardObjectMaxTakenGeneration(paperBase).isPresent();
+        generationRuntime.clearPlacementPrefixForVerification(paperBase + ":");
+        check.expect(lowLevelClearKeepsCeiling
+                        && generationRuntime.discardObjectMaxTakenGeneration(paperBase).isEmpty()
+                        && generationRuntime.discardObjectMaxSupersededGeneration(paperBase).isEmpty(),
+                "content_placements v6: 低レベルclearはceilingを残し検証専用clearだけがceilingを消す");
 
         com.understory.attachment.PlayerDiscards legacyDiscards = new com.understory.attachment.PlayerDiscards(
                 3, false, 0, 0, java.util.Set.of(), java.util.List.of(), java.util.Map.of(), java.util.Set.of(),
@@ -1235,7 +1337,9 @@ public final class Vs36SaveSchemaVerification {
         row.putInt("schema_version", 4);
         row.putLong("taken_at", takenAt);
         row.putLong("position", position);
-        row.putUUID("taken_by", takenBy);
+        if (takenBy != null) {
+            row.putUUID("taken_by", takenBy);
+        }
         ListTag acquired = new ListTag();
         acquired.add(StringTag.valueOf(acquiredBy.toString()));
         row.put("acquired_by", acquired);

@@ -7,6 +7,7 @@ import com.understory.attachment.UnderstoryAttachments;
 import com.understory.block.UnderstoryBlocks;
 import com.understory.discard.DiscardHeapService;
 import com.understory.discard.DiscardSiteService;
+import com.understory.foreign.UnderstoryEntities;
 import com.understory.item.UnderstoryItems;
 import com.understory.salvage.ContentPlacementData;
 import com.understory.salvage.ContentPlacementService;
@@ -78,6 +79,7 @@ public final class Vs17DiscardHeapVerification {
         private CompoundTag placementsBefore;
         private BlockState binPosBefore;
         private CompoundTag binEntityBefore;
+        private String pickedMolderPlacementId = "";
         private ServerPlayer owner;
         private ServerPlayer visitor;
         private PlayerDiscards ownerBefore;
@@ -134,7 +136,7 @@ public final class Vs17DiscardHeapVerification {
 
             shared.clearPlayerDiscardAssignments(OWNER);
             shared.clearPlayerDiscardAssignments(VISITOR);
-            placements.clearPlacementPrefix("discard_object:" + OWNER + ":");
+            placements.clearPlacementPrefixForVerification("discard_object:" + OWNER + ":");
             owner = FakePlayerFactory.get(overworld, new GameProfile(OWNER, "vs17_owner"));
             visitor = FakePlayerFactory.get(overworld, new GameProfile(VISITOR, "vs17_visitor"));
             ownerBefore = owner.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
@@ -328,6 +330,7 @@ public final class Vs17DiscardHeapVerification {
                     .filter(entity -> entity.carriedItem().is(UnderstoryItems.MOLDER_PLANK.get()))
                     .findFirst()
                     .orElse(null);
+            pickedMolderPlacementId = molder != null ? molder.placementId() : "";
             boolean picked = molder != null && SalvagePickupService.tryPickup(owner, molder);
             ItemStack pickedMolder = owner.getInventory().items.stream()
                     .filter(stack -> stack.is(UnderstoryItems.MOLDER_PLANK.get()))
@@ -358,6 +361,19 @@ public final class Vs17DiscardHeapVerification {
                         .toList();
                 boolean respawned = molder.size() == 1 && molder.getFirst().carriedItem().getCount() == 1;
                 check.expect(respawned, "新しく捨てた分だけが未回収の実物として再び届く");
+
+                boolean staleRejected = false;
+                if (!pickedMolderPlacementId.isEmpty()) {
+                    SalvageObjectEntity stale = new SalvageObjectEntity(UnderstoryEntities.SALVAGE_OBJECT.get(), country);
+                    stale.setPos(siteCenter.getX() + 0.5D, siteCenter.getY() + 0.3D, siteCenter.getZ() + 0.5D);
+                    stale.configure(pickedMolderPlacementId, SalvageObjectData.WORLD_UNIQUE,
+                            java.util.Optional.empty(), java.util.Optional.empty(),
+                            new ItemStack(UnderstoryItems.MOLDER_PLANK.get(), 1));
+                    if (country.addFreshEntity(stale)) {
+                        staleRejected = !SalvagePickupService.tryPickup(owner, stale) && stale.isRemoved();
+                    }
+                }
+                check.expect(staleRejected, "hiddenに残った拾得済み世代の実体から二重取得できない");
             } catch (Exception e) {
                 check.fail++;
                 TheUnderstory.LOGGER.error("[VS-17] 再配達検証で例外: FAIL", e);
