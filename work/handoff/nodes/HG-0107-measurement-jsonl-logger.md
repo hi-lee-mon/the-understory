@@ -3,10 +3,10 @@
   "id": "HG-0107",
   "title": "行動・性能・イベント計測ロガー",
   "type": "implementation",
-  "status": "pending",
+  "status": "active",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-13",
+  "updated": "2026-12-14",
   "summary": "迷子・拾得・転移・戦闘・性能をJSONLで記録し、プレイテストと性能判断を証拠化する",
   "priority": 70,
   "refs": [

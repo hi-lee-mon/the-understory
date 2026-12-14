@@ -3,14 +3,14 @@
   "id": "HG-0106",
   "title": "永続データ寿命と圧縮",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-14",
-  "summary": "HG-0106dのactive-only容量・個数単位degrade・heap合成が完了。次はIssue #230 HG-0106eでterminal truth compression/guardを実装する",
+  "summary": "HG-0106eのterminal truth compression/guardまで完了。次はHG-0107で行動・性能・イベント計測ロガーを設計する",
   "priority": 55,
   "issues": [225, 226, 227, 228, 229, 230],
-  "prs": [231, 232, 234, 236, 238],
+  "prs": [231, 232, 234, 236, 238, 241],
   "refs": [
     "work/audits/2026-12-13_problem_inventory.md"
   ],
@@ -56,7 +56,7 @@
 - Issue #227 HG-0106b：heap統計、discardHistory ring、consumer移行——**完了（PR #234）**
 - Issue #228 HG-0106c：discard object世代とplacement terminal行の圧縮——**完了（PR #236）**
 - Issue #229 HG-0106d：canonical graceful degradation——**完了（PR #238）**
-- Issue #230 HG-0106e：二度棄て・特大物のterminal truth compression/guard
+- Issue #230 HG-0106e：二度棄て・特大物のterminal truth compression/guard——**完了（PR #241）**
 
 
 ## HG-0106aの実装結果（Issue #226 / PR #232）
@@ -95,10 +95,22 @@ hidden chunkに残った旧実体は拾得時に実体stackでなく配達台帳
 
 検証は build/save schema/handoff graphがPASS、通常回帰 `vs02/vs15/vs16/vs17/vs18/vs21/vs25/vs28/vs29/vs36` がALL PASS、VS-17は `pass=21 fail=0`、VS-18は `pass=32 fail=0`、VS-36は `pass=132 fail=0`。再起動回帰は VS-35 first `pass=90 fail=0` / restart `pass=67 fail=0`、VS-37 write `pass=4 fail=0` / verify `pass=34 fail=0`。レビュー指摘はD86/D87としてchecklistへ追加済み。装置置き直し時の同一性は現行どおり位置+種類を維持したが、正典確認は Issue #239 へ分離した。
 
+## HG-0106eの実装結果（Issue #230 / PR #241）
+
+`TwiceDiscardedData` を schema v2 へ移し、普通のガラクタと終章再会のcanonical individual memoryを分けた。普通のガラクタはfull snapshotを持たず、owner×itemの種類×量集計へ圧縮する。普通の容器を畳むときは中身の種類×量も再帰的に残し、外側stack個数を乗算する。
+
+分類は `IndividualMemoryClassifier` へ集約し、custom name、written/writable book、エンチャント、OriginData/拾得物component、mod固有未加工拾得物、shulker/portable containerを含む梱包物、ゴミ箱類、個別性のある中身を持つ容器を個別正本へ残す。容器は深さ4・64件まで再帰し、読み切れなかった中身だけ安全側の個別正本へ倒す。特大物はsourceKindで強制的に個別正本へ入る。
+
+canonical recordはglobal FIFOを持たず、他ownerの大量投入で落ちない。同一itemTagは構造境界を入れたcanonical hashでdedupし、snapshot側だけreference countとserialized bytesを持つ。record行はhash参照だけを保存し、 accessor はmutable NBT正本を直接露出しない。v1データは残存行を分類migrationし、ordinaryは集計、canonical/oversizedはdedup個別正本へ移す。未来schema版は現在版へ黙って押し戻さず警告して版を保持する。
+
+大きなsnapshotとrecord数異常は拒否・silent truncationせず、`-Dunderstory.twiceDiscardedSnapshotWarnBytes` / `-Dunderstory.twiceDiscardedRecordWarnCount` のoperator閾値で警告ログへ出す。record別保存やlazy loadは現段階では入れず、閾値超過が観測された場合の将来拡張とする。
+
+検証は build/save schema/handoff graphがPASS、通常回帰 `vs02/vs23/vs28/vs30/vs35/vs36` がALL PASS、最終はVS-36 `pass=138 fail=0`。再起動回帰は VS-35 first `pass=90 fail=0` / restart `pass=67 fail=0`、VS-37 write `pass=4 fail=0` / verify `pass=36 fail=0`。VS-23/30ではordinary圧縮・dedup・他owner大量投入・警告を確認し、VS-36では分類fixture・v1 migration・snapshot byte/reference countを確認し、VS-37ではworld/data raw NBTのdedup snapshot保存を確認した。レビュー指摘はD88〜D92としてchecklistへ追加済み。
+
 ## レビュー結果
 
 - 設計レビューR1：heap投影冪等性、terminal compact archive、active memory解放、個数単位degrade、client全量syncを指摘
 - 設計レビューR2：共有heap projectionをやめて正本一元化、遭遇コア/invitationBait保護、custody状態分離、二度棄て無選別snapshotを指摘
 - 設計レビューR3：event count、consumer移行表、owner-only whitelist sync、invitationBait保護解除、hard cap方針、整数飽和を確定
 - チケットレビューR1/R2：個数不変条件、network projection初版、migration式、protection probe、hidden stack正本、個別記憶classifier、回帰suiteを各Issueへ反映
-- checklistへ C37/D77/D78/D79 を追加済み
+- checklistへ C37/D77/D78/D79、HG-0106eレビューではD88〜D92を追加済み
