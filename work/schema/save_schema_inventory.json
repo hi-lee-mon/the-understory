@@ -79,9 +79,9 @@
       "path": "mod/src/main/java/com/understory/discard/OriginDeliveryData.java",
       "data_name": "understory_origin_deliveries",
       "layer": "shared",
-      "schema_version": 2,
+      "schema_version": 3,
       "migration_status": "versioned",
-      "responsibility": "由来物のactive snapshot、配達lifecycle、post-pickup compact archive、device/status/owner索引"
+      "responsibility": "由来物のactive snapshot、配達lifecycle、post-pickup compact archive、device/status/owner索引、owner×item degrade集計"
     },
     {
       "class_name": "SharedChronicleData",

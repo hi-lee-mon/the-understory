@@ -5,19 +5,34 @@ import com.understory.attachment.PlayerPrologueState;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.attachment.DiscardClassification;
 import com.understory.salvage.ContentPlacementIds;
+import com.understory.TheUnderstory;
+import com.understory.discard.OriginDeliveryData;
+import com.understory.discard.OriginDeliveryService;
 import com.understory.worldgen.UnderstoryLevelStems;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 /** VS-20：序章の小選択・命名機会・初回帰還を個人層へ記録する。 */
 public final class PrologueService {
     private static final Set<String> SMALL_CHOICE_TYPES = DiscardClassification.PHYSICAL_ORIGIN_TYPES;
+    private static final String ATTACHMENTS_KEY = "neoforge:attachments";
+    private static final String PLAYER_PROLOGUE_KEY = TheUnderstory.MODID + ":player_prologue";
 
     private PrologueService() {
     }
@@ -44,6 +59,46 @@ public final class PrologueService {
         }
         if (!updated.equals(state)) {
             player.setData(UnderstoryAttachments.PLAYER_PROLOGUE.get(), updated);
+        }
+    }
+
+    /** HG-0106d：序章完了前の呼び水をdegrade候補から外す。 */
+    private static final com.understory.discard.DeliveryProtectionProbe DELIVERY_PROTECTION_PROBE = PrologueService::isDeliveryMemoryProtected;
+
+    public static void registerDeliveryProtection() {
+        OriginDeliveryService.registerProtectionProbe(DELIVERY_PROTECTION_PROBE);
+    }
+
+    private static boolean isDeliveryMemoryProtected(MinecraftServer server, OriginDeliveryData.DeliveryRecord record) {
+        if (!record.invitationBait || record.ownerUuid == null) {
+            return false;
+        }
+        return !readPlayerPrologue(server, record.ownerUuid).completed();
+    }
+
+    /** オンラインは現在値、オフラインはplayerdataの保存値から序章完了だけを読む。読めない場合は未完として保護する。 */
+    private static PlayerPrologueState readPlayerPrologue(MinecraftServer server, UUID owner) {
+        ServerPlayer online = server.getPlayerList().getPlayer(owner);
+        if (online != null) {
+            return online.getData(UnderstoryAttachments.PLAYER_PROLOGUE.get());
+        }
+        Path path = server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(owner + ".dat");
+        if (!Files.exists(path)) {
+            return PlayerPrologueState.EMPTY;
+        }
+        try {
+            CompoundTag root = NbtIo.readCompressed(path, NbtAccounter.unlimitedHeap());
+            if (!root.contains(ATTACHMENTS_KEY, Tag.TAG_COMPOUND)) {
+                return PlayerPrologueState.EMPTY;
+            }
+            CompoundTag attachments = root.getCompound(ATTACHMENTS_KEY);
+            if (!attachments.contains(PLAYER_PROLOGUE_KEY, Tag.TAG_COMPOUND)) {
+                return PlayerPrologueState.EMPTY;
+            }
+            return PlayerPrologueState.fromTag(attachments.getCompound(PLAYER_PROLOGUE_KEY));
+        } catch (IOException | RuntimeException e) {
+            TheUnderstory.LOGGER.warn("オフラインプレイヤーの序章状態を読めませんでした: {}", owner, e);
+            return PlayerPrologueState.EMPTY;
         }
     }
 

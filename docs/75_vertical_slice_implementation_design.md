@@ -197,7 +197,6 @@ S1 で外すものは、正典から落とすのでなく、次の後続チケ�
 | L1 ゴミ箱の素材 | 没の板材×8（docs/38 N-DEV-001） | バニラ板材×8。没の板材が未実装のため仮素材 | 没素材実装時にレシピを正典へ置換 |
 | L1 ゴミ箱の配置形状 | チェスト準拠 | `PPP/PPP/P P`（上2段を板材、下段左右のみ板材）。バニラのチェストと完全一致するとクラフト衝突するため回避 | JEI/重複解決の方針を確定し、没素材化と同時に見直し |
 | 所有者表示 | ワールド内で「◯◯のゴミ箱」と見える（docs/23 §8.6） | 所有者だけが開くメニュー題名に表示 | UI/ブロック表示実装時にワールド内表示へ寄せる |
-| 個別記憶の装置ごと上限 | 超過分は個別性が弱まり集約漂着へ縮退 | 上限なしで個別記憶を記録 | 後続チケットで容量と graceful 縮退を実装 |
 | 投入単位 | 1個投入とまとめ投入を使い分けられる | 手に持ったスタック全体を投入。1個投入は事前にスタックを分割する運用 | UI/操作設計時に単発投入操作を追加 |
 | 破壊時転送 | 国側の景観・堆積として受け止める | 消えないアイテムエンティティとして落とす最小実体化 | VS-07/VS-13/VS-14 の地形実装で正式表現へ移行（R-44） |
 | 転移接触点への進入判定 | 自分で能動的に入った場合だけ転移し、他人を押し込んでも転移しない | L2ゴミ箱・国側の口・村共同箱とも、接触進入と素手使用の簡易発火。外力で押し込まれた場合を区別できない | 後続チケットで主体性判定（操作入力・乗り込み動作・押し込み外力の分離）を設計 |
@@ -339,11 +338,11 @@ schema v5以前のmigrationは、baseごとに最高の未拾得generationを現
 
 S1 の実配置は正典の全章配達ではなく、招待状の呼び水だけを淀み待機、種・農具・月・植物系を果樹園、それ以外を径の隅へ置く最小分類とする。同じ実体は全員に見せ、由来札はツールチップだけを表示者で分岐する。所有者が拾うと `returned_to_owner`、他人が拾うと `held_for_return` を拾得アイテムと共有配達台帳へ保存する。再投棄時は由来そのものだけを残し、返却状態や旧配置IDは新しい配達へ持ち越さない。
 
-**HG-0106aの台帳寿命**：配達状態は `active-in-flow`（`undelivered/materialized`）、`item-custody`（`held_for_return/returned_to_owner`）、`closed`（`degraded/invalid`）へ分ける。full item snapshotを持つのはactiveだけで、custody/closedは `id/owner/itemId/customName/status/deviceKey/gameTime/destination/heldBy/memoryCount` を残すcompact archiveへ落とす。個数は `memoryCount = activeMemoryCount + degradedCount + custodyCount` を不変条件とし、HG-0106a時点では従来の累積capacity意味を変えない。定期巡回は全件copyせずstatus/device/owner indexのmetadata projectionを使い、実物品の復元だけがsnapshot読み出しへ行く。
+**HG-0106aの台帳寿命**：配達状態は `active-in-flow`（`undelivered/materialized`）、`item-custody`（`held_for_return/returned_to_owner`）、`closed`（`degraded/invalid`）へ分ける。full item snapshotを持つのはactiveだけで、custody/closedは `id/owner/itemId/customName/status/deviceKey/gameTime/destination/heldBy/memoryCount` を残すcompact archiveへ落とす。個数は `memoryCount = activeMemoryCount + degradedCount + custodyCount` を不変条件とする。定期巡回は全件copyせずstatus/device/owner indexのmetadata projectionを使い、実物品の復元だけがsnapshot読み出しへ行く。
 
-装置ごとの個別記憶は S1 ではアイテム個数の累積で数える。L1=64・L2=256・名づけ版は倍で、上限をまたぐ投入は収まる分だけ個別記憶へ入れ、残りを集約漂着へ縮退する。正典の「古い物から流れが弱まる」非同期縮退は、配達済み実体の個別性を後から失わせる変換と景観更新を伴うため、S1骨格では新規超過分の縮退に留める。名づけ版判定はカスタム名つき装置アイテムの設置を見る最小実装で、名札を使う正規レシピ/昇格操作は後続課題とする。
+**HG-0106dのcanonical degradation**：装置容量はactive-in-flowの個数だけを数え、custody/closedでは解放する。L1=64・L2=256・名づけ版は倍。新規投入を優先し、容量不足分は同じ装置の古いactive memoryから個数単位で縮退する。record丸ごとではなく `activeMemoryCount`・snapshot count・実体化stack countを同量だけ減らし、0になったrecordだけclosed/degradedへ進める。縮退分は物品喪失ではなく、`OriginDeliveryData` 内のowner×item degrade集計へ入り、heap表示では通常投棄統計と合成した非由来の種類×量として現れる。進行保護は配達サービスが個別遭遇へ依存しない `DeliveryProtectionProbe` 登録で行い、pickup locked/active core参照中の遭遇コアと、序章完了前の `invitationBait` を候補から外す。hidden chunkの旧実体は拾得時に実体stackでなく配達台帳のactive量を正本として補正し、二重取得を防ぐ。名づけ版判定はカスタム名つき装置アイテムの設置を見る最小実装で、名札を使う正規レシピ/昇格操作は後続課題とする。
 
-NBT スナップショットはネットワークシリアライズ換算64KiBを上限とし、超過・不正な1件だけを集約縮退または無効化する。不正な配達先を既定の径の隅へ流さず、台帳全体やサーバーtickを止めない。装置記憶の合計は飽和集計し、壊れた台帳値の加算で上限判定が整数溢れで抜けないようにする。
+NBT スナップショットはネットワークシリアライズ換算64KiBを上限とし、超過分は新規投入だけを集約縮退する。不正な1件は台帳全体やサーバーtickを止めず無効化するが、owner/itemIdが分かる場合はactive量を同じdegrade集計へ返し、物品喪失にしない。不正な配達先を既定の径の隅へ流さない。装置記憶とowner×item集計は飽和集計し、壊れた台帳値の加算で上限判定やheap表示が整数溢れで抜けないようにする。
 
 ### 3.18 VS-19 実装メモ——ノミ骨格
 

@@ -19,7 +19,7 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 | `MolderEconomyData` | `understory_molder_economy` | shared | 2 | versioned | 没腐度経済に関わる素材の精・獣の記録と攻撃履歴 |
 | `MoonWolfData` | `understory_moon_wolf` | shared | 1 | versioned | 月欠狼の共有戦闘状態、体力、参加者、討伐結果 |
 | `MoonlightCycleData` | `understory_moonlight_cycle` | shared | 2 | versioned | 月齢・満月窓・転相状態など月周期の共有進行 |
-| `OriginDeliveryData` | `understory_origin_deliveries` | shared | 2 | versioned | 由来物のactive snapshot、配達lifecycle、post-pickup compact archive、device/status/owner索引 |
+| `OriginDeliveryData` | `understory_origin_deliveries` | shared | 3 | versioned | 由来物のactive snapshot、配達lifecycle、post-pickup compact archive、device/status/owner索引、owner×item degrade集計 |
 | `SharedChronicleData` | `understory_chronicle` | shared | 1 | versioned | 章結末や世界の出来事を残す共有ワールド記録 |
 | `SharedWorldStateData` | `understory_shared_world_state` | shared | 1 | versioned | 捨て場・共同区画など共有worldの割当と開通状態 |
 | `SmallEncounterData` | `understory_small_encounter` | shared | 2 | versioned | 小遭遇の共有側実体状態と中断時体力 |

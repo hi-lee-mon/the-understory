@@ -10,6 +10,7 @@ import com.understory.attachment.PlayerPrologueState;
 import com.understory.attachment.PlayerSmallEncounterState;
 import com.understory.attachment.PlayerVillageState;
 import com.understory.discard.OriginDeliveryData;
+import com.understory.discard.OriginDeliveryService;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -1139,8 +1140,8 @@ public final class Vs36SaveSchemaVerification {
         CompoundTag activeSaved = deliveryRowById(migratedSave, "owner:active");
         CompoundTag returnedSaved = deliveryRowById(migratedSave, "owner:returned");
         CompoundTag invalidSaved = deliveryRowById(migratedSave, "owner:invalid");
-        check.expect(data.schemaVersion() == 2 && migratedSave.getInt("schema_version") == 2,
-                "origin_deliveries v2: v1台帳をschema_version=2へ移行する");
+        check.expect(data.schemaVersion() == 3 && migratedSave.getInt("schema_version") == 3,
+                "origin_deliveries v3: v1台帳をschema_version=3へ移行する");
         check.expect(activeSaved != null && activeSaved.contains("item")
                         && "minecraft:paper".equals(activeSaved.getString("item_id"))
                         && "届いた紙".equals(activeSaved.getString("custom_name"))
@@ -1161,7 +1162,8 @@ public final class Vs36SaveSchemaVerification {
         OriginDeliveryData.DeliveryRecord roundtripActive = roundtrip.record("owner:active").orElseThrow();
         OriginDeliveryData.DeliveryRecord roundtripReturned = roundtrip.record("owner:returned").orElseThrow();
         OriginDeliveryData.DeliveryRecord roundtripInvalid = roundtrip.record("owner:invalid").orElseThrow();
-        check.expect(roundtrip.schemaVersion() == 2
+        check.expect(roundtrip.schemaVersion() == 3
+                        && roundtrip.degradedAggregateForOwner(owner).getOrDefault("minecraft:paper", 0) == 3
                         && !roundtripActive.itemTag.isEmpty()
                         && roundtripReturned.itemTag.isEmpty()
                         && roundtripInvalid.itemTag.isEmpty()
@@ -1169,8 +1171,11 @@ public final class Vs36SaveSchemaVerification {
                         && roundtripReturned.memoryCount == roundtripReturned.activeMemoryCount
                         + roundtripReturned.degradedCount + roundtripReturned.custodyCount,
                 "origin_deliveries v2: migration後のsave/load roundtripでactive snapshotとterminal compact archiveを保つ");
-        check.expect(data.countForDevice("device-a") == 9,
-                "origin_deliveries v2: HG-0106aでは従来の累積capacity意味を変えない");
+        check.expect(data.countForDevice("device-a") == 5,
+                "origin_deliveries v3: custody/closedは装置容量を占有せずactive memoryだけを数える");
+        check.expect(data.degradedAggregateForOwner(owner).getOrDefault("minecraft:paper", 0) == 3
+                        && migratedSave.getList("degraded_aggregate", Tag.TAG_COMPOUND).size() == 1,
+                "origin_deliveries v3: v1/v2のclosed行に残る物品量をowner×item degrade集計へ引き継ぐ");
         check.expect(data.recordsView().values().stream()
                         .allMatch(row -> row.memoryCount == row.activeMemoryCount + row.degradedCount + row.custodyCount),
                 "origin_deliveries v2: memoryCount=active+degraded+custodyの不変条件をmigrationで満たす");
@@ -1236,6 +1241,78 @@ public final class Vs36SaveSchemaVerification {
                         && picked.memoryCount == picked.activeMemoryCount + picked.degradedCount + picked.custodyCount
                         && data.activeRecords().isEmpty(),
                 "origin_deliveries v2: 拾得遷移はsnapshotを落とし個数不変条件を保つ");
+
+        OriginDeliveryData degradeData = OriginDeliveryData.create();
+        OriginDeliveryData.DeliveryRecord degradeRow = degradeData.createRecord("degrade");
+        degradeRow.ownerUuid = owner;
+        degradeRow.ownerName = "schema-owner";
+        degradeRow.destination = OriginDeliveryService.DESTINATION_PATH_CORNER;
+        degradeRow.status = OriginDeliveryData.STATUS_MATERIALIZED;
+        degradeRow.deviceKey = "degrade-device";
+        degradeRow.memoryCount = 64;
+        degradeRow.itemId = "minecraft:paper";
+        degradeRow.itemTag = namedPaper(registries, 64, "古い紙");
+        degradeData.put(degradeRow);
+        check.expect(degradeData.degradeMemory(degradeRow.id, 1) == 1,
+                "origin_deliveries v3: 64個入りrecordは1個だけdegradeできる");
+        OriginDeliveryData.DeliveryRecord partiallyDegraded = degradeData.record(degradeRow.id).orElseThrow();
+        check.expect(OriginDeliveryData.STATUS_MATERIALIZED.equals(partiallyDegraded.status)
+                        && partiallyDegraded.memoryCount == 64
+                        && partiallyDegraded.activeMemoryCount == 63
+                        && partiallyDegraded.degradedCount == 1
+                        && partiallyDegraded.custodyCount == 0
+                        && partiallyDegraded.itemTag.getInt("count") == 63
+                        && degradeData.countForDevice("degrade-device") == 63,
+                "origin_deliveries v3: 個数単位degradeはmemoryCount不変・active/degraded/snapshot countを同量だけ動かす");
+        check.expect(degradeData.everIndividualOrigin(owner)
+                        && degradeData.activeIndividualOriginCount(owner) == 63
+                        && degradeData.degradedAggregateCount(owner) == 1
+                        && degradeData.degradedAggregateForOwner(owner).getOrDefault("minecraft:paper", 0) == 1,
+                "origin_deliveries v3: ever/active/degradedAggregateを分けて読める");
+        java.util.Map<String, Integer> heapWithDegrade = com.understory.discard.DiscardHeapService.heapStatisticsProjection(
+                PlayerDiscards.EMPTY,
+                degradeData.degradedAggregateForOwner(owner));
+        check.expect(heapWithDegrade.getOrDefault(PlayerDiscards.STAT_HEAP_NON_ORIGIN_COUNT, 0) == 1
+                        && heapWithDegrade.getOrDefault(PlayerDiscards.heapCategoryKey("fiber"), 0) == 1
+                        && !heapWithDegrade.containsKey(PlayerDiscards.PREFIX_HEAP_PHYSICAL + "origin_object|minecraft:paper"),
+                "origin_deliveries v3: degrade分は正確な実物でなく非由来の種類×量へ合成される");
+        CompoundTag degradeSaved = degradeData.save(new CompoundTag(), registries);
+        OriginDeliveryData degradeRoundtrip = OriginDeliveryData.load(degradeSaved, registries);
+        check.expect(degradeRoundtrip.schemaVersion() == 3
+                        && degradeRoundtrip.degradedAggregateForOwner(owner).getOrDefault("minecraft:paper", 0) == 1
+                        && degradeSaved.getList("degraded_aggregate", Tag.TAG_COMPOUND).size() == 1,
+                "origin_deliveries v3: owner×item degrade集計がsave/loadを往復する");
+        check.expect(degradeData.degradeMemory(degradeRow.id, 99) == 63,
+                "origin_deliveries v3: degrade要求はactive memory個数でclampされる");
+        OriginDeliveryData.DeliveryRecord fullyDegraded = degradeData.record(degradeRow.id).orElseThrow();
+        check.expect(OriginDeliveryData.STATUS_DEGRADED.equals(fullyDegraded.status)
+                        && fullyDegraded.activeMemoryCount == 0
+                        && fullyDegraded.degradedCount == 64
+                        && fullyDegraded.itemTag.isEmpty()
+                        && degradeData.countForDevice("degrade-device") == 0
+                        && fullyDegraded.memoryCount == fullyDegraded.activeMemoryCount
+                        + fullyDegraded.degradedCount + fullyDegraded.custodyCount,
+                "origin_deliveries v3: active memoryが0になったrecordだけclosed degradedへ進み容量を解放する");
+        OriginDeliveryData invalidData = OriginDeliveryData.create();
+        OriginDeliveryData.DeliveryRecord invalidRow = invalidData.createRecord("invalid-owner");
+        invalidRow.ownerUuid = owner;
+        invalidRow.ownerName = "schema-owner";
+        invalidRow.destination = OriginDeliveryService.DESTINATION_PATH_CORNER;
+        invalidRow.status = OriginDeliveryData.STATUS_MATERIALIZED;
+        invalidRow.memoryCount = 4;
+        invalidRow.activeMemoryCount = 4;
+        invalidRow.itemId = "minecraft:paper";
+        invalidRow.itemTag = namedPaper(registries, 4, "壊れる紙");
+        invalidData.put(invalidRow);
+        invalidData.markInvalid(invalidRow.id);
+        check.expect(invalidData.degradedAggregateForOwner(owner).getOrDefault("minecraft:paper", 0) == 4
+                        && invalidData.record(invalidRow.id).map(row -> row.activeMemoryCount == 0 && row.degradedCount == 4).orElse(false),
+                "origin_deliveries v3: itemIdとownerが分かる不正snapshotも物品量をdegrade集計へ返す");
+
+        degradeData.addDegradedAggregate(owner, "minecraft:paper", Integer.MAX_VALUE);
+        degradeData.addDegradedAggregate(owner, "minecraft:paper", 1);
+        check.expect(degradeData.degradedAggregateForOwner(owner).get("minecraft:paper") == Integer.MAX_VALUE,
+                "origin_deliveries v3: degrade集計は整数溢れせず飽和する");
 
         PlayerDiscards detailed = PlayerDiscards.EMPTY
                 .withDiscard(new PlayerDiscards.DiscardRecord("minecraft:paper", 3, 10L, "origin_object", "", "queued", 0, "owner:active"))

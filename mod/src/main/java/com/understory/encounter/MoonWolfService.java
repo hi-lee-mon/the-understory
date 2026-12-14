@@ -575,6 +575,29 @@ public final class MoonWolfService {
                 || stack.is(UnderstoryItems.MOON_FRAGMENT.get());
     }
 
+    /** HG-0106d：月欠狼の進行中に拾得抑止される領域のactive memoryを縮退候補から外す。 */
+    private static final com.understory.discard.DeliveryProtectionProbe DELIVERY_PROTECTION_PROBE = MoonWolfService::isDeliveryMemoryProtected;
+
+    public static void registerDeliveryProtection() {
+        com.understory.discard.OriginDeliveryService.registerProtectionProbe(DELIVERY_PROTECTION_PROBE);
+    }
+
+    private static boolean isDeliveryMemoryProtected(
+            MinecraftServer server,
+            com.understory.discard.OriginDeliveryData.DeliveryRecord record) {
+        MoonWolfData data = data(server);
+        if (data.state() != MoonWolfData.CombatState.ENGAGED
+                && data.state() != MoonWolfData.CombatState.INTERLUDE
+                && data.state() != MoonWolfData.CombatState.RETURNING_LIGHT) {
+            return false;
+        }
+        if (!record.hasPosition) {
+            return false;
+        }
+        return horizontalDistanceSqr(BlockPos.of(record.position), arenaCenter())
+                <= (ARENA_RADIUS + 3.0D) * (ARENA_RADIUS + 3.0D);
+    }
+
     /** 急の内側では探索・断片収穫を発火させない。殻へ戻った完了後は再開する。 */
     public static boolean isPickupSuppressed(ServerPlayer player, BlockPos pos) {
         MinecraftServer server = player.getServer();

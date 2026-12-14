@@ -33,11 +33,14 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /** VS-18：由来物スナップショットの未配達キューと章内への最小配達。 */
 public final class OriginDeliveryService {
@@ -52,6 +55,7 @@ public final class OriginDeliveryService {
     private static final ResourceLocation DRIFT_BEACH = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "drift_beach");
     private static final Set<String> PENDING = new HashSet<>();
     private static final List<SalvageObjectEntity> MATERIALIZED_FOR_TEST = new ArrayList<>();
+    private static final List<DeliveryProtectionProbe> PROTECTION_PROBES = new CopyOnWriteArrayList<>();
     private static boolean placementRowsReconciled;
 
     public record EnqueueResult(boolean queued, String deliveryId, String outcome, int serializedBytes, int individualCount, int overflowCount) {
@@ -75,6 +79,45 @@ public final class OriginDeliveryService {
     public static int memoryCapacity(String deviceType, boolean namedDevice) {
         int base = "l2".equals(deviceType) ? 256 : 64;
         return namedDevice ? base * 2 : base;
+    }
+
+    /** 遭遇・序章などの進行側が、degradeしてはいけないmemoryの判定を登録する。 */
+    public static void registerProtectionProbe(DeliveryProtectionProbe probe) {
+        if (probe != null && !PROTECTION_PROBES.contains(probe)) {
+            PROTECTION_PROBES.add(probe);
+        }
+    }
+
+    private static boolean isDeliveryProtected(MinecraftServer server, OriginDeliveryData.DeliveryRecord record) {
+        // owner/itemIdが分からない壊れた行をdegradeすると、集約へ返す場所も失う。進行保護と同じく安全側で残す。
+        if (record.ownerUuid == null || record.itemId == null || record.itemId.isEmpty()) {
+            return true;
+        }
+        for (DeliveryProtectionProbe probe : PROTECTION_PROBES) {
+            try {
+                if (probe.isProtected(server, record)) {
+                    return true;
+                }
+            } catch (Exception e) {
+                // 保護判定が壊れているときは進行を壊さない側へ倒す。
+                TheUnderstory.LOGGER.warn("Delivery protection probe failed for {}; treating the memory as protected", record.id, e);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int protectedActiveMemory(MinecraftServer server, OriginDeliveryData data, String deviceKey) {
+        long count = 0;
+        for (OriginDeliveryData.DeliveryRecord record : data.activeRecordsForDeviceOldest(deviceKey)) {
+            if (isDeliveryProtected(server, record)) {
+                count += Math.max(0, record.activeMemoryCount);
+                if (count >= Integer.MAX_VALUE) {
+                    return Integer.MAX_VALUE;
+                }
+            }
+        }
+        return (int) count;
     }
 
     /** 由来物を共有未配達キューへ入れる。上限・過大NBTでは個別記憶へ入れず集約漂着へ縮退する。 */
@@ -111,16 +154,44 @@ public final class OriginDeliveryService {
 
         OriginDeliveryData data = deliveryData(player.getServer());
         int capacity = memoryCapacity(deviceType, namedDevice);
-        int remaining = Math.max(0, capacity - data.countForDevice(deviceKey));
-        int individualCount = Math.min(snapshot.getCount(), remaining);
+        int activeCount = data.countForDevice(deviceKey);
+        int protectedCount = protectedActiveMemory(player.getServer(), data, deviceKey);
+        // 新しい物は古い物より先に流れへ残す。保護中のmemoryだけは容量へ残したまま、
+        // 残り容量へ入る個数を先に決めてから、不足分だけ古いactive memoryを個数単位でdegradeする。
+        int individualCount = Math.min(snapshot.getCount(), Math.max(0, capacity - protectedCount));
         if (individualCount <= 0) {
             return new EnqueueResult(false, "", OUTCOME_AGGREGATE_FALLBACK, 0, 0, snapshot.getCount());
         }
         int overflowCount = snapshot.getCount() - individualCount;
-        snapshot.setCount(individualCount);
-        int serializedBytes = measureSerializedSize(player.serverLevel(), snapshot);
+        ItemStack snapshotForSave = snapshot.copy();
+        snapshotForSave.setCount(individualCount);
+        int serializedBytes = measureSerializedSize(player.serverLevel(), snapshotForSave);
         if (serializedBytes < 0 || serializedBytes > MAX_SNAPSHOT_BYTES) {
             return new EnqueueResult(false, "", OUTCOME_AGGREGATE_FALLBACK, Math.max(0, serializedBytes), 0, input.getCount());
+        }
+        var saved = snapshotForSave.save(player.serverLevel().registryAccess());
+        if (!(saved instanceof net.minecraft.nbt.CompoundTag itemTag)) {
+            return new EnqueueResult(false, "", OUTCOME_AGGREGATE_FALLBACK, serializedBytes, 0, input.getCount());
+        }
+
+        long requiredDegradationTotal = Math.max(0L, (long) activeCount + individualCount - capacity);
+        int requiredDegradation = (int) Math.min(Integer.MAX_VALUE, requiredDegradationTotal);
+        Map<UUID, Integer> degradedOwners = new HashMap<>();
+        if (requiredDegradation > 0) {
+            int degraded = degradeOldestActiveMemory(player.getServer(), data, deviceKey, requiredDegradation, degradedOwners);
+            if (degraded < requiredDegradation) {
+                // 保護判定を同じサーバーtick内で二度計算しているため通常は起きない。
+                // 起きた場合も新規投入を優先しすぎず、収まる分だけへ落とす。
+                TheUnderstory.LOGGER.warn("Origin delivery degradation fell short for {}: required={}, degraded={}",
+                        deviceKey, requiredDegradation, degraded);
+                individualCount = Math.max(0, individualCount - (requiredDegradation - degraded));
+                overflowCount = snapshot.getCount() - individualCount;
+                if (individualCount <= 0) {
+                    return new EnqueueResult(false, "", OUTCOME_AGGREGATE_FALLBACK, serializedBytes, 0, input.getCount());
+                }
+                snapshotForSave.setCount(individualCount);
+                itemTag.putInt("count", individualCount);
+            }
         }
 
         OriginDeliveryData.DeliveryRecord record = data.createRecord(owner.toString());
@@ -130,7 +201,7 @@ public final class OriginDeliveryService {
         record.originType = originType;
         record.flavor = flavor;
         record.invitationBait = invitationBait;
-        record.destination = destinationFor(snapshot, invitationBait);
+        record.destination = destinationFor(snapshotForSave, invitationBait);
         record.deviceKey = deviceKey;
         record.deviceType = deviceType;
         record.namedDevice = namedDevice;
@@ -138,21 +209,128 @@ public final class OriginDeliveryService {
         record.serializedBytes = serializedBytes;
         record.memoryCount = individualCount;
         record.activeMemoryCount = individualCount;
-        record.itemId = BuiltInRegistries.ITEM.getKey(snapshot.getItem()).toString();
-        var customName = snapshot.get(DataComponents.CUSTOM_NAME);
+        record.itemId = BuiltInRegistries.ITEM.getKey(snapshotForSave.getItem()).toString();
+        var customName = snapshotForSave.get(DataComponents.CUSTOM_NAME);
         record.customName = customName == null ? "" : customName.getString();
-        var saved = snapshot.save(player.serverLevel().registryAccess());
-        if (!(saved instanceof net.minecraft.nbt.CompoundTag itemTag)) {
-            return new EnqueueResult(false, "", OUTCOME_AGGREGATE_FALLBACK, serializedBytes, 0, input.getCount());
-        }
         record.itemTag = itemTag;
         data.put(record);
+        syncDegradedHeaps(player.getServer(), data, degradedOwners);
         queue(record.id);
         return new EnqueueResult(true, record.id,
                 overflowCount > 0 ? OUTCOME_AGGREGATE_FALLBACK : OUTCOME_QUEUED,
                 serializedBytes,
                 individualCount,
                 overflowCount);
+    }
+
+    /** 同じ装置の古いactive memoryから必要個数だけ縮退し、物品量をowner×item集計へ残す。 */
+    private static int degradeOldestActiveMemory(
+            MinecraftServer server,
+            OriginDeliveryData data,
+            String deviceKey,
+            int amount,
+            Map<UUID, Integer> degradedOwners) {
+        int remaining = amount;
+        int degradedTotal = 0;
+        for (OriginDeliveryData.DeliveryRecord candidate : data.activeRecordsForDeviceOldest(deviceKey)) {
+            if (remaining <= 0) {
+                break;
+            }
+            if (isDeliveryProtected(server, candidate)) {
+                continue;
+            }
+            int degraded = data.degradeMemory(candidate.id, remaining);
+            if (degraded <= 0) {
+                continue;
+            }
+            degradedTotal += degraded;
+            remaining -= degraded;
+            if (candidate.ownerUuid != null) {
+                degradedOwners.merge(candidate.ownerUuid, degraded, Integer::sum);
+            }
+            removeTerminalPlacementIfClosed(server, data, candidate.id);
+            applyDegradationToMaterialized(server, data, candidate.id);
+        }
+        return degradedTotal;
+    }
+
+    private static void markInvalidAndResync(MinecraftServer server, String deliveryId) {
+        OriginDeliveryData data = deliveryData(server);
+        Optional<UUID> owner = data.recordMetadata(deliveryId).map(record -> record.ownerUuid);
+        data.markInvalid(deliveryId);
+        removeTerminalPlacementIfClosed(server, data, deliveryId);
+        applyDegradationToMaterialized(server, data, deliveryId);
+        owner.ifPresent(uuid -> syncOwnerHeap(server, data, uuid));
+    }
+
+    private static void removeTerminalPlacementIfClosed(MinecraftServer server, OriginDeliveryData data, String deliveryId) {
+        data.recordMetadata(deliveryId)
+                .filter(record -> OriginDeliveryData.isClosed(record.status))
+                .ifPresent(record -> ContentPlacementService.placementData(server).removeTerminalPlacement(record.placementId()));
+    }
+
+    /** 見えている実体はdegrade量へ合わせ、0件なら残さない。hidden chunkの旧実体は拾得時に台帳正本で補正する。 */
+    private static void applyDegradationToMaterialized(MinecraftServer server, OriginDeliveryData data, String deliveryId) {
+        Optional<OriginDeliveryData.DeliveryRecord> maybeRecord = data.recordMetadata(deliveryId);
+        if (maybeRecord.isEmpty()) {
+            return;
+        }
+        OriginDeliveryData.DeliveryRecord record = maybeRecord.orElseThrow();
+        if (!OriginDeliveryData.STATUS_MATERIALIZED.equals(record.status)
+                && !OriginDeliveryData.STATUS_DEGRADED.equals(record.status)
+                && !OriginDeliveryData.STATUS_INVALID.equals(record.status)) {
+            return;
+        }
+        if (!record.hasPosition) {
+            return;
+        }
+        ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (level == null) {
+            return;
+        }
+        BlockPos center = BlockPos.of(record.position);
+        if (!level.isLoaded(center)) {
+            return;
+        }
+        AABB box = new AABB(center).inflate(2.0D, 2.0D, 2.0D);
+        for (SalvageObjectEntity entity : level.getEntitiesOfClass(SalvageObjectEntity.class, box)) {
+            if (!record.placementId().equals(entity.placementId()) || entity.isRemoved()) {
+                continue;
+            }
+            if (record.activeMemoryCount <= 0) {
+                entity.discard();
+                continue;
+            }
+            Optional<ItemStack> parsed = data.record(record.id).flatMap(snapshot ->
+                    ItemStack.parse(level.registryAccess(), snapshot.itemTag));
+            if (parsed.isEmpty() || parsed.get().isEmpty()) {
+                continue;
+            }
+            ItemStack display = parsed.get().copy();
+            display.set(UnderstoryDataComponents.SALVAGE_OBJECT.get(), new SalvageObjectData(
+                    record.placementId(), SalvageObjectData.SHARED_ORIGIN, Optional.empty(), Optional.empty()));
+            entity.configure(record.placementId(), SalvageObjectData.SHARED_ORIGIN, Optional.empty(), Optional.empty(), display);
+        }
+    }
+
+    /** degradeは投棄イベントではないため、影響を受けたownerのheapを配達台帳側から冪等に再同期する。 */
+    private static void syncDegradedHeaps(MinecraftServer server, OriginDeliveryData data, Map<UUID, Integer> degradedOwners) {
+        for (UUID owner : degradedOwners.keySet()) {
+            syncOwnerHeap(server, data, owner);
+        }
+    }
+
+    private static void syncOwnerHeap(MinecraftServer server, OriginDeliveryData data, UUID owner) {
+        if (owner == null) {
+            return;
+        }
+        try {
+            ServerPlayer online = server.getPlayerList().getPlayer(owner);
+            String ownerName = online != null ? online.getGameProfile().getName() : data.ownerName(owner).orElse(owner.toString());
+            DiscardHeapService.syncOwner(server, owner, ownerName, DiscardSiteService.readPlayerDiscards(server, owner));
+        } catch (Exception e) {
+            TheUnderstory.LOGGER.warn("Failed to resync discard heap for origin memory owner {}", owner, e);
+        }
     }
 
     private static int measureSerializedSize(ServerLevel level, ItemStack stack) {
@@ -285,7 +463,7 @@ public final class OriginDeliveryService {
                     materialized++;
                 }
             } catch (Exception e) {
-                deliveryData(server).markInvalid(id);
+                markInvalidAndResync(server, id);
                 TheUnderstory.LOGGER.warn("[VS-18] 由来物配達1件を無効化しサーバー継続: {}", id, e);
             }
         }
@@ -318,7 +496,7 @@ public final class OriginDeliveryService {
                 : data.record(record.id).flatMap(snapshotRecord ->
                         ItemStack.parse(level.registryAccess(), snapshotRecord.itemTag));
         if (parsed.isEmpty() || parsed.get().isEmpty()) {
-            data.markInvalid(record.id);
+            markInvalidAndResync(server, record.id);
             TheUnderstory.LOGGER.warn("[VS-18] 由来物スナップショットを復元できないため無効化: {}", record.id);
             return false;
         }
@@ -510,9 +688,14 @@ public final class OriginDeliveryService {
         }
         String id = parsedId.orElseThrow();
         boolean ownerPicked = ownerUuid.map(owner -> owner.equals(picker.getUUID())).orElse(false);
-        boolean archived = deliveryData(server).markPicked(id, picker.getUUID(), ownerPicked);
+        OriginDeliveryData data = deliveryData(server);
+        Optional<UUID> deliveryOwner = data.recordMetadata(id).map(record -> record.ownerUuid);
+        boolean archived = data.markPicked(id, picker.getUUID(), ownerPicked);
         if (!archived) {
             TheUnderstory.LOGGER.warn("Origin delivery archive row is missing for picked placement {}; keeping placement row as duplicate-protection fallback", placementId);
+        } else {
+            // active memoryが全てcustodyへ移った所有者では、不在札の表示条件を直ちに再評価する。
+            deliveryOwner.ifPresent(owner -> syncOwnerHeap(server, data, owner));
         }
         return archived;
     }

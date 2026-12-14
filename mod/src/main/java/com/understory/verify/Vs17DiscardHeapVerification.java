@@ -6,6 +6,8 @@ import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.block.UnderstoryBlocks;
 import com.understory.discard.DiscardHeapService;
+import com.understory.discard.OriginDeliveryData;
+import com.understory.discard.OriginDeliveryService;
 import com.understory.discard.DiscardSiteService;
 import com.understory.foreign.UnderstoryEntities;
 import com.understory.item.UnderstoryItems;
@@ -77,6 +79,7 @@ public final class Vs17DiscardHeapVerification {
         private ContentPlacementData placements;
         private CompoundTag sharedBefore;
         private CompoundTag placementsBefore;
+        private CompoundTag deliveriesBefore;
         private BlockState binPosBefore;
         private CompoundTag binEntityBefore;
         private String pickedMolderPlacementId = "";
@@ -129,6 +132,10 @@ public final class Vs17DiscardHeapVerification {
             shared.save(sharedBefore, server.registryAccess());
             placementsBefore = new CompoundTag();
             placements.save(placementsBefore, server.registryAccess());
+            OriginDeliveryData deliveries = OriginDeliveryService.deliveryData(server);
+            deliveriesBefore = new CompoundTag();
+            deliveries.save(deliveriesBefore, server.registryAccess());
+            deliveries.clearOwnerRecords(OWNER);
             binPosBefore = overworld.getBlockState(BIN_POS);
             binEntityBefore = overworld.getBlockEntity(BIN_POS) != null
                     ? overworld.getBlockEntity(BIN_POS).saveCustomOnly(overworld.registryAccess())
@@ -250,7 +257,24 @@ public final class Vs17DiscardHeapVerification {
             check.expect(physicalAtCommunal, "没素材と不可分類が集約へ溶かされず実物として残る");
 
             boolean absenceOnlyAfterOrigin = !absenceBeforeOrigin && hasSupportedAbsenceSign(siteCenter);
-            check.expect(absenceOnlyAfterOrigin, "由来物の投棄履歴がある場合だけ名付き品の不在表現が出る");
+            check.expect(absenceOnlyAfterOrigin, "activeな由来物の個別記憶がある間だけ名付き品の不在表現が出る");
+
+            OriginDeliveryData deliveries = OriginDeliveryService.deliveryData(server);
+            OriginDeliveryData.DeliveryRecord originMemory = deliveries.recordsForOwner(OWNER).stream()
+                    .filter(row -> "minecraft:paper".equals(row.itemId))
+                    .filter(row -> OriginDeliveryData.isActiveInFlow(row.status))
+                    .findFirst()
+                    .orElse(null);
+            if (originMemory != null) {
+                deliveries.degradeMemory(originMemory.id, originMemory.activeMemoryCount);
+            }
+            sync();
+            boolean absenceFoldsWhenNoActiveMemory = originMemory != null
+                    && deliveries.activeIndividualOriginCount(OWNER) == 0
+                    && deliveries.degradedAggregateCount(OWNER) == 1
+                    && !hasAbsenceSign(siteCenter);
+            check.expect(absenceFoldsWhenNoActiveMemory,
+                    "全individual memoryがdegrade/custodyへ進んだ後は不在札を畳む");
             check.expect(communalMainSignReadable && siteMainSignReadable,
                     "共同区画と定着した捨て場の看板文が通常の接近方向から読める");
 
@@ -419,6 +443,9 @@ public final class Vs17DiscardHeapVerification {
                 }
                 shared.restoreFrom(sharedBefore, server.registryAccess());
                 placements.restoreFrom(placementsBefore, server.registryAccess());
+                if (deliveriesBefore != null) {
+                    OriginDeliveryService.deliveryData(server).restoreFrom(deliveriesBefore, server.registryAccess());
+                }
             } catch (Exception e) {
                 check.fail++;
                 TheUnderstory.LOGGER.error("[VS-17] 検証状態の復元で例外: FAIL", e);

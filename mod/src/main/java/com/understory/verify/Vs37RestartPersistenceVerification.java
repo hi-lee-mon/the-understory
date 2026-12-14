@@ -222,6 +222,7 @@ public final class Vs37RestartPersistenceVerification {
         data.clearOwnerRecords(DELIVERY_OWNER_UUID);
         data.put(deliveryFixture(server, "vs37_delivery_active", 9101, OriginDeliveryData.STATUS_MATERIALIZED, 2, "再起動後の紙"));
         data.put(deliveryFixture(server, "vs37_delivery_returned", 9102, OriginDeliveryData.STATUS_RETURNED_TO_OWNER, 3, "戻った紙"));
+        data.degradeMemory("vs37_delivery_active", 1);
     }
 
     private static OriginDeliveryData.DeliveryRecord deliveryFixture(
@@ -259,9 +260,14 @@ public final class Vs37RestartPersistenceVerification {
                         && "再起動後の紙".equals(active.customName)
                         && !active.itemTag.isEmpty()
                         && active.memoryCount == 2
-                        && active.activeMemoryCount == 2
+                        && active.activeMemoryCount == 1
+                        && active.degradedCount == 1
+                        && active.itemTag.getInt("count") == 1
                         && data.schemaVersion() == OriginDeliveryData.CURRENT_SCHEMA_VERSION,
-                "由来物配達active行のsnapshotとcompact metadataが再起動後も残る");
+                "由来物配達active行のsnapshot・compact metadata・部分degrade量が再起動後も残る");
+        check.expect(data.degradedAggregateForOwner(DELIVERY_OWNER_UUID).getOrDefault("minecraft:paper", 0) == 1
+                        && data.degradedAggregateCount(DELIVERY_OWNER_UUID) == 1,
+                "owner×item degrade集計が再起動後も残る");
         check.expect(returned != null
                         && OriginDeliveryData.STATUS_RETURNED_TO_OWNER.equals(returned.status)
                         && "minecraft:paper".equals(returned.itemId)
@@ -278,10 +284,14 @@ public final class Vs37RestartPersistenceVerification {
             ListTag rows = saved.getList("records", Tag.TAG_COMPOUND);
             boolean activeHasSnapshot = false;
             boolean returnedCompact = false;
+            boolean aggregatePersisted = false;
             for (int index = 0; index < rows.size(); index++) {
                 CompoundTag row = rows.getCompound(index);
                 if ("vs37_delivery_active".equals(row.getString("id"))) {
-                    activeHasSnapshot = row.contains("item", Tag.TAG_COMPOUND);
+                    activeHasSnapshot = row.contains("item", Tag.TAG_COMPOUND)
+                            && row.getCompound("item").getInt("count") == 1
+                            && row.getInt("active_memory_count") == 1
+                            && row.getInt("degraded_count") == 1;
                 }
                 if ("vs37_delivery_returned".equals(row.getString("id"))) {
                     returnedCompact = !row.contains("item")
@@ -289,8 +299,18 @@ public final class Vs37RestartPersistenceVerification {
                             && "minecraft:paper".equals(row.getString("item_id"));
                 }
             }
-            check.expect(activeHasSnapshot && returnedCompact,
-                    "world/dataの配達台帳ではactiveだけsnapshotを持ちcustodyはcompact保存になる");
+            ListTag aggregateRows = saved.getList("degraded_aggregate", Tag.TAG_COMPOUND);
+            for (int index = 0; index < aggregateRows.size(); index++) {
+                CompoundTag row = aggregateRows.getCompound(index);
+                if (row.hasUUID("owner_uuid")
+                        && DELIVERY_OWNER_UUID.equals(row.getUUID("owner_uuid"))
+                        && "minecraft:paper".equals(row.getString("item_id"))
+                        && row.getInt("count") == 1) {
+                    aggregatePersisted = true;
+                }
+            }
+            check.expect(activeHasSnapshot && returnedCompact && aggregatePersisted,
+                    "world/dataの配達台帳ではactiveだけsnapshotを持ちcustodyはcompact保存・degrade集計も残る");
         } catch (Exception e) {
             check.expect(false, "world/dataの配達台帳をraw NBTで確認できる");
             TheUnderstory.LOGGER.error("[HG-0103] origin delivery persistence fixture decode failed", e);

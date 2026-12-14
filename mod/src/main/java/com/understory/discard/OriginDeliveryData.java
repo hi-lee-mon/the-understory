@@ -26,9 +26,10 @@ import java.util.UUID;
  * item-custody（held_for_return/returned_to_owner）と closed（degraded/invalid）は、
  * hidden重複取得防止と将来の返却導線に必要な compact metadata だけを残す。
  * 個数の不変条件は memoryCount = activeMemoryCount + degradedCount + custodyCount。
+ * HG-0106dでは、個別性を失って集約漂着へ移った個数を owner×item の degrade 集計として同じSavedDataへ残す。
  */
 public class OriginDeliveryData extends SavedData {
-    public static final int CURRENT_SCHEMA_VERSION = 2;
+    public static final int CURRENT_SCHEMA_VERSION = 3;
     private static final int UNVERSIONED_SCHEMA_VERSION = 1;
     public static final String DATA_NAME = "understory_origin_deliveries";
 
@@ -45,6 +46,8 @@ public class OriginDeliveryData extends SavedData {
     private final Map<String, Set<String>> idsByStatus = new HashMap<>();
     private final Map<String, Set<String>> idsByDevice = new HashMap<>();
     private final Map<UUID, Set<String>> idsByOwner = new HashMap<>();
+    /** keyは `<ownerUuid>|<itemId>`。heap表示側でitemIdから広い素材系へ縮約する。 */
+    private final Map<String, Integer> degradedAggregateCounts = new HashMap<>();
     private boolean indexesValid;
 
     public static final class DeliveryRecord {
@@ -65,7 +68,7 @@ public class OriginDeliveryData extends SavedData {
         public int serializedBytes;
         /** 初期に個別記憶へ入った個数。容量計算の後方互換のため v2 でも不変の正本として残す。 */
         public int memoryCount = 1;
-        /** まだ流れの中にある個数。HG-0106aでは投入数と同じに保ち、HG-0106dで縮退する。 */
+        /** まだ流れの中にある個数。canonical degradationで減り、custody/closedでは0になる。 */
         public int activeMemoryCount = 1;
         public int degradedCount;
         public int custodyCount;
@@ -185,10 +188,39 @@ public class OriginDeliveryData extends SavedData {
                     fillItemMetadata(record, registries);
                 }
                 normalizeRecord(record);
+                // v3未満にはowner×item集計がない。過去にclosed化した分はどこにも表示されず物品量が無へ消えるため、
+                // owner/itemIdが残るdegraded/invalid行だけ一度だけ集約へ引き継ぐ。
+                if (loadedVersion < CURRENT_SCHEMA_VERSION
+                        && (STATUS_DEGRADED.equals(record.status) || STATUS_INVALID.equals(record.status))
+                        && record.ownerUuid != null
+                        && record.itemId != null
+                        && !record.itemId.isEmpty()
+                        && record.degradedCount > 0) {
+                    data.addDegradedAggregate(record.ownerUuid, record.itemId, record.degradedCount);
+                }
                 data.storeLoadedRecord(record);
                 data.nextSequence = Math.max(data.nextSequence, record.sequence + 1);
             } catch (Exception ignored) {
                 // 壊れた1行だけで配達台帳全体を読み落とさない。
+            }
+        }
+        ListTag aggregateRows = tag.getList("degraded_aggregate", Tag.TAG_COMPOUND);
+        for (int i = 0; i < aggregateRows.size(); i++) {
+            try {
+                CompoundTag row = aggregateRows.getCompound(i);
+                if (!row.hasUUID("owner_uuid")) {
+                    continue;
+                }
+                String itemId = row.getString("item_id");
+                int count = row.getInt("count");
+                if (!itemId.isEmpty() && count > 0) {
+                    data.degradedAggregateCounts.merge(
+                            degradedAggregateKey(row.getUUID("owner_uuid"), itemId),
+                            Math.min(Integer.MAX_VALUE, count),
+                            Math::max);
+                }
+            } catch (Exception ignored) {
+                // 集計の壊れた1行だけで配達台帳全体を読み落とさない。
             }
         }
         data.invalidateIndexes();
@@ -257,6 +289,23 @@ public class OriginDeliveryData extends SavedData {
             rows.add(row);
         }
         tag.put("records", rows);
+        ListTag aggregateRows = new ListTag();
+        for (Map.Entry<String, Integer> entry : degradedAggregateCounts.entrySet()) {
+            int separator = entry.getKey().indexOf('|');
+            if (separator <= 0 || separator == entry.getKey().length() - 1 || entry.getValue() <= 0) {
+                continue;
+            }
+            try {
+                CompoundTag row = new CompoundTag();
+                row.putUUID("owner_uuid", UUID.fromString(entry.getKey().substring(0, separator)));
+                row.putString("item_id", entry.getKey().substring(separator + 1));
+                row.putInt("count", entry.getValue());
+                aggregateRows.add(row);
+            } catch (IllegalArgumentException ignored) {
+                // owner UUIDが壊れた内部keyは保存しない。正本はrecords側のdegradedCountでも不変条件を保つ。
+            }
+        }
+        tag.put("degraded_aggregate", aggregateRows);
         return tag;
     }
 
@@ -268,18 +317,20 @@ public class OriginDeliveryData extends SavedData {
         for (DeliveryRecord record : snapshot.records.values()) {
             records.put(record.id, record.copy());
         }
+        degradedAggregateCounts.clear();
+        degradedAggregateCounts.putAll(snapshot.degradedAggregateCounts);
         invalidateIndexes();
         setDirty();
     }
 
-    /** 現行の累積capacity意味を保つ。compact化後も memoryCount は初期投入個数なので、terminal行も従来どおり数える。 */
+    /** HG-0106dの容量意味。流れの中にあるactive memoryだけを数え、custody/closedでは解放する。 */
     public int countForDevice(String deviceKey) {
         ensureIndexes();
         long count = 0;
         for (String id : idsByDevice.getOrDefault(deviceKey, Set.of())) {
             DeliveryRecord record = records.get(id);
-            if (record != null && !STATUS_INVALID.equals(record.status)) {
-                count += Math.max(1, record.memoryCount);
+            if (record != null && isActiveInFlow(record.status)) {
+                count += Math.max(0, record.activeMemoryCount);
                 if (count >= Integer.MAX_VALUE) {
                     return Integer.MAX_VALUE;
                 }
@@ -349,6 +400,144 @@ public class OriginDeliveryData extends SavedData {
         return result;
     }
 
+    /** degrade候補の選択用。古い流れほど先に弱まるよう、投入時刻→sequenceの順で返す。itemTagは複製しない。 */
+    public List<DeliveryRecord> activeRecordsForDeviceOldest(String deviceKey) {
+        ensureIndexes();
+        List<DeliveryRecord> result = new ArrayList<>();
+        for (String id : idsByDevice.getOrDefault(deviceKey, Set.of())) {
+            DeliveryRecord record = records.get(id);
+            if (record != null && isActiveInFlow(record.status) && record.activeMemoryCount > 0) {
+                result.add(record.copyForIndex());
+            }
+        }
+        result.sort((left, right) -> {
+            int time = Long.compare(left.gameTime, right.gameTime);
+            if (time != 0) {
+                return time;
+            }
+            int sequence = Integer.compare(left.sequence, right.sequence);
+            return sequence != 0 ? sequence : left.id.compareTo(right.id);
+        });
+        return result;
+    }
+
+    /** heap再同期でowner名だけが必要な経路のため、snapshotを複製せず最初の非空名を返す。 */
+    public Optional<String> ownerName(UUID owner) {
+        ensureIndexes();
+        for (String id : idsByOwner.getOrDefault(owner, Set.of())) {
+            DeliveryRecord record = records.get(id);
+            if (record != null && record.ownerName != null && !record.ownerName.isEmpty()) {
+                return Optional.of(record.ownerName);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * active memoryを個数単位で集約漂着へ縮退する。
+     * memoryCountは初期投入個数なので変えず、degradedCountとowner×item集計を増やしてactiveを減らす。
+     * 0件になったrecordだけclosed degradedへ進める。返り値は実際に縮退した個数。
+     */
+    public int degradeMemory(String id, int amount) {
+        if (amount <= 0) {
+            return 0;
+        }
+        DeliveryRecord record = records.get(id);
+        if (record == null || !isActiveInFlow(record.status) || record.activeMemoryCount <= 0) {
+            return 0;
+        }
+        int degraded = Math.min(amount, record.activeMemoryCount);
+        record.degradedCount = saturatingAdd(record.degradedCount, degraded);
+        // 状態遷移と集約は同じ操作で進める。呼び出し側が片方だけ更新して物品量を無へ消す形を防ぐ。
+        if (record.ownerUuid != null && record.itemId != null && !record.itemId.isEmpty()) {
+            addDegradedAggregate(record.ownerUuid, record.itemId, degraded);
+        }
+        record.activeMemoryCount = Math.max(0, record.activeMemoryCount - degraded);
+        if (!record.itemTag.isEmpty()) {
+            // active memory量が正本。snapshot側のcountが保存破損でずれていても、degrade後は同じ量へ修復する。
+            record.itemTag.putInt("count", record.activeMemoryCount);
+        }
+        if (record.activeMemoryCount == 0) {
+            record.status = STATUS_DEGRADED;
+            compactSnapshot(record);
+        }
+        invalidateIndexes();
+        setDirty();
+        return degraded;
+    }
+
+    /** degradeした物品量を owner×item の集約へ飽和加算する。配達行と同じSavedDataなので状態遷移と原子性を保つ。 */
+    public void addDegradedAggregate(UUID owner, String itemId, int count) {
+        if (owner == null || itemId == null || itemId.isEmpty() || count <= 0) {
+            return;
+        }
+        String key = degradedAggregateKey(owner, itemId);
+        int current = degradedAggregateCounts.getOrDefault(key, 0);
+        degradedAggregateCounts.put(key, saturatingAdd(current, count));
+        setDirty();
+    }
+
+    /** heap表示用の itemId→degrade個数 projection。内部key形式は外へ出さない。 */
+    public Map<String, Integer> degradedAggregateForOwner(UUID owner) {
+        if (owner == null) {
+            return Map.of();
+        }
+        String prefix = owner + "|";
+        Map<String, Integer> result = new HashMap<>();
+        for (Map.Entry<String, Integer> entry : degradedAggregateCounts.entrySet()) {
+            if (entry.getKey().startsWith(prefix) && entry.getValue() > 0) {
+                result.put(entry.getKey().substring(prefix.length()), entry.getValue());
+            }
+        }
+        return Map.copyOf(result);
+    }
+
+    public int degradedAggregateCount(UUID owner) {
+        long count = 0;
+        for (int value : degradedAggregateForOwner(owner).values()) {
+            count += value;
+            if (count >= Integer.MAX_VALUE) {
+                return Integer.MAX_VALUE;
+            }
+        }
+        return (int) count;
+    }
+
+    /** 歴史上個別記憶へ入ったことがあるか。不在札のever側を明示する。 */
+    public boolean everIndividualOrigin(UUID owner) {
+        if (degradedAggregateCount(owner) > 0) {
+            return true;
+        }
+        ensureIndexes();
+        for (String id : idsByOwner.getOrDefault(owner, Set.of())) {
+            DeliveryRecord record = records.get(id);
+            if (record != null && record.memoryCount > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** まだ流れの中に残る個別記憶の個数。custody/closedへ進んだ分は含めない。 */
+    public int activeIndividualOriginCount(UUID owner) {
+        ensureIndexes();
+        long count = 0;
+        for (String id : idsByOwner.getOrDefault(owner, Set.of())) {
+            DeliveryRecord record = records.get(id);
+            if (record != null && isActiveInFlow(record.status)) {
+                count += Math.max(0, record.activeMemoryCount);
+                if (count >= Integer.MAX_VALUE) {
+                    return Integer.MAX_VALUE;
+                }
+            }
+        }
+        return (int) count;
+    }
+
+    private static String degradedAggregateKey(UUID owner, String itemId) {
+        return owner + "|" + itemId;
+    }
+
     private void addCopies(List<DeliveryRecord> result, Set<String> ids) {
         for (String id : ids) {
             DeliveryRecord record = records.get(id);
@@ -377,6 +566,10 @@ public class OriginDeliveryData extends SavedData {
         }
         if (record.activeMemoryCount > 0) {
             record.degradedCount = saturatingAdd(record.degradedCount, record.activeMemoryCount);
+            // itemIdとownerが分かる不正snapshotは物品喪失にせず、個別性だけ失った集約量へ返す。
+            if (record.ownerUuid != null && record.itemId != null && !record.itemId.isEmpty()) {
+                addDegradedAggregate(record.ownerUuid, record.itemId, record.activeMemoryCount);
+            }
             record.activeMemoryCount = 0;
         }
         record.status = STATUS_INVALID;
@@ -442,6 +635,7 @@ public class OriginDeliveryData extends SavedData {
     /** 検証が他プレイヤーの配達待ちに影響されないよう、保存前後で復元する前提で全行を隔離する。 */
     public void clearAllForTest() {
         records.clear();
+        degradedAggregateCounts.clear();
         nextSequence = 1;
         invalidateIndexes();
         setDirty();
@@ -458,7 +652,9 @@ public class OriginDeliveryData extends SavedData {
         for (String key : keys) {
             records.remove(key);
         }
-        if (!keys.isEmpty()) {
+        String aggregatePrefix = owner + "|";
+        boolean removedAggregate = degradedAggregateCounts.keySet().removeIf(key -> key.startsWith(aggregatePrefix));
+        if (!keys.isEmpty() || removedAggregate) {
             invalidateIndexes();
             setDirty();
         }

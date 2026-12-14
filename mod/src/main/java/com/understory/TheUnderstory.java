@@ -43,6 +43,10 @@ public class TheUnderstory {
         com.understory.worldgen.UnderstoryWorldgenCodecs.BIOME_SOURCES.register(modEventBus);
         com.understory.worldgen.UnderstoryWorldgenCodecs.SURFACE_RULES.register(modEventBus);
         com.understory.worldgen.feature.UnderstoryFeatures.FEATURES.register(modEventBus);
+        // HG-0106d：配達サービスはprobe接口だけを持ち、進行側が保護条件を登録する。
+        com.understory.encounter.MolderMassService.registerDeliveryProtection();
+        com.understory.encounter.MoonWolfService.registerDeliveryProtection();
+        com.understory.prologue.PrologueService.registerDeliveryProtection();
         // スパイク検証用の開発コマンド（/understory ...）。
         // 製品環境では登録しない——検証用の生成・転移・世界改変コマンドを公開サーバーへ残さない。
         if (!net.neoforged.fml.loading.FMLEnvironment.production

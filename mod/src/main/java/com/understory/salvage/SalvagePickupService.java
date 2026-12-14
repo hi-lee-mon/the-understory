@@ -80,6 +80,20 @@ public final class SalvagePickupService {
             stack.set(UnderstoryDataComponents.ORIGIN_DELIVERY_STATE.get(),
                     ownerPickedOriginDelivery ? "returned_to_owner" : "held_for_return");
         }
+        if (ContentPlacementIds.isOriginDelivery(entity.placementId())) {
+            // hidden chunkに残った実体は、degrade前の大きいstack countを持ちうる。
+            // 拾得量は実体表示ではなく配達台帳のactive memoryを正本にして補正する。
+            com.understory.salvage.ContentPlacementIds.originDeliveryId(entity.placementId())
+                    .flatMap(id -> com.understory.discard.OriginDeliveryService.deliveryData(player.server).recordMetadata(id))
+                    .ifPresent(record -> {
+                        if (com.understory.discard.OriginDeliveryData.isActiveInFlow(record.status)
+                                && record.activeMemoryCount > 0
+                                && stack.getCount() > record.activeMemoryCount) {
+                            stack.setCount(record.activeMemoryCount);
+                            entity.configure(entity.placementId(), entity.layer(), entity.lorePageId(), entity.targetUuid(), stack);
+                        }
+                    });
+        }
         if (stack.isEmpty() || !canInsertAll(player, stack)) {
             return false;
         }

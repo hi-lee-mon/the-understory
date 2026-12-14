@@ -154,14 +154,18 @@ public final class DiscardHeapService {
         center = communal ? center : center.immutable();
         level.getChunkSource().getChunk(center.getX() >> 4, center.getZ() >> 4, true);
 
-        int stage = expansionStage(data);
+        Map<String, Integer> heapStatistics = heapStatisticsProjection(
+                data,
+                OriginDeliveryService.deliveryData(server).degradedAggregateForOwner(owner));
+        int stage = expansionStage(data, heapStatistics);
         int radius = stage >= 2 ? 3 : communal ? 1 : 2;
         materializeFloor(level, center, radius, communal);
 
-        Map<HeapCategory, Integer> aggregate = aggregateGarbage(data);
+        Map<HeapCategory, Integer> aggregate = aggregateGarbage(heapStatistics);
         int aggregateBlocks = materializeAggregate(level, center, aggregate);
         updateMainSign(level, center, ownerName, aggregate, stage, communal);
-        boolean absenceMarked = materializeAbsenceMarker(level, center, hasOriginDiscard(data));
+        boolean absenceMarked = materializeAbsenceMarker(level, center,
+                OriginDeliveryService.deliveryData(server).activeIndividualOriginCount(owner) > 0);
         BlockPos communalCenter = communal
                 ? center
                 : Optional.ofNullable(DiscardSiteService.sharedData(server).communalPlotAssignments().get(owner))
@@ -172,7 +176,7 @@ public final class DiscardHeapService {
             clearCommunalPlot(level, communalCenter);
         }
         processPendingPhysicalSpawns(server);
-        int physicalObjects = materializePhysicalObjects(level, center, communalCenter, owner, ownerName, data);
+        int physicalObjects = materializePhysicalObjects(level, center, communalCenter, owner, ownerName, heapStatistics);
         return new SyncResult(center, communal, stage, aggregateBlocks, physicalObjects, absenceMarked);
     }
 
@@ -186,19 +190,32 @@ public final class DiscardHeapService {
     }
 
     public static int expansionStage(PlayerDiscards data) {
+        return expansionStage(data, heapStatisticsProjection(data));
+    }
+
+    /** degrade集計を合成済みのheap統計で拡張段階を読む。 */
+    private static int expansionStage(PlayerDiscards data, Map<String, Integer> heapStatistics) {
         if (!data.discardSiteGenerated()) {
             return 0;
         }
-        return heapNonOriginCount(data) >= EXPANSION_CAP_COUNT ? 2 : 1;
+        return heapStatistics.getOrDefault(PlayerDiscards.STAT_HEAP_NON_ORIGIN_COUNT, 0) >= EXPANSION_CAP_COUNT ? 2 : 1;
     }
 
-    /** HG-0106dでdegrade集計を足せるよう、heapの非由来量は単独helperとして読む。 */
+    /** 通常投棄だけの非由来量。degrade込みの表示量はheapStatisticsProjectionへ合成して読む。 */
     public static int heapNonOriginCount(PlayerDiscards data) {
         return data.heapNonOriginCount();
     }
 
-    /** heapに必要な統計だけを抜き出す。将来のdegrade集計はこのprojectionへ合成してから読む。 */
+    /** heapに必要な通常投棄統計だけを抜き出す。degradeがない経路ではこのまま使う。 */
     public static Map<String, Integer> heapStatisticsProjection(PlayerDiscards data) {
+        return heapStatisticsProjection(data, Map.of());
+    }
+
+    /**
+     * 通常投棄統計と配達台帳のowner別degrade集計を合成する。
+     * degrade分は個別物品として残さず、非由来の種類×量だけheapへ足す。
+     */
+    public static Map<String, Integer> heapStatisticsProjection(PlayerDiscards data, Map<String, Integer> degradedAggregate) {
         Map<String, Integer> projection = new HashMap<>();
         for (Map.Entry<String, Integer> entry : data.discardStatistics().entrySet()) {
             String key = entry.getKey();
@@ -209,7 +226,22 @@ public final class DiscardHeapService {
                 projection.put(key, entry.getValue());
             }
         }
+        for (Map.Entry<String, Integer> entry : degradedAggregate.entrySet()) {
+            int count = Math.max(0, entry.getValue());
+            if (count <= 0) {
+                continue;
+            }
+            mergeSaturating(projection, PlayerDiscards.STAT_HEAP_NON_ORIGIN_COUNT, count);
+            mergeSaturating(projection,
+                    PlayerDiscards.heapCategoryKey(com.understory.attachment.DiscardClassification.heapCategoryOf(entry.getKey())),
+                    count);
+        }
         return projection;
+    }
+
+    private static void mergeSaturating(Map<String, Integer> statistics, String key, int amount) {
+        long sum = (long) Math.max(0, statistics.getOrDefault(key, 0)) + (long) Math.max(0, amount);
+        statistics.put(key, sum >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) sum);
     }
 
     /** 共同堆積内の仮区画割当。位置だけを共有層へ持ち、内容は所有者の個別層から組み直す。 */
@@ -453,8 +485,9 @@ public final class DiscardHeapService {
                 quantityLabel(total)));
     }
 
-    private static boolean materializeAbsenceMarker(ServerLevel level, BlockPos center, boolean hasOriginDiscard) {
-        if (!hasOriginDiscard) {
+    private static boolean materializeAbsenceMarker(ServerLevel level, BlockPos center, boolean hasActiveIndividualOrigin) {
+        if (!hasActiveIndividualOrigin) {
+            clearAbsenceMarker(level, center);
             return false;
         }
         BlockPos pedestal = center.offset(1, 0, -1);
@@ -481,6 +514,26 @@ public final class DiscardHeapService {
                 "",
                 ""));
         return true;
+    }
+
+    /** 個別記憶が全てcustody/degradeへ進んだ後は、過去の不在表示を残さない。 */
+    private static void clearAbsenceMarker(ServerLevel level, BlockPos center) {
+        BlockPos signPos = center.offset(1, 1, -1);
+        if (!(level.getBlockEntity(signPos) instanceof SignBlockEntity sign)) {
+            return;
+        }
+        String first = sign.getFrontText().getMessage(0, false).getString();
+        String second = sign.getFrontText().getMessage(1, false).getString();
+        if (!"名付き品は".equals(first) || !"ここにいない".equals(second)) {
+            return;
+        }
+        level.setBlock(signPos, Blocks.AIR.defaultBlockState(), 3);
+        BlockPos pedestal = center.offset(1, 0, -1);
+        BlockState pedestalState = level.getBlockState(pedestal);
+        if (pedestalState.is(Blocks.SMOOTH_STONE_SLAB)
+                && pedestalState.getValue(SlabBlock.TYPE) == SlabType.TOP) {
+            level.setBlock(pedestal, Blocks.AIR.defaultBlockState(), 3);
+        }
     }
 
     private static void clearNaturalSignApproach(ServerLevel level, BlockPos base) {
@@ -510,9 +563,9 @@ public final class DiscardHeapService {
         sign.setChanged();
     }
 
-    private static int materializePhysicalObjects(ServerLevel level, BlockPos center, BlockPos communalCenter, UUID owner, String ownerName, PlayerDiscards data) {
+    private static int materializePhysicalObjects(ServerLevel level, BlockPos center, BlockPos communalCenter, UUID owner, String ownerName, Map<String, Integer> heapStatistics) {
         Map<String, PhysicalType> types = new TreeMap<>();
-        for (Map.Entry<String, Integer> entry : heapStatisticsProjection(data).entrySet()) {
+        for (Map.Entry<String, Integer> entry : heapStatistics.entrySet()) {
             if (!entry.getKey().startsWith(PlayerDiscards.PREFIX_HEAP_PHYSICAL)) {
                 continue;
             }
@@ -691,8 +744,13 @@ public final class DiscardHeapService {
 
     /** 検証用の読み取り——ガラクタ集約が正確な itemId を名乗らず、広い素材系へ縮約されること。 */
     public static Map<String, Integer> aggregateCategoriesForTest(PlayerDiscards data) {
+        return aggregateCategoriesForTest(data, Map.of());
+    }
+
+    /** 検証用の読み取り。degrade集計込みで、ガラクタが広い素材系へ縮約されることを見る。 */
+    public static Map<String, Integer> aggregateCategoriesForTest(PlayerDiscards data, Map<String, Integer> degradedAggregate) {
         Map<String, Integer> result = new HashMap<>();
-        for (Map.Entry<HeapCategory, Integer> entry : aggregateGarbage(data).entrySet()) {
+        for (Map.Entry<HeapCategory, Integer> entry : aggregateGarbage(heapStatisticsProjection(data, degradedAggregate)).entrySet()) {
             result.put(entry.getKey().name(), entry.getValue());
         }
         return result;

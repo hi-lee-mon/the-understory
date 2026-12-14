@@ -436,6 +436,24 @@ public final class MolderMassService {
         return true;
     }
 
+    /** HG-0106d：小遭遇の進行に必要な淀み行きmemoryをdegrade候補から外す。 */
+    private static final com.understory.discard.DeliveryProtectionProbe DELIVERY_PROTECTION_PROBE = MolderMassService::isDeliveryMemoryProtected;
+
+    public static void registerDeliveryProtection() {
+        OriginDeliveryService.registerProtectionProbe(DELIVERY_PROTECTION_PROBE);
+    }
+
+    private static boolean isDeliveryMemoryProtected(MinecraftServer server, OriginDeliveryData.DeliveryRecord record) {
+        if (!OriginDeliveryService.DESTINATION_STAGNATION.equals(record.destination)) {
+            return false;
+        }
+        SmallEncounterData data = data(server);
+        boolean activeCore = data.hasCoreDelivery()
+                && data.coreDeliveryId().equals(record.id)
+                && data.phase() != EncounterStateMachine.Phase.COMPLETED;
+        return activeCore || isPickupLocked(server, record.placementId());
+    }
+
     public static boolean isPickupLocked(MinecraftServer server, String placementId) {
         SmallEncounterData data = data(server);
         if (FALLBACK_PLACEMENT_ID.equals(placementId)) {

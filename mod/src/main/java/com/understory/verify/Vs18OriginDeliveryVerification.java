@@ -3,11 +3,17 @@ package com.understory.verify;
 import com.mojang.authlib.GameProfile;
 import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerDiscards;
+import com.understory.attachment.PlayerPrologueState;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.block.UnderstoryBlocks;
 import com.understory.discard.DiscardHeapService;
 import com.understory.discard.OriginDeliveryData;
 import com.understory.discard.OriginDeliveryService;
+import com.understory.encounter.EncounterStateMachine;
+import com.understory.encounter.MolderMassService;
+import com.understory.encounter.MoonWolfData;
+import com.understory.encounter.MoonWolfService;
+import com.understory.encounter.SmallEncounterData;
 import com.understory.item.OriginData;
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.salvage.ContentPlacementData;
@@ -22,6 +28,7 @@ import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.TickTask;
@@ -36,9 +43,13 @@ import net.minecraft.world.item.component.WritableBookContent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -85,6 +96,8 @@ public final class Vs18OriginDeliveryVerification {
         private final java.util.Map<BlockPos, CompoundTag> binTagsBefore = new java.util.LinkedHashMap<>();
         private String memoryDeviceKey;
         private String oversizeDeviceKey;
+        private Path ownerPlayerDataPath;
+        private byte[] ownerPlayerDataBefore;
 
         private Run(MinecraftServer server) {
             this.server = server;
@@ -106,7 +119,7 @@ public final class Vs18OriginDeliveryVerification {
             }
         }
 
-        private void prepare() {
+        private void prepare() throws IOException {
             if (country == null) {
                 throw new IllegalStateException("The Understory 次元がありません");
             }
@@ -125,6 +138,9 @@ public final class Vs18OriginDeliveryVerification {
 
             owner = FakePlayerFactory.get(overworld, new GameProfile(OWNER, "vs18_owner"));
             visitor = FakePlayerFactory.get(overworld, new GameProfile(VISITOR, "vs18_visitor"));
+            ownerPlayerDataPath = server.getWorldPath(LevelResource.PLAYER_DATA_DIR).resolve(OWNER + ".dat");
+            ownerPlayerDataBefore = Files.exists(ownerPlayerDataPath) ? Files.readAllBytes(ownerPlayerDataPath) : null;
+            Files.deleteIfExists(ownerPlayerDataPath);
             ownerBefore = owner.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
             visitorBefore = visitor.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
             owner.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), PlayerDiscards.EMPTY);
@@ -281,43 +297,151 @@ public final class Vs18OriginDeliveryVerification {
                 check.expect(capacityValues, "L1/L2・名づけ版の個別記憶上限が正典値になる");
 
                 memoryDeviceKey = OriginDeliveryService.deviceKey(overworld, MEMORY_BIN_POS, "l1");
-                seedMemory(memoryDeviceKey, "l1", 63);
-                useBin(MEMORY_BIN_POS, named(Items.PAPER, 3, "上限をまたぐ紙"));
+                String seedId = seedMemory(memoryDeviceKey, "l1", 64, false);
+                useBin(MEMORY_BIN_POS, named(Items.PAPER, 1, "新しい紙"));
                 PlayerDiscards.DiscardRecord partial = lastDiscard();
-                int memoryUnitsAfterPartial = deliveries.countForDevice(memoryDeviceKey);
-                boolean partialSplit = partial.deliveryOverflowCount() == 2
-                        && memoryUnitsAfterPartial == 64
-                        && ownerRows().stream().anyMatch(row -> memoryDeviceKey.equals(row.deviceKey) && row.memoryCount == 1);
-                check.expect(partialSplit, "上限をまたぐ投入は収まる1個だけ個別記憶へ入り残り2個が集約漂着へ縮退する");
+                OriginDeliveryData.DeliveryRecord seeded = deliveries.record(seedId).orElse(null);
+                OriginDeliveryData.DeliveryRecord firstNew = latestMemoryRow(memoryDeviceKey, seedId);
+                boolean unitDegrade = partial.deliveryOverflowCount() == 0
+                        && seeded != null
+                        && firstNew != null
+                        && firstNew.memoryCount == 1
+                        && seeded.memoryCount == 64
+                        && seeded.activeMemoryCount == 63
+                        && seeded.degradedCount == 1
+                        && seeded.itemTag.getInt("count") == 63
+                        && deliveries.countForDevice(memoryDeviceKey) == 64;
+                check.expect(unitDegrade, "64個入りrecordは新しい1個のために全個消えず必要な1個だけdegradeする");
 
-                int recordsBeforeFullOverflow = ownerRows().size();
-                useBin(MEMORY_BIN_POS, named(Items.PAPER, 1, "上限超過の紙"));
-                PlayerDiscards.DiscardRecord overflow = lastDiscard();
-                boolean fullOverflow = overflow.deliveryOverflowCount() == 1
+                useBin(MEMORY_BIN_POS, named(Items.PAPER, 64, "さらに新しい紙"));
+                OriginDeliveryData.DeliveryRecord seededAfterCascade = deliveries.record(seedId).orElse(null);
+                OriginDeliveryData.DeliveryRecord firstNewAfterCascade = firstNew == null ? null : deliveries.record(firstNew.id).orElse(null);
+                OriginDeliveryData.DeliveryRecord newest = latestMemoryRow(memoryDeviceKey, seedId);
+                boolean oldestFirst = seededAfterCascade != null
+                        && firstNewAfterCascade != null
+                        && newest != null
+                        && newest.memoryCount == 64
+                        && OriginDeliveryData.STATUS_DEGRADED.equals(seededAfterCascade.status)
+                        && seededAfterCascade.degradedCount == 64
+                        && OriginDeliveryData.STATUS_DEGRADED.equals(firstNewAfterCascade.status)
+                        && firstNewAfterCascade.degradedCount == 1
+                        && deliveries.countForDevice(memoryDeviceKey) == 64;
+                check.expect(oldestFirst, "容量超過では古いactive memoryから順に個数単位でdegradeし新しい物を流れへ残す");
+
+                if (newest != null) {
+                    deliveries.markPicked(newest.id, OWNER, true);
+                }
+                check.expect(deliveries.countForDevice(memoryDeviceKey) == 0,
+                        "custodyへ進んだrecordは装置容量を占有しない");
+
+                String protectedSeedId = seedMemory(memoryDeviceKey, "l1", 64, true);
+                int rowsBeforeProtected = ownerRows().size();
+                useBin(MEMORY_BIN_POS, named(Items.PAPER, 1, "保護で溢れる紙"));
+                boolean protectedBait = lastDiscard().deliveryOverflowCount() == 1
+                        && ownerRows().size() == rowsBeforeProtected
                         && deliveries.countForDevice(memoryDeviceKey) == 64
-                        && ownerRows().size() == recordsBeforeFullOverflow;
-                check.expect(fullOverflow, "装置の記憶上限を超えた分は新しい個別記憶を作らず集約漂着へ縮退する");
+                        && deliveries.record(protectedSeedId).map(row -> row.activeMemoryCount == 64 && row.degradedCount == 0).orElse(false);
+                check.expect(protectedBait, "序章完了前のinvitationBaitはdegradeされず新規分だけ集約漂着へ落ちる");
 
                 if (overworld.getBlockEntity(MEMORY_BIN_POS) instanceof L1TrashBinBlockEntity memoryBin) {
                     memoryBin.setNamedDevice(true);
                 }
-                int rowsBeforeNamed = ownerRows().size();
                 useBin(MEMORY_BIN_POS, named(Items.PAPER, 64, "名づけ装置へ入る紙"));
-                boolean namedCapacityDoubled = ownerRows().size() == rowsBeforeNamed + 1
-                        && deliveries.countForDevice(memoryDeviceKey) == 128
+                boolean namedCapacityDoubled = lastDiscard().deliveryOverflowCount() == 0
+                        && latestMemoryRow(memoryDeviceKey, protectedSeedId) != null
+                        && deliveries.countForDevice(memoryDeviceKey) == 128;
+                check.expect(namedCapacityDoubled, "名づけ版L1は保護中64個を残したまま128個まで個別記憶へ入る");
+
+                writeOwnerPrologueCompleted();
+                useBin(MEMORY_BIN_POS, named(Items.PAPER, 1, "序章完了後の紙"));
+                OriginDeliveryData.DeliveryRecord unprotectedBait = deliveries.record(protectedSeedId).orElse(null);
+                boolean completedBaitCanDegrade = unprotectedBait != null
+                        && unprotectedBait.activeMemoryCount == 63
+                        && unprotectedBait.degradedCount == 1
                         && lastDiscard().deliveryOverflowCount() == 0;
-                check.expect(namedCapacityDoubled, "名づけ版L1は64個で満杯になった後も128個まで個別記憶へ入る");
+                check.expect(completedBaitCanDegrade, "序章完了後のinvitationBaitは通常active memoryとしてdegradeされる");
+
+                String encounterDeviceKey = "vs18_encounter_device";
+                String coreSeedId = seedMemory(encounterDeviceKey, "l1", 64, false);
+                OriginDeliveryData.DeliveryRecord coreSeed = deliveries.record(coreSeedId).orElse(null);
+                if (coreSeed != null) {
+                    coreSeed.destination = OriginDeliveryService.DESTINATION_STAGNATION;
+                    deliveries.put(coreSeed);
+                }
+                SmallEncounterData encounter = MolderMassService.data(server);
+                CompoundTag encounterBefore = encounter.save(new CompoundTag(), server.registryAccess());
+                OriginDeliveryService.EnqueueResult coreProtectedResult;
+                OriginDeliveryService.EnqueueResult pickupLockedResult;
+                try {
+                    encounter.resetForTest();
+                    encounter.selectDeliveryCore(coreSeedId);
+                    encounter.transition(EncounterStateMachine.Phase.WAITING);
+                    coreProtectedResult = OriginDeliveryService.enqueue(
+                            owner, encounterDeviceKey, "l1", false, new ItemStack(Items.PAPER, 1), false, server.overworld().getGameTime());
+                    encounter.resetForTest();
+                    pickupLockedResult = OriginDeliveryService.enqueue(
+                            owner, encounterDeviceKey, "l1", false, new ItemStack(Items.PAPER, 1), false, server.overworld().getGameTime());
+                } finally {
+                    encounter.restoreFrom(encounterBefore, server.registryAccess());
+                }
+                boolean activeCoreProtected = coreProtectedResult.overflowCount() == 1
+                        && coreProtectedResult.individualCount() == 0
+                        && deliveries.record(coreSeedId).map(row -> row.activeMemoryCount == 64 && row.degradedCount == 0).orElse(false);
+                boolean pickupLockedProtected = pickupLockedResult.overflowCount() == 1
+                        && pickupLockedResult.individualCount() == 0
+                        && deliveries.record(coreSeedId).map(row -> row.activeMemoryCount == 64 && row.degradedCount == 0).orElse(false);
+                check.expect(activeCoreProtected && pickupLockedProtected,
+                        "active core参照中またはpickup lockedの遭遇コアはdegradeされない");
+
+                String arenaDeviceKey = "vs18_arena_device";
+                String arenaSeedId = seedMemory(arenaDeviceKey, "l1", 64, false);
+                OriginDeliveryData.DeliveryRecord arenaSeed = deliveries.record(arenaSeedId).orElse(null);
+                if (arenaSeed != null) {
+                    arenaSeed.hasPosition = true;
+                    arenaSeed.position = MoonWolfService.arenaCenter().asLong();
+                    deliveries.put(arenaSeed);
+                }
+                MoonWolfData wolfData = MoonWolfService.data(server);
+                MoonWolfData.CombatState wolfStateBefore = wolfData.state();
+                wolfData.state(MoonWolfData.CombatState.ENGAGED);
+                OriginDeliveryService.EnqueueResult arenaProtectedResult = OriginDeliveryService.enqueue(
+                        owner, arenaDeviceKey, "l1", false, new ItemStack(Items.PAPER, 1), false, server.overworld().getGameTime());
+                boolean arenaProtected = arenaProtectedResult.overflowCount() == 1
+                        && arenaProtectedResult.individualCount() == 0
+                        && deliveries.record(arenaSeedId).map(row -> row.activeMemoryCount == 64 && row.degradedCount == 0).orElse(false);
+                wolfData.state(wolfStateBefore);
+                OriginDeliveryService.EnqueueResult arenaUnprotectedResult = OriginDeliveryService.enqueue(
+                        owner, arenaDeviceKey, "l1", false, new ItemStack(Items.PAPER, 1), false, server.overworld().getGameTime());
+                boolean arenaUnprotectedAfterCombat = arenaUnprotectedResult.individualCount() == 1
+                        && deliveries.record(arenaSeedId).map(row -> row.activeMemoryCount == 63 && row.degradedCount == 1).orElse(false);
+                check.expect(arenaProtected && arenaUnprotectedAfterCombat,
+                        "月欠狼の進行中に拾得抑止される領域のactive memoryはdegradeされず戦闘後は通常扱いへ戻る");
 
                 String l2Key = OriginDeliveryService.deviceKey(overworld, L2_BIN_POS, "l2");
-                seedMemory(l2Key, "l2", 255);
-                int rowsBeforeL2 = ownerRows().size();
+                List<String> l2SeedIds = new ArrayList<>();
+                for (int i = 0; i < 4; i++) {
+                    l2SeedIds.add(seedMemory(l2Key, "l2", 64, false));
+                }
                 useBin(L2_BIN_POS, named(Items.STONE, 2, "大きな箱の石"));
-                PlayerDiscards.DiscardRecord l2Discard = lastDiscard();
-                boolean l2Partial = l2Discard.deliveryOverflowCount() == 1
-                        && ownerRows().size() == rowsBeforeL2 + 1
-                        && ownerRows().stream().anyMatch(row -> l2Key.equals(row.deviceKey) && row.memoryCount == 1);
-                check.expect(l2Partial, "L2では256個まで個別記憶へ入り超過分だけ縮退する");
+                OriginDeliveryData.DeliveryRecord oldestL2Seed = deliveries.record(l2SeedIds.get(0)).orElse(null);
+                OriginDeliveryData.DeliveryRecord l2New = ownerRows().stream()
+                        .filter(row -> l2Key.equals(row.deviceKey))
+                        .filter(row -> !l2SeedIds.contains(row.id))
+                        .findFirst()
+                        .orElse(null);
+                boolean l2PartialDegrade = lastDiscard().deliveryOverflowCount() == 0
+                        && oldestL2Seed != null
+                        && oldestL2Seed.activeMemoryCount == 62
+                        && oldestL2Seed.degradedCount == 2
+                        && l2SeedIds.stream().skip(1)
+                                .map(id -> deliveries.record(id).orElse(null))
+                                .allMatch(row -> row != null && row.activeMemoryCount == 64 && row.degradedCount == 0)
+                        && l2New != null
+                        && l2New.memoryCount == 2
+                        && deliveries.countForDevice(l2Key) == 256;
+                check.expect(l2PartialDegrade, "L2でも古いactive memoryから必要な2個だけdegradeし新規投入は個別記憶へ入る");
 
+                verifyMaterializedDegradation();
                 verifyAggregateFallback();
                 verifyOversizeAndInvalidSnapshot();
             } catch (Exception e) {
@@ -327,10 +451,86 @@ public final class Vs18OriginDeliveryVerification {
             }
         }
 
+        private void verifyMaterializedDegradation() {
+            oversizeDeviceKey = OriginDeliveryService.deviceKey(overworld, OVERSIZE_BIN_POS, "l1");
+            int rowsBefore = ownerRows().size();
+            useBin(OVERSIZE_BIN_POS, named(Items.PAPER, 64, "実体化される紙"));
+            OriginDeliveryData.DeliveryRecord materializedRow = latestMemoryRow(oversizeDeviceKey, "");
+            check.expect(materializedRow != null && ownerRows().size() == rowsBefore + 1,
+                    "degrade実体検証の64個recordを作れる");
+            if (materializedRow == null) {
+                return;
+            }
+            OriginDeliveryService.syncNow(server);
+            SalvageObjectEntity materialized = entityFor(materializedRow);
+            boolean initiallyMaterialized = materialized != null
+                    && materialized.carriedItem().getCount() == 64;
+            check.expect(initiallyMaterialized, "degrade前の実体化stack countは64になる");
+
+            useBin(OVERSIZE_BIN_POS, named(Items.PAPER, 1, "押し出す紙"));
+            OriginDeliveryService.syncNow(server);
+            OriginDeliveryData.DeliveryRecord partially = deliveries.record(materializedRow.id).orElse(null);
+            boolean stackReduced = partially != null
+                    && partially.activeMemoryCount == 63
+                    && materialized != null
+                    && !materialized.isRemoved()
+                    && materialized.carriedItem().getCount() == 63;
+            check.expect(stackReduced, "実体化済みstack countがdegrade量だけ減る");
+
+            if (materialized != null && !materialized.isRemoved()) {
+                ItemStack stale = materialized.carriedItem();
+                stale.setCount(64);
+                materialized.configure(materialized.placementId(), materialized.layer(), materialized.lorePageId(), materialized.targetUuid(), stale);
+                boolean picked = SalvagePickupService.tryPickup(owner, materialized);
+                ItemStack pickedStack = inventoryStack(owner, materializedRow.placementId());
+                check.expect(picked && pickedStack.getCount() == 63,
+                        "hiddenに残った過剰stackは拾得時に配達台帳のactive memory量へ補正される");
+            } else {
+                check.expect(false, "hidden過剰stack補正の対象実体が残る");
+            }
+
+            OriginDeliveryData.DeliveryRecord pusherRow = ownerRows().stream()
+                    .filter(row -> oversizeDeviceKey.equals(row.deviceKey))
+                    .filter(row -> !row.id.equals(materializedRow.id))
+                    .filter(row -> OriginDeliveryData.isActiveInFlow(row.status))
+                    .min(Comparator.comparingInt(row -> row.sequence))
+                    .orElse(null);
+            OriginDeliveryService.syncNow(server);
+            SalvageObjectEntity pusherEntity = pusherRow == null ? null : entityFor(pusherRow);
+            useBin(OVERSIZE_BIN_POS, named(Items.PAPER, 64, "押し切る紙"));
+            OriginDeliveryData.DeliveryRecord closed = pusherRow == null ? null : deliveries.record(pusherRow.id).orElse(null);
+            boolean zeroRemoved = closed != null
+                    && OriginDeliveryData.STATUS_DEGRADED.equals(closed.status)
+                    && closed.activeMemoryCount == 0
+                    && placements.placementIdsWithPrefix(closed.placementId()).isEmpty()
+                    && (pusherEntity == null || pusherEntity.isRemoved());
+            check.expect(zeroRemoved, "active memoryが0になった実体は残らない");
+        }
+
+        private void writeOwnerPrologueCompleted() throws IOException {
+            CompoundTag root = new CompoundTag();
+            CompoundTag attachments = new CompoundTag();
+            attachments.put("understory:player_prologue", PlayerPrologueState.EMPTY.complete(
+                    "vs18", 1L, false, List.of()).toTag());
+            root.put("neoforge:attachments", attachments);
+            Files.createDirectories(ownerPlayerDataPath.getParent());
+            NbtIo.writeCompressed(root, ownerPlayerDataPath);
+        }
+
+        private OriginDeliveryData.DeliveryRecord latestMemoryRow(String deviceKey, String excludedId) {
+            return ownerRows().stream()
+                    .filter(row -> deviceKey.equals(row.deviceKey))
+                    .filter(row -> excludedId == null || excludedId.isEmpty() || !excludedId.equals(row.id))
+                    .max(Comparator.comparingInt(row -> row.sequence))
+                    .orElse(null);
+        }
+
         private void verifyAggregateFallback() {
-            int fiber = DiscardHeapService.aggregateCategoriesForTest(owner.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()))
+            int fiber = DiscardHeapService.aggregateCategoriesForTest(
+                            owner.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()),
+                            deliveries.degradedAggregateForOwner(OWNER))
                     .getOrDefault("FIBER", 0);
-            check.expect(fiber >= 3, "集約漂着へ縮退した由来物は正確な物品列でなく種類×量の景観へ戻る");
+            check.expect(fiber >= 3, "集約漂着へ縮退した由来物とdegrade分は正確な物品列でなく種類×量の景観へ戻る");
         }
 
         private void verifyOversizeAndInvalidSnapshot() {
@@ -379,6 +579,13 @@ public final class Vs18OriginDeliveryVerification {
                 }
                 placements.restoreFrom(placementsBefore, server.registryAccess());
                 deliveries.restoreFrom(deliveriesBefore, server.registryAccess());
+                if (ownerPlayerDataPath != null) {
+                    if (ownerPlayerDataBefore == null) {
+                        Files.deleteIfExists(ownerPlayerDataPath);
+                    } else {
+                        Files.write(ownerPlayerDataPath, ownerPlayerDataBefore);
+                    }
+                }
             } catch (Exception e) {
                 check.fail++;
                 TheUnderstory.LOGGER.error("[VS-18] 検証状態の復元で例外: FAIL", e);
@@ -421,20 +628,24 @@ public final class Vs18OriginDeliveryVerification {
             }
         }
 
-        private void seedMemory(String deviceKey, String deviceType, int units) {
+        private String seedMemory(String deviceKey, String deviceType, int units, boolean invitationBait) {
             OriginDeliveryData.DeliveryRecord record = deliveries.createRecord(OWNER + ":memory_seed");
             record.ownerUuid = OWNER;
             record.ownerName = "vs18_owner";
             record.destination = OriginDeliveryService.DESTINATION_PATH_CORNER;
-            record.status = OriginDeliveryData.STATUS_RETURNED_TO_OWNER;
+            record.status = OriginDeliveryData.STATUS_MATERIALIZED;
             record.deviceKey = deviceKey;
             record.deviceType = deviceType;
+            record.invitationBait = invitationBait;
             record.memoryCount = units;
-            ItemStack paper = new ItemStack(Items.PAPER, 1);
+            record.activeMemoryCount = units;
+            record.itemId = "minecraft:paper";
+            ItemStack paper = new ItemStack(Items.PAPER, units);
             if (paper.save(overworld.registryAccess()) instanceof CompoundTag tag) {
                 record.itemTag = tag;
             }
             deliveries.put(record);
+            return record.id;
         }
 
         private List<OriginDeliveryData.DeliveryRecord> ownerRows() {
