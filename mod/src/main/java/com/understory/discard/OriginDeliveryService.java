@@ -30,6 +30,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 
 import java.util.ArrayList;
@@ -267,6 +268,54 @@ public final class OriginDeliveryService {
         data.recordMetadata(deliveryId)
                 .filter(record -> OriginDeliveryData.isClosed(record.status))
                 .ifPresent(record -> ContentPlacementService.placementData(server).removeTerminalPlacement(record.placementId()));
+    }
+
+    /** hidden chunkから戻った実体が join した時点で、配達台帳のterminal/active量へ合わせる。 */
+    public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
+        if (!(event.getEntity() instanceof SalvageObjectEntity entity)
+                || event.getLevel().isClientSide()
+                || !(event.getLevel() instanceof ServerLevel level)
+                || !level.dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)) {
+            return;
+        }
+        Optional<OriginDeliveryData.DeliveryRecord> record = originDeliveryRecord(level, entity);
+        if (record.isPresent() && OriginDeliveryData.isClosed(record.orElseThrow().status)) {
+            // terminal化前のhidden実体を一度でも表示しない。join済みの個体はreconcile側がdiscardする。
+            event.setCanceled(true);
+            return;
+        }
+        reconcileOriginDeliveryEntity(level, entity);
+    }
+
+    /**
+     * 実体表示を配達台帳へ合わせる。terminalなら除去し、activeならhidden残留でずれたstack countを正本へ戻す。
+     * 戻り値は実体を除去または補正したか。
+     */
+    public static boolean reconcileOriginDeliveryEntity(ServerLevel level, SalvageObjectEntity entity) {
+        Optional<OriginDeliveryData.DeliveryRecord> maybeRecord = originDeliveryRecord(level, entity);
+        if (maybeRecord.isEmpty()) {
+            return false;
+        }
+        OriginDeliveryData.DeliveryRecord record = maybeRecord.orElseThrow();
+        if (OriginDeliveryData.isClosed(record.status)) {
+            entity.discard();
+            return true;
+        }
+        if (!OriginDeliveryData.isActiveInFlow(record.status) || record.activeMemoryCount <= 0) {
+            return false;
+        }
+        ItemStack stack = entity.carriedItem();
+        if (stack.isEmpty() || stack.getCount() == record.activeMemoryCount) {
+            return false;
+        }
+        stack.setCount(record.activeMemoryCount);
+        entity.configure(entity.placementId(), entity.layer(), entity.lorePageId(), entity.targetUuid(), stack);
+        return true;
+    }
+
+    private static Optional<OriginDeliveryData.DeliveryRecord> originDeliveryRecord(ServerLevel level, SalvageObjectEntity entity) {
+        return ContentPlacementIds.originDeliveryId(entity.placementId())
+                .flatMap(id -> deliveryData(level.getServer()).recordMetadata(id));
     }
 
     /** 見えている実体はdegrade量へ合わせ、0件なら残さない。hidden chunkの旧実体は拾得時に台帳正本で補正する。 */

@@ -505,6 +505,25 @@ public final class Vs18OriginDeliveryVerification {
                     && placements.placementIdsWithPrefix(closed.placementId()).isEmpty()
                     && (pusherEntity == null || pusherEntity.isRemoved());
             check.expect(zeroRemoved, "active memoryが0になった実体は残らない");
+
+            OriginDeliveryData.DeliveryRecord hiddenRow = latestMemoryRow(oversizeDeviceKey, "");
+            OriginDeliveryService.syncNow(server);
+            SalvageObjectEntity hiddenEntity = hiddenRow == null ? null : entityFor(hiddenRow);
+            boolean hiddenCountReconciled = false;
+            boolean hiddenTerminalRemoved = false;
+            if (hiddenRow != null && hiddenEntity != null) {
+                // 台帳だけを直接縮退し、hidden chunkへ残って実体更新を受けられなかった状態を再現する。
+                deliveries.degradeMemory(hiddenRow.id, 1);
+                OriginDeliveryService.reconcileOriginDeliveryEntity(country, hiddenEntity);
+                hiddenCountReconciled = !hiddenEntity.isRemoved()
+                        && hiddenEntity.carriedItem().getCount() == hiddenRow.activeMemoryCount - 1;
+                int remaining = deliveries.record(hiddenRow.id).map(row -> row.activeMemoryCount).orElse(0);
+                deliveries.degradeMemory(hiddenRow.id, remaining);
+                OriginDeliveryService.reconcileOriginDeliveryEntity(country, hiddenEntity);
+                hiddenTerminalRemoved = hiddenEntity.isRemoved();
+            }
+            check.expect(hiddenCountReconciled && hiddenTerminalRemoved,
+                    "hidden chunkから戻った実体はjoin/reconcile時にactive量へ合わせ全量degrade済みなら残らない");
         }
 
         private void writeOwnerPrologueCompleted() throws IOException {
