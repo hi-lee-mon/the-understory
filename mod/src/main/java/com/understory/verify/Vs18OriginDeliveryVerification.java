@@ -524,6 +524,18 @@ public final class Vs18OriginDeliveryVerification {
             }
             check.expect(hiddenCountReconciled && hiddenTerminalRemoved,
                     "hidden chunkから戻った実体はjoin/reconcile時にactive量へ合わせ全量degrade済みなら残らない");
+
+            useBin(OVERSIZE_BIN_POS, named(Items.PAPER, 64, "custody済みの紙"));
+            OriginDeliveryData.DeliveryRecord custodyRow = latestMemoryRow(oversizeDeviceKey, "");
+            OriginDeliveryService.syncNow(server);
+            SalvageObjectEntity custodyEntity = custodyRow == null ? null : entityFor(custodyRow);
+            boolean custodyHiddenRemoved = custodyRow != null
+                    && custodyEntity != null
+                    && deliveries.markPicked(custodyRow.id, VISITOR, false)
+                    && OriginDeliveryService.reconcileOriginDeliveryEntity(country, custodyEntity)
+                    && custodyEntity.isRemoved();
+            check.expect(custodyHiddenRemoved,
+                    "hidden chunkへ残った実体はcustody確定後も再表示せずjoin/reconcileで除去する");
         }
 
         private void writeOwnerPrologueCompleted() throws IOException {

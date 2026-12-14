@@ -279,7 +279,7 @@ public final class OriginDeliveryService {
             return;
         }
         Optional<OriginDeliveryData.DeliveryRecord> record = originDeliveryRecord(level, entity);
-        if (record.isPresent() && OriginDeliveryData.isClosed(record.orElseThrow().status)) {
+        if (record.isPresent() && isTerminal(record.orElseThrow())) {
             // terminal化前のhidden実体を一度でも表示しない。join済みの個体はreconcile側がdiscardする。
             event.setCanceled(true);
             return;
@@ -297,7 +297,7 @@ public final class OriginDeliveryService {
             return false;
         }
         OriginDeliveryData.DeliveryRecord record = maybeRecord.orElseThrow();
-        if (OriginDeliveryData.isClosed(record.status)) {
+        if (isTerminal(record)) {
             entity.discard();
             return true;
         }
@@ -311,6 +311,10 @@ public final class OriginDeliveryService {
         stack.setCount(record.activeMemoryCount);
         entity.configure(entity.placementId(), entity.layer(), entity.lorePageId(), entity.targetUuid(), stack);
         return true;
+    }
+
+    private static boolean isTerminal(OriginDeliveryData.DeliveryRecord record) {
+        return OriginDeliveryData.isItemCustody(record.status) || OriginDeliveryData.isClosed(record.status);
     }
 
     private static Optional<OriginDeliveryData.DeliveryRecord> originDeliveryRecord(ServerLevel level, SalvageObjectEntity entity) {
