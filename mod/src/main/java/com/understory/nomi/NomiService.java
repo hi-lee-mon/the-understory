@@ -417,8 +417,12 @@ public final class NomiService {
                 // 誰かが世界の小遭遇を終わらせた後まで周回迷子の条件にはしない。
                 com.understory.encounter.SmallEncounterData data = player.getServer().overworld().getDataStorage()
                         .get(com.understory.encounter.SmallEncounterData.factory(), encounter.dataName());
-                boolean digested = data != null
-                        && data.phase() == com.understory.encounter.EncounterStateMachine.Phase.COMPLETED
+                // SavedData未生成は「未消化」ではなく未到達/未活性として扱う。将来の章の淀みを
+                // route表へ足しただけで、序盤から全世界的に周回判定が有効化されないようにする。
+                if (data == null) {
+                    continue;
+                }
+                boolean digested = data.phase() == com.understory.encounter.EncounterStateMachine.Phase.COMPLETED
                         && !data.unfinished();
                 if (!digested) {
                     return true;

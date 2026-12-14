@@ -102,7 +102,7 @@ public final class NavigationRouteContent {
         }
     }
 
-    /** 淀み小遭遇の論理keyと、共有世界で消化済みかを読むSavedData名。 */
+    /** 淀み小遭遇の論理keyと、遭遇が活性化した後に共有世界の消化状態を読むSavedData名。 */
     public record SiltEncounter(String encounter, String dataName) {
     }
 
