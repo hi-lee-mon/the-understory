@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerChapter01State;
 import com.understory.attachment.UnderstoryAttachments;
@@ -25,13 +26,17 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -48,7 +53,9 @@ public final class MeasurementService {
     private static final java.util.Set<String> CONTROLLED_DATA_STRING_KEYS = java.util.Set.of(
             "source", "zone", "broadcast_id", "dimension_id", "shader_state", "a11y_status",
             "client_hello_state", "connection_type", "exit_dimension", "reason", "point", "mark", "kind", "target",
-            "point_id", "phase", "tick_basis", "wall_basis", "mod_version", "commit_sha");
+            "point_id", "phase", "tick_basis", "wall_basis", "mod_version", "commit_sha",
+            "route", "owner_relation", "from", "to", "device_type", "cause", "killer", "killer_kind",
+            "isle_id", "visit_kind", "site_id", "discovery_basis");
     private static final java.util.Set<String> CANONICAL_SHADER_NAMES = java.util.Set.of(
             "", "other", "complementary-reimagined", "bsl", "sildurs-vibrant");
 
@@ -136,6 +143,59 @@ public final class MeasurementService {
     public boolean isActive() {
         start();
         return active;
+    }
+
+
+    /** 既存JSONLに同名eventがあるかを、server停止までのsessionキャッシュつきで調べる。measurement無効時はfalse。 */
+    public synchronized boolean hasRecordedEvent(ServerPlayer player, String event) {
+        if (!isActive()) {
+            return false;
+        }
+        PlayerSession session = sessions.get(player.getUUID());
+        if (session == null) {
+            return false;
+        }
+        scanRecordedEvents(session);
+        return session.recordedEvents.contains(event);
+    }
+
+    /** 個別層tester idの公開窓口。killer等へ生UUIDや表示名を出さないためだけに使う。 */
+    public synchronized String pseudonymousId(UUID uuid) {
+        start();
+        return active ? config.testerFor(uuid, seed).testerId() : "unknown";
+    }
+
+
+    public synchronized String seedValue() {
+        start();
+        return seed;
+    }
+
+    private void scanRecordedEvents(PlayerSession session) {
+        if (session.recordedEventsScanned) {
+            return;
+        }
+        session.recordedEventsScanned = true;
+        try {
+            if (!Files.exists(session.path)) {
+                return;
+            }
+            for (String line : Files.readAllLines(session.path, StandardCharsets.UTF_8)) {
+                if (line.isBlank()) {
+                    continue;
+                }
+                try {
+                    JsonObject row = JsonParser.parseString(line).getAsJsonObject();
+                    if (row.has("event") && row.get("event").isJsonPrimitive()) {
+                        session.recordedEvents.add(row.get("event").getAsString());
+                    }
+                } catch (RuntimeException ignored) {
+                    // 途中切断で半分だけ書かれた行はdedup根拠にしない。
+                }
+            }
+        } catch (java.io.IOException e) {
+            TheUnderstory.LOGGER.warn("measurement session scan failed path={}", session.path, e);
+        }
     }
 
     public Path outputDirectory() {
@@ -625,6 +685,7 @@ public final class MeasurementService {
             TheUnderstory.LOGGER.warn("measurement row dropped for privacy guard event={}", event);
             return false;
         }
+        session.recordedEvents.add(event);
         if (!session.initialized) {
             if (session.pendingRows.size() >= SESSION_PENDING_ROW_CAPACITY) {
                 session.bufferedDropCount++;
@@ -929,6 +990,8 @@ public final class MeasurementService {
         private String loginZone;
         private String zone = "unknown";
         private boolean chapterClear;
+        private boolean recordedEventsScanned;
+        private final Set<String> recordedEvents = new HashSet<>();
         private int privacyDropCount;
         private int bufferedDropCount;
         private int echoCount;

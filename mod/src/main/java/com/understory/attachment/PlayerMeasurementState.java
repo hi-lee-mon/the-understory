@@ -19,22 +19,27 @@ public record PlayerMeasurementState(
         int schemaVersion,
         Set<String> firedMoments,
         Map<String, Integer> isleVisits,
+        Set<String> foreignDiscoveries,
+        String currentIsle,
         boolean uiBindOpen,
         long uiBindOpenedWallMs,
         UnknownTagFields unknownFields) {
-    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
     public static final PlayerMeasurementState EMPTY = new PlayerMeasurementState(
-            CURRENT_SCHEMA_VERSION, Set.of(), Map.of(), false, 0L, UnknownTagFields.empty());
+            CURRENT_SCHEMA_VERSION, Set.of(), Map.of(), Set.of(), "", false, 0L, UnknownTagFields.empty());
     public static final NbtAttachmentSerializer<PlayerMeasurementState> SERIALIZER = new NbtAttachmentSerializer<>(
             (tag, provider) -> fromTag(tag),
             (value, provider) -> value.toTag());
 
     private static final Set<String> KNOWN_KEYS = Set.of(
-            "schema_version", "fired_moments", "isle_visits", "ui_bind_open", "ui_bind_opened_wall_ms");
+            "schema_version", "fired_moments", "isle_visits", "foreign_discoveries", "current_isle",
+            "ui_bind_open", "ui_bind_opened_wall_ms");
 
     public PlayerMeasurementState {
         firedMoments = firedMoments == null ? Set.of() : Collections.unmodifiableSet(new LinkedHashSet<>(firedMoments));
         isleVisits = immutableIntMap(isleVisits);
+        foreignDiscoveries = foreignDiscoveries == null ? Set.of() : Collections.unmodifiableSet(new LinkedHashSet<>(foreignDiscoveries));
+        currentIsle = currentIsle == null ? "" : currentIsle;
         unknownFields = unknownFields == null ? UnknownTagFields.empty() : unknownFields;
     }
 
@@ -52,10 +57,17 @@ public record PlayerMeasurementState(
                 visits.put(key, visitsTag.getInt(key));
             }
         }
+        Set<String> discoveries = new LinkedHashSet<>();
+        ListTag discoveryList = tag.getList("foreign_discoveries", Tag.TAG_STRING);
+        for (int i = 0; i < discoveryList.size(); i++) {
+            discoveries.add(discoveryList.getString(i));
+        }
         return new PlayerMeasurementState(
                 Math.max(version.storedVersion(), CURRENT_SCHEMA_VERSION),
                 moments,
                 visits,
+                discoveries,
+                tag.getString("current_isle"),
                 tag.getBoolean("ui_bind_open"),
                 tag.getLong("ui_bind_opened_wall_ms"),
                 captureUnknownOrMalformed(tag));
@@ -80,6 +92,16 @@ public record PlayerMeasurementState(
             }
             tag.put("isle_visits", visits);
         }
+        if (!unknownFields.has("foreign_discoveries")) {
+            ListTag discoveries = new ListTag();
+            for (String siteId : foreignDiscoveries) {
+                discoveries.add(StringTag.valueOf(siteId));
+            }
+            tag.put("foreign_discoveries", discoveries);
+        }
+        if (!unknownFields.has("current_isle")) {
+            tag.putString("current_isle", currentIsle);
+        }
         if (!unknownFields.has("ui_bind_open")) {
             tag.putBoolean("ui_bind_open", uiBindOpen);
         }
@@ -93,21 +115,31 @@ public record PlayerMeasurementState(
     public PlayerMeasurementState withMoment(String momentId) {
         Set<String> updated = new LinkedHashSet<>(firedMoments);
         updated.add(momentId);
-        return new PlayerMeasurementState(schemaVersion, updated, isleVisits, uiBindOpen, uiBindOpenedWallMs, unknownFields.without("fired_moments"));
+        return new PlayerMeasurementState(schemaVersion, updated, isleVisits, foreignDiscoveries, currentIsle, uiBindOpen, uiBindOpenedWallMs, unknownFields.without("fired_moments"));
     }
 
     public PlayerMeasurementState incrementIsleVisit(String isleId) {
         Map<String, Integer> updated = new LinkedHashMap<>(isleVisits);
         updated.put(isleId, updated.getOrDefault(isleId, 0) + 1);
-        return new PlayerMeasurementState(schemaVersion, firedMoments, updated, uiBindOpen, uiBindOpenedWallMs, unknownFields.without("isle_visits"));
+        return new PlayerMeasurementState(schemaVersion, firedMoments, updated, foreignDiscoveries, currentIsle, uiBindOpen, uiBindOpenedWallMs, unknownFields.without("isle_visits"));
+    }
+
+    public PlayerMeasurementState withForeignDiscovery(String siteId) {
+        Set<String> updated = new LinkedHashSet<>(foreignDiscoveries);
+        updated.add(siteId);
+        return new PlayerMeasurementState(schemaVersion, firedMoments, isleVisits, updated, currentIsle, uiBindOpen, uiBindOpenedWallMs, unknownFields.without("foreign_discoveries"));
+    }
+
+    public PlayerMeasurementState withCurrentIsle(String isleId) {
+        return new PlayerMeasurementState(schemaVersion, firedMoments, isleVisits, foreignDiscoveries, isleId == null ? "" : isleId, uiBindOpen, uiBindOpenedWallMs, unknownFields.without("current_isle"));
     }
 
     public PlayerMeasurementState openUiBind(long wallMs) {
-        return new PlayerMeasurementState(schemaVersion, firedMoments, isleVisits, true, wallMs, unknownFields.without("ui_bind_open").without("ui_bind_opened_wall_ms"));
+        return new PlayerMeasurementState(schemaVersion, firedMoments, isleVisits, foreignDiscoveries, currentIsle, true, wallMs, unknownFields.without("ui_bind_open").without("ui_bind_opened_wall_ms"));
     }
 
     public PlayerMeasurementState closeUiBind() {
-        return new PlayerMeasurementState(schemaVersion, firedMoments, isleVisits, false, 0L, unknownFields.without("ui_bind_open").without("ui_bind_opened_wall_ms"));
+        return new PlayerMeasurementState(schemaVersion, firedMoments, isleVisits, foreignDiscoveries, currentIsle, false, 0L, unknownFields.without("ui_bind_open").without("ui_bind_opened_wall_ms"));
     }
 
 
@@ -130,9 +162,10 @@ public record PlayerMeasurementState(
     private static boolean hasValidKnownFieldType(CompoundTag source, String key) {
         return switch (key) {
             case "schema_version", "ui_bind_open", "ui_bind_opened_wall_ms" -> isNumericTag(source.getTagType(key));
-            case "fired_moments" -> source.get(key) instanceof ListTag list
+            case "fired_moments", "foreign_discoveries" -> source.get(key) instanceof ListTag list
                     && (list.isEmpty() || list.getElementType() == Tag.TAG_STRING);
             case "isle_visits" -> source.getTagType(key) == Tag.TAG_COMPOUND;
+            case "current_isle" -> source.getTagType(key) == Tag.TAG_STRING;
             default -> true;
         };
     }

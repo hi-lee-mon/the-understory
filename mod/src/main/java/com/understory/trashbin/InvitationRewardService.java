@@ -84,6 +84,7 @@ public final class InvitationRewardService {
         }
         setDeliveryPending(player, false);
         sendVisibility(player, true);
+        com.understory.measurement.MeasurementGameplayService.recordForeignDirectInvite(player);
         return true;
     }
 

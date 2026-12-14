@@ -81,6 +81,28 @@ public final class ZoneResolver {
         return nearest == null ? reefId(bestId) : reefId(bestId) + ":" + nearest.name();
     }
 
+    /** 環礁入域判定用。village等のregion表示へ分岐せず、物理的に含まれるslice reefのIDだけを返す。 */
+    public static String resolveReefId(MinecraftServer server, ResourceKey<Level> dimension, BlockPos pos) {
+        if (!dimension.equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)) {
+            return null;
+        }
+        ResourceLocation bestId = null;
+        double bestScore = Double.MAX_VALUE;
+        for (Map.Entry<ResourceLocation, ReefLayoutDefinition> entry : UnderstoryContentManager.reefLayouts().entrySet()) {
+            ReefLayoutDefinition reef = entry.getValue();
+            if (!"slice_layout".equals(reef.generationStatus())) {
+                continue;
+            }
+            double score = reefScore(reef, pos);
+            if (score <= 1.0 && (score < bestScore
+                    || (score == bestScore && bestId != null && entry.getKey().toString().compareTo(bestId.toString()) < 0))) {
+                bestScore = score;
+                bestId = entry.getKey();
+            }
+        }
+        return bestId == null ? null : reefId(bestId);
+    }
+
     public static String layer(ResourceKey<Level> dimension) {
         if (Level.OVERWORLD.equals(dimension)) {
             return "reality";

@@ -34,6 +34,7 @@ public final class DeathRespawnService {
                 || player.isSpectator()) {
             return;
         }
+        com.understory.measurement.MeasurementGameplayService.recordPlayerDeath(player, event.getSource());
         com.understory.molder.MolderEconomyService.onCountryDeath(player);
         DeathLossCalculator.Result loss = DeathLossCalculator.compute(player.getInventory(), stack -> com.understory.registry.SalvageRegistryService.isRegistered(player, stack));
         MinecraftServer server = player.getServer();
@@ -102,6 +103,8 @@ public final class DeathRespawnService {
                 player.getYRot(),
                 player.getXRot(),
                 DimensionTransition.DO_NOTHING));
+        String point = TransferService.resolveRespawnPointKind(server, player.getUUID());
+        com.understory.measurement.MeasurementGameplayService.recordRespawnPoint(player, point, arrival);
     }
 
     public static DeathCustodyData custody(MinecraftServer server) {

@@ -231,12 +231,12 @@
       "key": "player_measurement",
       "type": "PlayerMeasurementState",
       "layer": "personal",
-      "schema_version": 1,
+      "schema_version": 2,
       "schema_storage": "typed_nbt_serializer",
       "sync": "none",
       "copy_on_death": true,
       "migration_status": "stable",
-      "responsibility": "計測イベントのsession/再起動跨ぎdedup、島訪問回数、綴じUI開閉状態"
+      "responsibility": "計測イベントのsession/再起動跨ぎdedup、島訪問回数/現在島、異物発見dedup、綴じUI開閉状態"
     }
   ]
 }

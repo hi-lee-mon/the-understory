@@ -64,6 +64,11 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerStopping);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onPlayerRespawn);
+        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onInvitationTrigger);
+        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onServerStopped);
         if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
             NeoForge.EVENT_BUS.addListener(com.understory.client.MeasurementClientState::onClientTick);
         }
@@ -171,6 +176,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs37RestartPersistenceVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs38PlacementIndexVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs39MeasurementFoundationVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs40MeasurementGameplayVerification::onServerTick);
         // S2-02：個人没腐度経済・住人敵対化・素材の精
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerLoggedIn);

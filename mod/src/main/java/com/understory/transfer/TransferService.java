@@ -109,10 +109,17 @@ public final class TransferService {
                 DimensionTransition.PLACE_PORTAL_TICKET);
         PacketDistributor.sendToPlayer(traveler, new com.understory.network.TransferFxPayload(
                 TransferFxTimeline.ENTER_UNDERSTORY, TransferFxTimeline.ENTER_DURATION_TICKS));
+        net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> fromDimension = traveler.level().dimension();
         var result = traveler.changeDimension(transition);
         if (result == null) {
             return Optional.empty();
         }
+        String ownerRelation = binOwner != null && binOwner.equals(traveler.getUUID()) ? "self" : "other";
+        com.understory.measurement.MeasurementGameplayService.recordTransferEnter(
+                traveler,
+                "self".equals(ownerRelation) ? "dustbin_self" : "dustbin_large",
+                ownerRelation,
+                fromDimension);
 
         // 国側の口を着弾点の隣へ物理生成する。真下へ置くと接触進入で即座に現実へ戻るため、
         // プレイヤーの立つ位置とは重ねない。同一箱では台帳レコードを再利用し、旧い口を畳む。
@@ -148,11 +155,19 @@ public final class TransferService {
                 DimensionTransition.PLACE_PORTAL_TICKET);
         PacketDistributor.sendToPlayer(traveler, new com.understory.network.TransferFxPayload(
                 TransferFxTimeline.RETURN_OVERWORLD, TransferFxTimeline.RETURN_DURATION_TICKS));
+        net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> fromDimension = traveler.level().dimension();
         boolean transferred = traveler.changeDimension(transition) != null;
         if (!transferred) {
             rollbackReturnFilter(traveler, filter);
             return false;
         }
+        String ownerRelation = binding.binOwner() != null && binding.binOwner().equals(traveler.getUUID()) ? "self" : "other";
+        com.understory.measurement.MeasurementGameplayService.recordTransferExit(
+                traveler,
+                "self".equals(ownerRelation) ? "dustbin_self" : "dustbin_large",
+                "return_mouth",
+                fromDimension,
+                ownerRelation);
         placeStrandedItems(country, mouthPos, filter.leftovers());
         com.understory.prologue.PrologueService.onReturned(traveler, "own_mouth");
         return true;
@@ -172,11 +187,14 @@ public final class TransferService {
                 DimensionTransition.PLACE_PORTAL_TICKET);
         PacketDistributor.sendToPlayer(traveler, new com.understory.network.TransferFxPayload(
                 TransferFxTimeline.RETURN_OVERWORLD, TransferFxTimeline.RETURN_DURATION_TICKS));
+        net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> fromDimension = traveler.level().dimension();
         boolean transferred = traveler.changeDimension(transition) != null;
         if (!transferred) {
             rollbackReturnFilter(traveler, filter);
             return false;
         }
+        com.understory.measurement.MeasurementGameplayService.recordTransferExit(
+                traveler, "joint_bin", "village_common_bin", fromDimension);
         placeStrandedItems(country, sourcePos, filter.leftovers());
         com.understory.prologue.PrologueService.onReturned(traveler, "village_common_bin");
         return true;
@@ -465,6 +483,14 @@ public final class TransferService {
      */
     public static BlockPos resolveRespawn(MinecraftServer server, UUID playerUuid) {
         return DiscardSiteService.resolveRespawnBase(server, playerUuid);
+    }
+
+    /** 57-U2-Q7のリスポーン地点種別。DeathRespawnServiceと計測が同じ判定を二重実装しないための正本。 */
+    public static String resolveRespawnPointKind(MinecraftServer server, UUID playerUuid) {
+        if (DiscardSiteService.isSiteGenerated(server, playerUuid)) {
+            return "own_discard";
+        }
+        return DiscardSiteService.sharedData(server).villageEstablished() ? "village" : "beach_common";
     }
 
     /** リスポーンの実着地点。生成済み捨て場は区画内、村/共同堆積はアンカー周辺の立てる地表へ置く。 */

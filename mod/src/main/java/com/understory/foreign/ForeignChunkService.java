@@ -415,11 +415,17 @@ public final class ForeignChunkService {
         PacketDistributor.sendToPlayer(player, new com.understory.network.TransferFxPayload(
                 com.understory.transfer.TransferFxTimeline.ENTER_UNDERSTORY,
                 com.understory.transfer.TransferFxTimeline.ENTER_DURATION_TICKS));
+        net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> fromDimension = player.level().dimension();
         boolean transferred = player.changeDimension(transition) != null;
         if (!transferred) {
             rollbackUnstableTransfer(player, preparation);
             return false;
         }
+        String ownerRelation = site.owner == null
+                ? "shared"
+                : site.owner.equals(player.getUUID()) ? "self" : "other";
+        com.understory.measurement.MeasurementGameplayService.recordTransferEnter(
+                player, "foreign", ownerRelation, fromDimension);
 
         storeLeftovers(player, site, preparation.leftovers());
         PlayerNomiState.Editor nomiState = player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).edit();
