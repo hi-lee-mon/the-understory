@@ -189,6 +189,66 @@ public final class MeasurementGameplayService {
         recordInviteFired(player, "foreign_direct");
     }
 
+    /** NAV-01の迷子発火確定点。`zone` は共通fieldが現在地を示し、`zone_id` は発火した区画を保持する。 */
+    public static void recordNavigationLostStart(ServerPlayer player, String zoneId, String triggerType, int zoneFireCount) {
+        MeasurementService service = measurement(player);
+        if (service == null || !validLostEventFields(zoneId, triggerType)) {
+            return;
+        }
+        JsonObject data = new JsonObject();
+        data.addProperty("trigger_type", triggerType);
+        data.addProperty("zone_id", zoneId);
+        data.addProperty("zone_fire_count", Math.max(0, zoneFireCount));
+        service.emit(player, MeasurementEvents.NAVIGATION_LOST_START, data);
+    }
+
+    /** 主線復帰の確定点。durationは発火から復帰までのgame timeで、active pauseの影響を受けない。 */
+    public static void recordNavigationLostRecover(ServerPlayer player, String zoneId, String triggerType, String via,
+                                                   long durationTicks, int zoneFireCount) {
+        MeasurementService service = measurement(player);
+        if (service == null || !validLostEventFields(zoneId, triggerType) || via == null || via.isEmpty()) {
+            return;
+        }
+        JsonObject data = new JsonObject();
+        data.addProperty("trigger_type", triggerType);
+        data.addProperty("zone_id", zoneId);
+        data.addProperty("via", via);
+        addDuration(data, durationTicks);
+        data.addProperty("zone_fire_count", Math.max(0, zoneFireCount));
+        service.emit(player, MeasurementEvents.NAVIGATION_LOST_RECOVER, data);
+    }
+
+    /** 最終段へ入った確定点。270秒経過と同一zone2回目を排他でなく独立した根拠として残す。 */
+    public static void recordNavigationLostFinalStage(ServerPlayer player, String zoneId, String triggerType,
+                                                      long durationTicks, int zoneFireCount,
+                                                      boolean elapsedThreshold, boolean sameZoneSecond,
+                                                      long thresholdTicks) {
+        MeasurementService service = measurement(player);
+        if (service == null || !validLostEventFields(zoneId, triggerType)) {
+            return;
+        }
+        JsonObject data = new JsonObject();
+        data.addProperty("trigger_type", triggerType);
+        data.addProperty("zone_id", zoneId);
+        addDuration(data, durationTicks);
+        data.addProperty("zone_fire_count", Math.max(0, zoneFireCount));
+        data.addProperty("elapsed_threshold", elapsedThreshold);
+        data.addProperty("same_zone_second", sameZoneSecond);
+        data.addProperty("threshold_ticks", Math.max(0L, thresholdTicks));
+        service.emit(player, MeasurementEvents.NAVIGATION_LOST_FINAL_STAGE, data);
+    }
+
+    private static boolean validLostEventFields(String zoneId, String triggerType) {
+        return zoneId != null && !zoneId.isEmpty()
+                && ("dwell_90s".equals(triggerType) || "loop_silt".equals(triggerType));
+    }
+
+    private static void addDuration(JsonObject data, long durationTicks) {
+        long safeTicks = Math.max(0L, durationTicks);
+        data.addProperty("duration_ticks", safeTicks);
+        data.addProperty("duration_ms", safeTicks * 50L);
+    }
+
     /** 共有異物では、gameplayの発見者追加成功点そのものが視認proxyの正本。 */
     public static void recordSharedForeignDiscovered(ServerPlayer player, ForeignWorldData.ForeignSite site) {
         MeasurementService service = measurement(player);

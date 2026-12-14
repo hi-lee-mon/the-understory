@@ -7,6 +7,7 @@ import com.understory.content.ReefLayoutDefinitions;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.item.OriginData;
 import com.understory.item.UnderstoryItems;
+import com.understory.measurement.MeasurementGameplayService;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -241,6 +242,8 @@ public final class NomiService {
                 // country:unzonedは場所系列の区画IDではないため、二度目判定の同一zoneへ数えない。
                 state.incrementLostZoneCount(zone);
             }
+            MeasurementGameplayService.recordNavigationLostStart(
+                    player, zone, state.motion().lostTrigger(), state.lostZoneCount(zone));
         }
         if (state.motion().lostSince() == 0L) {
             return;
@@ -253,12 +256,17 @@ public final class NomiService {
         long lostTicks = gameTime - state.motion().lostSince();
         boolean moonlit = isMoonlitTravelArea(player);
         // navigation.lost_assist_level=enhanced 自体は未実装のため、180秒早発化を偽装せずstandardの270秒だけを使う。
-        boolean finalStage = lostTicks >= EXPLICIT_LOST_TICKS
-                || state.lostZoneCount(state.motion().lostZone()) >= 2;
+        boolean elapsedThreshold = lostTicks >= EXPLICIT_LOST_TICKS;
+        int zoneFireCount = state.lostZoneCount(state.motion().lostZone());
+        boolean sameZoneSecond = zoneFireCount >= 2;
+        boolean finalStage = elapsedThreshold || sameZoneSecond;
         if (finalStage && state.motion().recoveryStage() < 4) {
             state.setRecoveryStage(4);
             say(player, state, "recover_explicit", explicitDirectionLine(player));
             showDirectionCue(player, recoveryTarget(player), 12.0);
+            MeasurementGameplayService.recordNavigationLostFinalStage(
+                    player, state.motion().lostZone(), state.motion().lostTrigger(), lostTicks, zoneFireCount,
+                    elapsedThreshold, sameZoneSecond, EXPLICIT_LOST_TICKS);
             return;
         }
         if (state.motion().recoveryStage() >= 4) {
@@ -321,6 +329,10 @@ public final class NomiService {
     }
 
     private static void resetLostState(ServerPlayer player, PlayerNomiState.Editor state, long gameTime) {
+        String lostZone = state.motion().lostZone();
+        String lostTrigger = state.motion().lostTrigger();
+        long durationTicks = state.motion().lostSince() == 0L ? 0L : Math.max(0L, gameTime - state.motion().lostSince());
+        int zoneFireCount = state.lostZoneCount(lostZone);
         String via = switch (state.motion().recoveryStage()) {
             case 1 -> "env_represent";
             case 2 -> "device_compass";
@@ -330,6 +342,8 @@ public final class NomiService {
         };
         if (!via.isEmpty()) {
             state.setLastRecoveryVia(via);
+            MeasurementGameplayService.recordNavigationLostRecover(
+                    player, lostZone, lostTrigger, via, durationTicks, zoneFireCount);
         }
         state.setLostSince(0L);
         state.setRecoveryStage(0);
