@@ -5,7 +5,7 @@
 正本は `work/schema/save_schema_inventory.json`。このMarkdownは生成ビューなので直接編集しない。
 schema_versionは保存データ容器ごとの版であり、プロジェクト全体で同じ番号へ揃えるものではない。追加フィールドは旧データで既定値へ読み替え、破壊的変更は同版の移行手続きを用意する（ADR-0007）。
 
-最終更新: 2026-12-13
+最終更新: 2026-12-14
 
 ## SavedData
 
@@ -13,16 +13,16 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 |---|---|---|---:|---|---|
 | `BinBindingsData` | `understory_bin_bindings` | shared | 1 | versioned | 現実側ゴミ箱と国側の口の1対1紐付、同一箱再利用、開いた口の台帳 |
 | `ChapterProgressData` | `understory_chapter_progress` | shared | 2 | versioned | 章ごとの進行・結末・停滞索引・農園schemaを保持する共有進行台帳 |
-| `ContentPlacementData` | `understory_content_placements` | shared | 4 | versioned | コンテンツ配置の実体化状態、配置schema、座標スナップショット、巡回実体の撃破終端 |
+| `ContentPlacementData` | `understory_content_placements` | shared | 5 | versioned | コンテンツ配置の実体化状態、配置schema、座標スナップショット、巡回実体の撃破終端 |
 | `DeathCustodyData` | `understory_death_custody` | personal_indexed_shared | 1 | versioned | 死亡時に預けられた個人インベントリと選択スロット |
 | `ForeignWorldData` | `understory_foreign_world` | shared | 2 | versioned | 異物チャンクの地点、縁の地、フェイク覆いの共有world状態 |
-| `MolderEconomyData` | `understory_molder_economy` | shared | 1 | versioned | 没腐度経済に関わる素材の精・獣の記録と攻撃履歴 |
+| `MolderEconomyData` | `understory_molder_economy` | shared | 2 | versioned | 没腐度経済に関わる素材の精・獣の記録と攻撃履歴 |
 | `MoonWolfData` | `understory_moon_wolf` | shared | 1 | versioned | 月欠狼の共有戦闘状態、体力、参加者、討伐結果 |
 | `MoonlightCycleData` | `understory_moonlight_cycle` | shared | 2 | versioned | 月齢・満月窓・転相状態など月周期の共有進行 |
 | `OriginDeliveryData` | `understory_origin_deliveries` | shared | 1 | versioned | 由来物スナップショット、配達状態、配送結果の共有台帳 |
 | `SharedChronicleData` | `understory_chronicle` | shared | 1 | versioned | 章結末や世界の出来事を残す共有ワールド記録 |
 | `SharedWorldStateData` | `understory_shared_world_state` | shared | 1 | versioned | 捨て場・共同区画など共有worldの割当と開通状態 |
-| `SmallEncounterData` | `understory_small_encounter` | shared | 1 | versioned | 小遭遇の共有側実体状態と中断時体力 |
+| `SmallEncounterData` | `understory_small_encounter` | shared | 2 | versioned | 小遭遇の共有側実体状態と中断時体力 |
 | `TwiceDiscardedData` | `understory_twice_discarded` | shared | 1 | versioned | 二度棄て・特大物の座行き記録と終章再会用スナップショット |
 | `VillageOperationData` | `understory_village_operation` | shared | 1 | versioned | 村運用ループの施設利用回数と日次状態 |
 | `VillageProgressData` | `understory_village_progress` | shared | 1 | versioned | 村から見た章完了者と完了時刻の共有台帳 |
@@ -31,13 +31,13 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 
 | key | type | schema | storage | sync | copyOnDeath | status | 責務 |
 |---|---|---:|---|---|---|---|---|
-| `player_chapter01` | PlayerChapter01State | 1 | typed_nbt_serializer | none | true | stable | 第1章の宝箱開封、最終頁、結末画面、個人完走記録 |
-| `player_discards` | PlayerDiscards | 3 | typed_codec | owner_only | true | stable | 捨て場生成、個人没腐度、発見済み異物、投棄履歴/統計、ロア取得、拾得登録、招待状状態 |
+| `player_chapter01` | PlayerChapter01State | 2 | typed_nbt_serializer | none | true | stable | 第1章の宝箱開封、最終頁、結末画面、個人完走記録 |
+| `player_discards` | PlayerDiscards | 4 | typed_codec | owner_only | true | stable | 捨て場生成、個人没腐度、発見済み異物、投棄履歴/統計、ロア取得、拾得登録、招待状状態 |
 | `player_foreign_leftovers` | PlayerForeignLeftoversState | 1 | typed_nbt_serializer | none | true | stable | 異物片道で届かなかった品の個人残置レコード |
 | `player_molder` | PlayerMolderState | 1 | typed_nbt_serializer | none | true | stable | 没腐度の増減時計、閾値表示状態、アイテム没腐化進行 |
 | `player_nomi` | PlayerNomiState | 1 | typed_nbt_serializer | none | true | stable | ノミの出会い、命名、迷子リカバリ、嗅ぎ分け、salvage記録、異物片道の個人進行 |
 | `player_prologue` | PlayerPrologueState | 1 | typed_nbt_serializer | none | true | stable | 序章の小選択、命名機会、初回帰還の個人進行 |
-| `player_small_encounter` | PlayerSmallEncounterState | 1 | typed_nbt_serializer | none | true | stable | 没腐の塊・月下の小試練など小遭遇の個人結果と窪地別記録 |
+| `player_small_encounter` | PlayerSmallEncounterState | 2 | typed_nbt_serializer | none | true | stable | 没腐の塊・月下の小試練など小遭遇の個人結果と窪地別記録 |
 | `player_village` | PlayerVillageState | 1 | typed_nbt_serializer | none | true | stable | 村初到達、手記受取、固定NPC対話の個人進行 |
 
 ## raw attachment例外の扱い

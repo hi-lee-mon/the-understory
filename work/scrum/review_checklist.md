@@ -127,6 +127,8 @@
 - [ ] **D69 索引キーで欠損と空文字を潰していないか**：Optionalな分類子をindex keyへ入れるとき、`orElse("")` で未設定と明示空文字を同一バケットへ潰していないか。Optional自体または非衝突表現をkeyへ使い、両方のfixtureで確認するか（既出事例：HG-0105a実装レビューでtype+subject indexの初版がsubject未設定と空文字を同一扱いにする型を検出）
 - [ ] **D70 静的index化で実体化座標の逆引きを失っていないか**：配置indexが静的anchor/positionだけを持つ設計では、支持面補正やdatapack変更前に実体化されたブロック/実体はindexのchunk候補へ出ないことがある。接触逆引きは台帳の実体化座標を引けるか、少なくともindex不適合時の正しいfallbackを持つか（既出事例：HG-0105aレビューで、宝箱配置が別chunkへ動くと台帳座標の既存宝箱がspatial index候補から外れる型を検出）
 - [ ] **D71 起動propertyの正規指定を古い重複値へ負けさせていないか**：`JAVA_TOOL_OPTIONS` などで同じsystem propertyが重複しうるとき、Javaでは後ろの指定が勝つ。runner/scriptは今回のVERIFY・suite・phaseを既存値より後ろへ置き、汚れた環境変数へ誤合格・誤動作を引っ張られないか（既出事例：HG-0105b実装レビューで、`understory.verifySuite` を先頭へ足すと末尾へ残った古いsuiteへ負ける型を検出）
+- [ ] **D72 migration差分で値オブジェクトを参照比較していないか**：UUID・BlockPos・ItemStackなど値意味を持つオブジェクトをmigration mergeや差分warnで `==` / `!=` へ置いていないか。同じUUIDでもNBTから別インスタンスへ読み直されるため、意味差分は `Objects.equals` または専用比較で判定するか（既出事例：HG-0105c実装レビューで、同じtakenBy/stilledByでも参照差だけでcanonical merge warnが出うる型を検出）
+- [ ] **D73 一回限りのmigration基準集合を将来追加の許可リストへ広げていないか**：legacy→canonical対応表やrename前後一致lintが、現在の本番集合全体と完全一致することを永久に要求していないか。migration表のcanonical先は存在確認しつつ、章追加で増える新規canonical IDは別root/prefix規則で許可するか（既出事例：HG-0105c実装レビューで、137件のmigration表と本番配置集合の完全一致lintが第2章追加までfailする型を検出）
 
 ## E. 受入れ条件の質
 
@@ -284,3 +286,4 @@
 | D67 index化後の消費者活性境界、D68 17項目超codecのMapCodec合成、D69 Optional索引キーの欠損/空文字区別 | HG-0105a実装レビューで検出した、verification_only混入・手書きcodec・subject sentinel衝突の型 | 2026-12-14 |
 | D70 静的indexと実体化座標逆引きの分離 | HG-0105a Devin Reviewで検出した、配置移動後の既存宝箱がspatial index候補から外れる型 | 2026-12-14 |
 | D67 suite有効化後の直接verificationOnly判定更新、D71 起動property後置き優先 | HG-0105b実装レビューで検出した、suite-aware活性化へ残るboolean境界と重複propertyの優先順逆転の型 | 2026-12-14 |
+| D72 migration差分の値オブジェクト参照比較、D73 migration基準集合の将来追加凍結 | HG-0105c実装レビューで検出した、UUID参照差による誤warnと137件migration表への本番配置全集合同定の型 | 2026-12-14 |

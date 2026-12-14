@@ -345,7 +345,7 @@ NBT スナップショットはネットワークシリアライズ換算64KiB�
 
 ### 3.19 VS-20 実装メモ——序章体験骨格
 
-序章の静的な物証は `vs20_*.json` の配置定義へ置き、進行や選択はサーバー権威の個人層 `PLAYER_PROLOGUE` へ分ける。漂着文書6篇は世界一意の拾得物、前任落書き5点は拾えない環境テキスト、幻想文字のかけらは専用の骨格品とする。多頁の確定実文を削らないため `PageData.pages` を追加し、落書きは `environment_text` 配置として看板の表面→裏面へ実文順で連結する。
+序章の静的な物証は `chapter01/drift_beach/*.json` の配置定義へ置き、進行や選択はサーバー権威の個人層 `PLAYER_PROLOGUE` へ分ける。漂着文書6篇は世界一意の拾得物、前任落書き5点は拾えない環境テキスト、幻想文字のかけらは専用の骨格品とする。多頁の確定実文を削らないため `PageData.pages` を追加し、落書きは `environment_text` 配置として看板の表面→裏面へ実文順で連結する。
 
 潮溜まりには拾得トークンの漂着文書、没素材6点、即興武装素材3点を置く。即興武装素材は VS-21 の戦闘調整へ渡す骨格品で、性能はまだ持たせない。自分の物を拾い直す/置いていく小選択は専用UIを作らず、自分の区画の没素材・不可分類・L1/L2ゴミ箱類を拾った時点で種別を記録し、初回帰還時に未拾得だった種別を「置いていった」選択として確定する。名札は完了条件にせず、所持機会と実際の命名有無だけを残す。
 
@@ -512,7 +512,7 @@ S2-01の実機確認では、片道フォールバックで使う村共同箱の
 
 **設計判断（スクラム内推奨）**：月下の小島の小試練は、序章の淀みの窪地と同じ「届かなかった物の消化イベント」として扱い、新しい戦闘体系へ分けない。ただし核の供給経路だけが異なる。序章は呼び水由来物を動的に選ぶが、小島は正典の希少拾得物である欠けた月の結晶を固定核にする。状態機械・HP30・30 tickの予備・静まり・残す/終わらせる分岐・死亡巻き戻しは既存 `EncounterStateMachine` と `SmallEncounterData` を再利用し、セーブデータだけ `understory_small_encounter`（序章）と `understory_moonlit_trial`（小島）へ分ける。個人層の記録は最新表示のrootに加えて `sites.<遭遇キー>` へ写しを残し、小島を残しても序章の未完コンパス記録を消さない。実体には遭遇キーを保持し、序章の既存実体はキーなし＝序章扱いでセーブ互換を保つ。没腐の塊そのものを複製する案は不採用。窪地単位へ一般化する案は将来の3〜5島へ強いが、S2-04では抽象クラスを無理に作らず、共有の状態機械/データ/実体と、小島側の固定核サービスという最小分割に留める。
 
-**小試練の流れ**：窪地中心には `vs32_moonlit_trial_core` として欠けた月の結晶が見える。静まる前は拾えず、没腐の塊が窪地の外までは追わずに応戦する。撃破すると塊は消えず、核が塊の縁へ露出して拾える。拾うと共有層の小島遭遇は完了し、個人層には「終わらせた」記録が残る。露出後に拾わず離れた場合は序章と同じ再対峙へ戻るが、小島では没腐コンパスの未完指示を出さない。補助環礁は装置の指し先に含めない正典であるため、迷子時の復帰も羅針盤や没腐コンパスではなく浅瀬・漂着物・林/浜/村の灯り・月で読ませる。
+**小試練の流れ**：窪地中心には `chapter01/moonlit_islet/moonlit_trial_core` として欠けた月の結晶が見える。静まる前は拾えず、没腐の塊が窪地の外までは追わずに応戦する。撃破すると塊は消えず、核が塊の縁へ露出して拾える。拾うと共有層の小島遭遇は完了し、個人層には「終わらせた」記録が残る。露出後に拾わず離れた場合は序章と同じ再対峙へ戻るが、小島では没腐コンパスの未完指示を出さない。補助環礁は装置の指し先に含めない正典であるため、迷子時の復帰も羅針盤や没腐コンパスではなく浅瀬・漂着物・林/浜/村の灯り・月で読ませる。
 
 **結晶配置の揃正**：正典の固定配置は「手紙の径口・もうすぐ参道・月下の小島」の3箇所である。現行の果樹園/月読みの丘/摘み取りの丘の3箇所は正典位置へ揃え、摘み取りの丘の追加分は残さない。果樹園分は `letter_path_entrance`、月読みの丘分は `approach_path`、小島分を固定核へ割り当てる。小島の核は正典上の「大もの」なので、持ち品IDは通常の欠けた月の結晶のまま、世界内表示だけを大きくし、TX-01-FLV04 の大もの専用フレーバーは小島核だけへ付ける。径口/参道の通常結晶へ「大きなかけら」の文を流用しない。これにより総供給を増やさず、小島へ渡る意味を希な拾得物そのものへ結び直す。配置内訳の需要15個は未決#18の課題であり、本スライスは1周回で採取→鍛錬変換が進むことを証明する範囲に留める。
 
@@ -626,6 +626,20 @@ S2-01の実機確認では、片道フォールバックで使う村共同箱の
 実クライアントでは村の内装と看板、入口足場、浅瀬の橋、住人巡回、施設運用カウント、農園移行、共同箱からの現実帰還、村の敵性抑止を確認した。初回実機では住人2役が地形端と図鑑部屋入口で停止し、巡回網が浅瀬で切れ、既存農園移行が走らず、入口看板が歩行を塞いだ。PR #169 で3D-BFS・接地補正・滑らかな登り速度・入口足場・看板移行・板材橋・農園冪等移行を入れた。再実機では拾い人の翁/拾い子がoverworld往復後に3〜4体ずつへ増える欠陥を確認し、PR #170 で固定キーjoin畳み込みとvisible監査を追加した。同じhidden chunk起因で世界一意の拾得表示も増えうることが分かったため、配置台帳を冪等性の正本にし、visible/hidden両方のentity sectionを見て未ロード時は生成判断を遅らせる。環境看板が自分自身を障害物として上方へ逃げるVS-32回帰も同じ修正で止めた。最終実機では翁/拾い子が起動時・overworld往復後とも1体ずつで、運用カウントが増え、サーバーERROR/Exception/deadlock/tick behindは0件だった。
 
 残す範囲は明示的に分ける。月見の小屋で頁・欠片・摘み籠・草稿群を個別に発見する内装と、共同箱/共同捨て場の共有施設UIは、S2-06の村量産規格とは別の操作・内装設計として Issue #171 へ送る。本の最終器は Issue #137、拾得鍛錬台の個人製作は Issue #157、宝箱の正典枠構成は Issue #160 のままとする。住人移動は本格pathfindingではなく村の歩行芯へ沿った手動巡回で、農園の収穫経済も未実装だが、いずれも本Issueの設計で明示した範囲である。
+
+### 3.37 HG-0105c 実装設計——本番配置ID正規化と永続データmigration
+
+**設計判断（スクラム内推奨）**：本番配置IDは `vs20_*` のような検証由来の世代名から、`chapter01/drift_beach/`・`chapter01/village/`・`chapter01/moon_forest/`・`chapter01/moonlit_islet/` という意味prefixへ寄せる。IDを変える理由は見た目の整理ではなく、第2章以降で「どの章のどの場所の配置か」をIDだけから読み、test配置や動的IDと混ぜないためである。renameとmigrationは一体で扱う。片方だけ先へ進めると、配置定義は新ID、既存セーブは旧IDという壊れた中間状態になるためである。
+
+**確定規則**：旧prefixだけを落とし、残りの識別子は変えない。例えば `understory:vs20_molder_material_1` は `understory:chapter01/drift_beach/molder_material_1` とする。`UnderstoryContentManager.placements().get(legacyId)` は成功させない。aliasは永続データdecode、既存entity/itemのNBT/component、村NPC tagの読み込みだけへ限定し、新規コンテンツ参照はcanonical IDだけを使う。`decor:`・`discard_object:`・`origin_delivery:`・`journal_copy:` の動的IDと、test rootのIDはmigration対象外である。
+
+**migration規則**：`ContentPlacementData` はschema v5で旧rowとcanonical rowをmergeし、acquired UUID集合はunion、materialized/superseded/defeatedはOR、takenは早い時刻を保持し、同時刻ではcanonical rowを優先する。位置はcanonical rowを優先し、無ければlegacy rowを残す。`PlayerChapter01State` は宝箱のopenedをORし、first itemはcanonical rowを優先する。`MolderEconomyData` はscalarをcanonical row優先、攻撃回数をUUIDごとの最大値でmergeする。`PlayerDiscards` の `object:<placementId>`、小遭遇の固定核、住人配置IDを使うcreature record idも同じexact mappingでcanonical化する。旧新rowが食い違う場合はwarnを残し、黙って新しい方へ上書きしない。
+
+**runtime alias規則**：`SalvageObjectData` のCodec/StreamCodecはdecode時とencode時にcanonical化し、nested ItemStack snapshotを生NBT走査で壊さず読み替える。`SalvageObjectEntity` と `WaitingBeastEntity` はentity NBT読込時にcanonical化する。村NPC tagはslashを含むIDでも一意な `~` + hex escapeへ更新し、古いflat tagは読み込み時だけdecodeする。NPCのpersistent dataや経済台帳でlegacy IDを見た場合も、照合キーはcanonical IDへ寄せる。
+
+**動的残骸ID**：`s202_spirit_material_*` / `s202_resident_stilled_*` の新規生成は `spirit_material:` / `resident_stilled:` という意味prefixへ変える。既存セーブ内の `s202*` rowは履歴として残し、このIssueでは強制rewriteしない。圧縮や終端掃除はHG-0106で扱う。
+
+**検証**：`scripts/check_placement_index.py` が137件のlegacy allowlistとmigration helperのexact mapping、deterministic rule、canonical配置ID集合の一致をCIで確認する。VS-36は配置台帳・宝箱・図鑑登録・小遭遇・住人経済・ItemStack component・entity NBT・NPC tagのmigrationを固定する。VS-37再起動回帰はworld/dataへ注入したlegacy fixtureが再起動後に読み替わること、動的delivery IDが変わらないことを確認する。通常回帰はVS-20/22/23/24/28/29/31/32/33/35/36を必須とする。
 
 ## 4. 面白さの照準（チケットレビューの視点）
 

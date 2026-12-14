@@ -1,6 +1,6 @@
 {
   "manifest_version": 1,
-  "updated": "2026-12-13",
+  "updated": "2026-12-14",
   "saved_data": [
     {
       "class_name": "BinBindingsData",
@@ -25,7 +25,7 @@
       "path": "mod/src/main/java/com/understory/salvage/ContentPlacementData.java",
       "data_name": "understory_content_placements",
       "layer": "shared",
-      "schema_version": 4,
+      "schema_version": 5,
       "migration_status": "versioned",
       "responsibility": "コンテンツ配置の実体化状態、配置schema、座標スナップショット、巡回実体の撃破終端"
     },
@@ -52,7 +52,7 @@
       "path": "mod/src/main/java/com/understory/molder/MolderEconomyData.java",
       "data_name": "understory_molder_economy",
       "layer": "shared",
-      "schema_version": 1,
+      "schema_version": 2,
       "migration_status": "versioned",
       "responsibility": "没腐度経済に関わる素材の精・獣の記録と攻撃履歴"
     },
@@ -106,7 +106,7 @@
       "path": "mod/src/main/java/com/understory/encounter/SmallEncounterData.java",
       "data_name": "understory_small_encounter",
       "layer": "shared",
-      "schema_version": 1,
+      "schema_version": 2,
       "migration_status": "versioned",
       "responsibility": "小遭遇の共有側実体状態と中断時体力"
     },
@@ -143,7 +143,7 @@
       "key": "player_discards",
       "type": "PlayerDiscards",
       "layer": "personal",
-      "schema_version": 3,
+      "schema_version": 4,
       "schema_storage": "typed_codec",
       "sync": "owner_only",
       "copy_on_death": true,
@@ -187,7 +187,7 @@
       "key": "player_chapter01",
       "type": "PlayerChapter01State",
       "layer": "personal",
-      "schema_version": 1,
+      "schema_version": 2,
       "schema_storage": "typed_nbt_serializer",
       "sync": "none",
       "copy_on_death": true,
@@ -198,7 +198,7 @@
       "key": "player_small_encounter",
       "type": "PlayerSmallEncounterState",
       "layer": "personal",
-      "schema_version": 1,
+      "schema_version": 2,
       "schema_storage": "typed_nbt_serializer",
       "sync": "none",
       "copy_on_death": true,

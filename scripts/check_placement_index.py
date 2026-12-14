@@ -59,6 +59,90 @@ def is_legacy_production_id(rid: str) -> bool:
     return any(segment.startswith("vs") or segment.startswith("s206") for segment in rid.split(":", 1)[1].split("/"))
 
 
+
+MIGRATION_HELPER = REPO_ROOT / "mod/src/main/java/com/understory/content/PlacementIdMigration.java"
+PRODUCTION_JAVA_ROOT = REPO_ROOT / "mod/src/main/java/com/understory"
+LEGACY_PREFIX_TARGETS = (
+    ("s206_village_", "chapter01/village/"),
+    ("vs20_", "chapter01/drift_beach/"),
+    ("vs22_", "chapter01/village/"),
+    ("vs23_", "chapter01/moon_forest/"),
+    ("vs24_", "chapter01/moon_forest/"),
+    ("vs32_", "chapter01/moonlit_islet/"),
+    ("vs33_", "chapter01/moon_forest/"),
+)
+
+
+def load_migration_mapping(errors: list[str]) -> dict[str, str]:
+    try:
+        text = MIGRATION_HELPER.read_text(encoding="utf-8")
+    except Exception as exc:
+        errors.append(f"配置ID migration helperを読めません: {MIGRATION_HELPER}: {exc}")
+        return {}
+    match = re.search(r'MAPPING_TEXT\s*=\s*"""\n(.*?)\n\s*"""', text, re.DOTALL)
+    if match is None:
+        errors.append("配置ID migration helperにMAPPING_TEXTがありません")
+        return {}
+    mapping: dict[str, str] = {}
+    for raw_line in match.group(1).splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        parts = line.split()
+        if len(parts) != 2:
+            errors.append(f"配置ID migration helperの行が不正です: {line}")
+            continue
+        if parts[0] in mapping:
+            errors.append(f"配置ID migration helperで旧IDが重複しています: {parts[0]}")
+        mapping[parts[0]] = parts[1]
+    return mapping
+
+
+def deterministic_canonical_id(legacy_id: str) -> str | None:
+    path = legacy_id.split(":", 1)[1] if ":" in legacy_id else legacy_id
+    for prefix, target in LEGACY_PREFIX_TARGETS:
+        if path.startswith(prefix):
+            return "understory:" + target + path[len(prefix):]
+    return None
+
+
+def validate_migration_mapping(production: dict[str, tuple[Path, object]], legacy_lines: list[str], errors: list[str]) -> None:
+    mapping = load_migration_mapping(errors)
+    if sorted(mapping) != sorted(legacy_lines):
+        missing = sorted(set(legacy_lines) - set(mapping))[:4]
+        extra = sorted(set(mapping) - set(legacy_lines))[:4]
+        errors.append(f"配置ID migration helperとlegacy allowlistが一致しません missing={missing} extra={extra}")
+    canonical_values = list(mapping.values())
+    if len(canonical_values) != len(set(canonical_values)):
+        errors.append("配置ID migration helperのcanonical先に衝突があります")
+    for legacy_id, canonical_id in sorted(mapping.items()):
+        expected = deterministic_canonical_id(legacy_id)
+        if expected != canonical_id:
+            errors.append(f"配置ID migrationがdeterministic ruleと一致しません: {legacy_id} -> {canonical_id} expected={expected}")
+    current_ids = set(production)
+    mapped_ids = set(canonical_values)
+    missing = sorted(mapped_ids - current_ids)
+    if missing:
+        errors.append(f"migration表のcanonical配置IDが本番配置へありません: {missing[:4]}")
+
+
+def validate_no_legacy_hardcoded_references(legacy_lines: list[str], errors: list[str]) -> None:
+    if not PRODUCTION_JAVA_ROOT.exists():
+        errors.append(f"本番Java rootがありません: {PRODUCTION_JAVA_ROOT}")
+        return
+    for path in sorted(PRODUCTION_JAVA_ROOT.rglob("*.java")):
+        if "verify" in path.parts or path.name == "PlacementIdMigration.java":
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except Exception as exc:
+            errors.append(f"本番Javaを読めません: {path}: {exc}")
+            continue
+        hits = [legacy_id for legacy_id in legacy_lines if legacy_id in text]
+        if hits:
+            errors.append(f"legacy exact ID残存: 本番Javaへ配置 migration前IDがあります: {path}: {hits[:3]}")
+
+
 def validate_content(content_root: Path, legacy_allowlist: Path) -> tuple[list[str], int, int]:
     errors: list[str] = []
     prod_root = content_root / "placements"
@@ -87,6 +171,8 @@ def validate_content(content_root: Path, legacy_allowlist: Path) -> tuple[list[s
         elif not is_legacy_production_id(legacy_id):
             errors.append(f"legacy allowlistにvs*/s206*以外のIDがあります: {legacy_id}")
     legacy_allowed = set(legacy_lines)
+    validate_migration_mapping(production, legacy_lines, errors)
+    validate_no_legacy_hardcoded_references(legacy_lines, errors)
 
     if not production:
         errors.append("本番配置rootが空です: placements")
@@ -293,7 +379,7 @@ def selftest(content_root: Path, legacy_allowlist: Path) -> int:
         results.append(expect_failure("verification_idとsuite不一致", root, "verification_id不一致", legacy_allowlist))
 
         root = copy_content(content_root, tmp_path / "null-placement")
-        target = root / "placements/s206_village_archive_note.json"
+        target = root / "placements/chapter01/village/archive_note.json"
         target.write_text("null\n", encoding="utf-8")
         results.append(expect_failure("nullの配置ファイル", root, "JSON objectではありません", legacy_allowlist))
 
