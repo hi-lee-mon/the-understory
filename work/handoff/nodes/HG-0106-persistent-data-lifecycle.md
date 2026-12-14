@@ -7,10 +7,10 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-14",
-  "summary": "HG-0106bのheap統計・discardHistory ring・consumer移行が完了。次はIssue #228 HG-0106cでplacement世代圧縮を実装する",
+  "summary": "HG-0106cのplacement世代ceiling・配達terminal archive化が完了。次はIssue #229 HG-0106dでcanonical degradationを実装する",
   "priority": 55,
   "issues": [225, 226, 227, 228, 229, 230],
-  "prs": [231, 232, 234],
+  "prs": [231, 232, 234, 236],
   "refs": [
     "work/audits/2026-12-13_problem_inventory.md"
   ],
@@ -54,7 +54,7 @@
 
 - Issue #226 HG-0106a：配達台帳lifecycle/index、compact archive、client sync whitelist——**完了（PR #232）**
 - Issue #227 HG-0106b：heap統計、discardHistory ring、consumer移行——**完了（PR #234）**
-- Issue #228 HG-0106c：discard object世代とplacement terminal行の圧縮
+- Issue #228 HG-0106c：discard object世代とplacement terminal行の圧縮——**完了（PR #236）**
 - Issue #229 HG-0106d：canonical graceful degradation
 - Issue #230 HG-0106e：二度棄て・特大物のterminal truth compression/guard
 
@@ -76,6 +76,14 @@ v1/v2/v4 migrationは旧履歴全量を読み、base統計補完→heap統計構
 `DiscardHeapService`・序章小選択・ノミ初回語り・村の書物を履歴scanから統計/helper経由へ移した。村の書物は生涯件数と新しい順8件を表示する。`DiscardClassification` を個別層側へ置き、heap分類とphysical/small choice型を共通化した。`heapStatisticsProjection` は統計map入力へ分け、HG-0106dでdegrade集計を合成できる形にした。
 
 `work/schema/discard_statistics_keys.json` と `scripts/check_discard_statistics.py` をCIへ追加し、fixed key/prefix・Java定数・heap enumの一致、イベント連番keyや許可外形を検査する。検証は build/save schema/handoff graph/discard statistics lintがPASS、通常回帰 `vs11/vs15/vs16/vs17/vs18/vs20/vs21/vs28/vs29/vs36` がALL PASS、VS-36は `pass=117 fail=0`。再起動回帰は VS-35 first `pass=90 fail=0` / restart `pass=67 fail=0`、VS-37 write `pass=4 fail=0` / verify `pass=31 fail=0`。実装レビュー指摘はD82/D83としてchecklistへ追加済み。
+
+## HG-0106cの実装結果（Issue #228 / PR #236）
+
+`ContentPlacementData` を schema v6 へ移し、実物漂着の世代をbaseごとの `maxTakenGeneration/maxSupersededGeneration` へ圧縮した。`discard_object:<owner>:<originType>:<namespace>:<path>:<generation>` を厳密parserで読み、現在の未拾得generationだけを実体化位置つきの正確な行で残す。schema v5以前のlegacy行はmigrationでceilingへ畳み、int/long範囲外のgenerationは警告つきで除去、非数値suffixは証拠行をsupersededとして残す。active行と矛盾するceilingはactive未満へclampし、activeが分かるbaseでは前世代をstaleへ正規化する。
+
+`isTaken`・`latestTakenGeneration`・`isSuperseded` はceilingを読み、行削除後もhiddenな旧世代から二重取得できない。実物漂着syncは現在countと矛盾するceilingを警告つきで修復する。`clearPlacementPrefix` は正確な行だけを消してceilingを残し、`clearPlacementPrefixForVerification` だけが検証用にceilingも消す。origin deliveryはcompact archiveへterminalを確定できた場合だけplacement行を消し、archive欠損時は旧行をfallbackとして残す。起動後1回の照合で旧terminal行をarchiveへ寄せる。
+
+検証は build/save schema/handoff graph/placement index/discard statistics lintがPASS、通常回帰 `vs16/vs17/vs18/vs21/vs28/vs29/vs36` がALL PASS、VS-36は `pass=122 fail=0`。再起動回帰は VS-35 first `pass=90 fail=0` / restart `pass=67 fail=0`、VS-37 write `pass=4 fail=0` / verify `pass=33 fail=0`。VS-17ではhiddenな拾得済み世代の実体から二重取得できないこと、VS-18ではterminal placement行削除後のno-respawn、VS-37ではlegacy fixtureからのmigrationとterminal行照合を確認した。実装レビュー指摘はD84/D85としてchecklistへ追加済み。
 
 ## レビュー結果
 
