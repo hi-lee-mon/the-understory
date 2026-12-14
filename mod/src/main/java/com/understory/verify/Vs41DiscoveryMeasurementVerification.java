@@ -39,6 +39,8 @@ import com.understory.trashbin.L1TrashBinBlockEntity;
 import com.understory.trashbin.L1TrashBinService;
 import com.understory.trashbin.L2TrashBinBlockEntity;
 import com.understory.transfer.TransferService;
+import com.understory.village.MoonForestContentService;
+import com.understory.village.VillageNpcService;
 import com.understory.world.SharedWorldStateData;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
@@ -54,6 +56,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -64,6 +68,7 @@ import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.registration.ChannelAttributes;
 
@@ -193,7 +198,7 @@ public final class Vs41DiscoveryMeasurementVerification {
                 verifyPickups(country, run.player, run.cleanupEntities);
                 verifyDiscardGenerated(server, country, run.player, run.discardSiteBlocks);
                 MeasurementGameplayService.recordMoonRootOpened(run.player);
-                MeasurementGameplayService.recordMoonViewingElderInteracted(run.player);
+                verifyMoonViewingElderInteraction(country, run.player);
                 verifyMoonWolfSeen(country, run.player, run.cleanupEntities, run.check);
             } catch (Exception e) {
                 run.check.expect(false, "VS41 fixtureで例外が発生しない");
@@ -365,6 +370,17 @@ public final class Vs41DiscoveryMeasurementVerification {
             player.setItemInHand(InteractionHand.MAIN_HAND, nameTag);
             nomi.mobInteract(player, InteractionHand.MAIN_HAND);
         }
+    }
+
+    /** 月見翁の実interact handlerを通し、役割tagからmeasurement hookまでの結線を見る。 */
+    private static void verifyMoonViewingElderInteraction(ServerLevel country, ServerPlayer player) {
+        BlockPos hut = anchor("moon_forest", "moon_view_hut");
+        if (hut != null) {
+            moveFacing(player, country, hut.getX() + 1.5D, hut.getY() + 1.0D, hut.getZ() + 0.5D, Vec3.atCenterOf(hut));
+        }
+        Villager elder = new Villager(EntityType.VILLAGER, country);
+        elder.getPersistentData().putString(VillageNpcService.ROLE_TAG, "moon_viewing_elder");
+        MoonForestContentService.onEntityInteract(new PlayerInteractEvent.EntityInteract(player, InteractionHand.MAIN_HAND, elder));
     }
 
     private static void verifyFirstView(MinecraftServer server, ServerLevel country, ServerPlayer player,
