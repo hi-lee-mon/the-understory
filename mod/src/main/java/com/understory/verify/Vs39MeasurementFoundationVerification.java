@@ -12,6 +12,7 @@ import com.understory.network.MeasurementClientHelloPayload;
 import com.understory.network.MeasurementControlPayload;
 import com.understory.world.ZoneResolver;
 import com.understory.world.SharedWorldStateData;
+import com.understory.foreign.ForeignWorldData;
 import com.understory.discard.DiscardSiteService;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
@@ -56,8 +57,14 @@ public final class Vs39MeasurementFoundationVerification {
     private static void runVerification(MinecraftServer server) {
         VerificationChecker check = new VerificationChecker("VS39", VerificationChecker.Style.LABEL_THEN_STATUS_ERROR);
         MeasurementService service = MeasurementService.of(server);
-        check.expect(service.isActive(), "measurement gate active");
+        boolean measurementActive = service.isActive();
         check.expect(MeasurementEvents.catalogSize() == 48, "canonical event catalog has 48 events");
+        if (!measurementActive) {
+            check.expect(server.getCommands().getDispatcher().getRoot().getChild("understory_measure") == null,
+                    "operator command is absent when any measurement gate is off");
+            check.finish("vs39");
+            return;
+        }
         check.expect(server.getCommands().getDispatcher().getRoot().getChild("understory_measure") != null,
                 "operator command exists only in active playtest build");
 
@@ -69,6 +76,12 @@ public final class Vs39MeasurementFoundationVerification {
                 "zone resolver nearest anchor");
         check.expect("country:unzoned".equals(ZoneResolver.resolve(server, UnderstoryLevelStems.THE_UNDERSTORY_LEVEL, new BlockPos(1000, 64, 1000), null)),
                 "zone resolver unzoned country");
+        ForeignWorldData foreign = server.overworld().getDataStorage()
+                .computeIfAbsent(ForeignWorldData.factory(), ForeignWorldData.DATA_NAME);
+        foreign.putSite("foreign_personal_" + PLAYER_A, ForeignWorldData.KIND_FOREIGN, new BlockPos(500, 70, 500), 8, 0, PLAYER_A);
+        String foreignZone = ZoneResolver.resolve(server, net.minecraft.world.level.Level.OVERWORLD, new BlockPos(500, 70, 500), PLAYER_A);
+        check.expect("foreign:personal_self".equals(foreignZone) && !foreignZone.contains(PLAYER_A.toString()),
+                "foreign personal zone hides owner uuid");
 
         SharedWorldStateData shared = DiscardSiteService.sharedData(server);
         Long priorCommunal = shared.communalPlotAssignments().get(PLAYER_A);
@@ -97,14 +110,42 @@ public final class Vs39MeasurementFoundationVerification {
         PlayerMeasurementState malformedRoundTripped = PlayerMeasurementState.fromTag(malformedStateTag);
         check.expect(malformedRoundTripped.toTag().getTagType("isle_visits") == net.minecraft.nbt.Tag.TAG_STRING,
                 "player measurement attachment preserves malformed known field as raw");
+        PlayerMeasurementState repaired = malformedRoundTripped.incrementIsleVisit("moonlit_islet");
+        check.expect(repaired.toTag().getTagType("isle_visits") == net.minecraft.nbt.Tag.TAG_COMPOUND
+                        && repaired.isleVisits().getOrDefault("moonlit_islet", 0) == 1,
+                "player measurement typed update repairs malformed field instead of losing update");
+        CompoundTag badMomentTag = measurementState.toTag();
+        net.minecraft.nbt.ListTag badMoments = new net.minecraft.nbt.ListTag();
+        badMoments.add(net.minecraft.nbt.IntTag.valueOf(7));
+        badMomentTag.put("fired_moments", badMoments);
+        PlayerMeasurementState badMomentState = PlayerMeasurementState.fromTag(badMomentTag);
+        check.expect(badMomentState.toTag().getTagType("fired_moments") == net.minecraft.nbt.Tag.TAG_LIST
+                        && badMomentState.unknownFields().has("fired_moments"),
+                "player measurement preserves wrongly typed moments list as raw");
+        CompoundTag badVersionTag = measurementState.toTag();
+        badVersionTag.putString("schema_version", "corrupted");
+        PlayerMeasurementState badVersionState = PlayerMeasurementState.fromTag(badVersionTag);
+        check.expect(badVersionState.toTag().getTagType("schema_version") == net.minecraft.nbt.Tag.TAG_INT
+                        && badVersionState.schemaVersion() == PlayerMeasurementState.CURRENT_SCHEMA_VERSION,
+                "player measurement repairs malformed schema control field");
+        check.expect(attachmentCopyOnDeath(UnderstoryAttachments.PLAYER_MEASUREMENT.get())
+                        && !attachmentHasSyncHandler(UnderstoryAttachments.PLAYER_MEASUREMENT.get()),
+                "player measurement attachment is copyOnDeath and not synced");
 
         ServerLevel overworld = server.overworld();
         ServerPlayer player = VerificationPlayers.realPlayer(overworld, PLAYER_A, "MeasureA");
+        @SuppressWarnings("rawtypes")
+        com.mojang.brigadier.tree.CommandNode measurementCommand =
+                server.getCommands().getDispatcher().getRoot().getChild("understory_measure");
+        check.expect(measurementCommand != null
+                        && !measurementCommand.getRequirement().test(player.createCommandSourceStack())
+                        && measurementCommand.getRequirement().test(server.createCommandSourceStack()),
+                "operator command requires permission level 2");
         ChannelAttributes.getOrCreateAdHocChannels(player.connection.getConnection()).add(MeasurementControlPayload.TYPE.id());
         service.handlePlayerLogin(player);
-        service.recordIntervention(player, "hint", "E-1");
-        service.recordIntervention(player, "note", "free text");
-        service.recordSurveyPoint(player, "F9", "middle", "free text");
+        check.expect(service.recordIntervention(player, "hint", "E-1"), "valid intervention is accepted");
+        check.expect(!service.recordIntervention(player, "note", "free text"), "invalid intervention is rejected");
+        check.expect(!service.recordSurveyPoint(player, "F9", "middle", "free text"), "invalid survey point is rejected");
         VerificationPlayers.CapturingPackets packets = (VerificationPlayers.CapturingPackets) player.connection;
         check.expect(packets.lastMeasurementControl() != null && packets.lastMeasurementControl().enabled(),
                 "measurement control is sent only after channel check");
@@ -132,13 +173,55 @@ public final class Vs39MeasurementFoundationVerification {
                 "session log has no raw player UUID or player name");
         check.expect(rows.size() >= 1 && rows.get(0).getAsJsonObject("data").get("schema_version").getAsInt() == 1
                         && !rows.get(0).get("build").getAsString().isEmpty()
-                        && !rows.get(0).get("seed").getAsString().isEmpty(),
-                "session meta schema build seed");
+                        && !rows.get(0).get("seed").getAsString().isEmpty()
+                        && rows.get(0).getAsJsonObject("data").has("shader_state")
+                        && rows.get(0).getAsJsonObject("data").has("writer_queue_capacity"),
+                "session meta schema build seed shader config whitelist");
+        check.expect(rows.size() >= 4
+                        && rows.get(0).getAsJsonObject("ts").getAsJsonPrimitive("wall_ms").getAsLong()
+                                <= rows.get(3).getAsJsonObject("ts").getAsJsonPrimitive("wall_ms").getAsLong(),
+                "hello wait does not move initial rows after buffered events");
+        check.expect(service.recordSurveyPoint(player, "F1", "start", "live_observer"), "valid live survey point is accepted");
         check.expect(rows.size() >= 1
                         && "reality".equals(rows.get(0).get("dim").getAsString())
                         && "individual".equals(rows.get(0).get("layer").getAsString())
                         && !rows.get(0).getAsJsonObject("data").has("dimension_id"),
                 "jsonl dim and layer schema v1");
+
+        service.handleClientHello(player, new MeasurementClientHelloPayload(
+                "on", PLAYER_A.toString(), 12, true, "not_implemented", true));
+        service.handleClientHello(player, new MeasurementClientHelloPayload(
+                "on", "BSL Shaders.zip", 12, true, "not_implemented", true));
+        check.expect(service.awaitQuiescence(3000), "writer quiescent after config update hello");
+        rows = readRows(sessionPath);
+        List<JsonObject> configRows = rows.stream()
+                .filter(row -> MeasurementEvents.CONFIG_STATE.equals(row.get("event").getAsString()))
+                .toList();
+        JsonObject updatedConfig = configRows.size() >= 2 ? configRows.get(configRows.size() - 1).getAsJsonObject("data") : new JsonObject();
+        check.expect(configRows.size() == 2
+                        && "on".equals(updatedConfig.get("shader_state").getAsString())
+                        && "bsl".equals(updatedConfig.get("shader_name").getAsString())
+                        && updatedConfig.get("render_distance").getAsInt() == 12
+                        && updatedConfig.get("subtitles_enabled").getAsBoolean(),
+                "config update canonicalizes shader whitelist and rejects uuid-bearing hello");
+
+        ServerPlayer privacyNamed = VerificationPlayers.realPlayer(overworld, UUID.randomUUID(), "end");
+        List<ServerPlayer> onlinePlayers = mutablePlayerList(server);
+        onlinePlayers.add(privacyNamed);
+        try {
+            JsonObject controlledTokens = new JsonObject();
+            controlledTokens.addProperty("point_id", "F1");
+            controlledTokens.addProperty("phase", "end");
+            controlledTokens.addProperty("mark", "live_observer");
+            check.expect(service.emit(player, MeasurementEvents.SURVEY_POINT, controlledTokens),
+                    "privacy guard does not drop controlled enum token matching a player name");
+            JsonObject freeToken = controlledTokens.deepCopy();
+            freeToken.addProperty("unexpected_note", "end");
+            check.expect(!service.emit(player, MeasurementEvents.SURVEY_POINT, freeToken),
+                    "privacy guard drops uncontrolled free text token matching a player name");
+        } finally {
+            onlinePlayers.remove(privacyNamed);
+        }
 
         service.handlePlayerLogout(player, "player_logout");
         service.handlePlayerLogin(player);
@@ -201,7 +284,14 @@ public final class Vs39MeasurementFoundationVerification {
                         && "country".equals(sharedE.get("dim").getAsString()),
                 "shared copies carry one broadcast id shared layer and country dim");
 
-        service.handlePlayerLogout(sharedRecipient, "verification_end");
+        sharedRecipient.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(),
+                PlayerChapter01State.EMPTY.withPersonalRecord("binder", "return_light"));
+        check.expect(service.closeSession(sharedRecipient), "operator close writes player.quit for clear but unreturned session");
+        check.expect(service.awaitQuiescence(3000), "writer quiescent after country close");
+        sharedRowsE = readRows(sharedPath);
+        check.expect(sharedRowsE.stream().anyMatch(row -> MeasurementEvents.PLAYER_QUIT.equals(row.get("event").getAsString()))
+                        && sharedRowsE.stream().noneMatch(row -> MeasurementEvents.SESSION_END.equals(row.get("event").getAsString())),
+                "chapter clear without reality return closes as player.quit not session.end");
 
         check.expect(service.closeSession(player), "operator close writes terminal event");
         service.recordIntervention(player, "hint", "E-1");
@@ -212,6 +302,26 @@ public final class Vs39MeasurementFoundationVerification {
         check.expect(quitCount == 1 && interventionCount == 1,
                 "terminal player.quit written once and later events suppressed");
         check.expect(MeasurementSessionFile.probe(sessionPath).closed(), "closed session file scan");
+
+        Path probePath = service.outputDirectory().resolve("probe-fixture.jsonl");
+        try {
+            Files.writeString(probePath,
+                    "{\"event\":\"session.meta\"}\n{\"event\":\"player.quit\"}\n{\"event\":\"survey.point\",\"data\":{\"posthoc\":true}}\n",
+                    StandardCharsets.UTF_8);
+            check.expect(MeasurementSessionFile.probe(probePath).closed(),
+                    "closed scan still sees terminal before posthoc rows");
+            Files.writeString(probePath, "{\"event\":\"session.meta\"}\n{\"event\":\"session.log", StandardCharsets.UTF_8);
+            MeasurementSessionFile.Probe partialProbe = MeasurementSessionFile.probe(probePath);
+            check.expect(partialProbe.valid() && !partialProbe.closed() && !partialProbe.endsWithNewline(),
+                    "probe keeps partial final line incomplete without treating it as terminal");
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        } finally {
+            try {
+                Files.deleteIfExists(probePath);
+            } catch (IOException ignored) {
+            }
+        }
 
         ServerPlayer rejectedPlayer = VerificationPlayers.realPlayer(overworld, PLAYER_B, "MeasureB");
         Path rejectedPath = service.outputDirectory().resolve(service.sessionFileName(rejectedPlayer));
@@ -235,18 +345,20 @@ public final class Vs39MeasurementFoundationVerification {
         JsonObject perf = new JsonObject();
         perf.addProperty("mspt", 1.0);
         service.emitServer(MeasurementEvents.PERF_MSPT, perf);
+        Path serverPath = service.outputDirectory().resolve("SERVER_SERVER_" + rows.get(0).get("build").getAsString() + "_" + seedForFile(rows.get(0).get("seed").getAsString()) + ".jsonl");
+        check.expect(verifyWriterFailureRecovery(service), "writer failure is isolated and later server rows still append");
         check.expect(service.awaitQuiescence(3000), "writer quiescent after server row");
-        Path serverPath = service.outputDirectory().resolve("SERVER_SERVER_" + rows.get(0).get("build").getAsString() + "_" + rows.get(0).get("seed").getAsString() + ".jsonl");
         List<JsonObject> serverRows = readRows(serverPath);
-        check.expect(serverRows.size() >= 2
+        check.expect(serverRows.size() >= 3
                         && event(serverRows, 0).equals(MeasurementEvents.SESSION_META)
-                        && event(serverRows, 1).equals(MeasurementEvents.PERF_MSPT),
-                "SERVER reserved session writes meta then server row");
+                        && event(serverRows, 1).equals(MeasurementEvents.PERF_MSPT)
+                        && serverRows.stream().filter(row -> MeasurementEvents.PERF_MSPT.equals(row.get("event").getAsString())).count() >= 2,
+                "SERVER reserved session writes meta then server rows");
         check.expect(serverRows.size() >= 2
                         && "shared".equals(serverRows.get(1).get("layer").getAsString())
-                        && "other".equals(serverRows.get(1).get("dim").getAsString())
-                        && serverRows.get(1).getAsJsonObject("data").has("dimension_id"),
-                "SERVER rows use shared layer and other dimension schema");
+                        && serverRows.get(1).get("dim").isJsonNull()
+                        && !serverRows.get(1).getAsJsonObject("data").has("dimension_id"),
+                "SERVER rows use shared layer without fake dimension");
 
         shared.clearPlayerDiscardAssignments(PLAYER_A);
         if (priorCommunal != null) {
@@ -256,6 +368,87 @@ public final class Vs39MeasurementFoundationVerification {
             shared.assignDiscardSite(PLAYER_A, priorOwn);
         }
         check.finish("vs39");
+    }
+
+    private static boolean attachmentCopyOnDeath(net.neoforged.neoforge.attachment.AttachmentType<?> type) {
+        try {
+            java.lang.reflect.Field field = net.neoforged.neoforge.attachment.AttachmentType.class.getDeclaredField("copyOnDeath");
+            field.setAccessible(true);
+            return field.getBoolean(type);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("attachment copyOnDeath fixture", e);
+        }
+    }
+
+    private static boolean attachmentHasSyncHandler(net.neoforged.neoforge.attachment.AttachmentType<?> type) {
+        try {
+            java.lang.reflect.Field field = net.neoforged.neoforge.attachment.AttachmentType.class.getDeclaredField("syncHandler");
+            field.setAccessible(true);
+            return field.get(type) != null;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("attachment sync fixture", e);
+        }
+    }
+
+    private static boolean verifyWriterFailureRecovery(MeasurementService service) {
+        Object writer = measurementWriter(service);
+        Path blockedParent = service.outputDirectory().resolve("writer-blocked");
+        try {
+            Files.writeString(blockedParent, "not a directory", StandardCharsets.UTF_8);
+            invokeUnchecked(writer, "write", new Class<?>[]{Path.class, String.class}, blockedParent.resolve("row.jsonl"), "{}");
+            JsonObject recovered = new JsonObject();
+            recovered.addProperty("mspt", 2.0);
+            service.emitServer(MeasurementEvents.PERF_MSPT, recovered);
+            boolean quiescent = service.awaitQuiescence(3000);
+            long failures = (Long) invokeUnchecked(writer, "writeFailureCount", new Class<?>[]{});
+            return quiescent && failures > 0;
+        } catch (IOException e) {
+            throw new IllegalStateException("writer failure fixture", e);
+        } finally {
+            try {
+                Files.deleteIfExists(blockedParent);
+            } catch (IOException ignored) {
+            }
+        }
+    }
+
+    private static Object measurementWriter(MeasurementService service) {
+        try {
+            java.lang.reflect.Field field = MeasurementService.class.getDeclaredField("writer");
+            field.setAccessible(true);
+            Object writer = field.get(service);
+            if (writer == null) {
+                throw new IllegalStateException("measurement writer is absent");
+            }
+            return writer;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("measurement writer fixture", e);
+        }
+    }
+
+    private static Object invokeUnchecked(Object target, String methodName, Class<?>[] types, Object... args) {
+        try {
+            java.lang.reflect.Method method = target.getClass().getDeclaredMethod(methodName, types);
+            method.setAccessible(true);
+            return method.invoke(target, args);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("measurement writer fixture method " + methodName, e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<ServerPlayer> mutablePlayerList(MinecraftServer server) {
+        try {
+            java.lang.reflect.Field field = net.minecraft.server.players.PlayerList.class.getDeclaredField("players");
+            field.setAccessible(true);
+            return (List<ServerPlayer>) field.get(server.getPlayerList());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("privacy guard fixture needs mutable PlayerList", e);
+        }
+    }
+
+    private static String seedForFile(String seed) {
+        return seed.startsWith("-") ? "m" + seed.substring(1) : seed;
     }
 
     private static String event(List<JsonObject> rows, int index) {

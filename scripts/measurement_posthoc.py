@@ -13,7 +13,7 @@ import sys
 import time
 from pathlib import Path
 
-UUID_RE = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
+UUID_RE = re.compile(r"(?<![0-9a-fA-F])[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?![0-9a-fA-F])")
 TERMINAL = {"session.end", "player.quit"}
 
 
@@ -62,9 +62,12 @@ def main() -> int:
     args = parser.parse_args()
 
     rows, ends_newline = read_rows(args.file)
-    meta = next((row for row in rows if row.get("event") == "session.meta"), None)
-    if meta is None:
-        print("session.meta がないファイルへはappendしません", file=sys.stderr)
+    meta = rows[0] if rows else None
+    if meta is None or meta.get("event") != "session.meta":
+        print("先頭の有効行が session.meta でないファイルへはappendしません", file=sys.stderr)
+        return 1
+    if meta.get("tester_id") == "SERVER" or meta.get("session_id") == "SERVER":
+        print("SERVERログへはplayer観測行をappendしません", file=sys.stderr)
         return 1
     if any(not isinstance(meta.get(key), str) or not meta.get(key) for key in ("tester_id", "session_id", "build", "seed")):
         print("session.meta の tester/session/build/seed が不完全なファイルへはappendしません", file=sys.stderr)
@@ -80,13 +83,19 @@ def main() -> int:
 
     data = {}
     if args.event == "player.quit":
+        if args.mark != "posthoc":
+            print("posthoc scriptの player.quit mark は posthoc 固定です", file=sys.stderr)
+            return 1
+        if not re.fullmatch(r"[A-Za-z0-9:_.-]{1,64}", args.point):
+            print("player.quit の point はzone id形式である必要があります", file=sys.stderr)
+            return 1
         data = {"point": args.point, "mark": args.mark, "needs_reason_classification": True}
     elif args.event == "survey.point":
         if not args.point_id or not args.phase:
             print("survey.point には --point-id と --phase が必要です", file=sys.stderr)
             return 1
-        if args.point_id not in {"F1", "F2", "F3", "F4"} or args.mark not in {"live_observer", "posthoc", "form_ts"}:
-            print("survey.point の point_id/mark が正典値ではありません", file=sys.stderr)
+        if args.point_id not in {"F1", "F2", "F3", "F4"} or args.mark not in {"posthoc", "form_ts"}:
+            print("posthoc scriptの survey.point は point_id=F1〜F4 mark=posthoc/form_ts です", file=sys.stderr)
             return 1
         data = {"point_id": args.point_id, "phase": args.phase, "mark": args.mark}
     else:
@@ -108,6 +117,13 @@ def main() -> int:
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 1
+
+    if last.get("dim") == "other":
+        dimension_id = last.get("data", {}).get("dimension_id") if isinstance(last.get("data"), dict) else None
+        if not dimension_id:
+            print("dim=other の最終行から dimension_id を引き継げないためappendしません", file=sys.stderr)
+            return 1
+        data["dimension_id"] = dimension_id
 
     row = {
         "ts": {"tick": tick, "wall_ms": wall_ms},

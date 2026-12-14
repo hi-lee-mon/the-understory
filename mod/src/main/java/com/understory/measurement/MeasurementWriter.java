@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /** append-only JSONL writer。server threadを止めず、停止時にはqueueをdrainする。 */
 final class MeasurementWriter {
-    private static final int QUEUE_CAPACITY = 4096;
+    static final int QUEUE_CAPACITY = 8192;
 
     private final ArrayBlockingQueue<Task> queue = new ArrayBlockingQueue<>(QUEUE_CAPACITY);
     private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
@@ -100,25 +100,28 @@ final class MeasurementWriter {
     }
 
     private void run() {
-        while (!executor.isShutdown() || !queue.isEmpty()) {
-            Task task;
-            try {
-                task = queue.poll(100, TimeUnit.MILLISECONDS);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return;
+        try {
+            while (!executor.isShutdown() || !queue.isEmpty()) {
+                Task task;
+                try {
+                    task = queue.poll(100, TimeUnit.MILLISECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+                if (task == null) {
+                    continue;
+                }
+                try {
+                    task.execute(this);
+                } catch (Exception e) {
+                    writeFailureCount.incrementAndGet();
+                    TheUnderstory.LOGGER.warn("measurement writer task failed", e);
+                }
             }
-            if (task == null) {
-                continue;
-            }
-            try {
-                task.execute(this);
-            } catch (Exception e) {
-                writeFailureCount.incrementAndGet();
-                TheUnderstory.LOGGER.warn("measurement writer task failed", e);
-            }
+        } finally {
+            closeAll();
         }
-        closeAll();
     }
 
     private BufferedWriter writerFor(Path path) throws IOException {
@@ -131,6 +134,17 @@ final class MeasurementWriter {
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         writers.put(path, writer);
         return writer;
+    }
+
+    private void discardWriter(Path path) {
+        BufferedWriter writer = writers.remove(path);
+        if (writer != null) {
+            try {
+                writer.close();
+            } catch (IOException ignored) {
+                writeFailureCount.incrementAndGet();
+            }
+        }
     }
 
     private void closeAll() {
@@ -159,10 +173,15 @@ final class MeasurementWriter {
 
         @Override
         public void execute(MeasurementWriter owner) throws IOException {
-            BufferedWriter writer = owner.writerFor(path);
-            writer.write(line);
-            writer.newLine();
-            writer.flush();
+            try {
+                BufferedWriter writer = owner.writerFor(path);
+                writer.write(line);
+                writer.newLine();
+                writer.flush();
+            } catch (IOException e) {
+                owner.discardWriter(path);
+                throw e;
+            }
         }
     }
 

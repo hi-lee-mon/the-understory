@@ -8,12 +8,13 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** VS-02：返礼表示とレシピ解禁同期のネットワーク登録。 */
 public final class UnderstoryNetwork {
     private static final String VERSION = "2";
+    private static final String BASELINE_VERSION = "1";
 
     private UnderstoryNetwork() {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar(VERSION);
+        PayloadRegistrar registrar = event.registrar(BASELINE_VERSION);
         registrar.playToClient(
                 InvitationVisibilityPayload.TYPE,
                 InvitationVisibilityPayload.STREAM_CODEC,
@@ -76,7 +77,7 @@ public final class UnderstoryNetwork {
                 }));
 
         // HG-0107a：計測payloadはoptional登録し、未対応peerとの接続自体は拒否しない。
-        PayloadRegistrar measurement = registrar.optional();
+        PayloadRegistrar measurement = registrar.versioned(VERSION).optional();
         if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
             measurement.playToClient(
                     MeasurementControlPayload.TYPE,

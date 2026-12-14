@@ -10,7 +10,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-UUID_RE = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
+UUID_RE = re.compile(r"(?<![0-9a-fA-F])[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?![0-9a-fA-F])")
 FORBIDDEN_KEYS = {
     "player_name",
     "winner_name",
@@ -21,25 +21,48 @@ FORBIDDEN_KEYS = {
     "chat_message",
 }
 MAX_STRING_LENGTH = 256
+CONTROLLED_VALUE_KEYS = {
+    "event", "tester_id", "session_id", "build", "seed", "dim", "layer",
+    "source", "zone", "broadcast_id", "dimension_id", "point", "mark", "kind", "target",
+    "phase", "point_id", "client_hello_state", "connection_type", "reason", "exit_dimension",
+    "a11y_status", "shader_state", "tick_basis", "wall_basis",
+}
 
 
-def walk(value, path, errors, player_names):
+def is_name_part(char: str) -> bool:
+    return char.isalnum() or char == "_"
+
+
+def contains_name_token(value: str, name: str) -> bool:
+    start = 0
+    while True:
+        index = value.find(name, start)
+        if index < 0:
+            return False
+        before = index - 1
+        after = index + len(name)
+        if (before < 0 or not is_name_part(value[before])) and (after >= len(value) or not is_name_part(value[after])):
+            return True
+        start = index + 1
+
+
+def walk(value, path, errors, player_names, key=None):
     if isinstance(value, str):
         if UUID_RE.search(value):
             errors.append(f"{path}: raw UUID-like value")
         if len(value) > MAX_STRING_LENGTH:
             errors.append(f"{path}: string too long ({len(value)})")
         for name in player_names:
-            if name and name in value:
+            if name and key not in CONTROLLED_VALUE_KEYS and contains_name_token(value, name):
                 errors.append(f"{path}: known player name appears")
     elif isinstance(value, list):
         for index, child in enumerate(value):
-            walk(child, f"{path}[{index}]", errors, player_names)
+            walk(child, f"{path}[{index}]", errors, player_names, key)
     elif isinstance(value, dict):
         for key, child in value.items():
             if key in FORBIDDEN_KEYS and child not in (None, ""):
                 errors.append(f"{path}.{key}: forbidden free-text/name key")
-            walk(child, f"{path}.{key}", errors, player_names)
+            walk(child, f"{path}.{key}", errors, player_names, key)
 
 
 def lint_file(path: Path, player_names: list[str]) -> list[str]:
@@ -83,10 +106,11 @@ def selftest() -> int:
         "dim": "minecraft:overworld",
         "pos": None,
         "layer": "reality",
-        "data": {"player_name": "TestA"},
+        "data": {"player_name": "TestA", "zone": "foreign:foreign_personal_9f037e09-c0cb-3564-9bb9-efaa6e53acce"},
     }
     good = dict(bad)
-    good["data"] = {"shader_state": "unknown"}
+    good["event"] = "session.meta"
+    good["data"] = {"shader_state": "unknown", "phase": "end", "zone": "reality"}
     with tempfile.TemporaryDirectory() as td:
         bad_path = Path(td) / "bad.jsonl"
         good_path = Path(td) / "good.jsonl"
@@ -95,7 +119,7 @@ def selftest() -> int:
         if not lint_file(bad_path, []):
             print("privacy lint selftest FAIL: bad row was accepted", file=sys.stderr)
             return 1
-        if lint_file(good_path, []):
+        if lint_file(good_path, ["end"]):
             print("privacy lint selftest FAIL: good row was rejected", file=sys.stderr)
             return 1
     print("privacy lint selftest PASS")

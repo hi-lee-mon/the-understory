@@ -61,6 +61,19 @@ data["testers"]["6aeec188-d377-326b-8072-ae0176e8bb24"] = {"tester_id": "SERVER"
 json.dump(data, open(path, "w"), indent=2)
 PYEOF
     fi
+    if [ "$name" = broken_config ]; then
+      printf '{"enabled": null, "testers": [' >"$run_dir/config/understory-measurement.json"
+    fi
+    if [ "$name" = underscore_id ]; then
+      python3 - "$run_dir/config/understory-measurement.json" <<'PYEOF'
+import json
+import sys
+path = sys.argv[1]
+data = json.load(open(path))
+data["testers"]["9f037e09-c0cb-3564-9bb9-efaa6e53acce"] = {"tester_id": "T39_A", "session_id": "T39A-S1"}
+json.dump(data, open(path, "w"), indent=2)
+PYEOF
+    fi
   fi
   : >"$log"
   echo "== measurement matrix: $name =="
@@ -69,10 +82,7 @@ PYEOF
   if [ "$playtest_build" = true ]; then
     gradle_args+=( -PunderstoryPlaytest=true )
   fi
-  local java_options="${JAVA_TOOL_OPTIONS:-}"
-  if [ "$property_enabled" = true ]; then
-    java_options="-Dunderstory.measurement.playtest=true $java_options"
-  fi
+  local java_options="${JAVA_TOOL_OPTIONS:-} -Dunderstory.measurement.playtest=${property_enabled}"
   if [ "$verify_enabled" = true ]; then
     VERIFY=vs39 JAVA_TOOL_OPTIONS="$java_options" scripts/gradle-run.sh "${gradle_args[@]}" >"$log" 2>&1 &
   else
@@ -133,25 +143,37 @@ check_inactive_case() {
 }
 
 failures=()
-run_case normal false false false false || failures+=(normal)
+run_case normal false false false true || failures+=(normal)
 check_inactive_case normal
 
-run_case config_only true false true false || failures+=(config_only)
+run_case config_only true false true true || failures+=(config_only)
 check_inactive_case config_only
 
-run_case property_only false true true false || failures+=(property_only)
+run_case property_only false true true true || failures+=(property_only)
 check_inactive_case property_only
 
-run_case no_playtest_marker true true false false || failures+=(no_playtest_marker)
+run_case no_playtest_marker true true false true || failures+=(no_playtest_marker)
 check_inactive_case no_playtest_marker
 if ! grep -q '^playtest=false$' mod/build/resources/main/META-INF/understory-measurement-build.properties; then
   failures+=(playtest-marker-stale-true)
 fi
 
-run_case server_reserved true true true false || failures+=(server_reserved)
+run_case server_reserved true true true true || failures+=(server_reserved)
 check_inactive_case server_reserved
 if ! grep -q 'measurement disabled: measurement config contains unsafe or reserved tester/session id' "$root/server_reserved.log"; then
   failures+=(server-reserved-warning-missing)
+fi
+
+run_case broken_config true true true true || failures+=(broken_config)
+check_inactive_case broken_config
+if ! grep -q 'measurement disabled: measurement config could not be parsed:' "$root/broken_config.log"; then
+  failures+=(broken-config-warning-missing)
+fi
+
+run_case underscore_id true true true true || failures+=(underscore_id)
+check_inactive_case underscore_id
+if ! grep -q 'measurement disabled: measurement config contains unsafe or reserved tester/session id' "$root/underscore_id.log"; then
+  failures+=(underscore-id-warning-missing)
 fi
 
 run_case all_gates true true true true || failures+=(all_gates)

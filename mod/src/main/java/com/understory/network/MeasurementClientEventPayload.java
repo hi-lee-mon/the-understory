@@ -6,24 +6,54 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
-/** HG-0107a：client観測だけが意味を持つ計測echo。実イベント接続はHG-0107gで行う。 */
-public record MeasurementClientEventPayload(String echoType, long clientSendNanos, String data) implements CustomPacketPayload {
+/**
+ * client観測echoの固定wire形式。自由JSONやclient時計は載せず、
+ * kindごとの意味をserver側で数値・ResourceLocationへ検査する。
+ */
+public record MeasurementClientEventPayload(
+        EchoKind kind,
+        long primaryLong,
+        long secondaryLong,
+        int intValue,
+        boolean flag,
+        String resourceKey) implements CustomPacketPayload {
     public static final Type<MeasurementClientEventPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "measurement_client_event"));
+
+    public enum EchoKind {
+        FPS_SAMPLE,
+        UI_BIND_CLOSE,
+        INSPECT_LORE,
+        SE_FIRED,
+        SYNC_ECHO
+    }
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MeasurementClientEventPayload> STREAM_CODEC = new StreamCodec<>() {
         @Override
         public MeasurementClientEventPayload decode(RegistryFriendlyByteBuf buf) {
-            return new MeasurementClientEventPayload(buf.readUtf(64), buf.readLong(), buf.readUtf(512));
+            int ordinal = buf.readVarInt();
+            EchoKind[] kinds = EchoKind.values();
+            if (ordinal < 0 || ordinal >= kinds.length) {
+                throw new IllegalArgumentException("unknown measurement echo kind");
+            }
+            return new MeasurementClientEventPayload(
+                    kinds[ordinal], buf.readLong(), buf.readLong(), buf.readVarInt(), buf.readBoolean(), buf.readUtf(128));
         }
 
         @Override
         public void encode(RegistryFriendlyByteBuf buf, MeasurementClientEventPayload value) {
-            buf.writeUtf(value.echoType(), 64);
-            buf.writeLong(value.clientSendNanos());
-            buf.writeUtf(value.data(), 512);
+            buf.writeVarInt(value.kind().ordinal());
+            buf.writeLong(value.primaryLong());
+            buf.writeLong(value.secondaryLong());
+            buf.writeVarInt(value.intValue());
+            buf.writeBoolean(value.flag());
+            buf.writeUtf(value.resourceKey() == null ? "" : value.resourceKey(), 128);
         }
     };
+
+    public MeasurementClientEventPayload {
+        resourceKey = resourceKey == null ? "" : resourceKey;
+    }
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

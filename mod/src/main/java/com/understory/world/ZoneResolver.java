@@ -33,8 +33,8 @@ public final class ZoneResolver {
     }
 
     public static String resolve(MinecraftServer server, ResourceKey<Level> dimension, BlockPos pos, @Nullable UUID playerId) {
-        if (dimension == Level.OVERWORLD) {
-            return resolveReality(server, pos);
+        if (Level.OVERWORLD.equals(dimension)) {
+            return resolveReality(server, pos, playerId);
         }
         if (!dimension.equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)) {
             return dimension == null ? "unknown" : "other:" + dimension.location().getPath();
@@ -45,30 +45,44 @@ public final class ZoneResolver {
                 return personal;
             }
         }
+        ResourceLocation bestId = null;
+        ReefLayoutDefinition bestReef = null;
+        double bestScore = Double.MAX_VALUE;
         for (Map.Entry<ResourceLocation, ReefLayoutDefinition> entry : UnderstoryContentManager.reefLayouts().entrySet()) {
             ReefLayoutDefinition reef = entry.getValue();
-            if (!insideReef(reef, pos)) {
+            if (!"slice_layout".equals(reef.generationStatus())) {
                 continue;
             }
-            for (LayoutRegion region : reef.regions()) {
-                if (insideRegion(region, pos)) {
-                    if ("village".equals(region.regionType())) {
-                        return "village";
-                    }
-                    return reefId(entry.getKey()) + ":" + region.name();
-                }
+            double score = reefScore(reef, pos);
+            if (score > 1.0) {
+                continue;
             }
-            if (isSinglePlaceReef(reef) || reef.anchors().isEmpty()) {
-                return reefId(entry.getKey());
+            if (score < bestScore || (score == bestScore && bestId != null && entry.getKey().toString().compareTo(bestId.toString()) < 0)) {
+                bestScore = score;
+                bestId = entry.getKey();
+                bestReef = reef;
             }
-            LayoutAnchor nearest = nearestAnchor(reef, pos);
-            return nearest == null ? reefId(entry.getKey()) : reefId(entry.getKey()) + ":" + nearest.name();
         }
-        return "country:unzoned";
+        if (bestReef == null || bestId == null) {
+            return "country:unzoned";
+        }
+        for (LayoutRegion region : bestReef.regions()) {
+            if (insideRegion(region, pos)) {
+                if ("village".equals(region.regionType())) {
+                    return "village";
+                }
+                return reefId(bestId) + ":" + region.name();
+            }
+        }
+        if (isSinglePlaceReef(bestReef) || bestReef.anchors().isEmpty()) {
+            return reefId(bestId);
+        }
+        LayoutAnchor nearest = nearestAnchor(bestReef, pos);
+        return nearest == null ? reefId(bestId) : reefId(bestId) + ":" + nearest.name();
     }
 
     public static String layer(ResourceKey<Level> dimension) {
-        if (dimension == Level.OVERWORLD) {
+        if (Level.OVERWORLD.equals(dimension)) {
             return "reality";
         }
         if (dimension != null && dimension.equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)) {
@@ -77,7 +91,7 @@ public final class ZoneResolver {
         return "other";
     }
 
-    private static String resolveReality(MinecraftServer server, BlockPos pos) {
+    private static String resolveReality(MinecraftServer server, BlockPos pos, @Nullable UUID playerId) {
         ForeignWorldData foreign = server.overworld().getDataStorage()
                 .get(ForeignWorldData.factory(), ForeignWorldData.DATA_NAME);
         if (foreign == null) {
@@ -90,10 +104,21 @@ public final class ZoneResolver {
             BlockPos center = site.centerPos();
             double horizontal = Math.hypot(center.getX() - pos.getX(), center.getZ() - pos.getZ());
             if (horizontal <= Math.max(4, site.radius)) {
-                return "foreign:" + site.id;
+                return foreignZoneId(site, playerId);
             }
         }
         return "reality";
+    }
+
+    private static String foreignZoneId(ForeignWorldData.ForeignSite site, @Nullable UUID playerId) {
+        String relation = playerId != null && playerId.equals(site.owner) ? "self" : "other";
+        if (site.id.startsWith("foreign_personal_")) {
+            return "foreign:personal_" + relation;
+        }
+        if (site.id.startsWith("foreign_culminated_")) {
+            return "foreign:culminated_" + relation;
+        }
+        return "foreign:" + site.id;
     }
 
     private static String personalZone(MinecraftServer server, BlockPos pos, UUID playerId) {
@@ -118,7 +143,7 @@ public final class ZoneResolver {
                 && Math.abs(center.getY() - pos.getY()) <= 12;
     }
 
-    private static boolean insideReef(ReefLayoutDefinition reef, BlockPos pos) {
+    private static double reefScore(ReefLayoutDefinition reef, BlockPos pos) {
         Position center = reef.center();
         int radiusX = reef.terrain().radiusX();
         int radiusZ = reef.terrain().radiusZ();
@@ -134,7 +159,7 @@ public final class ZoneResolver {
         radiusZ += Math.max(0, reef.terrain().shoreWidth() / 2);
         double nx = (pos.getX() - center.x()) / (double) radiusX;
         double nz = (pos.getZ() - center.z()) / (double) radiusZ;
-        return nx * nx + nz * nz <= 1.0;
+        return nx * nx + nz * nz;
     }
 
     private static boolean insideRegion(LayoutRegion region, BlockPos pos) {

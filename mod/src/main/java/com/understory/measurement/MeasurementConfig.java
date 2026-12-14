@@ -19,7 +19,7 @@ public record MeasurementConfig(
         String outputDir,
         Map<UUID, TesterMapping> testers,
         List<String> warnings) {
-    private static final Pattern SAFE_ID = Pattern.compile("[A-Za-z0-9_-]+");
+    private static final Pattern SAFE_ID = Pattern.compile("[A-Za-z0-9-]+");
     public static final String DEFAULT_OUTPUT_DIR = "logs/understory/measurement";
 
     public record TesterMapping(String testerId, String sessionId) {
@@ -42,6 +42,9 @@ public record MeasurementConfig(
             }
             Map<UUID, TesterMapping> testers = new LinkedHashMap<>();
             java.util.Set<String> usedTesterSessions = new java.util.HashSet<>();
+            if (root.has("testers") && !root.get("testers").isJsonObject()) {
+                return disabled("measurement config testers must be an object");
+            }
             if (root.has("testers") && root.get("testers").isJsonObject()) {
                 for (Map.Entry<String, JsonElement> entry : root.getAsJsonObject("testers").entrySet()) {
                     UUID uuid;
@@ -53,7 +56,7 @@ public record MeasurementConfig(
                     JsonObject mapping = entry.getValue().getAsJsonObject();
                     String testerId = mapping.has("tester_id") ? mapping.get("tester_id").getAsString() : "";
                     String sessionId = mapping.has("session_id") ? mapping.get("session_id").getAsString() : "";
-                    if (!isSafeId(testerId) || !isSafeId(sessionId) || "SERVER".equals(testerId) || "SERVER".equals(sessionId)) {
+                    if (!isSafeId(testerId) || !isSafeId(sessionId) || "SERVER".equalsIgnoreCase(testerId) || "SERVER".equalsIgnoreCase(sessionId)) {
                         return disabled("measurement config contains unsafe or reserved tester/session id");
                     }
                     if (!usedTesterSessions.add(testerId + "|" + sessionId)) {
@@ -63,7 +66,7 @@ public record MeasurementConfig(
                 }
             }
             return new MeasurementConfig(enabled, outputDir, Map.copyOf(testers), List.of());
-        } catch (IOException | IllegalStateException | ClassCastException e) {
+        } catch (IOException | RuntimeException e) {
             return disabled("measurement config could not be parsed: " + e.getClass().getSimpleName());
         }
     }
@@ -92,7 +95,7 @@ public record MeasurementConfig(
             return new StringTester(mapping.testerId(), mapping.sessionId(), false);
         }
         String digest = sha256(uuid + ":" + seed);
-        String suffix = digest.substring(0, 8);
+        String suffix = digest.substring(0, 10);
         return new StringTester("P-" + suffix, "P-" + suffix + "-S1", true);
     }
 

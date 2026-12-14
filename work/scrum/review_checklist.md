@@ -155,6 +155,9 @@
 - [ ] **D93 client/server時計を直接比較していないか**：マルチ同時性や受信時刻を測るとき、client OS wall clockとserver wall clockの差をそのままlatencyへ使っていないか。片側の単調時計・RTT/片道推定・error boundへ分け、NTPやtimezone差で±100ms級の判定を偽装しないか（既出事例：HG-0107設計レビューで、`multi.event.sync` のclient受信時刻をclient wall clockで比較すると±100ms判定が壊れる型を検出）
 - [ ] **D94 条件つきbuild markerが増分buildへ残っていないか**：Gradle propertyや環境変数で有効化する配布限定機能について、OFF buildで古いmarker/resourceが残らないか。生成taskへ `inputs.property` を持たせ、OFF時はmarker削除かfalse固定、CIで通常jarへtrue markerが無いことを検査するか（既出事例：HG-0107設計レビューで、playtest markerを一度生成したjarへ残すと公開buildへ計測が漏れうる型を検出）
 - [ ] **D95 optional payloadでも未知channelへ送信していないか**：payloadを `optional()` 登録しても、受信側が登録していないchannelへ送れば切断されうる。server/clientとも送信前に `NetworkRegistry.hasChannel` 等で対応を確認し、非対応側では送信自体を省略するか。optional登録＝送信安全と読み替えていないか（既出事例：HG-0107設計レビューで、計測echo非対応clientへcontrol/syncを送る設計になりうる型を検出）
+- [ ] **D96 pseudonymous化しても派生IDやzone名へ生UUID・自由文を通していないか**：内部ID・zone・shader名・fallback識別子がそのまま永続ログへ出るとき、owner UUID・プレイヤー名・外部サービス識別子を埋め込んでいないか。ファイル名の区切り文字をIDへ許して別sessionを衝突させていないか。関係ラベル・whitelist・hash suffixへ変換し、正規化後も長さと区切り文字を検査するか（既出事例：HG-0107aレビューで、`foreign_personal_<uuid>` がzone名へ出る型、shader名が自由文のまま残る型、tester/sessionの `_` が別session同士を同じJSONL名へ潰す型を検出）
+- [ ] **D97 network payloadへ自由JSONや用途不明の汎用文字列を載せていないか**：client/server間でenum・数値・ResourceLocationへ分解できる値を、将来拡張しやすいからと自由JSON/string mapへしていないか。受信側はkindごとの必須/禁止field・範囲・ResourceLocation構文を検査し、未対応値を既知値へ偽装しないか（既出事例：HG-0107a実装レビューで、`MeasurementClientEventPayload` が任意echoTypeと自由dataを持ち、型なし文字列がserver権威ログへ混入しうる型を検出）
+- [ ] **D98 非同期writerのclose/probe順序を同じqueueで直列化しているか**：session fileやshared logを再開するとき、直前logoutでenqueue済みのcloseがまだ走っていないと、probeは閉じる前の内容を読み、最初のwriteでcloseが後追い実行されて以降の行を失う。probe前にwriter quiescence barrierを置くか、close完了をfile handle単位で待つか（既出事例：HG-0107a実装レビューで、即時再接続やSERVERログ初期化がclose済み判定をすり抜ける型を検出）
 
 ## E. 受入れ条件の質
 
@@ -183,6 +186,7 @@
 - [ ] **E23 同時再生ミックスにheadroomがあるか**：楽曲・環境床・効果音・レコードが同時に鳴る場面で、単体では適正でも合計がクリップしないか。実キャプチャのLUFS/true peakで確認するか
 - [ ] **E24 構造方式の変更で座標固定検証が陳腐化していないか**：構造を単一script配置からモジュラー構造・worldgen template・複数module合成へ変えたとき、中心1点や旧配置座標だけを見る検証を残していないか。意味要件（作物系統・内装・接続の存在）へ置き換え、範囲内の実ブロックで確認するか（既出事例：S2-06のモジュラー農園化後もVS-26が中心1ブロックの作物だけを見てfailした）
 - [ ] **E25 再起動・再実行検証を初回生成前提で空振りさせていないか**：feature評価回数・生成mode遷移・段階生成所要時間・hidden entity sectionの即時状態など、初回だけ起きる過程を再実行でも要求していないか。初回は過程と負荷を検証し、再起動後は保存済みの結果・台帳・冪等性へ観点を分けるか（既出事例：HG-0103でVS-35がrestart後もworldgen評価・staged mode・生成負荷を要求しfailした）
+- [ ] **E26 成功系matrixだけでなく否定系の起動・終端・追記経路までfixture化しているか**：configだけ/propertyだけ/build markerなし/壊れたconfig/reserved IDで機能とコマンドが消えること、partial line再開、terminal後posthoc scan、検証外起動で正本が無効なことを確認しているか。scriptのログgrepだけでなく、server内fixtureで実際のservice/command状態を見るか（既出事例：HG-0107a実装レビューで、VS-39初期matrixがall-gates成功とinactiveログだけを見て、コマンド残留・壊れたconfig・partial再開・terminal後posthocを通さない型を検出）
 
 
 ## 更新記録
@@ -325,3 +329,4 @@
 | D88 内容hashの構造境界正準化、D89 容器集計の乗算、D90 scan上限の葉/未読容器区別、D91 mutable NBT正本露出 | HG-0106e実装レビューで検出した、連結hash衝突・入れ子数量喪失・過剰個別化・dedup正本mutateの型 | 2026-12-14 |
 | D92 正典分類のcomponent-only判定 | HG-0106eレビューで検出した、固有拾得物タグとshulker/portable containerを個別記憶から落とす型 | 2026-12-14 |
 | D93 client/server時計比較、D94 条件つきbuild marker残留、D95 optional payloadの未知channel送信 | HG-0107設計レビューで検出した、`multi.event.sync` のclock skew、playtest markerの増分build残留、optional登録を送信安全と読み替える型 | 2026-12-14 |
+| D96 派生IDへの生UUID/自由文混入、D97 network payload自由文字列、D98 非同期writer close/probe競合、E26 否定系matrix/終端追記fixture | HG-0107a実装レビュー・Devin Reviewで検出した、foreign zone UUID・shader自由文・tester/session区切り衝突・writer close後追い・不正config起動失敗・終端後scan未検証の型 | 2026-12-14 |

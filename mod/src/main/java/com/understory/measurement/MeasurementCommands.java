@@ -40,7 +40,11 @@ public final class MeasurementCommands {
                                                         ctx.getSource().sendFailure(Component.literal("kind は verbal/hint/operation、target は検証IDまたは none です"));
                                                         return 0;
                                                     }
-                                                    MeasurementService.of(player.getServer()).recordIntervention(player, kind, target);
+                                                    boolean recorded = MeasurementService.of(player.getServer()).recordIntervention(player, kind, target);
+                                                    if (!recorded) {
+                                                        ctx.getSource().sendFailure(Component.literal("計測sessionへ記録できませんでした"));
+                                                        return 0;
+                                                    }
                                                     ctx.getSource().sendSuccess(() -> Component.literal("observer.intervention を記録しました"), true);
                                                     return 1;
                                                 })))))
@@ -58,7 +62,15 @@ public final class MeasurementCommands {
                                                                 ctx.getSource().sendFailure(Component.literal("survey.point は point_id=F1〜F4 phase=start/end mark=live_observer/posthoc/form_ts です"));
                                                                 return 0;
                                                             }
-                                                            MeasurementService.of(player.getServer()).recordSurveyPoint(player, point, phase, mark);
+                                                            if (!"live_observer".equals(mark)) {
+                                                                ctx.getSource().sendFailure(Component.literal("liveコマンドの survey.point mark は live_observer です。posthoc/form_ts は事後追記scriptを使います"));
+                                                                return 0;
+                                                            }
+                                                            boolean recorded = MeasurementService.of(player.getServer()).recordSurveyPoint(player, point, phase, mark);
+                                                            if (!recorded) {
+                                                                ctx.getSource().sendFailure(Component.literal("計測sessionへ記録できませんでした"));
+                                                                return 0;
+                                                            }
                                                             ctx.getSource().sendSuccess(() -> Component.literal("survey.point を記録しました"), true);
                                                             return 1;
                                                         }))))))
@@ -77,9 +89,6 @@ public final class MeasurementCommands {
     }
 
     private static boolean shouldRegister() {
-        MeasurementConfig config = MeasurementConfig.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("understory-measurement.json"));
-        return config.enabled()
-                && Boolean.parseBoolean(System.getProperty("understory.measurement.playtest", "false"))
-                && MeasurementBuildInfo.get().playtestBuild();
+        return MeasurementGate.get().active();
     }
 }

@@ -8,6 +8,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -32,13 +33,13 @@ public record PlayerMeasurementState(
             "schema_version", "fired_moments", "isle_visits", "ui_bind_open", "ui_bind_opened_wall_ms");
 
     public PlayerMeasurementState {
-        firedMoments = firedMoments == null ? Set.of() : Set.copyOf(firedMoments);
+        firedMoments = firedMoments == null ? Set.of() : Collections.unmodifiableSet(new LinkedHashSet<>(firedMoments));
         isleVisits = immutableIntMap(isleVisits);
         unknownFields = unknownFields == null ? UnknownTagFields.empty() : unknownFields;
     }
 
     public static PlayerMeasurementState fromTag(CompoundTag tag) {
-        SaveSchemaSupport.readVersion(tag, "player_measurement", CURRENT_SCHEMA_VERSION);
+        SaveSchemaSupport.VersionRead version = SaveSchemaSupport.readVersion(tag, "player_measurement", CURRENT_SCHEMA_VERSION);
         Set<String> moments = new LinkedHashSet<>();
         ListTag list = tag.getList("fired_moments", Tag.TAG_STRING);
         for (int i = 0; i < list.size(); i++) {
@@ -52,7 +53,7 @@ public record PlayerMeasurementState(
             }
         }
         return new PlayerMeasurementState(
-                Math.max(tag.getInt("schema_version"), CURRENT_SCHEMA_VERSION),
+                Math.max(version.storedVersion(), CURRENT_SCHEMA_VERSION),
                 moments,
                 visits,
                 tag.getBoolean("ui_bind_open"),
@@ -92,21 +93,21 @@ public record PlayerMeasurementState(
     public PlayerMeasurementState withMoment(String momentId) {
         Set<String> updated = new LinkedHashSet<>(firedMoments);
         updated.add(momentId);
-        return new PlayerMeasurementState(schemaVersion, updated, isleVisits, uiBindOpen, uiBindOpenedWallMs, unknownFields);
+        return new PlayerMeasurementState(schemaVersion, updated, isleVisits, uiBindOpen, uiBindOpenedWallMs, unknownFields.without("fired_moments"));
     }
 
     public PlayerMeasurementState incrementIsleVisit(String isleId) {
         Map<String, Integer> updated = new LinkedHashMap<>(isleVisits);
         updated.put(isleId, updated.getOrDefault(isleId, 0) + 1);
-        return new PlayerMeasurementState(schemaVersion, firedMoments, updated, uiBindOpen, uiBindOpenedWallMs, unknownFields);
+        return new PlayerMeasurementState(schemaVersion, firedMoments, updated, uiBindOpen, uiBindOpenedWallMs, unknownFields.without("isle_visits"));
     }
 
     public PlayerMeasurementState openUiBind(long wallMs) {
-        return new PlayerMeasurementState(schemaVersion, firedMoments, isleVisits, true, wallMs, unknownFields);
+        return new PlayerMeasurementState(schemaVersion, firedMoments, isleVisits, true, wallMs, unknownFields.without("ui_bind_open").without("ui_bind_opened_wall_ms"));
     }
 
     public PlayerMeasurementState closeUiBind() {
-        return new PlayerMeasurementState(schemaVersion, firedMoments, isleVisits, false, 0L, unknownFields);
+        return new PlayerMeasurementState(schemaVersion, firedMoments, isleVisits, false, 0L, unknownFields.without("ui_bind_open").without("ui_bind_opened_wall_ms"));
     }
 
 
@@ -114,6 +115,9 @@ public record PlayerMeasurementState(
         CompoundTag captured = new CompoundTag();
         for (String key : source.getAllKeys()) {
             if (source.get(key) == null) {
+                continue;
+            }
+            if ("schema_version".equals(key)) {
                 continue;
             }
             if (!KNOWN_KEYS.contains(key) || !hasValidKnownFieldType(source, key)) {
@@ -126,8 +130,8 @@ public record PlayerMeasurementState(
     private static boolean hasValidKnownFieldType(CompoundTag source, String key) {
         return switch (key) {
             case "schema_version", "ui_bind_open", "ui_bind_opened_wall_ms" -> isNumericTag(source.getTagType(key));
-            case "fired_moments" -> source.getTagType(key) == Tag.TAG_LIST
-                    && (source.getList(key, Tag.TAG_STRING).isEmpty() || source.getList(key, Tag.TAG_STRING).getElementType() == Tag.TAG_STRING);
+            case "fired_moments" -> source.get(key) instanceof ListTag list
+                    && (list.isEmpty() || list.getElementType() == Tag.TAG_STRING);
             case "isle_visits" -> source.getTagType(key) == Tag.TAG_COMPOUND;
             default -> true;
         };
@@ -141,6 +145,6 @@ public record PlayerMeasurementState(
         if (input == null || input.isEmpty()) {
             return Map.of();
         }
-        return Map.copyOf(input);
+        return Collections.unmodifiableMap(new LinkedHashMap<>(input));
     }
 }
