@@ -198,6 +198,7 @@
 - [ ] **E26 成功系matrixだけでなく否定系の起動・終端・追記経路までfixture化しているか**：configだけ/propertyだけ/build markerなし/壊れたconfig/reserved IDで機能とコマンドが消えること、partial line再開、terminal後posthoc scan、検証外起動で正本が無効なことを確認しているか。scriptのログgrepだけでなく、server内fixtureで実際のservice/command状態を見るか（既出事例：HG-0107a実装レビューで、VS-39初期matrixがall-gates成功とinactiveログだけを見て、コマンド残留・壊れたconfig・partial再開・terminal後posthocを通さない型を検出）
 - [ ] **E27 検証fixtureの汚染復元と否定系fail集計を出口まで確認しているか**：検証がSavedData/共有台帳へ一時行を足すとき、同じ正本へsnapshot restoreしているか。matrix scriptは起動ログやPASS文字だけでなく、各caseの `fail=0` 集計を確認し、failしていても後続grepが通る空振りを防いでいるか（既出事例：HG-0107aレビューで、VS-39がForeignWorldDataのfixture siteを残し、inactive caseがverification failを見ない型を検出）
 - [ ] **E28 複数tick fixtureは保留状態を先に回しているか**：初回tickで `started=true` にしてから次tick以降のfinishを待つ設計では、startedガードがfinish自体を遮断しうる。pending状態をstartedより先に処理し、初回tick・次tick・例外・終了復元の遷移を検証するか（既出事例：HG-0107d VS-41で狼のchunk可視性確保のため次tick評価へ分けたが、tickStartedガードがfinishを遮断した）
+- [ ] **E29 使い捨てserver停止はrunnerではなくJava子プロセスまで終わるか**：Gradle runnerをkillしても `runServer` のJava子プロセスが残り、削除/再作成されたrun dirやportを掴み続けないか。cwd一致でserver実プロセスへTERMし、grace後に同じcwd一致でKILLまで確認するか（既出事例：HG-0107e最終回帰でVS-40のJava serverがTERM後も残り、後続検証と同じbuild/run pathを掴む型を検出）
 
 
 ## 更新記録
@@ -346,6 +347,7 @@
 | D102 高頻度ログdedup scanの全体読込/一時失敗確定 | HG-0107b実装レビューで検出した、計測JSONL全行読込とscan失敗cacheにより長時間計測で重くなりdedup根拠を失う型 | 2026-12-14 |
 | D103 計測proxyとgameplay成功点の二重実装/emit失敗の成功扱い | HG-0107b実装レビューで検出した、共有異物半径scanの先行発火とbuffer full時のdedup喪失の型 | 2026-12-14 |
 | E28 複数tick fixtureのpending優先遷移 | HG-0107d実装レビューで検出した、startedガードが次tick finishを遮断する型 | 2026-12-14 |
+| E29 使い捨てserver子プロセスのKILL確認 | HG-0107e最終回帰で検出した、runner停止後もVS-40 Java serverが残る型 | 2026-12-14 |
 | D104 時間条件つき計測の再試行資格固定 | HG-0107d実装レビューで検出した、first view後retryが現在primaryだけを見て遡及発火しうる型 | 2026-12-14 |
 | D105 段階完了計測を開始/予約で発火 | HG-0107e実装レビューで検出した、curtainを暗転完了前のbind時点で発火する型 | 2026-12-14 |
 | D106 イベントaudienceと観測moment対象の混線 | HG-0107e実装レビューで検出した、死亡participantを含むboss audienceがmoment対象へ流れる型 | 2026-12-14 |

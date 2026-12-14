@@ -50,6 +50,13 @@ for proc in /proc/[0-9]*/cwd; do
 done
 kill -TERM "$runner_pid" 2>/dev/null || true
 sleep 1
+for proc in /proc/[0-9]*/cwd; do
+  pid="${proc#/proc/}"; pid="${pid%/cwd}"
+  cwd="$(readlink "$proc" 2>/dev/null || true)"
+  if [ "$cwd" = "$run_dir" ]; then
+    kill -KILL "$pid" 2>/dev/null || true
+  fi
+done
 kill -KILL "$runner_pid" 2>/dev/null || true
 set +e
 wait "$runner_pid"
