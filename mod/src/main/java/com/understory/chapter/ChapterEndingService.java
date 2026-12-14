@@ -603,6 +603,9 @@ public final class ChapterEndingService {
             return;
         }
         PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
+        if (record.elderRescued) {
+            MeasurementGameplayService.fireMomentsForHook(player, "village_elder_farm_assignment");
+        }
         if (state.farmRevealSeen()) {
             return;
         }
@@ -611,9 +614,6 @@ public final class ChapterEndingService {
         BlockPos farm = driftAnchor("village_farm_expansion_plot").orElse(center.get());
         player.serverLevel().sendParticles(player, ParticleTypes.HAPPY_VILLAGER, false,
                 farm.getX() + 0.5D, farm.getY() + 2.0D, farm.getZ() + 0.5D, 30, 4.0D, 1.0D, 3.0D, 0.0D);
-        if (record.elderRescued) {
-            MeasurementGameplayService.fireMomentsForHook(player, "village_elder_farm_assignment");
-        }
     }
 
     private static Optional<BlockPos> driftAnchor(String name) {
