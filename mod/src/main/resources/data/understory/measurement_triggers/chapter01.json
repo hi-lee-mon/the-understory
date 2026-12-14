@@ -69,7 +69,7 @@
     {
       "moment_id": "M-00-7",
       "type": "domain_hook",
-      "hook": "small_choice_recorded",
+      "hook": "prologue_small_choice_recorded",
       "layer": "individual",
       "owner": "hg0107d"
     },

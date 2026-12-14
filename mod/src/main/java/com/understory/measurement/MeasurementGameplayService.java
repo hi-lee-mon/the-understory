@@ -268,7 +268,7 @@ public final class MeasurementGameplayService {
             data.addProperty("item_id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
         }
         service.emit(player, MeasurementEvents.CHOICE_SMALL, data);
-        fireMomentsForHook(player, "small_choice_recorded");
+        fireMomentsForHook(player, "prologue_small_choice_recorded");
     }
 
     public static void recordNomiFirstMet(ServerPlayer player) {
