@@ -173,10 +173,35 @@ def validate_pickup_map(errors: list[str]) -> None:
         errors.append(f"pickup mapに存在しないsalvage_object配置があります: {unknown[:8]} count={len(unknown)}")
 
 
+def validate_trigger_references(rows: dict[str, dict], errors: list[str]) -> None:
+    salvage_ids = set(production_salvage_ids(errors))
+    for moment_id, row in sorted(rows.items()):
+        if row.get("hook") == "pickup_placement":
+            placement_id = row.get("placement_id")
+            if placement_id not in salvage_ids:
+                errors.append(f"trigger tableのpickup_placementが本番配置へ解決できません: {moment_id} placement_id={placement_id}")
+        if row.get("type") != "anchor_proximity":
+            continue
+        reef = row.get("reef", "")
+        prefix = "understory:"
+        if not reef.startswith(prefix):
+            errors.append(f"trigger tableのreefがunderstory namespaceではありません: {moment_id} reef={reef}")
+            continue
+        reef_path = DATA_ROOT / "understory_content/reef_layouts" / (reef[len(prefix):] + ".json")
+        reef_data = load_json(reef_path, errors)
+        if not isinstance(reef_data, dict):
+            continue
+        anchors = reef_data.get("anchors")
+        anchor_names = {entry.get("name") for entry in anchors if isinstance(entry, dict)} if isinstance(anchors, list) else set()
+        if row.get("anchor") not in anchor_names:
+            errors.append(f"trigger tableのanchorがreef layoutへありません: {moment_id} reef={reef} anchor={row.get('anchor')}")
+
+
 def check() -> int:
     errors: list[str] = []
-    validate_triggers(errors)
+    rows, _canonical = validate_triggers(errors)
     validate_pickup_map(errors)
+    validate_trigger_references(rows, errors)
     if errors:
         for error in errors:
             print(f"FAIL {error}", file=sys.stderr)
@@ -229,7 +254,19 @@ def selftest() -> int:
             print("selftest failed: missing pickup mapping was not detected", file=sys.stderr)
             return 1
 
-    print("measurement content lint selftest passed: missing/unknown trigger and missing pickup mapping fail")
+        shutil.copy2(REPO_ROOT / "mod/src/main/resources/data/understory/measurement_item_pickup_map.json", pickup_file)
+        shutil.copy2(REPO_ROOT / "mod/src/main/resources/data/understory/measurement_triggers/chapter01.json", trigger_file)
+        trigger_data = json.loads(trigger_file.read_text(encoding="utf-8"))
+        for row in trigger_data["triggers"]:
+            if row.get("moment_id") == "M-00-1":
+                row["anchor"] = "missing_anchor"
+        trigger_file.write_text(json.dumps(trigger_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        anchor_result = run()
+        if anchor_result.returncode == 0 or "anchorがreef layoutへありません" not in anchor_result.stdout:
+            print("selftest failed: missing anchor reference was not detected", file=sys.stderr)
+            return 1
+
+    print("measurement content lint selftest passed: missing/unknown trigger, missing pickup mapping, and broken anchor reference fail")
     return 0
 
 

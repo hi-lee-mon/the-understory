@@ -466,6 +466,11 @@ public final class MeasurementGameplayService {
         PlayerMeasurementState state = player.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get());
         if (state.discardFirstView()) {
             FIRST_VIEW_DWELL_TICKS.remove(player.getUUID());
+            // first view本体は受け付け済みでも、その後のmoment emitだけ失敗しうる。
+            // moment側の永続dedupは独立しているため、発火済みならここで静かに再試行する。
+            if (player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).invitationTriggers().primaryTriggered()) {
+                fireMomentsForHook(player, "discard_first_view");
+            }
             return;
         }
         SharedWorldStateData shared = DiscardSiteService.sharedData(player.getServer());

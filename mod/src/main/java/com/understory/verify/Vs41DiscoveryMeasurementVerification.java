@@ -11,6 +11,7 @@ import com.understory.block.UnderstoryBlocks;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import com.understory.content.UnderstoryContentManager;
+import com.understory.crafting.NamingStandMenu;
 import com.understory.discard.DiscardHeapService;
 import com.understory.discard.DiscardSiteService;
 import com.understory.encounter.EncounterStateMachine;
@@ -188,8 +189,15 @@ public final class Vs41DiscoveryMeasurementVerification {
                 verifySmallEncounter(server, country, run.player, run.cleanupEntities);
                 verifyPickups(country, run.player, run.cleanupEntities);
                 verifyDiscardGenerated(server, country, run.player, run.discardSiteBlocks);
-                MeasurementGameplayService.recordSmallChoice(run.player, "left", new ItemStack(UnderstoryItems.MOLDER_PLANK.get()));
-                MeasurementGameplayService.recordSmallChoice(run.player, "named", new ItemStack(UnderstoryItems.MOLDER_PLANK.get()));
+                if (overworld.getBlockEntity(L1_BIN) instanceof L1TrashBinBlockEntity bin) {
+                    L1TrashBinService.discard(run.player, bin, new ItemStack(UnderstoryItems.MOLDER_PLANK.get()));
+                }
+                NamingStandMenu namingMenu = new NamingStandMenu(41, run.player.getInventory());
+                namingMenu.getSlot(0).set(new ItemStack(UnderstoryItems.MOLDER_PLANK.get(), 1));
+                namingMenu.getSlot(1).set(new ItemStack(UnderstoryItems.BLANK_NAME_TAG.get(), 1));
+                if (namingMenu.setItemName("残した板材") && namingMenu.getSlot(2).hasItem()) {
+                    namingMenu.getSlot(2).onTake(run.player, namingMenu.getSlot(2).getItem().copy());
+                }
                 MeasurementGameplayService.recordMoonRootOpened(run.player);
                 MeasurementGameplayService.recordMoonViewingElderInteracted(run.player);
                 verifyMoonWolfSeen(country, run.player, run.cleanupEntities, run.check);
@@ -275,13 +283,13 @@ public final class Vs41DiscoveryMeasurementVerification {
                 MeasurementGameplayService.fireMoment(player, moment);
             }
             Long packedPlot = DiscardSiteService.sharedData(server).communalPlotAssignments().get(PLAYER_A);
-            if (packedPlot != null) {
-                BlockPos center = BlockPos.of(packedPlot);
-                clearFirstViewCorridor(country, center);
-                Vec3 target = Vec3.atCenterOf(center.above(2));
-                moveFacing(player, country, center.getX() + 5.5D, center.getY() + 1.0D, center.getZ() + 0.5D, target);
-                face(player, target);
-            }
+            BlockPos plotCenter = packedPlot == null
+                    ? DiscardHeapService.assignCommunalPlot(server, PLAYER_A)
+                    : BlockPos.of(packedPlot);
+            clearFirstViewCorridor(country, plotCenter);
+            Vec3 firstViewTarget = Vec3.atCenterOf(plotCenter.above(2));
+            moveFacing(player, country, plotCenter.getX() + 5.5D, plotCenter.getY() + 1.0D, plotCenter.getZ() + 0.5D, firstViewTarget);
+            face(player, firstViewTarget);
             for (int i = 0; i < 10; i++) {
                 MeasurementGameplayService.evaluateDiscardFirstView(player, 5);
             }

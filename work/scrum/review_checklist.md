@@ -193,6 +193,7 @@
 - [ ] **E25 再起動・再実行検証を初回生成前提で空振りさせていないか**：feature評価回数・生成mode遷移・段階生成所要時間・hidden entity sectionの即時状態など、初回だけ起きる過程を再実行でも要求していないか。初回は過程と負荷を検証し、再起動後は保存済みの結果・台帳・冪等性へ観点を分けるか（既出事例：HG-0103でVS-35がrestart後もworldgen評価・staged mode・生成負荷を要求しfailした）
 - [ ] **E26 成功系matrixだけでなく否定系の起動・終端・追記経路までfixture化しているか**：configだけ/propertyだけ/build markerなし/壊れたconfig/reserved IDで機能とコマンドが消えること、partial line再開、terminal後posthoc scan、検証外起動で正本が無効なことを確認しているか。scriptのログgrepだけでなく、server内fixtureで実際のservice/command状態を見るか（既出事例：HG-0107a実装レビューで、VS-39初期matrixがall-gates成功とinactiveログだけを見て、コマンド残留・壊れたconfig・partial再開・terminal後posthocを通さない型を検出）
 - [ ] **E27 検証fixtureの汚染復元と否定系fail集計を出口まで確認しているか**：検証がSavedData/共有台帳へ一時行を足すとき、同じ正本へsnapshot restoreしているか。matrix scriptは起動ログやPASS文字だけでなく、各caseの `fail=0` 集計を確認し、failしていても後続grepが通る空振りを防いでいるか（既出事例：HG-0107aレビューで、VS-39がForeignWorldDataのfixture siteを残し、inactive caseがverification failを見ない型を検出）
+- [ ] **E28 複数tick fixtureは保留状態を先に回しているか**：初回tickで `started=true` にしてから次tick以降のfinishを待つ設計では、startedガードがfinish自体を遮断しうる。pending状態をstartedより先に処理し、初回tick・次tick・例外・終了復元の遷移を検証するか（既出事例：HG-0107d VS-41で狼のchunk可視性確保のため次tick評価へ分けたが、tickStartedガードがfinishを遮断した）
 
 
 ## 更新記録
@@ -340,3 +341,4 @@
 | D101 未確定前世代のchain確定 | HG-0107a round3 Devin Reviewで検出した、probe未確定logout後の再接続で前回login/logoutとterminal closeを失う型 | 2026-12-14 |
 | D102 高頻度ログdedup scanの全体読込/一時失敗確定 | HG-0107b実装レビューで検出した、計測JSONL全行読込とscan失敗cacheにより長時間計測で重くなりdedup根拠を失う型 | 2026-12-14 |
 | D103 計測proxyとgameplay成功点の二重実装/emit失敗の成功扱い | HG-0107b実装レビューで検出した、共有異物半径scanの先行発火とbuffer full時のdedup喪失の型 | 2026-12-14 |
+| E28 複数tick fixtureのpending優先遷移 | HG-0107d実装レビューで検出した、startedガードが次tick finishを遮断する型 | 2026-12-14 |
