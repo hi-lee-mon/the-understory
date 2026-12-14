@@ -129,6 +129,7 @@
 - [ ] **D71 起動propertyの正規指定を古い重複値へ負けさせていないか**：`JAVA_TOOL_OPTIONS` などで同じsystem propertyが重複しうるとき、Javaでは後ろの指定が勝つ。runner/scriptは今回のVERIFY・suite・phaseを既存値より後ろへ置き、汚れた環境変数へ誤合格・誤動作を引っ張られないか（既出事例：HG-0105b実装レビューで、`understory.verifySuite` を先頭へ足すと末尾へ残った古いsuiteへ負ける型を検出）
 - [ ] **D72 migration差分で値オブジェクトを参照比較していないか**：UUID・BlockPos・ItemStackなど値意味を持つオブジェクトをmigration mergeや差分warnで `==` / `!=` へ置いていないか。同じUUIDでもNBTから別インスタンスへ読み直されるため、意味差分は `Objects.equals` または専用比較で判定するか（既出事例：HG-0105c実装レビューで、同じtakenBy/stilledByでも参照差だけでcanonical merge warnが出うる型を検出）
 - [ ] **D73 一回限りのmigration基準集合を将来追加の許可リストへ広げていないか**：legacy→canonical対応表やrename前後一致lintが、現在の本番集合全体と完全一致することを永久に要求していないか。migration表のcanonical先は存在確認しつつ、章追加で増える新規canonical IDは別root/prefix規則で許可するか（既出事例：HG-0105c実装レビューで、137件のmigration表と本番配置集合の完全一致lintが第2章追加までfailする型を検出）
+- [ ] **D74 ID renameで否定断言やprefix filterを空振り化していないか**：exact literalの置換だけでなく、`startsWith` / `noneMatch` / `contains` を使う存在否定・件数集計・範囲走査が旧prefixのまま残っていないか。rename後は「必ず存在するはずの対象」を一度含めて検査が空振り合格しないことを確認するか（既出事例：HG-0105c実装レビューで、補助環礁へ結末の欠片を置いていない否定断言が旧 `vs32` prefixのまま残り恒真化する型を検出）
 
 ## E. 受入れ条件の質
 
@@ -286,4 +287,4 @@
 | D67 index化後の消費者活性境界、D68 17項目超codecのMapCodec合成、D69 Optional索引キーの欠損/空文字区別 | HG-0105a実装レビューで検出した、verification_only混入・手書きcodec・subject sentinel衝突の型 | 2026-12-14 |
 | D70 静的indexと実体化座標逆引きの分離 | HG-0105a Devin Reviewで検出した、配置移動後の既存宝箱がspatial index候補から外れる型 | 2026-12-14 |
 | D67 suite有効化後の直接verificationOnly判定更新、D71 起動property後置き優先 | HG-0105b実装レビューで検出した、suite-aware活性化へ残るboolean境界と重複propertyの優先順逆転の型 | 2026-12-14 |
-| D72 migration差分の値オブジェクト参照比較、D73 migration基準集合の将来追加凍結 | HG-0105c実装レビューで検出した、UUID参照差による誤warnと137件migration表への本番配置全集合同定の型 | 2026-12-14 |
+| D72 migration差分の値オブジェクト参照比較、D73 migration基準集合の将来追加凍結、D74 ID renameによる否定断言空振り化 | HG-0105c実装レビューで検出した、UUID参照差による誤warn・137件migration表への本番配置全集合同定・旧prefix否定断言の恒真化の型 | 2026-12-14 |
