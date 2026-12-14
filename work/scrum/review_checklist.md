@@ -152,6 +152,9 @@
 - [ ] **D90 再帰scan上限で普通の葉と未読容器を分けているか**：深さ・件数上限へ達したとき、中身を持たない普通の葉まで安全側の個別正本へ倒していないか。上限を超えて読めなかった容器だけ保守的へ倒し、葉は通常分類のままにするか（既出事例：HG-0106e実装レビューで、深さ4の普通の葉まで個別化しうる型を検出）
 - [ ] **D91 永続recordのmutable NBTを共有参照のまま公開していないか**：dedup正本やsnapshotをrecord経由で返すとき、callerがmutateすると全参照へ効く。accessorでcopyを返すかimmutable化し、内部正本だけ共有するか（既出事例：HG-0106e実装レビューで、recordのitemTag accessorがdedup snapshot正本を直接露出する型を検出）
 - [ ] **D92 正典分類をcomponent有無だけで判断していないか**：拾得物・梱包物など正典概念には、component付き品だけでなくmod固有タグ品・shulker/portable containerのような実装形がある。分類器は正典表と既存schema（CarrySchema等）の同義判定へ揃え、由来札のない固有拾得物や通常品を詰めた梱包容器を落とさないか（既出事例：HG-0106eレビューで、月露と中身入りシュルカーが普通品へ圧縮される型を検出）
+- [ ] **D93 client/server時計を直接比較していないか**：マルチ同時性や受信時刻を測るとき、client OS wall clockとserver wall clockの差をそのままlatencyへ使っていないか。片側の単調時計・RTT/片道推定・error boundへ分け、NTPやtimezone差で±100ms級の判定を偽装しないか（既出事例：HG-0107設計レビューで、`multi.event.sync` のclient受信時刻をclient wall clockで比較すると±100ms判定が壊れる型を検出）
+- [ ] **D94 条件つきbuild markerが増分buildへ残っていないか**：Gradle propertyや環境変数で有効化する配布限定機能について、OFF buildで古いmarker/resourceが残らないか。生成taskへ `inputs.property` を持たせ、OFF時はmarker削除かfalse固定、CIで通常jarへtrue markerが無いことを検査するか（既出事例：HG-0107設計レビューで、playtest markerを一度生成したjarへ残すと公開buildへ計測が漏れうる型を検出）
+- [ ] **D95 optional payloadでも未知channelへ送信していないか**：payloadを `optional()` 登録しても、受信側が登録していないchannelへ送れば切断されうる。server/clientとも送信前に `NetworkRegistry.hasChannel` 等で対応を確認し、非対応側では送信自体を省略するか。optional登録＝送信安全と読み替えていないか（既出事例：HG-0107設計レビューで、計測echo非対応clientへcontrol/syncを送る設計になりうる型を検出）
 
 ## E. 受入れ条件の質
 
@@ -321,3 +324,4 @@
 | D87 集約景観の登場順cursor配置 | HG-0106dレビューで検出した、素材系の登場順変化で既存の山へ別素材を重ねる型。過剰材の置換はプレイヤー設置物を壊しうる | 2026-12-14 |
 | D88 内容hashの構造境界正準化、D89 容器集計の乗算、D90 scan上限の葉/未読容器区別、D91 mutable NBT正本露出 | HG-0106e実装レビューで検出した、連結hash衝突・入れ子数量喪失・過剰個別化・dedup正本mutateの型 | 2026-12-14 |
 | D92 正典分類のcomponent-only判定 | HG-0106eレビューで検出した、固有拾得物タグとshulker/portable containerを個別記憶から落とす型 | 2026-12-14 |
+| D93 client/server時計比較、D94 条件つきbuild marker残留、D95 optional payloadの未知channel送信 | HG-0107設計レビューで検出した、`multi.event.sync` のclock skew、playtest markerの増分build残留、optional登録を送信安全と読み替える型 | 2026-12-14 |

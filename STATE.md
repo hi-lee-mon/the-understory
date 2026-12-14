@@ -23,7 +23,7 @@
 
 ## 現在の作業
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
-- [HG-0107](work/handoff/nodes/HG-0107-measurement-jsonl-logger.md) 迷子・拾得・転移・戦闘・性能をJSONLで記録し、プレイテストと性能判断を証拠化する
+- [HG-0107](work/handoff/nodes/HG-0107-measurement-jsonl-logger.md) 設計レビューと実装分割が完了。次はIssue #244 HG-0107aで計測基盤とsession lifecycleを実装する（Issue #243/#244/#245/#246/#247/#248/#249/#250/#251/#252）
 
 ## 次に進める順序
 1. [HG-0108](work/handoff/nodes/HG-0108-chapter-production-base.md) 共通章状態・章schema v2・JSON/generator/lintを作り、第2章をデータ追加中心で作れるようにする（Issue #140）
