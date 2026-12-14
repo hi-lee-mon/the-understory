@@ -7,10 +7,10 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-14",
-  "summary": "Issue #244 HG-0107aが完了。次は依存順にIssue #245/#246/#248/#249/#250/#251へ進み、#247と#252は依存完了後に実装する",
+  "summary": "Issue #244/#245 HG-0107a/bが完了。次は依存順にIssue #246/#248/#249/#250/#251へ進み、#247と#252は依存完了後に実装する",
   "priority": 55,
   "issues": [243, 244, 245, 246, 247, 248, 249, 250, 251, 252],
-  "prs": [253, 254],
+  "prs": [253, 254, 256],
   "refs": [
     "docs/41_playtest_plan.md",
     "work/audits/2026-12-13_problem_inventory.md"
@@ -36,7 +36,7 @@
 
 ## 要点
 
-監査問題06。docs/41 §3.2-2・§6.6の48イベントが48/48未実装であり、L2/L3判定の分母を作れない。Issue #243の設計レビューと実装分割は完了。Issue #244 HG-0107aで、後続イベント実装が乗る計測基盤・session lifecycle・公開gate・privacy lintを実装済み。正典変更は不要と判断した。
+監査問題06。docs/41 §3.2-2・§6.6の48イベントが48/48未実装であり、L2/L3判定の分母を作れない。Issue #243の設計レビューと実装分割は完了。Issue #244 HG-0107aで、後続イベント実装が乗る計測基盤・session lifecycle・公開gate・privacy lintを実装済み。Issue #245 HG-0107bで転移・死亡・招待状・環礁来訪と異物発見proxyを実データへ接続し、`PlayerMeasurementState` schema v2で島訪問/異物発見dedupを保持する。正典変更は不要と判断した。
 
 ## 設計結果（Issue #243）
 
@@ -59,7 +59,7 @@
 ## 実装Issue分割
 
 - Issue #244 HG-0107a：計測基盤・session lifecycle・公開gate——**完了（PR #254）**
-- Issue #245 HG-0107b：転移・死亡・招待状・環礁来訪
+- Issue #245 HG-0107b：転移・死亡・招待状・環礁来訪——**完了（PR #256）**
 - Issue #246 NAV-01：迷子判定の正典適合（計測と並行するgameplay修正）
 - Issue #247 HG-0107c：navigation計測。NAV-01依存
 - Issue #248 HG-0107d：気づき・拾得・moment
@@ -82,6 +82,18 @@ JSONL top-levelは `ts/event/tester_id/session_id/build/seed/dim/pos/layer/data`
 検証は VS-39 gate matrix `pass=65 fail=0`、privacy lint `PASS files=6`、build PASS、VERIFYなしproduction startup smoke PASS、通常回帰 `vs28 pass=69/vs35 pass=90/vs36 pass=138 fail=0`、再起動回帰 VS-35 `first pass=90/restart pass=67`・VS-37 `write pass=4/verify pass=36` いずれも `fail=0`。save schema lint、handoff graph、placement selftest、measurement privacy selftestもPASS。CI buildとDevin Reviewは最終HEAD `ccb6d9a` でPASS、Devin Reviewは新規指摘0件。
 
 残る前提は、echo handler本体・rate limit・perf/domain event hook・集計script最終版が #245〜#252 の範囲であること、fixtureのfake playerはserver player listへ入らないため `player_count` の実人数挙動は実client/multiplayer検証側で確認すること、計測クラスの物理的配布分離は公開準備問題側の範囲であること。
+
+## HG-0107bの実装結果（Issue #245 / PR #256）
+
+`TransferService`・`ForeignChunkService`・`DeathRespawnService` の成功点へ `session.start`、`transit.enter/exit`、`respawn.point`、`player.death` を接続した。routeは `dustbin_self/dustbin_large/foreign/joint_bin/respawn`、owner関係を `data.owner_relation` に残し、foreign片道へ復路を作らない。死亡は没腐加算前に記録し、player killerはtester IDまたはfallback擬似ID、entity killerは種別だけを書く。`invite.fired` は `named_first_insert/cumulative_64/foreign_direct` へ分類し、event bus経路でfixture化した。
+
+`foreign.discovered` は生成/所有者紐付では発火しない。共有異物はgameplayの発見者追加成功点 `markDiscovered` へ接続し、個別保証/culminated異物は視認対象となった後の初回近接・接触proxyで発火する。`discovery_basis=proximity_proxy/contact` を残し、raw UUIDを含むsite idはzone表現側で `personal_self/personal_other/culminated_self/culminated_other` へ匿名化する。`isle.visit` はreef zone入域ごとに発火し、`PlayerMeasurementState` schema v2の `isleVisits/currentIsle/foreignDiscoveries` で再起動跨ぎの初回/再訪と異物発見dedupを保持する。v1保存データは新規field既定値で読める。
+
+レビュー修正として、emit/enqueue失敗時に永続dedupだけ進めないこと、JSONL scanをstreaming化してI/O失敗を成功cacheへ確定しないこと、probe未確定の前世代sessionでも `session.start` dedupを引き継ぐこと、共有異物を半径scanの二重実装ではなくgameplay発見成功点へ接続することを入れた。checklistへD102/D103を追加した。
+
+検証は VS-40 `pass=25 fail=0`、VS-40再起動 write `pass=25 fail=0`/verify `pass=8 fail=0`、VS-39 matrix `pass=67 fail=0`、関連通常回帰 `vs03/vs04/vs05/vs07/vs20/vs27/vs28/vs29/vs35/vs36` ALL PASS、`scripts/gradle-run.sh build` PASS、save schema/handoff graph PASS。privacy lintもPASS。CI buildとDevin Reviewは最終HEAD `6142e05` でPASS、Devin Reviewは新規指摘0件。
+
+残る前提は、転移measurementのhookは転移成功時点のイベントであり、既に国内へいる状態で計測を開始した場合の過去到着を遡らないこと、`foreign.discovered` はserver観測proxyであって主観的な気づきそのものではないこと、writer queueの非同期的なdisk failureまではemit時点で保証しないこと。いずれもdocs/41の行動proxy/欠測運用の範囲で後続Issueの集計・観察へ渡す。
 
 ## レビュー結果
 
