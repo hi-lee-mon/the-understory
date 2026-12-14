@@ -11,7 +11,6 @@ import com.understory.block.UnderstoryBlocks;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import com.understory.content.UnderstoryContentManager;
-import com.understory.crafting.NamingStandMenu;
 import com.understory.discard.DiscardHeapService;
 import com.understory.discard.DiscardSiteService;
 import com.understory.encounter.EncounterStateMachine;
@@ -43,7 +42,9 @@ import com.understory.transfer.TransferService;
 import com.understory.world.SharedWorldStateData;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.resources.ResourceLocation;
@@ -51,6 +52,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -189,15 +191,6 @@ public final class Vs41DiscoveryMeasurementVerification {
                 verifySmallEncounter(server, country, run.player, run.cleanupEntities);
                 verifyPickups(country, run.player, run.cleanupEntities);
                 verifyDiscardGenerated(server, country, run.player, run.discardSiteBlocks);
-                if (overworld.getBlockEntity(L1_BIN) instanceof L1TrashBinBlockEntity bin) {
-                    L1TrashBinService.discard(run.player, bin, new ItemStack(UnderstoryItems.MOLDER_PLANK.get()));
-                }
-                NamingStandMenu namingMenu = new NamingStandMenu(41, run.player.getInventory());
-                namingMenu.getSlot(0).set(new ItemStack(UnderstoryItems.MOLDER_PLANK.get(), 1));
-                namingMenu.getSlot(1).set(new ItemStack(UnderstoryItems.BLANK_NAME_TAG.get(), 1));
-                if (namingMenu.setItemName("残した板材") && namingMenu.getSlot(2).hasItem()) {
-                    namingMenu.getSlot(2).onTake(run.player, namingMenu.getSlot(2).getItem().copy());
-                }
                 MeasurementGameplayService.recordMoonRootOpened(run.player);
                 MeasurementGameplayService.recordMoonViewingElderInteracted(run.player);
                 verifyMoonWolfSeen(country, run.player, run.cleanupEntities, run.check);
@@ -359,6 +352,10 @@ public final class Vs41DiscoveryMeasurementVerification {
         NomiEntity nomi = NomiService.evaluatePlayer(player, country.getGameTime());
         if (nomi != null) {
             cleanupEntities.add(nomi);
+            ItemStack nameTag = new ItemStack(Items.NAME_TAG);
+            nameTag.set(DataComponents.CUSTOM_NAME, Component.literal("ミズタマリ"));
+            player.setItemInHand(InteractionHand.MAIN_HAND, nameTag);
+            nomi.mobInteract(player, InteractionHand.MAIN_HAND);
         }
     }
 
@@ -416,6 +413,8 @@ public final class Vs41DiscoveryMeasurementVerification {
         if (hollow != null) {
             moveFacing(player, country, hollow.getX() + 1.5D, hollow.getY() + 1.0D, hollow.getZ() + 0.5D, Vec3.atCenterOf(hollow));
         }
+        // 一度は未完のまま離れ、その後に終わらせた系列で、小選択leftと遭遇完了の両方の確定点を通す。
+        MolderMassService.markPersonalUnfinishedForPlayer(player, data, "left", country.getGameTime());
         MolderMassService.onOriginPicked(player, MolderMassService.FALLBACK_PLACEMENT_ID);
     }
 

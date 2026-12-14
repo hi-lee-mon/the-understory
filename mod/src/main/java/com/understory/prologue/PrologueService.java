@@ -121,6 +121,7 @@ public final class PrologueService {
         PlayerPrologueState updated = state.withReclaimedType(type);
         if (!updated.equals(state)) {
             player.setData(UnderstoryAttachments.PLAYER_PROLOGUE.get(), updated);
+            com.understory.measurement.MeasurementGameplayService.recordSmallChoice(player, "repicked", null);
         }
     }
 
@@ -146,6 +147,9 @@ public final class PrologueService {
                 player.serverLevel().getGameTime(),
                 state.nameTagOpportunity() || state.nomiNamed(),
                 newlyLeftTypes));
+        if (!newlyLeftTypes.isEmpty()) {
+            com.understory.measurement.MeasurementGameplayService.recordSmallChoice(player, "left", null);
+        }
     }
 
     private static PlayerPrologueState state(ServerPlayer player) {

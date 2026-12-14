@@ -409,6 +409,9 @@ public final class MolderMassService {
     public static void markPersonalUnfinishedForPlayer(ServerPlayer player, SmallEncounterData data, String cause, long gameTime) {
         SmallEncounterPersonalRecords.writeUnfinished(player, "stagnant_hollow", cause,
                 data.fallbackCore(), false, data.coreDeliveryId(), gameTime);
+        if ("left".equals(cause)) {
+            com.understory.measurement.MeasurementGameplayService.recordSmallChoice(player, "left", null);
+        }
     }
 
     private static void emitUnfinishedCompass(ServerLevel level, SmallEncounterData data) {

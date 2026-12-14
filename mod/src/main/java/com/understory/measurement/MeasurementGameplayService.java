@@ -1,7 +1,6 @@
 package com.understory.measurement;
 
 import com.google.gson.JsonObject;
-import com.understory.attachment.DiscardClassification;
 import com.understory.attachment.PlayerMeasurementState;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
@@ -247,9 +246,6 @@ public final class MeasurementGameplayService {
             repick.addProperty("origin_match", "owner_uuid");
             repick.addProperty("origin_type", origin.originType());
             service.emit(player, MeasurementEvents.DISCARD_REPICK, repick);
-            if (DiscardClassification.isSmallChoiceType(origin.originType())) {
-                recordSmallChoice(player, "repicked", stack);
-            }
         }
 
         for (MeasurementContent.MomentTrigger trigger : MeasurementContent.domainHook("pickup_placement")) {
@@ -259,15 +255,17 @@ public final class MeasurementGameplayService {
         }
     }
 
-    /** 小選択の確定点。leftは投棄記録確定、repickedは自分の物の拾得確定、namedは命名台の成果物取得確定。 */
+    /** 序章小選択の確定点。leftは残す/置いていく確定、repickedは自分の物の拾得確定、namedはノミ命名確定。 */
     public static void recordSmallChoice(ServerPlayer player, String kind, ItemStack stack) {
         MeasurementService service = measurement(player);
-        if (service == null || stack == null || stack.isEmpty()) {
+        if (service == null || !Set.of("left", "repicked", "named").contains(kind)) {
             return;
         }
         JsonObject data = new JsonObject();
         data.addProperty("kind", kind);
-        data.addProperty("item_id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        if (stack != null && !stack.isEmpty()) {
+            data.addProperty("item_id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        }
         service.emit(player, MeasurementEvents.CHOICE_SMALL, data);
         fireMomentsForHook(player, "small_choice_recorded");
     }

@@ -157,6 +157,7 @@ public class NomiEntity extends TamableAnimal implements GeoEntity {
                 PlayerNomiState.Editor nomiState = serverPlayer.getData(UnderstoryAttachments.PLAYER_NOMI.get()).edit();
                 nomiState.setCustomName(customName.getString());
                 serverPlayer.setData(UnderstoryAttachments.PLAYER_NOMI.get(), nomiState.build());
+                com.understory.measurement.MeasurementGameplayService.recordSmallChoice(serverPlayer, "named", held.copy());
             }
             if (!player.getAbilities().instabuild) {
                 held.shrink(1);
