@@ -184,6 +184,7 @@ public final class Vs41DiscoveryMeasurementVerification {
                 placeOwnedL1(overworld, L1_BIN, PLAYER_A, "MeasureA", run.overworldBlocks);
                 placeOwnedL2(overworld, L2_BIN, PLAYER_A, "MeasureA", run.overworldBlocks);
                 verifyInvitationMoment(overworld, run.player);
+                seedSmallChoiceDiscard(run.player);
                 verifyTransferAndReturnBin(server, overworld, run.player);
                 verifyNomi(country, run.player, run.cleanupEntities);
                 verifyFirstView(server, country, run.player, run.firstViewBlocks, run.check);
@@ -322,6 +323,13 @@ public final class Vs41DiscoveryMeasurementVerification {
             L1TrashBinService.depositPostItem(bin, new ItemStack(UnderstoryItems.INVITATION_CARD.get()));
             MeasurementGameplayService.recordInvitationPostOpened(player, bin);
         }
+    }
+
+    /** 初回帰還の小選択leftは、現実で小選択対象を捨てた履歴があるときだけ確定する。 */
+    private static void seedSmallChoiceDiscard(ServerPlayer player) {
+        PlayerDiscards discards = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
+        player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), discards.withDiscard(new PlayerDiscards.DiscardRecord(
+                "understory:molder_plank", 1, player.serverLevel().getGameTime(), "molder_material", "prologue")));
     }
 
     private static void verifyTransferAndReturnBin(MinecraftServer server, ServerLevel overworld, ServerPlayer player) {
@@ -521,10 +529,10 @@ public final class Vs41DiscoveryMeasurementVerification {
                         && hasData(rows, MeasurementEvents.ITEM_PICKUP, "location_id", "drift_beach:tidepool_scatter")
                         && hasData(rows, MeasurementEvents.ITEM_PICKUP, "own_discard", true),
                 "item.pickupにcategory/location_id/own_discardが入る");
-        check.expect(hasData(rows, MeasurementEvents.CHOICE_SMALL, "kind", "left")
+        check.expect(countData(rows, MeasurementEvents.CHOICE_SMALL, "kind", "left") == 2
                         && hasData(rows, MeasurementEvents.CHOICE_SMALL, "kind", "repicked")
                         && hasData(rows, MeasurementEvents.CHOICE_SMALL, "kind", "named"),
-                "choice.smallのleft/repicked/namedが出る");
+                "choice.smallのleft2種・repicked・namedが出る left=" + countData(rows, MeasurementEvents.CHOICE_SMALL, "kind", "left"));
         boolean allMoments = true;
         boolean zonesPresent = true;
         for (String moment : IMPLEMENTED_MOMENTS) {
@@ -673,6 +681,12 @@ public final class Vs41DiscoveryMeasurementVerification {
         return rows.stream().filter(row -> MeasurementEvents.MOMENT_FIRED.equals(row.get("event").getAsString())
                 && row.getAsJsonObject("data").has("moment_id")
                 && momentId.equals(row.getAsJsonObject("data").get("moment_id").getAsString())).count();
+    }
+
+    private static long countData(List<JsonObject> rows, String event, String key, String value) {
+        return rows.stream().filter(row -> event.equals(row.get("event").getAsString())
+                && row.getAsJsonObject("data").has(key)
+                && value.equals(row.getAsJsonObject("data").get(key).getAsString())).count();
     }
 
     private static boolean hasData(List<JsonObject> rows, String event, String key, String value) {
