@@ -7,10 +7,10 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-14",
-  "summary": "Issue #244/#245/#248/#249 HG-0107a/b/d/eが完了。次はIssue #246/#250/#251へ進み、#247と#252は依存完了後に実装する",
+  "summary": "Issue #244/#245/#246/#248/#249 HG-0107a/b/d/eとNAV-01が完了。次はIssue #247/#250/#251へ進み、#252は依存完了後に実装する",
   "priority": 55,
   "issues": [243, 244, 245, 246, 247, 248, 249, 250, 251, 252],
-  "prs": [253, 254, 256, 258, 260],
+  "prs": [253, 254, 256, 258, 260, 262],
   "refs": [
     "docs/41_playtest_plan.md",
     "work/audits/2026-12-13_problem_inventory.md"
@@ -36,7 +36,7 @@
 
 ## 要点
 
-監査問題06。docs/41 §3.2-2・§6.6の48イベントが48/48未実装であり、L2/L3判定の分母を作れない。Issue #243の設計レビューと実装分割は完了。Issue #244 HG-0107aで、後続イベント実装が乗る計測基盤・session lifecycle・公開gate・privacy lintを実装済み。Issue #245 HG-0107bで転移・死亡・招待状・環礁来訪と異物発見proxyを実データへ接続し、`PlayerMeasurementState` schema v2で島訪問/異物発見dedupを保持する。Issue #248 HG-0107dで気づき・拾得・momentを実成功点へ接続し、26 M-ID trigger tableとpickup写像lint、schema v3のmoment/first view dedupを入れた。Issue #249 HG-0107eでボス戦・結末綴じ・村系momentを実state遷移と実演出発火点へ接続した。正典変更は不要と判断した。
+監査問題06。docs/41 §3.2-2・§6.6の48イベントが48/48未実装であり、L2/L3判定の分母を作れない。Issue #243の設計レビューと実装分割は完了。Issue #244 HG-0107aで、後続イベント実装が乗る計測基盤・session lifecycle・公開gate・privacy lintを実装済み。Issue #245 HG-0107bで転移・死亡・招待状・環礁来訪と異物発見proxyを実データへ接続し、`PlayerMeasurementState` schema v2で島訪問/異物発見dedupを保持する。Issue #248 HG-0107dで気づき・拾得・momentを実成功点へ接続し、26 M-ID trigger tableとpickup写像lint、schema v3のmoment/first view dedupを入れた。Issue #249 HG-0107eでボス戦・結末綴じ・村系momentを実state遷移と実演出発火点へ接続した。Issue #246 NAV-01で迷子判定を正典の場所系列zoneと発火条件へ適合させ、HG-0107cの接続前提を固定した。正典変更は不要と判断した。
 
 ## 設計結果（Issue #243）
 
@@ -60,7 +60,7 @@
 
 - Issue #244 HG-0107a：計測基盤・session lifecycle・公開gate——**完了（PR #254）**
 - Issue #245 HG-0107b：転移・死亡・招待状・環礁来訪——**完了（PR #256）**
-- Issue #246 NAV-01：迷子判定の正典適合（計測と並行するgameplay修正）
+- Issue #246 NAV-01：迷子判定の正典適合——**完了（PR #262）**
 - Issue #247 HG-0107c：navigation計測。NAV-01依存
 - Issue #248 HG-0107d：気づき・拾得・moment——**完了（PR #258）**
 - Issue #249 HG-0107e：ボス・結末——**完了（PR #260）**
@@ -119,6 +119,21 @@ M-01-7〜M-01-13とM-V-1〜M-V-3をtrigger tableの `owner="hg0107e"` hookへ接
 検証は VS-42 `pass=58 fail=0` / privacy lint PASS files=2、関連通常回帰 `vs23/vs24/vs25/vs26/vs28/vs35/vs36` ALL PASS、VS-39 matrix `pass=67 fail=0`、VS-40 `pass=25 fail=0`、VS-41 `pass=15 fail=0`、各privacy lint PASS、`scripts/gradle-run.sh build` PASS、save schema lint PASS（15 SavedData/9 attachments）、handoff graph PASS（33 nodes/0 warnings）、measurement content lint/selftest PASS、discard statistics lint PASS。CI buildとDevin Reviewは最終HEAD `2466450` でPASS、Devin Reviewは新規指摘0件。実装レビュー用子セッションはorg quotaで起動できなかったため、checklist C5/C6/D12/E4/E12/E15/D104を含む自己レビューで修正を完了した。
 
 残る前提は、M-01-12がclient実表示ではなくserverの `EndingVisualPayload` 送信proxyであること、M-V-2が自分の拾得記録を持つfallback図鑑open proxyであり実際に頁を読んだ証明ではないこと、M-V-3が距離/視線/LOSによる視認proxyであること、`rescue`/`color_return` がpayload recipientであるUnderstory内online player限定でofflineや別次元へ遡及しないこと、現在の満月窓ではwolfの攻撃が止まるため `attack.in_window target_player=false` 固定であること。client実表示や `ui.bind.close`、client時計推定はHG-0107g側で検証する。
+
+
+## NAV-01の実装結果（Issue #246 / PR #262）
+
+16block格子の迷子判定を、正典の場所系列zoneと発火条件へ置き換えた。`navigation_routes/*.json` がreefごとの主経路anchor列・corridor半径・主線淀みencounterを持ち、`slice_layout` reefにroute欠落、未知anchor/reef、重複encounter、不安全なSavedData名があるとreload時にfailする。drift_beachは岸の主線と村branch、moon_forestはmainline/shortcut/detour、moonlit_isletはtrial_loopを持つ。branch/shortcut/detourを corridor へ含めるのは「歩ける主経路網」の実装解釈であり、正典の場所系列IDや一次導線の新制定ではない。
+
+滞留迷子は一次導線勾配圏外で90秒滞留した場合だけ発火する。戦闘・採掘・読書中は滞留90秒の検出時計だけを止め、既に開始した迷子状態の継続時間や最終段270秒は止めない。戦闘は攻撃/被攻撃・構え中武器、採掘は `BreakSpeed` の連続採掘、読書はserverが開いた経路・use開始・client close echoで観測する。client close echoは切断時には送らず、欠損時は移動/logout/次元移動/respawnで掃除する。vanilla書物UIまで完全にserver権威で追えたとは偽装しない。
+
+周回迷子は、共有世界に未消化の主線淀みが残る間だけ、直近の場所系列zone列への出戻りで発火する。90秒の固定時間窓は使わず、大きな環礁をゆっくり回る周回も検出する。`country:unzoned` は場所系列zoneではないので同一zone2回目へ数えない。淀みの存否は個人の未完recordではなく共有 `SmallEncounterData` を見るため、他人が消化した後まで未参加者へ「残っている」扱いを残さない。SavedData未生成は未消化ではなく未到達/未活性として扱い、将来の章の淀みをroute表へ足しただけで序盤の周回判定が有効化されないようにする。周回迷子の回復は一次導線入線を必須とし、圏内発火では24blockの局所円環脱出をproxyとして使う。
+
+`PlayerNomiState` schema v2は `lost_zone/lost_trigger/timer_game_time/lost_zone_counts/last_recovery_via` を追加する。triggerは `dwell_90s/loop_silt`、viaは `env_represent/device_compass/nomi_voice/final_stage` の正典語彙。schema v1の旧16block履歴からzone発火回数を捏造せず、malformedな `lost_zone_counts` や未知keyも保全する。`resetLostState` は発火回数を消さず、再起動・回復後の同一zone2回目でfinal stageへ進む。`navigation.lost_assist_level=enhanced` は未実装なので、180秒早発化は実装しない。
+
+検証は VS-19 `pass=56 fail=0`、関連通常回帰 `vs19/vs20/vs21/vs22/vs26/vs28/vs32/vs35/vs36` ALL PASS（VS-36 `pass=141 fail=0`）、再起動回帰 VS-35 `first pass=90/restart pass=67`・VS-37 `write pass=4/verify pass=39` でfail=0、`scripts/gradle-run.sh build` PASS、VERIFYなしproduction startup smoke PASS、save schema/handoff graph/placement/discard/privacy lint PASS。CI buildとDevin ReviewはPR #262でPASS、Devin Reviewは新規指摘0件。実装レビュー用子セッションはorg quotaで起動できなかったため、checklist C2/C3/D4/D8/D37/E1/E2/E4/E12を含む自己レビューで修正を完了し、D108/D109を追加した。
+
+残る前提は、route表のbranch/shortcut/detourを一次導線corridorへ含める実装解釈、周回回復の24block局所proxy、読書closeのclient echo依存、enhanced未実装の欠測。`navigation.lost.*` のJSONL出力はHG-0107c側で、この正典発火条件へ接続する。
 
 ## レビュー結果
 
