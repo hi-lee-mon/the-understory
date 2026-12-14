@@ -53,7 +53,6 @@ public class NamingStandMenu extends ItemCombinerMenu {
     @Override
     protected void onTake(Player player, ItemStack stack) {
         ItemStack material = this.inputSlots.getItem(0);
-        ItemStack smallChoiceSource = material.copy();
         material.shrink(1);
         this.inputSlots.setItem(0, material);
         ItemStack tag = this.inputSlots.getItem(1);
@@ -61,14 +60,6 @@ public class NamingStandMenu extends ItemCombinerMenu {
         this.inputSlots.setItem(1, tag);
         if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
             com.understory.registry.SalvageRegistryService.register(serverPlayer, stack);
-            com.understory.discard.DiscardSiteService.DiscardObjectKind discardKind =
-                    com.understory.trashbin.L1TrashBinService.classify(smallChoiceSource);
-            if (discardKind == com.understory.discard.DiscardSiteService.DiscardObjectKind.MOLDER_MATERIAL
-                    || discardKind == com.understory.discard.DiscardSiteService.DiscardObjectKind.UNCLASSIFIABLE
-                    || discardKind == com.understory.discard.DiscardSiteService.DiscardObjectKind.L1_BIN
-                    || discardKind == com.understory.discard.DiscardSiteService.DiscardObjectKind.L2_BIN) {
-                com.understory.measurement.MeasurementGameplayService.recordSmallChoice(serverPlayer, "named", smallChoiceSource);
-            }
             serverPlayer.playNotifySound(com.understory.sound.UnderstorySoundEvents.UI_NAMING_WRITE.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.75F, 1.0F);
         }
         this.resultSlots.setItem(0, ItemStack.EMPTY);

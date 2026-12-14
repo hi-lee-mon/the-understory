@@ -173,9 +173,6 @@ public final class L1TrashBinService {
 
         boolean siteGenerationLinked = DiscardSiteService.onObjectDiscarded(player.getServer(), player, kind).isPresent();
         com.understory.discard.DiscardHeapService.onDiscardRecorded(player, kind);
-        if (com.understory.attachment.DiscardClassification.isSmallChoiceType(originType(kind))) {
-            com.understory.measurement.MeasurementGameplayService.recordSmallChoice(player, "left", stack);
-        }
         return new DiscardResult(
                 itemId,
                 count,
