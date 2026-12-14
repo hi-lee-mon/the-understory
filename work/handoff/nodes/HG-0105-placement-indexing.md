@@ -3,14 +3,14 @@
   "id": "HG-0105",
   "title": "配置台帳の索引化",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-14",
-  "summary": "HG-0105bの検証配置物理分離は完了。次はHG-0105cの本番ID migration",
+  "summary": "HG-0105cの本番ID migrationまで完了。次はHG-0106の永続データ寿命と圧縮",
   "priority": 50,
   "issues": [214, 215, 216, 217],
-  "prs": [218, 219, 221],
+  "prs": [218, 219, 221, 223],
   "refs": [
     "work/audits/2026-12-13_problem_inventory.md"
   ],
@@ -53,7 +53,7 @@
 
 - Issue #215 HG-0105a：静的配置index、本番走査移行、動的台帳prefix検索、`text_style`、index負荷検証——**完了（PR #219）**
 - Issue #216 HG-0105b：検証配置の物理分離、test ID、suite単位有効化、配置lint——**完了（PR #221）**
-- Issue #217 HG-0105c：本番ID migration、SavedData/attachment schema migration、entity/item/NPC alias、hardcoded参照更新
+- Issue #217 HG-0105c：本番ID migration、SavedData/attachment schema migration、entity/item/NPC alias、hardcoded参照更新——**完了（PR #223）**
 
 ## HG-0105aの実装結果（Issue #215 / PR #219）
 
@@ -69,7 +69,15 @@ loaderは本番/test rootのID衝突・逆混入・`verification_id` 欠落・su
 
 検証は build/save schema/handoff graph/placement lint/8種悪例selftest/本番起動smokeがPASS。通常回帰は `vs16 pass=23 fail=0`、`vs35 pass=90 fail=0`、`vs20 pass=37 fail=0`、`vs28 pass=69 fail=0`、`vs38 pass=37 fail=0`、追加で `vs22/vs23/vs24/vs32/vs33` もALL PASS。再起動回帰 `vs35/vs37` はALL PASS。レビューで検出したsuite化後の直接 `verificationOnly` 判定、重複property優先順、null配置lint見逃しを修正し、D67更新・D71追加をchecklistへ記録した。
 
-HG-0105cはmigrationとrenameを同時に必要とするため1Issue/1PRのatomic migrationとし、commit単位でschema migration・rename・参照更新を分ける。
+## HG-0105cの実装結果（Issue #217 / PR #223）
+
+本番配置137件を `chapter01/drift_beach/`・`chapter01/village/`・`chapter01/moon_forest/`・`chapter01/moonlit_islet/` へrenameし、legacy 137件→canonical 137件のexact mappingを `PlacementIdMigration` へ固定した。lookup aliasは作らず、SavedData/attachment/entity NBT/item component/NPC tagのdecodeだけで一度だけ読み替える。`ContentPlacementData` v5、`PlayerDiscards` v4、`PlayerChapter01State` v2、小遭遇2件 v2、`MolderEconomyData` v2を実装し、mergeではUUID union・状態OR・早いtaken_at保持・canonical優先warn・住人攻撃回数maxを行う。村NPC tagは `~` + hex escapeの可逆encodingへ移行した。
+
+配置IDの `hashCode` を使う獣巡回と宝箱抽選は `deterministicGameplayKey` で旧ID seedへ安定化し、配置lookup aliasには使わない。VS-24はclear/re-materializeする対象を月光環境3型だけへ限定し、構造物・宝箱・拾得物を検証で再生成しないようにした。`s202*` 既存rowは履歴として残し、新規生成だけ `spirit_material:` / `resident_stilled:` へ移した。
+
+検証は build/save schema/handoff graph/配置lint/8種悪例selftest/VERIFYなし本番起動smokeがPASS。通常回帰11件は VS-20 pass37・VS-22 pass67・VS-23 pass90・VS-24 pass42・VS-28 pass69・VS-29 pass46・VS-31 pass47・VS-32 pass38・VS-33 pass42・VS-35 pass90・VS-36 pass74でALL PASS。再起動回帰は VS-35 first pass90/restart pass67・VS-37 write pass4/verify pass28でfail=0・exit=0・全dimension保存ログあり。レビュー指摘をD72〜D76としてchecklistへ追加した。
+
+HG-0105cはmigrationとrenameを同時に必要とするため1Issue/1PRのatomic migrationとし、commit単位でschema migration・rename・参照更新を分けた。
 
 ## レビュー結果
 

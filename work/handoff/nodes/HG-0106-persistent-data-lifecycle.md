@@ -3,11 +3,11 @@
   "id": "HG-0106",
   "title": "永続データ寿命と圧縮",
   "type": "implementation",
-  "status": "pending",
+  "status": "active",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-13",
-  "summary": "捨て履歴・配達記録・配置世代などの無制限増加へ、正本を落とさない圧縮/索引/縮退を入れる",
+  "updated": "2026-12-14",
+  "summary": "次の推奨着手。捨て履歴・配達記録・配置世代などの無制限増加へ、正本を落とさない圧縮/索引/縮退を入れる",
   "priority": 60,
   "refs": [
     "work/audits/2026-12-13_problem_inventory.md"

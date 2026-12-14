@@ -6,7 +6,7 @@
   "status": "active",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-13",
+  "updated": "2026-12-14",
   "summary": "第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する",
   "priority": 10,
   "refs": [
@@ -19,7 +19,7 @@
     },
     {
       "rel": "next",
-      "target": "HG-0104"
+      "target": "HG-0106"
     }
   ]
 }
