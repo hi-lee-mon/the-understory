@@ -56,6 +56,7 @@ public final class MeasurementService {
             "point_id", "phase", "tick_basis", "wall_basis", "mod_version", "commit_sha",
             "route", "owner_relation", "from", "to", "device_type", "cause", "killer", "killer_kind",
             "isle_id", "visit_kind", "site_id", "discovery_basis",
+            "trigger_type", "zone_id", "via",
             "moment_id", "item_id", "category", "location_id", "origin_match", "origin_type", "owner_kind");
     private static final java.util.Set<String> CANONICAL_SHADER_NAMES = java.util.Set.of(
             "", "other", "complementary-reimagined", "bsl", "sildurs-vibrant");

@@ -37,6 +37,8 @@ import java.util.UUID;
 public final class Vs43NavigationMeasurementVerification {
     private static final UUID PLAYER_A = UUID.fromString("9f037e09-c0cb-3564-9bb9-efaa6e53acce");
     private static final String ZONE_HUT = "moon_forest:moon_view_hut";
+    // 正典enumと同名のplayerがいても、server権威のcontrolled valueをprivacy guardが落とさないことをfixtureで固定する。
+    private static final String PLAYER_NAME = "loop_silt";
     private static boolean tickStarted;
 
     private Vs43NavigationMeasurementVerification() {
@@ -74,7 +76,7 @@ public final class Vs43NavigationMeasurementVerification {
             if (country == null) {
                 throw new IllegalStateException("country dimension missing");
             }
-            player = VerificationPlayers.realPlayer(country, PLAYER_A, "MeasureA");
+            player = VerificationPlayers.realPlayer(country, PLAYER_A, PLAYER_NAME);
             country.addNewPlayer(player);
             nomiEntitiesBefore = ownedNomiIds(country, player);
             registerInPlayerList(server, player);

@@ -26,6 +26,7 @@ CONTROLLED_VALUE_KEYS = {
     "source", "zone", "broadcast_id", "dimension_id", "point", "mark", "kind", "target",
     "phase", "point_id", "client_hello_state", "connection_type", "reason", "exit_dimension",
     "a11y_status", "shader_state", "tick_basis", "wall_basis",
+    "trigger_type", "zone_id", "via",
 }
 CANONICAL_SHADER_NAMES = {"", "other", "complementary-reimagined", "bsl", "sildurs-vibrant"}
 
@@ -115,7 +116,14 @@ def selftest() -> int:
     }
     good = dict(bad)
     good["event"] = "session.meta"
-    good["data"] = {"shader_state": "unknown", "phase": "end", "zone": "reality"}
+    good["data"] = {
+        "shader_state": "unknown",
+        "phase": "end",
+        "zone": "reality",
+        "trigger_type": "loop_silt",
+        "zone_id": "moon_forest:moon_view_hut",
+        "via": "env_represent",
+    }
     with tempfile.TemporaryDirectory() as td:
         bad_path = Path(td) / "bad.jsonl"
         uuid_bad = dict(bad)
@@ -138,7 +146,7 @@ def selftest() -> int:
         if not lint_file(shader_bad_path, []):
             print("privacy lint selftest FAIL: non-canonical shader row was accepted", file=sys.stderr)
             return 1
-        if lint_file(good_path, ["end"]):
+        if lint_file(good_path, ["end", "loop_silt", "moon_view_hut", "env_represent"]):
             print("privacy lint selftest FAIL: good row was rejected", file=sys.stderr)
             return 1
     print("privacy lint selftest PASS")

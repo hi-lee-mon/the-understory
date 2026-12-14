@@ -74,7 +74,7 @@ fi
 measurement_dir="$run_dir/logs/understory/measurement"
 if [ ! -d "$measurement_dir" ] || ! compgen -G "$measurement_dir/*.jsonl" >/dev/null; then
   failures+=(measurement-output-missing)
-elif ! python3 scripts/check_measurement_privacy.py "$measurement_dir" --player-name MeasureA >/tmp/vs43-privacy.log 2>&1; then
+elif ! python3 scripts/check_measurement_privacy.py "$measurement_dir" --player-name loop_silt >/tmp/vs43-privacy.log 2>&1; then
   cat /tmp/vs43-privacy.log >&2
   failures+=(privacy-lint)
 else

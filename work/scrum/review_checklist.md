@@ -201,6 +201,7 @@
 - [ ] **E27 検証fixtureの汚染復元と否定系fail集計を出口まで確認しているか**：検証がSavedData/共有台帳へ一時行を足すとき、同じ正本へsnapshot restoreしているか。matrix scriptは起動ログやPASS文字だけでなく、各caseの `fail=0` 集計を確認し、failしていても後続grepが通る空振りを防いでいるか（既出事例：HG-0107aレビューで、VS-39がForeignWorldDataのfixture siteを残し、inactive caseがverification failを見ない型を検出）
 - [ ] **E28 複数tick fixtureは保留状態を先に回しているか**：初回tickで `started=true` にしてから次tick以降のfinishを待つ設計では、startedガードがfinish自体を遮断しうる。pending状態をstartedより先に処理し、初回tick・次tick・例外・終了復元の遷移を検証するか（既出事例：HG-0107d VS-41で狼のchunk可視性確保のため次tick評価へ分けたが、tickStartedガードがfinishを遮断した）
 - [ ] **E29 使い捨てserver停止はrunnerではなくJava子プロセスまで終わるか**：Gradle runnerをkillしても `runServer` のJava子プロセスが残り、削除/再作成されたrun dirやportを掴み続けないか。cwd一致でserver実プロセスへTERMし、grace後に同じcwd一致でKILLまで確認するか（既出事例：HG-0107e最終回帰でVS-40のJava serverがTERM後も残り、後続検証と同じbuild/run pathを掴む型を検出）
+- [ ] **E30 状態だけのfixtureが同伴実体を生成していないか**：検証のために `met`・所有・台帳flagだけを立てても、評価対象serviceが companion/NPC/body をensureして実体生成・位置引寄せ・命名復元まで行うことがある。fixture入力は attachment/SavedData だけと考えず、既存実体のsnapshotと新規生成実体の除去まで復元条件へ含めるか（既出事例：HG-0107c VS-43で `met=true` のmotion fixtureがNomi本体をensure生成し、attachment復元だけでは世界へ残る型を検出）
 
 
 ## 更新記録
@@ -356,3 +357,4 @@
 | D107 一度きり演出flagによる後到達前提の封鎖 | HG-0107e実装レビューで検出した、deferred救出前のfarm表示がM-V-1を永久抑止する型 | 2026-12-14 |
 | D108 正典状態の個人/共有所有者混同 | NAV-01実装レビューで検出した、共有世界で消化済みの淀み地点を個人recordの未完だけで残存扱いする型 | 2026-12-14 |
 | D109 空間条件への独断時間窓 | NAV-01実装レビューで検出した、場所系列の周回を90秒窓で切り大きな環礁の周回を見逃す型 | 2026-12-14 |
+| E30 状態fixtureによる同伴実体生成 | HG-0107c実装レビューで検出した、`met=true` の検証入力がNomi ensure生成を起こし、状態復元だけでは実体が残る型 | 2026-12-14 |
