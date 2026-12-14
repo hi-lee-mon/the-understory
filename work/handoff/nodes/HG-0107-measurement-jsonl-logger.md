@@ -7,10 +7,10 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-14",
-  "summary": "Issue #244/#245/#246/#248/#249 HG-0107a/b/d/eとNAV-01が完了。次はIssue #247/#250/#251へ進み、#252は依存完了後に実装する",
+  "summary": "Issue #244/#245/#246/#247/#248/#249 HG-0107a/b/c/d/eとNAV-01が完了。次はIssue #250/#251へ進み、#252は依存完了後に実装する",
   "priority": 55,
   "issues": [243, 244, 245, 246, 247, 248, 249, 250, 251, 252],
-  "prs": [253, 254, 256, 258, 260, 262],
+  "prs": [253, 254, 256, 258, 260, 262, 264],
   "refs": [
     "docs/41_playtest_plan.md",
     "work/audits/2026-12-13_problem_inventory.md"
@@ -36,7 +36,7 @@
 
 ## 要点
 
-監査問題06。docs/41 §3.2-2・§6.6の48イベントが48/48未実装であり、L2/L3判定の分母を作れない。Issue #243の設計レビューと実装分割は完了。Issue #244 HG-0107aで、後続イベント実装が乗る計測基盤・session lifecycle・公開gate・privacy lintを実装済み。Issue #245 HG-0107bで転移・死亡・招待状・環礁来訪と異物発見proxyを実データへ接続し、`PlayerMeasurementState` schema v2で島訪問/異物発見dedupを保持する。Issue #248 HG-0107dで気づき・拾得・momentを実成功点へ接続し、26 M-ID trigger tableとpickup写像lint、schema v3のmoment/first view dedupを入れた。Issue #249 HG-0107eでボス戦・結末綴じ・村系momentを実state遷移と実演出発火点へ接続した。Issue #246 NAV-01で迷子判定を正典の場所系列zoneと発火条件へ適合させ、HG-0107cの接続前提を固定した。正典変更は不要と判断した。
+監査問題06。docs/41 §3.2-2・§6.6の48イベントが48/48未実装であり、L2/L3判定の分母を作れない。Issue #243の設計レビューと実装分割は完了。Issue #244 HG-0107aで、後続イベント実装が乗る計測基盤・session lifecycle・公開gate・privacy lintを実装済み。Issue #245 HG-0107bで転移・死亡・招待状・環礁来訪と異物発見proxyを実データへ接続し、`PlayerMeasurementState` schema v2で島訪問/異物発見dedupを保持する。Issue #248 HG-0107dで気づき・拾得・momentを実成功点へ接続し、26 M-ID trigger tableとpickup写像lint、schema v3のmoment/first view dedupを入れた。Issue #249 HG-0107eでボス戦・結末綴じ・村系momentを実state遷移と実演出発火点へ接続した。Issue #246 NAV-01で迷子判定を正典の場所系列zoneと発火条件へ適合させ、Issue #247 HG-0107cで `navigation.lost.*` の実イベント計測へ接続した。正典変更は不要と判断した。
 
 ## 設計結果（Issue #243）
 
@@ -61,7 +61,7 @@
 - Issue #244 HG-0107a：計測基盤・session lifecycle・公開gate——**完了（PR #254）**
 - Issue #245 HG-0107b：転移・死亡・招待状・環礁来訪——**完了（PR #256）**
 - Issue #246 NAV-01：迷子判定の正典適合——**完了（PR #262）**
-- Issue #247 HG-0107c：navigation計測。NAV-01依存
+- Issue #247 HG-0107c：navigation計測——**完了（PR #264）**
 - Issue #248 HG-0107d：気づき・拾得・moment——**完了（PR #258）**
 - Issue #249 HG-0107e：ボス・結末——**完了（PR #260）**
 - Issue #250 HG-0107f：没腐度・長期観測
@@ -135,6 +135,18 @@ M-01-7〜M-01-13とM-V-1〜M-V-3をtrigger tableの `owner="hg0107e"` hookへ接
 
 残る前提は、route表のbranch/shortcut/detourを一次導線corridorへ含める実装解釈、周回回復の24block局所proxy、読書closeのclient echo依存、enhanced未実装の欠測。`navigation.lost.*` のJSONL出力はHG-0107c側で、この正典発火条件へ接続する。
 
+## HG-0107cの実装結果（Issue #247 / PR #264）
+
+NAV-01の発火確定点へ `navigation.lost.start`、主線復帰確定点へ `navigation.lost.recover`、最終段進入確定点へ `navigation.lost.final_stage` を接続した。`trigger_type` は `dwell_90s/loop_silt`、viaは `env_represent/device_compass/nomi_voice/final_stage` の正典語彙だけを書く。共通fieldの `zone` は発行時点の現在地、`data.zone_id` は発火した区画なので、回復行で現在地と発火区画を混ぜない。迷子判定や回復段階の状態機械は計測側から変更しない。
+
+`duration_ticks/duration_ms` は発火から復帰・最終段までのgame timeを50ms/tickの標準値で表す。最終段は `elapsed_threshold`・`same_zone_second`・`zone_fire_count`・`threshold_ticks` を独立した根拠として同じ行へ残し、270秒経過と同一zone2回目を排他扱いしない。`zone_fire_count` はgameplay側が追跡する発火zoneごとの回数であり、JSONL行数ではない。schema v1から残ったtrigger不明な迷子状態へ正典値を捏造せず、canonical triggerが無い場合は行を出さない。
+
+privacy guardとoffline lintでは `trigger_type`・`zone_id`・`via` をserver権威のcontrolled valueとして扱う。VS-43はあえてplayer名 `loop_silt` を使い、正典enumと同名のplayer名があっても `loop_silt` や `env_represent` の行を落とさないことを固定する。fixtureは滞留・周回・回復・最終段の4系統に加えて、消化済み淀みで周回が発火しないこと、同一zone2回目の即時最終段、`PlayerMeasurementState` 非汚染、共有 `SmallEncounterData` と新規生成Nomi実体の復元を確認する。
+
+検証は VS-43 `pass=26 fail=0` / privacy lint PASS、VS-19 `pass=56 fail=0`、VS-39 `pass=67 fail=0`、VS-40 `pass=25 fail=0`、VS-41 `pass=15 fail=0`、VS-42 `pass=58 fail=0`、各privacy lint PASS、`scripts/gradle-run.sh build` PASS、save schema lint PASS（15 SavedData/9 attachments）、handoff graph PASS（33 nodes/0 warnings）、measurement content lint/selftest PASS、measurement privacy selftest PASS、discard statistics lint PASS。CI buildとDevin ReviewはPR #264でPASS、Devin Reviewは新規指摘0件。実装レビュー用子セッションはorg quotaで起動できなかったため、checklist C3/D8/E1/E2/E4/E12とD96/D100/D103/D108/D109を含む自己レビューで、canonical値とplayer名の衝突、fixture由来のNomi実体残置を修正し、E30を追加した。
+
+残る前提は、`duration_ms` がwall clockではなくserver game time基準の標準値であること、計測開始前に既に迷子だった episode を遡って `lost.start` へ補完しないこと、writer queueより後の非同期的なdisk failureはHG-0107aのdrop/欠測運用へ委ねること。読書closeのclient echo依存、周回回復の24block proxy、enhanced未実装はNAV-01側の前提として引き継ぐ。
+
 ## レビュー結果
 
 - 設計レビューr1：48イベント個別表、network/公開build gate、マルチ時計同期、session再接続、`perf.gen` の非偽装、Issue分割依存を指摘
@@ -143,3 +155,4 @@ M-01-7〜M-01-13とM-V-1〜M-V-3をtrigger tableの `owner="hg0107e"` hookへ接
 - 最終レビュー：指摘0件で受理。NeoForge 21.1の `NetworkRegistry.hasChannel` 正確なAPIシグネチャはHG-0107a実装時に型定義で確認する
 - checklistへD93/D94/D95を追加済み
 - HG-0107e自己レビュー：段階完了を開始/予約で発火する型、イベントaudienceと観測momentの混線、一度きり演出flagによる後到達前提の封鎖を修正し、D105/D106/D107/E29を追加
+- HG-0107c自己レビュー：正典controlled valueとplayer名の衝突、状態だけのfixtureによる同伴Nomi実体残置を修正し、E30を追加
