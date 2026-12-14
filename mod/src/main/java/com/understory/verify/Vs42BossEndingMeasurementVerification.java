@@ -212,7 +212,12 @@ public final class Vs42BossEndingMeasurementVerification {
             check.expect(chapter.chapter(ChapterEndingService.CHAPTER01).ending == ChapterProgressData.EndingChoice.FULL_MOON,
                     "先着binderの結末Aが確定する");
 
-            advanceEnding(server, ChapterEndingService.BLACKOUT_TICKS + 2);
+            advanceEnding(server, ChapterEndingService.BLACKOUT_TICKS - 2);
+            check.expect(service.awaitQuiescence(5000), "幕切れ途中のwriter quiescent");
+            List<JsonObject> binderDuringBlackout = readRows(service.outputDirectory().resolve(service.sessionFileName(binder)));
+            check.expect(countData(binderDuringBlackout, MeasurementEvents.SEQUENCE_STEP, "step_id", "curtain") == 0,
+                    "curtainは暗転完了前に出ない");
+            advanceEnding(server, 4);
             check.expect(chapter.chapter(ChapterEndingService.CHAPTER01).worldEffectsApplied,
                     "幕切れ後に世界差分が適用される");
 
@@ -341,8 +346,12 @@ public final class Vs42BossEndingMeasurementVerification {
         check.expect(count(binderRows, MeasurementEvents.BOSS_FIGHT_END) == 3
                         && positiveField(binderRows, MeasurementEvents.BOSS_FIGHT_END, "duration_ms"),
                 "boss.fight.endは3件だけでduration_msを持つ");
-        check.expect(victoryDurationMs(binderRows) >= 120000L && victoryDurationMs(binderRows) <= 132500L,
-                "victoryのduration_msは3窓攻略の戦闘区間だけで光帰還40tickを含めない duration=" + victoryDurationMs(binderRows));
+        check.expect(fightEndDurationMs(binderRows, "flee") >= 1900L && fightEndDurationMs(binderRows, "flee") <= 2100L,
+                "幕間中断のduration_msはその試行だけを数える duration=" + fightEndDurationMs(binderRows, "flee"));
+        check.expect(fightEndDurationMs(binderRows, "wipe") >= 3900L && fightEndDurationMs(binderRows, "wipe") <= 4100L,
+                "wipeのduration_msは再開後の試行だけを数え幕間休止を含めない duration=" + fightEndDurationMs(binderRows, "wipe"));
+        check.expect(fightEndDurationMs(binderRows, "victory") >= 120000L && fightEndDurationMs(binderRows, "victory") <= 132500L,
+                "victoryのduration_msは3窓攻略の戦闘区間だけで光帰還40tickを含めない duration=" + fightEndDurationMs(binderRows, "victory"));
         check.expect(count(binderRows, MeasurementEvents.BOSS_TELEGRAPH_SHOWN) >= 1,
                 "telegraphが攻撃予備動作から出る");
         check.expect(count(binderRows, MeasurementEvents.BOSS_WINDOW_OPEN) >= 3
@@ -723,9 +732,9 @@ public final class Vs42BossEndingMeasurementVerification {
         return countData(rows, event, key, value) > 0;
     }
 
-    private static long victoryDurationMs(List<JsonObject> rows) {
+    private static long fightEndDurationMs(List<JsonObject> rows, String result) {
         return rows.stream().filter(row -> MeasurementEvents.BOSS_FIGHT_END.equals(row.get("event").getAsString()))
-                .filter(row -> "victory".equals(row.getAsJsonObject("data").get("result").getAsString()))
+                .filter(row -> result.equals(row.getAsJsonObject("data").get("result").getAsString()))
                 .mapToLong(row -> row.getAsJsonObject("data").get("duration_ms").getAsLong())
                 .findFirst().orElse(-1L);
     }
