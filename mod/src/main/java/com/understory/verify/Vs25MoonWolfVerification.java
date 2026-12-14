@@ -331,7 +331,7 @@ public final class Vs25MoonWolfVerification {
         advanceUntilPhase(server, cycle, MoonlightCycleData.Phase.WAXING, elapsed);
         Villager elder = findElder(level);
         var elderPlacement = com.understory.content.UnderstoryContentManager.placements().get(
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("understory", "vs23_moon_viewing_elder"));
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("understory", "chapter01/moon_forest/moon_viewing_elder"));
         boolean elderPosPresent = elderPlacement != null
                 && com.understory.salvage.ContentPlacementService.resolvePosition(elderPlacement).isPresent();
         int villagerCount = level.getEntitiesOfClass(Villager.class, new AABB(220, 45, -60, 420, 110, 110)).size();

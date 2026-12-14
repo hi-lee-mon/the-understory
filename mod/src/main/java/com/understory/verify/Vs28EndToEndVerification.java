@@ -89,11 +89,11 @@ public final class Vs28EndToEndVerification {
     private static final BlockPos L2_BIN_B = new BlockPos(6214, 130, 6200);
     private static final AABB COUNTRY_WIDE_BOX = new AABB(-150, 30, -230, 530, 150, 150);
     private static final List<String> RESET_STATIC_PICKUPS = List.of(
-            "understory:vs20_tx00_f01_moon_picture",
-            "understory:vs23_page1", "understory:vs23_page2", "understory:vs23_page3",
-            "understory:vs23_page4", "understory:vs23_page5",
-            "understory:vs23_end1", "understory:vs23_end2", "understory:vs23_end3", "understory:vs23_end4",
-            "understory:vs23_picking_basket");
+            "understory:chapter01/drift_beach/tx00_f01_moon_picture",
+            "understory:chapter01/moon_forest/page1", "understory:chapter01/moon_forest/page2", "understory:chapter01/moon_forest/page3",
+            "understory:chapter01/moon_forest/page4", "understory:chapter01/moon_forest/page5",
+            "understory:chapter01/moon_forest/end1", "understory:chapter01/moon_forest/end2", "understory:chapter01/moon_forest/end3", "understory:chapter01/moon_forest/end4",
+            "understory:chapter01/moon_forest/picking_basket");
     private static boolean tickStarted = false;
 
     private Vs28EndToEndVerification() {
@@ -164,7 +164,7 @@ public final class Vs28EndToEndVerification {
             int totalPlacements = 0;
             int materializedPlacements = 0;
             List<String> failedPlacements = new java.util.ArrayList<>();
-            for (String prefix : List.of("vs20_", "vs22_", "vs23_", "vs24_")) {
+            for (String prefix : List.of("chapter01/drift_beach/", "chapter01/village/", "chapter01/moon_forest/")) {
                 VerificationWorld.MaterializeResult result = VerificationWorld.materializePlacements(country, prefix);
                 totalPlacements += result.total();
                 materializedPlacements += result.materialized();
@@ -216,8 +216,8 @@ public final class Vs28EndToEndVerification {
                 village.restoreFrom(villageBefore, server.registryAccess());
                 chronicle.restoreFrom(chronicleBefore, server.registryAccess());
                 // 検証で拾った固定拾得物は、復元後の台帳に合わせて冪等に出し直す。
-                VerificationWorld.materializePlacements(country, "vs20_");
-                VerificationWorld.materializePlacements(country, "vs23_");
+                VerificationWorld.materializePlacements(country, "chapter01/drift_beach/");
+                VerificationWorld.materializePlacements(country, "chapter01/moon_forest/");
                 if (first != null) {
                     first.discard();
                     VerificationWorld.deleteTemporaryPlayerFiles(server, first);
@@ -260,7 +260,7 @@ public final class Vs28EndToEndVerification {
         UnderstoryContentManager.placements().forEach((id, placement) -> {
             String path = id.getPath();
             if ("salvage_object".equals(placement.type())
-                    && (path.startsWith("vs20_") || path.startsWith("vs23_"))) {
+                    && (path.startsWith("chapter01/drift_beach/") || path.startsWith("chapter01/moon_forest/"))) {
                 placements.clearPlacement(id.toString());
             }
         });
@@ -384,7 +384,7 @@ public final class Vs28EndToEndVerification {
                 "一人一ノミが別実体として保たれる");
 
         SalvageObjectEntity firstBook = VerificationWorld.findSalvageObject(
-                country, "understory:vs20_tx00_f01_moon_picture", COUNTRY_WIDE_BOX);
+                country, "understory:chapter01/drift_beach/tx00_f01_moon_picture", COUNTRY_WIDE_BOX);
         check.expect(firstBook != null, "潮溜まりで最初の物が見つかる");
         boolean picked = firstBook != null && SalvagePickupService.tryPickup(first, firstBook);
         PlayerDiscards afterPickup = first.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
@@ -460,8 +460,8 @@ public final class Vs28EndToEndVerification {
     private static void verifyForestExploration(VerificationChecker check, MinecraftServer server, ServerLevel country,
                                                 ServerPlayer first, ServerPlayer second) {
         int pagesPicked = 0;
-        for (String shortId : List.of("vs23_page1", "vs23_page2", "vs23_page3", "vs23_page4", "vs23_page5",
-                "vs23_end1", "vs23_end2", "vs23_end3", "vs23_end4")) {
+        for (String shortId : List.of("chapter01/moon_forest/page1", "chapter01/moon_forest/page2", "chapter01/moon_forest/page3", "chapter01/moon_forest/page4", "chapter01/moon_forest/page5",
+                "chapter01/moon_forest/end1", "chapter01/moon_forest/end2", "chapter01/moon_forest/end3", "chapter01/moon_forest/end4")) {
             SalvageObjectEntity object = VerificationWorld.findSalvageObject(country, "understory:" + shortId, COUNTRY_WIDE_BOX);
             if (object != null && SalvagePickupService.tryPickup(first, object)) {
                 pagesPicked++;
@@ -472,7 +472,7 @@ public final class Vs28EndToEndVerification {
         check.expect(ChapterEndingService.endingFragmentCount(first) == ChapterEndingService.ENDING_FRAGMENT_TOTAL,
                 "結末の欠片が4/4集まる");
 
-        SalvageObjectEntity basketObject = VerificationWorld.findSalvageObject(country, "understory:vs23_picking_basket", COUNTRY_WIDE_BOX);
+        SalvageObjectEntity basketObject = VerificationWorld.findSalvageObject(country, "understory:chapter01/moon_forest/picking_basket", COUNTRY_WIDE_BOX);
         boolean basketPicked = basketObject != null && SalvagePickupService.tryPickup(first, basketObject);
         ItemStack basket = findInventoryItem(first, UnderstoryItems.PICKING_BASKET.get());
         check.expect(basketPicked && !basket.isEmpty()
@@ -481,12 +481,12 @@ public final class Vs28EndToEndVerification {
 
         int beforeA = countNonEmptyInventory(first);
         int beforeB = countNonEmptyInventory(second);
-        MoonForestContentService.openLootChest(first, "understory:vs23_loot_chest_orchard");
-        MoonForestContentService.openLootChest(second, "understory:vs23_loot_chest_orchard");
+        MoonForestContentService.openLootChest(first, "understory:chapter01/moon_forest/loot_chest_orchard");
+        MoonForestContentService.openLootChest(second, "understory:chapter01/moon_forest/loot_chest_orchard");
         int afterFirstOpenA = countNonEmptyInventory(first);
         check.expect(afterFirstOpenA > beforeA && countNonEmptyInventory(second) > beforeB,
                 "同じ宝箱の抽選が個別層で全員分ある");
-        MoonForestContentService.openLootChest(first, "understory:vs23_loot_chest_orchard");
+        MoonForestContentService.openLootChest(first, "understory:chapter01/moon_forest/loot_chest_orchard");
         check.expect(countNonEmptyInventory(first) == afterFirstOpenA,
                 "宝箱の再開封は個人ごとに一度だけ");
     }

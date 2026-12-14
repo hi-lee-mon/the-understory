@@ -146,13 +146,13 @@ public final class MoonForestContentService {
 
     private static List<ItemStack> lootFor(String chestId, UUID playerId) {
         // S2-04：補助環礁の箱は寄り道の実用報酬に留め、祠の固有品や固定核を重複させない。
-        if ("understory:vs32_loot_chest_shrine".equals(chestId)) {
+        if ("understory:chapter01/moonlit_islet/loot_chest_shrine".equals(chestId)) {
             return List.of(
                     new ItemStack(UnderstoryItems.MOON_DEW.get(), 1),
                     new ItemStack(UnderstoryItems.MOLDER_PLANK.get(), 2),
                     new ItemStack(UnderstoryItems.EVE_FRUIT_SEED.get(), 1));
         }
-        if ("understory:vs32_loot_chest_landing".equals(chestId)) {
+        if ("understory:chapter01/moonlit_islet/loot_chest_landing".equals(chestId)) {
             return List.of(
                     new ItemStack(UnderstoryItems.MOLDER_PLANK.get(), 2),
                     new ItemStack(UnderstoryItems.DRIFTWOOD_CLUB.get(), 1));
@@ -186,7 +186,7 @@ public final class MoonForestContentService {
         if (!level.getBlockState(pos).is(Blocks.BARREL)) {
             return false;
         }
-        Optional<Position> storage = placementPosition("understory:vs23_moon_twice_storage");
+        Optional<Position> storage = placementPosition("understory:chapter01/moon_forest/moon_twice_storage");
         return storage.filter(base -> Math.abs(pos.getX() - base.x()) <= 2
                 && Math.abs(pos.getY() - (base.y() + 1)) <= 1
                 && Math.abs(pos.getZ() - base.z()) <= 2).isPresent();

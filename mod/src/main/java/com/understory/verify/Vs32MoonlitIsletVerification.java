@@ -126,21 +126,21 @@ public final class Vs32MoonlitIsletVerification {
     private static void verifyContentContract(VerificationChecker check, MinecraftServer server) {
         long materials = UnderstoryContentManager.placements().keySet().stream()
                 .filter(id -> id.getNamespace().equals(TheUnderstory.MODID))
-                .filter(id -> id.getPath().startsWith("vs32_material_"))
+                .filter(id -> id.getPath().startsWith("chapter01/moonlit_islet/material_"))
                 .count();
         long chests = UnderstoryContentManager.placements().entrySet().stream()
-                .filter(entry -> entry.getKey().getPath().startsWith("vs32_loot_chest"))
+                .filter(entry -> entry.getKey().getPath().startsWith("chapter01/moonlit_islet/loot_chest"))
                 .filter(entry -> "loot_chest".equals(entry.getValue().type()))
                 .count();
         boolean noEndingFragments = UnderstoryContentManager.placements().keySet().stream()
-                .noneMatch(id -> id.getPath().startsWith("vs32") && id.getPath().contains("end"));
+                .noneMatch(id -> id.getPath().startsWith("chapter01/moonlit_islet/") && id.getPath().contains("end"));
         check.expect(materials == 7, "補助環礁の素材拾得物が正典予算内の7個");
         check.expect(chests == 2, "補助環礁の宝箱が2個");
         check.expect(noEndingFragments, "補助環礁へ結末の欠片を置いていない");
-        check.expect(UnderstoryContentManager.placements().containsKey(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "vs32_tx01_f10"))
-                        && UnderstoryContentManager.placements().containsKey(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "vs32_tx01_grf06"))
-                        && UnderstoryContentManager.placements().containsKey(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "vs32_tx01_grf07"))
-                        && UnderstoryContentManager.placements().containsKey(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "vs32_tx01_rec01")),
+        check.expect(UnderstoryContentManager.placements().containsKey(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "chapter01/moonlit_islet/tx01_f10"))
+                        && UnderstoryContentManager.placements().containsKey(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "chapter01/moonlit_islet/tx01_grf06"))
+                        && UnderstoryContentManager.placements().containsKey(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "chapter01/moonlit_islet/tx01_grf07"))
+                        && UnderstoryContentManager.placements().containsKey(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "chapter01/moonlit_islet/tx01_rec01")),
                 "絵本断片・落書き2本・レコードの配置が存在する");
         check.expect(UnderstoryContentManager.lorePage(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "chapter01_f10")) != null
                         && UnderstoryContentManager.lorePage(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "chapter01_rec01")) != null,
@@ -150,14 +150,14 @@ public final class Vs32MoonlitIsletVerification {
         check.expect(server.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.JUKEBOX_SONG)
                         .get(com.understory.sound.UnderstorySoundEvents.HARVEST_SONG).isPresent(),
                 "みのりのうたのジュークボックス曲定義がデータ駆動で読み込まれる");
-        check.expect(anchorNameOf("vs23_crystal_orchard").equals("letter_path_entrance")
-                        && anchorNameOf("vs23_crystal_hill").equals("approach_path")
-                        && !UnderstoryContentManager.placements().containsKey(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "vs23_crystal_pedestal"))
+        check.expect(anchorNameOf("chapter01/moon_forest/crystal_orchard").equals("letter_path_entrance")
+                        && anchorNameOf("chapter01/moon_forest/crystal_hill").equals("approach_path")
+                        && !UnderstoryContentManager.placements().containsKey(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "chapter01/moon_forest/crystal_pedestal"))
                         && crystalInMoonlitCore(),
                 "欠けた月の結晶が径口・参道・小島の正典3箇所へ揃う");
-        check.expect(lorePageIdOf("vs23_crystal_orchard").isEmpty()
-                        && lorePageIdOf("vs23_crystal_hill").isEmpty()
-                        && "understory:chapter01_flv04".equals(lorePageIdOf("vs32_moonlit_trial_core").orElse("")),
+        check.expect(lorePageIdOf("chapter01/moon_forest/crystal_orchard").isEmpty()
+                        && lorePageIdOf("chapter01/moon_forest/crystal_hill").isEmpty()
+                        && "understory:chapter01_flv04".equals(lorePageIdOf("chapter01/moonlit_islet/moonlit_trial_core").orElse("")),
                 "大もの専用フレーバーが小島の核だけへ付く");
     }
 
@@ -188,7 +188,7 @@ public final class Vs32MoonlitIsletVerification {
                 continue;
             }
             String path = entry.getKey().getPath();
-            if (!path.startsWith("vs32_") && !path.startsWith("vs23_crystal")) {
+            if (!path.startsWith("chapter01/moonlit_islet/") && !path.startsWith("chapter01/moon_forest/crystal")) {
                 continue;
             }
             Optional<Position> resolved = ContentPlacementService.resolvePosition(entry.getValue());
@@ -215,9 +215,9 @@ public final class Vs32MoonlitIsletVerification {
         check.expect(shrineChest != null && landingChest != null,
                 "小島の宝箱2個が地表へ着座して実在する");
         check.expect(shrineChest != null
-                        && "understory:vs32_loot_chest_shrine".equals(com.understory.village.MoonForestContentService.lootChestAt(level, shrineChest))
+                        && "understory:chapter01/moonlit_islet/loot_chest_shrine".equals(com.understory.village.MoonForestContentService.lootChestAt(level, shrineChest))
                         && landingChest != null
-                        && "understory:vs32_loot_chest_landing".equals(com.understory.village.MoonForestContentService.lootChestAt(level, landingChest)),
+                        && "understory:chapter01/moonlit_islet/loot_chest_landing".equals(com.understory.village.MoonForestContentService.lootChestAt(level, landingChest)),
                 "着座後の宝箱が右クリック戦利品へ結線される");
         check.expect(signNearbyContains(level, new BlockPos(339, 66, 135), "摘まれなかった実の島"),
                 "隠しロアが読める");
@@ -225,8 +225,8 @@ public final class Vs32MoonlitIsletVerification {
                 "浅瀬の落書きが読める");
         check.expect(signNearbyContains(level, new BlockPos(328, 65, 126), "ここにも、誰かの捨てた物"),
                 "窪地の落書きが読める");
-        SalvageObjectEntity book = findObject(level, "understory:vs32_tx01_f10");
-        SalvageObjectEntity record = findObject(level, "understory:vs32_tx01_rec01");
+        SalvageObjectEntity book = findObject(level, "understory:chapter01/moonlit_islet/tx01_f10");
+        SalvageObjectEntity record = findObject(level, "understory:chapter01/moonlit_islet/tx01_rec01");
         check.expect(book != null && record != null, "祠へ絵本断片とレコードが置かれる");
         if (book != null) {
             WrittenBookContent content = book.carriedItem().get(DataComponents.WRITTEN_BOOK_CONTENT);

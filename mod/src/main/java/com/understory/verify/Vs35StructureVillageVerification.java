@@ -214,7 +214,7 @@ public final class Vs35StructureVillageVerification {
         ordered.sort(java.util.Comparator.comparing(entry -> "structure".equals(entry.getValue().type()) ? 0 : 1));
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : ordered) {
             String path = entry.getKey().getPath();
-            if (!path.startsWith("vs22_village_") && !path.startsWith("s206_village_")) {
+            if (!path.startsWith("chapter01/village/")) {
                 continue;
             }
             Optional<Position> resolved = ContentPlacementService.resolvePosition(entry.getValue());
@@ -260,7 +260,7 @@ public final class Vs35StructureVillageVerification {
                 "村構造の初期実体化は1構造50ms以内 worst=" + format(worstStructure) + "ms");
 
         // schema v2 相当の既存行を模し、プレイヤー改変を壊さず空きだけを補うことを確認する。
-        String archiveId = "understory:vs22_village_archive";
+        String archiveId = "understory:chapter01/village/village_archive";
         PlacementDefinition archive = UnderstoryContentManager.placements().get(ResourceLocation.parse(archiveId));
         Position archivePos = ContentPlacementService.resolvePosition(archive).orElseThrow();
         BlockPos barrelPos = new BlockPos(archivePos.x() - 2, archivePos.y() + 1, archivePos.z());
@@ -290,7 +290,7 @@ public final class Vs35StructureVillageVerification {
         List<String> missingSigns = new ArrayList<>();
         ContentPlacementData state = ContentPlacementService.placementData(level.getServer());
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
-            if (!entry.getKey().getPath().startsWith("s206_village_")) {
+            if (!entry.getKey().getPath().startsWith("chapter01/village/") || !entry.getKey().getPath().endsWith("_note")) {
                 continue;
             }
             Optional<Long> pos = state.materializedPosition(entry.getKey().toString());
@@ -304,11 +304,11 @@ public final class Vs35StructureVillageVerification {
         boolean restartRepairPending = isRestartSecondRun()
                 && signs == 4
                 && missingSigns.size() == 1
-                && missingSigns.getFirst().startsWith("s206_village_newspaper_note@");
+                && missingSigns.getFirst().startsWith("chapter01/village/newspaper_note@");
         check.expect(signs == 5 || restartRepairPending,
                 "村の環境物語は長文説明でなく短い看板5件として置かれる missing=" + missingSigns);
 
-        String archiveNoteId = "understory:s206_village_archive_note";
+        String archiveNoteId = "understory:chapter01/village/archive_note";
         PlacementDefinition archiveNote = UnderstoryContentManager.placements().get(ResourceLocation.parse(archiveNoteId));
         Position archiveNotePos = ContentPlacementService.resolvePosition(archiveNote).orElseThrow();
         BlockPos oldDoorwaySign = anchorPos("village_archive_plot").offset(0, 1, 2);
@@ -331,7 +331,7 @@ public final class Vs35StructureVillageVerification {
             return;
         }
 
-        String hiddenObjectId = "understory:vs23_letter_scrap_entrance_2";
+        String hiddenObjectId = "understory:chapter01/moon_forest/letter_scrap_entrance_2";
         PlacementDefinition hiddenObject = UnderstoryContentManager.placements().get(ResourceLocation.parse(hiddenObjectId));
         Position hiddenObjectPos = ContentPlacementService.resolvePosition(hiddenObject).orElseThrow();
         // 再起動直後は保存実体がentity sectionへ乗っていない。先に冪等化だけ行い、
@@ -425,7 +425,7 @@ public final class Vs35StructureVillageVerification {
 
     /** 実際の村の環境物語を1件だけ再起動前に欠損させ、次回のchunk読込修復を確認する。 */
     private static void verifyEnvironmentTextRestartRepair(VerificationChecker check, ServerLevel level) {
-        String newspaperId = "understory:s206_village_newspaper_note";
+        String newspaperId = "understory:chapter01/village/newspaper_note";
         PlacementDefinition newspaper = UnderstoryContentManager.placements().get(ResourceLocation.parse(newspaperId));
         if (newspaper == null) {
             check.expect(false, "村の環境物語restart対象配置が読める");
@@ -1063,9 +1063,9 @@ public final class Vs35StructureVillageVerification {
             Villager elder = elders.getFirst();
             BlockPos patrolStop = anchorPos("village_listening_plot");
             elder.teleportTo(patrolStop.getX() + 0.5D, patrolStop.getY() + 1.0D, patrolStop.getZ() + 0.5D);
-            PlacementDefinition elderPlacement = UnderstoryContentManager.placements().get(ResourceLocation.parse("understory:vs22_village_elder"));
+            PlacementDefinition elderPlacement = UnderstoryContentManager.placements().get(ResourceLocation.parse("understory:chapter01/village/village_elder"));
             Position elderPost = ContentPlacementService.resolvePosition(elderPlacement).orElseThrow();
-            ContentPlacementService.materialize(level, "understory:vs22_village_elder", elderPlacement, elderPost);
+            ContentPlacementService.materialize(level, "understory:chapter01/village/village_elder", elderPlacement, elderPost);
             int eldersAfterRematerialize = level.getEntitiesOfClass(Villager.class, VillageDailyLifeService.villageBox(),
                     villager -> "village_elder".equals(VillageNpcService.roleOf(villager))).size();
             check.expect(eldersAfterRematerialize == 1,

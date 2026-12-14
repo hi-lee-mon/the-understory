@@ -478,7 +478,7 @@ public final class MoonWolfService {
         if (existing != null) {
             return existing;
         }
-        ResourceLocation placementId = ResourceLocation.fromNamespaceAndPath("understory", "vs23_moon_viewing_elder");
+        ResourceLocation placementId = ResourceLocation.fromNamespaceAndPath("understory", "chapter01/moon_forest/moon_viewing_elder");
         PlacementDefinition placement = UnderstoryContentManager.placements().get(placementId);
         if (placement == null) {
             return null;
@@ -509,7 +509,7 @@ public final class MoonWolfService {
             return;
         }
         PlacementDefinition placement = UnderstoryContentManager.placements().get(
-                ResourceLocation.fromNamespaceAndPath("understory", "vs23_moon_viewing_elder"));
+                ResourceLocation.fromNamespaceAndPath("understory", "chapter01/moon_forest/moon_viewing_elder"));
         if (placement == null) {
             return;
         }

@@ -53,7 +53,7 @@ public final class Vs24MoonlightEnvironmentVerification {
         }
         VISIBLE_CHUNKS.clear();
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
-            if (!entry.getKey().getPath().startsWith("vs24_")) {
+            if (!entry.getKey().getPath().startsWith("chapter01/moon_forest/")) {
                 continue;
             }
             Optional<Position> position = ContentPlacementService.resolvePosition(entry.getValue());
@@ -110,7 +110,7 @@ public final class Vs24MoonlightEnvironmentVerification {
         try {
             captureRootPassages(level, rootPassageBefore);
             for (ResourceLocation id : UnderstoryContentManager.placements().keySet()) {
-                if (id.getPath().startsWith("vs24_")) {
+                if (id.getPath().startsWith("chapter01/moon_forest/")) {
                     placements.clearPlacement(id.toString());
                 }
             }
@@ -163,11 +163,11 @@ public final class Vs24MoonlightEnvironmentVerification {
     }
 
     private static void materializeAll(ServerLevel level) {
-        VerificationWorld.materializePlacements(level, "vs24_");
+        VerificationWorld.materializePlacements(level, "chapter01/moon_forest/");
     }
 
     private static void captureRootPassages(ServerLevel level, Map<BlockPos, BlockState> out) {
-        for (String id : List.of("understory:vs24_molder_root_forced", "understory:vs24_molder_root_shortcut", "understory:vs24_molder_root_detour")) {
+        for (String id : List.of("understory:chapter01/moon_forest/molder_root_forced", "understory:chapter01/moon_forest/molder_root_shortcut", "understory:chapter01/moon_forest/molder_root_detour")) {
             PlacementDefinition placement = UnderstoryContentManager.placements().get(ResourceLocation.parse(id));
             if (placement == null) {
                 continue;
@@ -186,9 +186,9 @@ public final class Vs24MoonlightEnvironmentVerification {
     }
 
     private static void verifyDefinitions(VerificationChecker check) {
-        long streak = placementsWithPrefix("vs24_moonlight_streak");
-        long roots = placementsWithPrefix("vs24_molder_root");
-        long beasts = placementsWithPrefix("vs24_waiting_beast");
+        long streak = placementsWithPrefix("chapter01/moon_forest/moonlight_streak");
+        long roots = placementsWithPrefix("chapter01/moon_forest/molder_root");
+        long beasts = placementsWithPrefix("chapter01/moon_forest/waiting_beast");
         check.expect(streak == 1, "月光の筋の配置定義がある");
         check.expect(roots == 3, "没腐の根が強制・近道・寄り道の3節定義されている");
         check.expect(beasts >= 4 && beasts <= 6, "待ちぼうけの獣が正典数の4〜6体定義されている");
@@ -221,13 +221,13 @@ public final class Vs24MoonlightEnvironmentVerification {
 
     private static void verifyMolderRoots(VerificationChecker check, ServerLevel level, ContentPlacementData placements, List<ServerPlayer> players) {
         Map<String, Optional<Long>> roots = new HashMap<>();
-        roots.put("forced", placements.materializedPosition("understory:vs24_molder_root_forced"));
-        roots.put("shortcut", placements.materializedPosition("understory:vs24_molder_root_shortcut"));
-        roots.put("detour", placements.materializedPosition("understory:vs24_molder_root_detour"));
+        roots.put("forced", placements.materializedPosition("understory:chapter01/moon_forest/molder_root_forced"));
+        roots.put("shortcut", placements.materializedPosition("understory:chapter01/moon_forest/molder_root_shortcut"));
+        roots.put("detour", placements.materializedPosition("understory:chapter01/moon_forest/molder_root_detour"));
         check.expect(roots.values().stream().allMatch(Optional::isPresent), "没腐の根3節が配置台帳へ記録される");
-        PlacementDefinition forced = UnderstoryContentManager.placements().get(ResourceLocation.fromNamespaceAndPath("understory", "vs24_molder_root_forced"));
-        PlacementDefinition shortcut = UnderstoryContentManager.placements().get(ResourceLocation.fromNamespaceAndPath("understory", "vs24_molder_root_shortcut"));
-        PlacementDefinition detour = UnderstoryContentManager.placements().get(ResourceLocation.fromNamespaceAndPath("understory", "vs24_molder_root_detour"));
+        PlacementDefinition forced = UnderstoryContentManager.placements().get(ResourceLocation.fromNamespaceAndPath("understory", "chapter01/moon_forest/molder_root_forced"));
+        PlacementDefinition shortcut = UnderstoryContentManager.placements().get(ResourceLocation.fromNamespaceAndPath("understory", "chapter01/moon_forest/molder_root_shortcut"));
+        PlacementDefinition detour = UnderstoryContentManager.placements().get(ResourceLocation.fromNamespaceAndPath("understory", "chapter01/moon_forest/molder_root_detour"));
         check.expect(forced != null && shortcut != null && detour != null
                         && MoonlightEnvironmentService.rootRadius(forced) == 4
                         && MoonlightEnvironmentService.rootRadius(shortcut) == 2
@@ -242,7 +242,7 @@ public final class Vs24MoonlightEnvironmentVerification {
                 continue;
             }
             BlockPos base = BlockPos.of(root.getValue().orElseThrow());
-            ResourceLocation placementId = ResourceLocation.fromNamespaceAndPath("understory", "vs24_molder_root_" + root.getKey());
+            ResourceLocation placementId = ResourceLocation.fromNamespaceAndPath("understory", "chapter01/moon_forest/molder_root_" + root.getKey());
             PlacementDefinition placement = UnderstoryContentManager.placements().get(placementId);
             for (BlockPos wall : MoonlightEnvironmentService.rootWallPositions(base,
                     MoonlightEnvironmentService.rootAxis(placement), MoonlightEnvironmentService.rootRadius(placement))) {
@@ -310,7 +310,7 @@ public final class Vs24MoonlightEnvironmentVerification {
         beast.resetToPatrol();
         com.understory.salvage.SalvageObjectEntity fruitObject = new com.understory.salvage.SalvageObjectEntity(
                 com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
-        fruitObject.configure("understory:vs24_test_eve_fruit", com.understory.salvage.SalvageObjectData.WORLD_UNIQUE,
+        fruitObject.configure("understory:test/vs24/eve_fruit", com.understory.salvage.SalvageObjectData.WORLD_UNIQUE,
                 java.util.Optional.empty(), java.util.Optional.empty(),
                 new net.minecraft.world.item.ItemStack(com.understory.item.UnderstoryItems.EVE_FRUIT.get()));
         boolean fruitPicked = com.understory.salvage.SalvagePickupService.tryPickup(player, fruitObject);
@@ -381,7 +381,7 @@ public final class Vs24MoonlightEnvironmentVerification {
     private static List<WaitingBeastEntity> waitingBeasts(ServerLevel level) {
         return level.getEntitiesOfClass(WaitingBeastEntity.class,
                 new AABB(220, 45, -60, 420, 110, 110),
-                entity -> entity.placementId().startsWith("understory:vs24_waiting_beast") && !entity.isRemoved());
+                entity -> entity.placementId().startsWith("understory:chapter01/moon_forest/waiting_beast") && !entity.isRemoved());
     }
 
     private static void verifyMoonlightCycle(VerificationChecker check, MinecraftServer server, ServerLevel level,

@@ -59,11 +59,11 @@ public final class Vs20PrologueVerification {
             "landing_point", "nomi_seat_rock", "tidepool_scatter", "communal_heap",
             "predecessor_shore", "stagnant_hollow", "scenic_cape");
     private static final List<String> BOOKS = List.of(
-            "vs20_tx00_f01_moon_picture", "vs20_tx00_f02_unaddressed_letter", "vs20_tx00_f03_festival_ticket",
-            "vs20_tx00_f04_work_log", "vs20_tx00_f05_song_verse", "vs20_tx00_f06_design_note");
+            "chapter01/drift_beach/tx00_f01_moon_picture", "chapter01/drift_beach/tx00_f02_unaddressed_letter", "chapter01/drift_beach/tx00_f03_festival_ticket",
+            "chapter01/drift_beach/tx00_f04_work_log", "chapter01/drift_beach/tx00_f05_song_verse", "chapter01/drift_beach/tx00_f06_design_note");
     private static final List<String> GRAFFITI = List.of(
-            "vs20_tx00_grf01_return_note", "vs20_tx00_grf02_do_not_lose_bin", "vs20_tx00_grf03_same_discard_gather",
-            "vs20_tx00_grf04_toward_lights", "vs20_tx00_grf05_hollow_warning");
+            "chapter01/drift_beach/tx00_grf01_return_note", "chapter01/drift_beach/tx00_grf02_do_not_lose_bin", "chapter01/drift_beach/tx00_grf03_same_discard_gather",
+            "chapter01/drift_beach/tx00_grf04_toward_lights", "chapter01/drift_beach/tx00_grf05_hollow_warning");
     private static final Map<String, List<String>> EXPECTED_PAGES = Map.of(
             "understory:prologue_f01_moon_picture", List.of(
                     "むかし、木に、ひとつだけ実がなりました。",
@@ -85,11 +85,11 @@ public final class Vs20PrologueVerification {
                     "案：入口の箱　・箱は両側に口を持つものとする。　・入る者は、自分の箱から入ること。　・返礼は、届きしだい箱に入れて返すものとする。",
                     "案：淀みの窪地　・届かなかったものは、窪地へ置く。　・窪地は増やさない。——滲むことは、止められない。　（補遺：本件は——）［以下かすれて読めない］"));
     private static final Map<String, String> EXPECTED_GRAFFITI = Map.of(
-            "vs20_tx00_grf01_return_note", "次の者へ——　帰りは、自分の箱の口からだ。　口は浜に残る。持ち去ると、閉まる。",
-            "vs20_tx00_grf02_do_not_lose_bin", "箱を見失うな。　見える箱は、帰りの口だ。　分からなくなったら、打ち上がった浜に戻れ。",
-            "vs20_tx00_grf03_same_discard_gather", "気づいたことを書く。　紙は紙のほうへ、鉄は鉄のほうへ集まる。　同じ捨て方の物は、同じ場所に集まる——理由は分からない。",
-            "vs20_tx00_grf04_toward_lights", "迷ったら、灯りのある方へ。　その先に、人の集う場所がある。　おれは、そこへ向かう。",
-            "vs20_tx00_grf05_hollow_warning", "気をつけろ——窪地の物は淀んでいる。　長く淀んだものは、動き出す。　おれも、ひとつ置いていった。");
+            "chapter01/drift_beach/tx00_grf01_return_note", "次の者へ——　帰りは、自分の箱の口からだ。　口は浜に残る。持ち去ると、閉まる。",
+            "chapter01/drift_beach/tx00_grf02_do_not_lose_bin", "箱を見失うな。　見える箱は、帰りの口だ。　分からなくなったら、打ち上がった浜に戻れ。",
+            "chapter01/drift_beach/tx00_grf03_same_discard_gather", "気づいたことを書く。　紙は紙のほうへ、鉄は鉄のほうへ集まる。　同じ捨て方の物は、同じ場所に集まる——理由は分からない。",
+            "chapter01/drift_beach/tx00_grf04_toward_lights", "迷ったら、灯りのある方へ。　その先に、人の集う場所がある。　おれは、そこへ向かう。",
+            "chapter01/drift_beach/tx00_grf05_hollow_warning", "気をつけろ——窪地の物は淀んでいる。　長く淀んだものは、動き出す。　おれも、ひとつ置いていった。");
     private static final BlockPos TEST_BIN = new BlockPos(6200, 80, 6200);
     private static final BlockPos TEST_MOUTH = new BlockPos(6204, 65, 6200);
 
@@ -173,18 +173,18 @@ public final class Vs20PrologueVerification {
         int rune = 0;
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
             String path = entry.getKey().getPath();
-            if (!path.startsWith("vs20_")) {
+            if (!path.startsWith("chapter01/drift_beach/")) {
                 continue;
             }
-            if (path.startsWith("vs20_molder_material_")) {
+            if (path.startsWith("chapter01/drift_beach/molder_material_")) {
                 molder++;
-            } else if (path.startsWith("vs20_improvised_")) {
+            } else if (path.startsWith("chapter01/drift_beach/improvised_")) {
                 improvised++;
             } else if (BOOKS.contains(path)) {
                 books++;
             } else if (GRAFFITI.contains(path)) {
                 graffiti++;
-            } else if ("vs20_tx00_cip01_rune_fragment".equals(path)) {
+            } else if ("chapter01/drift_beach/tx00_cip01_rune_fragment".equals(path)) {
                 rune++;
             }
         }
@@ -199,7 +199,7 @@ public final class Vs20PrologueVerification {
     }
 
     private static void materializeAll(VerificationChecker check, ServerLevel country) {
-        VerificationWorld.MaterializeResult result = VerificationWorld.materializePlacements(country, "vs20_");
+        VerificationWorld.MaterializeResult result = VerificationWorld.materializePlacements(country, "chapter01/drift_beach/");
         check.expect(result.total() == 21 && result.materialized() == result.total(), "VS-20配置21件が冪等に実体化される");
     }
 
@@ -268,7 +268,7 @@ public final class Vs20PrologueVerification {
         check.expect(nomi.met() && "ノミ「来たか。待っていた」".equals(nomi.lastMessage()),
                 "座り岩でノミの確定文による出会いが始まる");
 
-        SalvageObjectEntity firstBook = findObject(country, "understory:vs20_tx00_f01_moon_picture");
+        SalvageObjectEntity firstBook = findObject(country, "understory:chapter01/drift_beach/tx00_f01_moon_picture");
         check.expect(firstBook != null, "潮溜まりに拾得トークンの漂着文書がある");
         if (firstBook == null) {
             return;
@@ -360,7 +360,7 @@ public final class Vs20PrologueVerification {
     }
 
     private static void prepareIsolatedPlacements(ServerLevel country, ContentPlacementData placementData) {
-        for (String key : placementData.takenView().keySet().stream().filter(key -> key.startsWith("understory:vs20_")).toList()) {
+        for (String key : placementData.takenView().keySet().stream().filter(key -> key.startsWith("understory:chapter01/drift_beach/")).toList()) {
             placementData.clearPlacement(key);
         }
         removePrologueEntities(country);
@@ -370,7 +370,7 @@ public final class Vs20PrologueVerification {
         List<SalvageObjectEntity> entities = country.getEntitiesOfClass(
                 SalvageObjectEntity.class,
                 new AABB(-160.0, 0.0, -180.0, 180.0, 160.0, 180.0),
-                entity -> entity.placementId().startsWith("understory:vs20_"));
+                entity -> entity.placementId().startsWith("understory:chapter01/drift_beach/"));
         entities.forEach(entity -> entity.discard());
     }
 
@@ -378,7 +378,7 @@ public final class Vs20PrologueVerification {
         return country.getEntitiesOfClass(
                 SalvageObjectEntity.class,
                 new AABB(-160.0, 0.0, -180.0, 180.0, 160.0, 180.0),
-                entity -> entity.placementId().startsWith("understory:vs20_")).size();
+                entity -> entity.placementId().startsWith("understory:chapter01/drift_beach/")).size();
     }
 
     private static SalvageObjectEntity findObject(ServerLevel country, String placementId) {

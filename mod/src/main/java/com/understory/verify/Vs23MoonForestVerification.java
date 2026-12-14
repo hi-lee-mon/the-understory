@@ -64,37 +64,37 @@ public final class Vs23MoonForestVerification {
             "moon_view_hut", "moon_reading_hill", "picking_hill");
 
     private static final List<String> STRUCTURES = List.of(
-            "vs23_moon_letter_entrance", "vs23_moon_approach_path", "vs23_moon_orchard",
-            "vs23_moon_view_hut", "vs23_moon_twice_storage", "vs23_moon_predecessor_camp",
-            "vs23_moon_reading_hill_stone", "vs23_moon_arena_pedestal");
+            "chapter01/moon_forest/moon_letter_entrance", "chapter01/moon_forest/moon_approach_path", "chapter01/moon_forest/moon_orchard",
+            "chapter01/moon_forest/moon_view_hut", "chapter01/moon_forest/moon_twice_storage", "chapter01/moon_forest/moon_predecessor_camp",
+            "chapter01/moon_forest/moon_reading_hill_stone", "chapter01/moon_forest/moon_arena_pedestal");
 
     private static final Map<String, String> WRITTEN_FRAGMENTS = new LinkedHashMap<>();
     static {
-        WRITTEN_FRAGMENTS.put("vs23_page1", "満月の夜にだけ実る実の木");
-        WRITTEN_FRAGMENTS.put("vs23_page2", "摘みに来る人だ");
-        WRITTEN_FRAGMENTS.put("vs23_page3", "何百枚も、同じ文です");
-        WRITTEN_FRAGMENTS.put("vs23_page4", "今日も書いています");
-        WRITTEN_FRAGMENTS.put("vs23_page5", "頁はそこで終わっています");
-        WRITTEN_FRAGMENTS.put("vs23_drafts", "結末は");
-        WRITTEN_FRAGMENTS.put("vs23_newest_letter", "まだ書かれていない");
-        WRITTEN_FRAGMENTS.put("vs23_oldest_letter", "樹皮に食い込みかけ");
-        WRITTEN_FRAGMENTS.put("vs23_calendar", "次の日の欄だけが真白いまま");
-        WRITTEN_FRAGMENTS.put("vs23_end1", "実は、摘まれて終わるのか");
-        WRITTEN_FRAGMENTS.put("vs23_end2", "手紙は、届いて終わるのか");
-        WRITTEN_FRAGMENTS.put("vs23_end3", "月は、満ちて終わるのか");
-        WRITTEN_FRAGMENTS.put("vs23_end4", "欠けたまま、終われるのか");
+        WRITTEN_FRAGMENTS.put("chapter01/moon_forest/page1", "満月の夜にだけ実る実の木");
+        WRITTEN_FRAGMENTS.put("chapter01/moon_forest/page2", "摘みに来る人だ");
+        WRITTEN_FRAGMENTS.put("chapter01/moon_forest/page3", "何百枚も、同じ文です");
+        WRITTEN_FRAGMENTS.put("chapter01/moon_forest/page4", "今日も書いています");
+        WRITTEN_FRAGMENTS.put("chapter01/moon_forest/page5", "頁はそこで終わっています");
+        WRITTEN_FRAGMENTS.put("chapter01/moon_forest/drafts", "結末は");
+        WRITTEN_FRAGMENTS.put("chapter01/moon_forest/newest_letter", "まだ書かれていない");
+        WRITTEN_FRAGMENTS.put("chapter01/moon_forest/oldest_letter", "樹皮に食い込みかけ");
+        WRITTEN_FRAGMENTS.put("chapter01/moon_forest/calendar", "次の日の欄だけが真白いまま");
+        WRITTEN_FRAGMENTS.put("chapter01/moon_forest/end1", "実は、摘まれて終わるのか");
+        WRITTEN_FRAGMENTS.put("chapter01/moon_forest/end2", "手紙は、届いて終わるのか");
+        WRITTEN_FRAGMENTS.put("chapter01/moon_forest/end3", "月は、満ちて終わるのか");
+        WRITTEN_FRAGMENTS.put("chapter01/moon_forest/end4", "欠けたまま、終われるのか");
     }
 
     private static final Map<String, String> ENVIRONMENT_TEXTS = new LinkedHashMap<>();
     static {
-        ENVIRONMENT_TEXTS.put("vs23_tx01_grf01a", "見回りの径");
-        ENVIRONMENT_TEXTS.put("vs23_tx01_grf01b", "実はまだ実っていません");
-        ENVIRONMENT_TEXTS.put("vs23_tx01_grf01c", "見回り中　間もなく戻ります");
-        ENVIRONMENT_TEXTS.put("vs23_tx01_grf01d", "帰り道　→");
-        ENVIRONMENT_TEXTS.put("vs23_tx01_grf02", "何百年も月を見てる");
-        ENVIRONMENT_TEXTS.put("vs23_tx01_grf03", "狼は翁の見回りをしてる");
-        ENVIRONMENT_TEXTS.put("vs23_tx01_grf04", "全部集めれば、月は直る");
-        ENVIRONMENT_TEXTS.put("vs23_tx01_grf05", "実を守る番犬らしい");
+        ENVIRONMENT_TEXTS.put("chapter01/moon_forest/tx01_grf01a", "見回りの径");
+        ENVIRONMENT_TEXTS.put("chapter01/moon_forest/tx01_grf01b", "実はまだ実っていません");
+        ENVIRONMENT_TEXTS.put("chapter01/moon_forest/tx01_grf01c", "見回り中　間もなく戻ります");
+        ENVIRONMENT_TEXTS.put("chapter01/moon_forest/tx01_grf01d", "帰り道　→");
+        ENVIRONMENT_TEXTS.put("chapter01/moon_forest/tx01_grf02", "何百年も月を見てる");
+        ENVIRONMENT_TEXTS.put("chapter01/moon_forest/tx01_grf03", "狼は翁の見回りをしてる");
+        ENVIRONMENT_TEXTS.put("chapter01/moon_forest/tx01_grf04", "全部集めれば、月は直る");
+        ENVIRONMENT_TEXTS.put("chapter01/moon_forest/tx01_grf05", "実を守る番犬らしい");
     }
 
     private Vs23MoonForestVerification() {
@@ -111,7 +111,7 @@ public final class Vs23MoonForestVerification {
         tickStarted = false;
         VISIBLE_CHUNKS.clear();
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
-            if (!entry.getKey().getPath().startsWith("vs23_")) {
+            if (!entry.getKey().getPath().startsWith("chapter01/moon_forest/")) {
                 continue;
             }
             Optional<Position> position = ContentPlacementService.resolvePosition(entry.getValue());
@@ -171,7 +171,7 @@ public final class Vs23MoonForestVerification {
             // 手動確認で拾われた世界一意品が残っていても、検証入力はVS-23配置単位で隔離する。
             // 終了時は全体スナップショットへ戻すため、本番側の取得済み状態は失われない。
             for (ResourceLocation id : UnderstoryContentManager.placements().keySet()) {
-                if (id.getPath().startsWith("vs23_")) {
+                if (id.getPath().startsWith("chapter01/moon_forest/")) {
                     placements.clearPlacement(id.toString());
                 }
             }
@@ -223,18 +223,18 @@ public final class Vs23MoonForestVerification {
         }
         check.expect(anchors, "月の林の探索アンカーがVS-09地形配置表へ揃っている");
         long placements = UnderstoryContentManager.placements().keySet().stream()
-                .filter(id -> id.getPath().startsWith("vs23_")).count();
+                .filter(id -> id.getPath().startsWith("chapter01/moon_forest/")).count();
         check.expect(placements >= 45, "VS-23の構造物・断片・宝箱・環境文字配置が定義されている");
     }
 
     private static void materializeAll(ServerLevel level) {
-        VerificationWorld.materializePlacements(level, "vs23_");
+        VerificationWorld.materializePlacements(level, "chapter01/moon_forest/");
     }
 
     private static void verifySalvageVisibility(VerificationChecker check, ServerLevel level) {
         List<String> obstructed = new ArrayList<>();
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
-            if (!entry.getKey().getPath().startsWith("vs23_") || !"salvage_object".equals(entry.getValue().type())) {
+            if (!entry.getKey().getPath().startsWith("chapter01/moon_forest/") || !"salvage_object".equals(entry.getValue().type())) {
                 continue;
             }
             SalvageObjectEntity entity = salvageEntity(level, entry.getKey().getPath());
@@ -254,20 +254,20 @@ public final class Vs23MoonForestVerification {
     }
 
     private static void verifyStructures(VerificationChecker check, ServerLevel level) {
-        checkFeatureAt(check, level, "vs23_moon_letter_entrance", 0, 4, 0, Blocks.SPRUCE_LOG, "手紙の径口の門がある");
-        checkFeatureAt(check, level, "vs23_moon_letter_entrance", 3, 1, -2, Blocks.OAK_LOG, "手紙の葉を載せる木がある");
-        checkFeatureAt(check, level, "vs23_moon_letter_entrance", 4, 3, -2, Blocks.OAK_LEAVES, "径口の葉の塊が視認できる");
-        checkFeatureAt(check, level, "vs23_moon_approach_path", -3, 1, -2, Blocks.STONE_BRICK_WALL, "参道の石標がある");
-        checkFeatureAt(check, level, "vs23_moon_orchard", -4, 1, -3, Blocks.OAK_LOG, "果樹園の木列がある");
-        checkFeatureAt(check, level, "vs23_moon_orchard", 4, 1, 3, Blocks.OAK_LOG, "宝箱や立て札が果樹園の木を食い替えない");
-        checkFeatureAt(check, level, "vs23_moon_orchard", 1, 1, 5, Blocks.OAK_FENCE, "果樹園の囲いがある");
-        checkFeatureAt(check, level, "vs23_moon_view_hut", 1, 1, -1, Blocks.CARTOGRAPHY_TABLE, "月見翁の書き机がある");
-        checkFeatureAt(check, level, "vs23_moon_view_hut", -1, 1, -1, Blocks.BOOKSHELF, "小屋の書架がある");
-        checkFeatureAt(check, level, "vs23_moon_twice_storage", 0, 1, 0, Blocks.BARREL, "二度棄ての物置がある");
-        checkFeatureAt(check, level, "vs23_moon_predecessor_camp", 0, 1, 0, Blocks.CAMPFIRE, "前任の露営がある");
-        checkFeatureAt(check, level, "vs23_moon_reading_hill_stone", 0, 1, 0, Blocks.STONE_BRICK_SLAB, "月読みの丘の石座がある");
-        checkFeatureAt(check, level, "vs23_moon_arena_pedestal", 0, 2, 0, Blocks.CHISELED_STONE_BRICKS, "アリーナ台座がある");
-        for (String chest : List.of("vs23_loot_chest_entrance", "vs23_loot_chest_orchard", "vs23_loot_chest_camp", "vs23_loot_chest_hill")) {
+        checkFeatureAt(check, level, "chapter01/moon_forest/moon_letter_entrance", 0, 4, 0, Blocks.SPRUCE_LOG, "手紙の径口の門がある");
+        checkFeatureAt(check, level, "chapter01/moon_forest/moon_letter_entrance", 3, 1, -2, Blocks.OAK_LOG, "手紙の葉を載せる木がある");
+        checkFeatureAt(check, level, "chapter01/moon_forest/moon_letter_entrance", 4, 3, -2, Blocks.OAK_LEAVES, "径口の葉の塊が視認できる");
+        checkFeatureAt(check, level, "chapter01/moon_forest/moon_approach_path", -3, 1, -2, Blocks.STONE_BRICK_WALL, "参道の石標がある");
+        checkFeatureAt(check, level, "chapter01/moon_forest/moon_orchard", -4, 1, -3, Blocks.OAK_LOG, "果樹園の木列がある");
+        checkFeatureAt(check, level, "chapter01/moon_forest/moon_orchard", 4, 1, 3, Blocks.OAK_LOG, "宝箱や立て札が果樹園の木を食い替えない");
+        checkFeatureAt(check, level, "chapter01/moon_forest/moon_orchard", 1, 1, 5, Blocks.OAK_FENCE, "果樹園の囲いがある");
+        checkFeatureAt(check, level, "chapter01/moon_forest/moon_view_hut", 1, 1, -1, Blocks.CARTOGRAPHY_TABLE, "月見翁の書き机がある");
+        checkFeatureAt(check, level, "chapter01/moon_forest/moon_view_hut", -1, 1, -1, Blocks.BOOKSHELF, "小屋の書架がある");
+        checkFeatureAt(check, level, "chapter01/moon_forest/moon_twice_storage", 0, 1, 0, Blocks.BARREL, "二度棄ての物置がある");
+        checkFeatureAt(check, level, "chapter01/moon_forest/moon_predecessor_camp", 0, 1, 0, Blocks.CAMPFIRE, "前任の露営がある");
+        checkFeatureAt(check, level, "chapter01/moon_forest/moon_reading_hill_stone", 0, 1, 0, Blocks.STONE_BRICK_SLAB, "月読みの丘の石座がある");
+        checkFeatureAt(check, level, "chapter01/moon_forest/moon_arena_pedestal", 0, 2, 0, Blocks.CHISELED_STONE_BRICKS, "アリーナ台座がある");
+        for (String chest : List.of("chapter01/moon_forest/loot_chest_entrance", "chapter01/moon_forest/loot_chest_orchard", "chapter01/moon_forest/loot_chest_camp", "chapter01/moon_forest/loot_chest_hill")) {
             checkFeatureAt(check, level, chest, 0, 0, 0, Blocks.CHEST, chest + " が宝箱として置かれる");
         }
     }
@@ -284,7 +284,7 @@ public final class Vs23MoonForestVerification {
         players.add(player);
         player.getInventory().clearContent();
         int visibleScraps = 0;
-        for (String scrapId : List.of("vs23_letter_scrap_entrance_1", "vs23_letter_scrap_entrance_2", "vs23_letter_scrap_approach")) {
+        for (String scrapId : List.of("chapter01/moon_forest/letter_scrap_entrance_1", "chapter01/moon_forest/letter_scrap_entrance_2", "chapter01/moon_forest/letter_scrap_approach")) {
             SalvageObjectEntity scrap = salvageEntity(level, scrapId);
             if (scrap != null && scrap.carriedItem().is(Items.PAPER)
                     && scrap.carriedItem().getDisplayName().getString().contains("摘みに来る人へ　もうすぐですよ")) {
@@ -354,7 +354,7 @@ public final class Vs23MoonForestVerification {
         ItemStack basket = player.getInventory().items.stream()
                 .filter(stack -> stack.is(UnderstoryItems.PICKING_BASKET.get())).findFirst().orElse(ItemStack.EMPTY);
         if (basket.isEmpty()) {
-            SalvageObjectEntity entity = salvageEntity((ServerLevel) player.level(), "vs23_picking_basket");
+            SalvageObjectEntity entity = salvageEntity((ServerLevel) player.level(), "chapter01/moon_forest/picking_basket");
             if (entity != null) {
                 SalvagePickupService.tryPickup(player, entity);
                 basket = player.getInventory().items.stream()
@@ -390,7 +390,7 @@ public final class Vs23MoonForestVerification {
         players.add(second);
         first.getInventory().clearContent();
         second.getInventory().clearContent();
-        String chestId = "understory:vs23_loot_chest_entrance";
+        String chestId = "understory:chapter01/moon_forest/loot_chest_entrance";
         MoonForestContentService.openLootChest(first, chestId);
         int firstCount = first.getInventory().items.stream().mapToInt(ItemStack::getCount).sum();
         MoonForestContentService.openLootChest(first, chestId);

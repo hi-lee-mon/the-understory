@@ -49,16 +49,16 @@ public final class Vs22VillageCoreVerification {
     private static final Map<Long, Boolean> VILLAGE_LIFECYCLE_FORCED_BEFORE = new java.util.HashMap<>();
 
     private static final List<String> STRUCTURES = List.of(
-            "vs22_village_common_bin_shelter",
-            "vs22_village_common_discard_site",
-            "vs22_village_archive",
-            "vs22_village_newspaper_office",
-            "vs22_village_bulletin_board",
-            "vs22_village_listening_place",
-            "vs22_village_resident_home",
-            "vs22_village_visitor_lodging",
-            "vs22_village_training_hall",
-            "vs22_village_naming_stand");
+            "chapter01/village/village_common_bin_shelter",
+            "chapter01/village/village_common_discard_site",
+            "chapter01/village/village_archive",
+            "chapter01/village/village_newspaper_office",
+            "chapter01/village/village_bulletin_board",
+            "chapter01/village/village_listening_place",
+            "chapter01/village/village_resident_home",
+            "chapter01/village/village_visitor_lodging",
+            "chapter01/village/village_training_hall",
+            "chapter01/village/village_naming_stand");
 
     private Vs22VillageCoreVerification() {
     }
@@ -83,7 +83,7 @@ public final class Vs22VillageCoreVerification {
             level.getChunkSource().getChunk(chunkX, chunkZ, true);
         }
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
-            if (!entry.getKey().getPath().startsWith("vs22_village_")) {
+            if (!entry.getKey().getPath().startsWith("chapter01/village/village_")) {
                 continue;
             }
             Optional<Position> position = ContentPlacementService.resolvePosition(entry.getValue());
@@ -155,7 +155,7 @@ public final class Vs22VillageCoreVerification {
         int npcs = 0;
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
             String path = entry.getKey().getPath();
-            if (!path.startsWith("vs22_village_")) {
+            if (!path.startsWith("chapter01/village/village_")) {
                 continue;
             }
             PlacementDefinition placement = entry.getValue();
@@ -179,7 +179,7 @@ public final class Vs22VillageCoreVerification {
         int total = 0;
         int handled = 0;
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
-            if (!entry.getKey().getPath().startsWith("vs22_village_")) {
+            if (!entry.getKey().getPath().startsWith("chapter01/village/village_")) {
                 continue;
             }
             total++;
@@ -200,16 +200,16 @@ public final class Vs22VillageCoreVerification {
 
     private static void verifyStructures(VerificationChecker check, ServerLevel level) {
         checkStructure(check, level, "village_common_bin", com.understory.block.UnderstoryBlocks.VILLAGE_COMMON_BIN.get(), "共同ゴミ箱が残る");
-        checkFeatureAt(check, level, "vs22_village_common_discard_site", 0, 1, 0, Blocks.COMPOSTER, "共同の捨て場がある");
-        checkFeatureAt(check, level, "vs22_village_archive", 0, 1, 0, Blocks.LECTERN, "図鑑部屋がある");
+        checkFeatureAt(check, level, "chapter01/village/village_common_discard_site", 0, 1, 0, Blocks.COMPOSTER, "共同の捨て場がある");
+        checkFeatureAt(check, level, "chapter01/village/village_archive", 0, 1, 0, Blocks.LECTERN, "図鑑部屋がある");
         checkStructure(check, level, "village_archive_plot", Blocks.BOOKSHELF, "図鑑部屋に書架がある");
-        checkFeatureAt(check, level, "vs22_village_newspaper_office", -1, 1, 0, Blocks.CARTOGRAPHY_TABLE, "村報発行所がある");
-        checkFeatureAt(check, level, "vs22_village_bulletin_board", 0, 1, 1, Blocks.LECTERN, "掲示板がある");
-        checkFeatureAt(check, level, "vs22_village_listening_place", 0, 1, 0, Blocks.JUKEBOX, "聞き役の場に再生器がある");
-        checkFeatureAt(check, level, "vs22_village_resident_home", -1, 1, 0, Blocks.CHEST, "縁の民の住処がある");
-        checkFeatureAt(check, level, "vs22_village_visitor_lodging", 0, 1, -1, Blocks.CHEST, "訪問客の滞在場がある");
-        checkFeatureAt(check, level, "vs22_village_training_hall", 0, 1, 0, com.understory.block.UnderstoryBlocks.SALVAGE_FORGE.get(), "共同鍛錬場がある");
-        checkFeatureAt(check, level, "vs22_village_naming_stand", 0, 1, 0, com.understory.block.UnderstoryBlocks.NAMING_STAND.get(), "名付けの台がある");
+        checkFeatureAt(check, level, "chapter01/village/village_newspaper_office", -1, 1, 0, Blocks.CARTOGRAPHY_TABLE, "村報発行所がある");
+        checkFeatureAt(check, level, "chapter01/village/village_bulletin_board", 0, 1, 1, Blocks.LECTERN, "掲示板がある");
+        checkFeatureAt(check, level, "chapter01/village/village_listening_place", 0, 1, 0, Blocks.JUKEBOX, "聞き役の場に再生器がある");
+        checkFeatureAt(check, level, "chapter01/village/village_resident_home", -1, 1, 0, Blocks.CHEST, "縁の民の住処がある");
+        checkFeatureAt(check, level, "chapter01/village/village_visitor_lodging", 0, 1, -1, Blocks.CHEST, "訪問客の滞在場がある");
+        checkFeatureAt(check, level, "chapter01/village/village_training_hall", 0, 1, 0, com.understory.block.UnderstoryBlocks.SALVAGE_FORGE.get(), "共同鍛錬場がある");
+        checkFeatureAt(check, level, "chapter01/village/village_naming_stand", 0, 1, 0, com.understory.block.UnderstoryBlocks.NAMING_STAND.get(), "名付けの台がある");
     }
 
     private static void checkFeatureAt(

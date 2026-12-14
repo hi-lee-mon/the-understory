@@ -313,7 +313,7 @@ public final class NomiService {
 
     /** 小島側の環境再提示。プレイヤーから魔法の線を引かず、浅瀬の標と林側の灯りそのものを瞬かせる。 */
     private static void showMoonlitEnvironmentCue(ServerPlayer player, BlockPos target, boolean stronger) {
-        ResourceLocation markerId = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "vs32_shallows_marker");
+        ResourceLocation markerId = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "chapter01/moonlit_islet/shallows_marker");
         var markerPlacement = UnderstoryContentManager.placements().get(markerId);
         if (markerPlacement != null) {
             com.understory.salvage.ContentPlacementService.resolvePosition(markerPlacement)

@@ -30,7 +30,7 @@ import java.util.UUID;
 public final class MoonlitTrialService {
     public static final String ENCOUNTER_KEY = "moonlit_trial";
     public static final String DATA_NAME = "understory_moonlit_trial";
-    public static final String CORE_PLACEMENT_ID = "understory:vs32_moonlit_trial_core";
+    public static final String CORE_PLACEMENT_ID = "understory:chapter01/moonlit_islet/moonlit_trial_core";
     private static final int TICK_INTERVAL = 20;
     private static final int EXPOSE_TIMEOUT_TICKS = 30 * 20;
     private static final int EMPTY_REARM_TICKS = 5 * 20;

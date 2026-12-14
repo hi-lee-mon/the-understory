@@ -124,7 +124,7 @@ public final class Vs33MoonForestDensityVerification {
         }
 
         long clusterCount = placementsOfType("structure")
-                .filter(entry -> entry.getKey().getPath().startsWith("vs33_density_"))
+                .filter(entry -> entry.getKey().getPath().startsWith("chapter01/moon_forest/density_"))
                 .count();
         long materialCount = forestMaterialPlacements().count();
         long shortcutMaterials = forestMaterialPlacements()
@@ -132,17 +132,22 @@ public final class Vs33MoonForestDensityVerification {
         long detourMaterials = forestMaterialPlacements()
                 .filter(entry -> entry.getKey().getPath().contains("detour")).count();
         long newEnvironmentTexts = placementsOfType("environment_text")
-                .filter(entry -> entry.getKey().getPath().startsWith("vs33")).count();
+                .filter(entry -> entry.getKey().getPath().startsWith("chapter01/moon_forest/density_")
+                        || entry.getKey().getPath().startsWith("chapter01/moon_forest/material_")).count();
         check.expect(clusterCount == 9, "密度クラスタが主径・近道・寄り道・丘へ9箇所配置される");
         check.expect(materialCount == 20, "月の林の素材系拾得物がN-ECO-602の下限20個へ入る");
         check.expect(shortcutMaterials == 4 && detourMaterials == 4,
                 "近道・寄り道へそれぞれ4点の素材得益がある");
         check.expect(newEnvironmentTexts == 0, "S2-11は正典の断片/落書き数を増やさない");
-        check.expect(UnderstoryContentManager.placements().keySet().stream()
-                        .filter(id -> id.getPath().startsWith("vs23_tx01_grf0"))
-                        .filter(id -> id.getPath().length() <= "vs23_tx01_grf05".length())
-                        .count() >= 4,
-                "前任落書きの既存配置を削除していない");
+        long existingGraffiti = java.util.stream.Stream.of(
+                        "chapter01/moon_forest/tx01_grf01a", "chapter01/moon_forest/tx01_grf01b",
+                        "chapter01/moon_forest/tx01_grf01c", "chapter01/moon_forest/tx01_grf01d",
+                        "chapter01/moon_forest/tx01_grf02", "chapter01/moon_forest/tx01_grf03",
+                        "chapter01/moon_forest/tx01_grf04", "chapter01/moon_forest/tx01_grf05")
+                .filter(id -> UnderstoryContentManager.placements()
+                        .containsKey(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, id)))
+                .count();
+        check.expect(existingGraffiti == 8, "前任落書きの既存配置8件を削除していない");
 
         double mainLength = routeLength(forest, List.of(
                 "unwritten_orchard", "main_turn_before_hut", "moon_view_hut", "main_turn_before_reading", "moon_reading_hill"));
@@ -175,7 +180,7 @@ public final class Vs33MoonForestDensityVerification {
                 .filter(entry -> CHAPTER01_MATERIAL_ITEMS.contains(entry.getValue().itemId()))
                 .filter(entry -> entry.getValue().anchor().isPresent()
                         && "understory:moon_forest".equals(entry.getValue().anchor().orElseThrow().reef()))
-                .filter(entry -> !"vs23_predecessor_treasure".equals(entry.getKey().getPath()));
+                .filter(entry -> !"chapter01/moon_forest/predecessor_treasure".equals(entry.getKey().getPath()));
     }
 
 
@@ -231,7 +236,7 @@ public final class Vs33MoonForestDensityVerification {
                 continue;
             }
             String path = entry.getKey().getPath();
-            if (path.startsWith("vs23_") || path.startsWith("vs24_") || path.startsWith("vs33_")) {
+            if (path.startsWith("chapter01/moon_forest/")) {
                 entries.add(entry);
             }
         }
@@ -428,7 +433,7 @@ public final class Vs33MoonForestDensityVerification {
         int totalNewMaterials = 0;
         StringBuilder hidden = new StringBuilder();
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
-            if (!entry.getKey().getPath().startsWith("vs33_material_")) {
+            if (!entry.getKey().getPath().startsWith("chapter01/moon_forest/material_")) {
                 continue;
             }
             totalNewMaterials++;
@@ -459,7 +464,7 @@ public final class Vs33MoonForestDensityVerification {
     private static void verifySignsAndCanonCounts(VerificationChecker check, ServerLevel level) {
         ContentPlacementData placements = ContentPlacementService.placementData(level.getServer());
         boolean rotations = true;
-        for (String id : List.of("vs23_tx01_grf02", "vs23_tx01_grf03", "vs23_tx01_grf04", "vs23_tx01_grf05")) {
+        for (String id : List.of("chapter01/moon_forest/tx01_grf02", "chapter01/moon_forest/tx01_grf03", "chapter01/moon_forest/tx01_grf04", "chapter01/moon_forest/tx01_grf05")) {
             PlacementDefinition placement = UnderstoryContentManager.placements()
                     .get(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, id));
             Optional<Long> pos = placements.materializedPosition(TheUnderstory.MODID + ":" + id);
@@ -493,7 +498,7 @@ public final class Vs33MoonForestDensityVerification {
         ContentPlacementData placements = ContentPlacementService.placementData(server);
         Map<String, BlockPos> roots = new HashMap<>();
         for (String role : List.of("forced", "shortcut", "detour")) {
-            Optional<Long> pos = placements.materializedPosition("understory:vs24_molder_root_" + role);
+            Optional<Long> pos = placements.materializedPosition("understory:chapter01/moon_forest/molder_root_" + role);
             pos.ifPresent(value -> roots.put(role, BlockPos.of(value)));
         }
         check.expect(roots.size() == 3, "没腐の根3節が実体化している");
@@ -509,7 +514,7 @@ public final class Vs33MoonForestDensityVerification {
         boolean glintsVisible = true;
         for (String role : List.of("forced", "shortcut", "detour")) {
             PlacementDefinition rootPlacement = UnderstoryContentManager.placements()
-                    .get(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "vs24_molder_root_" + role));
+                    .get(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "chapter01/moon_forest/molder_root_" + role));
             glintsVisible &= rootPlacement != null && level.getBlockState(
                     MoonlightEnvironmentService.rootGlintPosition(roots.get(role), rootPlacement))
                     .is(UnderstoryBlocks.MOONLIGHT_STREAK.get());
