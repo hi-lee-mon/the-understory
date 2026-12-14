@@ -324,6 +324,8 @@ R-46 への実装回答は「開いた口だけを台帳へ残す」方式とす
 
 区画表示のための由来札は表示用で、拾った物品の分類へ持ち越さない。拾得時に由来コンポーネントを外すため、拾い直した没素材を再び捨てても由来物ではなく没素材として扱われる。3段拡張は `discardSiteGenerated` と非由来物の累積個数で決め、64個以上を増築上限とする。`SharedWorldStateData` と `ContentPlacementData` への追加はすべて省略時既定値を持つため、旧セーブの投棄履歴・個人層・配置済み状態を失わない。
 
+**HG-0106bの履歴寿命**：`PlayerDiscards.discardHistory` は生涯の全量正本ではなく、表示・検証用の直近32件ringへ限定する。生涯の事実は `discard_event_count`（投入イベント数）と `total_count`（物品個数）を分けたうえで、heap用に `heap_non_origin_count`・`origin_individual_count`・`heap_category:<5種>`・`heap_physical:<originType>|<itemId>`・`small_choice:<type>` へ蓄積する。集約量・拡張段階・実物漂着・由来不在表現・ノミ初回語り・序章小選択は履歴scanでなくこの統計を読む。村の書物は件数を生涯統計、明細を新しい順8件にする。旧履歴を持つv1/v2/v4セーブは、旧履歴の全量読込→既存統計補完→heap統計構築→小選択導出→ring化の順で一度だけ移行し、既存統計との二重計上を避ける。座行きの特大物はheap集計と個別由来集計から外し、由来物のaggregate fallback分だけをheap量へ戻す。統計は飽和加算とし、`heap_category`/`heap_physical`/`small_choice` の許可形やイベント連番keyをlintで止める。degrade分はHG-0106dで配達台帳側から合成するため、heap読み出しは統計projectionを入力に取る形へ分ける。
+
 
 ### 3.17 VS-18 実装メモ——由来物の章アフィニティ配達骨格
 

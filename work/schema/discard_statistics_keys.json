@@ -1,0 +1,36 @@
+{
+  "manifest_version": 1,
+  "updated": "2026-12-14",
+  "purpose": "PlayerDiscards.discardStatistics の許可key形。heap統計はイベント数ではなく分類数へ比例するkeyだけを許可する。",
+  "fixed_keys": [
+    "total_count",
+    "discard_event_count",
+    "heap_non_origin_count",
+    "origin_individual_count"
+  ],
+  "prefixes": {
+    "item:": {
+      "kind": "resource_location",
+      "event_growth": false
+    },
+    "chapter_affinity:": {
+      "kind": "affinity_id",
+      "event_growth": false
+    },
+    "heap_category:": {
+      "kind": "enum",
+      "allowed_values": ["wood", "soil", "stone", "fiber", "misc"],
+      "event_growth": false
+    },
+    "heap_physical:": {
+      "kind": "origin_type_pipe_item_id",
+      "allowed_origin_types": ["molder_material", "unclassifiable", "l1_bin", "l2_bin"],
+      "event_growth": false
+    },
+    "small_choice:": {
+      "kind": "enum",
+      "allowed_values": ["molder_material", "unclassifiable", "l1_bin", "l2_bin"],
+      "event_growth": false
+    }
+  }
+}

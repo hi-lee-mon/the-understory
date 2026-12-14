@@ -11,17 +11,19 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * VS-11：個別層プレイヤーデータの本番スキーマ。
  *
  * 保持対象：捨て場生成状態・個人没腐度・異物の発見者集合（個人が発見済みの異物ID）・
- * 投棄履歴/投棄統計・拾得履歴。断片/頁ロアの取得状態は JSON 側に置かず、必ずこの個別層へ置く。
+ * 投棄履歴（直近32件ring）/生涯投棄統計・拾得履歴。断片/頁ロアの取得状態は JSON 側に置かず、必ずこの個別層へ置く。
  *
  * 読み替え規則（12-U2-Q1）：schema_version を必ず保存する。後方互換拡張はフィールド追加のみとし、
  * 旧データに無い追加フィールドは optionalFieldOf の既定値で読む。既存フィールドの意味を変える破壊的変更は
@@ -39,7 +41,17 @@ public record PlayerDiscards(
         Set<String> registeredSalvageKeys,
         InvitationTriggerState invitationTriggers) {
 
-    public static final int CURRENT_SCHEMA_VERSION = 4;
+    public static final int CURRENT_SCHEMA_VERSION = 5;
+    public static final int DISCARD_HISTORY_RING_LIMIT = 32;
+    public static final String STAT_TOTAL_COUNT = "total_count";
+    public static final String STAT_DISCARD_EVENT_COUNT = "discard_event_count";
+    public static final String STAT_HEAP_NON_ORIGIN_COUNT = "heap_non_origin_count";
+    public static final String STAT_ORIGIN_INDIVIDUAL_COUNT = "origin_individual_count";
+    public static final String PREFIX_ITEM = "item:";
+    public static final String PREFIX_CHAPTER_AFFINITY = "chapter_affinity:";
+    public static final String PREFIX_HEAP_CATEGORY = "heap_category:";
+    public static final String PREFIX_HEAP_PHYSICAL = "heap_physical:";
+    public static final String PREFIX_SMALL_CHOICE = "small_choice:";
 
     public static final PlayerDiscards EMPTY = new PlayerDiscards(
             CURRENT_SCHEMA_VERSION,
@@ -142,16 +154,23 @@ public record PlayerDiscards(
         }
         Set<String> registeredSalvageKeys = canonicalizeRegisteredSalvageKeys(value.registeredSalvageKeys());
         Map<String, Integer> statistics = value.discardStatistics();
-        if (value.schemaVersion() < 2) {
-            Map<String, Integer> migratedStatistics = new java.util.HashMap<>(value.discardStatistics());
-            for (DiscardRecord record : value.discardHistory()) {
-                migratedStatistics.merge("item:" + record.itemId(), record.count(), Integer::sum);
-            }
+        List<DiscardRecord> history = value.discardHistory();
+        if (value.schemaVersion() < 5) {
+            // v5 migrationは旧履歴の全量を先に読み、base統計の補完→heap統計構築→ring化の順で行う。
+            // base統計は加算せず大きい方で補完し、v5新規keyは全量履歴からの導出値へ置き換えて二重計上を防ぐ。
+            Map<String, Integer> migratedStatistics = new HashMap<>(value.discardStatistics());
+            supplementBaseStatistics(migratedStatistics, history);
+            Map<String, Integer> derivedHeapStatistics = new HashMap<>();
+            ensureHeapStatisticKeys(derivedHeapStatistics);
+            deriveHeapStatistics(derivedHeapStatistics, history);
+            replaceHeapStatistics(migratedStatistics, derivedHeapStatistics);
             statistics = Map.copyOf(migratedStatistics);
+            history = ringHistory(history);
         }
         int schemaVersion = Math.max(value.schemaVersion(), CURRENT_SCHEMA_VERSION);
         if (schemaVersion == value.schemaVersion()
                 && statistics.equals(value.discardStatistics())
+                && history.equals(value.discardHistory())
                 && registeredSalvageKeys.equals(value.registeredSalvageKeys())) {
             return value;
         }
@@ -161,11 +180,150 @@ public record PlayerDiscards(
                 value.molderDegree(),
                 value.expansionStage(),
                 value.discoveredForeignObjects(),
-                value.discardHistory(),
+                history,
                 statistics,
                 value.acquiredLoreIds(),
                 registeredSalvageKeys,
                 value.invitationTriggers());
+    }
+
+    private static void supplementBaseStatistics(Map<String, Integer> statistics, List<DiscardRecord> history) {
+        Map<String, Integer> derived = new HashMap<>();
+        for (DiscardRecord record : history) {
+            int count = Math.max(0, record.count());
+            addSaturating(derived, STAT_TOTAL_COUNT, count);
+            addSaturating(derived, PREFIX_ITEM + record.itemId(), count);
+            if (!record.chapterAffinity().isEmpty()) {
+                addSaturating(derived, PREFIX_CHAPTER_AFFINITY + record.chapterAffinity(), count);
+            }
+        }
+        addSaturating(derived, STAT_DISCARD_EVENT_COUNT, history.size());
+        mergeMax(statistics, derived);
+        // discard_event_countもv5で初めて入る。schema<5の同名keyは信用せず、旧履歴件数へ正確に置き換える。
+        statistics.put(STAT_DISCARD_EVENT_COUNT, history.size());
+    }
+
+    private static void deriveHeapStatistics(Map<String, Integer> statistics, List<DiscardRecord> history) {
+        for (DiscardRecord record : history) {
+            accumulateHeapRecord(statistics, record);
+        }
+    }
+
+    /** heap消費者が欠損keyを特別扱いしないよう、分類数で止まる0keyだけは初期化する。itemId連結keyは実際の投入時だけ足す。 */
+    private static void ensureHeapStatisticKeys(Map<String, Integer> statistics) {
+        mergeMax(statistics, STAT_HEAP_NON_ORIGIN_COUNT, 0);
+        mergeMax(statistics, STAT_ORIGIN_INDIVIDUAL_COUNT, 0);
+        for (String category : DiscardClassification.HEAP_CATEGORIES) {
+            mergeMax(statistics, heapCategoryKey(category), 0);
+        }
+        for (String originType : DiscardClassification.PHYSICAL_ORIGIN_TYPES) {
+            mergeMax(statistics, smallChoiceKey(originType), 0);
+        }
+    }
+
+    private static void accumulateHeapRecord(Map<String, Integer> statistics, DiscardRecord record) {
+        int count = Math.max(0, record.count());
+        if (DiscardClassification.isSmallChoiceType(record.originType())) {
+            mergeMax(statistics, PREFIX_SMALL_CHOICE + record.originType(), 1);
+        }
+        if (DiscardClassification.isSeatRecord(record.originType())) {
+            return;
+        }
+        if (DiscardClassification.isPhysicalRecord(record.originType())) {
+            addSaturating(statistics, heapPhysicalKey(record.originType(), record.itemId()), count);
+        }
+        int heapCount;
+        if (DiscardClassification.isOriginRecord(record.originType())) {
+            int overflow = Math.max(0, Math.min(count, record.deliveryOverflowCount()));
+            boolean legacyWithoutDeliveryOutcome = record.deliveryOutcome().isEmpty();
+            int individualCount = legacyWithoutDeliveryOutcome ? count : Math.max(0, count - overflow);
+            addSaturating(statistics, STAT_ORIGIN_INDIVIDUAL_COUNT, individualCount);
+            // outcome空の旧履歴には配達分解がない。不正にoverflowだけある行で同じ個数を個別と集約へ二重計上しない。
+            heapCount = legacyWithoutDeliveryOutcome || !DiscardClassification.isAggregateOriginFallback(record.originType(), record.deliveryOverflowCount()) ? 0 : overflow;
+        } else {
+            heapCount = count;
+        }
+        addSaturating(statistics, STAT_HEAP_NON_ORIGIN_COUNT, heapCount);
+        if (!DiscardClassification.isPhysicalRecord(record.originType()) && heapCount > 0) {
+            addSaturating(statistics, heapCategoryKey(DiscardClassification.heapCategoryOf(record.itemId())), heapCount);
+        }
+    }
+
+    /** heap keyはv5で初めて入る。schema<5に残った同名keyは開発中データか壊れた写しなので、全量履歴からの導出値へ置き換える。 */
+    private static void replaceHeapStatistics(Map<String, Integer> target, Map<String, Integer> derived) {
+        target.keySet().removeIf(key -> PlayerDiscards.STAT_HEAP_NON_ORIGIN_COUNT.equals(key)
+                || PlayerDiscards.STAT_ORIGIN_INDIVIDUAL_COUNT.equals(key)
+                || key.startsWith(PREFIX_HEAP_CATEGORY)
+                || key.startsWith(PREFIX_HEAP_PHYSICAL)
+                || key.startsWith(PREFIX_SMALL_CHOICE));
+        target.putAll(derived);
+    }
+
+    private static List<DiscardRecord> ringHistory(List<DiscardRecord> history) {
+        if (history.size() <= DISCARD_HISTORY_RING_LIMIT) {
+            return List.copyOf(history);
+        }
+        return List.copyOf(history.subList(history.size() - DISCARD_HISTORY_RING_LIMIT, history.size()));
+    }
+
+    private static void mergeMax(Map<String, Integer> target, Map<String, Integer> derived) {
+        for (Map.Entry<String, Integer> entry : derived.entrySet()) {
+            mergeMax(target, entry.getKey(), entry.getValue());
+        }
+    }
+
+    private static void mergeMax(Map<String, Integer> target, String key, int value) {
+        target.merge(key, Math.max(0, value), Math::max);
+    }
+
+    private static void addSaturating(Map<String, Integer> target, String key, int delta) {
+        if (delta <= 0) {
+            return;
+        }
+        int current = Math.max(0, target.getOrDefault(key, 0));
+        long next = (long) current + delta;
+        target.put(key, next >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) next);
+    }
+
+    public static String heapCategoryKey(String category) {
+        return PREFIX_HEAP_CATEGORY + category;
+    }
+
+    public static String heapPhysicalKey(String originType, String itemId) {
+        return PREFIX_HEAP_PHYSICAL + originType + "|" + itemId;
+    }
+
+    public static String smallChoiceKey(String originType) {
+        return PREFIX_SMALL_CHOICE + originType;
+    }
+
+    /** lint/検証用の現行キー形。将来キーを足すときは許可形とselftestを同時に更新する。 */
+    public static boolean isSupportedStatisticsKey(String key) {
+        if (STAT_TOTAL_COUNT.equals(key)
+                || STAT_DISCARD_EVENT_COUNT.equals(key)
+                || STAT_HEAP_NON_ORIGIN_COUNT.equals(key)
+                || STAT_ORIGIN_INDIVIDUAL_COUNT.equals(key)) {
+            return true;
+        }
+        if (key.startsWith(PREFIX_ITEM) || key.startsWith(PREFIX_CHAPTER_AFFINITY)) {
+            String suffix = key.substring(key.indexOf(':') + 1);
+            return !suffix.isEmpty() && suffix.indexOf('|') < 0 && !key.matches(".*:\\d+$");
+        }
+        if (key.startsWith(PREFIX_HEAP_CATEGORY)) {
+            return DiscardClassification.HEAP_CATEGORIES.contains(key.substring(PREFIX_HEAP_CATEGORY.length()));
+        }
+        if (key.startsWith(PREFIX_HEAP_PHYSICAL)) {
+            String suffix = key.substring(PREFIX_HEAP_PHYSICAL.length());
+            String[] parts = suffix.split("\\|", -1);
+            return parts.length == 2
+                    && DiscardClassification.PHYSICAL_ORIGIN_TYPES.contains(parts[0])
+                    && !parts[1].isEmpty()
+                    && !key.matches(".*:\\d+$");
+        }
+        if (key.startsWith(PREFIX_SMALL_CHOICE)) {
+            return DiscardClassification.PHYSICAL_ORIGIN_TYPES.contains(key.substring(PREFIX_SMALL_CHOICE.length()));
+        }
+        return false;
     }
 
     /** v4 migration：拾得図鑑へ登録済みの配置IDだけをcanonicalへ揃える。由来指紋や動的IDは触らない。 */
@@ -250,13 +408,59 @@ public record PlayerDiscards(
     public PlayerDiscards withDiscard(DiscardRecord record) {
         List<DiscardRecord> nextHistory = new ArrayList<>(discardHistory);
         nextHistory.add(record);
-        Map<String, Integer> nextStats = new java.util.HashMap<>(discardStatistics);
-        nextStats.merge("total_count", record.count(), Integer::sum);
-        nextStats.merge("item:" + record.itemId(), record.count(), Integer::sum);
+        Map<String, Integer> nextStats = new HashMap<>(discardStatistics);
+        int count = Math.max(0, record.count());
+        addSaturating(nextStats, STAT_TOTAL_COUNT, count);
+        addSaturating(nextStats, PREFIX_ITEM + record.itemId(), count);
         if (!record.chapterAffinity().isEmpty()) {
-            nextStats.merge("chapter_affinity:" + record.chapterAffinity(), record.count(), Integer::sum);
+            addSaturating(nextStats, PREFIX_CHAPTER_AFFINITY + record.chapterAffinity(), count);
         }
-        return copy(discardSiteGenerated, molderDegree, expansionStage, discoveredForeignObjects, List.copyOf(nextHistory), Map.copyOf(nextStats), acquiredLoreIds, registeredSalvageKeys, invitationTriggers);
+        // 詳細履歴ringと生涯統計は同じimmutable更新で進める。統計だけ失われてheap表示が巻き戻る形を防ぐ。
+        ensureHeapStatisticKeys(nextStats);
+        addSaturating(nextStats, STAT_DISCARD_EVENT_COUNT, 1);
+        accumulateHeapRecord(nextStats, record);
+        return copy(discardSiteGenerated, molderDegree, expansionStage, discoveredForeignObjects, ringHistory(nextHistory), Map.copyOf(nextStats), acquiredLoreIds, registeredSalvageKeys, invitationTriggers);
+    }
+
+    public int statistic(String key) {
+        return Math.max(0, discardStatistics.getOrDefault(key, 0));
+    }
+
+    public int discardEventCount() {
+        return statistic(STAT_DISCARD_EVENT_COUNT);
+    }
+
+    public boolean hasEverDiscarded() {
+        return discardEventCount() > 0 || !discardHistory.isEmpty();
+    }
+
+    public int heapNonOriginCount() {
+        return statistic(STAT_HEAP_NON_ORIGIN_COUNT);
+    }
+
+    public int originIndividualCount() {
+        return statistic(STAT_ORIGIN_INDIVIDUAL_COUNT);
+    }
+
+    /** 新しい順の直近履歴。表示用で、永続正本そのものではない。 */
+    public List<DiscardRecord> recentDiscardHistory(int limit) {
+        int size = Math.min(Math.max(0, limit), discardHistory.size());
+        List<DiscardRecord> recent = new ArrayList<>(size);
+        for (int index = discardHistory.size() - 1; index >= discardHistory.size() - size; index--) {
+            recent.add(discardHistory.get(index));
+        }
+        return List.copyOf(recent);
+    }
+
+    /** flag化後は初出順を復元できないため、少なくとも実行環境でぶれない辞書順で返す。 */
+    public Set<String> smallChoiceTypes() {
+        TreeSet<String> types = new TreeSet<>();
+        for (Map.Entry<String, Integer> entry : discardStatistics.entrySet()) {
+            if (entry.getKey().startsWith(PREFIX_SMALL_CHOICE) && entry.getValue() > 0) {
+                types.add(entry.getKey().substring(PREFIX_SMALL_CHOICE.length()));
+            }
+        }
+        return java.util.Collections.unmodifiableSortedSet(types);
     }
 
     public PlayerDiscards withAcquiredLore(String loreId) {

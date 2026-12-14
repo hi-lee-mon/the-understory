@@ -32,7 +32,7 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 | key | type | schema | storage | sync | copyOnDeath | status | 責務 |
 |---|---|---:|---|---|---|---|---|
 | `player_chapter01` | PlayerChapter01State | 2 | typed_nbt_serializer | none | true | stable | 第1章の宝箱開封、最終頁、結末画面、個人完走記録 |
-| `player_discards` | PlayerDiscards | 4 | typed_codec | owner_only | true | stable | 捨て場生成、個人没腐度、発見済み異物、投棄履歴/統計、ロア取得、拾得登録、招待状状態 |
+| `player_discards` | PlayerDiscards | 5 | typed_codec | owner_only | true | stable | 捨て場生成、個人没腐度、発見済み異物、投棄直近32件ring/生涯統計、ロア取得、拾得登録、招待状状態 |
 | `player_foreign_leftovers` | PlayerForeignLeftoversState | 1 | typed_nbt_serializer | none | true | stable | 異物片道で届かなかった品の個人残置レコード |
 | `player_molder` | PlayerMolderState | 1 | typed_nbt_serializer | none | true | stable | 没腐度の増減時計、閾値表示状態、アイテム没腐化進行 |
 | `player_nomi` | PlayerNomiState | 1 | typed_nbt_serializer | none | true | stable | ノミの出会い、命名、迷子リカバリ、嗅ぎ分け、salvage記録、異物片道の個人進行 |

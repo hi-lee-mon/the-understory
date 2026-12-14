@@ -140,6 +140,8 @@
 - [ ] **D79 server正本の全詳細をclientへ自動syncしていないか**：個別層attachmentやSavedDataをclientへ送るとき、現行consumerのない履歴・登録鍵・詳細統計まで全量syncしていないか。owner-onlyであってもnetwork projectionをwhitelist化し、将来必要な項目だけ明示追加するか（既出事例：HG-0106設計レビューで、`PlayerDiscards` の全詳細owner syncがclient consumerなしに残る型を検出）
 - [ ] **D80 ホットパスのmetadata巡回で重いsnapshotを深複製していないか**：定期tickやindex scanが状態・ID・件数だけを必要とするとき、SavedData行のItemStack/NBT全体をcopyしていないか。snapshotが必要な経路とmetadata projectionを分け、projection側はitemTagを空にするか軽量recordにするか（既出事例：HG-0106a実装レビューで、遭遇core選択や実体化前の状態確認がfull item snapshot付きcopyを読みうる型を検出）
 - [ ] **D81 状態別の個数分解を未設定時推定だけで済ませていないか**：active/degraded/custodyのように合計不変を持つ個数bucketを、初回migrationや0埋めだけで済ませていないか。load/putではstatusに応じて不変条件へ正規化し、active行にcustodyが混ざる等の矛盾を残さないか（既出事例：HG-0106a実装レビューで、明示値が片方だけあるrecordで合計不変が壊れうる型を検出）
+- [ ] **D82 履歴scanの集計key化で出現順の意味を落としていないか**：履歴の先出順が表示や記録の意味を持つとき、map key化・`Set.copyOf`・unordered集合で順序を落としていないか。順序が不要でもdeterministic sortへ揃え、必要なら初出sequenceを別値で保持するか（既出事例：HG-0106b実装レビューで、小選択flag化が履歴順をunordered setへ落としうる型を検出）
+- [ ] **D83 新規集計keyのmigrationを既存統計と同じ補完規則へ混ぜていないか**：旧schemaに存在しえない新規keyは、誤った同名keyが残っていても全量履歴からの導出値で置き換えるか。旧schemaからある統計keyだけ欠損補完し、新規keyまでmax mergeして壊れた値を残さないか（既出事例：HG-0106b実装レビューで、`discard_event_count` やheap統計を既存値優先へ混ぜるとmigration fixtureの件数が不正になる型を検出）
 
 ## E. 受入れ条件の質
 
@@ -302,3 +304,5 @@
 | C37 正典個別記憶の無選別正本化、D77 派生投影の第二正本化、D78 容量縮退による物語対象破壊、D79 server正本全詳細sync | HG-0106設計レビューで検出した、二度棄て無選別snapshot・heap投影二重化・進行コアdegrade・未使用全量syncの型 | 2026-12-14 |
 | D80 ホットパスmetadata巡回の重いsnapshot深複製 | HG-0106a実装レビューで検出した、遭遇core選択が毎秒full item snapshot付きcopyを読みうる型 | 2026-12-14 |
 | D81 状態別個数分解の未設定時推定止まり | HG-0106a実装レビューで検出した、明示値が片方だけあるrecordで合計不変が壊れうる型 | 2026-12-14 |
+| D82 履歴scan集計key化による出現順喪失 | HG-0106b実装レビューで検出した、小選択flag化が履歴順をunordered setへ落としうる型 | 2026-12-14 |
+| D83 新規集計key migrationの補完規則混同 | HG-0106b実装レビューで検出した、旧schemaにないkeyまで既存値max mergeへ混ぜる型 | 2026-12-14 |

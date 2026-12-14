@@ -192,6 +192,8 @@ Phase 1 スパイク H-15（個別層データ構造）＋H-04（個別化アイ
 
 **同期projection（HG-0106a追記）**：owner-only同期は維持するが、送信内容はserver正本の丸写しではなくwhitelist projectionにする。初版は `PlayerDiscards.schemaVersion` のみで、将来clientが必要になった項目だけを明示追加する。
 
+**投棄履歴の保存境界（HG-0106b追記）**：`discardHistory` は生涯全量ではなく直近32件の詳細ringとする。生涯判定は `discard_event_count` を正本とし、heap表示・小選択・実物漂着は bounded statistics から再構成する。個別の由来記憶そのものを削る意味ではなく、通常の投棄明細を無制限に同期・保存しないための境界である。
+
 
 ### 6-2 H-03 検証着地：転移骨格の実装事実（2026-12-04・Issue #13 スパイク）
 

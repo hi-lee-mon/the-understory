@@ -226,8 +226,12 @@ public final class Vs11SchemaVerification {
 
         RegistryFriendlyByteBuf networkBuffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
         PlayerDiscards.STREAM_CODEC.encode(networkBuffer, value);
-        check.expect(value.equals(PlayerDiscards.STREAM_CODEC.decode(networkBuffer)),
-                "個別層スキーマ: 同期StreamCodec往復で同じ値を読める");
+        PlayerDiscards projected = PlayerDiscards.STREAM_CODEC.decode(networkBuffer);
+        check.expect(projected.schemaVersion() == value.schemaVersion()
+                        && projected.discardHistory().isEmpty()
+                        && projected.discardStatistics().isEmpty()
+                        && !projected.discardSiteGenerated(),
+                "個別層スキーマ: 同期StreamCodecはwhitelist projectionだけを往復する");
 
         var fake = FakePlayerFactory.get(level, new GameProfile(PLAYER_A, "VS11Persist"));
         fake.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), value);

@@ -46,6 +46,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -177,62 +178,38 @@ public final class DiscardHeapService {
 
     /** 最小投棄履歴があるか。由来物1点だけでも最小区画を作る（docs/32 §1.2・51-U1-Q5）。 */
     public static boolean hasPersonalDiscardHistory(PlayerDiscards data) {
-        return !data.discardHistory().isEmpty();
+        return data.hasEverDiscarded();
     }
 
     public static boolean hasOriginDiscard(PlayerDiscards data) {
-        for (PlayerDiscards.DiscardRecord record : data.discardHistory()) {
-            if (!isOriginRecord(record)) {
-                continue;
-            }
-            // 全量が集約漂着へ落ちた由来物は「ここにない」のでなく、名前を失って自分の捨て場側へある。
-            // 一部でも個別配達へ入った場合は不在表現を残す。VS-18以前の履歴は outcome 空なので不在扱いを維持する。
-            if (!"aggregate_fallback".equals(record.deliveryOutcome()) || !record.deliveryId().isEmpty()) {
-                return true;
-            }
-        }
-        return false;
+        return data.originIndividualCount() > 0;
     }
 
     public static int expansionStage(PlayerDiscards data) {
         if (!data.discardSiteGenerated()) {
             return 0;
         }
-        return nonOriginDiscardCount(data) >= EXPANSION_CAP_COUNT ? 2 : 1;
+        return heapNonOriginCount(data) >= EXPANSION_CAP_COUNT ? 2 : 1;
     }
 
-    private static int nonOriginDiscardCount(PlayerDiscards data) {
-        int count = 0;
-        for (PlayerDiscards.DiscardRecord record : data.discardHistory()) {
-            if (isSeatRecord(record)) {
-                continue;
-            }
-            if (!isOriginRecord(record) || isAggregateOriginFallback(record)) {
-                count += Math.max(0, isAggregateOriginFallback(record) ? record.deliveryOverflowCount() : record.count());
+    /** HG-0106dでdegrade集計を足せるよう、heapの非由来量は単独helperとして読む。 */
+    public static int heapNonOriginCount(PlayerDiscards data) {
+        return data.heapNonOriginCount();
+    }
+
+    /** heapに必要な統計だけを抜き出す。将来のdegrade集計はこのprojectionへ合成してから読む。 */
+    public static Map<String, Integer> heapStatisticsProjection(PlayerDiscards data) {
+        Map<String, Integer> projection = new HashMap<>();
+        for (Map.Entry<String, Integer> entry : data.discardStatistics().entrySet()) {
+            String key = entry.getKey();
+            if (PlayerDiscards.STAT_HEAP_NON_ORIGIN_COUNT.equals(key)
+                    || PlayerDiscards.STAT_ORIGIN_INDIVIDUAL_COUNT.equals(key)
+                    || key.startsWith(PlayerDiscards.PREFIX_HEAP_CATEGORY)
+                    || key.startsWith(PlayerDiscards.PREFIX_HEAP_PHYSICAL)) {
+                projection.put(key, entry.getValue());
             }
         }
-        return count;
-    }
-
-    private static boolean isOriginRecord(PlayerDiscards.DiscardRecord record) {
-        return "origin_object".equals(record.originType());
-    }
-
-    /** 個別記憶へ入らなかった由来物は、名前を失ったガラクタとして集約の量へ戻す。 */
-    private static boolean isAggregateOriginFallback(PlayerDiscards.DiscardRecord record) {
-        return isOriginRecord(record) && record.deliveryOverflowCount() > 0;
-    }
-
-    private static boolean isPhysicalRecord(PlayerDiscards.DiscardRecord record) {
-        return switch (record.originType()) {
-            case "molder_material", "unclassifiable", "l1_bin", "l2_bin" -> true;
-            default -> false;
-        };
-    }
-
-    /** 特大物は座行きであり、浜の集約漂着や増築カウントへ載せない。 */
-    private static boolean isSeatRecord(PlayerDiscards.DiscardRecord record) {
-        return "oversized".equals(record.originType());
+        return projection;
     }
 
     /** 共同堆積内の仮区画割当。位置だけを共有層へ持ち、内容は所有者の個別層から組み直す。 */
@@ -342,36 +319,28 @@ public final class DiscardHeapService {
     }
 
     private static Map<HeapCategory, Integer> aggregateGarbage(PlayerDiscards data) {
+        return aggregateGarbage(heapStatisticsProjection(data));
+    }
+
+    /** 統計mapを入力に取る形へ分離し、degrade集計の合成後も同じ読み出し規則を使えるようにする。 */
+    private static Map<HeapCategory, Integer> aggregateGarbage(Map<String, Integer> statistics) {
         Map<HeapCategory, Integer> counts = new LinkedHashMap<>();
         for (HeapCategory category : HeapCategory.values()) {
             counts.put(category, 0);
         }
-        for (PlayerDiscards.DiscardRecord record : data.discardHistory()) {
-            if ((isOriginRecord(record) && !isAggregateOriginFallback(record)) || isPhysicalRecord(record) || isSeatRecord(record)) {
+        for (Map.Entry<String, Integer> entry : statistics.entrySet()) {
+            if (!entry.getKey().startsWith(PlayerDiscards.PREFIX_HEAP_CATEGORY)) {
                 continue;
             }
-            HeapCategory category = categoryOf(record.itemId());
-            int count = isAggregateOriginFallback(record) ? record.deliveryOverflowCount() : record.count();
-            counts.merge(category, Math.max(0, count), Integer::sum);
+            String categoryKey = entry.getKey().substring(PlayerDiscards.PREFIX_HEAP_CATEGORY.length());
+            try {
+                HeapCategory category = HeapCategory.valueOf(categoryKey.toUpperCase(java.util.Locale.ROOT));
+                counts.put(category, counts.get(category) + Math.max(0, entry.getValue()));
+            } catch (IllegalArgumentException ignored) {
+                // 未知の将来categoryは現在runtimeでは置けない。統計自体は保存し、表示へは出さない。
+            }
         }
         return counts;
-    }
-
-    private static HeapCategory categoryOf(String itemId) {
-        String id = itemId.toLowerCase(java.util.Locale.ROOT);
-        if (id.contains("log") || id.contains("plank") || id.contains("stick") || id.contains("wood") || id.contains("bamboo")) {
-            return HeapCategory.WOOD;
-        }
-        if (id.contains("dirt") || id.contains("gravel") || id.contains("sand") || id.contains("mud") || id.contains("clay")) {
-            return HeapCategory.SOIL;
-        }
-        if (id.contains("stone") || id.contains("cobble") || id.contains("ore") || id.contains("iron") || id.contains("gold") || id.contains("copper") || id.contains("coal")) {
-            return HeapCategory.STONE;
-        }
-        if (id.contains("paper") || id.contains("book") || id.contains("string") || id.contains("wool") || id.contains("leather") || id.contains("feather")) {
-            return HeapCategory.FIBER;
-        }
-        return HeapCategory.MISC;
     }
 
     /** 仮区画は正式な捨て場へ移す。共同堆積側へ同じ所有者の山を残すと二重に届いたように見える。 */
@@ -542,14 +511,17 @@ public final class DiscardHeapService {
     }
 
     private static int materializePhysicalObjects(ServerLevel level, BlockPos center, BlockPos communalCenter, UUID owner, String ownerName, PlayerDiscards data) {
-        Map<String, PhysicalType> types = new LinkedHashMap<>();
-        for (PlayerDiscards.DiscardRecord record : data.discardHistory()) {
-            if (!isPhysicalRecord(record)) {
+        Map<String, PhysicalType> types = new TreeMap<>();
+        for (Map.Entry<String, Integer> entry : heapStatisticsProjection(data).entrySet()) {
+            if (!entry.getKey().startsWith(PlayerDiscards.PREFIX_HEAP_PHYSICAL)) {
                 continue;
             }
-            String key = record.originType() + "|" + record.itemId();
-            types.merge(key, new PhysicalType(record.itemId(), record.originType(), record.count()), (a, b) ->
-                    new PhysicalType(a.itemId(), a.originType(), a.count() + b.count()));
+            String key = entry.getKey().substring(PlayerDiscards.PREFIX_HEAP_PHYSICAL.length());
+            String[] parts = key.split("\\|", 2);
+            if (parts.length != 2 || parts[0].isEmpty() || parts[1].isEmpty() || entry.getValue() <= 0) {
+                continue;
+            }
+            types.put(key, new PhysicalType(parts[1], parts[0], entry.getValue()));
         }
         ContentPlacementData placementData = ContentPlacementService.placementData(level.getServer());
         int represented = 0;

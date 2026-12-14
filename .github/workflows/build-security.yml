@@ -33,6 +33,9 @@ jobs:
       - name: Validate save schema inventory
         run: python3 scripts/check_save_schema.py check
 
+      - name: Validate discard statistics keys
+        run: python3 scripts/check_discard_statistics.py check && python3 scripts/check_discard_statistics.py selftest
+
       - name: Validate placement index
         run: python3 scripts/check_placement_index.py check && python3 scripts/check_placement_index.py selftest
 

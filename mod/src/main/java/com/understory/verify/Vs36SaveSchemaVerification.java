@@ -51,6 +51,7 @@ public final class Vs36SaveSchemaVerification {
         verifyForeignLeftovers(check, event.getServer().registryAccess());
         verifyNomi(check);
         verifySchemaRules(check);
+        verifyDiscardStatisticsMigration(check);
         verifyOriginDeliveryLifecycle(check, event.getServer());
         verifyPlacementIdMigrations(check, event.getServer());
         check.finish("vs36");
@@ -731,13 +732,13 @@ public final class Vs36SaveSchemaVerification {
                 com.understory.attachment.PlayerDiscards.CODEC.encodeStart(NbtOps.INSTANCE, legacyDiscards).result()
                         .flatMap(encoded -> com.understory.attachment.PlayerDiscards.CODEC.parse(NbtOps.INSTANCE, encoded).result())
                         .orElse(com.understory.attachment.PlayerDiscards.EMPTY);
-        check.expect(migratedDiscards.schemaVersion() == 4
+        check.expect(migratedDiscards.schemaVersion() == PlayerDiscards.CURRENT_SCHEMA_VERSION
                         && migratedDiscards.registeredSalvageKeys().contains("object:" + canonicalMaterial1)
                         && !migratedDiscards.registeredSalvageKeys().contains("object:" + legacyMaterial1)
                         && migratedDiscards.registeredSalvageKeys().contains("object:decor:test")
                         && migratedDiscards.registeredSalvageKeys().contains("origin|minecraft:paper|owner")
                         && migratedDiscards.registeredSalvageKeys().size() == 3,
-                "player_discards v4: object:<placementId>だけcanonical化し衝突を集合unionへ畳む");
+                "player_discards v5: object:<placementId>だけcanonical化し衝突を集合unionへ畳む");
 
         CompoundTag sharedEncounterLegacy = new CompoundTag();
         sharedEncounterLegacy.putInt("schema_version", 1);
@@ -839,6 +840,184 @@ public final class Vs36SaveSchemaVerification {
                 "配置lookup: legacy IDは暗黙成功させずcanonical IDだけを本番配置として読む");
     }
 
+
+
+    private static void verifyDiscardStatisticsMigration(VerificationChecker check) {
+        List<PlayerDiscards.DiscardRecord> history = heapMigrationHistory();
+        for (int legacyVersion : List.of(1, 2, 4)) {
+            Map<String, Integer> existingStats = switch (legacyVersion) {
+                case 1 -> Map.of();
+                case 2 -> Map.of("item:minecraft:dirt", 100);
+                default -> Map.of("total_count", 130, "item:minecraft:dirt", 100, "heap_non_origin_count", 999, "discard_event_count", 999);
+            };
+            PlayerDiscards legacy = new PlayerDiscards(
+                    legacyVersion,
+                    true,
+                    0,
+                    1,
+                    java.util.Set.of(),
+                    history,
+                    existingStats,
+                    java.util.Set.of(),
+                    java.util.Set.of(),
+                    PlayerDiscards.InvitationTriggerState.EMPTY);
+            net.minecraft.nbt.Tag encoded = PlayerDiscards.CODEC.encodeStart(NbtOps.INSTANCE, legacy).result()
+                    .orElseThrow(() -> new IllegalStateException("legacy player_discardsエンコード失敗"));
+            PlayerDiscards migrated = PlayerDiscards.CODEC.parse(NbtOps.INSTANCE, encoded).result()
+                    .orElseThrow(() -> new IllegalStateException("legacy player_discardsデコード失敗"));
+            verifyMigratedDiscardStatistics(check, "v" + legacyVersion, migrated);
+
+            net.minecraft.nbt.Tag encodedAgain = PlayerDiscards.CODEC.encodeStart(NbtOps.INSTANCE, migrated).result()
+                    .orElseThrow(() -> new IllegalStateException("migrated player_discardsエンコード失敗"));
+            PlayerDiscards migratedAgain = PlayerDiscards.CODEC.parse(NbtOps.INSTANCE, encodedAgain).result()
+                    .orElseThrow(() -> new IllegalStateException("migrated player_discards再デコード失敗"));
+            check.expect(migratedAgain.discardStatistics().equals(migrated.discardStatistics())
+                            && migratedAgain.discardHistory().equals(migrated.discardHistory()),
+                    "player_discards v5: v" + legacyVersion + " migrationを再度decodeしても統計が二重計上されない");
+        }
+
+        PlayerDiscards migrated = decodeLegacyDiscards(4, heapMigrationHistory(), Map.of("total_count", 130, "item:minecraft:dirt", 100, "heap_non_origin_count", 999));
+        PlayerDiscards unversionedLegacy = new PlayerDiscards(
+                1,
+                true,
+                0,
+                1,
+                java.util.Set.of(),
+                heapMigrationHistory(),
+                Map.of(),
+                java.util.Set.of(),
+                java.util.Set.of(),
+                PlayerDiscards.InvitationTriggerState.EMPTY);
+        CompoundTag unversionedTag = (CompoundTag) PlayerDiscards.CODEC.encodeStart(NbtOps.INSTANCE, unversionedLegacy).result()
+                .orElseThrow(() -> new IllegalStateException("unversioned player_discardsエンコード失敗"));
+        unversionedTag.remove("schema_version");
+        PlayerDiscards migratedUnversioned = PlayerDiscards.CODEC.parse(NbtOps.INSTANCE, unversionedTag).result()
+                .orElseThrow(() -> new IllegalStateException("unversioned player_discardsデコード失敗"));
+        check.expect(migratedUnversioned.schemaVersion() == PlayerDiscards.CURRENT_SCHEMA_VERSION
+                        && migratedUnversioned.discardEventCount() == 105
+                        && migratedUnversioned.discardHistory().size() == PlayerDiscards.DISCARD_HISTORY_RING_LIMIT,
+                "player_discards v5: schema_version欠損の未版履歴も初版としてheap統計migrationへ入る");
+
+        PlayerDiscards continued = migrated;
+        for (int index = 0; index < 40; index++) {
+            continued = continued.withDiscard(new PlayerDiscards.DiscardRecord(
+                    "minecraft:dirt", 1, 1000L + index, "garbage", "drift_beach"));
+        }
+        check.expect(continued.discardHistory().size() == PlayerDiscards.DISCARD_HISTORY_RING_LIMIT
+                        && continued.discardEventCount() == 145
+                        && continued.statistic(PlayerDiscards.STAT_TOTAL_COUNT) == 170
+                        && continued.heapNonOriginCount() == 149
+                        && continued.recentDiscardHistory(1).getFirst().gameTime() == 1039L,
+                "player_discards v5: 通常の連続投入で履歴は32件ringへ制限され生涯統計だけが伸びる");
+
+        Map<String, Integer> nearOverflowStats = new java.util.HashMap<>();
+        nearOverflowStats.put(PlayerDiscards.STAT_TOTAL_COUNT, Integer.MAX_VALUE - 2);
+        nearOverflowStats.put(PlayerDiscards.STAT_DISCARD_EVENT_COUNT, Integer.MAX_VALUE - 1);
+        nearOverflowStats.put(PlayerDiscards.STAT_HEAP_NON_ORIGIN_COUNT, Integer.MAX_VALUE - 2);
+        PlayerDiscards nearOverflow = new PlayerDiscards(
+                PlayerDiscards.CURRENT_SCHEMA_VERSION,
+                false,
+                0,
+                0,
+                java.util.Set.of(),
+                List.of(),
+                nearOverflowStats,
+                java.util.Set.of(),
+                java.util.Set.of(),
+                PlayerDiscards.InvitationTriggerState.EMPTY)
+                .withDiscard(new PlayerDiscards.DiscardRecord("minecraft:dirt", 10, 2000L, "garbage", ""));
+        check.expect(nearOverflow.statistic(PlayerDiscards.STAT_TOTAL_COUNT) == Integer.MAX_VALUE
+                        && nearOverflow.discardEventCount() == Integer.MAX_VALUE
+                        && nearOverflow.heapNonOriginCount() == Integer.MAX_VALUE,
+                "player_discards v5: heap統計とbase統計は整数溢れせず飽和加算する");
+
+        String invalidCategoryKey = "heap_category:wood:3"; // discard-statistics-lint:ignore
+        String invalidPhysicalKey = "heap_physical:l1_bin|minecraft:paper:4"; // discard-statistics-lint:ignore
+        String invalidEventKey = "discard_event_count:12"; // discard-statistics-lint:ignore
+        check.expect(PlayerDiscards.isSupportedStatisticsKey("heap_category:wood")
+                        && PlayerDiscards.isSupportedStatisticsKey("heap_physical:l1_bin|minecraft:paper")
+                        && PlayerDiscards.isSupportedStatisticsKey("small_choice:unclassifiable")
+                        && !PlayerDiscards.isSupportedStatisticsKey(invalidCategoryKey)
+                        && !PlayerDiscards.isSupportedStatisticsKey(invalidPhysicalKey)
+                        && !PlayerDiscards.isSupportedStatisticsKey(invalidEventKey),
+                "player_discards v5: 統計key validatorが許可形とイベント連番keyを区別する");
+    }
+
+    private static List<PlayerDiscards.DiscardRecord> heapMigrationHistory() {
+        List<PlayerDiscards.DiscardRecord> history = new ArrayList<>();
+        for (int index = 0; index < 100; index++) {
+            history.add(new PlayerDiscards.DiscardRecord(
+                    "minecraft:dirt", 1, index, "garbage", "drift_beach"));
+        }
+        history.add(new PlayerDiscards.DiscardRecord(
+                "minecraft:paper", 10, 100L, "origin_object", "", "aggregate_fallback", 4, "owner:partial"));
+        history.add(new PlayerDiscards.DiscardRecord(
+                "minecraft:paper", 6, 101L, "origin_object", ""));
+        history.add(new PlayerDiscards.DiscardRecord(
+                "minecraft:chest", 9, 102L, "oversized", "draft_seat"));
+        history.add(new PlayerDiscards.DiscardRecord(
+                "understory:molder_plank", 3, 103L, "molder_material", "drift_beach"));
+        history.add(new PlayerDiscards.DiscardRecord(
+                "understory:unclassifiable_object", 2, 104L, "unclassifiable", "drift_beach"));
+        return List.copyOf(history);
+    }
+
+    private static PlayerDiscards decodeLegacyDiscards(int schemaVersion, List<PlayerDiscards.DiscardRecord> history, Map<String, Integer> statistics) {
+        PlayerDiscards legacy = new PlayerDiscards(
+                schemaVersion,
+                true,
+                0,
+                1,
+                java.util.Set.of(),
+                history,
+                statistics,
+                java.util.Set.of(),
+                java.util.Set.of(),
+                PlayerDiscards.InvitationTriggerState.EMPTY);
+        net.minecraft.nbt.Tag encoded = PlayerDiscards.CODEC.encodeStart(NbtOps.INSTANCE, legacy).result()
+                .orElseThrow(() -> new IllegalStateException("legacy player_discardsエンコード失敗"));
+        return PlayerDiscards.CODEC.parse(NbtOps.INSTANCE, encoded).result()
+                .orElseThrow(() -> new IllegalStateException("legacy player_discardsデコード失敗"));
+    }
+
+    private static void verifyMigratedDiscardStatistics(VerificationChecker check, String label, PlayerDiscards migrated) {
+        check.expect(migrated.schemaVersion() == PlayerDiscards.CURRENT_SCHEMA_VERSION
+                        && migrated.discardHistory().size() == PlayerDiscards.DISCARD_HISTORY_RING_LIMIT
+                        && migrated.discardHistory().getLast().originType().equals("unclassifiable")
+                        && migrated.recentDiscardHistory(1).getFirst().originType().equals("unclassifiable"),
+                "player_discards v5: " + label + "の旧履歴100件超が直近32件ringへ縮む");
+        check.expect(migrated.discardEventCount() == 105
+                        && migrated.statistic(PlayerDiscards.STAT_TOTAL_COUNT) == 130,
+                "player_discards v5: " + label + "で投入イベント数105と物品個数130が分かれる");
+        check.expect(migrated.statistic("item:minecraft:dirt") == 100
+                        && migrated.statistic("item:minecraft:paper") == 16,
+                "player_discards v5: " + label + "の既存item統計を補完しても二重計上しない");
+        check.expect(migrated.heapNonOriginCount() == 109
+                        && migrated.originIndividualCount() == 12
+                        && migrated.statistic(PlayerDiscards.heapCategoryKey("soil")) == 100
+                        && migrated.statistic(PlayerDiscards.heapCategoryKey("fiber")) == 4
+                        && migrated.statistic(PlayerDiscards.heapCategoryKey("misc")) == 0,
+                "player_discards v5: " + label + "でpartial fallback・legacy empty outcome・seat recordのheap意味が正しい");
+        check.expect(migrated.statistic(PlayerDiscards.heapPhysicalKey("molder_material", "understory:molder_plank")) == 3
+                        && migrated.statistic(PlayerDiscards.heapPhysicalKey("unclassifiable", "understory:unclassifiable_object")) == 2
+                        && migrated.smallChoiceTypes().equals(java.util.Set.of("molder_material", "unclassifiable")),
+                "player_discards v5: " + label + "でphysical累計とsmall choice flagを導出する");
+        check.expect(com.understory.discard.DiscardHeapService.hasPersonalDiscardHistory(migrated)
+                        && com.understory.discard.DiscardHeapService.hasOriginDiscard(migrated)
+                        && com.understory.discard.DiscardHeapService.heapNonOriginCount(migrated) == 109
+                        && com.understory.discard.DiscardHeapService.expansionStage(migrated) == 2
+                        && com.understory.discard.DiscardHeapService.aggregateCategoriesForTest(migrated).getOrDefault("SOIL", 0) == 100
+                        && com.understory.discard.DiscardHeapService.aggregateCategoriesForTest(migrated).getOrDefault("FIBER", 0) == 4,
+                "player_discards v5: " + label + " migration後もheap拡張・集約量・由来不在判定を統計から維持する");
+
+        List<String> pages = new ArrayList<>();
+        com.understory.village.VillageBookService.appendDiscardPages(pages, migrated);
+        long detailLines = pages.stream().filter(page -> page.startsWith("・")).count();
+        check.expect(pages.contains("記録済みの投棄：105件")
+                        && detailLines == 8
+                        && pages.stream().anyMatch(page -> page.equals("・understory:unclassifiable_object ×2")),
+                "player_discards v5: " + label + "で村の書物が全体件数と直近8件を表示する");
+    }
 
     private static void verifyOriginDeliveryLifecycle(VerificationChecker check, net.minecraft.server.MinecraftServer server) {
         HolderLookup.Provider registries = server.registryAccess();

@@ -129,7 +129,7 @@ public final class NomiService {
         }
         if (!state.said("own_heap")
                 && nearOwnDiscardArea(player)
-                && !player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).discardHistory().isEmpty()) {
+                && player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).hasEverDiscarded()) {
             say(player, state, "own_heap", "ノミ「あんたの物は全部ここに集まってる。——ここが、あんたの捨て場のはじまりだ。」");
             return;
         }

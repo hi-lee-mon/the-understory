@@ -143,12 +143,12 @@
       "key": "player_discards",
       "type": "PlayerDiscards",
       "layer": "personal",
-      "schema_version": 4,
+      "schema_version": 5,
       "schema_storage": "typed_codec",
       "sync": "owner_only",
       "copy_on_death": true,
       "migration_status": "stable",
-      "responsibility": "捨て場生成、個人没腐度、発見済み異物、投棄履歴/統計、ロア取得、拾得登録、招待状状態"
+      "responsibility": "捨て場生成、個人没腐度、発見済み異物、投棄直近32件ring/生涯統計、ロア取得、拾得登録、招待状状態"
     },
     {
       "key": "player_nomi",

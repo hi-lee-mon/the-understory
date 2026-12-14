@@ -3,6 +3,7 @@ package com.understory.prologue;
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.PlayerPrologueState;
 import com.understory.attachment.UnderstoryAttachments;
+import com.understory.attachment.DiscardClassification;
 import com.understory.salvage.ContentPlacementIds;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,7 +17,7 @@ import java.util.Set;
 
 /** VS-20：序章の小選択・命名機会・初回帰還を個人層へ記録する。 */
 public final class PrologueService {
-    private static final Set<String> SMALL_CHOICE_TYPES = Set.of("molder_material", "unclassifiable", "l1_bin", "l2_bin");
+    private static final Set<String> SMALL_CHOICE_TYPES = DiscardClassification.PHYSICAL_ORIGIN_TYPES;
 
     private PrologueService() {
     }
@@ -76,13 +77,9 @@ public final class PrologueService {
             return;
         }
 
-        Set<String> discardedTypes = new LinkedHashSet<>();
         PlayerDiscards discards = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
-        for (PlayerDiscards.DiscardRecord record : discards.discardHistory()) {
-            if (SMALL_CHOICE_TYPES.contains(record.originType())) {
-                discardedTypes.add(record.originType());
-            }
-        }
+        Set<String> discardedTypes = new LinkedHashSet<>(discards.smallChoiceTypes());
+        discardedTypes.retainAll(SMALL_CHOICE_TYPES);
         List<String> newlyLeftTypes = new ArrayList<>();
         for (String type : discardedTypes) {
             if (!state.reclaimedTypes().contains(type)) {

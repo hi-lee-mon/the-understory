@@ -108,6 +108,15 @@ public final class VillageBookService {
         vazkii.patchouli.api.PatchouliAPI.get().openBookGUI(player, PATCHOULI_BOOK_ID);
     }
 
+    /** 村の書物の投棄節。件数は生涯統計、明細は詳細履歴ringの新しい順8件だけを使う。 */
+    public static void appendDiscardPages(List<String> pages, PlayerDiscards discards) {
+        pages.add("あなたが捨てたもの");
+        pages.add("あんたが捨てたもの。捨てた側の記録も、ここにある。");
+        pages.add("記録済みの投棄：" + discards.discardEventCount() + "件");
+        discards.recentDiscardHistory(8).forEach(record ->
+                pages.add("・" + record.itemId() + " ×" + record.count()));
+    }
+
     public static List<String> fallbackGuidebookPages(ServerPlayer player) {
         PlayerDiscards discards = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
         List<String> pages = new ArrayList<>();
@@ -123,11 +132,7 @@ public final class VillageBookService {
             LorePageDefinition lore = UnderstoryContentManager.lorePage(ResourceLocation.parse(id));
             pages.add("・" + (lore == null ? id : lore.pageData().title()));
         });
-        pages.add("あなたが捨てたもの");
-        pages.add("あんたが捨てたもの。捨てた側の記録も、ここにある。");
-        pages.add("記録済みの投棄：" + discards.discardHistory().size() + "件");
-        discards.discardHistory().stream().limit(8).forEach(record ->
-                pages.add("・" + record.itemId() + " ×" + record.count()));
+        appendDiscardPages(pages, discards);
         pages.add("結末の記録");
         pages.add("選んだ結末と、選ばなかった結末。両方が、ここに残る。");
         com.understory.chapter.ChapterProgressData progress = com.understory.chapter.ChapterProgressData.get(player.server);
