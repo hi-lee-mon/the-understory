@@ -7,10 +7,10 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-14",
-  "summary": "設計レビューと実装分割が完了。次はIssue #226 HG-0106aで配達台帳lifecycle/indexとcompact archiveを実装する",
+  "summary": "HG-0106aの配達台帳lifecycle/index/compact archiveとclient sync whitelistが完了。次はIssue #227 HG-0106bでheap統計とdiscardHistory ringを実装する",
   "priority": 55,
   "issues": [225, 226, 227, 228, 229, 230],
-  "prs": [],
+  "prs": [231, 232],
   "refs": [
     "work/audits/2026-12-13_problem_inventory.md"
   ],
@@ -52,11 +52,20 @@
 
 ## 実装Issue分割
 
-- Issue #226 HG-0106a：配達台帳lifecycle/index、compact archive、client sync whitelist——**次に着手**
-- Issue #227 HG-0106b：heap統計、discardHistory ring、consumer移行
+- Issue #226 HG-0106a：配達台帳lifecycle/index、compact archive、client sync whitelist——**完了（PR #232）**
+- Issue #227 HG-0106b：heap統計、discardHistory ring、consumer移行——**次に着手**
 - Issue #228 HG-0106c：discard object世代とplacement terminal行の圧縮
 - Issue #229 HG-0106d：canonical graceful degradation
 - Issue #230 HG-0106e：二度棄て・特大物のterminal truth compression/guard
+
+
+## HG-0106aの実装結果（Issue #226 / PR #232）
+
+`OriginDeliveryData` を schema v2 へ移し、配達状態を `active-in-flow`（`undelivered/materialized`）、`item-custody`（`held_for_return/returned_to_owner`）、`closed`（`degraded/invalid`）へ整理した。full item snapshotを持つのはactive行だけで、custody/closed行は `id/owner/itemId/customName/status/deviceKey/gameTime/destination/heldBy/memoryCount` を残すcompact archiveへ落とす。`memoryCount = activeMemoryCount + degradedCount + custodyCount` はload/putで状態別に正規化し、現行の累積capacity意味は変えていない。
+
+status/device/ownerのlazy indexと、item snapshotを含まないmetadata projectionを追加し、tick/chunk load/遭遇core確認がterminal行や重いsnapshotを全件copyしないようにした。`PlayerDiscards` のowner-only同期はwhitelist projection化し、初版は `schemaVersion` のみ送る。
+
+検証は build/save schema lint/handoff graphがPASS、通常回帰 `vs02/vs15/vs16/vs17/vs18/vs21/vs25/vs28/vs29/vs36` がALL PASS、VS-36は `pass=89 fail=0`。再起動回帰は VS-35 first `pass=90 fail=0` / restart `pass=67 fail=0`、VS-37 write `pass=4 fail=0` / verify `pass=31 fail=0`。VS-37ではworld/data raw NBTでもactiveだけsnapshotを持ち、custodyがcompact保存になることを確認した。実装レビュー指摘はD80/D81としてchecklistへ追加済み。
 
 ## レビュー結果
 
