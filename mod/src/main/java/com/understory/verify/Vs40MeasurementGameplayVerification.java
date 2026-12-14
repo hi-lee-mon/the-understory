@@ -33,6 +33,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent;
@@ -228,9 +229,9 @@ public final class Vs40MeasurementGameplayVerification {
     }
 
     private static void verifyInvites(ServerPlayer player) {
-        MeasurementGameplayService.onInvitationTrigger(new InvitationTriggerEvent(
+        NeoForge.EVENT_BUS.post(new InvitationTriggerEvent(
                 player, InvitationTriggerEvent.Type.PRIMARY_ORIGIN_OBJECT, null));
-        MeasurementGameplayService.onInvitationTrigger(new InvitationTriggerEvent(
+        NeoForge.EVENT_BUS.post(new InvitationTriggerEvent(
                 player, InvitationTriggerEvent.Type.FALLBACK_ACCUMULATED_COUNT, null));
         InvitationRewardService.grantDirectRecipe(player);
     }
@@ -246,9 +247,10 @@ public final class Vs40MeasurementGameplayVerification {
         player.moveTo(500.5D, 70.0D, 500.5D, 0.0F, 0.0F);
         ForeignWorldData.ForeignSite generatedNear = ForeignChunkService.createForeignSite(
                 server, "foreign_culminated_" + PLAYER_A, new BlockPos(530, 70, 500), PLAYER_A);
+        ForeignChunkService.markDiscovered(player, generatedNear);
         MeasurementGameplayService.evaluateForeignDiscovery(player);
         check.expect(!player.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get()).foreignDiscoveries().contains(generatedNear.id),
-                "culminated生成だけではforeign.discoveredへ計上しない");
+                "culminated生成/所有者紐付だけではforeign.discoveredへ計上しない");
 
         player.moveTo(600.5D, 70.0D, 500.5D, 0.0F, 0.0F);
         MeasurementGameplayService.evaluateForeignDiscovery(player);
