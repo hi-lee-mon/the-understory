@@ -401,9 +401,9 @@ public final class DiscardHeapService {
 
     private static int materializeAggregate(ServerLevel level, BlockPos center, Map<HeapCategory, Integer> aggregate) {
         // 既存の山を台帳へ合わせる。登場順のcursorだけで置くと、後から前の素材系が増えたときに
-        // 既存ブロックを置けず、後ろの素材を重複させてしまう。
+        // 既存ブロックを置けず、後ろの素材を重複させてしまう。ただし同種ブロックはプレイヤー設置物と
+        // 区別できないため、不足分は空きへだけ足し、既存ブロックは置き換えない。
         Map<HeapCategory, Integer> presentCounts = new LinkedHashMap<>();
-        Map<BlockPos, HeapCategory> presentPositions = new LinkedHashMap<>();
         for (HeapCategory category : HeapCategory.values()) {
             presentCounts.put(category, 0);
         }
@@ -415,28 +415,9 @@ public final class DiscardHeapService {
             HeapCategory present = heapCategoryOfBlock(level.getBlockState(pos));
             if (present != null) {
                 presentCounts.put(present, presentCounts.get(present) + 1);
-                presentPositions.put(pos, present);
             }
         }
 
-        List<BlockPos> excessPositions = new ArrayList<>();
-        for (HeapCategory category : HeapCategory.values()) {
-            int excess = presentCounts.get(category) - aggregateBlockCount(aggregate.getOrDefault(category, 0));
-            if (excess <= 0) {
-                continue;
-            }
-            for (Map.Entry<BlockPos, HeapCategory> entry : presentPositions.entrySet()) {
-                if (excess <= 0) {
-                    break;
-                }
-                if (entry.getValue() == category) {
-                    excessPositions.add(entry.getKey());
-                    excess--;
-                }
-            }
-        }
-
-        int excessCursor = 0;
         int placedOrPresent = 0;
         for (Map.Entry<HeapCategory, Integer> entry : aggregate.entrySet()) {
             HeapCategory category = entry.getKey();
@@ -456,13 +437,6 @@ public final class DiscardHeapService {
                 if (isReservedPilePosition(center, pos) || !level.isEmptyBlock(pos)) {
                     continue;
                 }
-                level.setBlock(pos, state, 3);
-                remaining--;
-                placedOrPresent++;
-            }
-            while (remaining > 0 && excessCursor < excessPositions.size()) {
-                // 既存配置のずれで増えすぎた既知の山材だけを、不足している素材へ置き直す。
-                BlockPos pos = excessPositions.get(excessCursor++);
                 level.setBlock(pos, state, 3);
                 remaining--;
                 placedOrPresent++;

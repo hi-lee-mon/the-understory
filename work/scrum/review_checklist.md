@@ -146,7 +146,7 @@
 - [ ] **D84 圧縮できない不正/範囲外IDをactiveなまま残していないか**：世代番号・連番・indexをsummaryやceilingへ圧縮するとき、parserで読めないIDや範囲外IDを無視するだけでは、hidden実体が圧縮をすり抜けて拾える。範囲外は除去またはstale扱い、非数値は証拠を残してsupersededにする等、terminal意味とrepair方針を明示するか（既出事例：HG-0106c実装レビューで、int超過generation行をceilingへ入れないだけだと拾得可能なまま残る型を検出）
 - [ ] **D85 圧縮summaryのキー境界をexact化したか**：generation ceilingや圧縮tombstoneを更新・消去するとき、呼び出しprefixがbaseキーと一致することを確認せず広いprefixへ適用していないか。row向けAPIとsummary向けAPIの意味を分け、clear/restoreがceilingを残すのか消すのかを明示するか（既出事例：HG-0106c実装レビューで、baseと無関係なprefixでもkeep IDからsummary更新でき、base付きclearがsummaryを残しうる型を検出）
 - [ ] **D86 配達recordをclosedへ進めたときterminal placement行を残していないか**：拾得以外でdegraded/invalidへ進む経路でも、配置台帳のactive行が再起動reconcileまで残ると、terminal archive化したはずの行が増え続け、hidden実体の重複取得判断も遅れる。状態遷移と同じ操作でterminal行を外し、chunk load可否と分けて処理するか（既出事例：HG-0106d実装レビューで、全量degrade後もplacement行が再起動まで残る型を検出）
-- [ ] **D87 集約景観を登場順cursorだけで配置していないか**：種類×量の山は、あとから前の素材系が増えても既存ブロックを別素材へ重ねない。配置前に既存の種類別数を読み、不足分を空きへ足し、既知の山材の過剰分だけを不足素材へ置き直すか（既出事例：HG-0106dレビューで、fiberの後からsoilが増えるとsoilを置けずfiberを重ねる型を検出）
+- [ ] **D87 集約景観を登場順cursorだけで配置していないか**：種類×量の山は、あとから前の素材系が増えても既存ブロックを別素材へ重ねない。配置前に既存の種類別数を読み、不足分を空きへ足すか。同種ブロックはプレイヤー設置物と区別できないなら置き換えないか（既出事例：HG-0106dレビューで、fiberの後からsoilが増えるとsoilを置けずfiberを重ねる型を検出）
 
 ## E. 受入れ条件の質
 
@@ -313,4 +313,4 @@
 | D83 新規集計key migrationの補完規則混同 | HG-0106b実装レビューで検出した、旧schemaにないkeyまで既存値max mergeへ混ぜる型 | 2026-12-14 |
 | D84 不正/範囲外IDのterminal意味未定義、D85 圧縮summaryのキー境界不明確 | HG-0106c実装レビューで検出した、overflow generationの拾得抜け道とprefix/base不一致でsummary更新・clearできる型 | 2026-12-14 |
 | D86 closed遷移時のterminal placement行残置 | HG-0106d実装レビューで検出した、全量degrade後も配置行が再起動reconcileまで残る型 | 2026-12-14 |
-| D87 集約景観の登場順cursor配置 | HG-0106dレビューで検出した、素材系の登場順変化で既存の山へ別素材を重ねる型 | 2026-12-14 |
+| D87 集約景観の登場順cursor配置 | HG-0106dレビューで検出した、素材系の登場順変化で既存の山へ別素材を重ねる型。過剰材の置換はプレイヤー設置物を壊しうる | 2026-12-14 |
