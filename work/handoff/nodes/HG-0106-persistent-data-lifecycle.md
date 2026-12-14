@@ -7,10 +7,10 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-14",
-  "summary": "HG-0106aの配達台帳lifecycle/index/compact archiveとclient sync whitelistが完了。次はIssue #227 HG-0106bでheap統計とdiscardHistory ringを実装する",
+  "summary": "HG-0106bのheap統計・discardHistory ring・consumer移行が完了。次はIssue #228 HG-0106cでplacement世代圧縮を実装する",
   "priority": 55,
   "issues": [225, 226, 227, 228, 229, 230],
-  "prs": [231, 232],
+  "prs": [231, 232, 234],
   "refs": [
     "work/audits/2026-12-13_problem_inventory.md"
   ],
@@ -53,7 +53,7 @@
 ## 実装Issue分割
 
 - Issue #226 HG-0106a：配達台帳lifecycle/index、compact archive、client sync whitelist——**完了（PR #232）**
-- Issue #227 HG-0106b：heap統計、discardHistory ring、consumer移行——**次に着手**
+- Issue #227 HG-0106b：heap統計、discardHistory ring、consumer移行——**完了（PR #234）**
 - Issue #228 HG-0106c：discard object世代とplacement terminal行の圧縮
 - Issue #229 HG-0106d：canonical graceful degradation
 - Issue #230 HG-0106e：二度棄て・特大物のterminal truth compression/guard
@@ -66,6 +66,16 @@
 status/device/ownerのlazy indexと、item snapshotを含まないmetadata projectionを追加し、tick/chunk load/遭遇core確認がterminal行や重いsnapshotを全件copyしないようにした。`PlayerDiscards` のowner-only同期はwhitelist projection化し、初版は `schemaVersion` のみ送る。
 
 検証は build/save schema lint/handoff graphがPASS、通常回帰 `vs02/vs15/vs16/vs17/vs18/vs21/vs25/vs28/vs29/vs36` がALL PASS、VS-36は `pass=89 fail=0`。再起動回帰は VS-35 first `pass=90 fail=0` / restart `pass=67 fail=0`、VS-37 write `pass=4 fail=0` / verify `pass=31 fail=0`。VS-37ではworld/data raw NBTでもactiveだけsnapshotを持ち、custodyがcompact保存になることを確認した。実装レビュー指摘はD80/D81としてchecklistへ追加済み。
+
+## HG-0106bの実装結果（Issue #227 / PR #234）
+
+`PlayerDiscards` を schema v5 へ移し、`discardHistory` を直近32件の詳細ringへ限定した。生涯の事実は `discard_event_count`（投入イベント数）と `total_count`（物品個数）を分け、heap用に `heap_non_origin_count`・`origin_individual_count`・`heap_category:<5種>`・`heap_physical:<originType>|<itemId>`・`small_choice:<type>` へ蓄積する。新規投棄では履歴ringと統計を同じimmutable attachment更新で進め、統計加算は飽和加算にした。
+
+v1/v2/v4 migrationは旧履歴全量を読み、base統計補完→heap統計構築→ring化の順で行う。base統計は既存値と導出値の大きい方で補完し、schema<5に存在しえないheap keyと `discard_event_count` は全量履歴からの導出値で置き換える。seat recordはheap/個別由来集計から外し、partial fallbackはoverflow分だけheap集約へ、legacy empty outcomeは全countを個別扱いする。
+
+`DiscardHeapService`・序章小選択・ノミ初回語り・村の書物を履歴scanから統計/helper経由へ移した。村の書物は生涯件数と新しい順8件を表示する。`DiscardClassification` を個別層側へ置き、heap分類とphysical/small choice型を共通化した。`heapStatisticsProjection` は統計map入力へ分け、HG-0106dでdegrade集計を合成できる形にした。
+
+`work/schema/discard_statistics_keys.json` と `scripts/check_discard_statistics.py` をCIへ追加し、fixed key/prefix・Java定数・heap enumの一致、イベント連番keyや許可外形を検査する。検証は build/save schema/handoff graph/discard statistics lintがPASS、通常回帰 `vs11/vs15/vs16/vs17/vs18/vs20/vs21/vs28/vs29/vs36` がALL PASS、VS-36は `pass=117 fail=0`。再起動回帰は VS-35 first `pass=90 fail=0` / restart `pass=67 fail=0`、VS-37 write `pass=4 fail=0` / verify `pass=31 fail=0`。実装レビュー指摘はD82/D83としてchecklistへ追加済み。
 
 ## レビュー結果
 
