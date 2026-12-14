@@ -147,6 +147,10 @@
 - [ ] **D85 圧縮summaryのキー境界をexact化したか**：generation ceilingや圧縮tombstoneを更新・消去するとき、呼び出しprefixがbaseキーと一致することを確認せず広いprefixへ適用していないか。row向けAPIとsummary向けAPIの意味を分け、clear/restoreがceilingを残すのか消すのかを明示するか（既出事例：HG-0106c実装レビューで、baseと無関係なprefixでもkeep IDからsummary更新でき、base付きclearがsummaryを残しうる型を検出）
 - [ ] **D86 配達recordをclosedへ進めたときterminal placement行を残していないか**：拾得以外でdegraded/invalidへ進む経路でも、配置台帳のactive行が再起動reconcileまで残ると、terminal archive化したはずの行が増え続け、hidden実体の重複取得判断も遅れる。状態遷移と同じ操作でterminal行を外し、chunk load可否と分けて処理するか（既出事例：HG-0106d実装レビューで、全量degrade後もplacement行が再起動まで残る型を検出）
 - [ ] **D87 集約景観を登場順cursorだけで配置していないか**：種類×量の山は、あとから前の素材系が増えても既存ブロックを別素材へ重ねない。配置前に既存の種類別数を読み、不足分を空きへ足すか。同種ブロックはプレイヤー設置物と区別できないなら置き換えないか（既出事例：HG-0106dレビューで、fiberの後からsoilが増えるとsoilを置けずfiberを重ねる型を検出）
+- [ ] **D88 内容hashは構造境界まで正準化しているか**：NBTや木構造を再帰hashするとき、子要素のbytesを長さ・件数なしで連結していないか。型IDだけでなくkey長・要素数・値長を入れ、異なる構造が同じbyte列へ潰れないか（既出事例：HG-0106e実装レビューで、compound keyと値の連結が構造違いを衝突させうる型を検出）
+- [ ] **D89 容器の種類×量集計は入れ子個数へ乗算しているか**：container stackを圧縮するとき、中身のcountだけを足して外側stackの個数を掛け忘れていないか。入れ子では外側個数を乗算し、飽和計算で溢れさせないか（既出事例：HG-0106e実装レビューで、2個のcontainer内にある素材が1個分だけ集計される型を検出）
+- [ ] **D90 再帰scan上限で普通の葉と未読容器を分けているか**：深さ・件数上限へ達したとき、中身を持たない普通の葉まで安全側の個別正本へ倒していないか。上限を超えて読めなかった容器だけ保守的へ倒し、葉は通常分類のままにするか（既出事例：HG-0106e実装レビューで、深さ4の普通の葉まで個別化しうる型を検出）
+- [ ] **D91 永続recordのmutable NBTを共有参照のまま公開していないか**：dedup正本やsnapshotをrecord経由で返すとき、callerがmutateすると全参照へ効く。accessorでcopyを返すかimmutable化し、内部正本だけ共有するか（既出事例：HG-0106e実装レビューで、recordのitemTag accessorがdedup snapshot正本を直接露出する型を検出）
 
 ## E. 受入れ条件の質
 
@@ -314,3 +318,4 @@
 | D84 不正/範囲外IDのterminal意味未定義、D85 圧縮summaryのキー境界不明確 | HG-0106c実装レビューで検出した、overflow generationの拾得抜け道とprefix/base不一致でsummary更新・clearできる型 | 2026-12-14 |
 | D86 closed遷移時のterminal placement行残置 | HG-0106d実装レビューで検出した、全量degrade後も配置行が再起動reconcileまで残る型 | 2026-12-14 |
 | D87 集約景観の登場順cursor配置 | HG-0106dレビューで検出した、素材系の登場順変化で既存の山へ別素材を重ねる型。過剰材の置換はプレイヤー設置物を壊しうる | 2026-12-14 |
+| D88 内容hashの構造境界正準化、D89 容器集計の乗算、D90 scan上限の葉/未読容器区別、D91 mutable NBT正本露出 | HG-0106e実装レビューで検出した、連結hash衝突・入れ子数量喪失・過剰個別化・dedup正本mutateの型 | 2026-12-14 |

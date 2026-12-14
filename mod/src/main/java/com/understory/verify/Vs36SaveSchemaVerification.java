@@ -9,8 +9,14 @@ import com.understory.attachment.PlayerNomiState;
 import com.understory.attachment.PlayerPrologueState;
 import com.understory.attachment.PlayerSmallEncounterState;
 import com.understory.attachment.PlayerVillageState;
+import com.understory.discard.IndividualMemoryClassifier;
 import com.understory.discard.OriginDeliveryData;
 import com.understory.discard.OriginDeliveryService;
+import com.understory.item.OriginData;
+import com.understory.item.UnderstoryDataComponents;
+import com.understory.item.UnderstoryItems;
+import com.understory.salvage.SalvageObjectData;
+import com.understory.village.TwiceDiscardedData;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -26,12 +32,15 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.component.WritableBookContent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /** SAVE-02 自動検証——raw legacy NBTからtyped recordへの移行とschema/未知キー保全。実行：-Dunderstory.vs36verify=true */
@@ -54,6 +63,7 @@ public final class Vs36SaveSchemaVerification {
         verifySchemaRules(check);
         verifyDiscardStatisticsMigration(check);
         verifyOriginDeliveryLifecycle(check, event.getServer());
+        verifyTwiceDiscardedCompression(check, event.getServer());
         verifyPlacementIdMigrations(check, event.getServer());
         check.finish("vs36");
     }
@@ -683,6 +693,107 @@ public final class Vs36SaveSchemaVerification {
                 "player_nomi: int以外schemaはv1として修復する");
     }
 
+
+    private static void verifyTwiceDiscardedCompression(VerificationChecker check, net.minecraft.server.MinecraftServer server) {
+        HolderLookup.Provider registries = server.registryAccess();
+        ItemStack plainDirt = new ItemStack(Items.DIRT, 1);
+        ItemStack namedPaper = new ItemStack(Items.PAPER, 1);
+        namedPaper.set(DataComponents.CUSTOM_NAME, Component.literal("分類 fixture"));
+        ItemStack writableBook = new ItemStack(Items.WRITABLE_BOOK, 1);
+        ItemStack writtenBook = new ItemStack(Items.WRITTEN_BOOK, 1);
+        ItemStack enchantedBook = new ItemStack(Items.ENCHANTED_BOOK, 1);
+        ItemStack originPaper = new ItemStack(Items.PAPER, 1);
+        originPaper.set(UnderstoryDataComponents.ORIGIN.get(), OriginData.unknown("fixture", "origin_object", ""));
+        ItemStack salvagePaper = new ItemStack(Items.PAPER, 1);
+        salvagePaper.set(UnderstoryDataComponents.SALVAGE_OBJECT.get(), new SalvageObjectData(
+                "understory:chapter01/drift_beach/molder_material_1", SalvageObjectData.INDIVIDUAL,
+                Optional.empty(), Optional.empty()));
+        ItemStack bundle = new ItemStack(Items.BUNDLE, 1);
+        bundle.set(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
+        ItemStack bin = new ItemStack(UnderstoryItems.L1_TRASH_BIN_ITEM.get(), 1);
+        ItemStack ordinaryContainer = new ItemStack(Items.CHEST, 1);
+        ordinaryContainer.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.DIRT, 1))));
+        ItemStack individualContainer = new ItemStack(Items.CHEST, 1);
+        individualContainer.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(namedPaper.copy())));
+        ItemStack innerContainer = new ItemStack(Items.CHEST, 1);
+        innerContainer.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(namedPaper.copy())));
+        ItemStack nestedContainer = new ItemStack(Items.CHEST, 1);
+        nestedContainer.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(innerContainer)));
+        ItemStack deepOrdinaryContainer = new ItemStack(Items.CHEST, 1);
+        for (int depth = 0; depth < 5; depth++) {
+            ItemStack wrapper = new ItemStack(Items.CHEST, 1);
+            wrapper.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(deepOrdinaryContainer)));
+            deepOrdinaryContainer = wrapper;
+        }
+        check.expect(!IndividualMemoryClassifier.isIndividualMemory(plainDirt)
+                        && IndividualMemoryClassifier.isIndividualMemory(namedPaper)
+                        && IndividualMemoryClassifier.isIndividualMemory(writableBook)
+                        && IndividualMemoryClassifier.isIndividualMemory(writtenBook)
+                        && IndividualMemoryClassifier.isIndividualMemory(enchantedBook)
+                        && IndividualMemoryClassifier.isIndividualMemory(originPaper)
+                        && IndividualMemoryClassifier.isIndividualMemory(salvagePaper)
+                        && IndividualMemoryClassifier.isIndividualMemory(bundle)
+                        && IndividualMemoryClassifier.isIndividualMemory(bin)
+                        && !IndividualMemoryClassifier.isIndividualMemory(ordinaryContainer)
+                        && IndividualMemoryClassifier.isIndividualMemory(individualContainer)
+                        && IndividualMemoryClassifier.isIndividualMemory(nestedContainer)
+                        && IndividualMemoryClassifier.isIndividualMemory(deepOrdinaryContainer),
+                "twice_discarded分類fixture: 名前/書物/ enchant /由来・拾得component/梱包物/箱/個別内容の入れ子容器だけを個別正本へ分ける");
+
+        UUID owner = UUID.fromString("7e571737-0000-4000-8000-000000000501");
+        CompoundTag legacy = new CompoundTag();
+        ListTag rows = new ListTag();
+        rows.add(legacyTwiceRow("minecraft:dirt", owner, TwiceDiscardedData.KIND_TWICE_DISCARDED, 1L,
+                stackTag(registries, new ItemStack(Items.DIRT, 7))));
+        ItemStack compressedContainer = new ItemStack(Items.CHEST, 2);
+        compressedContainer.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.DIRT, 3))));
+        rows.add(legacyTwiceRow("minecraft:chest", owner, TwiceDiscardedData.KIND_TWICE_DISCARDED, 1L,
+                stackTag(registries, compressedContainer)));
+        CompoundTag sharedNamedTag = namedPaper(registries, 1, "再会紙");
+        rows.add(legacyTwiceRow("minecraft:paper", owner, TwiceDiscardedData.KIND_TWICE_DISCARDED, 2L, sharedNamedTag.copy()));
+        rows.add(legacyTwiceRow("minecraft:paper", owner, TwiceDiscardedData.KIND_TWICE_DISCARDED, 3L, sharedNamedTag.copy()));
+        rows.add(legacyTwiceRow("minecraft:chest", owner, TwiceDiscardedData.KIND_OVERSIZED, 4L,
+                stackTag(registries, new ItemStack(Items.CHEST, 1))));
+        legacy.put("records", rows);
+        TwiceDiscardedData migrated = TwiceDiscardedData.load(legacy, registries);
+        check.expect(migrated.aggregateCount(owner, "minecraft:dirt") == 13
+                        && migrated.aggregateCount(owner, "minecraft:chest") == 2
+                        && migrated.records().size() == 3
+                        && migrated.deduplicatedSnapshotCount() == 2,
+                "twice_discarded migration: v1の普通のガラクタは種類×量へ、canonical/oversizedは個別正本へ分けて落とさない");
+        String firstHash = migrated.records().get(0).snapshotHash();
+        String secondHash = migrated.records().get(1).snapshotHash();
+        check.expect(firstHash.equals(secondHash)
+                        && migrated.records().get(0).itemStack(registries).isPresent()
+                        && migrated.records().get(2).itemStack(registries).map(stack -> stack.is(Items.CHEST)).orElse(false),
+                "twice_discarded migration: 同一itemTagをdedupしoversizedも再会物品として読める");
+        CompoundTag saved = migrated.save(new CompoundTag(), registries);
+        ListTag snapshotRows = saved.getList("snapshots", Tag.TAG_COMPOUND);
+        boolean referenceCountTwo = false;
+        boolean serializedBytesPositive = false;
+        for (int index = 0; index < snapshotRows.size(); index++) {
+            CompoundTag row = snapshotRows.getCompound(index);
+            referenceCountTwo |= row.getInt("reference_count") == 2;
+            serializedBytesPositive |= row.getInt("serialized_bytes") > 0;
+        }
+        boolean recordRowsCompact = saved.getList("records", Tag.TAG_COMPOUND).stream()
+                .map(tag -> (CompoundTag) tag)
+                .allMatch(row -> !row.contains("item_snapshot") && !row.getString("snapshot_hash").isEmpty());
+        check.expect(snapshotRows.size() == 2 && referenceCountTwo && serializedBytesPositive && recordRowsCompact
+                        && migrated.snapshotStorageBytes() > 0,
+                "twice_discarded保存fixture: snapshot byte・件数・reference count・dedup効果を保存形から計測できる");
+        TwiceDiscardedData roundTrip = TwiceDiscardedData.load(saved, registries);
+        check.expect(roundTrip.aggregateCount(owner, "minecraft:dirt") == 13
+                        && roundTrip.aggregateCount(owner, "minecraft:chest") == 2
+                        && roundTrip.records().size() == 3
+                        && roundTrip.deduplicatedSnapshotCount() == 2
+                        && roundTrip.records().get(0).itemStack(registries).isPresent(),
+                "twice_discarded schema v2: aggregate・dedup snapshot・canonical recordが保存再起動往復する");
+        CompoundTag future = saved.copy();
+        future.putInt("schema_version", TwiceDiscardedData.CURRENT_SCHEMA_VERSION + 1);
+        check.expect(TwiceDiscardedData.load(future, registries).schemaVersion() == TwiceDiscardedData.CURRENT_SCHEMA_VERSION + 1,
+                "twice_discarded schema v2: 未来版は現在版へ黙って押し戻さず判断可能に残す");
+    }
 
     private static void verifyPlacementIdMigrations(VerificationChecker check, net.minecraft.server.MinecraftServer server) {
         HolderLookup.Provider registries = server.registryAccess();
@@ -1343,6 +1454,22 @@ public final class Vs36SaveSchemaVerification {
         }
     }
 
+
+    private static CompoundTag legacyTwiceRow(String itemId, UUID owner, String sourceKind, long gameTime, CompoundTag itemTag) {
+        CompoundTag row = new CompoundTag();
+        row.putString("item", itemId);
+        row.putUUID("player", owner);
+        row.putString("player_name", "schema-owner");
+        row.putString("destination", "draft_seat");
+        row.putLong("game_time", gameTime);
+        row.putString("source_kind", sourceKind);
+        row.put("item_snapshot", itemTag.copy());
+        return row;
+    }
+
+    private static CompoundTag stackTag(HolderLookup.Provider registries, ItemStack stack) {
+        return (CompoundTag) stack.copy().save(registries);
+    }
 
     private static int compressedSize(CompoundTag tag) {
         java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();

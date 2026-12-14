@@ -289,9 +289,12 @@ public final class Vs11SchemaVerification {
         twiceRows.add(twiceRow);
         legacyTwice.put("records", twiceRows);
         CompoundTag twiceRoundTrip = TwiceDiscardedData.load(legacyTwice, level.registryAccess()).save(new CompoundTag(), level.registryAccess());
+        ListTag twiceAggregates = twiceRoundTrip.getList("aggregate_counts", Tag.TAG_COMPOUND);
         check.expect(twiceRoundTrip.getInt("schema_version") == TwiceDiscardedData.CURRENT_SCHEMA_VERSION
-                        && twiceRoundTrip.getList("records", Tag.TAG_COMPOUND).getCompound(0).getLong("game_time") == 64L,
-                "共有層schema追加: TwiceDiscardedDataはschema欠損の旧tagを読み、版つきで保存し直せる");
+                        && twiceRoundTrip.getList("records", Tag.TAG_COMPOUND).isEmpty()
+                        && twiceAggregates.size() == 1
+                        && twiceAggregates.getCompound(0).getInt("count") == 1,
+                "共有層schema追加: TwiceDiscardedDataはschema欠損の旧tagを読み、普通のガラクタを種類×量へ畳んで版つきで保存し直せる");
 
         CompoundTag legacyChronicle = new CompoundTag();
         legacyChronicle.putInt("counter", 1);

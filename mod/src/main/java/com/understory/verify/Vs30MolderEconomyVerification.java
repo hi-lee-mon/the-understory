@@ -260,11 +260,15 @@ public final class Vs30MolderEconomyVerification {
         check.expect(com.understory.discard.DiscardHeapService.expansionStage(oversizedOnly) == 1,
                 "特大物だけでは捨て場の集約漂着や増築カウントへ載らない");
         TwiceDiscardedData twiceData = TwiceDiscardedData.get(player.server);
+        int canonicalBefore = twiceData.records().size();
+        ItemStack canonicalPaper = new ItemStack(Items.PAPER, 1);
+        canonicalPaper.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("vs30の再会紙"));
         for (int i = 0; i < 130; i++) {
-            twiceData.record(new ItemStack(Items.PAPER, 1), player, gameTimePlus(i), TwiceDiscardedData.KIND_TWICE_DISCARDED);
+            twiceData.record(canonicalPaper, player, gameTimePlus(i), TwiceDiscardedData.KIND_TWICE_DISCARDED);
         }
-        check.expect(twiceData.records().stream().anyMatch(record -> TwiceDiscardedData.KIND_OVERSIZED.equals(record.sourceKind())),
-                "二度棄て記録の件数整理で特大物の終章正本を落とさない");
+        check.expect(twiceData.records().size() == canonicalBefore + 130
+                        && twiceData.records().stream().anyMatch(record -> TwiceDiscardedData.KIND_OVERSIZED.equals(record.sourceKind())),
+                "canonicalな二度棄て記録はglobal FIFOを持たず、大量投入でも特大物の終章正本を落とさない");
     }
 
     private static long gameTimePlus(int offset) {

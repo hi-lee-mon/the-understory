@@ -115,9 +115,9 @@
       "path": "mod/src/main/java/com/understory/village/TwiceDiscardedData.java",
       "data_name": "understory_twice_discarded",
       "layer": "shared",
-      "schema_version": 1,
+      "schema_version": 2,
       "migration_status": "versioned",
-      "responsibility": "二度棄て・特大物の座行き記録と終章再会用スナップショット"
+      "responsibility": "二度棄て・特大物の座行き記録。canonical individual memoryはdedupしたfull snapshot、普通のガラクタはowner×item種類×量集計"
     },
     {
       "class_name": "VillageOperationData",

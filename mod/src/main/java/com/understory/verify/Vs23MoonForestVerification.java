@@ -506,15 +506,52 @@ public final class Vs23MoonForestVerification {
     private static void verifyTwiceDiscarding(VerificationChecker check, MinecraftServer server, List<ServerPlayer> players) {
         ServerPlayer player = VerificationPlayers.realPlayer((ServerLevel) players.getFirst().level(), "vs23_twice");
         players.add(player);
+        TwiceDiscardedData twice = TwiceDiscardedData.get(server);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIRT, 3));
-        int before = TwiceDiscardedData.get(server).records().size();
+        int ordinaryBefore = twice.records().size();
+        int dirtBefore = twice.aggregateCount(player.getUUID(), "minecraft:dirt");
         MoonForestContentService.acceptTwiceDiscarded(player, InteractionHand.MAIN_HAND);
-        List<TwiceDiscardedData.Record> rows = TwiceDiscardedData.get(server).records();
-        check.expect(rows.size() == before + 1
-                        && rows.getLast().itemId().equals("minecraft:dirt")
-                        && rows.getLast().destination().equals("draft_seat")
+        check.expect(twice.records().size() == ordinaryBefore
+                        && twice.aggregateCount(player.getUUID(), "minecraft:dirt") == dirtBefore + 1
                         && player.getItemInHand(InteractionHand.MAIN_HAND).getCount() == 2,
-                "物置へ二度棄てすると受理・記録される");
+                "普通のガラクタを二度棄てしてもfull snapshotを増やさず種類×量へ圧縮する");
+
+        int canonicalBefore = twice.records().size();
+        int snapshotsBefore = twice.deduplicatedSnapshotCount();
+        ItemStack namedPaper = new ItemStack(Items.PAPER, 1);
+        namedPaper.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("vs23の再会紙"));
+        twice.record(namedPaper, player, 41_000L);
+        int firstCanonicalIndex = twice.records().size() - 1;
+        String firstCanonicalHash = twice.records().get(firstCanonicalIndex).snapshotHash();
+        twice.record(namedPaper.copy(), player, 41_020L);
+        check.expect(twice.records().size() == canonicalBefore + 2
+                        && twice.deduplicatedSnapshotCount() == snapshotsBefore + 1
+                        && twice.snapshotStorageBytes() > 0,
+                "canonical individual memoryは同一itemTagをdedupしつつ参照を残す");
+
+        int warningsBefore = twice.warningEventCount();
+        int recordsBeforeWarning = twice.records().size();
+        System.setProperty("understory.twiceDiscardedSnapshotWarnBytes", "1");
+        try {
+            twice.record(namedPaper.copy(), player, 41_040L);
+        } finally {
+            System.clearProperty("understory.twiceDiscardedSnapshotWarnBytes");
+        }
+        check.expect(twice.warningEventCount() > warningsBefore
+                        && twice.records().size() == recordsBeforeWarning + 1,
+                "snapshot byte閾値超過は拒否やsilent truncationでなく警告しつつ正本を残す");
+
+        ServerPlayer other = VerificationPlayers.realPlayer((ServerLevel) players.getFirst().level(), "vs23_twice_other");
+        players.add(other);
+        ItemStack otherMemory = new ItemStack(Items.PAPER, 1);
+        otherMemory.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("vs23他人の再会紙"));
+        for (int i = 0; i < 130; i++) {
+            twice.record(otherMemory, other, 42_000L + i);
+        }
+        String finalHash = firstCanonicalHash;
+        check.expect(twice.records().stream().anyMatch(record -> player.getUUID().equals(record.playerId())
+                        && finalHash.equals(record.snapshotHash())),
+                "他ownerが大量投入しても自分のcanonical individual memoryをFIFOで落とさない");
         boolean noSeatDelivery = OriginDeliveryService.deliveryData(server).recordsView().values().stream()
                 .noneMatch(record -> "draft_seat".equals(record.destination));
         check.expect(noSeatDelivery, "二度棄ての着点へ実体配達しない");

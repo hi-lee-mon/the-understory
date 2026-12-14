@@ -23,7 +23,7 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 | `SharedChronicleData` | `understory_chronicle` | shared | 1 | versioned | 章結末や世界の出来事を残す共有ワールド記録 |
 | `SharedWorldStateData` | `understory_shared_world_state` | shared | 1 | versioned | 捨て場・共同区画など共有worldの割当と開通状態 |
 | `SmallEncounterData` | `understory_small_encounter` | shared | 2 | versioned | 小遭遇の共有側実体状態と中断時体力 |
-| `TwiceDiscardedData` | `understory_twice_discarded` | shared | 1 | versioned | 二度棄て・特大物の座行き記録と終章再会用スナップショット |
+| `TwiceDiscardedData` | `understory_twice_discarded` | shared | 2 | versioned | 二度棄て・特大物の座行き記録。canonical individual memoryはdedupしたfull snapshot、普通のガラクタはowner×item種類×量集計 |
 | `VillageOperationData` | `understory_village_operation` | shared | 1 | versioned | 村運用ループの施設利用回数と日次状態 |
 | `VillageProgressData` | `understory_village_progress` | shared | 1 | versioned | 村から見た章完了者と完了時刻の共有台帳 |
 

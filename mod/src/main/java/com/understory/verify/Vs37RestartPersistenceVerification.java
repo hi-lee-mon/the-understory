@@ -19,6 +19,7 @@ import com.understory.salvage.ContentPlacementData;
 import com.understory.salvage.ContentPlacementIds;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectEntity;
+import com.understory.village.TwiceDiscardedData;
 import com.understory.world.SharedWorldStateData;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.component.DataComponents;
@@ -120,6 +121,7 @@ public final class Vs37RestartPersistenceVerification {
             writeSharedState(server);
             writeOriginDeliveryState(server);
             writePlayerAttachment(server);
+            writeTwiceDiscardedState(server);
             preparedPosition = materializeRestartPlacement(server);
         } catch (Exception e) {
             prepareFailed = true;
@@ -166,6 +168,7 @@ public final class Vs37RestartPersistenceVerification {
             check.expect(!prepareFailed, "verify phaseの配置準備で例外が発生しない");
             verifySharedState(server, check);
             verifyOriginDeliveryState(server, check);
+            verifyTwiceDiscardedState(server, check);
             verifyPlayerAttachment(server, check);
             verifyLegacyPlayerAttachmentMigration(server, check);
             verifyLegacyChapterMigration(server, check);
@@ -314,6 +317,43 @@ public final class Vs37RestartPersistenceVerification {
         } catch (Exception e) {
             check.expect(false, "world/dataの配達台帳をraw NBTで確認できる");
             TheUnderstory.LOGGER.error("[HG-0103] origin delivery persistence fixture decode failed", e);
+        }
+    }
+
+    private static void writeTwiceDiscardedState(MinecraftServer server) {
+        if (pendingShutdownSavePlayer == null) {
+            return;
+        }
+        TwiceDiscardedData data = TwiceDiscardedData.get(server);
+        ItemStack memory = new ItemStack(Items.PAPER, 1);
+        memory.set(DataComponents.CUSTOM_NAME, Component.literal("vs37再会紙"));
+        data.record(memory, pendingShutdownSavePlayer, 51_000L);
+        data.record(memory.copy(), pendingShutdownSavePlayer, 51_020L);
+        data.record(new ItemStack(Items.DIRT, 3), pendingShutdownSavePlayer, 51_040L);
+    }
+
+    private static void verifyTwiceDiscardedState(MinecraftServer server, VerificationChecker check) {
+        TwiceDiscardedData data = TwiceDiscardedData.get(server);
+        check.expect(data.records().size() == 2
+                        && data.deduplicatedSnapshotCount() == 1
+                        && data.aggregateCount(PLAYER_UUID, "minecraft:dirt") == 3,
+                "twice_discardedのcanonical dedup recordとordinary aggregateが再起動後も残る");
+        try {
+            Path path = server.getWorldPath(LevelResource.ROOT).resolve("data").resolve(TwiceDiscardedData.DATA_NAME + ".dat");
+            CompoundTag root = NbtIo.readCompressed(path, NbtAccounter.unlimitedHeap());
+            CompoundTag saved = root.getCompound("data");
+            ListTag snapshotRows = saved.getList("snapshots", Tag.TAG_COMPOUND);
+            boolean compactRecordRows = saved.getList("records", Tag.TAG_COMPOUND).stream()
+                    .map(tag -> (CompoundTag) tag)
+                    .allMatch(row -> !row.contains("item_snapshot") && !row.getString("snapshot_hash").isEmpty());
+            check.expect(snapshotRows.size() == 1
+                            && snapshotRows.getCompound(0).getInt("reference_count") == 2
+                            && snapshotRows.getCompound(0).getInt("serialized_bytes") > 0
+                            && compactRecordRows,
+                    "world/dataのtwice_discardedはdedup snapshotとreference countを保持しrecord行へfull snapshotを重複保存しない");
+        } catch (Exception e) {
+            check.expect(false, "world/dataのtwice_discardedをraw NBTで確認できる");
+            TheUnderstory.LOGGER.error("[HG-0106e] twice-discarded persistence fixture decode failed", e);
         }
     }
 
