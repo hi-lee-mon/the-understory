@@ -23,7 +23,7 @@
 
 ## 現在の作業
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
-- [HG-0106](work/handoff/nodes/HG-0106-persistent-data-lifecycle.md) 次の推奨着手。捨て履歴・配達記録・配置世代などの無制限増加へ、正本を落とさない圧縮/索引/縮退を入れる
+- [HG-0106](work/handoff/nodes/HG-0106-persistent-data-lifecycle.md) 設計レビューと実装分割が完了。次はIssue #226 HG-0106aで配達台帳lifecycle/indexとcompact archiveを実装する（Issue #225/#226/#227/#228/#229/#230）
 
 ## 次に進める順序
 1. [HG-0107](work/handoff/nodes/HG-0107-measurement-jsonl-logger.md) 迷子・拾得・転移・戦闘・性能をJSONLで記録し、プレイテストと性能判断を証拠化する
