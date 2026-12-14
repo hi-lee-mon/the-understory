@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "triggers": [
+    {
+      "moment_id": "M-OP1",
+      "type": "domain_hook",
+      "hook": "invitation_post_opened",
+      "layer": "individual",
+      "owner": "hg0107d"
+    },
+    {
+      "moment_id": "M-OP2",
+      "type": "domain_hook",
+      "hook": "transit_enter_dustbin_self",
+      "layer": "individual",
+      "owner": "hg0107d"
+    },
+    {
+      "moment_id": "M-00-1",
+      "type": "anchor_proximity",
+      "reef": "understory:drift_beach",
+      "anchor": "landing_point",
+      "radius": 10.0,
+      "dwell_ticks": 20,
+      "layer": "individual",
+      "owner": "hg0107d"
+    },
+    {
+      "moment_id": "M-00-2",
+      "type": "domain_hook",
+      "hook": "nomi_first_met",
+      "layer": "individual",
+      "owner": "hg0107d"
+    },
+    {
+      "moment_id": "M-00-3",
+      "type": "domain_hook",
+      "hook": "discard_first_view",
+      "layer": "individual",
+      "owner": "hg0107d"
+    },
+    {
+      "moment_id": "M-00-4",
+      "type": "anchor_proximity",
+      "reef": "understory:drift_beach",
+      "anchor": "predecessor_shore",
+      "radius": 10.0,
+      "dwell_ticks": 40,
+      "layer": "individual",
+      "owner": "hg0107d"
+    },
+    {
+      "moment_id": "M-00-5",
+      "type": "domain_hook",
+      "hook": "stagnant_hollow_completed",
+      "layer": "individual",
+      "owner": "hg0107d"
+    },
+    {
+      "moment_id": "M-00-6",
+      "type": "anchor_proximity",
+      "reef": "understory:drift_beach",
+      "anchor": "scenic_cape",
+      "radius": 12.0,
+      "dwell_ticks": 40,
+      "layer": "individual",
+      "owner": "hg0107d"
+    },
+    {
+      "moment_id": "M-00-7",
+      "type": "domain_hook",
+      "hook": "small_choice_recorded",
+      "layer": "individual",
+      "owner": "hg0107d"
+    },
+    {
+      "moment_id": "M-00-8",
+      "type": "domain_hook",
+      "hook": "return_bin_view",
+      "layer": "individual",
+      "owner": "hg0107d"
+    },
+    {
+      "moment_id": "M-01-1",
+      "type": "anchor_proximity",
+      "reef": "understory:moon_forest",
+      "anchor": "letter_path_entrance",
+      "radius": 8.0,
+      "dwell_ticks": 20,
+      "layer": "individual",
+      "owner": "hg0107d"
+    },
+    {
+      "moment_id": "M-01-2",
+      "type": "domain_hook",
+      "hook": "moon_root_opened",
+      "layer": "individual",
+      "owner": "hg0107d"
+    },
+    {
+      "moment_id": "M-01-3",
+      "type": "domain_hook",
+      "hook": "pickup_placement",
+      "layer": "individual",
+      "owner": "hg0107d",
+      "placement_id": "understory:chapter01/moon_forest/calendar"
+    },
+    {
+      "moment_id": "M-01-4",
+      "type": "domain_hook",
+      "hook": "moon_viewing_elder_interacted",
+      "layer": "individual",
+      "owner": "hg0107d"
+    },
+    {
+      "moment_id": "M-01-5",
+      "type": "domain_hook",
+      "hook": "pickup_placement",
+      "layer": "individual",
+      "owner": "hg0107d",
+      "placement_id": "understory:chapter01/moon_forest/picking_basket"
+    },
+    {
+      "moment_id": "M-01-6",
+      "type": "domain_hook",
+      "hook": "moon_wolf_patrol_seen",
+      "layer": "individual",
+      "owner": "hg0107d"
+    },
+    {
+      "moment_id": "M-01-7",
+      "type": "domain_hook",
+      "hook": "boss_full_moon_window",
+      "layer": "shared",
+      "owner": "hg0107e"
+    },
+    {
+      "moment_id": "M-01-8",
+      "type": "domain_hook",
+      "hook": "moon_progress_visibility",
+      "layer": "shared",
+      "owner": "hg0107e"
+    },
+    {
+      "moment_id": "M-01-9",
+      "type": "domain_hook",
+      "hook": "moon_wolf_elder_arrival",
+      "layer": "shared",
+      "owner": "hg0107e"
+    },
+    {
+      "moment_id": "M-01-10",
+      "type": "domain_hook",
+      "hook": "moon_wolf_light_return",
+      "layer": "shared",
+      "owner": "hg0107e"
+    },
+    {
+      "moment_id": "M-01-11",
+      "type": "domain_hook",
+      "hook": "moon_chapter_ending_selected",
+      "layer": "individual",
+      "owner": "hg0107e"
+    },
+    {
+      "moment_id": "M-01-12",
+      "type": "domain_hook",
+      "hook": "moon_chapter_epilogue_viewed",
+      "layer": "individual",
+      "owner": "hg0107e"
+    },
+    {
+      "moment_id": "M-01-13",
+      "type": "domain_hook",
+      "hook": "next_chapter_forecast_delivered",
+      "layer": "individual",
+      "owner": "hg0107e"
+    },
+    {
+      "moment_id": "M-V-1",
+      "type": "domain_hook",
+      "hook": "village_elder_farm_assignment",
+      "layer": "individual",
+      "owner": "hg0107e"
+    },
+    {
+      "moment_id": "M-V-2",
+      "type": "domain_hook",
+      "hook": "village_guidebook_unlocked",
+      "layer": "individual",
+      "owner": "hg0107e"
+    },
+    {
+      "moment_id": "M-V-3",
+      "type": "domain_hook",
+      "hook": "village_discard_site_growth_seen",
+      "layer": "individual",
+      "owner": "hg0107e"
+    }
+  ]
+}

@@ -519,6 +519,7 @@ public final class MoonlightEnvironmentService {
                 continue;
             }
             openRoot(level, base);
+            com.understory.measurement.MeasurementGameplayService.recordMoonRootOpened(player);
         }
     }
 

@@ -68,6 +68,7 @@ public final class NomiService {
                 if (nomi != null && player.distanceToSqr(Vec3.atCenterOf(seatRock)) <= 100.0) {
                     state.setMet(true);
                     justMet = true;
+                    com.understory.measurement.MeasurementGameplayService.recordNomiFirstMet(player);
                     resetMotionWindow(player, state, gameTime);
                     player.sendSystemMessage(Component.literal("ノミ「拾い人が来た。」"));
                     say(player, state, "meeting", "ノミ「来たか。待っていた」");

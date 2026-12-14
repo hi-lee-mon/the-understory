@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""HG-0107d measurement content lint。
+
+`measurement_triggers/*.json` が docs/40 §1.3 の26 M-IDと過不足なく一致すること、
+`measurement_item_pickup_map.json` が本番salvage_object配置を網羅することを検査する。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+DATA_ROOT = REPO_ROOT / "mod/src/main/resources/data/understory"
+PLACEMENT_ROOT = DATA_ROOT / "understory_content/placements"
+DOC40 = REPO_ROOT / "docs/40_vertical_slice_plan.md"
+TRIGGER_ROOT = DATA_ROOT / "measurement_triggers"
+PICKUP_MAP = DATA_ROOT / "measurement_item_pickup_map.json"
+
+MOMENT_ID = re.compile(r"^\|\s*(M-(?:OP\d+|\d{2}-\d+|V-\d+))\s*\|")
+CATEGORIES = {"fragment", "graffiti", "kehan_cp", "kehan_side", "material", "treasure"}
+TRIGGER_TYPES = {"domain_hook", "anchor_proximity"}
+LAYERS = {"individual", "shared"}
+OWNERS = {"hg0107d", "hg0107e"}
+HG0107D_IDS = {
+    "M-OP1", "M-OP2",
+    *(f"M-00-{i}" for i in range(1, 9)),
+    *(f"M-01-{i}" for i in range(1, 7)),
+}
+HG0107E_IDS = {
+    *(f"M-01-{i}" for i in range(7, 14)),
+    *(f"M-V-{i}" for i in range(1, 4)),
+}
+
+
+def canonical_moment_ids(errors: list[str]) -> list[str]:
+    try:
+        lines = DOC40.read_text(encoding="utf-8").splitlines()
+    except Exception as exc:
+        errors.append(f"docs/40を読めません: {exc}")
+        return []
+    in_section = False
+    ids: list[str] = []
+    for line in lines:
+        if line.startswith("### 1.3 "):
+            in_section = True
+            continue
+        if in_section and line.startswith("## "):
+            break
+        if in_section and line.startswith("### ") and not line.startswith("### 1.3 "):
+            break
+        if in_section:
+            match = MOMENT_ID.match(line)
+            if match and match.group(1) not in ids:
+                ids.append(match.group(1))
+    if len(ids) != 26:
+        errors.append(f"docs/40 §1.3から26 M-IDを読めません count={len(ids)} ids={ids}")
+    return ids
+
+
+def load_json(path: Path, errors: list[str]):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        errors.append(f"JSONを読めません: {path}: {exc}")
+        return None
+
+
+def validate_triggers(errors: list[str]) -> tuple[dict[str, dict], list[str]]:
+    canonical = canonical_moment_ids(errors)
+    rows: dict[str, dict] = {}
+    files = sorted(TRIGGER_ROOT.glob("*.json"))
+    if not files:
+        errors.append("measurement_triggers/*.json がありません")
+    for path in files:
+        data = load_json(path, errors)
+        if not isinstance(data, dict):
+            continue
+        if data.get("schema_version") != 1:
+            errors.append(f"{path}: schema_versionは1が必要です")
+        trigger_rows = data.get("triggers")
+        if not isinstance(trigger_rows, list):
+            errors.append(f"{path}: triggers配列がありません")
+            continue
+        for index, row in enumerate(trigger_rows):
+            label = f"{path}:triggers[{index}]"
+            if not isinstance(row, dict):
+                errors.append(f"{label}: objectが必要です")
+                continue
+            moment_id = row.get("moment_id")
+            if not isinstance(moment_id, str) or not moment_id:
+                errors.append(f"{label}: moment_idがありません")
+                continue
+            if moment_id in rows:
+                errors.append(f"{label}: moment_idが重複しています: {moment_id}")
+            rows[moment_id] = row
+            if row.get("type") not in TRIGGER_TYPES:
+                errors.append(f"{label}: typeが不正です: {row.get('type')}")
+            if row.get("layer") not in LAYERS:
+                errors.append(f"{label}: layerが不正です: {row.get('layer')}")
+            owner = row.get("owner")
+            if owner not in OWNERS:
+                errors.append(f"{label}: ownerが不正です: {owner}")
+            expected_owner = "hg0107d" if moment_id in HG0107D_IDS else "hg0107e" if moment_id in HG0107E_IDS else None
+            if expected_owner and owner != expected_owner:
+                errors.append(f"{label}: owner境界が不正です: {moment_id} owner={owner} expected={expected_owner}")
+            if row.get("type") == "domain_hook" and not row.get("hook"):
+                errors.append(f"{label}: domain_hookにhookがありません")
+            if row.get("type") == "anchor_proximity":
+                if not row.get("reef") or not row.get("anchor"):
+                    errors.append(f"{label}: anchor_proximityにreef/anchorがありません")
+                if not isinstance(row.get("radius"), (int, float)) or row.get("radius", 0) <= 0:
+                    errors.append(f"{label}: anchor_proximityのradiusが不正です")
+                if not isinstance(row.get("dwell_ticks"), int) or row.get("dwell_ticks", -1) < 0:
+                    errors.append(f"{label}: anchor_proximityのdwell_ticksが不正です")
+            if row.get("hook") == "pickup_placement" and not row.get("placement_id"):
+                errors.append(f"{label}: pickup_placementにplacement_idがありません")
+
+    missing = sorted(set(canonical) - set(rows))
+    unknown = sorted(set(rows) - set(canonical))
+    if missing:
+        errors.append(f"trigger tableにdocs/40 §1.3のM-IDが不足しています: {missing}")
+    if unknown:
+        errors.append(f"trigger tableにdocs/40 §1.3へない未知M-IDがあります: {unknown}")
+    if canonical and len(rows) != 26:
+        errors.append(f"trigger tableは26件である必要があります count={len(rows)}")
+    return rows, canonical
+
+
+def production_salvage_ids(errors: list[str]) -> list[str]:
+    ids: list[str] = []
+    if not PLACEMENT_ROOT.exists():
+        errors.append(f"本番配置rootがありません: {PLACEMENT_ROOT}")
+        return ids
+    for path in sorted(PLACEMENT_ROOT.rglob("*.json")):
+        data = load_json(path, errors)
+        if isinstance(data, dict) and data.get("type") == "salvage_object":
+            ids.append("understory:" + path.relative_to(PLACEMENT_ROOT).with_suffix("").as_posix())
+    return ids
+
+
+def validate_pickup_map(errors: list[str]) -> None:
+    data = load_json(PICKUP_MAP, errors)
+    if not isinstance(data, dict):
+        return
+    if data.get("schema_version") != 1:
+        errors.append("measurement_item_pickup_map.json: schema_versionは1が必要です")
+    entries = data.get("entries")
+    if not isinstance(entries, dict):
+        errors.append("measurement_item_pickup_map.json: entries objectがありません")
+        return
+    for placement_id, row in entries.items():
+        if not isinstance(row, dict):
+            errors.append(f"pickup map entryがobjectではありません: {placement_id}")
+            continue
+        if row.get("category") not in CATEGORIES:
+            errors.append(f"pickup map categoryが不正です: {placement_id} category={row.get('category')}")
+        location = row.get("location_id")
+        if not isinstance(location, str) or not location or " " in location:
+            errors.append(f"pickup map location_idが不正です: {placement_id}")
+    salvage_ids = production_salvage_ids(errors)
+    missing = sorted(set(salvage_ids) - set(entries))
+    unknown = sorted(set(entries) - set(salvage_ids))
+    if missing:
+        errors.append(f"pickup mapに本番salvage_object配置が不足しています: {missing[:8]} count={len(missing)}")
+    if unknown:
+        errors.append(f"pickup mapに存在しないsalvage_object配置があります: {unknown[:8]} count={len(unknown)}")
+
+
+def check() -> int:
+    errors: list[str] = []
+    validate_triggers(errors)
+    validate_pickup_map(errors)
+    if errors:
+        for error in errors:
+            print(f"FAIL {error}", file=sys.stderr)
+        print(f"measurement content check failed errors={len(errors)}", file=sys.stderr)
+        return 1
+    print("measurement content check passed: 26 M-ID triggers and pickup map are consistent")
+    return 0
+
+
+def selftest() -> int:
+    with tempfile.TemporaryDirectory(prefix="understory-measurement-lint-") as temp:
+        copied = Path(temp) / "repo"
+        shutil.copytree(REPO_ROOT, copied, ignore=shutil.ignore_patterns(
+            ".git", "run", "run-*", ".gradle", "build", "node_modules", "__pycache__"))
+        script = copied / "scripts/check_measurement_content.py"
+
+        def run() -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                [sys.executable, str(script), "check"], cwd=copied,
+                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30)
+
+        if run().returncode != 0:
+            print("selftest failed: clean tree did not pass", file=sys.stderr)
+            return 1
+
+        trigger_file = copied / "mod/src/main/resources/data/understory/measurement_triggers/chapter01.json"
+        trigger_data = json.loads(trigger_file.read_text(encoding="utf-8"))
+        trigger_data["triggers"] = [row for row in trigger_data["triggers"] if row.get("moment_id") != "M-OP1"]
+        trigger_file.write_text(json.dumps(trigger_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        missing_result = run()
+        if missing_result.returncode == 0 or "不足" not in missing_result.stdout:
+            print("selftest failed: missing M-ID was not detected", file=sys.stderr)
+            return 1
+
+        shutil.copy2(REPO_ROOT / "mod/src/main/resources/data/understory/measurement_triggers/chapter01.json", trigger_file)
+        trigger_data = json.loads(trigger_file.read_text(encoding="utf-8"))
+        trigger_data["triggers"].append({"moment_id": "M-X-99", "type": "domain_hook", "hook": "x", "layer": "individual", "owner": "hg0107d"})
+        trigger_file.write_text(json.dumps(trigger_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        unknown_result = run()
+        if unknown_result.returncode == 0 or "未知M-ID" not in unknown_result.stdout:
+            print("selftest failed: unknown M-ID was not detected", file=sys.stderr)
+            return 1
+
+        pickup_file = copied / "mod/src/main/resources/data/understory/measurement_item_pickup_map.json"
+        pickup_data = json.loads(pickup_file.read_text(encoding="utf-8"))
+        pickup_data["entries"].pop(next(iter(pickup_data["entries"])))
+        pickup_file.write_text(json.dumps(pickup_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        pickup_result = run()
+        if pickup_result.returncode == 0 or "pickup mapに本番salvage_object配置が不足" not in pickup_result.stdout:
+            print("selftest failed: missing pickup mapping was not detected", file=sys.stderr)
+            return 1
+
+    print("measurement content lint selftest passed: missing/unknown trigger and missing pickup mapping fail")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("command", choices=("check", "selftest"))
+    args = parser.parse_args()
+    return check() if args.command == "check" else selftest()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

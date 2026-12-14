@@ -108,6 +108,9 @@ public final class DiscardSiteService {
         }
         GenerationResult result = generateSite(server, owner.getUUID());
         markGenerated(owner);
+        if (result.newlyGenerated()) {
+            com.understory.measurement.MeasurementGameplayService.recordDiscardGenerated(owner, result);
+        }
         return Optional.of(result);
     }
 

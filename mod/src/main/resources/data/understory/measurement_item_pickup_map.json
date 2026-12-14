@@ -1,0 +1,265 @@
+{
+  "schema_version": 1,
+  "entries": {
+    "understory:chapter01/drift_beach/improvised_driftwood_club": {
+      "category": "material",
+      "location_id": "drift_beach:tidepool_scatter"
+    },
+    "understory:chapter01/drift_beach/improvised_mold_blade_shard": {
+      "category": "material",
+      "location_id": "drift_beach:tidepool_scatter"
+    },
+    "understory:chapter01/drift_beach/improvised_worn_farm_tool": {
+      "category": "material",
+      "location_id": "drift_beach:tidepool_scatter"
+    },
+    "understory:chapter01/drift_beach/molder_material_1": {
+      "category": "material",
+      "location_id": "drift_beach:tidepool_scatter"
+    },
+    "understory:chapter01/drift_beach/molder_material_2": {
+      "category": "material",
+      "location_id": "drift_beach:tidepool_scatter"
+    },
+    "understory:chapter01/drift_beach/molder_material_3": {
+      "category": "material",
+      "location_id": "drift_beach:tidepool_scatter"
+    },
+    "understory:chapter01/drift_beach/molder_material_4": {
+      "category": "material",
+      "location_id": "drift_beach:tidepool_scatter"
+    },
+    "understory:chapter01/drift_beach/molder_material_5": {
+      "category": "material",
+      "location_id": "drift_beach:tidepool_scatter"
+    },
+    "understory:chapter01/drift_beach/molder_material_6": {
+      "category": "material",
+      "location_id": "drift_beach:tidepool_scatter"
+    },
+    "understory:chapter01/drift_beach/tx00_cip01_rune_fragment": {
+      "category": "treasure",
+      "location_id": "drift_beach:cape_foot_rune_fragment"
+    },
+    "understory:chapter01/drift_beach/tx00_f01_moon_picture": {
+      "category": "fragment",
+      "location_id": "drift_beach:tidepool_scatter"
+    },
+    "understory:chapter01/drift_beach/tx00_f02_unaddressed_letter": {
+      "category": "fragment",
+      "location_id": "drift_beach:communal_heap"
+    },
+    "understory:chapter01/drift_beach/tx00_f03_festival_ticket": {
+      "category": "fragment",
+      "location_id": "drift_beach:communal_heap"
+    },
+    "understory:chapter01/drift_beach/tx00_f04_work_log": {
+      "category": "fragment",
+      "location_id": "drift_beach:stagnant_hollow"
+    },
+    "understory:chapter01/drift_beach/tx00_f05_song_verse": {
+      "category": "fragment",
+      "location_id": "drift_beach:rocky_shadow"
+    },
+    "understory:chapter01/drift_beach/tx00_f06_design_note": {
+      "category": "fragment",
+      "location_id": "drift_beach:scenic_cape"
+    },
+    "understory:chapter01/moon_forest/calendar": {
+      "category": "fragment",
+      "location_id": "moon_forest:unwritten_orchard"
+    },
+    "understory:chapter01/moon_forest/crystal_hill": {
+      "category": "material",
+      "location_id": "moon_forest:approach_path"
+    },
+    "understory:chapter01/moon_forest/crystal_orchard": {
+      "category": "material",
+      "location_id": "moon_forest:letter_path_entrance"
+    },
+    "understory:chapter01/moon_forest/drafts": {
+      "category": "fragment",
+      "location_id": "moon_forest:moon_view_hut"
+    },
+    "understory:chapter01/moon_forest/end1": {
+      "category": "kehan_cp",
+      "location_id": "moon_forest:unwritten_orchard"
+    },
+    "understory:chapter01/moon_forest/end2": {
+      "category": "kehan_cp",
+      "location_id": "moon_forest:moon_view_hut"
+    },
+    "understory:chapter01/moon_forest/end3": {
+      "category": "kehan_cp",
+      "location_id": "moon_forest:moon_reading_hill"
+    },
+    "understory:chapter01/moon_forest/end4": {
+      "category": "kehan_side",
+      "location_id": "moon_forest:predecessor_camp"
+    },
+    "understory:chapter01/moon_forest/eve_fruit": {
+      "category": "material",
+      "location_id": "moon_forest:unwritten_orchard"
+    },
+    "understory:chapter01/moon_forest/eve_seed": {
+      "category": "material",
+      "location_id": "moon_forest:unwritten_orchard"
+    },
+    "understory:chapter01/moon_forest/farm_tool": {
+      "category": "material",
+      "location_id": "moon_forest:predecessor_camp"
+    },
+    "understory:chapter01/moon_forest/letter_scrap_approach": {
+      "category": "fragment",
+      "location_id": "moon_forest:approach_path"
+    },
+    "understory:chapter01/moon_forest/letter_scrap_entrance_1": {
+      "category": "fragment",
+      "location_id": "moon_forest:letter_path_entrance"
+    },
+    "understory:chapter01/moon_forest/letter_scrap_entrance_2": {
+      "category": "fragment",
+      "location_id": "moon_forest:letter_path_entrance"
+    },
+    "understory:chapter01/moon_forest/material_detour_dew_1": {
+      "category": "material",
+      "location_id": "moon_forest:detour_bend"
+    },
+    "understory:chapter01/moon_forest/material_detour_plank_1": {
+      "category": "material",
+      "location_id": "moon_forest:detour_mouth"
+    },
+    "understory:chapter01/moon_forest/material_detour_seed_1": {
+      "category": "material",
+      "location_id": "moon_forest:predecessor_camp"
+    },
+    "understory:chapter01/moon_forest/material_detour_tool_1": {
+      "category": "material",
+      "location_id": "moon_forest:detour_return"
+    },
+    "understory:chapter01/moon_forest/material_main_dew_1": {
+      "category": "material",
+      "location_id": "moon_forest:main_turn_before_orchard"
+    },
+    "understory:chapter01/moon_forest/material_main_dew_2": {
+      "category": "material",
+      "location_id": "moon_forest:moon_reading_hill"
+    },
+    "understory:chapter01/moon_forest/material_main_plank_1": {
+      "category": "material",
+      "location_id": "moon_forest:approach_path"
+    },
+    "understory:chapter01/moon_forest/material_main_plank_2": {
+      "category": "material",
+      "location_id": "moon_forest:main_turn_before_hut"
+    },
+    "understory:chapter01/moon_forest/material_main_plank_3": {
+      "category": "material",
+      "location_id": "moon_forest:main_turn_before_reading"
+    },
+    "understory:chapter01/moon_forest/material_main_seed_1": {
+      "category": "material",
+      "location_id": "moon_forest:moon_view_hut"
+    },
+    "understory:chapter01/moon_forest/material_shortcut_dew_1": {
+      "category": "material",
+      "location_id": "moon_forest:shortcut_mid1"
+    },
+    "understory:chapter01/moon_forest/material_shortcut_fruit_1": {
+      "category": "material",
+      "location_id": "moon_forest:shortcut_mid2"
+    },
+    "understory:chapter01/moon_forest/material_shortcut_plank_1": {
+      "category": "material",
+      "location_id": "moon_forest:shortcut_mouth"
+    },
+    "understory:chapter01/moon_forest/material_shortcut_plank_2": {
+      "category": "material",
+      "location_id": "moon_forest:shortcut_exit"
+    },
+    "understory:chapter01/moon_forest/moon_dew": {
+      "category": "material",
+      "location_id": "moon_forest:moon_reading_hill"
+    },
+    "understory:chapter01/moon_forest/newest_letter": {
+      "category": "fragment",
+      "location_id": "moon_forest:moon_view_hut"
+    },
+    "understory:chapter01/moon_forest/oldest_letter": {
+      "category": "fragment",
+      "location_id": "moon_forest:letter_path_entrance"
+    },
+    "understory:chapter01/moon_forest/page1": {
+      "category": "fragment",
+      "location_id": "moon_forest:letter_path_entrance"
+    },
+    "understory:chapter01/moon_forest/page2": {
+      "category": "fragment",
+      "location_id": "moon_forest:approach_path"
+    },
+    "understory:chapter01/moon_forest/page3": {
+      "category": "fragment",
+      "location_id": "moon_forest:unwritten_orchard"
+    },
+    "understory:chapter01/moon_forest/page4": {
+      "category": "fragment",
+      "location_id": "moon_forest:moon_view_hut"
+    },
+    "understory:chapter01/moon_forest/page5": {
+      "category": "fragment",
+      "location_id": "moon_forest:moon_reading_hill"
+    },
+    "understory:chapter01/moon_forest/picking_basket": {
+      "category": "material",
+      "location_id": "moon_forest:moon_view_hut"
+    },
+    "understory:chapter01/moon_forest/predecessor_treasure": {
+      "category": "treasure",
+      "location_id": "moon_forest:predecessor_camp"
+    },
+    "understory:chapter01/moon_forest/unclaimed_treasure": {
+      "category": "treasure",
+      "location_id": "moon_forest:unwritten_orchard"
+    },
+    "understory:chapter01/moonlit_islet/material_eve_fruit": {
+      "category": "material",
+      "location_id": "moonlit_islet:moonlit_vista_rim"
+    },
+    "understory:chapter01/moonlit_islet/material_eve_seed": {
+      "category": "material",
+      "location_id": "moonlit_islet:moonlit_shrine"
+    },
+    "understory:chapter01/moonlit_islet/material_farm_tool": {
+      "category": "material",
+      "location_id": "moonlit_islet:islet_shallow_landing"
+    },
+    "understory:chapter01/moonlit_islet/material_molder_plank_1": {
+      "category": "material",
+      "location_id": "moonlit_islet:islet_shallow_landing"
+    },
+    "understory:chapter01/moonlit_islet/material_molder_plank_2": {
+      "category": "material",
+      "location_id": "moonlit_islet:moonlit_trial_hollow"
+    },
+    "understory:chapter01/moonlit_islet/material_moon_dew_1": {
+      "category": "material",
+      "location_id": "moonlit_islet:moonlit_shrine"
+    },
+    "understory:chapter01/moonlit_islet/material_moon_dew_2": {
+      "category": "material",
+      "location_id": "moonlit_islet:moonlit_vista_rim"
+    },
+    "understory:chapter01/moonlit_islet/moonlit_trial_core": {
+      "category": "material",
+      "location_id": "moonlit_islet:moonlit_trial_hollow"
+    },
+    "understory:chapter01/moonlit_islet/tx01_f10": {
+      "category": "fragment",
+      "location_id": "moonlit_islet:moonlit_shrine"
+    },
+    "understory:chapter01/moonlit_islet/tx01_rec01": {
+      "category": "treasure",
+      "location_id": "moonlit_islet:moonlit_shrine"
+    }
+  }
+}

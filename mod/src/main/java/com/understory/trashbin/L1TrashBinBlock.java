@@ -95,6 +95,7 @@ public class L1TrashBinBlock extends Block implements EntityBlock {
                 return InteractionResult.CONSUME;
             }
             L1TrashBinService.onOpened(serverPlayer, bin);
+            com.understory.measurement.MeasurementGameplayService.recordInvitationPostOpened(serverPlayer, bin);
             level.playSound(null, pos, com.understory.sound.UnderstorySoundEvents.WORLD_BIN_LID.get(), SoundSource.BLOCKS, 0.55F, 0.95F + level.random.nextFloat() * 0.1F);
             serverPlayer.openMenu(bin);
         }

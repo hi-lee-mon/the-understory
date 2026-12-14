@@ -85,6 +85,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.CarryFilterVerification::onServerStarted);
         // VS-11：静的コンテンツ JSON のデータ駆動ロードとスキーマ検証
         NeoForge.EVENT_BUS.addListener(com.understory.content.UnderstoryContentManager::onAddReloadListener);
+        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementContent::onAddReloadListener);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs11SchemaVerification::onServerStarted);
         // VS-06：環礁アンカー配置表の検証
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs06LayoutVerification::onServerStarted);
@@ -177,6 +178,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs38PlacementIndexVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs39MeasurementFoundationVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs40MeasurementGameplayVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs41DiscoveryMeasurementVerification::onServerTick);
         // S2-02：個人没腐度経済・住人敵対化・素材の精
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerLoggedIn);

@@ -377,6 +377,7 @@ public final class MolderMassService {
         SmallEncounterPersonalRecords.writeCompleted(player, "stagnant_hollow", "reclaimed",
                 data.fallbackCore(), false, data.coreDeliveryId(), player.serverLevel().getGameTime());
         markPersonalCompletedForParticipants(server, data, player.getUUID(), player.serverLevel().getGameTime());
+        com.understory.measurement.MeasurementGameplayService.recordSmallEncounterCompleted(server, data.participants(), player);
     }
 
     /** 共有遭遇では、拾った本人以外の参加者の未完状態も閉じる。選択主と見届けた者は分けて残す。 */

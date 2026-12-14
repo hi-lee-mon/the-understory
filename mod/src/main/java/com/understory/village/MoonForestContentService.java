@@ -63,6 +63,7 @@ public final class MoonForestContentService {
         String role = VillageNpcService.roleOf(villager);
         if ("moon_viewing_elder".equals(role)) {
             event.setCanceled(true);
+            com.understory.measurement.MeasurementGameplayService.recordMoonViewingElderInteracted(player);
             player.sendSystemMessage(Component.literal("月見翁「摘みに来る人へ　もうすぐですよ」"));
             return;
         }

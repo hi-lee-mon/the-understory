@@ -141,6 +141,7 @@ public final class SalvagePickupService {
                 SoundSource.PLAYERS,
                 0.55F,
                 0.9F);
+        com.understory.measurement.MeasurementGameplayService.recordItemPickup(player, entity, stack, origin);
         entity.discard();
         // hiddenへ残った同IDの重複表示まで掃除する。拾った実体が座席直しで境界を跨いでいても、
         // 走査中心は配置正本へ戻す。動配置など定義へないIDだけ、拾った位置をfallbackにする。
