@@ -7,10 +7,10 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-14",
-  "summary": "Issue #244/#245/#248 HG-0107a/b/dが完了。次は依存順にIssue #246/#249/#250/#251へ進み、#247と#252は依存完了後に実装する",
+  "summary": "Issue #244/#245/#248/#249 HG-0107a/b/d/eが完了。次はIssue #246/#250/#251へ進み、#247と#252は依存完了後に実装する",
   "priority": 55,
   "issues": [243, 244, 245, 246, 247, 248, 249, 250, 251, 252],
-  "prs": [253, 254, 256, 258],
+  "prs": [253, 254, 256, 258, 260],
   "refs": [
     "docs/41_playtest_plan.md",
     "work/audits/2026-12-13_problem_inventory.md"
@@ -36,7 +36,7 @@
 
 ## 要点
 
-監査問題06。docs/41 §3.2-2・§6.6の48イベントが48/48未実装であり、L2/L3判定の分母を作れない。Issue #243の設計レビューと実装分割は完了。Issue #244 HG-0107aで、後続イベント実装が乗る計測基盤・session lifecycle・公開gate・privacy lintを実装済み。Issue #245 HG-0107bで転移・死亡・招待状・環礁来訪と異物発見proxyを実データへ接続し、`PlayerMeasurementState` schema v2で島訪問/異物発見dedupを保持する。Issue #248 HG-0107dで気づき・拾得・momentを実成功点へ接続し、26 M-ID trigger tableとpickup写像lint、schema v3のmoment/first view dedupを入れた。正典変更は不要と判断した。
+監査問題06。docs/41 §3.2-2・§6.6の48イベントが48/48未実装であり、L2/L3判定の分母を作れない。Issue #243の設計レビューと実装分割は完了。Issue #244 HG-0107aで、後続イベント実装が乗る計測基盤・session lifecycle・公開gate・privacy lintを実装済み。Issue #245 HG-0107bで転移・死亡・招待状・環礁来訪と異物発見proxyを実データへ接続し、`PlayerMeasurementState` schema v2で島訪問/異物発見dedupを保持する。Issue #248 HG-0107dで気づき・拾得・momentを実成功点へ接続し、26 M-ID trigger tableとpickup写像lint、schema v3のmoment/first view dedupを入れた。Issue #249 HG-0107eでボス戦・結末綴じ・村系momentを実state遷移と実演出発火点へ接続した。正典変更は不要と判断した。
 
 ## 設計結果（Issue #243）
 
@@ -63,7 +63,7 @@
 - Issue #246 NAV-01：迷子判定の正典適合（計測と並行するgameplay修正）
 - Issue #247 HG-0107c：navigation計測。NAV-01依存
 - Issue #248 HG-0107d：気づき・拾得・moment——**完了（PR #258）**
-- Issue #249 HG-0107e：ボス・結末
+- Issue #249 HG-0107e：ボス・結末——**完了（PR #260）**
 - Issue #250 HG-0107f：没腐度・長期観測
 - Issue #251 HG-0107g：client echo・performance・multi sync
 - Issue #252 HG-0107h：catalog/lint・集計script・最終証明。全件完了後
@@ -106,6 +106,20 @@ JSONL top-levelは `ts/event/tester_id/session_id/build/seed/dim/pos/layer/data`
 
 残る前提は、`M-00-7` が最初に記録された小選択で発火する実装解釈であること、`M-01-2` のfixtureは根の開放条件全体でなく成功点adapterでmoment発火を確認すること、`M-00-5` はオンラインで居合わせた参加者への個人到達として記録しオフライン参加者へ遡及しないこと。`tx00_cip01_rune_fragment` はloreを持つ稀少品として `treasure` へ分類し、集計script側で再分類できるよう写像表だけを正本にした。
 
+## HG-0107eの実装結果（Issue #249 / PR #260）
+
+`MoonWolfService` の実state遷移へボス戦計測を接続した。初回PATROL→ENGAGEDとINTERLUDE→ENGAGED再開は別々の `boss.fight.start` で、再開だけ `resumed_from_interlude=true` を持つ。ENGAGED→INTERLUDEは `result=flee` + `end_state=interlude`、参加者死亡の巻戻しは `result=wipe`、3窓目の充填で `beginLightReturn` へ入る確定点を `result=victory` とする。再開時は `combatStartedGameTime` をその試行へ置き直し、`duration_ms` は幕間休止と40tickの光帰還を含めない。`boss.telegraph.shown` は攻撃予備動作の開始、`boss.window.open/close` は満月窓遷移、programmaticなvictory/wipe退出ではtick遷移を bypass するcloseを明示記録、`attack.in_window` は窓内で `hurt` が確定した時点から出る。
+
+結末側では、`openEndingScreen` で `ui.bind.open`、選択確定で `choice.ending`、binder/witnessの個別record確定で `chapter.clear`、先着確定で `ending.first_bind`、演出段階で `sequence.step` を出す。`choice=A/B` は `FULL_MOON/NEW_MOON` へ写し、`internal_choice` も残す。`deliberation_ms` は本人が選択可能な画面を最初に開いてから確定までで、read_only表示は開始時刻へ使わない。`curtain` は綴じ確定時ではなく暗転timerが完了してworld差分へ入る時点で、binder/witnessのonline personal record保持者へ出す。`preview` は個別交付なのでshared複写しない。
+
+M-01-7〜M-01-13とM-V-1〜M-V-3をtrigger tableの `owner="hg0107e"` hookへ接続した。満月窓・月充填・翁到着・光帰還はarena参加者/観測者へのshared演出として、行は観測者個人の `moment.fired` に分ける。bossイベントは状態確定のため死亡participantを含めてよいが、momentは生存かつ非spectatorの観測者へ限定する。M-V-1はdeferred救出が後から完了しても、村到達時の表示flagとは独立に再評価する。
+
+レビュー修正として、`curtain` をbind直後ではなく暗転完了時点へ移動、bossイベントaudienceと観測moment対象の混線を分離、deferred救出前にfarmRevealSeenが立ってもM-V-1を失わないようにした。fixture検証では使い捨てserverがrunner停止後も残る問題を見つけ、VS-40/41/42 scriptがcwd一致のJava子プロセスへTERM後KILLするよう修正した。checklistへD105/D106/D107/E29を追加した。
+
+検証は VS-42 `pass=58 fail=0` / privacy lint PASS files=2、関連通常回帰 `vs23/vs24/vs25/vs26/vs28/vs35/vs36` ALL PASS、VS-39 matrix `pass=67 fail=0`、VS-40 `pass=25 fail=0`、VS-41 `pass=15 fail=0`、各privacy lint PASS、`scripts/gradle-run.sh build` PASS、save schema lint PASS（15 SavedData/9 attachments）、handoff graph PASS（33 nodes/0 warnings）、measurement content lint/selftest PASS、discard statistics lint PASS。CI buildとDevin Reviewは最終HEAD `2466450` でPASS、Devin Reviewは新規指摘0件。実装レビュー用子セッションはorg quotaで起動できなかったため、checklist C5/C6/D12/E4/E12/E15/D104を含む自己レビューで修正を完了した。
+
+残る前提は、M-01-12がclient実表示ではなくserverの `EndingVisualPayload` 送信proxyであること、M-V-2が自分の拾得記録を持つfallback図鑑open proxyであり実際に頁を読んだ証明ではないこと、M-V-3が距離/視線/LOSによる視認proxyであること、`rescue`/`color_return` がpayload recipientであるUnderstory内online player限定でofflineや別次元へ遡及しないこと、現在の満月窓ではwolfの攻撃が止まるため `attack.in_window target_player=false` 固定であること。client実表示や `ui.bind.close`、client時計推定はHG-0107g側で検証する。
+
 ## レビュー結果
 
 - 設計レビューr1：48イベント個別表、network/公開build gate、マルチ時計同期、session再接続、`perf.gen` の非偽装、Issue分割依存を指摘
@@ -113,3 +127,4 @@ JSONL top-levelは `ts/event/tester_id/session_id/build/seed/dim/pos/layer/data`
 - 追加自己レビュー：`foreign.discovered` の生成時紐付誤発火、boss幕間の正典enum外result、session meta先頭破損時の追記停止を修正
 - 最終レビュー：指摘0件で受理。NeoForge 21.1の `NetworkRegistry.hasChannel` 正確なAPIシグネチャはHG-0107a実装時に型定義で確認する
 - checklistへD93/D94/D95を追加済み
+- HG-0107e自己レビュー：段階完了を開始/予約で発火する型、イベントaudienceと観測momentの混線、一度きり演出flagによる後到達前提の封鎖を修正し、D105/D106/D107/E29を追加
