@@ -2,9 +2,12 @@ package com.understory.discard;
 
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.item.UnderstoryItems;
+import com.understory.transfer.CarrySchema;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
 
 /** 終章再会の正本として個別保存すべき物品かを一箇所で判定する。 */
 public final class IndividualMemoryClassifier {
@@ -36,6 +39,8 @@ public final class IndividualMemoryClassifier {
                 || stack.has(UnderstoryDataComponents.JOURNAL_COPY.get())
                 || stack.is(UnderstoryItems.L1_TRASH_BIN_ITEM.get())
                 || stack.is(UnderstoryItems.L2_TRASH_BIN_ITEM.get())
+                || (stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof ShulkerBoxBlock)
+                || stack.is(CarrySchema.PORTABLE_CONTAINER)
                 || stack.has(DataComponents.BUNDLE_CONTENTS)) {
             return true;
         }

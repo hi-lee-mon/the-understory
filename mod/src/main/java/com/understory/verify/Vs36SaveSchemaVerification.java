@@ -711,6 +711,8 @@ public final class Vs36SaveSchemaVerification {
         ItemStack bundle = new ItemStack(Items.BUNDLE, 1);
         bundle.set(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
         ItemStack bin = new ItemStack(UnderstoryItems.L1_TRASH_BIN_ITEM.get(), 1);
+        ItemStack packedShulker = new ItemStack(Items.SHULKER_BOX, 1);
+        packedShulker.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.DIRT, 1))));
         ItemStack ordinaryContainer = new ItemStack(Items.CHEST, 1);
         ordinaryContainer.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.DIRT, 1))));
         ItemStack individualContainer = new ItemStack(Items.CHEST, 1);
@@ -734,6 +736,7 @@ public final class Vs36SaveSchemaVerification {
                         && IndividualMemoryClassifier.isIndividualMemory(salvagePaper)
                         && IndividualMemoryClassifier.isIndividualMemory(bundle)
                         && IndividualMemoryClassifier.isIndividualMemory(bin)
+                        && IndividualMemoryClassifier.isIndividualMemory(packedShulker)
                         && !IndividualMemoryClassifier.isIndividualMemory(ordinaryContainer)
                         && IndividualMemoryClassifier.isIndividualMemory(individualContainer)
                         && IndividualMemoryClassifier.isIndividualMemory(nestedContainer)
