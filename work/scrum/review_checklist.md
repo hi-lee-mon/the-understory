@@ -161,6 +161,8 @@
 - [ ] **D99 canonical化後の値もprivacy guardでは意味 whitelistで扱っているか**：shader名・zone・enumなどserver側で canonical 化した値でも、プレイヤー名と偶然一致すれば行を落とし、逆にkey名だけの免除では自由文の逃げ道になる。canonical値の集合をguardへ明示し、集合外は落とし、集合内はplayer名照合をskipするか（既出事例：HG-0107aレビューで、canonical shader名 `bsl` が同名プレイヤーと一致しsession meta/configを落とす型を検出）
 - [ ] **D100 非同期処理の一時timeoutを永続拒否へ変えていないか**：writer・network・world loadの確認が一度timeoutしただけで、session・配置・実体を永久reject/missingへ確定していないか。順序保証が必要ならprobe pendingとして後続tickで回復し、初期時刻と初期座標は当時のsnapshotへ固定し、bufferが無制限にならない上限も持つか（既出事例：HG-0107aレビューで、writer quiescence timeoutがsession永久欠測へなる型と、hello待ち後のlogin行が移動後座標を持つ型を検出）
 - [ ] **D101 未確定の前世代を新世代で上書きしていないか**：session・実体・配置などに世代があるとき、前回のprobe/初期化/logoutが未確定なまま新しいlogin/生成/割当で正本参照を置き換えていないか。前世代をchainまたはqueueで先に確定し、終端状態は後世代へ引き継がず、再開側は前世代のmeta/terminalを読み直すか（既出事例：HG-0107aレビューで、probe待ちlogout後の再接続が旧sessionを上書きし、前回login/logoutとterminal closeを失う型を検出）
+- [ ] **D102 高頻度ログのdedup scanをメモリ全体読込や失敗確定にしていないか**：JSONL・台帳・履歴を再起動後dedupするscanで、全行を一度にメモリへ読まないか。一時的なI/O失敗や部分行を「過去イベントなし」へ確定せず、成功したscanだけcacheし、半分行はdedup根拠から外すか（既出事例：HG-0107bレビューで、計測JSONLの全行読込とscan失敗時の永久cacheが長時間playtestで重くなり、一時失敗で `session.start` dedup根拠を失いうる型を検出）
+- [ ] **D103 計測proxyをgameplay成功点と二重実装していないか**：視認・接触・転移などの行動proxyを計測側で半径や条件を写し直すと、gameplay側の変更やイベント順で本物の成功前に発火しうる。同じ判定helperを使い、成功点hookを主証拠、計測漏れ回復のscanを従証拠に分けるか。emit/ enqueue が失敗したのに成功扱いで永続dedupへ進めていないか（既出事例：HG-0107bレビューで、共有異物発見を半径scanだけで出すと実際の発見者追加前に発火しうる型、buffer fullでもemit成功扱いになる型を検出）
 
 ## E. 受入れ条件の質
 
@@ -336,3 +338,5 @@
 | D96 派生IDへの生UUID/自由文混入、D97 network payload自由文字列、D98 非同期writer close/probe競合、E26 否定系matrix/終端追記fixture | HG-0107a実装レビュー・Devin Reviewで検出した、foreign zone UUID・shader自由文・tester/session区切り衝突・writer close後追い・不正config起動失敗・終端後scan未検証の型 | 2026-12-14 |
 | D99 canonical値の意味whitelist、D100 一時timeoutのdeferred回復と初期snapshot、E27 fixture汚染復元/否定系fail集計 | HG-0107a round2レビュー・Devin Reviewで検出した、canonical shader名の誤ドロップ・writer timeout永久欠測・login座標ずれ・ForeignWorldData残置・inactive fail空振りの型 | 2026-12-14 |
 | D101 未確定前世代のchain確定 | HG-0107a round3 Devin Reviewで検出した、probe未確定logout後の再接続で前回login/logoutとterminal closeを失う型 | 2026-12-14 |
+| D102 高頻度ログdedup scanの全体読込/一時失敗確定 | HG-0107b実装レビューで検出した、計測JSONL全行読込とscan失敗cacheにより長時間計測で重くなりdedup根拠を失う型 | 2026-12-14 |
+| D103 計測proxyとgameplay成功点の二重実装/emit失敗の成功扱い | HG-0107b実装レビューで検出した、共有異物半径scanの先行発火とbuffer full時のdedup喪失の型 | 2026-12-14 |

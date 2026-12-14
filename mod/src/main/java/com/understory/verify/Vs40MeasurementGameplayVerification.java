@@ -169,6 +169,8 @@ public final class Vs40MeasurementGameplayVerification {
             check.expect(service.awaitQuiescence(5000), "restart verify writer quiescent before baseline");
             Path path = service.outputDirectory().resolve(service.sessionFileName(player));
             long before = count(readRows(path), MeasurementEvents.ISLE_VISIT);
+            check.expect(service.hasRecordedEvent(player, MeasurementEvents.SESSION_START),
+                    "再起動後のsession scanが既存session.startをdedup根拠として読める");
 
             player.moveTo(-79.5D, 66.0D, 0.5D, 0.0F, 0.0F);
             MeasurementGameplayService.evaluateIsleVisit(player);
@@ -255,12 +257,26 @@ public final class Vs40MeasurementGameplayVerification {
         check.expect(player.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get()).foreignDiscoveries().contains(generatedNear.id),
                 "外から初めて近接した個別異物はproximity proxyで発見できる");
 
+        ForeignWorldData.ForeignSite personalContact = ForeignChunkService.ensurePersonalForeign(server, player);
+        BlockPos personalCenter = personalContact.centerPos();
+        player.moveTo(personalCenter.getX() + 0.5D, personalCenter.getY(), personalCenter.getZ() + 0.5D, 0.0F, 0.0F);
+        MeasurementGameplayService.evaluateForeignDiscovery(player);
+        check.expect(player.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get()).foreignDiscoveries().contains(personalContact.id),
+                "接触判定内へ入った個別異物はcontactで発見できる");
+
         ForeignWorldData.ForeignSite contactSite = ForeignChunkService.createForeignSite(
                 server, "foreign_contact_fixture", new BlockPos(700, 70, 500), null);
         player.moveTo(700.5D, 70.0D, 500.5D, 0.0F, 0.0F);
-        MeasurementGameplayService.evaluateForeignDiscovery(player);
+        ForeignChunkService.markDiscovered(player, contactSite);
         check.expect(player.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get()).foreignDiscoveries().contains(contactSite.id),
                 "接触判定内へ入った共有異物はcontactで発見できる");
+
+        ForeignWorldData.ForeignSite sharedProximity = ForeignChunkService.createForeignSite(
+                server, "foreign_shared_proximity_fixture", new BlockPos(800, 70, 500), null);
+        player.moveTo(810.5D, 70.0D, 500.5D, 0.0F, 0.0F);
+        ForeignChunkService.markDiscovered(player, sharedProximity);
+        check.expect(player.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get()).foreignDiscoveries().contains(sharedProximity.id),
+                "共有異物のgameplay発見成功点はproximity proxyで発見できる");
     }
 
     private static void verifyIsleVisits(ServerLevel country, ServerPlayer player) {
@@ -289,11 +305,21 @@ public final class Vs40MeasurementGameplayVerification {
         List<JsonObject> rows = readRows(path);
         check.expect(count(rows, MeasurementEvents.SESSION_START) == 1,
                 "session.startは転移を繰り返しても1行だけ");
+        check.expect(hasData(rows, MeasurementEvents.SESSION_START, "route", "dustbin_self"),
+                "session.startに国側初着弾routeが入る");
         check.expect(hasData(rows, MeasurementEvents.TRANSIT_ENTER, "route", "dustbin_self")
                         && hasData(rows, MeasurementEvents.TRANSIT_ENTER, "route", "dustbin_large")
                         && hasData(rows, MeasurementEvents.TRANSIT_ENTER, "route", "foreign")
                         && hasData(rows, MeasurementEvents.TRANSIT_ENTER, "route", "respawn"),
-                "transit.enterにdustbin_self/foreign/respawnが出る");
+                "transit.enterにdustbin_self/dustbin_large/foreign/respawnが出る");
+        check.expect(hasDataPair(rows, MeasurementEvents.TRANSIT_ENTER, "route", "dustbin_self", "owner_relation", "self")
+                        && hasDataPair(rows, MeasurementEvents.TRANSIT_ENTER, "route", "dustbin_large", "owner_relation", "other")
+                        && hasDataPair(rows, MeasurementEvents.TRANSIT_ENTER, "route", "foreign", "owner_relation", "self")
+                        && hasDataPair(rows, MeasurementEvents.TRANSIT_ENTER, "route", "respawn", "owner_relation", "none"),
+                "transit.enterにowner_relationがroute別に入る");
+        check.expect(hasDataPair(rows, MeasurementEvents.TRANSIT_ENTER, "route", "dustbin_self", "from", "minecraft:overworld")
+                        && hasDataPair(rows, MeasurementEvents.TRANSIT_ENTER, "route", "dustbin_self", "to", "understory:the_understory"),
+                "transit.enterにfrom/toが入る");
         check.expect(hasData(rows, MeasurementEvents.TRANSIT_EXIT, "route", "dustbin_self")
                         && hasData(rows, MeasurementEvents.TRANSIT_EXIT, "route", "dustbin_large")
                         && hasData(rows, MeasurementEvents.TRANSIT_EXIT, "route", "joint_bin")
@@ -314,8 +340,9 @@ public final class Vs40MeasurementGameplayVerification {
                         && hasData(rows, MeasurementEvents.INVITE_FIRED, "route", "foreign_direct"),
                 "invite.firedの3routeが出る");
         check.expect(hasData(rows, MeasurementEvents.FOREIGN_DISCOVERED, "discovery_basis", "proximity_proxy")
-                        && hasData(rows, MeasurementEvents.FOREIGN_DISCOVERED, "discovery_basis", "contact"),
-                "foreign.discoveredのbasisをproximity/contactで区別できる");
+                        && hasData(rows, MeasurementEvents.FOREIGN_DISCOVERED, "discovery_basis", "contact")
+                        && count(rows, MeasurementEvents.FOREIGN_DISCOVERED) == 4,
+                "foreign.discoveredのbasisをproximity/contactで区別でき、共有/個別の重複がない");
         check.expect(hasData(rows, MeasurementEvents.ISLE_VISIT, "visit_kind", "first")
                         && hasData(rows, MeasurementEvents.ISLE_VISIT, "visit_kind", "revisit")
                         && count(rows, MeasurementEvents.ISLE_VISIT) == 2,
@@ -375,6 +402,15 @@ public final class Vs40MeasurementGameplayVerification {
         return rows.stream().anyMatch(row -> event.equals(row.get("event").getAsString())
                 && row.getAsJsonObject("data").has(key)
                 && value.equals(row.getAsJsonObject("data").get(key).getAsString()));
+    }
+
+    private static boolean hasDataPair(List<JsonObject> rows, String event,
+                                       String firstKey, String firstValue, String secondKey, String secondValue) {
+        return rows.stream().anyMatch(row -> event.equals(row.get("event").getAsString())
+                && row.getAsJsonObject("data").has(firstKey)
+                && firstValue.equals(row.getAsJsonObject("data").get(firstKey).getAsString())
+                && row.getAsJsonObject("data").has(secondKey)
+                && secondValue.equals(row.getAsJsonObject("data").get(secondKey).getAsString()));
     }
 
     private static boolean hasData(List<JsonObject> rows, String event, String key, int value) {

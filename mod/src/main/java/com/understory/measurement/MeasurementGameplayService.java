@@ -28,7 +28,6 @@ import java.util.UUID;
 
 /** HG-0107b：domain hookを計測語彙へ写す薄いadapter。measurement無効時は添付stateも読み書きしない。 */
 public final class MeasurementGameplayService {
-    private static final int FOREIGN_DISCOVERY_RADIUS = 48;
     private static final Map<UUID, String> PENDING_RESPAWN_POINTS = new HashMap<>();
     private static final Map<UUID, Set<String>> PRIMED_FOREIGN_SITES = new HashMap<>();
 
@@ -91,8 +90,9 @@ public final class MeasurementGameplayService {
             data.addProperty("target_y", arrival.getY());
             data.addProperty("target_z", arrival.getZ());
         }
-        service.emit(player, MeasurementEvents.RESPAWN_POINT, data);
-        PENDING_RESPAWN_POINTS.put(player.getUUID(), point);
+        if (service.emit(player, MeasurementEvents.RESPAWN_POINT, data)) {
+            PENDING_RESPAWN_POINTS.put(player.getUUID(), point);
+        }
     }
 
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
@@ -104,7 +104,7 @@ public final class MeasurementGameplayService {
             return;
         }
         ResourceKey<Level> from = player.getLastDeathLocation().map(location -> location.dimension()).orElse(null);
-        recordTransferEnter(player, "respawn", "self", from);
+        recordTransferEnter(player, "respawn", "none", from);
     }
 
     public static void recordPlayerDeath(ServerPlayer player, DamageSource source) {
@@ -144,6 +144,23 @@ public final class MeasurementGameplayService {
         recordInviteFired(player, "foreign_direct");
     }
 
+    /** 共有異物では、gameplayの発見者追加成功点そのものが視認proxyの正本。 */
+    public static void recordSharedForeignDiscovered(ServerPlayer player, ForeignWorldData.ForeignSite site) {
+        MeasurementService service = measurement(player);
+        if (service == null || site.owner != null) {
+            return;
+        }
+        PlayerMeasurementState state = player.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get());
+        if (state.foreignDiscoveries().contains(site.id)) {
+            return;
+        }
+        BlockPos center = site.centerPos();
+        String basis = ForeignChunkService.isForeignContactRange(player, center) ? "contact" : "proximity_proxy";
+        if (emitForeignDiscovery(service, player, site, center, basis)) {
+            player.setData(UnderstoryAttachments.PLAYER_MEASUREMENT.get(), state.withForeignDiscovery(site.id));
+        }
+    }
+
     private static void recordInviteFired(ServerPlayer player, String route) {
         MeasurementService service = measurement(player);
         if (service == null) {
@@ -167,7 +184,7 @@ public final class MeasurementGameplayService {
     }
 
     public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.level().isClientSide || player.tickCount % 10 != 0) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.level().isClientSide) {
             return;
         }
         evaluateIsleVisit(player);
@@ -185,19 +202,18 @@ public final class MeasurementGameplayService {
         if (currentIsle.equals(state.currentIsle())) {
             return;
         }
-        PlayerMeasurementState next = state.withCurrentIsle(currentIsle);
-        int count = 0;
-        if (!currentIsle.isEmpty()) {
-            next = next.incrementIsleVisit(currentIsle);
-            count = next.isleVisits().getOrDefault(currentIsle, 0);
+        if (currentIsle.isEmpty()) {
+            player.setData(UnderstoryAttachments.PLAYER_MEASUREMENT.get(), state.withCurrentIsle(""));
+            return;
         }
-        player.setData(UnderstoryAttachments.PLAYER_MEASUREMENT.get(), next);
-        if (count > 0) {
-            JsonObject data = new JsonObject();
-            data.addProperty("isle_id", currentIsle);
-            data.addProperty("visit_kind", count == 1 ? "first" : "revisit");
-            data.addProperty("visit_count", count);
-            service.emit(player, MeasurementEvents.ISLE_VISIT, data);
+        int count = state.isleVisits().getOrDefault(currentIsle, 0) + 1;
+        JsonObject data = new JsonObject();
+        data.addProperty("isle_id", currentIsle);
+        data.addProperty("visit_kind", count == 1 ? "first" : "revisit");
+        data.addProperty("visit_count", count);
+        if (service.emit(player, MeasurementEvents.ISLE_VISIT, data)) {
+            player.setData(UnderstoryAttachments.PLAYER_MEASUREMENT.get(),
+                    state.withCurrentIsle(currentIsle).incrementIsleVisit(currentIsle));
         }
     }
 
@@ -216,10 +232,8 @@ public final class MeasurementGameplayService {
                 continue;
             }
             BlockPos center = site.centerPos();
-            double horizontal = horizontalDistanceSqr(player.blockPosition(), center);
-            double vertical = Math.abs(player.getY() - center.getY());
-            boolean contact = horizontal <= 2.4D * 2.4D && vertical <= 5.0D;
-            boolean proximity = horizontal <= FOREIGN_DISCOVERY_RADIUS * FOREIGN_DISCOVERY_RADIUS;
+            boolean contact = ForeignChunkService.isForeignContactRange(player, center);
+            boolean proximity = ForeignChunkService.isSharedDiscoveryRange(player, center);
             if (!proximity) {
                 primed.add(site.id);
                 continue;
@@ -227,29 +241,39 @@ public final class MeasurementGameplayService {
             String basis = contact ? "contact"
                     : site.owner == null || primed.contains(site.id) ? "proximity_proxy" : null;
             if (basis == null) {
+                primed.add(site.id);
                 continue;
             }
-            next = next.withForeignDiscovery(site.id);
-            state = next;
-            dirty = true;
-            JsonObject data = new JsonObject();
-            data.addProperty("site_id", measurementSiteId(site, player.getUUID()));
-            data.addProperty("discovery_basis", basis);
-            data.addProperty("seed", service.seedValue());
-            JsonObject sitePos = new JsonObject();
-            sitePos.addProperty("x", center.getX());
-            sitePos.addProperty("y", center.getY());
-            sitePos.addProperty("z", center.getZ());
-            data.add("pos", sitePos);
-            service.emit(player, MeasurementEvents.FOREIGN_DISCOVERED, data);
+            if (emitForeignDiscovery(service, player, site, center, basis)) {
+                next = next.withForeignDiscovery(site.id);
+                state = next;
+                dirty = true;
+            }
         }
         if (dirty) {
             player.setData(UnderstoryAttachments.PLAYER_MEASUREMENT.get(), next);
         }
     }
 
+    private static boolean emitForeignDiscovery(MeasurementService service, ServerPlayer player,
+                                                ForeignWorldData.ForeignSite site, BlockPos center, String basis) {
+        JsonObject data = new JsonObject();
+        data.addProperty("site_id", measurementSiteId(site, player.getUUID()));
+        data.addProperty("discovery_basis", basis);
+        data.addProperty("seed", service.seedValue());
+        JsonObject sitePos = new JsonObject();
+        sitePos.addProperty("x", center.getX());
+        sitePos.addProperty("y", center.getY());
+        sitePos.addProperty("z", center.getZ());
+        data.add("pos", sitePos);
+        return service.emit(player, MeasurementEvents.FOREIGN_DISCOVERED, data);
+    }
+
     private static boolean visibleTo(ServerPlayer player, ForeignWorldData.ForeignSite site) {
-        return site.owner == null || site.owner.equals(player.getUUID()) || ForeignChunkService.isDiscoverer(player, site);
+        if (site.owner == null) {
+            return ForeignChunkService.isDiscoverer(player, site);
+        }
+        return site.owner.equals(player.getUUID()) || ForeignChunkService.isDiscoverer(player, site);
     }
 
     private static String measurementSiteId(ForeignWorldData.ForeignSite site, UUID playerUuid) {
@@ -261,12 +285,6 @@ public final class MeasurementGameplayService {
             return "foreign:culminated_" + relation;
         }
         return site.id;
-    }
-
-    private static double horizontalDistanceSqr(BlockPos a, BlockPos b) {
-        double dx = a.getX() - b.getX();
-        double dz = a.getZ() - b.getZ();
-        return dx * dx + dz * dz;
     }
 
     private static MeasurementService measurement(ServerPlayer player) {

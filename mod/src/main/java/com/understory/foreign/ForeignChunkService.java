@@ -827,6 +827,9 @@ public final class ForeignChunkService {
         player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), current.withDiscoveredForeignObject(site.id));
         if (site.isForeign()) {
             sendOverlay(player, site);
+            if (site.owner == null) {
+                com.understory.measurement.MeasurementGameplayService.recordSharedForeignDiscovered(player, site);
+            }
         }
     }
 
@@ -865,6 +868,15 @@ public final class ForeignChunkService {
         markDiscovered(player, site);
     }
 
+    public static boolean isForeignContactRange(ServerPlayer player, BlockPos center) {
+        double horizontal = horizontalDistanceSqr(player.blockPosition(), center);
+        return horizontal <= 2.4 * 2.4 && Math.abs(player.getY() - center.getY()) <= 5.0;
+    }
+
+    public static boolean isSharedDiscoveryRange(ServerPlayer player, BlockPos center) {
+        return horizontalDistanceSqr(player.blockPosition(), center) <= SHARED_DISCOVERY_RADIUS * SHARED_DISCOVERY_RADIUS;
+    }
+
     public static void updateForeignContact(ServerPlayer player) {
         boolean inContact = false;
         for (ForeignWorldData.ForeignSite site : data(player.getServer()).sites().values()) {
@@ -872,8 +884,7 @@ public final class ForeignChunkService {
                 continue;
             }
             BlockPos center = site.centerPos();
-            double horizontal = horizontalDistanceSqr(player.blockPosition(), center);
-            if (horizontal <= 2.4 * 2.4 && Math.abs(player.getY() - center.getY()) <= 5.0) {
+            if (isForeignContactRange(player, center)) {
                 inContact = true;
                 int count = contactTicks.getOrDefault(player.getUUID(), 0) + 1;
                 contactTicks.put(player.getUUID(), count);

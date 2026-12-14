@@ -175,24 +175,32 @@ public final class MeasurementService {
         if (session.recordedEventsScanned) {
             return;
         }
-        session.recordedEventsScanned = true;
+        for (PlayerSession predecessor = session.predecessor; predecessor != null; predecessor = predecessor.predecessor) {
+            scanRecordedEvents(predecessor);
+            session.recordedEvents.addAll(predecessor.recordedEvents);
+        }
         try {
             if (!Files.exists(session.path)) {
+                session.recordedEventsScanned = true;
                 return;
             }
-            for (String line : Files.readAllLines(session.path, StandardCharsets.UTF_8)) {
-                if (line.isBlank()) {
-                    continue;
-                }
-                try {
-                    JsonObject row = JsonParser.parseString(line).getAsJsonObject();
-                    if (row.has("event") && row.get("event").isJsonPrimitive()) {
-                        session.recordedEvents.add(row.get("event").getAsString());
+            try (java.io.BufferedReader reader = Files.newBufferedReader(session.path, StandardCharsets.UTF_8)) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    if (line.isBlank()) {
+                        continue;
                     }
-                } catch (RuntimeException ignored) {
-                    // 途中切断で半分だけ書かれた行はdedup根拠にしない。
+                    try {
+                        JsonObject row = JsonParser.parseString(line).getAsJsonObject();
+                        if (row.has("event") && row.get("event").isJsonPrimitive()) {
+                            session.recordedEvents.add(row.get("event").getAsString());
+                        }
+                    } catch (RuntimeException ignored) {
+                        // 途中切断で半分だけ書かれた行はdedup根拠にしない。
+                    }
                 }
             }
+            session.recordedEventsScanned = true;
         } catch (java.io.IOException e) {
             TheUnderstory.LOGGER.warn("measurement session scan failed path={}", session.path, e);
         }
@@ -508,6 +516,9 @@ public final class MeasurementService {
                 return false;
             }
         }
+        for (PlayerSession predecessor : chain) {
+            session.recordedEvents.addAll(predecessor.recordedEvents);
+        }
         session.predecessor = null;
         return true;
     }
@@ -685,19 +696,20 @@ public final class MeasurementService {
             TheUnderstory.LOGGER.warn("measurement row dropped for privacy guard event={}", event);
             return false;
         }
-        session.recordedEvents.add(event);
         if (!session.initialized) {
             if (session.pendingRows.size() >= SESSION_PENDING_ROW_CAPACITY) {
                 session.bufferedDropCount++;
                 if (session.bufferedDropCount == 1) {
                     TheUnderstory.LOGGER.warn("measurement session pending row buffer is full; dropping new rows until probe/hello recovery");
                 }
-                return true;
+                return false;
             }
             session.pendingRows.add(row);
+            session.recordedEvents.add(event);
             return true;
         }
         writeRow(session, row);
+        session.recordedEvents.add(event);
         return true;
     }
 

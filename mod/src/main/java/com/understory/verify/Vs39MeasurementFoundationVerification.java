@@ -98,12 +98,16 @@ public final class Vs39MeasurementFoundationVerification {
         PlayerMeasurementState measurementState = PlayerMeasurementState.EMPTY
                 .withMoment("m_test")
                 .incrementIsleVisit("moonlit_islet")
+                .withForeignDiscovery("foreign_test")
+                .withCurrentIsle("moonlit_islet")
                 .openUiBind(12345L);
         CompoundTag stateTag = measurementState.toTag();
         stateTag.putString("future_unknown", "keep");
         PlayerMeasurementState roundTripped = PlayerMeasurementState.fromTag(stateTag);
         check.expect(roundTripped.firedMoments().contains("m_test")
                         && roundTripped.isleVisits().getOrDefault("moonlit_islet", 0) == 1
+                        && roundTripped.foreignDiscoveries().contains("foreign_test")
+                        && "moonlit_islet".equals(roundTripped.currentIsle())
                         && roundTripped.uiBindOpen()
                         && !roundTripped.unknownFields().isEmpty(),
                 "player measurement attachment roundtrip preserves unknown fields");
@@ -133,6 +137,21 @@ public final class Vs39MeasurementFoundationVerification {
         check.expect(attachmentCopyOnDeath(UnderstoryAttachments.PLAYER_MEASUREMENT.get())
                         && !attachmentHasSyncHandler(UnderstoryAttachments.PLAYER_MEASUREMENT.get()),
                 "player measurement attachment is copyOnDeath and not synced");
+        CompoundTag legacyV1 = new CompoundTag();
+        legacyV1.putInt("schema_version", 1);
+        net.minecraft.nbt.ListTag legacyMoments = new net.minecraft.nbt.ListTag();
+        legacyMoments.add(net.minecraft.nbt.StringTag.valueOf("m_legacy"));
+        legacyV1.put("fired_moments", legacyMoments);
+        CompoundTag legacyVisits = new CompoundTag();
+        legacyVisits.putInt("drift_beach", 2);
+        legacyV1.put("isle_visits", legacyVisits);
+        PlayerMeasurementState migratedV1 = PlayerMeasurementState.fromTag(legacyV1);
+        check.expect(migratedV1.schemaVersion() == PlayerMeasurementState.CURRENT_SCHEMA_VERSION
+                        && migratedV1.firedMoments().contains("m_legacy")
+                        && migratedV1.isleVisits().getOrDefault("drift_beach", 0) == 2
+                        && migratedV1.foreignDiscoveries().isEmpty()
+                        && migratedV1.currentIsle().isEmpty(),
+                "player measurement schema v1はv2既定値を失わず読める");
 
         ServerLevel overworld = server.overworld();
         ServerPlayer player = VerificationPlayers.realPlayer(overworld, PLAYER_A, "MeasureA");
@@ -285,6 +304,7 @@ public final class Vs39MeasurementFoundationVerification {
         ServerPlayer rapidReconnect = VerificationPlayers.realPlayer(overworld, PLAYER_F, "MeasureF");
         ChannelAttributes.getOrCreateAdHocChannels(rapidReconnect.connection.getConnection()).add(MeasurementControlPayload.TYPE.id());
         service.handlePlayerLogin(rapidReconnect);
+        service.emit(rapidReconnect, MeasurementEvents.SESSION_START, new JsonObject());
         Object firstReconnectSession = measurementSession(service, PLAYER_F);
         setSessionField(firstReconnectSession, "probe", null);
         setSessionField(firstReconnectSession, "probePending", true);
@@ -292,6 +312,8 @@ public final class Vs39MeasurementFoundationVerification {
         service.handlePlayerLogout(rapidReconnect, "player_logout");
         service.handlePlayerLogin(rapidReconnect);
         Object secondReconnectSession = measurementSession(service, PLAYER_F);
+        check.expect(service.hasRecordedEvent(rapidReconnect, MeasurementEvents.SESSION_START),
+                "probe未確定の前世代にあるsession.startを再接続直後のdedupへ引き継ぐ");
         check.expect(firstReconnectSession != null && secondReconnectSession != null && firstReconnectSession != secondReconnectSession,
                 "rapid relogin preserves unresolved predecessor session");
         service.handleClientHello(rapidReconnect, new MeasurementClientHelloPayload("unknown", "", 8, false, "not_implemented", false));
@@ -306,11 +328,13 @@ public final class Vs39MeasurementFoundationVerification {
         long rapidLoginCount = rapidRows.stream().filter(row -> MeasurementEvents.SESSION_LOGIN.equals(row.get("event").getAsString())).count();
         long rapidLogoutCount = rapidRows.stream().filter(row -> MeasurementEvents.SESSION_LOGOUT.equals(row.get("event").getAsString())).count();
         long rapidJoinCount = rapidRows.stream().filter(row -> MeasurementEvents.MULTI_PLAYER_JOIN.equals(row.get("event").getAsString())).count();
+        long rapidSessionStartCount = rapidRows.stream().filter(row -> MeasurementEvents.SESSION_START.equals(row.get("event").getAsString())).count();
         long rapidLeaveCount = rapidRows.stream().filter(row -> MeasurementEvents.MULTI_PLAYER_LEAVE.equals(row.get("event").getAsString())).count();
         List<JsonObject> rapidLoginRows = rapidRows.stream()
                 .filter(row -> MeasurementEvents.SESSION_LOGIN.equals(row.get("event").getAsString()))
                 .toList();
         check.expect(rapidMetaCount == 1 && rapidLoginCount == 2 && rapidLogoutCount == 1 && rapidJoinCount == 2 && rapidLeaveCount == 1
+                        && rapidSessionStartCount == 1
                         && rapidLoginRows.size() == 2
                         && "missing_disconnect".equals(rapidLoginRows.get(0).getAsJsonObject("data").get("client_hello_state").getAsString())
                         && "received".equals(rapidLoginRows.get(1).getAsJsonObject("data").get("client_hello_state").getAsString()),
