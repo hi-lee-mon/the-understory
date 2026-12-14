@@ -32,6 +32,7 @@ public final class IndividualMemoryClassifier {
                 || stack.is(Items.ENCHANTED_BOOK)
                 || stack.has(UnderstoryDataComponents.ORIGIN.get())
                 || stack.has(UnderstoryDataComponents.SALVAGE_OBJECT.get())
+                || CarrySchema.isInherentSalvageItem(stack)
                 || stack.has(UnderstoryDataComponents.ORIGIN_DELIVERY_STATE.get())
                 || stack.has(UnderstoryDataComponents.SALVAGE_REGISTERED.get())
                 || stack.has(UnderstoryDataComponents.RECLAIM_COMPLETED.get())

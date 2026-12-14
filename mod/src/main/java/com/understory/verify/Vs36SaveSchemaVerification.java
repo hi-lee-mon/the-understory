@@ -708,6 +708,7 @@ public final class Vs36SaveSchemaVerification {
         salvagePaper.set(UnderstoryDataComponents.SALVAGE_OBJECT.get(), new SalvageObjectData(
                 "understory:chapter01/drift_beach/molder_material_1", SalvageObjectData.INDIVIDUAL,
                 Optional.empty(), Optional.empty()));
+        ItemStack inherentSalvage = new ItemStack(UnderstoryItems.MOON_DEW.get(), 1);
         ItemStack bundle = new ItemStack(Items.BUNDLE, 1);
         bundle.set(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
         ItemStack bin = new ItemStack(UnderstoryItems.L1_TRASH_BIN_ITEM.get(), 1);
@@ -734,6 +735,7 @@ public final class Vs36SaveSchemaVerification {
                         && IndividualMemoryClassifier.isIndividualMemory(enchantedBook)
                         && IndividualMemoryClassifier.isIndividualMemory(originPaper)
                         && IndividualMemoryClassifier.isIndividualMemory(salvagePaper)
+                        && IndividualMemoryClassifier.isIndividualMemory(inherentSalvage)
                         && IndividualMemoryClassifier.isIndividualMemory(bundle)
                         && IndividualMemoryClassifier.isIndividualMemory(bin)
                         && IndividualMemoryClassifier.isIndividualMemory(packedShulker)
