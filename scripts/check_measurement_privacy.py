@@ -27,6 +27,7 @@ CONTROLLED_VALUE_KEYS = {
     "phase", "point_id", "client_hello_state", "connection_type", "reason", "exit_dimension",
     "a11y_status", "shader_state", "tick_basis", "wall_basis",
 }
+CANONICAL_SHADER_NAMES = {"", "other", "complementary-reimagined", "bsl", "sildurs-vibrant"}
 
 
 def is_name_part(char: str) -> bool:
@@ -52,6 +53,10 @@ def walk(value, path, errors, player_names, key=None):
             errors.append(f"{path}: raw UUID-like value")
         if len(value) > MAX_STRING_LENGTH:
             errors.append(f"{path}: string too long ({len(value)})")
+        if key == "shader_name":
+            if value not in CANONICAL_SHADER_NAMES:
+                errors.append(f"{path}: non-canonical shader name")
+            return
         for name in player_names:
             if name and key not in CONTROLLED_VALUE_KEYS and contains_name_token(value, name):
                 errors.append(f"{path}: known player name appears")
@@ -113,11 +118,25 @@ def selftest() -> int:
     good["data"] = {"shader_state": "unknown", "phase": "end", "zone": "reality"}
     with tempfile.TemporaryDirectory() as td:
         bad_path = Path(td) / "bad.jsonl"
+        uuid_bad = dict(bad)
+        uuid_bad["data"] = {"zone": "foreign:foreign_personal_9f037e09-c0cb-3564-9bb9-efaa6e53acce"}
+        uuid_bad_path = Path(td) / "uuid-bad.jsonl"
+        shader_bad = dict(bad)
+        shader_bad["data"] = {"shader_name": "end"}
+        shader_bad_path = Path(td) / "shader-bad.jsonl"
         good_path = Path(td) / "good.jsonl"
         bad_path.write_text(json.dumps(bad) + "\n", encoding="utf-8")
+        uuid_bad_path.write_text(json.dumps(uuid_bad) + "\n", encoding="utf-8")
+        shader_bad_path.write_text(json.dumps(shader_bad) + "\n", encoding="utf-8")
         good_path.write_text(json.dumps(good) + "\n", encoding="utf-8")
         if not lint_file(bad_path, []):
-            print("privacy lint selftest FAIL: bad row was accepted", file=sys.stderr)
+            print("privacy lint selftest FAIL: forbidden name row was accepted", file=sys.stderr)
+            return 1
+        if not lint_file(uuid_bad_path, []):
+            print("privacy lint selftest FAIL: UUID row was accepted", file=sys.stderr)
+            return 1
+        if not lint_file(shader_bad_path, []):
+            print("privacy lint selftest FAIL: non-canonical shader row was accepted", file=sys.stderr)
             return 1
         if lint_file(good_path, ["end"]):
             print("privacy lint selftest FAIL: good row was rejected", file=sys.stderr)

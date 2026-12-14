@@ -134,6 +134,11 @@ PYEOF
 check_inactive_case() {
   local name="$1"
   local log="$root/$name.log"
+  local result
+  result=$(grep -oE 'verification end:? pass=[0-9]+ fail=[0-9]+' "$log" | tail -1 || true)
+  if [ -z "$result" ] || ! grep -q 'fail=0' <<<"$result"; then
+    failures+=("$name-verification-failed")
+  fi
   if grep -q 'measurement active output=' "$log"; then
     failures+=("$name-unexpected-active")
   fi

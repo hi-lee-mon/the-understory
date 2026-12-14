@@ -35,6 +35,17 @@ public record MeasurementClientHelloPayload(
         }
     };
 
+    public MeasurementClientHelloPayload {
+        shaderState = clamp(shaderState, 16);
+        shaderName = clamp(shaderName, 64);
+        a11yStatus = clamp(a11yStatus, 32);
+    }
+
+    private static String clamp(String value, int maxLength) {
+        String safe = value == null ? "" : value;
+        return safe.length() <= maxLength ? safe : safe.substring(0, maxLength);
+    }
+
     @Override
     public Type<? extends CustomPacketPayload> type() {
         return TYPE;

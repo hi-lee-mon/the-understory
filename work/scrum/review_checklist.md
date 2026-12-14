@@ -158,6 +158,8 @@
 - [ ] **D96 pseudonymous化しても派生IDやzone名へ生UUID・自由文を通していないか**：内部ID・zone・shader名・fallback識別子がそのまま永続ログへ出るとき、owner UUID・プレイヤー名・外部サービス識別子を埋め込んでいないか。ファイル名の区切り文字をIDへ許して別sessionを衝突させていないか。関係ラベル・whitelist・hash suffixへ変換し、正規化後も長さと区切り文字を検査するか（既出事例：HG-0107aレビューで、`foreign_personal_<uuid>` がzone名へ出る型、shader名が自由文のまま残る型、tester/sessionの `_` が別session同士を同じJSONL名へ潰す型を検出）
 - [ ] **D97 network payloadへ自由JSONや用途不明の汎用文字列を載せていないか**：client/server間でenum・数値・ResourceLocationへ分解できる値を、将来拡張しやすいからと自由JSON/string mapへしていないか。受信側はkindごとの必須/禁止field・範囲・ResourceLocation構文を検査し、未対応値を既知値へ偽装しないか（既出事例：HG-0107a実装レビューで、`MeasurementClientEventPayload` が任意echoTypeと自由dataを持ち、型なし文字列がserver権威ログへ混入しうる型を検出）
 - [ ] **D98 非同期writerのclose/probe順序を同じqueueで直列化しているか**：session fileやshared logを再開するとき、直前logoutでenqueue済みのcloseがまだ走っていないと、probeは閉じる前の内容を読み、最初のwriteでcloseが後追い実行されて以降の行を失う。probe前にwriter quiescence barrierを置くか、close完了をfile handle単位で待つか（既出事例：HG-0107a実装レビューで、即時再接続やSERVERログ初期化がclose済み判定をすり抜ける型を検出）
+- [ ] **D99 canonical化後の値もprivacy guardでは意味 whitelistで扱っているか**：shader名・zone・enumなどserver側で canonical 化した値でも、プレイヤー名と偶然一致すれば行を落とし、逆にkey名だけの免除では自由文の逃げ道になる。canonical値の集合をguardへ明示し、集合外は落とし、集合内はplayer名照合をskipするか（既出事例：HG-0107aレビューで、canonical shader名 `bsl` が同名プレイヤーと一致しsession meta/configを落とす型を検出）
+- [ ] **D100 非同期処理の一時timeoutを永続拒否へ変えていないか**：writer・network・world loadの確認が一度timeoutしただけで、session・配置・実体を永久reject/missingへ確定していないか。順序保証が必要ならprobe pendingとして後続tickで回復し、初期時刻と初期座標は当時のsnapshotへ固定し、bufferが無制限にならない上限も持つか（既出事例：HG-0107aレビューで、writer quiescence timeoutがsession永久欠測へなる型と、hello待ち後のlogin行が移動後座標を持つ型を検出）
 
 ## E. 受入れ条件の質
 
@@ -187,6 +189,7 @@
 - [ ] **E24 構造方式の変更で座標固定検証が陳腐化していないか**：構造を単一script配置からモジュラー構造・worldgen template・複数module合成へ変えたとき、中心1点や旧配置座標だけを見る検証を残していないか。意味要件（作物系統・内装・接続の存在）へ置き換え、範囲内の実ブロックで確認するか（既出事例：S2-06のモジュラー農園化後もVS-26が中心1ブロックの作物だけを見てfailした）
 - [ ] **E25 再起動・再実行検証を初回生成前提で空振りさせていないか**：feature評価回数・生成mode遷移・段階生成所要時間・hidden entity sectionの即時状態など、初回だけ起きる過程を再実行でも要求していないか。初回は過程と負荷を検証し、再起動後は保存済みの結果・台帳・冪等性へ観点を分けるか（既出事例：HG-0103でVS-35がrestart後もworldgen評価・staged mode・生成負荷を要求しfailした）
 - [ ] **E26 成功系matrixだけでなく否定系の起動・終端・追記経路までfixture化しているか**：configだけ/propertyだけ/build markerなし/壊れたconfig/reserved IDで機能とコマンドが消えること、partial line再開、terminal後posthoc scan、検証外起動で正本が無効なことを確認しているか。scriptのログgrepだけでなく、server内fixtureで実際のservice/command状態を見るか（既出事例：HG-0107a実装レビューで、VS-39初期matrixがall-gates成功とinactiveログだけを見て、コマンド残留・壊れたconfig・partial再開・terminal後posthocを通さない型を検出）
+- [ ] **E27 検証fixtureの汚染復元と否定系fail集計を出口まで確認しているか**：検証がSavedData/共有台帳へ一時行を足すとき、同じ正本へsnapshot restoreしているか。matrix scriptは起動ログやPASS文字だけでなく、各caseの `fail=0` 集計を確認し、failしていても後続grepが通る空振りを防いでいるか（既出事例：HG-0107aレビューで、VS-39がForeignWorldDataのfixture siteを残し、inactive caseがverification failを見ない型を検出）
 
 
 ## 更新記録
@@ -330,3 +333,4 @@
 | D92 正典分類のcomponent-only判定 | HG-0106eレビューで検出した、固有拾得物タグとshulker/portable containerを個別記憶から落とす型 | 2026-12-14 |
 | D93 client/server時計比較、D94 条件つきbuild marker残留、D95 optional payloadの未知channel送信 | HG-0107設計レビューで検出した、`multi.event.sync` のclock skew、playtest markerの増分build残留、optional登録を送信安全と読み替える型 | 2026-12-14 |
 | D96 派生IDへの生UUID/自由文混入、D97 network payload自由文字列、D98 非同期writer close/probe競合、E26 否定系matrix/終端追記fixture | HG-0107a実装レビュー・Devin Reviewで検出した、foreign zone UUID・shader自由文・tester/session区切り衝突・writer close後追い・不正config起動失敗・終端後scan未検証の型 | 2026-12-14 |
+| D99 canonical値の意味whitelist、D100 一時timeoutのdeferred回復と初期snapshot、E27 fixture汚染復元/否定系fail集計 | HG-0107a round2レビュー・Devin Reviewで検出した、canonical shader名の誤ドロップ・writer timeout永久欠測・login座標ずれ・ForeignWorldData残置・inactive fail空振りの型 | 2026-12-14 |

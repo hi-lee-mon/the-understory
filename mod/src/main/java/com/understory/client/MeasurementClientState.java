@@ -113,7 +113,12 @@ public final class MeasurementClientState {
         if (!"on".equals(state)) {
             return new ShaderDeclaration(state, "");
         }
-        return new ShaderDeclaration(state, name == null ? "" : name.trim());
+        return new ShaderDeclaration(state, wireShaderName(name));
+    }
+
+    private static String wireShaderName(String name) {
+        String trimmed = name == null ? "" : name.trim();
+        return trimmed.length() <= 64 ? trimmed : trimmed.substring(0, 64);
     }
 
     private static ShaderDeclaration readShaderDeclarationConfig() {

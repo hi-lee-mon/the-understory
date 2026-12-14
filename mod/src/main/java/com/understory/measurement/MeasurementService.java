@@ -41,6 +41,7 @@ public final class MeasurementService {
     private static final Pattern RAW_UUID = Pattern.compile(
             "(?<![0-9a-fA-F])[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?![0-9a-fA-F])");
     private static final int CLIENT_HELLO_TIMEOUT_TICKS = 100;
+    private static final int SESSION_PENDING_ROW_CAPACITY = 1024;
     private static final Pattern INTERVENTION_KIND = Pattern.compile("verbal|hint|operation");
     private static final Pattern INTERVENTION_TARGET = Pattern.compile("none|[EATS]-[0-9]+");
     private static final Pattern SAFE_BUILD = Pattern.compile("[A-Za-z0-9._-]+");
@@ -48,6 +49,8 @@ public final class MeasurementService {
             "source", "zone", "broadcast_id", "dimension_id", "shader_state", "a11y_status",
             "client_hello_state", "connection_type", "exit_dimension", "reason", "point", "mark", "kind", "target",
             "point_id", "phase", "tick_basis", "wall_basis", "mod_version", "commit_sha");
+    private static final java.util.Set<String> CANONICAL_SHADER_NAMES = java.util.Set.of(
+            "", "other", "complementary-reimagined", "bsl", "sildurs-vibrant");
 
     private final MinecraftServer server;
     private MeasurementConfig config = MeasurementConfig.disabled("");
@@ -154,12 +157,9 @@ public final class MeasurementService {
         }
         MeasurementConfig.StringTester tester = config.testerFor(uuid, seed);
         Path path = outputDirectory.resolve(tester.testerId() + "_" + tester.sessionId() + "_" + build + "_" + seedForFile(seed) + ".jsonl");
-        boolean quiescent = awaitQuiescence(2000);
-        MeasurementSessionFile.Probe probe = quiescent
-                ? MeasurementSessionFile.probe(path)
-                : new MeasurementSessionFile.Probe(true, false, false, false, false, -1L);
+        MeasurementSessionFile.Probe probe = awaitQuiescence(2000) ? MeasurementSessionFile.probe(path) : null;
         PlayerSession session = new PlayerSession(uuid, tester, path, probe, server.getTickCount());
-        if (!probe.valid() || probe.closed()) {
+        if (probe != null && (!probe.valid() || probe.closed())) {
             session.rejected = true;
             sessions.put(uuid, session);
             warnOperators("measurement session file rejected for " + tester.testerId() + " / " + tester.sessionId());
@@ -171,6 +171,7 @@ public final class MeasurementService {
         session.helloDeadlineTick = server.getTickCount() + CLIENT_HELLO_TIMEOUT_TICKS;
         sessions.put(uuid, session);
         updateSnapshot(session, player);
+        session.captureLoginSnapshot();
         if (!supported) {
             initializeSession(session, player, "unsupported", null);
         } else {
@@ -189,11 +190,16 @@ public final class MeasurementService {
         if (session == null || session.rejected || session.closed) {
             return;
         }
+        completeLogout(session, player, reason);
+    }
+
+    private void completeLogout(PlayerSession session, ServerPlayer player, String reason) {
         updateSnapshot(session, player);
         if (session.helloPending) {
             initializeSession(session, player, "missing_disconnect", null);
         }
         if (!session.initialized) {
+            session.pendingLogoutReason = reason;
             return;
         }
         if (session.logoutWritten) {
@@ -211,7 +217,7 @@ public final class MeasurementService {
         JsonObject leave = new JsonObject();
         leave.addProperty("player_count", Math.max(0, server.getPlayerList().getPlayerCount() - 1));
         writeEvent(session, player, MeasurementEvents.MULTI_PLAYER_LEAVE, leave);
-        if (session.chapterClear && session.lastDimension == Level.OVERWORLD) {
+        if (session.chapterClear && Level.OVERWORLD.equals(session.lastDimension)) {
             closeTerminalIfNeeded(session, player, "completed_logout");
         }
         writer.close(session.path);
@@ -221,13 +227,16 @@ public final class MeasurementService {
         if (!isActive()) {
             return;
         }
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            PlayerSession session = sessions.get(player.getUUID());
-            if (session != null) {
+        for (PlayerSession session : List.copyOf(sessions.values())) {
+            ServerPlayer player = server.getPlayerList().getPlayer(session.uuid);
+            if (player != null) {
                 updateSnapshot(session, player);
-                if (session.helloPending && server.getTickCount() >= session.helloDeadlineTick) {
-                    initializeSession(session, player, "missing", null);
-                }
+            }
+            if (!resolveProbeIfNeeded(session, player, false)) {
+                continue;
+            }
+            if (session.helloPending && server.getTickCount() >= session.helloDeadlineTick) {
+                initializeSession(session, player, "missing", null);
             }
         }
     }
@@ -388,22 +397,62 @@ public final class MeasurementService {
         if (session.initialized) {
             return;
         }
+        if (session.probePending) {
+            if (session.deferredHelloState == null) {
+                session.deferredHelloState = helloState;
+                session.deferredHello = hello == null ? null : hello.deepCopy();
+            }
+            return;
+        }
         session.helloPending = false;
         session.initialized = true;
         if (session.probe.empty()) {
-            writeEventAt(session, player, MeasurementEvents.SESSION_META, sessionMetaData(helloState, hello), "individual", session.loginWallMs, session.loginTick);
+            writeEventAt(session, player, MeasurementEvents.SESSION_META, sessionMetaData(helloState, hello), "individual", session.loginWallMs, session.loginTick, true);
         }
-        writeEventAt(session, player, MeasurementEvents.CONFIG_STATE, configStateData(hello, helloState), "individual", session.loginWallMs, session.loginTick);
+        writeEventAt(session, player, MeasurementEvents.CONFIG_STATE, configStateData(hello, helloState), "individual", session.loginWallMs, session.loginTick, true);
         JsonObject login = new JsonObject();
         login.addProperty("client_hello_state", helloState);
         login.addProperty("connection_type", server.isDedicatedServer() ? "dedicated" : "integrated");
         login.addProperty("session_length_ms", 0L);
-        writeEventAt(session, player, MeasurementEvents.SESSION_LOGIN, login, "individual", session.loginWallMs, session.loginTick);
+        writeEventAt(session, player, MeasurementEvents.SESSION_LOGIN, login, "individual", session.loginWallMs, session.loginTick, true);
         for (JsonObject pending : session.pendingRows) {
             writeRow(session, pending);
         }
         session.pendingRows.clear();
         session.logoutWritten = false;
+        session.deferredHelloState = null;
+        session.deferredHello = null;
+        String pendingLogoutReason = session.pendingLogoutReason;
+        if (pendingLogoutReason != null) {
+            session.pendingLogoutReason = null;
+            completeLogout(session, null, pendingLogoutReason);
+        }
+    }
+
+    private boolean resolveProbeIfNeeded(PlayerSession session, ServerPlayer player, boolean force) {
+        if (!session.probePending) {
+            return true;
+        }
+        if (!force && server.getTickCount() < session.nextProbeTick) {
+            return false;
+        }
+        session.nextProbeTick = server.getTickCount() + 20;
+        if (!awaitQuiescence(force ? 2000 : 100)) {
+            return false;
+        }
+        MeasurementSessionFile.Probe probe = MeasurementSessionFile.probe(session.path);
+        session.completeProbe(probe);
+        if (!probe.valid() || probe.closed()) {
+            session.rejected = true;
+            session.pendingRows.clear();
+            warnOperators("measurement session file rejected for " + session.tester.testerId() + " / " + session.tester.sessionId());
+            TheUnderstory.LOGGER.warn("measurement session file rejected path={} valid={} closed={}", session.path, probe.valid(), probe.closed());
+            return false;
+        }
+        if (session.deferredHelloState != null) {
+            initializeSession(session, player, session.deferredHelloState, session.deferredHello);
+        }
+        return !session.rejected;
     }
 
     private JsonObject sessionMetaData(String helloState, JsonObject hello) {
@@ -513,16 +562,28 @@ public final class MeasurementService {
 
     private boolean writeEventAt(PlayerSession session, ServerPlayer player, String event, JsonObject data, String layer,
                                  long wallMs, int tick) {
+        return writeEventAt(session, player, event, data, layer, wallMs, tick, false);
+    }
+
+    private boolean writeEventAt(PlayerSession session, ServerPlayer player, String event, JsonObject data, String layer,
+                                 long wallMs, int tick, boolean useLoginSnapshot) {
         if (session.rejected || session.closed) {
             return false;
         }
-        JsonObject row = baseRow(session.tester.testerId(), session.tester.sessionId(), player, session, event, data, layer, wallMs, tick);
+        JsonObject row = baseRow(session.tester.testerId(), session.tester.sessionId(), player, session, event, data, layer, wallMs, tick, useLoginSnapshot);
         if (containsPrivacyLeak(row)) {
             session.privacyDropCount++;
             TheUnderstory.LOGGER.warn("measurement row dropped for privacy guard event={}", event);
             return false;
         }
         if (!session.initialized) {
+            if (session.pendingRows.size() >= SESSION_PENDING_ROW_CAPACITY) {
+                session.bufferedDropCount++;
+                if (session.bufferedDropCount == 1) {
+                    TheUnderstory.LOGGER.warn("measurement session pending row buffer is full; dropping new rows until probe/hello recovery");
+                }
+                return true;
+            }
             session.pendingRows.add(row);
             return true;
         }
@@ -546,6 +607,11 @@ public final class MeasurementService {
 
     private JsonObject baseRow(String testerId, String sessionId, ServerPlayer player, PlayerSession session,
                                String event, JsonObject data, String eventLayer, long wallMs, int tick) {
+        return baseRow(testerId, sessionId, player, session, event, data, eventLayer, wallMs, tick, false);
+    }
+
+    private JsonObject baseRow(String testerId, String sessionId, ServerPlayer player, PlayerSession session,
+                               String event, JsonObject data, String eventLayer, long wallMs, int tick, boolean useLoginSnapshot) {
         JsonObject row = new JsonObject();
         JsonObject ts = new JsonObject();
         ts.addProperty("tick", tick >= 0 ? tick : server.getTickCount());
@@ -556,8 +622,12 @@ public final class MeasurementService {
         row.addProperty("session_id", sessionId);
         row.addProperty("build", build);
         row.addProperty("seed", seed);
-        ResourceKey<Level> dimension = session != null ? session.lastDimension : player != null ? player.level().dimension() : null;
-        BlockPos pos = session != null ? session.lastPos : player != null ? player.blockPosition() : null;
+        ResourceKey<Level> dimension = session != null
+                ? (useLoginSnapshot && session.loginDimension != null ? session.loginDimension : session.lastDimension)
+                : player != null ? player.level().dimension() : null;
+        BlockPos pos = session != null
+                ? (useLoginSnapshot && session.loginPos != null ? session.loginPos : session.lastPos)
+                : player != null ? player.blockPosition() : null;
         if (dimension == null) {
             row.add("dim", JsonNull.INSTANCE);
         } else {
@@ -578,7 +648,10 @@ public final class MeasurementService {
         }
         row.addProperty("layer", eventLayer);
         if (!data.has("zone") && pos != null) {
-            data.addProperty("zone", session != null ? session.zone : ZoneResolver.resolve(server, dimension, pos, player == null ? null : player.getUUID()));
+            String zone = session != null
+                    ? (useLoginSnapshot && session.loginZone != null ? session.loginZone : session.zone)
+                    : ZoneResolver.resolve(server, dimension, pos, player == null ? null : player.getUUID());
+            data.addProperty("zone", zone);
         }
         data.addProperty("source", MeasurementEvents.source(event));
         row.add("data", data);
@@ -597,6 +670,9 @@ public final class MeasurementService {
             String value = element.getAsString();
             if (RAW_UUID.matcher(value).find() || value.length() > 256) {
                 return true;
+            }
+            if ("shader_name".equals(key) && insideData) {
+                return !CANONICAL_SHADER_NAMES.contains(value);
             }
             if (!insideData || CONTROLLED_DATA_STRING_KEYS.contains(key)) {
                 return false;
@@ -659,13 +735,14 @@ public final class MeasurementService {
             return;
         }
         updateSnapshot(session, player);
-        boolean completed = session.chapterClear && session.lastDimension == Level.OVERWORLD;
+        boolean completed = session.chapterClear && Level.OVERWORLD.equals(session.lastDimension);
         long length = Math.max(0L, System.currentTimeMillis() - session.loginWallMs);
         JsonObject terminal = new JsonObject();
         terminal.addProperty("session_length_ms", length);
         terminal.addProperty("writer_queue_size", writer.maxQueueLength());
         terminal.addProperty("writer_dropped_events", writer.droppedCount());
         terminal.addProperty("privacy_dropped", session.privacyDropCount);
+        terminal.addProperty("buffered_dropped_events", session.bufferedDropCount);
         if (completed) {
             terminal.addProperty("reason", closeReason);
             writeEvent(session, player, MeasurementEvents.SESSION_END, terminal);
@@ -697,6 +774,9 @@ public final class MeasurementService {
         }
         for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
             handlePlayerLogout(player, "server_stop");
+        }
+        for (PlayerSession session : List.copyOf(sessions.values())) {
+            resolveProbeIfNeeded(session, null, true);
         }
         shutdownWriter();
     }
@@ -774,7 +854,12 @@ public final class MeasurementService {
         private final UUID uuid;
         private final MeasurementConfig.StringTester tester;
         private final Path path;
-        private final MeasurementSessionFile.Probe probe;
+        private MeasurementSessionFile.Probe probe;
+        private boolean probePending;
+        private int nextProbeTick;
+        private String deferredHelloState;
+        private JsonObject deferredHello;
+        private String pendingLogoutReason;
         private boolean rejected;
         private boolean closed;
         private boolean initialized;
@@ -787,9 +872,13 @@ public final class MeasurementService {
         private final int loginTick;
         private ResourceKey<Level> lastDimension;
         private BlockPos lastPos;
+        private ResourceKey<Level> loginDimension;
+        private BlockPos loginPos;
+        private String loginZone;
         private String zone = "unknown";
         private boolean chapterClear;
         private int privacyDropCount;
+        private int bufferedDropCount;
         private int echoCount;
         private final List<JsonObject> pendingRows = new ArrayList<>();
 
@@ -798,9 +887,23 @@ public final class MeasurementService {
             this.tester = tester;
             this.path = path;
             this.probe = probe;
-            this.needsLeadingNewline = probe.exists() && !probe.empty() && !probe.endsWithNewline();
+            this.probePending = probe == null;
+            this.nextProbeTick = loginTick + 20;
+            this.needsLeadingNewline = probe != null && probe.exists() && !probe.empty() && !probe.endsWithNewline();
             this.loginWallMs = System.currentTimeMillis();
             this.loginTick = loginTick;
+        }
+
+        private void completeProbe(MeasurementSessionFile.Probe completedProbe) {
+            probe = completedProbe;
+            probePending = false;
+            needsLeadingNewline = completedProbe.exists() && !completedProbe.empty() && !completedProbe.endsWithNewline();
+        }
+
+        private void captureLoginSnapshot() {
+            loginDimension = lastDimension;
+            loginPos = lastPos;
+            loginZone = zone;
         }
     }
 

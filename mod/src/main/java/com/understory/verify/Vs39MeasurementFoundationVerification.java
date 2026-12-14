@@ -78,6 +78,7 @@ public final class Vs39MeasurementFoundationVerification {
                 "zone resolver unzoned country");
         ForeignWorldData foreign = server.overworld().getDataStorage()
                 .computeIfAbsent(ForeignWorldData.factory(), ForeignWorldData.DATA_NAME);
+        CompoundTag foreignSnapshot = foreign.save(new CompoundTag(), server.registryAccess());
         foreign.putSite("foreign_personal_" + PLAYER_A, ForeignWorldData.KIND_FOREIGN, new BlockPos(500, 70, 500), 8, 0, PLAYER_A);
         String foreignZone = ZoneResolver.resolve(server, net.minecraft.world.level.Level.OVERWORLD, new BlockPos(500, 70, 500), PLAYER_A);
         check.expect("foreign:personal_self".equals(foreignZone) && !foreignZone.contains(PLAYER_A.toString()),
@@ -142,6 +143,7 @@ public final class Vs39MeasurementFoundationVerification {
                         && measurementCommand.getRequirement().test(server.createCommandSourceStack()),
                 "operator command requires permission level 2");
         ChannelAttributes.getOrCreateAdHocChannels(player.connection.getConnection()).add(MeasurementControlPayload.TYPE.id());
+        BlockPos loginPos = player.blockPosition().immutable();
         service.handlePlayerLogin(player);
         check.expect(service.recordIntervention(player, "hint", "E-1"), "valid intervention is accepted");
         check.expect(!service.recordIntervention(player, "note", "free text"), "invalid intervention is rejected");
@@ -149,6 +151,7 @@ public final class Vs39MeasurementFoundationVerification {
         VerificationPlayers.CapturingPackets packets = (VerificationPlayers.CapturingPackets) player.connection;
         check.expect(packets.lastMeasurementControl() != null && packets.lastMeasurementControl().enabled(),
                 "measurement control is sent only after channel check");
+        player.setPos(loginPos.getX() + 32.0D, loginPos.getY(), loginPos.getZ());
         service.handleClientHello(player, new MeasurementClientHelloPayload("unknown", "", 8, false, "not_implemented", false));
         check.expect(service.awaitQuiescence(3000), "writer quiescent after first login");
         Path sessionPath = service.outputDirectory().resolve(service.sessionFileName(player));
@@ -181,6 +184,13 @@ public final class Vs39MeasurementFoundationVerification {
                         && rows.get(0).getAsJsonObject("ts").getAsJsonPrimitive("wall_ms").getAsLong()
                                 <= rows.get(3).getAsJsonObject("ts").getAsJsonPrimitive("wall_ms").getAsLong(),
                 "hello wait does not move initial rows after buffered events");
+        check.expect(rows.size() >= 4
+                        && rows.get(2).getAsJsonObject("pos").get("x").getAsInt() == loginPos.getX()
+                        && rows.get(3).getAsJsonObject("pos").get("x").getAsInt() == loginPos.getX(),
+                "login rows keep login-time position while hello is pending");
+        check.expect(new MeasurementClientHelloPayload("on", "x".repeat(100), 8, false, "not_implemented", false)
+                        .shaderName().length() == 64,
+                "client hello payload clamps long shader names before encoding");
         check.expect(service.recordSurveyPoint(player, "F1", "start", "live_observer"), "valid live survey point is accepted");
         check.expect(rows.size() >= 1
                         && "reality".equals(rows.get(0).get("dim").getAsString())
@@ -206,21 +216,29 @@ public final class Vs39MeasurementFoundationVerification {
                 "config update canonicalizes shader whitelist and rejects uuid-bearing hello");
 
         ServerPlayer privacyNamed = VerificationPlayers.realPlayer(overworld, UUID.randomUUID(), "end");
+        ServerPlayer shaderNamed = VerificationPlayers.realPlayer(overworld, UUID.randomUUID(), "bsl");
         List<ServerPlayer> onlinePlayers = mutablePlayerList(server);
         onlinePlayers.add(privacyNamed);
+        onlinePlayers.add(shaderNamed);
         try {
             JsonObject controlledTokens = new JsonObject();
             controlledTokens.addProperty("point_id", "F1");
             controlledTokens.addProperty("phase", "end");
             controlledTokens.addProperty("mark", "live_observer");
+            controlledTokens.addProperty("shader_name", "bsl");
             check.expect(service.emit(player, MeasurementEvents.SURVEY_POINT, controlledTokens),
-                    "privacy guard does not drop controlled enum token matching a player name");
+                    "privacy guard does not drop controlled enum or canonical shader token matching a player name");
+            JsonObject invalidShaderToken = controlledTokens.deepCopy();
+            invalidShaderToken.addProperty("shader_name", "end");
+            check.expect(!service.emit(player, MeasurementEvents.SURVEY_POINT, invalidShaderToken),
+                    "privacy guard drops non-canonical shader name even when short");
             JsonObject freeToken = controlledTokens.deepCopy();
             freeToken.addProperty("unexpected_note", "end");
             check.expect(!service.emit(player, MeasurementEvents.SURVEY_POINT, freeToken),
                     "privacy guard drops uncontrolled free text token matching a player name");
         } finally {
             onlinePlayers.remove(privacyNamed);
+            onlinePlayers.remove(shaderNamed);
         }
 
         service.handlePlayerLogout(player, "player_logout");
@@ -360,6 +378,7 @@ public final class Vs39MeasurementFoundationVerification {
                         && !serverRows.get(1).getAsJsonObject("data").has("dimension_id"),
                 "SERVER rows use shared layer without fake dimension");
 
+        foreign.restoreFrom(foreignSnapshot, server.registryAccess());
         shared.clearPlayerDiscardAssignments(PLAYER_A);
         if (priorCommunal != null) {
             shared.assignCommunalPlot(PLAYER_A, priorCommunal);
