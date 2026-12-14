@@ -91,7 +91,9 @@ public final class Vs19NomiVerification {
                         route.corridorRadius() > 0.0D
                                 && !route.paths().isEmpty()
                                 && route.paths().stream().allMatch(path -> !path.id().isEmpty() && path.anchors().size() >= 2))
-                        && navigationRoutes.get("drift_beach").siltEncounters().equals(List.of("stagnant_hollow")),
+                        && navigationRoutes.get("drift_beach").siltEncounters().equals(List.of(
+                                new com.understory.navigation.NavigationRouteContent.SiltEncounter(
+                                        "stagnant_hollow", "understory_small_encounter"))),
                 "navigation_routesのschemaはcorridor半径と2点以上のanchor列・淀みencounter表を持ち拡張できる");
 
         ServerPlayer playerA = FakePlayerFactory.get(level, new GameProfile(PLAYER_A, "vs19_a"));
@@ -107,6 +109,9 @@ public final class Vs19NomiVerification {
             player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), PlayerNomiState.EMPTY);
             player.getInventory().clearContent();
         }
+        com.understory.encounter.SmallEncounterData sharedEncounter =
+                com.understory.encounter.MolderMassService.data(server);
+        CompoundTag sharedEncounterSnapshot = sharedEncounter.save(new CompoundTag(), server.registryAccess());
         removeTestNomi(level);
         try {
             verifyMeetingAndCompanion(check, level, playerA, playerB, playerC);
@@ -129,6 +134,7 @@ public final class Vs19NomiVerification {
                     player.getInventory().clearContent();
                     NomiService.clearObservedActivity(player);
                 }
+                sharedEncounter.restoreFrom(sharedEncounterSnapshot, server.registryAccess());
                 restoreForcedChunks(level, forcedBefore);
             } catch (Exception e) {
                 check.fail++;
@@ -299,7 +305,7 @@ public final class Vs19NomiVerification {
         NomiService.evaluatePlayer(playerC, 0L);
         NomiService.evaluatePlayer(playerC, 1800L);
         PlayerNomiState first = playerC.getData(UnderstoryAttachments.PLAYER_NOMI.get());
-        check.expect(first.motion().recoveryStage() == 1 && first.lostZoneCount("country:unzoned") == 1,
+        check.expect(first.motion().recoveryStage() == 1 && first.lostZoneCount("country:unzoned") == 0,
                 "一次導線の勾配圏外で90秒滞留すると環境再提示が最初に発火する");
         NomiService.evaluatePlayer(playerC, 3600L);
         check.expect(playerC.getData(UnderstoryAttachments.PLAYER_NOMI.get()).motion().recoveryStage() == 2,
@@ -323,8 +329,29 @@ public final class Vs19NomiVerification {
         PlayerNomiState recovered = playerC.getData(UnderstoryAttachments.PLAYER_NOMI.get());
         check.expect(recovered.motion().lostSince() == 0L && recovered.motion().recoveryStage() == 0
                         && "final_stage".equals(recovered.lastRecoveryVia())
-                        && recovered.lostZoneCount("country:unzoned") == 1,
+                        && recovered.lostZoneCount("country:unzoned") == 0,
                 "最終段から一次導線へ復帰するとviaを残しつつ案内状態だけをリセットする");
+
+        resetMotionIsolation(playerC);
+        playerC.moveTo(200.5, 70.0, 200.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(playerC, 0L);
+        NomiService.evaluatePlayer(playerC, 1800L);
+        NomiService.evaluatePlayer(playerC, 3600L);
+        playerC.moveTo(20.5, 66.0, -100.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(playerC, 3700L);
+        check.expect("device_compass".equals(playerC.getData(UnderstoryAttachments.PLAYER_NOMI.get()).lastRecoveryVia()),
+                "装置段で一次導線へ戻るとviaをdevice_compassとして残す");
+
+        resetMotionIsolation(playerC);
+        playerC.moveTo(200.5, 70.0, 200.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(playerC, 0L);
+        NomiService.evaluatePlayer(playerC, 1800L);
+        NomiService.evaluatePlayer(playerC, 3600L);
+        NomiService.evaluatePlayer(playerC, 5400L);
+        playerC.moveTo(20.5, 66.0, -100.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(playerC, 5500L);
+        check.expect("nomi_voice".equals(playerC.getData(UnderstoryAttachments.PLAYER_NOMI.get()).lastRecoveryVia()),
+                "ノミ最小語り段で一次導線へ戻るとviaをnomi_voiceとして残す");
     }
 
     private static void verifyTimerPausesAndPrimaryCorridor(VerificationChecker check, ServerPlayer playerB) {
@@ -390,9 +417,43 @@ public final class Vs19NomiVerification {
         check.expect(playerB.getData(UnderstoryAttachments.PLAYER_NOMI.get()).motion().lostSince() == 0L,
                 "戦闘と重なっても書物器を開いている間は滞留時計を止めたままにする");
         NomiService.clearObservedActivity(playerB);
+
+        resetMotionIsolation(playerB);
+        playerB.moveTo(900.5, 64.0, 900.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(playerB, 0L);
+        NomiService.evaluatePlayer(playerB, 1800L);
+        check.expect(playerB.getData(UnderstoryAttachments.PLAYER_NOMI.get()).motion().lostSince() == 1800L,
+                "場所系列へ属さない海上でも一次導線圏外90秒滞留は迷子へ進む");
+        playerB.moveTo(20.5, 66.0, -100.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(playerB, 1900L);
+        playerB.moveTo(900.5, 64.0, 900.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(playerB, 2000L);
+        NomiService.evaluatePlayer(playerB, 3800L);
+        PlayerNomiState unzonedSecond = playerB.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        check.expect(unzonedSecond.motion().lostSince() == 3800L
+                        && unzonedSecond.motion().recoveryStage() < 4
+                        && unzonedSecond.lostZoneCount("country:unzoned") == 0,
+                "country:unzonedは場所系列の区画IDではないため二度目final判定へ数えない");
+        resetMotionIsolation(playerB);
     }
 
     private static void verifyLoopRecovery(VerificationChecker check, ServerPlayer playerD) {
+        resetMotionIsolation(playerD);
+        com.understory.encounter.SmallEncounterData sharedEncounter =
+                com.understory.encounter.MolderMassService.data(playerD.getServer());
+        sharedEncounter.transition(com.understory.encounter.EncounterStateMachine.Phase.COMPLETED);
+        sharedEncounter.unfinished(false);
+        playerD.moveTo(314.5, 66.0, 16.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(playerD, 0L);
+        playerD.moveTo(318.5, 66.0, 4.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(playerD, 20L);
+        playerD.moveTo(314.5, 66.0, 16.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(playerD, 40L);
+        check.expect(playerD.getData(UnderstoryAttachments.PLAYER_NOMI.get()).motion().lostSince() == 0L,
+                "共有世界で消化済みの淀み地点を周回迷子の条件へ使わない");
+        sharedEncounter.transition(com.understory.encounter.EncounterStateMachine.Phase.WAITING);
+        sharedEncounter.unfinished(false);
+
         resetMotionIsolation(playerD);
         playerD.moveTo(314.5, 66.0, 16.5, 0.0F, 0.0F);
         NomiService.evaluatePlayer(playerD, 0L);
@@ -405,6 +466,10 @@ public final class Vs19NomiVerification {
                         && "loop_silt".equals(lost.motion().lostTrigger())
                         && lost.lostZoneCount("moon_forest:moon_view_hut") == 1,
                 "未消化の淀みが残る状態での同一zone周回で迷子判定が始まる");
+        playerD.moveTo(314.5, 66.0, 60.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(playerD, 50L);
+        check.expect(playerD.getData(UnderstoryAttachments.PLAYER_NOMI.get()).motion().lostSince() == 40L,
+                "周回迷子では一次導線圏外へ遠ざかるだけでは回復とみなさない");
         playerD.moveTo(344.5, 66.0, 16.5, 0.0F, 0.0F);
         NomiService.evaluatePlayer(playerD, 60L);
         PlayerNomiState recovered = playerD.getData(UnderstoryAttachments.PLAYER_NOMI.get());
@@ -429,6 +494,16 @@ public final class Vs19NomiVerification {
                         && "final_stage".equals(finalRecovered.lastRecoveryVia())
                         && finalRecovered.lostZoneCount("moon_forest:moon_view_hut") == 2,
                 "最終段viaと同一zone発火回数が回復後も残る");
+
+        resetMotionIsolation(playerD);
+        playerD.moveTo(314.5, 66.0, 16.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(playerD, 1000L);
+        playerD.moveTo(318.5, 66.0, 4.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(playerD, 3001L);
+        playerD.moveTo(314.5, 66.0, 16.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(playerD, 3100L);
+        check.expect(playerD.getData(UnderstoryAttachments.PLAYER_NOMI.get()).motion().lostSince() == 3100L,
+                "90秒を超える大きな周回も場所系列の出戻りとして迷子判定へ入る");
     }
 
     private static void verifyLegacyGridTrailDoesNotCountAsZoneLoop(VerificationChecker check, ServerPlayer playerD) {
@@ -482,6 +557,7 @@ public final class Vs19NomiVerification {
                 new BlockPos(-5, 62, 55),
                 new BlockPos(58, 66, -90),
                 new BlockPos(200, 70, 200),
+                new BlockPos(900, 64, 900),
                 new BlockPos(20, 66, -100),
                 new BlockPos(314, 66, 16),
                 new BlockPos(318, 66, 4),

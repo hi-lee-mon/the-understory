@@ -3,7 +3,10 @@
   "reef": "drift_beach",
   "corridor_radius": 16.0,
   "silt_encounters": [
-    "stagnant_hollow"
+    {
+      "encounter": "stagnant_hollow",
+      "data": "understory_small_encounter"
+    }
   ],
   "routes": [
     {

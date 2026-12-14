@@ -138,8 +138,8 @@ public record PlayerNomiState(
         UnknownTagFields rootUnknown = UnknownTagFields.capture(tag, claimed);
 
         return new PlayerNomiState(
-                // v2はreading compatだけの追加版なので、未版v1は既定値補完後にv2として書き直せる。
-                // 未来版はMath.maxで押し戻さない。
+                // v2はzone別発火回数・発火種別・timerを後方互換で足す追加版なので、
+                // 未版v1は既定値補完後にv2として書き直せる。未来版はMath.maxで押し戻さない。
                 Math.max(version.storedVersion(), CURRENT_SCHEMA_VERSION),
                 readBoolean(tag, "met"),
                 readBoolean(tag, "foreign_route"),

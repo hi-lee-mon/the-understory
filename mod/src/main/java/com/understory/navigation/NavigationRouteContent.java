@@ -95,11 +95,15 @@ public final class NavigationRouteContent {
     }
 
     /** siltEncountersは周回迷子の条件へ使う主線側の淀み小遭遇。補助環礁の寄り道小遭遇を自動混入しない。 */
-    public record NavigationRoute(String reef, double corridorRadius, List<String> siltEncounters, List<RoutePath> paths) {
+    public record NavigationRoute(String reef, double corridorRadius, List<SiltEncounter> siltEncounters, List<RoutePath> paths) {
         public NavigationRoute {
             siltEncounters = List.copyOf(siltEncounters);
             paths = List.copyOf(paths);
         }
+    }
+
+    /** 淀み小遭遇の論理keyと、共有世界で消化済みかを読むSavedData名。 */
+    public record SiltEncounter(String encounter, String dataName) {
     }
 
     public record RoutePath(String id, List<String> anchors) {
@@ -135,10 +139,14 @@ public final class NavigationRouteContent {
                 }
             }
             java.util.Set<String> siltEncounterOwners = new java.util.HashSet<>();
+            java.util.Set<String> siltDataOwners = new java.util.HashSet<>();
             for (NavigationRoute route : prepared.values()) {
-                for (String encounterKey : route.siltEncounters()) {
-                    if (!siltEncounterOwners.add(encounterKey)) {
-                        throw new JsonParseException("navigation route silt encounter is declared twice: " + encounterKey);
+                for (SiltEncounter encounter : route.siltEncounters()) {
+                    if (!siltEncounterOwners.add(encounter.encounter())) {
+                        throw new JsonParseException("navigation route silt encounter is declared twice: " + encounter.encounter());
+                    }
+                    if (!siltDataOwners.add(encounter.dataName())) {
+                        throw new JsonParseException("navigation route silt encounter data is shared by two keys: " + encounter.dataName());
                     }
                 }
                 ReefLayoutDefinitions.ReefLayoutDefinition layout = UnderstoryContentManager.reefLayout(
@@ -181,16 +189,22 @@ public final class NavigationRouteContent {
             if (!root.has("silt_encounters") || !root.get("silt_encounters").isJsonArray()) {
                 throw new JsonParseException("navigation route silt_encounters must be an array: " + source);
             }
-            List<String> siltEncounters = new ArrayList<>();
+            List<SiltEncounter> siltEncounters = new ArrayList<>();
             java.util.Set<String> siltEncounterKeys = new java.util.HashSet<>();
             for (JsonElement encounterElement : root.getAsJsonArray("silt_encounters")) {
-                if (!encounterElement.isJsonPrimitive() || encounterElement.getAsString().isEmpty()) {
-                    throw new JsonParseException("navigation route silt encounter must be a non-empty string: " + source);
+                if (!encounterElement.isJsonObject()) {
+                    throw new JsonParseException("navigation route silt encounter must be an object: " + source);
                 }
-                if (!siltEncounterKeys.add(encounterElement.getAsString())) {
+                JsonObject encounterObject = encounterElement.getAsJsonObject();
+                String encounterKey = requiredString(encounterObject, "encounter", source);
+                String dataName = requiredString(encounterObject, "data", source);
+                if (encounterKey.isEmpty() || !dataName.matches("[a-z0-9_]+")) {
+                    throw new JsonParseException("navigation route silt encounter needs non-empty encounter and safe lowercase data: " + source);
+                }
+                if (!siltEncounterKeys.add(encounterKey)) {
                     throw new JsonParseException("navigation route silt encounter is duplicated in one reef: " + source);
                 }
-                siltEncounters.add(encounterElement.getAsString());
+                siltEncounters.add(new SiltEncounter(encounterKey, dataName));
             }
             if (!root.has("routes") || !root.get("routes").isJsonArray()) {
                 throw new JsonParseException("navigation route routes must be an array: " + source);

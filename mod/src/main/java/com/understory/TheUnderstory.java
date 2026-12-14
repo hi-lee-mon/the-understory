@@ -95,6 +95,8 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onLeftClickBlock);
         NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onBreakSpeed);
         NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onPlayerChangedDimension);
+        NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onPlayerRespawn);
         NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onServerStopped);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs11SchemaVerification::onServerStarted);
         // VS-06：環礁アンカー配置表の検証

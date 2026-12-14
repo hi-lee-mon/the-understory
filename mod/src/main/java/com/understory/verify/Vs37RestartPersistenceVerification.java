@@ -507,7 +507,7 @@ public final class Vs37RestartPersistenceVerification {
         long base = level.getGameTime();
         player.moveTo(-15.5, 65.0, 20.5, 0.0F, 0.0F);
         NomiService.evaluatePlayer(player, base);
-        player.moveTo(14.5, 65.0, 20.5, 0.0F, 0.0F);
+        player.moveTo(-4.5, 65.0, 55.5, 0.0F, 0.0F);
         NomiService.evaluatePlayer(player, base + 20L);
         PlayerNomiState recovered = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
         check.expect(recovered.motion().lostSince() == 0L
