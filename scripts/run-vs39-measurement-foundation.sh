@@ -207,7 +207,7 @@ else
   else
     failures+=(posthoc-source-missing)
   fi
-  if ! python3 scripts/check_measurement_privacy.py "$measurement_dir" --player-name MeasureA --player-name MeasureB --player-name MeasureC --player-name MeasureD --player-name MeasureE >/tmp/vs39-privacy.log 2>&1; then
+  if ! python3 scripts/check_measurement_privacy.py "$measurement_dir" --player-name MeasureA --player-name MeasureB --player-name MeasureC --player-name MeasureD --player-name MeasureE --player-name MeasureF >/tmp/vs39-privacy.log 2>&1; then
     cat /tmp/vs39-privacy.log >&2
     failures+=(privacy-lint)
   else

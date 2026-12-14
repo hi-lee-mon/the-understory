@@ -470,13 +470,10 @@ public final class MeasurementService {
                 return false;
             }
         }
-        if (!predecessor.logoutWritten && predecessor.pendingLogoutReason != null) {
-            String reason = predecessor.pendingLogoutReason;
+        if (!predecessor.logoutWritten) {
+            String reason = predecessor.pendingLogoutReason == null ? "player_logout" : predecessor.pendingLogoutReason;
             predecessor.pendingLogoutReason = null;
             completeLogout(predecessor, null, reason);
-        }
-        if (!predecessor.logoutWritten && force) {
-            completeLogout(predecessor, null, "server_stop");
         }
         return predecessor.logoutWritten || predecessor.closed || predecessor.rejected;
     }
@@ -828,8 +825,9 @@ public final class MeasurementService {
             handlePlayerLogout(player, "server_stop");
         }
         for (PlayerSession session : List.copyOf(sessions.values())) {
-            preparePredecessors(session, true);
-            resolveProbeIfNeeded(session, null, true);
+            if (preparePredecessors(session, true)) {
+                resolveProbeIfNeeded(session, null, true);
+            }
         }
         shutdownWriter();
     }
