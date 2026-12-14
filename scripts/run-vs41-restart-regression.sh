@@ -7,7 +7,6 @@ root="$PWD/mod/run-regression/vs41-discovery-restart"
 run_dir="$root/run"
 seed="${UNDERSTORY_REGRESSION_SEED:-3147572265840194426}"
 uuid_a="9f037e09-c0cb-3564-9bb9-efaa6e53acce"
-uuid_b="1447f002-ec41-3987-8f56-c3c664c90fab"
 
 kill_disposable_server() {
   local target_dir="$1" runner_pid="${2:-}"

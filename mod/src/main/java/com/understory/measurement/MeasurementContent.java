@@ -1,7 +1,5 @@
 package com.understory.measurement;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -26,7 +24,6 @@ import java.util.Set;
 
 /** HG-0107d：moment trigger表と拾得物分類表。gameplay正典を増やさず、docs/40/41を実装向けへ機械可読化したものだけを持つ。 */
 public final class MeasurementContent {
-    private static final Gson GSON = new GsonBuilder().create();
     private static final Set<String> CATEGORIES = Set.of("fragment", "graffiti", "kehan_cp", "kehan_side", "material", "treasure");
     private static final Set<String> MOMENT_TYPES = Set.of("domain_hook", "anchor_proximity");
     private static final Set<String> LAYERS = Set.of("individual", "shared");
