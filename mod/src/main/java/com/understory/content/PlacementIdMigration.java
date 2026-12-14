@@ -153,6 +153,7 @@ public final class PlacementIdMigration {
         """;
 
     private static final Map<String, String> LEGACY_TO_CANONICAL = parseMapping(MAPPING_TEXT);
+    private static final Map<String, String> CANONICAL_TO_LEGACY = invertMapping(LEGACY_TO_CANONICAL);
 
     private PlacementIdMigration() {
     }
@@ -181,12 +182,31 @@ public final class PlacementIdMigration {
         return Collections.unmodifiableMap(map);
     }
 
+    private static Map<String, String> invertMapping(Map<String, String> mapping) {
+        Map<String, String> inverse = new LinkedHashMap<>();
+        for (Map.Entry<String, String> entry : mapping.entrySet()) {
+            inverse.put(entry.getValue(), entry.getKey());
+        }
+        return Collections.unmodifiableMap(inverse);
+    }
+
     /** 旧本番配置IDだけcanonical IDへ読み替える。対象外や既にcanonicalなIDはそのまま返す。 */
     public static String canonicalize(String placementId) {
         if (placementId == null || placementId.isEmpty()) {
             return placementId == null ? "" : placementId;
         }
         return LEGACY_TO_CANONICAL.getOrDefault(placementId, placementId);
+    }
+
+    /**
+     * migration前後で抽選や巡回パターンを変えないためのseed用キー。
+     * 配置lookupやidentity解決には使わず、hashCodeへ入れる文字列だけを旧IDへ安定化する。
+     */
+    public static String deterministicGameplayKey(String placementId) {
+        if (placementId == null || placementId.isEmpty()) {
+            return placementId == null ? "" : placementId;
+        }
+        return CANONICAL_TO_LEGACY.getOrDefault(placementId, placementId);
     }
 
     public static boolean isLegacyProductionId(String placementId) {

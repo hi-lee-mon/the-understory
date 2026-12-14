@@ -681,6 +681,9 @@ public final class Vs36SaveSchemaVerification {
         String canonicalMaterial1 = "understory:chapter01/drift_beach/molder_material_1";
         String legacyMaterial2 = "understory:vs20_molder_material_2";
         String canonicalMaterial2 = "understory:chapter01/drift_beach/molder_material_2";
+        check.expect(legacyMaterial1.equals(com.understory.content.PlacementIdMigration.deterministicGameplayKey(canonicalMaterial1))
+                        && "origin_delivery:dynamic".equals(com.understory.content.PlacementIdMigration.deterministicGameplayKey("origin_delivery:dynamic")),
+                "migration seed: canonical配置の抽選/巡回keyは旧IDへ安定化し動的IDは変えない");
 
         CompoundTag placementLegacy = new CompoundTag();
         placementLegacy.putInt("schema_version", 4);

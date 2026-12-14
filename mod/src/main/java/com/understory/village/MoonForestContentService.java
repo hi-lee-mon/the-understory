@@ -157,7 +157,7 @@ public final class MoonForestContentService {
                     new ItemStack(UnderstoryItems.MOLDER_PLANK.get(), 2),
                     new ItemStack(UnderstoryItems.DRIFTWOOD_CLUB.get(), 1));
         }
-        int hash = chestId.hashCode() ^ playerId.hashCode();
+        int hash = com.understory.content.PlacementIdMigration.deterministicGameplayKey(chestId).hashCode() ^ playerId.hashCode();
         int index = Math.floorMod(hash, 6);
         ItemStack first = switch (index) {
             case 0 -> new ItemStack(UnderstoryItems.MOLDER_PLANK.get(), 2);

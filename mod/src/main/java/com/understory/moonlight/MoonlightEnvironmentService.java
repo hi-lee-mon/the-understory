@@ -425,7 +425,7 @@ public final class MoonlightEnvironmentService {
     }
 
     private static List<BlockPos> patrolPoints(BlockPos base, String placementId) {
-        int variant = Math.floorMod(placementId.hashCode(), 3);
+        int variant = Math.floorMod(com.understory.content.PlacementIdMigration.deterministicGameplayKey(placementId).hashCode(), 3);
         return switch (variant) {
             case 0 -> List.of(base.offset(-4, 0, -2), base.offset(4, 0, 2), base.offset(1, 0, -4));
             case 1 -> List.of(base.offset(3, 0, -3), base.offset(-3, 0, 3), base.offset(4, 0, 1));
