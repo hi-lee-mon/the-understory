@@ -243,11 +243,21 @@ public final class ChapterEndingService {
         }
         MeasurementGameplayService.recordEndingFirstBind(player.server, player, endingAudience);
         MeasurementGameplayService.recordSequenceStep(player.server, endingAudience, "bind");
-        MeasurementGameplayService.recordSequenceStep(player.server, endingAudience, "curtain");
         progress.markDirty();
         playBindingSound(player.server, 0.9F);
     }
 
+
+    /** 暗転payloadを受けたbinder/witnessは、個別record確定済みのonline playerとして後段でも再構成する。 */
+    private static List<ServerPlayer> chapterRecordAudience(MinecraftServer server) {
+        List<ServerPlayer> recipients = new ArrayList<>();
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).chapter01RecordWritten()) {
+                recipients.add(player);
+            }
+        }
+        return recipients;
+    }
 
     private static List<ServerPlayer> playersInUnderstory(MinecraftServer server) {
         java.util.LinkedHashMap<UUID, ServerPlayer> players = new java.util.LinkedHashMap<>();
@@ -316,6 +326,7 @@ public final class ChapterEndingService {
             return;
         }
         MoonlightCycleData cycle = MoonWolfService.cycleData(server);
+        MeasurementGameplayService.recordSequenceStep(server, chapterRecordAudience(server), "curtain");
         if (record.ending == ChapterProgressData.EndingChoice.FULL_MOON) {
             cycle.resumeForFullMoonEnding();
         } else {

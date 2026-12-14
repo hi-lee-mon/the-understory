@@ -476,7 +476,7 @@ public final class MeasurementGameplayService {
         event.addProperty("phase", phase);
         service.emitShared(recipients, opening ? MeasurementEvents.BOSS_WINDOW_OPEN : MeasurementEvents.BOSS_WINDOW_CLOSE, event);
         if (opening) {
-            fireMomentsForAudience(recipients, "boss_full_moon_window");
+            fireMomentsForAudience(bossMomentAudience(recipients), "boss_full_moon_window");
         }
     }
 
@@ -498,7 +498,7 @@ public final class MeasurementGameplayService {
     /** 満月窓の充填・翁到着・光帰還はshared演出。行そのものは観測者個人のmomentとして分ける。 */
     public static void fireBossMomentForAudience(MinecraftServer server, MoonWolfData data, String hook) {
         if (measurement(server) != null && data != null) {
-            fireMomentsForAudience(bossAudience(server, data), hook);
+            fireMomentsForAudience(bossMomentAudience(bossAudience(server, data)), hook);
         }
     }
 
@@ -509,7 +509,7 @@ public final class MeasurementGameplayService {
             return;
         }
         MoonWolfData data = MoonWolfService.data(player.getServer());
-        if (!isBossAudience(player, data)) {
+        if (!isBossAudience(player, data) || !player.isAlive() || player.isSpectator()) {
             return;
         }
         if (data.state() == MoonWolfData.CombatState.ENGAGED
@@ -802,6 +802,16 @@ public final class MeasurementGameplayService {
                 return;
             }
         }
+    }
+
+    private static List<ServerPlayer> bossMomentAudience(Collection<ServerPlayer> recipients) {
+        List<ServerPlayer> filtered = new ArrayList<>();
+        for (ServerPlayer recipient : recipients) {
+            if (recipient.isAlive() && !recipient.isSpectator()) {
+                filtered.add(recipient);
+            }
+        }
+        return filtered;
     }
 
     private static void fireMomentsForAudience(Collection<ServerPlayer> recipients, String hook) {

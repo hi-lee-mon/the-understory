@@ -212,9 +212,7 @@ public final class Vs42BossEndingMeasurementVerification {
             check.expect(chapter.chapter(ChapterEndingService.CHAPTER01).ending == ChapterProgressData.EndingChoice.FULL_MOON,
                     "先着binderの結末Aが確定する");
 
-            for (int i = 0; i < ChapterEndingService.BLACKOUT_TICKS + 2; i++) {
-                ChapterEndingService.tick(server);
-            }
+            advanceEnding(server, ChapterEndingService.BLACKOUT_TICKS + 2);
             check.expect(chapter.chapter(ChapterEndingService.CHAPTER01).worldEffectsApplied,
                     "幕切れ後に世界差分が適用される");
 
@@ -382,6 +380,10 @@ public final class Vs42BossEndingMeasurementVerification {
             check.expect(countData(binderRows, MeasurementEvents.SEQUENCE_STEP, "step_id", step) == 1,
                     "sequence.step " + step + "が出る");
         }
+        check.expect(stepIndex(binderRows, "bind") < stepIndex(binderRows, "curtain")
+                        && stepIndex(binderRows, "curtain") < stepIndex(binderRows, "rescue")
+                        && stepIndex(binderRows, "rescue") < stepIndex(binderRows, "color_return"),
+                "sequence.stepはbind→暗転完了→rescue→color_returnの順で出る");
         check.expect(countData(witnessRows, MeasurementEvents.SEQUENCE_STEP, "step_id", "preview") == 0,
                 "未交付のwitnessへpreviewを無差別複写しない");
         for (String moment : List.of("M-01-11", "M-01-12", "M-01-13", "M-V-1", "M-V-2", "M-V-3")) {
@@ -408,6 +410,14 @@ public final class Vs42BossEndingMeasurementVerification {
             var overworldData = server.getWorldData().overworldData();
             overworldData.setGameTime(overworldData.getGameTime() + 1L);
             MoonWolfService.tickEncounter(server);
+        }
+    }
+
+    private static void advanceEnding(MinecraftServer server, int ticks) {
+        for (int i = 0; i < ticks; i++) {
+            var overworldData = server.getWorldData().overworldData();
+            overworldData.setGameTime(overworldData.getGameTime() + 1L);
+            ChapterEndingService.tick(server);
         }
     }
 
@@ -663,6 +673,18 @@ public final class Vs42BossEndingMeasurementVerification {
             if (MeasurementEvents.MOMENT_FIRED.equals(row.get("event").getAsString())
                     && row.getAsJsonObject("data").has("moment_id")
                     && momentId.equals(row.getAsJsonObject("data").get("moment_id").getAsString())) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static int stepIndex(List<JsonObject> rows, String stepId) {
+        for (int i = 0; i < rows.size(); i++) {
+            JsonObject row = rows.get(i);
+            if (MeasurementEvents.SEQUENCE_STEP.equals(row.get("event").getAsString())
+                    && row.getAsJsonObject("data").has("step_id")
+                    && stepId.equals(row.getAsJsonObject("data").get("step_id").getAsString())) {
                 return i;
             }
         }
