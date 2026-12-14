@@ -56,6 +56,17 @@ public class TheUnderstory {
         modEventBus.addListener(UnderstoryDataGenerators::gatherData);
         modEventBus.addListener(UnderstoryNetwork::register);
         modEventBus.addListener(UnderstoryEntities::registerAttributes);
+        // HG-0107a：計測基盤。listener登録自体は行い、発火・出力・コマンド公開は3段gateへ任せる。
+        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementCommands::register);
+        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onPlayerLoggedIn);
+        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerStopped);
+        if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
+            NeoForge.EVENT_BUS.addListener(com.understory.client.MeasurementClientState::onClientTick);
+        }
         // VS-01：GeckoLib jarJar 同梱の API 初期化ログ（受入れ条件⑤）
         NeoForge.EVENT_BUS.addListener(GeckoLibVerification::onServerStarted);
         // H-01 検証フック（次元登録・チャンク生成の実機確認）は NeoForge バス側
@@ -159,6 +170,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs36SaveSchemaVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs37RestartPersistenceVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs38PlacementIndexVerification::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs39MeasurementFoundationVerification::onServerTick);
         // S2-02：個人没腐度経済・住人敵対化・素材の精
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerLoggedIn);

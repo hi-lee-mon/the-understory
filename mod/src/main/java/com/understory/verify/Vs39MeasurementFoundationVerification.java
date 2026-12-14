@@ -1,0 +1,299 @@
+package com.understory.verify;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.understory.attachment.PlayerChapter01State;
+import com.understory.attachment.PlayerMeasurementState;
+import com.understory.attachment.UnderstoryAttachments;
+import com.understory.measurement.MeasurementEvents;
+import com.understory.measurement.MeasurementService;
+import com.understory.measurement.MeasurementSessionFile;
+import com.understory.network.MeasurementClientHelloPayload;
+import com.understory.network.MeasurementControlPayload;
+import com.understory.world.ZoneResolver;
+import com.understory.world.SharedWorldStateData;
+import com.understory.discard.DiscardSiteService;
+import com.understory.worldgen.UnderstoryLevelStems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.registration.ChannelAttributes;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/** HG-0107a：session file・gate・zone・privacy境界の自動fixture。 */
+public final class Vs39MeasurementFoundationVerification {
+    private static final UUID PLAYER_A = UUID.fromString("9f037e09-c0cb-3564-9bb9-efaa6e53acce");
+    private static final UUID PLAYER_B = UUID.fromString("1447f002-ec41-3987-8f56-c3c664c90fab");
+    private static final UUID PLAYER_C = UUID.fromString("6aeec188-d377-326b-8072-ae0176e8bb24");
+    private static final UUID PLAYER_D = UUID.fromString("7f37c623-4f0d-4f0d-9f8e-1a2b3c4d5e6f");
+    private static final UUID PLAYER_E = UUID.fromString("8a48d734-5f1e-4f1e-9f8e-2b3c4d5e6f70");
+    private static boolean tickStarted;
+
+    private Vs39MeasurementFoundationVerification() {
+    }
+
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (!Boolean.parseBoolean(System.getProperty("understory.vs39verify", "false")) || tickStarted) {
+            return;
+        }
+        if (event.getServer().getTickCount() < 20) {
+            return;
+        }
+        tickStarted = true;
+        runVerification(event.getServer());
+    }
+
+    private static void runVerification(MinecraftServer server) {
+        VerificationChecker check = new VerificationChecker("VS39", VerificationChecker.Style.LABEL_THEN_STATUS_ERROR);
+        MeasurementService service = MeasurementService.of(server);
+        check.expect(service.isActive(), "measurement gate active");
+        check.expect(MeasurementEvents.catalogSize() == 48, "canonical event catalog has 48 events");
+        check.expect(server.getCommands().getDispatcher().getRoot().getChild("understory_measure") != null,
+                "operator command exists only in active playtest build");
+
+        check.expect("village".equals(ZoneResolver.resolve(server, UnderstoryLevelStems.THE_UNDERSTORY_LEVEL, new BlockPos(-80, 65, 0), null)),
+                "zone resolver village region");
+        check.expect("moonlit_islet".equals(ZoneResolver.resolve(server, UnderstoryLevelStems.THE_UNDERSTORY_LEVEL, new BlockPos(330, 64, 125), null)),
+                "zone resolver auxiliary reef is single place");
+        check.expect("moon_forest:twice_discarded_storage".equals(ZoneResolver.resolve(server, UnderstoryLevelStems.THE_UNDERSTORY_LEVEL, new BlockPos(318, 64, 4), null)),
+                "zone resolver nearest anchor");
+        check.expect("country:unzoned".equals(ZoneResolver.resolve(server, UnderstoryLevelStems.THE_UNDERSTORY_LEVEL, new BlockPos(1000, 64, 1000), null)),
+                "zone resolver unzoned country");
+
+        SharedWorldStateData shared = DiscardSiteService.sharedData(server);
+        Long priorCommunal = shared.communalPlotAssignments().get(PLAYER_A);
+        Long priorOwn = shared.discardSiteAssignments().get(PLAYER_A);
+        shared.assignCommunalPlot(PLAYER_A, new BlockPos(0, 68, -20).asLong());
+        shared.assignDiscardSite(PLAYER_A, new BlockPos(-20, 68, 40).asLong());
+        check.expect("communal_plot".equals(ZoneResolver.resolve(server, UnderstoryLevelStems.THE_UNDERSTORY_LEVEL, new BlockPos(1, 68, -20), PLAYER_A)),
+                "communal plot and own discard site are distinct communal");
+        check.expect("own_discard_site".equals(ZoneResolver.resolve(server, UnderstoryLevelStems.THE_UNDERSTORY_LEVEL, new BlockPos(-20, 68, 40), PLAYER_A)),
+                "communal plot and own discard site are distinct own");
+
+        PlayerMeasurementState measurementState = PlayerMeasurementState.EMPTY
+                .withMoment("m_test")
+                .incrementIsleVisit("moonlit_islet")
+                .openUiBind(12345L);
+        CompoundTag stateTag = measurementState.toTag();
+        stateTag.putString("future_unknown", "keep");
+        PlayerMeasurementState roundTripped = PlayerMeasurementState.fromTag(stateTag);
+        check.expect(roundTripped.firedMoments().contains("m_test")
+                        && roundTripped.isleVisits().getOrDefault("moonlit_islet", 0) == 1
+                        && roundTripped.uiBindOpen()
+                        && !roundTripped.unknownFields().isEmpty(),
+                "player measurement attachment roundtrip preserves unknown fields");
+        CompoundTag malformedStateTag = measurementState.toTag();
+        malformedStateTag.putString("isle_visits", "corrupted");
+        PlayerMeasurementState malformedRoundTripped = PlayerMeasurementState.fromTag(malformedStateTag);
+        check.expect(malformedRoundTripped.toTag().getTagType("isle_visits") == net.minecraft.nbt.Tag.TAG_STRING,
+                "player measurement attachment preserves malformed known field as raw");
+
+        ServerLevel overworld = server.overworld();
+        ServerPlayer player = VerificationPlayers.realPlayer(overworld, PLAYER_A, "MeasureA");
+        ChannelAttributes.getOrCreateAdHocChannels(player.connection.getConnection()).add(MeasurementControlPayload.TYPE.id());
+        service.handlePlayerLogin(player);
+        service.recordIntervention(player, "hint", "E-1");
+        service.recordIntervention(player, "note", "free text");
+        service.recordSurveyPoint(player, "F9", "middle", "free text");
+        VerificationPlayers.CapturingPackets packets = (VerificationPlayers.CapturingPackets) player.connection;
+        check.expect(packets.lastMeasurementControl() != null && packets.lastMeasurementControl().enabled(),
+                "measurement control is sent only after channel check");
+        service.handleClientHello(player, new MeasurementClientHelloPayload("unknown", "", 8, false, "not_implemented", false));
+        check.expect(service.awaitQuiescence(3000), "writer quiescent after first login");
+        Path sessionPath = service.outputDirectory().resolve(service.sessionFileName(player));
+        List<JsonObject> rows = readRows(sessionPath);
+        check.expect(rows.size() >= 5
+                        && event(rows, 0).equals(MeasurementEvents.SESSION_META)
+                        && event(rows, 1).equals(MeasurementEvents.CONFIG_STATE)
+                        && event(rows, 2).equals(MeasurementEvents.SESSION_LOGIN)
+                        && event(rows, 3).equals(MeasurementEvents.MULTI_PLAYER_JOIN)
+                        && event(rows, 4).equals(MeasurementEvents.OBSERVER_INTERVENTION),
+                "initial row order meta config login join buffered event");
+        check.expect(rows.size() >= 3 && "received".equals(rows.get(2).getAsJsonObject("data").get("client_hello_state").getAsString()),
+                "client hello initializes pending session");
+        check.expect(rows.size() >= 2
+                        && "unknown".equals(rows.get(1).getAsJsonObject("data").get("shader_state").getAsString())
+                        && "not_implemented".equals(rows.get(1).getAsJsonObject("data").get("a11y_status").getAsString()),
+                "shader unknown and a11y not_implemented are not disguised");
+        check.expect(rows.size() >= 1 && "T39A".equals(rows.get(0).get("tester_id").getAsString()),
+                "config tester mapping is used");
+        check.expect(!sessionPath.toString().contains(PLAYER_A.toString()) && readText(sessionPath).indexOf(PLAYER_A.toString()) < 0
+                        && readText(sessionPath).indexOf("MeasureA") < 0,
+                "session log has no raw player UUID or player name");
+        check.expect(rows.size() >= 1 && rows.get(0).getAsJsonObject("data").get("schema_version").getAsInt() == 1
+                        && !rows.get(0).get("build").getAsString().isEmpty()
+                        && !rows.get(0).get("seed").getAsString().isEmpty(),
+                "session meta schema build seed");
+        check.expect(rows.size() >= 1
+                        && "reality".equals(rows.get(0).get("dim").getAsString())
+                        && "individual".equals(rows.get(0).get("layer").getAsString())
+                        && !rows.get(0).getAsJsonObject("data").has("dimension_id"),
+                "jsonl dim and layer schema v1");
+
+        service.handlePlayerLogout(player, "player_logout");
+        service.handlePlayerLogin(player);
+        service.handleClientHello(player, new MeasurementClientHelloPayload("unknown", "", 8, false, "not_implemented", false));
+        check.expect(service.awaitQuiescence(3000), "writer quiescent after reconnect");
+        rows = readRows(sessionPath);
+        long metaCount = rows.stream().filter(row -> MeasurementEvents.SESSION_META.equals(row.get("event").getAsString())).count();
+        long loginCount = rows.stream().filter(row -> MeasurementEvents.SESSION_LOGIN.equals(row.get("event").getAsString())).count();
+        long logoutCount = rows.stream().filter(row -> MeasurementEvents.SESSION_LOGOUT.equals(row.get("event").getAsString())).count();
+        check.expect(metaCount == 1 && loginCount == 2 && logoutCount == 1,
+                "reconnect does not duplicate meta and records login logout");
+
+        ServerPlayer unsupported = VerificationPlayers.realPlayer(overworld, PLAYER_C, "MeasureC");
+        service.handlePlayerLogin(unsupported);
+        check.expect(service.awaitQuiescence(3000), "writer quiescent after unsupported login");
+        Path unsupportedPath = service.outputDirectory().resolve(service.sessionFileName(unsupported));
+        List<JsonObject> unsupportedRows = readRows(unsupportedPath);
+        check.expect(unsupportedRows.size() >= 3
+                        && "unsupported".equals(unsupportedRows.get(2).getAsJsonObject("data").get("client_hello_state").getAsString()),
+                "unsupported client does not wait or disconnect");
+        unsupported.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(),
+                PlayerChapter01State.EMPTY.withPersonalRecord("binder", "return_light"));
+        service.handlePlayerLogout(unsupported, "player_logout");
+        check.expect(service.awaitQuiescence(3000), "writer quiescent after completed logout");
+        unsupportedRows = readRows(unsupportedPath);
+        check.expect(unsupportedRows.stream().anyMatch(row -> MeasurementEvents.SESSION_END.equals(row.get("event").getAsString()))
+                        && unsupportedRows.stream().noneMatch(row -> MeasurementEvents.PLAYER_QUIT.equals(row.get("event").getAsString())),
+                "session.end uses personal clear and reality return without player.quit");
+
+        ServerPlayer earlyDisconnect = VerificationPlayers.realPlayer(overworld, PLAYER_D, "MeasureD");
+        ChannelAttributes.getOrCreateAdHocChannels(earlyDisconnect.connection.getConnection()).add(MeasurementControlPayload.TYPE.id());
+        service.handlePlayerLogin(earlyDisconnect);
+        service.handlePlayerLogout(earlyDisconnect, "player_logout");
+        check.expect(service.awaitQuiescence(3000), "writer quiescent after early disconnect");
+        Path earlyPath = service.outputDirectory().resolve(service.sessionFileName(earlyDisconnect));
+        List<JsonObject> earlyRows = readRows(earlyPath);
+        check.expect(earlyRows.size() >= 3
+                        && "missing_disconnect".equals(earlyRows.get(2).getAsJsonObject("data").get("client_hello_state").getAsString())
+                        && earlyRows.stream().anyMatch(row -> MeasurementEvents.SESSION_LOGOUT.equals(row.get("event").getAsString())),
+                "early disconnect flushes login before logout");
+
+        ServerLevel country = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        ServerPlayer sharedRecipient = VerificationPlayers.realPlayer(country, PLAYER_E, "MeasureE");
+        ChannelAttributes.getOrCreateAdHocChannels(sharedRecipient.connection.getConnection()).add(MeasurementControlPayload.TYPE.id());
+        service.handlePlayerLogin(sharedRecipient);
+        service.handleClientHello(sharedRecipient, new MeasurementClientHelloPayload("unknown", "", 8, false, "not_implemented", false));
+        JsonObject sharedPayload = new JsonObject();
+        sharedPayload.addProperty("moment_id", "vs39_shared");
+        service.emitShared(java.util.List.of(player, sharedRecipient), MeasurementEvents.MOMENT_FIRED, sharedPayload);
+        check.expect(service.awaitQuiescence(3000), "writer quiescent after shared emit");
+        Path sharedPath = service.outputDirectory().resolve(service.sessionFileName(sharedRecipient));
+        List<JsonObject> sharedRowsA = readRows(sessionPath);
+        List<JsonObject> sharedRowsE = readRows(sharedPath);
+        JsonObject sharedA = lastEvent(sharedRowsA, MeasurementEvents.MOMENT_FIRED);
+        JsonObject sharedE = lastEvent(sharedRowsE, MeasurementEvents.MOMENT_FIRED);
+        check.expect(sharedA != null && sharedE != null
+                        && sharedA.getAsJsonObject("data").get("broadcast_id").getAsString()
+                                .equals(sharedE.getAsJsonObject("data").get("broadcast_id").getAsString())
+                        && "shared".equals(sharedA.get("layer").getAsString())
+                        && "country".equals(sharedE.get("dim").getAsString()),
+                "shared copies carry one broadcast id shared layer and country dim");
+
+        service.handlePlayerLogout(sharedRecipient, "verification_end");
+
+        check.expect(service.closeSession(player), "operator close writes terminal event");
+        service.recordIntervention(player, "hint", "E-1");
+        check.expect(service.awaitQuiescence(3000), "writer quiescent after close");
+        rows = readRows(sessionPath);
+        long quitCount = rows.stream().filter(row -> MeasurementEvents.PLAYER_QUIT.equals(row.get("event").getAsString())).count();
+        long interventionCount = rows.stream().filter(row -> MeasurementEvents.OBSERVER_INTERVENTION.equals(row.get("event").getAsString())).count();
+        check.expect(quitCount == 1 && interventionCount == 1,
+                "terminal player.quit written once and later events suppressed");
+        check.expect(MeasurementSessionFile.probe(sessionPath).closed(), "closed session file scan");
+
+        ServerPlayer rejectedPlayer = VerificationPlayers.realPlayer(overworld, PLAYER_B, "MeasureB");
+        Path rejectedPath = service.outputDirectory().resolve(service.sessionFileName(rejectedPlayer));
+        try {
+            Files.createDirectories(rejectedPath.getParent());
+            Files.writeString(rejectedPath, "{\"event\":\"session.login\",\"data\":{}}\n", StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        long rejectedSize = rejectedPath.toFile().length();
+        service.handlePlayerLogin(rejectedPlayer);
+        check.expect(service.awaitQuiescence(3000), "writer quiescent after rejected login");
+        check.expect(rejectedPath.toFile().length() == rejectedSize,
+                "corrupted non-meta file is rejected without append");
+        try {
+            Files.deleteIfExists(rejectedPath);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+
+        JsonObject perf = new JsonObject();
+        perf.addProperty("mspt", 1.0);
+        service.emitServer(MeasurementEvents.PERF_MSPT, perf);
+        check.expect(service.awaitQuiescence(3000), "writer quiescent after server row");
+        Path serverPath = service.outputDirectory().resolve("SERVER_SERVER_" + rows.get(0).get("build").getAsString() + "_" + rows.get(0).get("seed").getAsString() + ".jsonl");
+        List<JsonObject> serverRows = readRows(serverPath);
+        check.expect(serverRows.size() >= 2
+                        && event(serverRows, 0).equals(MeasurementEvents.SESSION_META)
+                        && event(serverRows, 1).equals(MeasurementEvents.PERF_MSPT),
+                "SERVER reserved session writes meta then server row");
+        check.expect(serverRows.size() >= 2
+                        && "shared".equals(serverRows.get(1).get("layer").getAsString())
+                        && "other".equals(serverRows.get(1).get("dim").getAsString())
+                        && serverRows.get(1).getAsJsonObject("data").has("dimension_id"),
+                "SERVER rows use shared layer and other dimension schema");
+
+        shared.clearPlayerDiscardAssignments(PLAYER_A);
+        if (priorCommunal != null) {
+            shared.assignCommunalPlot(PLAYER_A, priorCommunal);
+        }
+        if (priorOwn != null) {
+            shared.assignDiscardSite(PLAYER_A, priorOwn);
+        }
+        check.finish("vs39");
+    }
+
+    private static String event(List<JsonObject> rows, int index) {
+        return rows.size() <= index ? "" : rows.get(index).get("event").getAsString();
+    }
+
+    private static JsonObject lastEvent(List<JsonObject> rows, String event) {
+        for (int i = rows.size() - 1; i >= 0; i--) {
+            if (event.equals(rows.get(i).get("event").getAsString())) {
+                return rows.get(i);
+            }
+        }
+        return null;
+    }
+
+    private static String readText(Path path) {
+        try {
+            return Files.isRegularFile(path) ? Files.readString(path) : "";
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    private static List<JsonObject> readRows(Path path) {
+        List<JsonObject> rows = new ArrayList<>();
+        if (!Files.isRegularFile(path)) {
+            return rows;
+        }
+        for (String line : readText(path).split("\n")) {
+            if (line.isBlank()) {
+                continue;
+            }
+            try {
+                rows.add(JsonParser.parseString(line).getAsJsonObject());
+            } catch (Exception ignored) {
+                // partial/ malformed rowはこのfixtureでは別checkerが数える対象。ここでは完整行だけ見る。
+            }
+        }
+        return rows;
+    }
+}

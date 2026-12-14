@@ -146,6 +146,16 @@ final class VerificationPlayers {
         }
 
 
+        com.understory.network.MeasurementControlPayload lastMeasurementControl() {
+            for (int i = packets.size() - 1; i >= 0; i--) {
+                if (packets.get(i) instanceof ClientboundCustomPayloadPacket packet
+                        && packet.payload() instanceof com.understory.network.MeasurementControlPayload control) {
+                    return control;
+                }
+            }
+            return null;
+        }
+
         com.understory.network.TransferFxPayload lastTransferFx() {
             for (int i = packets.size() - 1; i >= 0; i--) {
                 if (packets.get(i) instanceof ClientboundCustomPayloadPacket packet

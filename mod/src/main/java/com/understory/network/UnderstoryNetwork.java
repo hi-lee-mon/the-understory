@@ -7,7 +7,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /** VS-02：返礼表示とレシピ解禁同期のネットワーク登録。 */
 public final class UnderstoryNetwork {
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
 
     private UnderstoryNetwork() {
     }
@@ -72,6 +72,38 @@ public final class UnderstoryNetwork {
                 (payload, context) -> context.enqueueWork(() -> {
                     if (context.player().containerMenu instanceof com.understory.crafting.NamingStandMenu menu) {
                         menu.setItemName(payload.name());
+                    }
+                }));
+
+        // HG-0107a：計測payloadはoptional登録し、未対応peerとの接続自体は拒否しない。
+        PayloadRegistrar measurement = registrar.optional();
+        if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
+            measurement.playToClient(
+                    MeasurementControlPayload.TYPE,
+                    MeasurementControlPayload.STREAM_CODEC,
+                    (payload, context) -> context.enqueueWork(() -> com.understory.client.MeasurementClientState.handleControl(payload)));
+            measurement.playToClient(
+                    MeasurementSyncMarkerPayload.TYPE,
+                    MeasurementSyncMarkerPayload.STREAM_CODEC,
+                    (payload, context) -> context.enqueueWork(() -> com.understory.client.MeasurementClientState.handleSyncMarker(payload)));
+        } else {
+            measurement.playToClient(MeasurementControlPayload.TYPE, MeasurementControlPayload.STREAM_CODEC, (payload, context) -> { });
+            measurement.playToClient(MeasurementSyncMarkerPayload.TYPE, MeasurementSyncMarkerPayload.STREAM_CODEC, (payload, context) -> { });
+        }
+        measurement.playToServer(
+                MeasurementClientHelloPayload.TYPE,
+                MeasurementClientHelloPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer player) {
+                        com.understory.measurement.MeasurementService.of(player.getServer()).handleClientHello(player, payload);
+                    }
+                }));
+        measurement.playToServer(
+                MeasurementClientEventPayload.TYPE,
+                MeasurementClientEventPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof net.minecraft.server.level.ServerPlayer player) {
+                        com.understory.measurement.MeasurementService.of(player.getServer()).handleEcho(player, payload);
                     }
                 }));
     }

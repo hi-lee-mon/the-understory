@@ -74,6 +74,13 @@ public final class UnderstoryAttachments {
                     .copyOnDeath()
                     .build());
 
+    /** HG-0107a：計測dedup用の最小状態。server権威でclientへ同期せず、死亡後も計測連続性を保つ。 */
+    public static final Supplier<AttachmentType<PlayerMeasurementState>> PLAYER_MEASUREMENT = ATTACHMENTS.register("player_measurement",
+            () -> AttachmentType.<PlayerMeasurementState>builder(() -> PlayerMeasurementState.EMPTY)
+                    .serialize(PlayerMeasurementState.SERIALIZER)
+                    .copyOnDeath()
+                    .build());
+
     /** 非漏洩判定ロジックの単体確認用——持ち主本人にのみ送る */
     public static boolean shouldSyncTo(Object holder, ServerPlayer recipient) {
         return holder == recipient;

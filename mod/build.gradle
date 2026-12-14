@@ -202,6 +202,65 @@ sourceSets.main.resources.srcDir generateModMetadata
 // To avoid having to run "generateModMetadata" manually, make it run on every project reload
 neoForge.ideSyncTask generateModMetadata
 
+// HG-0107a：build識別子と検証ビルドmarkerを生成する。
+// markerは常にtrue/falseを書き直し、増分buildへ古いtrueが残らないようにする。
+def understoryModVersion = mod_version
+def understoryRepoDir = rootProject.projectDir
+def understoryBuildMetadataDir = layout.buildDirectory.dir('generated/sources/understoryBuildMetadata')
+def generateUnderstoryBuildMetadata = tasks.register('generateUnderstoryBuildMetadata') {
+    def outputFile = understoryBuildMetadataDir.map { it.file('META-INF/understory-build.properties') }
+    inputs.property('modVersion', understoryModVersion)
+    outputs.dir(understoryBuildMetadataDir)
+    outputs.upToDateWhen { false }
+    doLast {
+        String commit = 'dev'
+        try {
+            Process process = new ProcessBuilder('git', 'rev-parse', '--short=12', 'HEAD')
+                    .directory(understoryRepoDir)
+                    .redirectErrorStream(true)
+                    .start()
+            String candidate = process.inputStream.getText('UTF-8').trim()
+            int exit = process.waitFor()
+            if (exit == 0 && candidate ==~ /[0-9a-f]{7,40}/) {
+                commit = candidate
+                Process statusProcess = new ProcessBuilder('git', 'status', '--porcelain')
+                        .directory(understoryRepoDir)
+                        .redirectErrorStream(true)
+                        .start()
+                String status = statusProcess.inputStream.getText('UTF-8').trim()
+                if (statusProcess.waitFor() == 0 && !status.isEmpty()) {
+                    commit = candidate + '-dirty'
+                }
+            }
+        } catch (Exception ignored) {
+            commit = 'dev'
+        }
+        File file = outputFile.get().asFile
+        file.parentFile.mkdirs()
+        file.text = "mod_version=${understoryModVersion}\ncommit_sha=${commit}\n"
+    }
+}
+
+def understoryMeasurementMarkerDir = layout.buildDirectory.dir('generated/sources/understoryMeasurementMarker')
+def generateUnderstoryMeasurementMarker = tasks.register('generateUnderstoryMeasurementMarker') {
+    boolean playtest = project.hasProperty('understoryPlaytest')
+            && project.findProperty('understoryPlaytest').toString().toBoolean()
+    def outputFile = understoryMeasurementMarkerDir.map { it.file('META-INF/understory-measurement-build.properties') }
+    inputs.property('understoryPlaytest', playtest)
+    outputs.dir(understoryMeasurementMarkerDir)
+    outputs.upToDateWhen { false }
+    doLast {
+        File file = outputFile.get().asFile
+        file.parentFile.mkdirs()
+        file.text = "playtest=${playtest}\n"
+    }
+}
+
+sourceSets.main.resources.srcDir generateUnderstoryBuildMetadata
+sourceSets.main.resources.srcDir generateUnderstoryMeasurementMarker
+neoForge.ideSyncTask generateUnderstoryBuildMetadata
+neoForge.ideSyncTask generateUnderstoryMeasurementMarker
+
 // セキュリティ監査は scripts/security-audit.py が Gradle の依存レポートを解析して行う。
 // Example configuration to allow publishing using the maven-publish plugin
 publishing {
