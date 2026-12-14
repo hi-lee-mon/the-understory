@@ -7,10 +7,10 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-14",
-  "summary": "Issue #244/#245 HG-0107a/bが完了。次は依存順にIssue #246/#248/#249/#250/#251へ進み、#247と#252は依存完了後に実装する",
+  "summary": "Issue #244/#245/#248 HG-0107a/b/dが完了。次は依存順にIssue #246/#249/#250/#251へ進み、#247と#252は依存完了後に実装する",
   "priority": 55,
   "issues": [243, 244, 245, 246, 247, 248, 249, 250, 251, 252],
-  "prs": [253, 254, 256],
+  "prs": [253, 254, 256, 258],
   "refs": [
     "docs/41_playtest_plan.md",
     "work/audits/2026-12-13_problem_inventory.md"
@@ -36,7 +36,7 @@
 
 ## 要点
 
-監査問題06。docs/41 §3.2-2・§6.6の48イベントが48/48未実装であり、L2/L3判定の分母を作れない。Issue #243の設計レビューと実装分割は完了。Issue #244 HG-0107aで、後続イベント実装が乗る計測基盤・session lifecycle・公開gate・privacy lintを実装済み。Issue #245 HG-0107bで転移・死亡・招待状・環礁来訪と異物発見proxyを実データへ接続し、`PlayerMeasurementState` schema v2で島訪問/異物発見dedupを保持する。正典変更は不要と判断した。
+監査問題06。docs/41 §3.2-2・§6.6の48イベントが48/48未実装であり、L2/L3判定の分母を作れない。Issue #243の設計レビューと実装分割は完了。Issue #244 HG-0107aで、後続イベント実装が乗る計測基盤・session lifecycle・公開gate・privacy lintを実装済み。Issue #245 HG-0107bで転移・死亡・招待状・環礁来訪と異物発見proxyを実データへ接続し、`PlayerMeasurementState` schema v2で島訪問/異物発見dedupを保持する。Issue #248 HG-0107dで気づき・拾得・momentを実成功点へ接続し、26 M-ID trigger tableとpickup写像lint、schema v3のmoment/first view dedupを入れた。正典変更は不要と判断した。
 
 ## 設計結果（Issue #243）
 
@@ -62,7 +62,7 @@
 - Issue #245 HG-0107b：転移・死亡・招待状・環礁来訪——**完了（PR #256）**
 - Issue #246 NAV-01：迷子判定の正典適合（計測と並行するgameplay修正）
 - Issue #247 HG-0107c：navigation計測。NAV-01依存
-- Issue #248 HG-0107d：気づき・拾得・moment
+- Issue #248 HG-0107d：気づき・拾得・moment——**完了（PR #258）**
 - Issue #249 HG-0107e：ボス・結末
 - Issue #250 HG-0107f：没腐度・長期観測
 - Issue #251 HG-0107g：client echo・performance・multi sync
@@ -94,6 +94,17 @@ JSONL top-levelは `ts/event/tester_id/session_id/build/seed/dim/pos/layer/data`
 検証は VS-40 `pass=25 fail=0`、VS-40再起動 write `pass=25 fail=0`/verify `pass=8 fail=0`、VS-39 matrix `pass=67 fail=0`、関連通常回帰 `vs03/vs04/vs05/vs07/vs20/vs27/vs28/vs29/vs35/vs36` ALL PASS、`scripts/gradle-run.sh build` PASS、save schema/handoff graph PASS。privacy lintもPASS。CI buildとDevin Reviewは最終HEAD `6142e05` でPASS、Devin Reviewは新規指摘0件。
 
 残る前提は、転移measurementのhookは転移成功時点のイベントであり、既に国内へいる状態で計測を開始した場合の過去到着を遡らないこと、`foreign.discovered` はserver観測proxyであって主観的な気づきそのものではないこと、writer queueの非同期的なdisk failureまではemit時点で保証しないこと。いずれもdocs/41の行動proxy/欠測運用の範囲で後続Issueの集計・観察へ渡す。
+
+
+## HG-0107dの実装結果（Issue #248 / PR #258）
+
+`DiscardSiteService` の正式な自分の捨て場生成確定点へ `discard.generated`、共同堆積の自分の区画への距離14m・視線dot・line of sight・40tick滞留proxyへ `discard.first_view` を接続した。`SalvagePickupService.tryPickup` 成功点で `item.pickup` を出し、配置ID→category/location_idを `measurement_item_pickup_map.json` から引き、自分の捨て物はowner UUID一致だけを `discard.repick` として記録する。`choice.small` は正典の小選択へ限定し、投棄操作や命名台ではなく、`left`=窪地を未完のまま離れる/初回帰還時に自分の物を置いてくる、`repicked`=序章の自分の物を拾い直す、`named`=ノミへ名札を使う確定点へ接続した。
+
+26件のM-IDを `measurement_triggers/chapter01.json` へ写し、HG-0107d担当16件はOP/序章/探索系momentとして発火させ、HG-0107e担当10件は `owner="hg0107e"` のhook指定として残す。lintはdocs/40 §1.3との過不足、未知ID、pickup配置欠落、anchor参照切れをfailにし、悪例selftestもCIへ入れた。`PlayerMeasurementState` schema v3はfired momentとfirst view dedupを保持し、v2保存は新規field既定値でmigrationする。first view本体が受理済みでmoment emitだけ失敗した場合は、発生時点でnamed由来物経路だった資格をruntime retryへ限定し、後から条件を満たしただけの人へ遡及発火させない。
+
+検証は VS-41 `pass=15 fail=0` / privacy lint PASS、VS-41再起動 write `pass=15 fail=0` / verify `pass=5 fail=0` / privacy lint PASS、VS-39 matrix `pass=67 fail=0`、VS-40 `pass=25 fail=0`、関連通常回帰 `vs20/vs21/vs23/vs28/vs35/vs36` ALL PASS、`scripts/gradle-run.sh build` PASS、save schema lint PASS（15 SavedData/9 attachments）、handoff graph PASS（33 nodes/0 warnings）。measurement content lint/selftestもPASS。CI buildとDevin Reviewは最終HEAD `4b0a526` でPASS、Devin Reviewは新規指摘0件。実装レビューでは複数tick fixtureのfinish遮断（E28）、first view retryの遡及発火（D104）、trigger lintの参照切れ見逃しを修正した。
+
+残る前提は、`M-00-7` が最初に記録された小選択で発火する実装解釈であること、`M-01-2` のfixtureは根の開放条件全体でなく成功点adapterでmoment発火を確認すること、`M-00-5` はオンラインで居合わせた参加者への個人到達として記録しオフライン参加者へ遡及しないこと。`tx00_cip01_rune_fragment` はloreを持つ稀少品として `treasure` へ分類し、集計script側で再分類できるよう写像表だけを正本にした。
 
 ## レビュー結果
 
