@@ -310,13 +310,16 @@ public final class ContentDefinitions {
             boolean originFlag,
             PageData pageData,
             String bindTarget,
-            String contentOwner) {
+            String contentOwner,
+            java.util.Optional<String> canonId) {
         public static final Codec<LorePageDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("salvage_item_id").forGetter(LorePageDefinition::salvageItemId),
                 Codec.BOOL.fieldOf("origin_flag").forGetter(LorePageDefinition::originFlag),
                 PageData.CODEC.fieldOf("page_data").forGetter(LorePageDefinition::pageData),
                 Codec.STRING.fieldOf("bind_target").forGetter(LorePageDefinition::bindTarget),
-                Codec.STRING.fieldOf("content_owner").forGetter(LorePageDefinition::contentOwner)
+                Codec.STRING.fieldOf("content_owner").forGetter(LorePageDefinition::contentOwner),
+                // 正典トレーサビリティ（HG-0109a）——docs/52・64のTX-ID。実装→正典→検証を機械的に追うための紐。
+                Codec.STRING.optionalFieldOf("canon_id").forGetter(LorePageDefinition::canonId)
         ).apply(instance, LorePageDefinition::new));
     }
 

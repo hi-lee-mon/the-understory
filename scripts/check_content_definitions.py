@@ -66,7 +66,7 @@ PREVIEW_KEYS = {
 }
 ILLUSTRATION_KEYS = {"asset_id", "asset_state", "edge_asset_id"}
 VARIANT_KEYS = {"required_lore_ids", "narrator_line", "edge_asset_id"}
-LORE_KEYS = {"salvage_item_id", "origin_flag", "page_data", "bind_target", "content_owner"}
+LORE_KEYS = {"salvage_item_id", "origin_flag", "page_data", "bind_target", "content_owner", "canon_id"}
 PAGE_DATA_KEYS = {"title", "body", "pages", "page_type"}
 PLACEMENT_KEYS = {
     "type", "dimension", "position", "anchor", "item_id", "layer", "lore_page_id",

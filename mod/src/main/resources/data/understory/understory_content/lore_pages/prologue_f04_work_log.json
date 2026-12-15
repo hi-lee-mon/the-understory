@@ -10,5 +10,6 @@
     "page_type": "lore_fragment"
   },
   "bind_target": "understory:prologue/lore",
-  "content_owner": "prologue"
+  "content_owner": "prologue",
+  "canon_id": "TX-00-F04"
 }

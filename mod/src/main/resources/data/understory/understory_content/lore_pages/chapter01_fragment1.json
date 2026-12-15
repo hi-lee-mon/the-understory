@@ -9,5 +9,6 @@
     "page_type": "lore_fragment"
   },
   "bind_target": "understory:chapter01/end_record",
-  "content_owner": "chapter01_moon_forest"
+  "content_owner": "chapter01_moon_forest",
+  "canon_id": "TX-01-F01"
 }
