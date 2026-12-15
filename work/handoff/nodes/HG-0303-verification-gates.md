@@ -10,6 +10,7 @@
   "summary": "検証をfast/standard/fullへ分け、CIはstandard相当を1コマンドで実行する。fullは明示選択した長時間回帰とする",
   "priority": 12,
   "issues": [272],
+  "prs": [273],
   "refs": [
     "scripts/run-verification-gate.sh",
     "scripts/verification-sets.sh",
