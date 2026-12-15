@@ -2,7 +2,7 @@
 
 <!-- GENERATED FILE: do not edit directly. Edit or add a node in work/handoff/nodes/ and run `python3 scripts/handoff_graph.py generate`. -->
 
-最終更新：2026-12-14
+最終更新：2026-12-15
 
 ## 使い方
 - 正本は `work/handoff/nodes/` のノード群。STATE.md は読みやすい生成ビュー。
@@ -23,7 +23,7 @@
 
 ## 現在の作業
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
-- [HG-0107](work/handoff/nodes/HG-0107-measurement-jsonl-logger.md) Issue #244/#245/#246/#247/#248/#249 HG-0107a/b/c/d/eとNAV-01が完了。次はIssue #250/#251へ進み、#252は依存完了後に実装する（Issue #243/#244/#245/#246/#247/#248/#249/#250/#251/#252、PR #253/#254/#256/#258/#260/#262/#264）
+- [HG-0107](work/handoff/nodes/HG-0107-measurement-jsonl-logger.md) Issue #244/#245/#246/#247/#248/#249/#251 HG-0107a/b/c/d/e/gとNAV-01が完了。次はIssue #250へ進み、#252は依存完了後に実装する（Issue #243/#244/#245/#246/#247/#248/#249/#250/#251/#252、PR #253/#254/#256/#258/#260/#262/#264/#266）
 
 ## 次に進める順序
 1. [HG-0108](work/handoff/nodes/HG-0108-chapter-production-base.md) 共通章状態・章schema v2・JSON/generator/lintを作り、第2章をデータ追加中心で作れるようにする（Issue #140）

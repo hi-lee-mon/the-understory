@@ -6,11 +6,11 @@
   "status": "active",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-14",
-  "summary": "Issue #244/#245/#246/#247/#248/#249 HG-0107a/b/c/d/eとNAV-01が完了。次はIssue #250/#251へ進み、#252は依存完了後に実装する",
+  "updated": "2026-12-15",
+  "summary": "Issue #244/#245/#246/#247/#248/#249/#251 HG-0107a/b/c/d/e/gとNAV-01が完了。次はIssue #250へ進み、#252は依存完了後に実装する",
   "priority": 55,
   "issues": [243, 244, 245, 246, 247, 248, 249, 250, 251, 252],
-  "prs": [253, 254, 256, 258, 260, 262, 264],
+  "prs": [253, 254, 256, 258, 260, 262, 264, 266],
   "refs": [
     "docs/41_playtest_plan.md",
     "work/audits/2026-12-13_problem_inventory.md"
@@ -36,7 +36,7 @@
 
 ## 要点
 
-監査問題06。docs/41 §3.2-2・§6.6の48イベントが48/48未実装であり、L2/L3判定の分母を作れない。Issue #243の設計レビューと実装分割は完了。Issue #244 HG-0107aで、後続イベント実装が乗る計測基盤・session lifecycle・公開gate・privacy lintを実装済み。Issue #245 HG-0107bで転移・死亡・招待状・環礁来訪と異物発見proxyを実データへ接続し、`PlayerMeasurementState` schema v2で島訪問/異物発見dedupを保持する。Issue #248 HG-0107dで気づき・拾得・momentを実成功点へ接続し、26 M-ID trigger tableとpickup写像lint、schema v3のmoment/first view dedupを入れた。Issue #249 HG-0107eでボス戦・結末綴じ・村系momentを実state遷移と実演出発火点へ接続した。Issue #246 NAV-01で迷子判定を正典の場所系列zoneと発火条件へ適合させ、Issue #247 HG-0107cで `navigation.lost.*` の実イベント計測へ接続した。正典変更は不要と判断した。
+監査問題06。docs/41 §3.2-2・§6.6の48イベントが48/48未実装であり、L2/L3判定の分母を作れない。Issue #243の設計レビューと実装分割は完了。Issue #244 HG-0107aで、後続イベント実装が乗る計測基盤・session lifecycle・公開gate・privacy lintを実装済み。Issue #245 HG-0107bで転移・死亡・招待状・環礁来訪と異物発見proxyを実データへ接続し、`PlayerMeasurementState` schema v2で島訪問/異物発見dedupを保持する。Issue #248 HG-0107dで気づき・拾得・momentを実成功点へ接続し、26 M-ID trigger tableとpickup写像lint、schema v3のmoment/first view dedupを入れた。Issue #249 HG-0107eでボス戦・結末綴じ・村系momentを実state遷移と実演出発火点へ接続した。Issue #246 NAV-01で迷子判定を正典の場所系列zoneと発火条件へ適合させ、Issue #247 HG-0107cで `navigation.lost.*` の実イベント計測へ接続した。Issue #251 HG-0107gでclient echo、performance、multi syncをwhitelist計測へ接続した。正典変更は不要と判断した。
 
 ## 設計結果（Issue #243）
 
@@ -65,7 +65,7 @@
 - Issue #248 HG-0107d：気づき・拾得・moment——**完了（PR #258）**
 - Issue #249 HG-0107e：ボス・結末——**完了（PR #260）**
 - Issue #250 HG-0107f：没腐度・長期観測
-- Issue #251 HG-0107g：client echo・performance・multi sync
+- Issue #251 HG-0107g：client echo・performance・multi sync——**完了（PR #266）**
 - Issue #252 HG-0107h：catalog/lint・集計script・最終証明。全件完了後
 
 実施順は #244 を先頭にしつつ、#246 NAV-01と #245/#248/#249/#250/#251 を並行可能な作業列として扱う。#247だけはNAV-01依存、#252は全件完了後。PR競合を避けるため実際のマージは直列で進める。依存グラフは `a→(b,d,f,NAV-01)`、`NAV-01→c`、`d→e`、`(b,e)→g`、全件→h。
@@ -147,6 +147,21 @@ privacy guardとoffline lintでは `trigger_type`・`zone_id`・`via` をserver�
 
 残る前提は、`duration_ms` がwall clockではなくserver game time基準の標準値であること、計測開始前に既に迷子だった episode を遡って `lost.start` へ補完しないこと、writer queueより後の非同期的なdisk failureはHG-0107aのdrop/欠測運用へ委ねること。読書closeのclient echo依存、周回回復の24block proxy、enhanced未実装はNAV-01側の前提として引き継ぐ。
 
+## HG-0107gの実装結果（Issue #251 / PR #266）
+
+client echoを `fps_sample/ui_bind_close/inspect_lore/se_fired/sync_echo` の5種だけへ限定し、固定wire record・kindごとの値域検査・token bucket rate limit・1tick上限・drop計測を接続した。未知wire idもdecode時に潰さずserver側で `unknown_kind` として数える。自由JSON・任意文字列eventは受けない。`ui.bind.close` はclient close echoをserver側の `open_instance`・`read_only`・dwellへ突合し、`inspect.lore` はclient hoverを主証拠、server拾得proxyを `source=server_pickup_proxy` とする副証拠にする。item idはregistry正本文字列へcanonical化してからdedupするため、`stick` と `minecraft:stick` の表記差で同一player/item/owner約5秒dedupを破らせない。
+
+`se.fired` はmeasurement sound catalogにある音だけを受け、catalog `layer` と `subtitle_shown` を記録する。NeoForge 1.21.1の `PlaySoundEvent` はcancel不能で、音量0・empty sound等のengine判定より前に発火するため、実client到達を偽装しない実装解釈として `SoundEventListener`（SubtitleOverlayと同じ通知経路）を使う。これはIssue文のLOWEST優先度フックとは字面が違うが、cancel後という状態がAPI上存在せず、engine抑制前の音を「届いた」と偽装しないための意図的な厳密化である。画面pixelや物理音声デバイスまでの証明ではない。
+
+`perf.mspt` は100 tick窓の平均・p95・maxを出し、fpsはclient echo cacheのTTL 10秒を超えたらnullにする。player不在時はSERVERログへ `scene_tag=server` の行を出す。`perf.gen` は村構造materialize・構造物module・捨て場生成・異物/縁の地同期生成・共有異物staging・転移burstを `measurement_kind` つきwall timeで記録し、`ms_per_chunk` は常にnullで偽装しない。転移burstは到着後最初のplayer tickと周辺5x5 chunkのfull load完了までを見て、complete/timeout/logout/supersededを区別する。完了確認は `getChunkNow` だけを使い、計測自身がchunk生成をblocking待ちして観測対象を悪化させない。
+
+`multi.event.sync` はserver単調時計の `server_fire_ms/server_echo_recv_ms`、片道推定した `recv_ts`、apply delay、RTT、error boundを記録し、client OS時計へ依存しない。結末の暗転開始/色戻りと転移開始へmarkerを接続した。`measurement_sound_catalog.json` はoffline lintで `assets/understory/sounds.json` との過不足とlayer enumを検査し、悪例selftestでは各汚染を独立へ戻す。
+
+検証は VS-44 `pass=26 fail=0` / privacy lint PASS、VS-39 matrix `pass=67 fail=0`、VS-40 `pass=25 fail=0`、VS-41 `pass=15 fail=0`、VS-42 `pass=58 fail=0`、VS-43 `pass=26 fail=0`、各privacy lint PASS、通常回帰 `vs20/vs22/vs28/vs29/vs31/vs35/vs36` ALL PASS（VS-36 `pass=141 fail=0`）、再起動回帰 VS-35 `first pass=90/restart pass=67`・VS-37 `write pass=4/verify pass=39` でfail=0、`scripts/gradle-run.sh build` PASS、production startup smoke PASS、save schema lint PASS（15 SavedData/9 attachments）、handoff graph PASS（33 nodes/0 warnings）、measurement content lint/selftest PASS、discard statistics lint PASS。CI buildとDevin ReviewはPR #266でPASS、Devin Reviewは新規指摘0件。実装レビュー用子セッションはorg quotaで起動できなかったため、checklist D12/D16/D79/D93/D95/E4/E6/E8/E12を含む自己レビューで、blocking chunk待ち・item ID表記差・lint selftest汚染継続を修正し、D110/D111/E31を追加した。
+
+残る前提は、client echoが改ざんを完全には防げないためserver権威イベント・録画・聴取との突合が必要なこと、`subtitle_shown` がSubtitleOverlayと同じ通知経路上の判定で画面pixel証明ではないこと、sync時刻がserver時計推定でserver側network→main thread待ちや非対称RTTを完全には分離できないこと、厳密per-chunk CPUがjustified_deferredなこと、VS-44がserver fixture中心で実client GUIのhover/close/FPS/soundを端末実機では未証明なこと。月・ボスの個々の共有演出へどこまでmarkerを増やすかは、T-7実測で不足が見えた場合に別途見直す。
+
+
 ## レビュー結果
 
 - 設計レビューr1：48イベント個別表、network/公開build gate、マルチ時計同期、session再接続、`perf.gen` の非偽装、Issue分割依存を指摘
@@ -156,3 +171,4 @@ privacy guardとoffline lintでは `trigger_type`・`zone_id`・`via` をserver�
 - checklistへD93/D94/D95を追加済み
 - HG-0107e自己レビュー：段階完了を開始/予約で発火する型、イベントaudienceと観測momentの混線、一度きり演出flagによる後到達前提の封鎖を修正し、D105/D106/D107/E29を追加
 - HG-0107c自己レビュー：正典controlled valueとplayer名の衝突、状態だけのfixtureによる同伴Nomi実体残置を修正し、E30を追加
+- HG-0107g自己レビュー：計測observerによるblocking chunk待ち、client入力IDのcanonical化忘れ、悪例selftestの汚染継続を修正し、D110/D111/E31を追加
