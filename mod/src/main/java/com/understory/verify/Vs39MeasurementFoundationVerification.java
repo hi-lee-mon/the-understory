@@ -1,5 +1,6 @@
 package com.understory.verify;
 
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.understory.attachment.PlayerChapter01State;
@@ -311,7 +312,9 @@ public final class Vs39MeasurementFoundationVerification {
         ServerPlayer rapidReconnect = VerificationPlayers.realPlayer(overworld, PLAYER_F, "MeasureF");
         ChannelAttributes.getOrCreateAdHocChannels(rapidReconnect.connection.getConnection()).add(MeasurementControlPayload.TYPE.id());
         service.handlePlayerLogin(rapidReconnect);
-        service.emit(rapidReconnect, MeasurementEvents.SESSION_START, new JsonObject());
+        JsonObject rapidReconnectStart = new JsonObject();
+        rapidReconnectStart.addProperty("route", "dustbin_self");
+        service.emit(rapidReconnect, MeasurementEvents.SESSION_START, rapidReconnectStart);
         Object firstReconnectSession = measurementSession(service, PLAYER_F);
         setSessionField(firstReconnectSession, "probe", null);
         setSessionField(firstReconnectSession, "probePending", true);
@@ -426,9 +429,7 @@ public final class Vs39MeasurementFoundationVerification {
             throw new IllegalStateException(e);
         }
 
-        JsonObject perf = new JsonObject();
-        perf.addProperty("mspt", 1.0);
-        service.emitServer(MeasurementEvents.PERF_MSPT, perf);
+        service.emitServer(MeasurementEvents.PERF_MSPT, serverPerfRow(1.0));
         Path serverPath = service.outputDirectory().resolve("SERVER_SERVER_" + rows.get(0).get("build").getAsString() + "_" + seedForFile(rows.get(0).get("seed").getAsString()) + ".jsonl");
         check.expect(verifyWriterFailureRecovery(service), "writer failure is isolated and later server rows still append");
         check.expect(service.awaitQuiescence(3000), "writer quiescent after server row");
@@ -482,15 +483,26 @@ public final class Vs39MeasurementFoundationVerification {
         }
     }
 
+    private static JsonObject serverPerfRow(double mspt) {
+        JsonObject data = new JsonObject();
+        data.addProperty("mspt", mspt);
+        data.addProperty("p95_mspt", mspt);
+        data.addProperty("max_mspt", mspt);
+        data.addProperty("window_ticks", 20);
+        data.add("fps", JsonNull.INSTANCE);
+        data.addProperty("scene_tag", "server");
+        data.addProperty("writer_queue_size", 0);
+        data.addProperty("writer_dropped_events", 0);
+        return data;
+    }
+
     private static boolean verifyWriterFailureRecovery(MeasurementService service) {
         Object writer = measurementWriter(service);
         Path blockedParent = service.outputDirectory().resolve("writer-blocked");
         try {
             Files.writeString(blockedParent, "not a directory", StandardCharsets.UTF_8);
             invokeUnchecked(writer, "write", new Class<?>[]{Path.class, String.class}, blockedParent.resolve("row.jsonl"), "{}");
-            JsonObject recovered = new JsonObject();
-            recovered.addProperty("mspt", 2.0);
-            service.emitServer(MeasurementEvents.PERF_MSPT, recovered);
+            service.emitServer(MeasurementEvents.PERF_MSPT, serverPerfRow(2.0));
             boolean quiescent = service.awaitQuiescence(3000);
             long failures = (Long) invokeUnchecked(writer, "writeFailureCount", new Class<?>[]{});
             return quiescent && failures > 0;

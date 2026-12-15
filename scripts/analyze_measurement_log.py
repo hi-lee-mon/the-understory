@@ -558,6 +558,7 @@ def event_count_analysis(rows: list[dict]) -> dict:
 
 
 def session_analysis(rows: list[dict], unimplemented_effect_types: list[str] | None = None) -> tuple[dict, list[str]]:
+    unimplemented_effect_types = unimplemented_effect_types or []
     grouped: dict[tuple[str, str, str, str], list[dict]] = defaultdict(list)
     invalid_rows = []
     for row in rows:
@@ -743,6 +744,7 @@ def session_analysis(rows: list[dict], unimplemented_effect_types: list[str] | N
                 "lost_onset_ms": rounded_stats(onset_values),
                 "lost_onset_note": "start行にonset_msはない。dwell_90sの滞留条件はtrigger_typeで読み、疑似数値を捏造しない。",
                 "lost_recover_duration_ms": rounded_stats(lost_recover_durations),
+                "lost_recovery_via": sorted_counter(Counter(str(data_of(row).get("via") or "<missing>") for row in lost_recover)),
                 "lost_final_stage_duration_ms": rounded_stats(lost_final_durations),
                 "unresolved_lost_starts": max(0, len(lost_start) - len(lost_recover)),
                 "lost_assist_levels": sorted_counter(assist_levels),
@@ -787,7 +789,7 @@ def session_analysis(rows: list[dict], unimplemented_effect_types: list[str] | N
                 "idle_ticks": events.get("idle.tick", 0),
                 "item_decay_rows": len(decay_rows),
                 "item_decay_causes": sorted_counter(Counter(str(data_of(row).get("cause") or "<missing>") for row in decay_rows)),
-                "unimplemented_effect_types": unimplemented_effect_types or UNIMPLEMENTED_MOLDER_EFFECT_TYPES,
+                "unimplemented_effect_types": unimplemented_effect_types,
                 "unimplemented_effect_note": "未実装effectは架空発火させず、実測0ではなく未実装/欠測として扱う。",
             },
             "performance": {
@@ -945,6 +947,7 @@ def navigation_world_analysis(rows: list[dict]) -> dict:
         "lost_onset_note": "start行にonset_msはない。dwell_90sの滞留条件はtrigger_typeで読み、疑似数値を捏造しない。",
         "lost_trigger_types": sorted_counter(Counter(str(data_of(row).get("trigger_type") or "<missing>") for row in starts)),
         "lost_recover_duration_ms": rounded_stats(number(data_of(row).get("duration_ms")) for row in recovers),
+        "lost_recovery_via": sorted_counter(Counter(str(data_of(row).get("via") or "<missing>") for row in recovers)),
         "lost_final_stage_duration_ms": rounded_stats(number(data_of(row).get("duration_ms")) for row in final),
         "lost_zone_ids": sorted_counter(Counter(str(data_of(row).get("zone_id") or data_of(row).get("route_id") or "<missing>") for row in starts)),
         "lost_start_zones": sorted_counter(by_zone),
@@ -1271,8 +1274,23 @@ def selftest() -> int:
         {"event": "session.login", "ts": {"wall_ms": 300}},
         {"event": "session.end", "ts": {"wall_ms": 350}},
     ])
+    minimal_session_row = {
+        "ts": {"tick": 0, "wall_ms": 0},
+        "event": "session.meta",
+        "tester_id": "T",
+        "session_id": "S",
+        "build": "B",
+        "seed": "seed",
+        "dim": "overworld",
+        "pos": None,
+        "layer": "individual",
+        "data": {},
+    }
+    default_result, _default_warnings = session_analysis([minimal_session_row], None)
+    default_label = "/".join(("T", "S", "B", "seed"))
     checks = [
         (sum(end - start for start, end in synthetic_active) == 150, "active wall interval synthesis"),
+        (default_result["sessions"][default_label]["molder"]["unimplemented_effect_types"] == [], "session analysis default deferred capability fallback"),
         (summary["inputs"]["partial_line_rows"] == 1, "partial line count"),
         (summary["inputs"]["parse_error_rows"] == 1, "parse error count"),
         (summary["ordering"]["physical_order_wall_inversion_rows"] >= 1, "posthoc physical inversion"),

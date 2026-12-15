@@ -1,0 +1,1597 @@
+{
+  "aggregation_compatibility_fields": {
+    "onset_ms": "旧fixture/旧行だけに存在しうる迷子開始時刻。現行実装は出さず、集計はtrigger_typeをcanonical readingとする。",
+    "route_id": "旧fixture/旧行だけに存在しうる区画キー。現行実装はzone_idをcanonical readingとする。",
+    "wall_latency_ms": "旧fixture/旧行だけに存在しうるwall時刻field。現行実装はwall_msをcanonical readingとする。"
+  },
+  "aggregation_static_exclusions": [
+    "entries",
+    "deferred_capabilities"
+  ],
+  "authority": "docs/41 §3.2-2/§6.6のevent台帳を、HG-0107h実装済みJSONLの語彙へ写した機械可読contract。正典の意味は変えない。",
+  "events": {
+    "attack.in_window": {
+      "aggregation": [
+        "broadcast_id"
+      ],
+      "optional": {
+        "broadcast_id": {}
+      },
+      "required": {
+        "attack_kind": {},
+        "target_player": {}
+      }
+    },
+    "boss.fight.end": {
+      "aggregation": [
+        "result",
+        "duration_ms",
+        "broadcast_id"
+      ],
+      "optional": {
+        "broadcast_id": {},
+        "end_state": {}
+      },
+      "required": {
+        "attempt_start_tick": {},
+        "duration_ms": {},
+        "participants": {},
+        "result": {
+          "enum": [
+            "victory",
+            "wipe",
+            "flee"
+          ]
+        }
+      }
+    },
+    "boss.fight.start": {
+      "aggregation": [],
+      "optional": {
+        "broadcast_id": {}
+      },
+      "required": {
+        "arena_zone": {},
+        "attempt_start_tick": {},
+        "participants": {},
+        "resumed_from_interlude": {}
+      }
+    },
+    "boss.telegraph.shown": {
+      "aggregation": [
+        "duration_ms",
+        "broadcast_id"
+      ],
+      "optional": {
+        "broadcast_id": {}
+      },
+      "required": {
+        "attack_kind": {},
+        "duration_ms": {},
+        "type": {
+          "enum": [
+            "single",
+            "aoe"
+          ]
+        }
+      }
+    },
+    "boss.window.close": {
+      "aggregation": [],
+      "optional": {
+        "broadcast_id": {}
+      },
+      "required": {
+        "phase": {}
+      }
+    },
+    "boss.window.open": {
+      "aggregation": [
+        "broadcast_id"
+      ],
+      "optional": {
+        "broadcast_id": {}
+      },
+      "required": {
+        "phase": {}
+      }
+    },
+    "chapter.clear": {
+      "aggregation": [],
+      "optional": {},
+      "required": {
+        "chapter": {},
+        "role": {
+          "enum": [
+            "binder",
+            "witness"
+          ]
+        }
+      }
+    },
+    "choice.ending": {
+      "aggregation": [
+        "choice",
+        "deliberation_ms"
+      ],
+      "optional": {},
+      "required": {
+        "choice": {
+          "enum": [
+            "A",
+            "B"
+          ]
+        },
+        "deliberation_ms": {},
+        "internal_choice": {
+          "enum": [
+            "full_moon",
+            "return_light"
+          ]
+        }
+      }
+    },
+    "choice.small": {
+      "aggregation": [
+        "kind"
+      ],
+      "optional": {
+        "item_id": {}
+      },
+      "required": {
+        "kind": {
+          "enum": [
+            "left",
+            "repicked",
+            "named"
+          ]
+        }
+      }
+    },
+    "config.state": {
+      "aggregation": [
+        "shader_state",
+        "client_hello_state"
+      ],
+      "optional": {},
+      "required": {
+        "a11y_status": {},
+        "client_hello_state": {},
+        "measurement_enabled": {},
+        "output_dir_configured": {},
+        "render_distance": {},
+        "shader_name": {},
+        "shader_state": {},
+        "subtitles_enabled": {},
+        "writer_healthy": {}
+      }
+    },
+    "discard.first_view": {
+      "aggregation": [],
+      "optional": {},
+      "required": {
+        "distance": {},
+        "proxy": {}
+      }
+    },
+    "discard.generated": {
+      "aggregation": [],
+      "optional": {},
+      "required": {
+        "owner_kind": {},
+        "site_pos": {}
+      }
+    },
+    "discard.repick": {
+      "aggregation": [],
+      "optional": {},
+      "required": {
+        "item_id": {},
+        "origin_match": {},
+        "origin_type": {}
+      }
+    },
+    "ending.first_bind": {
+      "aggregation": [],
+      "optional": {
+        "broadcast_id": {}
+      },
+      "required": {
+        "chapter": {},
+        "winner_id": {}
+      }
+    },
+    "foreign.discovered": {
+      "aggregation": [],
+      "optional": {},
+      "required": {
+        "discovery_basis": {},
+        "pos": {},
+        "seed": {},
+        "site_id": {}
+      }
+    },
+    "idle.tick": {
+      "aggregation": [],
+      "optional": {},
+      "required": {
+        "absence_days": {},
+        "interval": {
+          "enum": [
+            "7d",
+            "5d",
+            "3d"
+          ]
+        }
+      }
+    },
+    "inspect.lore": {
+      "aggregation": [
+        "item_id"
+      ],
+      "optional": {},
+      "required": {
+        "item_id": {},
+        "owner": {
+          "enum": [
+            "self",
+            "other"
+          ]
+        }
+      }
+    },
+    "invite.fired": {
+      "aggregation": [
+        "route"
+      ],
+      "optional": {},
+      "required": {
+        "route": {}
+      }
+    },
+    "isle.visit": {
+      "aggregation": [
+        "isle_id",
+        "visit_kind",
+        "visit_count"
+      ],
+      "optional": {},
+      "required": {
+        "isle_id": {},
+        "visit_count": {},
+        "visit_kind": {
+          "enum": [
+            "first",
+            "revisit"
+          ]
+        }
+      }
+    },
+    "item.decay": {
+      "aggregation": [
+        "cause"
+      ],
+      "optional": {},
+      "required": {
+        "cause": {},
+        "count": {},
+        "decay_rate_percent": {},
+        "item_id": {}
+      }
+    },
+    "item.pickup": {
+      "aggregation": [
+        "item_id",
+        "category",
+        "location_id",
+        "own_discard"
+      ],
+      "optional": {},
+      "required": {
+        "category": {
+          "enum": [
+            "fragment",
+            "graffiti",
+            "kehan_cp",
+            "kehan_side",
+            "material",
+            "treasure"
+          ]
+        },
+        "item_id": {},
+        "location_id": {},
+        "own_discard": {}
+      }
+    },
+    "molder.effect": {
+      "aggregation": [
+        "effect_type",
+        "action"
+      ],
+      "optional": {
+        "damage_coefficient_after": {},
+        "damage_coefficient_before": {},
+        "decay_rate_percent_after": {},
+        "decay_rate_percent_before": {},
+        "hp_coefficient_after": {},
+        "hp_coefficient_before": {},
+        "particle_count_after": {},
+        "particle_count_before": {},
+        "scrap_spirit_approach_range_multiplier_after": {},
+        "scrap_spirit_approach_range_multiplier_before": {},
+        "waiting_beast_charge_damage_bonus_after": {},
+        "waiting_beast_charge_damage_bonus_before": {},
+        "waiting_beast_speed_factor_after": {},
+        "waiting_beast_speed_factor_before": {}
+      },
+      "required": {
+        "action": {
+          "enum": [
+            "applied",
+            "removed",
+            "changed"
+          ]
+        },
+        "band": {},
+        "direction": {
+          "enum": [
+            "up",
+            "down"
+          ]
+        },
+        "effect_type": {},
+        "scope": {},
+        "threshold": {
+          "enum": [
+            3,
+            5,
+            8
+          ]
+        }
+      }
+    },
+    "molder.value": {
+      "aggregation": [
+        "value",
+        "cause"
+      ],
+      "optional": {
+        "clamped_total_delta": {}
+      },
+      "required": {
+        "actual_delta": {},
+        "before_value": {},
+        "cause": {
+          "enum": [
+            "death",
+            "idle",
+            "rescue",
+            "bind",
+            "contribution",
+            "village"
+          ]
+        },
+        "clamped": {},
+        "delta": {},
+        "value": {}
+      }
+    },
+    "moment.fired": {
+      "aggregation": [
+        "moment_id",
+        "first",
+        "broadcast_id"
+      ],
+      "optional": {
+        "broadcast_id": {},
+        "first": {}
+      },
+      "required": {
+        "moment_id": {}
+      }
+    },
+    "multi.event.sync": {
+      "aggregation": [
+        "event_id",
+        "marker_kind",
+        "recv_ts_source",
+        "rtt_ms",
+        "echo_round_trip_ms",
+        "estimated_one_way_ms",
+        "client_apply_delay_ms",
+        "sync_error_bound_ms"
+      ],
+      "optional": {},
+      "required": {
+        "client_apply_delay_ms": {},
+        "echo_round_trip_ms": {},
+        "estimated_one_way_ms": {},
+        "event_id": {},
+        "marker_kind": {
+          "enum": [
+            "scene_start",
+            "scene_end"
+          ]
+        },
+        "network_rtt_ms": {},
+        "recv_ts": {},
+        "recv_ts_source": {},
+        "rtt_ms": {},
+        "server_echo_recv_ms": {},
+        "server_fire_ms": {},
+        "sync_error_bound_ms": {}
+      }
+    },
+    "multi.player.join": {
+      "aggregation": [],
+      "optional": {},
+      "required": {
+        "player_count": {}
+      }
+    },
+    "multi.player.leave": {
+      "aggregation": [],
+      "optional": {},
+      "required": {
+        "player_count": {}
+      }
+    },
+    "navigation.lost.final_stage": {
+      "aggregation": [
+        "duration_ms",
+        "lost_assist_level"
+      ],
+      "optional": {
+        "lost_assist_level": {}
+      },
+      "required": {
+        "duration_ms": {},
+        "duration_ticks": {},
+        "elapsed_threshold": {},
+        "same_zone_second": {},
+        "threshold_ticks": {},
+        "trigger_type": {
+          "enum": [
+            "dwell_90s",
+            "loop_silt"
+          ]
+        },
+        "zone_fire_count": {},
+        "zone_id": {}
+      }
+    },
+    "navigation.lost.recover": {
+      "aggregation": [
+        "duration_ms",
+        "via"
+      ],
+      "optional": {},
+      "required": {
+        "duration_ms": {},
+        "duration_ticks": {},
+        "trigger_type": {
+          "enum": [
+            "dwell_90s",
+            "loop_silt"
+          ]
+        },
+        "via": {
+          "enum": [
+            "env_represent",
+            "device_compass",
+            "nomi_voice",
+            "final_stage"
+          ]
+        },
+        "zone_fire_count": {},
+        "zone_id": {}
+      }
+    },
+    "navigation.lost.start": {
+      "aggregation": [
+        "trigger_type",
+        "zone_id"
+      ],
+      "optional": {},
+      "required": {
+        "trigger_type": {
+          "enum": [
+            "dwell_90s",
+            "loop_silt"
+          ]
+        },
+        "zone_fire_count": {},
+        "zone_id": {}
+      }
+    },
+    "observer.intervention": {
+      "aggregation": [],
+      "optional": {
+        "posthoc": {},
+        "tick_basis": {},
+        "wall_basis": {}
+      },
+      "required": {
+        "kind": {
+          "enum": [
+            "verbal",
+            "hint",
+            "operation"
+          ]
+        },
+        "target": {
+          "pattern": "(?:none|[EATS]-[0-9]+)"
+        }
+      }
+    },
+    "perf.gen": {
+      "aggregation": [
+        "measurement_kind",
+        "wall_ms",
+        "ms_per_chunk"
+      ],
+      "optional": {
+        "chunk_radius": {},
+        "completion_state": {},
+        "load_complete": {},
+        "loaded_chunk_count": {},
+        "max_tick_wall_ms": {},
+        "required_chunk_count": {},
+        "route": {},
+        "window_ticks": {},
+        "work_ticks": {}
+      },
+      "required": {
+        "measurement_kind": {},
+        "ms_per_chunk": {},
+        "new_chunk_count": {},
+        "scene": {},
+        "wall_ms": {}
+      }
+    },
+    "perf.mspt": {
+      "aggregation": [
+        "mspt",
+        "p95_mspt",
+        "max_mspt",
+        "fps",
+        "scene_tag"
+      ],
+      "optional": {
+        "echo_accepted_events": {},
+        "echo_accepted_fps_sample": {},
+        "echo_accepted_inspect_lore": {},
+        "echo_accepted_se_fired": {},
+        "echo_accepted_sync_echo": {},
+        "echo_accepted_ui_bind_close": {},
+        "echo_drop_invalid_value": {},
+        "echo_drop_outside_session": {},
+        "echo_drop_rate_limited": {},
+        "echo_drop_unknown_kind": {},
+        "echo_drop_unknown_sound": {},
+        "echo_drop_unmatched_sync": {},
+        "echo_drop_unmatched_ui_close": {},
+        "echo_dropped_events": {},
+        "orphan_echo_dropped_events": {}
+      },
+      "required": {
+        "fps": {},
+        "max_mspt": {},
+        "mspt": {},
+        "p95_mspt": {},
+        "scene_tag": {},
+        "window_ticks": {},
+        "writer_dropped_events": {},
+        "writer_queue_size": {}
+      }
+    },
+    "player.death": {
+      "aggregation": [],
+      "optional": {},
+      "required": {
+        "cause": {},
+        "killer": {},
+        "killer_kind": {
+          "enum": [
+            "player",
+            "entity",
+            "none"
+          ]
+        },
+        "molder_degree": {}
+      }
+    },
+    "player.quit": {
+      "aggregation": [
+        "writer_dropped_events"
+      ],
+      "conditional_required": [
+        {
+          "required": [
+            "session_length_ms",
+            "writer_queue_size",
+            "writer_dropped_events",
+            "privacy_dropped",
+            "buffered_dropped_events",
+            "echo_accepted_events",
+            "echo_accepted_fps_sample",
+            "echo_accepted_ui_bind_close",
+            "echo_accepted_inspect_lore",
+            "echo_accepted_se_fired",
+            "echo_accepted_sync_echo",
+            "echo_dropped_events",
+            "orphan_echo_dropped_events"
+          ],
+          "when": {
+            "mark": [
+              "logout",
+              "operator_confirmed"
+            ]
+          }
+        }
+      ],
+      "optional": {
+        "buffered_dropped_events": {},
+        "echo_accepted_events": {},
+        "echo_accepted_fps_sample": {},
+        "echo_accepted_inspect_lore": {},
+        "echo_accepted_se_fired": {},
+        "echo_accepted_sync_echo": {},
+        "echo_accepted_ui_bind_close": {},
+        "echo_drop_invalid_value": {},
+        "echo_drop_outside_session": {},
+        "echo_drop_rate_limited": {},
+        "echo_drop_unknown_kind": {},
+        "echo_drop_unknown_sound": {},
+        "echo_drop_unmatched_sync": {},
+        "echo_drop_unmatched_ui_close": {},
+        "echo_dropped_events": {},
+        "orphan_echo_dropped_events": {},
+        "posthoc": {},
+        "privacy_dropped": {},
+        "session_length_ms": {},
+        "tick_basis": {},
+        "wall_basis": {},
+        "writer_dropped_events": {},
+        "writer_queue_size": {}
+      },
+      "required": {
+        "mark": {
+          "enum": [
+            "logout",
+            "operator_confirmed",
+            "posthoc"
+          ]
+        },
+        "needs_reason_classification": {
+          "type": "boolean"
+        },
+        "point": {}
+      }
+    },
+    "respawn.point": {
+      "aggregation": [],
+      "optional": {
+        "target_x": {},
+        "target_y": {},
+        "target_z": {}
+      },
+      "required": {
+        "point": {}
+      }
+    },
+    "se.fired": {
+      "aggregation": [],
+      "optional": {},
+      "required": {
+        "layer": {},
+        "sound_id": {},
+        "subtitle_shown": {}
+      }
+    },
+    "sequence.step": {
+      "aggregation": [],
+      "optional": {
+        "broadcast_id": {}
+      },
+      "required": {
+        "step_id": {}
+      }
+    },
+    "session.end": {
+      "aggregation": [
+        "writer_dropped_events"
+      ],
+      "optional": {
+        "echo_drop_invalid_value": {},
+        "echo_drop_outside_session": {},
+        "echo_drop_rate_limited": {},
+        "echo_drop_unknown_kind": {},
+        "echo_drop_unknown_sound": {},
+        "echo_drop_unmatched_sync": {},
+        "echo_drop_unmatched_ui_close": {}
+      },
+      "required": {
+        "buffered_dropped_events": {},
+        "echo_accepted_events": {},
+        "echo_accepted_fps_sample": {},
+        "echo_accepted_inspect_lore": {},
+        "echo_accepted_se_fired": {},
+        "echo_accepted_sync_echo": {},
+        "echo_accepted_ui_bind_close": {},
+        "echo_dropped_events": {},
+        "orphan_echo_dropped_events": {},
+        "privacy_dropped": {},
+        "reason": {
+          "enum": [
+            "completed_logout",
+            "operator_close"
+          ]
+        },
+        "session_length_ms": {},
+        "writer_dropped_events": {},
+        "writer_queue_size": {}
+      }
+    },
+    "session.login": {
+      "aggregation": [
+        "client_hello_state"
+      ],
+      "optional": {},
+      "required": {
+        "client_hello_state": {},
+        "connection_type": {},
+        "session_length_ms": {}
+      }
+    },
+    "session.logout": {
+      "aggregation": [],
+      "optional": {
+        "echo_drop_invalid_value": {},
+        "echo_drop_outside_session": {},
+        "echo_drop_rate_limited": {},
+        "echo_drop_unknown_kind": {},
+        "echo_drop_unknown_sound": {},
+        "echo_drop_unmatched_sync": {},
+        "echo_drop_unmatched_ui_close": {}
+      },
+      "required": {
+        "echo_accepted_events": {},
+        "echo_accepted_fps_sample": {},
+        "echo_accepted_inspect_lore": {},
+        "echo_accepted_se_fired": {},
+        "echo_accepted_sync_echo": {},
+        "echo_accepted_ui_bind_close": {},
+        "echo_dropped_events": {},
+        "exit_dimension": {},
+        "orphan_echo_dropped_events": {},
+        "player_count": {},
+        "reason": {
+          "enum": [
+            "player_logout",
+            "server_stop"
+          ]
+        },
+        "session_length_ms": {}
+      }
+    },
+    "session.meta": {
+      "aggregation": [
+        "shader_state",
+        "client_hello_state"
+      ],
+      "optional": {},
+      "required": {
+        "a11y_status": {},
+        "client_hello_state": {},
+        "commit_sha": {},
+        "measurement_enabled": {},
+        "mod_version": {},
+        "output_dir_configured": {},
+        "render_distance": {},
+        "schema_version": {},
+        "shader_name": {},
+        "shader_state": {},
+        "subtitles_enabled": {},
+        "writer_queue_capacity": {}
+      }
+    },
+    "session.start": {
+      "aggregation": [],
+      "optional": {},
+      "required": {
+        "route": {}
+      }
+    },
+    "survey.point": {
+      "aggregation": [],
+      "optional": {
+        "posthoc": {},
+        "shader_name": {},
+        "tick_basis": {},
+        "wall_basis": {}
+      },
+      "required": {
+        "mark": {
+          "enum": [
+            "live_observer",
+            "posthoc",
+            "form_ts"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "start",
+            "end"
+          ]
+        },
+        "point_id": {
+          "enum": [
+            "F1",
+            "F2",
+            "F3",
+            "F4"
+          ]
+        }
+      }
+    },
+    "transit.enter": {
+      "aggregation": [
+        "route"
+      ],
+      "optional": {
+        "owner_relation": {
+          "enum": [
+            "self",
+            "other",
+            "none"
+          ]
+        }
+      },
+      "required": {
+        "from": {},
+        "route": {},
+        "to": {}
+      }
+    },
+    "transit.exit": {
+      "aggregation": [
+        "route"
+      ],
+      "optional": {
+        "owner_relation": {
+          "enum": [
+            "self",
+            "other",
+            "none"
+          ]
+        }
+      },
+      "required": {
+        "device_type": {},
+        "from": {},
+        "route": {},
+        "to": {}
+      }
+    },
+    "ui.bind.close": {
+      "aggregation": [
+        "dwell_ms",
+        "read_only"
+      ],
+      "optional": {},
+      "required": {
+        "dwell_ms": {},
+        "open_instance": {},
+        "read_only": {}
+      }
+    },
+    "ui.bind.open": {
+      "aggregation": [
+        "read_only"
+      ],
+      "optional": {},
+      "required": {
+        "fragment_count": {},
+        "fragment_total": {},
+        "open_instance": {},
+        "read_only": {}
+      }
+    }
+  },
+  "fields": {
+    "a11y_status": {
+      "enum": [
+        "not_implemented",
+        "none",
+        "enabled"
+      ],
+      "type": "string"
+    },
+    "absence_days": {
+      "type": "integer"
+    },
+    "action": {
+      "type": "string"
+    },
+    "actual_delta": {
+      "type": "integer"
+    },
+    "arena_zone": {
+      "type": "string"
+    },
+    "attack_kind": {
+      "enum": [
+        "melee",
+        "roar"
+      ],
+      "type": "string"
+    },
+    "attempt_start_tick": {
+      "type": "integer"
+    },
+    "band": {
+      "enum": [
+        "澄明",
+        "歪み",
+        "淀み",
+        "深腐"
+      ],
+      "type": "string"
+    },
+    "before_value": {
+      "type": "integer"
+    },
+    "broadcast_id": {
+      "type": "string"
+    },
+    "buffered_dropped_events": {
+      "type": "integer"
+    },
+    "category": {
+      "type": "string"
+    },
+    "cause": {
+      "type": "string"
+    },
+    "chapter": {
+      "type": "string"
+    },
+    "choice": {
+      "type": "string"
+    },
+    "chunk_radius": {
+      "type": "integer"
+    },
+    "clamped": {
+      "type": "boolean"
+    },
+    "clamped_total_delta": {
+      "type": "integer"
+    },
+    "client_apply_delay_ms": {
+      "type": "integer"
+    },
+    "client_hello_state": {
+      "enum": [
+        "received",
+        "unsupported",
+        "missing",
+        "missing_disconnect",
+        "not_applicable"
+      ],
+      "type": "string"
+    },
+    "commit_sha": {
+      "type": "string"
+    },
+    "completion_state": {
+      "enum": [
+        "complete",
+        "logout",
+        "superseded",
+        "timeout"
+      ],
+      "type": "string"
+    },
+    "connection_type": {
+      "enum": [
+        "dedicated",
+        "integrated"
+      ],
+      "type": "string"
+    },
+    "count": {
+      "type": "integer"
+    },
+    "damage_coefficient_after": {
+      "type": "number"
+    },
+    "damage_coefficient_before": {
+      "type": "number"
+    },
+    "decay_rate_percent": {
+      "type": "integer"
+    },
+    "decay_rate_percent_after": {
+      "type": "integer"
+    },
+    "decay_rate_percent_before": {
+      "type": "integer"
+    },
+    "deliberation_ms": {
+      "type": "integer"
+    },
+    "delta": {
+      "type": "integer"
+    },
+    "device_type": {
+      "enum": [
+        "return_mouth",
+        "village_common_bin"
+      ],
+      "type": "string"
+    },
+    "dimension_id": {
+      "type": "string"
+    },
+    "direction": {
+      "type": "string"
+    },
+    "discovery_basis": {
+      "enum": [
+        "contact",
+        "proximity_proxy"
+      ],
+      "type": "string"
+    },
+    "distance": {
+      "type": "number"
+    },
+    "duration_ms": {
+      "type": "integer"
+    },
+    "duration_ticks": {
+      "type": "integer"
+    },
+    "dwell_ms": {
+      "type": "integer"
+    },
+    "echo_accepted_events": {
+      "type": "integer"
+    },
+    "echo_accepted_fps_sample": {
+      "type": "integer"
+    },
+    "echo_accepted_inspect_lore": {
+      "type": "integer"
+    },
+    "echo_accepted_se_fired": {
+      "type": "integer"
+    },
+    "echo_accepted_sync_echo": {
+      "type": "integer"
+    },
+    "echo_accepted_ui_bind_close": {
+      "type": "integer"
+    },
+    "echo_drop_invalid_value": {
+      "type": "integer"
+    },
+    "echo_drop_outside_session": {
+      "type": "integer"
+    },
+    "echo_drop_rate_limited": {
+      "type": "integer"
+    },
+    "echo_drop_unknown_kind": {
+      "type": "integer"
+    },
+    "echo_drop_unknown_sound": {
+      "type": "integer"
+    },
+    "echo_drop_unmatched_sync": {
+      "type": "integer"
+    },
+    "echo_drop_unmatched_ui_close": {
+      "type": "integer"
+    },
+    "echo_dropped_events": {
+      "type": "integer"
+    },
+    "echo_round_trip_ms": {
+      "type": "integer"
+    },
+    "effect_type": {
+      "enum": [
+        "enemy_strength",
+        "resident_alert",
+        "decay",
+        "discard_distortion",
+        "resident_hostility",
+        "enemy_density",
+        "discard_edge_loss",
+        "mold_compass",
+        "resident_favor_reduction",
+        "ambient_molder_bed",
+        "discard_remnant"
+      ],
+      "type": "string"
+    },
+    "elapsed_threshold": {
+      "type": "boolean"
+    },
+    "end_state": {
+      "enum": [
+        "interlude",
+        "completed"
+      ],
+      "type": "string"
+    },
+    "estimated_one_way_ms": {
+      "type": "integer"
+    },
+    "event_id": {
+      "type": "integer"
+    },
+    "exit_dimension": {
+      "type": "string"
+    },
+    "first": {
+      "type": "boolean"
+    },
+    "fps": {
+      "nullable": true,
+      "type": "integer"
+    },
+    "fragment_count": {
+      "type": "integer"
+    },
+    "fragment_total": {
+      "type": "integer"
+    },
+    "from": {
+      "type": "string"
+    },
+    "hp_coefficient_after": {
+      "type": "number"
+    },
+    "hp_coefficient_before": {
+      "type": "number"
+    },
+    "internal_choice": {
+      "type": "string"
+    },
+    "interval": {
+      "type": "string"
+    },
+    "isle_id": {
+      "type": "string"
+    },
+    "item_id": {
+      "type": "string"
+    },
+    "killer": {
+      "type": "string"
+    },
+    "killer_kind": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "layer": {
+      "type": "string"
+    },
+    "load_complete": {
+      "type": "boolean"
+    },
+    "loaded_chunk_count": {
+      "type": "integer"
+    },
+    "location_id": {
+      "type": "string"
+    },
+    "lost_assist_level": {
+      "type": "string"
+    },
+    "mark": {
+      "type": "string"
+    },
+    "marker_kind": {
+      "type": "string"
+    },
+    "max_mspt": {
+      "type": "number"
+    },
+    "max_tick_wall_ms": {
+      "type": "number"
+    },
+    "measurement_enabled": {
+      "type": "boolean"
+    },
+    "measurement_kind": {
+      "enum": [
+        "transfer_burst_wall_latency",
+        "foreign_worldgen_staging_wall",
+        "foreign_overlay_capture_wall",
+        "edge_land_build_wall",
+        "structure_materialize_wall",
+        "structure_module_wall",
+        "discard_site_generation_wall"
+      ],
+      "type": "string"
+    },
+    "mod_version": {
+      "type": "string"
+    },
+    "molder_degree": {
+      "type": "integer"
+    },
+    "moment_id": {
+      "type": "string"
+    },
+    "ms_per_chunk": {
+      "nullable": true,
+      "type": "number"
+    },
+    "mspt": {
+      "type": "number"
+    },
+    "needs_reason_classification": {
+      "type": "boolean"
+    },
+    "network_rtt_ms": {
+      "nullable": true,
+      "type": "integer"
+    },
+    "new_chunk_count": {
+      "nullable": true,
+      "type": "integer"
+    },
+    "open_instance": {
+      "type": "integer"
+    },
+    "origin_match": {
+      "enum": [
+        "owner_uuid"
+      ],
+      "type": "string"
+    },
+    "origin_type": {
+      "enum": [
+        "molder_material"
+      ],
+      "type": "string"
+    },
+    "orphan_echo_dropped_events": {
+      "type": "integer"
+    },
+    "output_dir_configured": {
+      "type": "boolean"
+    },
+    "own_discard": {
+      "type": "boolean"
+    },
+    "owner": {
+      "type": "string"
+    },
+    "owner_kind": {
+      "type": "string"
+    },
+    "owner_relation": {
+      "type": "string"
+    },
+    "p95_mspt": {
+      "type": "number"
+    },
+    "participants": {
+      "type": "integer"
+    },
+    "particle_count_after": {
+      "type": "integer"
+    },
+    "particle_count_before": {
+      "type": "integer"
+    },
+    "phase": {
+      "type": "string"
+    },
+    "player_count": {
+      "type": "integer"
+    },
+    "point": {
+      "nullable": true,
+      "type": "string"
+    },
+    "point_id": {
+      "type": "string"
+    },
+    "pos": {
+      "object_fields": {
+        "x": {
+          "type": "integer"
+        },
+        "y": {
+          "type": "integer"
+        },
+        "z": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "posthoc": {
+      "type": "boolean"
+    },
+    "privacy_dropped": {
+      "type": "integer"
+    },
+    "proxy": {
+      "type": "boolean"
+    },
+    "read_only": {
+      "type": "boolean"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "recv_ts": {
+      "type": "integer"
+    },
+    "recv_ts_source": {
+      "enum": [
+        "server_clock_estimate"
+      ],
+      "type": "string"
+    },
+    "render_distance": {
+      "type": "integer"
+    },
+    "required_chunk_count": {
+      "type": "integer"
+    },
+    "result": {
+      "type": "string"
+    },
+    "resumed_from_interlude": {
+      "type": "boolean"
+    },
+    "role": {
+      "type": "string"
+    },
+    "route": {
+      "type": "string"
+    },
+    "rtt_ms": {
+      "type": "integer"
+    },
+    "same_zone_second": {
+      "type": "boolean"
+    },
+    "scene": {
+      "enum": [
+        "transfer",
+        "foreign_generation",
+        "structure_materialize",
+        "structure_module",
+        "discard_generation"
+      ],
+      "type": "string"
+    },
+    "scene_tag": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "integer"
+    },
+    "scope": {
+      "enum": [
+        "combat",
+        "nearby_residents",
+        "portable_items",
+        "own_discard_site",
+        "reef_resident_pick"
+      ],
+      "type": "string"
+    },
+    "scrap_spirit_approach_range_multiplier_after": {
+      "type": "number"
+    },
+    "scrap_spirit_approach_range_multiplier_before": {
+      "type": "number"
+    },
+    "seed": {
+      "type": "string"
+    },
+    "server_echo_recv_ms": {
+      "type": "integer"
+    },
+    "server_fire_ms": {
+      "type": "integer"
+    },
+    "session_length_ms": {
+      "type": "integer"
+    },
+    "shader_name": {
+      "type": "string"
+    },
+    "shader_state": {
+      "enum": [
+        "on",
+        "off",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "site_id": {
+      "type": "string"
+    },
+    "site_pos": {
+      "object_fields": {
+        "x": {
+          "type": "integer"
+        },
+        "y": {
+          "type": "integer"
+        },
+        "z": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "sound_id": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    },
+    "step_id": {
+      "type": "string"
+    },
+    "subtitle_shown": {
+      "type": "boolean"
+    },
+    "subtitles_enabled": {
+      "type": "boolean"
+    },
+    "sync_error_bound_ms": {
+      "type": "integer"
+    },
+    "target": {
+      "type": "string"
+    },
+    "target_player": {
+      "type": "boolean"
+    },
+    "target_x": {
+      "type": "integer"
+    },
+    "target_y": {
+      "type": "integer"
+    },
+    "target_z": {
+      "type": "integer"
+    },
+    "threshold": {
+      "type": "integer"
+    },
+    "threshold_ticks": {
+      "type": "integer"
+    },
+    "tick_basis": {
+      "enum": [
+        "last_recorded"
+      ],
+      "type": "string"
+    },
+    "to": {
+      "type": "string"
+    },
+    "trigger_type": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "value": {
+      "type": "integer"
+    },
+    "via": {
+      "type": "string"
+    },
+    "visit_count": {
+      "type": "integer"
+    },
+    "visit_kind": {
+      "type": "string"
+    },
+    "waiting_beast_charge_damage_bonus_after": {
+      "type": "number"
+    },
+    "waiting_beast_charge_damage_bonus_before": {
+      "type": "number"
+    },
+    "waiting_beast_speed_factor_after": {
+      "type": "number"
+    },
+    "waiting_beast_speed_factor_before": {
+      "type": "number"
+    },
+    "wall_basis": {
+      "enum": [
+        "transcription_time"
+      ],
+      "type": "string"
+    },
+    "wall_ms": {
+      "type": "number"
+    },
+    "window_ticks": {
+      "type": "integer"
+    },
+    "winner_id": {
+      "type": "string"
+    },
+    "work_ticks": {
+      "type": "integer"
+    },
+    "writer_dropped_events": {
+      "type": "integer"
+    },
+    "writer_healthy": {
+      "type": "boolean"
+    },
+    "writer_queue_capacity": {
+      "type": "integer"
+    },
+    "writer_queue_size": {
+      "type": "integer"
+    },
+    "zone": {
+      "nullable": true,
+      "type": "string"
+    },
+    "zone_fire_count": {
+      "type": "integer"
+    },
+    "zone_id": {
+      "type": "string"
+    }
+  },
+  "global_optional_data": [
+    "source",
+    "zone",
+    "dimension_id"
+  ],
+  "schema_version": 1,
+  "top_level": {
+    "dim_enum": [
+      "reality",
+      "country",
+      "other"
+    ],
+    "layer_enum": [
+      "individual",
+      "shared",
+      "hybrid"
+    ],
+    "nullable": [
+      "dim",
+      "pos"
+    ],
+    "required": [
+      "ts",
+      "event",
+      "tester_id",
+      "session_id",
+      "build",
+      "seed",
+      "dim",
+      "pos",
+      "layer",
+      "data"
+    ]
+  }
+}

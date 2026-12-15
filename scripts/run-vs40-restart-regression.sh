@@ -96,6 +96,14 @@ elif ! python3 scripts/check_measurement_privacy.py "$measurement_dir" --player-
 else
   cat /tmp/vs40-restart-privacy.log
 fi
+if [ -d "$measurement_dir" ] && compgen -G "$measurement_dir/*.jsonl" >/dev/null; then
+  if ! python3 scripts/check_measurement_contract.py validate "$measurement_dir" >/tmp/vs40-restart-contract.log 2>&1; then
+    cat /tmp/vs40-restart-contract.log >&2
+    failures+=(contract-validation)
+  else
+    cat /tmp/vs40-restart-contract.log
+  fi
+fi
 if [ "${#failures[@]}" -gt 0 ]; then
   echo "FAILED: ${failures[*]}" >&2
   exit 1

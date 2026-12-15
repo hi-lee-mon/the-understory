@@ -1,0 +1,59 @@
+{
+  "cases": [
+    {
+      "file": "missing-required-navigation-lost-start.jsonl",
+      "reason": "required field欠落",
+      "expected_fragment": "required data.zone_id"
+    },
+    {
+      "file": "wrong-type-navigation-lost-start.jsonl",
+      "reason": "type違い",
+      "expected_fragment": "type不一致"
+    },
+    {
+      "file": "enum-choice-small.jsonl",
+      "reason": "enum外",
+      "expected_fragment": "enum外"
+    },
+    {
+      "file": "unknown-field-item-pickup.jsonl",
+      "reason": "未知field",
+      "expected_fragment": "未知data field"
+    },
+    {
+      "file": "missing-event-id-multi-sync.jsonl",
+      "reason": "sync event_id欠落",
+      "expected_fragment": "required data.event_id"
+    },
+    {
+      "file": "unknown-event.jsonl",
+      "reason": "未知event",
+      "expected_fragment": "未知event"
+    },
+    {
+      "file": "nested-object-type-foreign-discovered.jsonl",
+      "reason": "object内type違い",
+      "expected_fragment": "data.pos.x"
+    },
+    {
+      "file": "unknown-top-level-field.jsonl",
+      "reason": "未知top-level field",
+      "expected_fragment": "未知top-level field"
+    },
+    {
+      "file": "missing-dimension-id.jsonl",
+      "reason": "dim=otherのdimension_id欠落",
+      "expected_fragment": "dim=otherではdata.dimension_idが必要"
+    },
+    {
+      "file": "missing-conditional-terminal-metrics.jsonl",
+      "reason": "自動player.quitのconditional terminal metrics欠落",
+      "expected_fragment": "conditional required data.echo_dropped_events"
+    },
+    {
+      "file": "unknown-ts-field.jsonl",
+      "reason": "ts envelopeの未知field",
+      "expected_fragment": "ts.monotonic_msは未知field"
+    }
+  ]
+}

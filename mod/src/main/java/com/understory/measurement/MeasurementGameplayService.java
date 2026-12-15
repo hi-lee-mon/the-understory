@@ -551,9 +551,10 @@ public final class MeasurementGameplayService {
         }
         JsonObject event = new JsonObject();
         long openInstance = service.noteUiBindOpen(player, !canChoose);
-        if (openInstance > 0L) {
-            event.addProperty("open_instance", openInstance);
+        if (openInstance <= 0L) {
+            return;
         }
+        event.addProperty("open_instance", openInstance);
         event.addProperty("read_only", !canChoose);
         event.addProperty("fragment_count", fragmentCount);
         event.addProperty("fragment_total", com.understory.chapter.ChapterEndingService.ENDING_FRAGMENT_TOTAL);

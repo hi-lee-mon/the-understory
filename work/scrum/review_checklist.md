@@ -380,3 +380,5 @@
 | D118 権威metadataの突合漏れ | HG-0107h実装レビューで検出した、event数だけを突合して `inspect.lore` のmethod=clientと実装source=hybridの不一致を通しかける型 | 2026-12-15 |
 | D119 分母単位の取り違え | HG-0107h実装レビューで検出した、再ログインありのper-person中央値をper-session集計で過小評価する型 | 2026-12-15 |
 | D120 長い副作用前の全件validate漏れ | 検証gate改善レビューで検出した、未知measurement runnerがstandard build開始後まで落ちない型 | 2026-12-15 |
+| D121 動的・後付けfieldのcontract漏れ | 計測contract実装レビューで検出した、観測済み行へだけ依存してecho drop動的counterやposthoc補助fieldを落とす型。emitter・append tool・dynamic key生成元まで見る | 2026-12-15 |
+| D122 未定義fallback定数の潜在化 | 計測contract実装レビューで検出した、主入力が非空の間だけ存在しないfallback定数参照が隠れる型。default/欠損経路を直接selftestする | 2026-12-15 |

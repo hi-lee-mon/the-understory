@@ -13,6 +13,8 @@ import sys
 import time
 from pathlib import Path
 
+import measurement_contract
+
 UUID_RE = re.compile(r"(?<![0-9a-fA-F])[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?![0-9a-fA-F])")
 TERMINAL = {"session.end", "player.quit"}
 
@@ -137,6 +139,11 @@ def main() -> int:
         "layer": "individual",
         "data": data,
     }
+    contract_errors = measurement_contract.validate_row(row, measurement_contract.load_contract(), "posthoc row")
+    if contract_errors:
+        for error in contract_errors:
+            print(error, file=sys.stderr)
+        return 1
     validate_no_private_text(row)
     with args.file.open("a", encoding="utf-8") as output:
         if not ends_newline:

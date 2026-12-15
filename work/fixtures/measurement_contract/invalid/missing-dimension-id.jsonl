@@ -1,0 +1,1 @@
+{"ts":{"tick":20,"wall_ms":1797312369836},"event":"session.start","tester_id":"T_CONTRACT","session_id":"T_CONTRACT-S1","build":"fixture-build","seed":"fixture-seed","dim":"other","pos":{"x":25,"y":66,"z":-120},"layer":"individual","data":{"route":"dustbin_self","zone":"drift_beach:landing_point","source":"server"}}

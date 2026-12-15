@@ -23,6 +23,7 @@
 
 ## 現在の作業
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
+- [HG-0304](work/handoff/nodes/HG-0304-measurement-event-contract.md) 48 eventのdata field契約を機械可読化し、fast gate・measurement runtime fixture・posthoc appendで実装語彙と集計consumerのずれを止める（Issue #275）
 
 ## 次に進める順序
 1. [HG-0108](work/handoff/nodes/HG-0108-chapter-production-base.md) 共通章状態・章schema v2・JSON/generator/lintを作り、第2章をデータ追加中心で作れるようにする（Issue #140）
