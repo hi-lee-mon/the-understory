@@ -34,9 +34,14 @@ bin/
 
 ### Minecraft Modding ###
 run/
+run-*/
 run-client*/
 run-regression/
 run-restart-regression/
+world/
+logs/
+server.properties
+eula.txt
 !**/src/**/run/
 **/src/generated/**/.cache/
 repo/
