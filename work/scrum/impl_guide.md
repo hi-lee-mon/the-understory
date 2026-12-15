@@ -17,6 +17,16 @@
 - サーバー起動時自動検証が回帰テストの役割。`-Dunderstory.<識別子>verify=true` で有効化。新しい検証はこのパターンに倣う
 - デバッグコマンドは権限レベル0に開放済み（`/understory ...`）
 
+## 所有者限定対象の検査表必須化（2026-12-16・HG-0110）
+
+**新しい容器・装置・搬出入経路を追加するチケットは、受入れ条件に以下を必須で含めること：**
+
+1. `OwnerPrivacyRegistry`（mod/src/main/java/com/understory/privacy/）への行追加——8観点（GUI/他人視点/hopper/破壊/死亡/dimension移動/server再起動/copyOnDeath）それぞれを server検査/クライアント手順/適用外（理由つき）へ分類し、privacyClass（OWNER_EXCLUSIVE/PROVENANCE_SHARED/PUBLIC）を正典根拠つきで宣言する
+2. server検査と分類した観点をVS-49で自動検査しPASSすること
+3. server→client payloadを追加する場合は `PayloadPrivacyRegistry` への宣言とlint通過
+
+判定語の意味は docs/32 §6-0 を参照——`held_for_return`は正典の物語分岐で漏洩ではない。`check_owner_privacy.py`/`check_payload_privacy.py` がfast gateで登録漏れを落とす。
+
 ## 実装の作法
 1. チケット（GitHub Issue）の受入れ条件をすべて満たす。「なぜ必要か」「どんな面白さに繋がるか」も読み、面白さを損なう判断をしない
 2. 仮の範囲の語彙（検証用状態/最小実体化/骨格——docs/75）を厳密に守り、本物の機構が必要な部分を仮実装で誤魔化さない
