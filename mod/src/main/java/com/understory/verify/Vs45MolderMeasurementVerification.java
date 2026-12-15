@@ -109,12 +109,12 @@ public final class Vs45MolderMeasurementVerification {
     private static void verifyChapterClearRows(ServerPlayer player) {
         resetPersonal(player);
         MolderEconomyService.setDegree(player, 8);
-        MolderEconomyService.applyChapterClearRecovery(player);
-        MolderEconomyService.applyChapterClearRecovery(player);
+        MolderEconomyService.applyChapterClearRecovery(player, com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL);
+        MolderEconomyService.applyChapterClearRecovery(player, com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL);
 
         resetPersonal(player);
         MolderEconomyService.setDegree(player, 2);
-        MolderEconomyService.applyChapterClearRecovery(player);
+        MolderEconomyService.applyChapterClearRecovery(player, com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL);
     }
 
     private static void verifyThresholdEffects(ServerPlayer player) {

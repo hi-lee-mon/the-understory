@@ -190,9 +190,9 @@ public final class Vs30MolderEconomyVerification {
                         && MolderEconomyService.meta(player).villageStayRecovered() == 1,
                 "村滞在10分で没腐度が-1される");
         MolderEconomyService.setDegree(player, 8);
-        MolderEconomyService.applyChapterClearRecovery(player);
+        MolderEconomyService.applyChapterClearRecovery(player, com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL);
         int afterFirst = MolderEconomyService.degree(player);
-        MolderEconomyService.applyChapterClearRecovery(player);
+        MolderEconomyService.applyChapterClearRecovery(player, com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL);
         check.expect(afterFirst == 3 && MolderEconomyService.degree(player) == 3,
                 "章クリアの救出-3と綴じ-2は-5として一度だけ適用される");
         check.expect(MolderEconomyService.degree(observer) == 0

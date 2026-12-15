@@ -21,11 +21,14 @@ public class EndingScreen extends Screen {
     private static final int UI_VERMILION = 0xFFB5442C;
     private static final int UI_FADED = 0xFF6A6E70;
 
+    private String chapterId = "";
     private String endingChoice;
     private String binderName;
     private int fragmentCount;
     private int fragmentTotal;
     private boolean canChoose;
+    private long generation;
+    private java.util.List<OpenEndingScreenPayload.EndingChoice> choices = java.util.List.of();
 
     public EndingScreen(OpenEndingScreenPayload payload) {
         super(Component.literal("白紙の最終頁"));
@@ -38,11 +41,14 @@ public class EndingScreen extends Screen {
     }
 
     private void apply(OpenEndingScreenPayload payload) {
+        this.chapterId = payload.chapterId();
         this.endingChoice = payload.endingChoice();
         this.binderName = payload.binderName();
         this.fragmentCount = payload.fragmentCount();
         this.fragmentTotal = payload.fragmentTotal();
         this.canChoose = payload.canChoose();
+        this.generation = payload.generation();
+        this.choices = payload.choices();
     }
 
     @Override
@@ -50,15 +56,18 @@ public class EndingScreen extends Screen {
         int centerX = this.width / 2;
         int y = this.height / 2 + 4;
         if (canChoose) {
-            addRenderableWidget(new EndingChoiceButton(centerX - 118, y, 236, 20,
-                    Component.literal("月を満ちさせる"), button -> select("full_moon")));
-            addRenderableWidget(new EndingChoiceButton(centerX - 118, y + 27, 236, 20,
-                    Component.literal("新月を受け入れる"), button -> select("new_moon")));
+            // 選択肢はpayloadのschema由来リストだけを映す。clientは数も文言も決めない。
+            int index = 0;
+            for (OpenEndingScreenPayload.EndingChoice choice : choices) {
+                addRenderableWidget(new EndingChoiceButton(centerX - 118, y + index * 27, 236, 20,
+                        Component.literal(choice.label()), button -> select(choice.id())));
+                index++;
+            }
         }
     }
 
     private void select(String choice) {
-        PacketDistributor.sendToServer(new SelectEndingPayload(choice));
+        PacketDistributor.sendToServer(new SelectEndingPayload(chapterId, choice, generation));
         if (this.minecraft != null) {
             this.minecraft.setScreen(null);
         }
@@ -89,19 +98,27 @@ public class EndingScreen extends Screen {
         drawFragmentPips(graphics, centerX, titleY + 32);
 
         if (!canChoose) {
-            String result = switch (endingChoice) {
-                case "full_moon" -> "綴じた結末：月を満ちさせる";
-                case "new_moon" -> "綴じた結末：新月を受け入れる";
-                default -> "まだ結末は綴じられていない";
-            };
+            String boundLabel = "";
+            for (OpenEndingScreenPayload.EndingChoice choice : choices) {
+                if (choice.id().equals(endingChoice)) {
+                    boundLabel = choice.label();
+                    break;
+                }
+            }
+            String result = boundLabel.isEmpty() ? "まだ結末は綴じられていない" : "綴じた結末：" + boundLabel;
             graphics.drawCenteredString(this.font, UnderstoryFonts.body(result), centerX, this.height / 2 - 6, UI_INK);
             if (!binderName.isEmpty()) {
                 graphics.drawCenteredString(this.font, UnderstoryFonts.faded(binderName + "が綴じた結末"), centerX, this.height / 2 + 17, UI_FADED);
             }
             drawSeal(graphics, centerX + 88, this.height / 2 + 8);
         } else {
-            graphics.drawCenteredString(this.font, UnderstoryFonts.faded("満月の先：一度だけ収穫が起きる"), centerX, bottom - 45, UI_FADED);
-            graphics.drawCenteredString(this.font, UnderstoryFonts.faded("新月の先：宵の実が灯る"), centerX, bottom - 34, UI_FADED);
+            int hintY = bottom - 45;
+            for (OpenEndingScreenPayload.EndingChoice choice : choices) {
+                if (!choice.hint().isEmpty() && hintY < bottom - 20) {
+                    graphics.drawCenteredString(this.font, UnderstoryFonts.faded(choice.hint()), centerX, hintY, UI_FADED);
+                    hintY += 11;
+                }
+            }
             graphics.drawCenteredString(this.font, UnderstoryFonts.faded("一度綴じた結末は、あとから変えられない"), centerX, bottom - 18, UI_VERMILION);
         }
         super.render(graphics, mouseX, mouseY, partialTick);

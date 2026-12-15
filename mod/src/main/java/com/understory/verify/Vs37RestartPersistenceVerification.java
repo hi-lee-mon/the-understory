@@ -739,7 +739,7 @@ public final class Vs37RestartPersistenceVerification {
         check.expect(fixtureExists,
                 "legacy chapter fixtureがverify phase前にworld/dataへ注入されている");
         ChapterProgressData progress = ChapterProgressData.get(server);
-        ChapterProgressData.ChapterRecord chapter = progress.chapter(ChapterEndingService.CHAPTER01);
+        ChapterProgressData.ChapterRecord chapter = progress.chapter(ChapterProgressData.CHAPTER01_CANONICAL);
         check.expect(ChapterProgressData.ENDING_FULL_MOON.equals(chapter.ending)
                         && chapter.effectFlag("farm_full", "built")
                         && chapter.effectInt("farm_full", "farm_schema_version") == 2

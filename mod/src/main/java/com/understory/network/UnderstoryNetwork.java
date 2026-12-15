@@ -64,7 +64,7 @@ public final class UnderstoryNetwork {
                 SelectEndingPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (context.player() instanceof net.minecraft.server.level.ServerPlayer player) {
-                        com.understory.chapter.ChapterEndingService.handleSelect(player, payload.endingChoice());
+                        com.understory.chapter.ChapterEndingService.handleSelect(player, payload.chapterId(), payload.endingChoice(), payload.generation());
                     }
                 }));
         registrar.playToServer(

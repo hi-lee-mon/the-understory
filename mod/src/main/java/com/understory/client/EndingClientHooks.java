@@ -16,7 +16,7 @@ public final class EndingClientHooks {
     private static long blackoutStartedAt = -1L;
     private static int blackoutDurationTicks = 1;
     private static long visualEndsAt = -1L;
-    private static String visualChoice = "";
+    private static String visualPalette = "";
 
     private EndingClientHooks() {
     }
@@ -47,7 +47,7 @@ public final class EndingClientHooks {
     public static void handleVisual(EndingVisualPayload payload) {
         if (Minecraft.getInstance().level != null) {
             visualEndsAt = Minecraft.getInstance().level.getGameTime() + payload.durationTicks();
-            visualChoice = payload.endingChoice();
+            visualPalette = payload.palette();
         }
     }
 
@@ -98,19 +98,27 @@ public final class EndingClientHooks {
         if (visualEndsAt >= 0L) {
             long remaining = visualEndsAt - now;
             if (remaining >= 0L) {
-                int color = "new_moon".equals(visualChoice) ? 0x40B46A32 : 0x405F7FA8;
-                event.getGuiGraphics().fill(0, 0, width, height, color);
+                event.getGuiGraphics().fill(0, 0, width, height, paletteColor(visualPalette));
             } else {
                 visualEndsAt = -1L;
-                visualChoice = "";
+                visualPalette = "";
             }
         }
+    }
+
+    /** paletteキーから色への解決だけを持つ。結末IDや章IDへは依存しない。 */
+    private static int paletteColor(String palette) {
+        return switch (palette == null ? "" : palette) {
+            case "amber" -> 0x40B46A32;
+            case "moonlight" -> 0x405F7FA8;
+            default -> 0x405A636B;
+        };
     }
 
     public static void clear(ClientPlayerNetworkEvent.LoggingOut event) {
         blackoutEndsAt = -1L;
         blackoutStartedAt = -1L;
         visualEndsAt = -1L;
-        visualChoice = "";
+        visualPalette = "";
     }
 }

@@ -136,7 +136,7 @@ public final class Vs44ClientPerformanceMeasurementVerification {
 
             service.handleEcho(player, echo(MeasurementClientEventPayload.EchoKind.UI_BIND_CLOSE,
                     0L, 0L, 0, false, ""));
-            MeasurementGameplayService.recordUiBindOpen(player, false, 2);
+            MeasurementGameplayService.recordUiBindOpen(player, false, 2, 4);
             net.minecraft.core.BlockPos transferTarget = player.blockPosition().offset(1024, 0, 1024);
             service.beginTransferBurst(player, "dustbin_self", country.dimension(), System.nanoTime());
             service.noteTransferBurstDestination(player, transferTarget);

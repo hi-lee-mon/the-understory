@@ -24,8 +24,8 @@ public final class ContentRegistries {
 
     public static final Set<String> RESCUER_BEHAVIORS = Set.of("move_to_village");
 
-    /** HG-0108c/dで実装されるまでactive登録は空。contract上のplanned entryはruntimeへ登録しない。 */
-    public static final Set<String> GAMEPLAY_ADAPTERS = Set.of();
+    /** HG-0108c：第1章adapterをactive化。ENDING_EFFECT_TYPESはdでtyped lifecycleへ移すまで空のまま。 */
+    public static final Set<String> GAMEPLAY_ADAPTERS = Set.of("moon_wolf_chapter01");
     public static final Set<String> ENDING_EFFECT_TYPES = Set.of();
 
     private ContentRegistries() {

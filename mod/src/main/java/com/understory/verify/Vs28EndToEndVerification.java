@@ -50,6 +50,7 @@ import com.understory.world.SharedChronicleData;
 import com.understory.world.SharedWorldStateData;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -253,11 +254,11 @@ public final class Vs28EndToEndVerification {
         small.resetForTest();
         wolfData.resetForTest();
         cycle.resetForTest();
-        resetRecord(chapters.chapter(ChapterEndingService.CHAPTER01));
+        resetRecord(chapters.chapter(ChapterProgressData.CHAPTER01_CANONICAL));
         for (UUID owner : List.of(PLAYER_A, PLAYER_B, PLAYER_C)) {
             placements.clearPlacementPrefixForVerification(ContentPlacementIds.discardObjectOwnerPrefix(owner));
             placements.clearPlacementPrefixForVerification(ContentPlacementIds.originDeliveryOwnerPrefix(owner));
-            placements.clearPlacementPrefixForVerification(ContentPlacementIds.journalCopy(ChapterEndingService.CHAPTER01, owner));
+            placements.clearPlacementPrefixForVerification(ContentPlacementIds.journalCopy(ChapterProgressData.CHAPTER01_CANONICAL, owner));
         }
         for (String placementId : RESET_STATIC_PICKUPS) {
             placements.clearPlacement(placementId);
@@ -474,7 +475,7 @@ public final class Vs28EndToEndVerification {
         }
         check.expect(pagesPicked == 9,
                 "頁1〜5と結末の欠片4個がクリティカルパス沿いで拾える picked=" + pagesPicked);
-        check.expect(ChapterEndingService.endingFragmentCount(first) == ChapterEndingService.ENDING_FRAGMENT_TOTAL,
+        check.expect(ChapterEndingService.endingFragmentCount(first, ChapterProgressData.CHAPTER01_CANONICAL) == fragmentTotal(),
                 "結末の欠片が4/4集まる");
 
         SalvageObjectEntity basketObject = VerificationWorld.findSalvageObject(country, "understory:chapter01/moon_forest/picking_basket", COUNTRY_WIDE_BOX);
@@ -557,29 +558,29 @@ public final class Vs28EndToEndVerification {
 
     private static void verifyEndingVillageAndReturn(VerificationChecker check, MinecraftServer server, ServerLevel country,
                                                      ServerLevel overworld, ServerPlayer first, ServerPlayer second, ServerPlayer lateJoiner) {
-        ChapterEndingService.ensureFinalPage(first);
-        ChapterEndingService.ensureFinalPage(second);
+        ChapterEndingService.ensureFinalPage(first, ChapterProgressData.CHAPTER01_CANONICAL);
+        ChapterEndingService.ensureFinalPage(second, ChapterProgressData.CHAPTER01_CANONICAL);
         check.expect(countItem(first, UnderstoryItems.BLANK_FINAL_PAGE.get()) == 1
                         && countItem(second, UnderstoryItems.BLANK_FINAL_PAGE.get()) == 1,
                 "撃破参加者へ白紙の最終頁が1枚ずつ届く");
-        ChapterEndingService.openEndingScreen(first);
+        ChapterEndingService.openEndingScreen(first, ChapterProgressData.CHAPTER01_CANONICAL);
         VerificationPlayers.CapturingPackets firstPackets = (VerificationPlayers.CapturingPackets) first.connection;
         check.expect(firstPackets.lastOpenEndingScreen() != null && firstPackets.lastOpenEndingScreen().canChoose(),
                 "2択の結末綴じ画面が開く");
 
-        ChapterEndingService.handleSelect(first, "full_moon");
-        ChapterProgressData.ChapterRecord record = ChapterProgressData.get(server).chapter(ChapterEndingService.CHAPTER01);
+        selectEnding(first, "full_moon");
+        ChapterProgressData.ChapterRecord record = ChapterProgressData.get(server).chapter(ChapterProgressData.CHAPTER01_CANONICAL);
         check.expect(ChapterProgressData.ENDING_FULL_MOON.equals(record.ending)
                         && PLAYER_A.toString().equals(record.binderUuid)
                         && NAME_A.equals(record.binderName),
                 "先着の結末Aが共有記録へ一度だけ綴じられる");
-        ChapterEndingService.handleSelect(second, "new_moon");
+        selectEnding(second, "new_moon");
         check.expect(ChapterProgressData.ENDING_FULL_MOON.equals(record.ending),
                 "後発の別選択は先着不可逆を崩せない");
-        check.expect("binder".equals(PlayerChapterStates.get(first).chapter(ChapterEndingService.CHAPTER01).endingRole())
-                        && "witness".equals(PlayerChapterStates.get(second).chapter(ChapterEndingService.CHAPTER01).endingRole()),
+        check.expect("binder".equals(PlayerChapterStates.get(first).chapter(ChapterProgressData.CHAPTER01_CANONICAL).endingRole())
+                        && "witness".equals(PlayerChapterStates.get(second).chapter(ChapterProgressData.CHAPTER01_CANONICAL).endingRole()),
                 "綴じた者と見届けた者が個別層で分かれる");
-        for (int i = 0; i < ChapterEndingService.BLACKOUT_TICKS; i++) {
+        for (int i = 0; i < blackoutTicks(); i++) {
             ChapterEndingService.tick(server);
         }
         check.expect(record.worldEffectsApplied
@@ -614,7 +615,7 @@ public final class Vs28EndToEndVerification {
         BlockPos archive = driftAnchor("village_archive_plot").orElse(new BlockPos(-91, 66, -1));
         lateJoiner.moveTo(archive.getX() + 0.5D, archive.getY() + 1.0D, archive.getZ() + 0.5D, 0.0F, 0.0F);
         VillageContentService.syncJournalCopies(lateJoiner);
-        String copyId = ContentPlacementIds.journalCopy(ChapterEndingService.CHAPTER01, PLAYER_C);
+        String copyId = ContentPlacementIds.journalCopy(ChapterProgressData.CHAPTER01_CANONICAL, PLAYER_C);
         SalvageObjectEntity copy = VerificationWorld.findSalvageObject(country, copyId, new AABB(archive).inflate(10.0D, 6.0D, 10.0D));
         check.expect(copy != null && copy.targetUuid().isPresent() && PLAYER_C.equals(copy.targetUuid().orElseThrow())
                         && copy.broadcastToPlayer(lateJoiner) && !copy.broadcastToPlayer(first) && !copy.broadcastToPlayer(second),
@@ -651,9 +652,9 @@ public final class Vs28EndToEndVerification {
                     || id.startsWith(ContentPlacementIds.originDeliveryOwnerPrefix(PLAYER_A))
                     || id.startsWith(ContentPlacementIds.originDeliveryOwnerPrefix(PLAYER_B))
                     || id.startsWith(ContentPlacementIds.originDeliveryOwnerPrefix(PLAYER_C))
-                    || id.startsWith(ContentPlacementIds.journalCopy(ChapterEndingService.CHAPTER01, PLAYER_A))
-                    || id.startsWith(ContentPlacementIds.journalCopy(ChapterEndingService.CHAPTER01, PLAYER_B))
-                    || id.startsWith(ContentPlacementIds.journalCopy(ChapterEndingService.CHAPTER01, PLAYER_C))) {
+                    || id.startsWith(ContentPlacementIds.journalCopy(ChapterProgressData.CHAPTER01_CANONICAL, PLAYER_A))
+                    || id.startsWith(ContentPlacementIds.journalCopy(ChapterProgressData.CHAPTER01_CANONICAL, PLAYER_B))
+                    || id.startsWith(ContentPlacementIds.journalCopy(ChapterProgressData.CHAPTER01_CANONICAL, PLAYER_C))) {
                 entity.discard();
             }
         }
@@ -868,4 +869,20 @@ public final class Vs28EndToEndVerification {
         check.finish("vs28");
     }
 
+
+    private static int blackoutTicks() {
+        var chapter = UnderstoryContentManager.chapter(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, ChapterProgressData.CHAPTER01_CANONICAL));
+        return chapter == null ? 200 : chapter.ending().map(e -> e.blackout().durationTicks()).orElse(200);
+    }
+
+    private static int fragmentTotal() {
+        var chapter = UnderstoryContentManager.chapter(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, ChapterProgressData.CHAPTER01_CANONICAL));
+        return chapter == null ? 0 : chapter.ending().map(e -> e.fragmentCount()).orElse(0);
+    }
+
+    /** clientの正規flowどおり、開かれた画面のgenerationを読んで選択を送るtest helper。 */
+    private static void selectEnding(ServerPlayer player, String choice) {
+        long generation = ChapterProgressData.get(player.server).chapter(ChapterProgressData.CHAPTER01_CANONICAL).screenGeneration;
+        ChapterEndingService.handleSelect(player, ChapterProgressData.CHAPTER01_CANONICAL, choice, generation);
+    }
 }

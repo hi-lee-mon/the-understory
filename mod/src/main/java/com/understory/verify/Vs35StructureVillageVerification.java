@@ -1180,7 +1180,7 @@ public final class Vs35StructureVillageVerification {
 
     private static void verifyLegacyFarmMigration(VerificationChecker check, MinecraftServer server) {
         ChapterProgressData progress = ChapterProgressData.get(server);
-        ChapterProgressData.ChapterRecord record = progress.chapter(ChapterEndingService.CHAPTER01);
+        ChapterProgressData.ChapterRecord record = progress.chapter(ChapterProgressData.CHAPTER01_CANONICAL);
         boolean oldWorldEffects = record.worldEffectsApplied;
         net.minecraft.nbt.CompoundTag oldFarmState = record.effectState("farm_full");
         String oldEnding = record.ending;

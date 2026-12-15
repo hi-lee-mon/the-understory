@@ -460,7 +460,7 @@ public final class MoonWolfService {
 
     private static void updateElder(ServerLevel level, MoonWolfData data) {
         if (com.understory.chapter.ChapterProgressData.get(level.getServer())
-                .chapter(com.understory.chapter.ChapterEndingService.CHAPTER01).effectFlag("rescuer_move", "completed")) {
+                .chapter(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL).effectFlag("rescuer_move", "completed")) {
             // VS-26で村へ救出した後は村側を正本にし、林側の戦闘演出が翁を探して再配置へ走らないようにする。
             return;
         }

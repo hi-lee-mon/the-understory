@@ -210,9 +210,10 @@ public final class Vs11SchemaVerification {
         check.expect(ContentRegistries.STRUCTURE_KINDS.contains("moon_view_hut")
                         && ContentRegistries.NPC_ROLES.contains("moon_viewing_elder")
                         && ContentRegistries.RESCUER_BEHAVIORS.contains("move_to_village")
-                        && ContentRegistries.GAMEPLAY_ADAPTERS.isEmpty()
+                        && ContentRegistries.GAMEPLAY_ADAPTERS.contains("moon_wolf_chapter01")
+                        && !ContentRegistries.GAMEPLAY_ADAPTERS.contains("chapter02_test")
                         && ContentRegistries.ENDING_EFFECT_TYPES.isEmpty(),
-                "content registry: activeなkind/role/behaviorを登録しplanned機構を本番登録しない");
+                "content registry: activeなkind/role/behavior/adapterを登録しplanned機構を本番登録しない");
         ContentDefinitions.GuidanceChannelDefinition guidance = UnderstoryContentManager.guidanceChannels().get(GUIDANCE_BEACH);
         check.expect(guidance != null
                         && guidance.primaryChannels().contains("C1")

@@ -53,6 +53,10 @@ public final class UnderstoryDataComponents {
     public static final Supplier<DataComponentType<Boolean>> SMALL_ENCOUNTER_EXPOSED = COMPONENTS.registerComponentType("small_encounter_exposed",
             builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
 
+    /** HG-0108c：白紙の最終頁が属する章ID。複数章の頁が混ざっても対応章へだけ使えるようにする。 */
+    public static final Supplier<DataComponentType<String>> FINAL_PAGE_CHAPTER = COMPONENTS.registerComponentType("final_page_chapter",
+            builder -> builder.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
+
     private UnderstoryDataComponents() {
     }
 }

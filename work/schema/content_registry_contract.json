@@ -187,9 +187,8 @@
       "entries": [
         {
           "id": "moon_wolf_chapter01",
-          "status": "planned",
-          "scope": "production",
-          "target_issue": 284
+          "status": "active",
+          "scope": "production"
         },
         {
           "id": "chapter02_test",

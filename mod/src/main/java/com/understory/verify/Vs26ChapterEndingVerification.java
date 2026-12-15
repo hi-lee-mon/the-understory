@@ -13,7 +13,10 @@ import com.understory.encounter.MoonWolfService;
 import com.understory.item.UnderstoryItems;
 import com.understory.moonlight.MoonlightCycleData;
 import com.understory.network.OpenBookPayload;
+import com.understory.network.EndingBlackoutPayload;
+import com.understory.network.EndingVisualPayload;
 import com.understory.network.OpenEndingScreenPayload;
+import com.understory.network.SelectEndingPayload;
 import com.understory.salvage.SalvageObjectEntity;
 import com.understory.village.VillageBookService;
 import com.understory.village.VillageNpcService;
@@ -22,12 +25,14 @@ import com.understory.village.VillageReportData;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -101,7 +106,7 @@ public final class Vs26ChapterEndingVerification {
             verifyBindingAndRegistries(check, server, progress, binder, witness, binderPackets, witnessPackets);
             verifyEndingBranch(check, server, level, progress, cycle, binder, witness, binderPackets,
                     ChapterProgressData.ENDING_FULL_MOON);
-            resetRecord(progress.chapter(ChapterEndingService.CHAPTER01));
+            resetRecord(progress.chapter(ChapterProgressData.CHAPTER01_CANONICAL));
             verifyEndingBranch(check, server, level, progress, cycle, binder, witness, binderPackets,
                     ChapterProgressData.ENDING_NEW_MOON);
             verifyBooks(check, server, binder, binderPackets);
@@ -135,24 +140,123 @@ public final class Vs26ChapterEndingVerification {
             discards = discards.withAcquiredLore("understory:chapter01_end0" + i);
         }
         binder.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), discards);
-        check.expect(ChapterEndingService.endingFragmentCount(binder) == 3, "結末の欠片収集数3/4を読める");
-        ChapterEndingService.ensureFinalPage(binder);
+        check.expect(ChapterEndingService.endingFragmentCount(binder, ChapterProgressData.CHAPTER01_CANONICAL) == 3, "結末の欠片収集数3/4を読める");
+        ChapterEndingService.ensureFinalPage(binder, ChapterProgressData.CHAPTER01_CANONICAL);
         check.expect(binder.getInventory().countItem(UnderstoryItems.BLANK_FINAL_PAGE.get()) == 1,
                 "白紙の最終頁を受け取れる");
-        ChapterEndingService.ensureFinalPage(binder);
+        ChapterEndingService.ensureFinalPage(binder, ChapterProgressData.CHAPTER01_CANONICAL);
         check.expect(binder.getInventory().countItem(UnderstoryItems.BLANK_FINAL_PAGE.get()) == 1,
                 "最終頁の補充は重複量産しない");
-        ChapterEndingService.openEndingScreen(binder);
+        ChapterEndingService.openEndingScreen(binder, ChapterProgressData.CHAPTER01_CANONICAL);
         OpenEndingScreenPayload payload = packets.lastOpenEndingScreen();
         check.expect(payload != null && payload.canChoose() && payload.fragmentCount() == 3 && payload.fragmentTotal() == 4,
                 "結末綴じ画面へ未選択状態と欠片数が同期される");
-        check.expect(ChapterEndingService.ENDING_FRAGMENT_TOTAL == 4, "第1章の結末の欠片総数は4");
-        ChapterEndingService.handleSelect(binder, "withered_third_choice");
-        ChapterProgressData.ChapterRecord record = ChapterProgressData.get(binder.server).chapter(ChapterEndingService.CHAPTER01);
+        check.expect(fragmentTotal() == 4, "第1章の結末の欠片総数は4");
+        selectEnding(binder, "withered_third_choice");
+        ChapterProgressData.ChapterRecord record = ChapterProgressData.get(binder.server).chapter(ChapterProgressData.CHAPTER01_CANONICAL);
         check.expect(!record.isBound(), "第三項相当の不正な選択は受理されない");
-        ChapterEndingService.handleSelect(binder, "full_moon");
+        selectEnding(binder, "full_moon");
         check.expect(!record.isBound(), "撃破前には正規2択のパケットでも結末を綴れない");
-        check.expect(ChapterEndingService.BLACKOUT_TICKS == 200, "幕切れは約10秒=200tick");
+        check.expect(blackoutTicks() == 200, "幕切れは約10秒=200tick");
+        verifyWireAndRejection(check, binder, packets);
+    }
+
+    /** HG-0108c：payload codecのwire roundtripと、章ID/選択肢/generation/別章の頁のserver拒否を固定する。 */
+    private static void verifyWireAndRejection(VerificationChecker check, ServerPlayer binder, VerificationPlayers.CapturingPackets packets) {
+        MinecraftServer server = binder.server;
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), server.registryAccess());
+        OpenEndingScreenPayload open = new OpenEndingScreenPayload("chapter01_moon_forest", "", "", 3, 4, true, 7L,
+                java.util.List.of(new OpenEndingScreenPayload.EndingChoice("full_moon", "月を満ちさせる", "満月の先"),
+                        new OpenEndingScreenPayload.EndingChoice("new_moon", "新月を受け入れる", "新月の先")));
+        OpenEndingScreenPayload.STREAM_CODEC.encode(buf, open);
+        OpenEndingScreenPayload openRoundtrip = OpenEndingScreenPayload.STREAM_CODEC.decode(buf);
+        check.expect(openRoundtrip.chapterId().equals(open.chapterId()) && openRoundtrip.generation() == 7L
+                        && openRoundtrip.choices().size() == 2
+                        && openRoundtrip.choices().get(0).id().equals("full_moon")
+                        && openRoundtrip.choices().get(0).label().equals("月を満ちさせる")
+                        && openRoundtrip.choices().get(0).hint().equals("満月の先")
+                        && openRoundtrip.choices().get(1).id().equals("new_moon"),
+                "wire: OpenEndingScreenPayloadが章ID・generation・選択肢id/label/hintをroundtripする");
+        SelectEndingPayload.STREAM_CODEC.encode(buf, new SelectEndingPayload("chapter01_moon_forest", "full_moon", 7L));
+        SelectEndingPayload selectRoundtrip = SelectEndingPayload.STREAM_CODEC.decode(buf);
+        check.expect(selectRoundtrip.chapterId().equals("chapter01_moon_forest")
+                        && selectRoundtrip.endingChoice().equals("full_moon") && selectRoundtrip.generation() == 7L,
+                "wire: SelectEndingPayloadが章ID・選択肢・generationをroundtripする");
+        EndingBlackoutPayload.STREAM_CODEC.encode(buf, new EndingBlackoutPayload("chapter01_moon_forest", 200));
+        EndingBlackoutPayload blackoutRoundtrip = EndingBlackoutPayload.STREAM_CODEC.decode(buf);
+        check.expect(blackoutRoundtrip.chapterId().equals("chapter01_moon_forest") && blackoutRoundtrip.durationTicks() == 200,
+                "wire: EndingBlackoutPayloadが章IDと時間をroundtripする");
+        EndingVisualPayload.STREAM_CODEC.encode(buf, new EndingVisualPayload("chapter01_moon_forest", "new_moon", "amber", 200));
+        EndingVisualPayload visualRoundtrip = EndingVisualPayload.STREAM_CODEC.decode(buf);
+        check.expect(visualRoundtrip.chapterId().equals("chapter01_moon_forest")
+                        && visualRoundtrip.endingChoice().equals("new_moon")
+                        && visualRoundtrip.palette().equals("amber") && visualRoundtrip.durationTicks() == 200,
+                "wire: EndingVisualPayloadが章ID・結末・palette・時間をroundtripする");
+        buf.release();
+
+        // 画面payloadは章ID・schema選択肢・現在generationを映す。
+        ChapterProgressData.ChapterRecord record = ChapterProgressData.get(server).chapter(ChapterProgressData.CHAPTER01_CANONICAL);
+        ChapterEndingService.openEndingScreen(binder, ChapterProgressData.CHAPTER01_CANONICAL);
+        OpenEndingScreenPayload livePayload = packets.lastOpenEndingScreen();
+        check.expect(livePayload != null
+                        && livePayload.chapterId().equals(ChapterProgressData.CHAPTER01_CANONICAL)
+                        && livePayload.generation() == record.screenGeneration
+                        && livePayload.choices().size() == 2
+                        && livePayload.choices().stream().anyMatch(c -> c.id().equals("full_moon") && c.label().equals("月を満ちさせる") && !c.hint().isEmpty())
+                        && livePayload.choices().stream().anyMatch(c -> c.id().equals("new_moon") && c.label().equals("新月を受け入れる")),
+                "wire: 開かれた画面が章ID・schema選択肢・現在generationを同期する");
+
+        // 章ID欠損・未知章・別章の選択は、boss完了後でも確定できない。
+        MoonWolfService.data(server).state(com.understory.encounter.MoonWolfData.CombatState.COMPLETED);
+        ChapterEndingService.handleSelect(binder, "", "full_moon", record.screenGeneration);
+        check.expect(!record.isBound(), "wire: 章ID欠損の選択は受理されない");
+        ChapterEndingService.handleSelect(binder, "chapter02_unread_harbor", "full_moon", record.screenGeneration);
+        check.expect(!record.isBound(), "wire: adapterのない別章への選択は受理されない");
+        ChapterEndingService.handleSelect(binder, "chapter99_unknown", "full_moon", record.screenGeneration);
+        check.expect(!record.isBound(), "wire: 未知の章IDへの選択は受理されない");
+        ChapterEndingService.handleSelect(binder, ChapterProgressData.CHAPTER01_CANONICAL, "full_moon", record.screenGeneration + 99L);
+        check.expect(!record.isBound(), "wire: 未来generationの古い画面送信は受理されない");
+        check.expect(!record.isBound() && record.screenGeneration == 0L,
+                "wire: 拒否だけではgenerationも結末も進まない");
+        MoonWolfService.data(server).state(com.understory.encounter.MoonWolfData.CombatState.PATROL);
+
+        // 別章の頁は対象章へ充当できない。componentのない旧頁は第1章として読める。
+        ItemStack otherChapterPage = new ItemStack(UnderstoryItems.BLANK_FINAL_PAGE.get());
+        otherChapterPage.set(com.understory.item.UnderstoryDataComponents.FINAL_PAGE_CHAPTER.get(), "chapter02_unread_harbor");
+        binder.getInventory().add(otherChapterPage.copy());
+        check.expect(ChapterEndingService.countFinalPages(binder, ChapterProgressData.CHAPTER01_CANONICAL) == 1,
+                "wire: 別章の最終頁は対象章の枚数へ数えない");
+        check.expect("chapter02_unread_harbor".equals(ChapterEndingService.chapterIdOfPage(otherChapterPage)),
+                "wire: component付きの頁は自分の章IDを返す");
+        ItemStack legacyPage = new ItemStack(UnderstoryItems.BLANK_FINAL_PAGE.get());
+        check.expect(ChapterProgressData.CHAPTER01_CANONICAL.equals(ChapterEndingService.chapterIdOfPage(legacyPage)),
+                "wire: componentのない旧頁は第1章として読める");
+        int before = ChapterEndingService.countFinalPages(binder, ChapterProgressData.CHAPTER01_CANONICAL);
+        binder.getInventory().add(legacyPage.copy());
+        check.expect(ChapterEndingService.countFinalPages(binder, ChapterProgressData.CHAPTER01_CANONICAL) == before + 1,
+                "wire: 旧頁は第1章の未綴じ頁として数えられる");
+        // fixtureが作ったitemは検証内で除去し、後続の受領確認へ残さない。
+        // 新規発行済みの正規頁（component付き）は残し、別章頁とcomponent無し頁だけを外す。
+        for (int slot = 0; slot < binder.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = binder.getInventory().getItem(slot);
+            if (!stack.isEmpty() && stack.is(UnderstoryItems.BLANK_FINAL_PAGE.get())
+                    && !ChapterProgressData.CHAPTER01_CANONICAL.equals(
+                            stack.get(com.understory.item.UnderstoryDataComponents.FINAL_PAGE_CHAPTER.get()))) {
+                binder.getInventory().setItem(slot, ItemStack.EMPTY);
+            }
+        }
+        boolean issuedPageHasComponent = false;
+        for (int slot = 0; slot < binder.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = binder.getInventory().getItem(slot);
+            if (!stack.isEmpty() && stack.is(UnderstoryItems.BLANK_FINAL_PAGE.get())
+                    && ChapterProgressData.CHAPTER01_CANONICAL.equals(
+                            stack.get(com.understory.item.UnderstoryDataComponents.FINAL_PAGE_CHAPTER.get()))) {
+                issuedPageHasComponent = true;
+            }
+        }
+        check.expect(issuedPageHasComponent
+                        && ChapterEndingService.countFinalPages(binder, ChapterProgressData.CHAPTER01_CANONICAL) == 1,
+                "wire: 新規発行の最終頁は必ず章ID componentを持ち別章頁は残らない");
     }
 
     private static void verifyBindingAndRegistries(VerificationChecker check, MinecraftServer server, ChapterProgressData progress,
@@ -161,37 +265,37 @@ public final class Vs26ChapterEndingVerification {
                                                    VerificationPlayers.CapturingPackets witnessPackets) {
         MoonWolfService.data(server).addParticipant(witness.getUUID());
         MoonWolfService.data(server).state(com.understory.encounter.MoonWolfData.CombatState.COMPLETED);
-        ChapterEndingService.handleSelect(binder, "full_moon");
-        ChapterProgressData.ChapterRecord record = progress.chapter(ChapterEndingService.CHAPTER01);
+        selectEnding(binder, "full_moon");
+        ChapterProgressData.ChapterRecord record = progress.chapter(ChapterProgressData.CHAPTER01_CANONICAL);
         check.expect(ChapterProgressData.ENDING_FULL_MOON.equals(record.ending),
                 "先着の結末Aが共有層へ記録される");
         check.expect(binder.getUUID().toString().equals(record.binderUuid) && "vs26_binder".equals(record.binderName),
                 "綴じた者が共有記録へ残る");
-        check.expect(record.blackoutTicksRemaining == ChapterEndingService.BLACKOUT_TICKS,
+        check.expect(record.blackoutTicksRemaining == blackoutTicks(),
                 "結末確定で暗転カウントダウンが始まる");
         check.expect(binderPackets.lastEndingBlackout() != null
-                        && binderPackets.lastEndingBlackout().durationTicks() == ChapterEndingService.BLACKOUT_TICKS
+                        && binderPackets.lastEndingBlackout().durationTicks() == blackoutTicks()
                         && witnessPackets.lastEndingBlackout() != null,
                 "綴じた者と近くの見届けた者へ暗転通知が届く");
         check.expect(binderPackets.lastSoundEvent() == com.understory.sound.UnderstorySoundEvents.UI_PAGE_BIND.get()
                         && witnessPackets.lastSoundEvent() == com.understory.sound.UnderstorySoundEvents.UI_PAGE_BIND.get(),
                 "暗転中の綴じ音が距離に潰されず各プレイヤーへ直接届く");
-        check.expect("binder".equals(PlayerChapterStates.get(binder).chapter(ChapterEndingService.CHAPTER01).endingRole()),
+        check.expect("binder".equals(PlayerChapterStates.get(binder).chapter(ChapterProgressData.CHAPTER01_CANONICAL).endingRole()),
                 "綴じた者の個人記録はbinderになる");
-        ChapterEndingService.handleSelect(witness, "new_moon");
+        selectEnding(witness, "new_moon");
         check.expect(ChapterProgressData.ENDING_FULL_MOON.equals(record.ending),
                 "後から別結末を選んでも先着不可逆で変わらない");
-        check.expect("witness".equals(PlayerChapterStates.get(witness).chapter(ChapterEndingService.CHAPTER01).endingRole())
+        check.expect("witness".equals(PlayerChapterStates.get(witness).chapter(ChapterProgressData.CHAPTER01_CANONICAL).endingRole())
                         && record.witnessNames.contains("vs26_witness"),
                 "見届けた者の個人記録はwitnessに分かれる");
         CompoundTag saved = progress.save(new CompoundTag(), server.overworld().registryAccess());
         ChapterProgressData restored = ChapterProgressData.load(saved, server.overworld().registryAccess());
-        ChapterProgressData.ChapterRecord restoredRecord = restored.chapter(ChapterEndingService.CHAPTER01);
+        ChapterProgressData.ChapterRecord restoredRecord = restored.chapter(ChapterProgressData.CHAPTER01_CANONICAL);
         check.expect(restoredRecord.ending.equals(record.ending) && restoredRecord.binderUuid.equals(record.binderUuid)
                         && restoredRecord.witnessNames.contains("vs26_witness"),
                 "共有の結末記録がSavedData保存/復元を往復する");
-        ChapterEndingService.updatePersonalRegistry(witness, progress, record);
-        PlayerChapterStates.ChapterState registry = PlayerChapterStates.get(witness).chapter(ChapterEndingService.CHAPTER01);
+        ChapterEndingService.updatePersonalRegistry(witness, progress, ChapterProgressData.CHAPTER01_CANONICAL, record);
+        PlayerChapterStates.ChapterState registry = PlayerChapterStates.get(witness).chapter(ChapterProgressData.CHAPTER01_CANONICAL);
         check.expect("bound".equals(registry.registryState()),
                 "章進行状態が個別層派生レジストリへ写る");
         check.expect("chapter02_unread_harbor".equals(registry.forecastTarget()),
@@ -203,11 +307,11 @@ public final class Vs26ChapterEndingVerification {
                                            ServerPlayer binder, ServerPlayer witness,
                                            VerificationPlayers.CapturingPackets binderPackets,
                                            String choice) {
-        ChapterProgressData.ChapterRecord record = progress.chapter(ChapterEndingService.CHAPTER01);
+        ChapterProgressData.ChapterRecord record = progress.chapter(ChapterProgressData.CHAPTER01_CANONICAL);
         if (!record.isBound()) {
-            ChapterEndingService.handleSelect(binder, choice);
+            selectEnding(binder, choice);
         }
-        for (int i = 0; i < ChapterEndingService.BLACKOUT_TICKS; i++) {
+        for (int i = 0; i < blackoutTicks(); i++) {
             ChapterEndingService.tick(server);
         }
         check.expect(record.worldEffectsApplied, choice + "：暗転後に世界差分が一度だけ適用される");
@@ -250,7 +354,7 @@ public final class Vs26ChapterEndingVerification {
                 choice + "：手紙の束が翁の机へ移される");
 
         ChapterEndingService.evaluatePlayer(binder);
-        check.expect(PlayerChapterStates.get(binder).chapter(ChapterEndingService.CHAPTER01).previewWritten("chapter02_unread_harbor"),
+        check.expect(PlayerChapterStates.get(binder).chapter(ChapterProgressData.CHAPTER01_CANONICAL).previewWritten("chapter02_unread_harbor"),
                 choice + "：読まれなかった港の予告頁が図鑑へ綴じられる");
         if (ChapterProgressData.ENDING_FULL_MOON.equals(choice)) {
             OpenBookPayload book = binderPackets.lastOpenBook();
@@ -415,4 +519,20 @@ public final class Vs26ChapterEndingVerification {
         return anchor == null ? Optional.empty() : Optional.of(new BlockPos(anchor.position().x(), anchor.position().y(), anchor.position().z()));
     }
 
+
+    private static int blackoutTicks() {
+        var chapter = UnderstoryContentManager.chapter(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, ChapterProgressData.CHAPTER01_CANONICAL));
+        return chapter == null ? 200 : chapter.ending().map(e -> e.blackout().durationTicks()).orElse(200);
+    }
+
+    private static int fragmentTotal() {
+        var chapter = UnderstoryContentManager.chapter(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, ChapterProgressData.CHAPTER01_CANONICAL));
+        return chapter == null ? 0 : chapter.ending().map(e -> e.fragmentCount()).orElse(0);
+    }
+
+    /** clientの正規flowどおり、開かれた画面のgenerationを読んで選択を送るtest helper。 */
+    private static void selectEnding(ServerPlayer player, String choice) {
+        long generation = ChapterProgressData.get(player.server).chapter(ChapterProgressData.CHAPTER01_CANONICAL).screenGeneration;
+        ChapterEndingService.handleSelect(player, ChapterProgressData.CHAPTER01_CANONICAL, choice, generation);
+    }
 }

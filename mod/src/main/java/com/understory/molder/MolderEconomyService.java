@@ -187,12 +187,14 @@ public final class MolderEconomyService {
     }
 
     /** 章の救出 -3 と綴じ -2 を正典どおり同一機会で -5 として一度だけ適用する。 */
-    public static void applyChapterClearRecovery(ServerPlayer player) {
+    /** HG-0108c：章IDごとの回復済み集合を正本にする。同じ章で二重回復しない。 */
+    public static void applyChapterClearRecovery(ServerPlayer player, String chapterId) {
+        String canonicalChapterId = com.understory.chapter.ChapterProgressData.canonicalChapterId(chapterId);
         PlayerMolderState meta = meta(player);
-        if (meta.chapterRecovered(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL)) {
+        if (meta.chapterRecovered(canonicalChapterId)) {
             return;
         }
-        putMeta(player, meta.withChapterRecovered(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL));
+        putMeta(player, meta.withChapterRecovered(canonicalChapterId));
         int before = degree(player);
         int afterRescue = clampDegree(before - 3);
         int afterBind = clampDegree(afterRescue - 2);

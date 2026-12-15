@@ -51,7 +51,7 @@ BLACKOUT_KEYS = {"duration_ticks", "sound_interval_ticks"}
 FINAL_PAGE_KEYS = {"item_id", "title", "bind_target"}
 CHOICE_KEYS = {
     "id", "label", "axis", "canonical_text_id", "record_main_line", "body_pages",
-    "unchosen_echo", "visual", "effects",
+    "unchosen_echo", "visual", "effects", "hint",
 }
 EFFECT_KEYS = {"id", "type", "schema_version", "target_choices", "depends_on", "config"}
 POST_CLEAR_KEYS = {"arrival_visual", "measurement_hooks", "village_report_templates"}

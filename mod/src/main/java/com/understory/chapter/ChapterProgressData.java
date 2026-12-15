@@ -31,7 +31,7 @@ public class ChapterProgressData extends SavedData {
             "blackout_ticks_remaining", "world_effects_applied", "witness_names", "effect_states",
             "malformed_effect_states", "elder_rescued", "farm_built", "farm_schema_version",
             "village_light_added", "letters_moved", "report_issued", "harvest_spawned",
-            "starlights_placed", "forest_lights_placed");
+            "starlights_placed", "forest_lights_placed", "screen_generation");
 
     /** 章ごとの共有結果。個人の関与（綴じた/見届けた）は別の個別層へ書く。 */
     public static class ChapterRecord {
@@ -42,6 +42,8 @@ public class ChapterProgressData extends SavedData {
         public long blackoutEndsAt = -1L;
         public int blackoutTicksRemaining;
         public boolean worldEffectsApplied;
+        /** HG-0108c：綴じ確定のたびに進む画面世代。古い画面からの選択をserverが拒否するためのtoken。 */
+        public long screenGeneration;
         public final LinkedHashSet<String> witnessNames = new LinkedHashSet<>();
         private final LinkedHashMap<String, CompoundTag> effectStates = new LinkedHashMap<>();
         private final CompoundTag malformedEffectStates = new CompoundTag();
@@ -187,6 +189,7 @@ public class ChapterProgressData extends SavedData {
         record.blackoutEndsAt = row.contains("blackout_ends_at") ? row.getLong("blackout_ends_at") : -1L;
         record.blackoutTicksRemaining = row.getInt("blackout_ticks_remaining");
         record.worldEffectsApplied = row.getBoolean("world_effects_applied");
+        record.screenGeneration = row.getLong("screen_generation");
         ListTag witnesses = row.getList("witness_names", Tag.TAG_STRING);
         for (int i = 0; i < witnesses.size(); i++) {
             record.witnessNames.add(witnesses.getString(i));
@@ -258,6 +261,9 @@ public class ChapterProgressData extends SavedData {
             row.putLong("blackout_ends_at", record.blackoutEndsAt);
             row.putInt("blackout_ticks_remaining", record.blackoutTicksRemaining);
             row.putBoolean("world_effects_applied", record.worldEffectsApplied);
+            if (record.screenGeneration > 0L) {
+                row.putLong("screen_generation", record.screenGeneration);
+            }
             ListTag witnesses = new ListTag();
             for (String witness : record.witnessNames) {
                 witnesses.add(StringTag.valueOf(witness));
@@ -299,6 +305,7 @@ public class ChapterProgressData extends SavedData {
         if (canonical.blackoutTicksRemaining <= 0) {
             canonical.blackoutTicksRemaining = legacy.blackoutTicksRemaining;
         }
+        canonical.screenGeneration = Math.max(canonical.screenGeneration, legacy.screenGeneration);
         canonical.worldEffectsApplied |= legacy.worldEffectsApplied;
         canonical.witnessNames.addAll(legacy.witnessNames);
         for (Map.Entry<String, CompoundTag> legacyEffect : legacy.effectStates.entrySet()) {

@@ -83,7 +83,8 @@
           "village_report_first",
           "epilogue_full",
           "rescuer_molder_rescue"
-        ]
+        ],
+        "hint": "満月の先：一度だけ収穫が起きる"
       },
       {
         "id": "new_moon",
@@ -109,7 +110,8 @@
           "village_report_first",
           "epilogue_new",
           "rescuer_molder_rescue"
-        ]
+        ],
+        "hint": "新月の先：宵の実が灯る"
       }
     ]
   },

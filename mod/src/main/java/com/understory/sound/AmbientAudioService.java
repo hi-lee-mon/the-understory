@@ -103,7 +103,7 @@ public final class AmbientAudioService {
             return new MusicChoice(UnderstorySoundEvents.MUSIC_BOSS_01.get(), MUSIC_BOSS_TICKS, 0.34F);
         }
         Region region = region(player.blockPosition());
-        boolean chapterRescued = ChapterProgressData.get(level.getServer()).chapter(com.understory.chapter.ChapterEndingService.CHAPTER01).worldEffectsApplied;
+        boolean chapterRescued = ChapterProgressData.get(level.getServer()).chapter(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL).worldEffectsApplied;
         if (chapterRescued && nearVillage(player.blockPosition())) {
             return new MusicChoice(UnderstorySoundEvents.MUSIC_VILLAGE.get(), MUSIC_VILLAGE_TICKS, 0.25F);
         }

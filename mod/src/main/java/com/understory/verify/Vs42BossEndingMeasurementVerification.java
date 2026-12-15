@@ -205,24 +205,24 @@ public final class Vs42BossEndingMeasurementVerification {
                     "wipe後に同じ戦闘を再開できる");
             verifyVictoryPath(check, server, country, wolfData, cycle, binder, wolf);
 
-            ChapterEndingService.ensureFinalPage(binder);
-            ChapterEndingService.ensureFinalPage(witness);
-            ChapterEndingService.openEndingScreen(binder);
+            ChapterEndingService.ensureFinalPage(binder, ChapterProgressData.CHAPTER01_CANONICAL);
+            ChapterEndingService.ensureFinalPage(witness, ChapterProgressData.CHAPTER01_CANONICAL);
+            ChapterEndingService.openEndingScreen(binder, ChapterProgressData.CHAPTER01_CANONICAL);
             Thread.sleep(5L);
-            ChapterEndingService.handleSelect(binder, "full_moon");
-            ChapterEndingService.handleSelect(witness, "new_moon");
+            selectEnding(binder, "full_moon");
+            selectEnding(witness, "new_moon");
             check.expect(witness.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get()).uiBindOpenedWallMs() == 0L,
                     "read_only再閲覧はwitnessのdeliberation開始時刻へ使われない");
-            check.expect(ChapterProgressData.ENDING_FULL_MOON.equals(chapter.chapter(ChapterEndingService.CHAPTER01).ending),
+            check.expect(ChapterProgressData.ENDING_FULL_MOON.equals(chapter.chapter(ChapterProgressData.CHAPTER01_CANONICAL).ending),
                     "先着binderの結末Aが確定する");
 
-            advanceEnding(server, ChapterEndingService.BLACKOUT_TICKS - 2);
+            advanceEnding(server, blackoutTicks() - 2);
             check.expect(service.awaitQuiescence(5000), "幕切れ途中のwriter quiescent");
             List<JsonObject> binderDuringBlackout = readRows(service.outputDirectory().resolve(service.sessionFileName(binder)));
             check.expect(countData(binderDuringBlackout, MeasurementEvents.SEQUENCE_STEP, "step_id", "curtain") == 0,
                     "curtainは暗転完了前に出ない");
             advanceEnding(server, 4);
-            check.expect(chapter.chapter(ChapterEndingService.CHAPTER01).worldEffectsApplied,
+            check.expect(chapter.chapter(ChapterProgressData.CHAPTER01_CANONICAL).worldEffectsApplied,
                     "幕切れ後に世界差分が適用される");
 
             BlockPos villageCenter = anchor("drift_beach", "village_center");
@@ -754,5 +754,21 @@ public final class Vs42BossEndingMeasurementVerification {
         return rows.stream().filter(row -> event.equals(row.get("event").getAsString()))
                 .allMatch(row -> row.getAsJsonObject("data").has(key)
                         && row.getAsJsonObject("data").get(key).getAsLong() >= 0L);
+    }
+
+    private static int blackoutTicks() {
+        var chapter = UnderstoryContentManager.chapter(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, ChapterProgressData.CHAPTER01_CANONICAL));
+        return chapter == null ? 200 : chapter.ending().map(e -> e.blackout().durationTicks()).orElse(200);
+    }
+
+    private static int fragmentTotal() {
+        var chapter = UnderstoryContentManager.chapter(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, ChapterProgressData.CHAPTER01_CANONICAL));
+        return chapter == null ? 0 : chapter.ending().map(e -> e.fragmentCount()).orElse(0);
+    }
+
+    /** clientの正規flowどおり、開かれた画面のgenerationを読んで選択を送るtest helper。 */
+    private static void selectEnding(ServerPlayer player, String choice) {
+        long generation = ChapterProgressData.get(player.server).chapter(ChapterProgressData.CHAPTER01_CANONICAL).screenGeneration;
+        ChapterEndingService.handleSelect(player, ChapterProgressData.CHAPTER01_CANONICAL, choice, generation);
     }
 }

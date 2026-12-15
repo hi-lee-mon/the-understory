@@ -85,7 +85,7 @@ public final class VillageBookService {
         // VS-26骨格：章の結末・村報・予告頁は進行依存の動的頁。Patchouli側の雛形へ
         // 後続で移植するまで、第1章完了後は自前書物器へフォールバックして確実に載せる。
         boolean chapter01Reported = VillageReportData.get(player.server)
-                .find(com.understory.chapter.ChapterEndingService.CHAPTER01, "rescuer_arrived") != null;
+                .find(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL, "rescuer_arrived") != null;
         boolean hasRegisteredSalvage = !player.getData(com.understory.attachment.UnderstoryAttachments.PLAYER_DISCARDS.get())
                 .registeredSalvageKeys().isEmpty();
         if (ModList.get().isLoaded("patchouli") && !chapter01Reported && !hasRegisteredSalvage) {
@@ -139,7 +139,7 @@ public final class VillageBookService {
         pages.add("結末の記録");
         pages.add("選んだ結末と、選ばなかった結末。両方が、ここに残る。");
         com.understory.chapter.ChapterProgressData progress = com.understory.chapter.ChapterProgressData.get(player.server);
-        com.understory.chapter.ChapterProgressData.ChapterRecord chapter01 = progress.chapter(com.understory.chapter.ChapterEndingService.CHAPTER01);
+        com.understory.chapter.ChapterProgressData.ChapterRecord chapter01 = progress.chapter(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL);
         if (chapter01.isBound()) {
             String endingText = com.understory.chapter.ChapterProgressData.ENDING_FULL_MOON.equals(chapter01.ending)
                     ? "月を満ちさせる" : "新月を受け入れる";
@@ -156,14 +156,14 @@ public final class VillageBookService {
         pages.add("村報（むらだより）");
         pages.add("村のできごと、小さな良いこと。号は掲示板にも貼られる。");
         VillageReportData reports = VillageReportData.get(player.server);
-        if (reports.find(com.understory.chapter.ChapterEndingService.CHAPTER01, "rescuer_arrived") != null) {
+        if (reports.find(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL, "rescuer_arrived") != null) {
             pages.add("村報 第1号：月見翁が村へ戻った。農園には新しい苗が並び、手紙の束は翁の机へ移された。村の灯りがひとつ増えた。");
             pages.add("発行済みの号：" + reports.entryCount() + "件");
         } else {
             pages.add("発行済みの号：0件");
         }
         var chapterState = com.understory.attachment.PlayerChapterStates.get(player)
-                .chapter(com.understory.chapter.ChapterEndingService.CHAPTER01);
+                .chapter(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL);
         if (chapterState.previewDeliveries().values().stream().anyMatch(com.understory.attachment.PlayerChapterStates.PreviewDelivery::written)) {
             pages.add("予告頁\n\n封を切られなかった手紙が積もっている。東の淀みに、港めいた灯りの気配がある。");
         }
@@ -175,7 +175,7 @@ public final class VillageBookService {
                 "村の掲示板",
                 "「雑貨は交換ね。持ってきた物は棚に並べるよ」——拾い子",
                 "「共同箱に入れるものは、自分の物だけにしましょう」——拾い人の翁"));
-        if (VillageReportData.get(player.server).find(com.understory.chapter.ChapterEndingService.CHAPTER01, "rescuer_arrived") != null) {
+        if (VillageReportData.get(player.server).find(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL, "rescuer_arrived") != null) {
             pages.add("村報 第1号");
             pages.add("月見翁が村へ戻った。農園は開かれ、手紙の束は翁の机にある。村の灯りがひとつ増えた。帰り道は、いつもどおり村の共同箱だ。");
         }

@@ -544,7 +544,7 @@ public final class MeasurementGameplayService {
     }
 
     /** 綴じ画面open。read_only表示はdeliberation開始時刻へ使わず、選択可能な初回openだけを保持する。 */
-    public static void recordUiBindOpen(ServerPlayer player, boolean canChoose, int fragmentCount) {
+    public static void recordUiBindOpen(ServerPlayer player, boolean canChoose, int fragmentCount, int fragmentTotal) {
         MeasurementService service = measurement(player);
         if (service == null) {
             return;
@@ -557,7 +557,7 @@ public final class MeasurementGameplayService {
         event.addProperty("open_instance", openInstance);
         event.addProperty("read_only", !canChoose);
         event.addProperty("fragment_count", fragmentCount);
-        event.addProperty("fragment_total", com.understory.chapter.ChapterEndingService.ENDING_FRAGMENT_TOTAL);
+        event.addProperty("fragment_total", fragmentTotal);
         if (!service.emit(player, MeasurementEvents.UI_BIND_OPEN, event)) {
             return;
         }
@@ -569,7 +569,7 @@ public final class MeasurementGameplayService {
         }
     }
 
-    public static void recordChoiceEnding(ServerPlayer player, String choiceId) {
+    public static void recordChoiceEnding(ServerPlayer player, String choiceId, java.util.List<String> schemaChoiceOrder) {
         MeasurementService service = measurement(player);
         if (service == null || choiceId == null || choiceId.isEmpty()) {
             return;
@@ -578,7 +578,9 @@ public final class MeasurementGameplayService {
         long deliberationMs = state.uiBindOpenedWallMs() > 0L
                 ? Math.max(0L, System.currentTimeMillis() - state.uiBindOpenedWallMs()) : 0L;
         JsonObject event = new JsonObject();
-        event.addProperty("choice", ChapterProgressData.ENDING_FULL_MOON.equals(choiceId) ? "A" : "B");
+        // A/Bはschemaの選択肢順で読み替える。章IDやenumではなく宣言順が正本。
+        int choiceIndex = schemaChoiceOrder == null ? -1 : schemaChoiceOrder.indexOf(choiceId);
+        event.addProperty("choice", choiceIndex == 0 ? "A" : choiceIndex == 1 ? "B" : choiceId);
         event.addProperty("internal_choice", choiceId);
         event.addProperty("deliberation_ms", deliberationMs);
         service.emit(player, MeasurementEvents.CHOICE_ENDING, event);
@@ -587,25 +589,25 @@ public final class MeasurementGameplayService {
     }
 
     /** binder/witnessの個別record確定。markPersonalRecordが再適用されても、初回確定だけを出す。 */
-    public static void recordChapterClear(ServerPlayer player, String role, boolean firstPersonalRecord) {
+    public static void recordChapterClear(ServerPlayer player, String role, boolean firstPersonalRecord, String chapterId) {
         MeasurementService service = measurement(player);
         if (service == null || !firstPersonalRecord) {
             return;
         }
         JsonObject event = new JsonObject();
-        event.addProperty("chapter", com.understory.chapter.ChapterEndingService.CHAPTER01);
+        event.addProperty("chapter", chapterId);
         event.addProperty("role", role);
         service.emit(player, MeasurementEvents.CHAPTER_CLEAR, event);
     }
 
-    public static void recordEndingFirstBind(MinecraftServer server, ServerPlayer binder, Collection<ServerPlayer> recipients) {
+    public static void recordEndingFirstBind(MinecraftServer server, ServerPlayer binder, Collection<ServerPlayer> recipients, String chapterId) {
         MeasurementService service = measurement(server);
         if (service == null || binder == null) {
             return;
         }
         JsonObject event = new JsonObject();
         event.addProperty("winner_id", service.pseudonymousId(binder.getUUID()));
-        event.addProperty("chapter", com.understory.chapter.ChapterEndingService.CHAPTER01);
+        event.addProperty("chapter", chapterId);
         service.emitShared(List.copyOf(recipients), MeasurementEvents.ENDING_FIRST_BIND, event);
     }
 

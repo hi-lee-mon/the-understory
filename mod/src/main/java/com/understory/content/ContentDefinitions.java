@@ -149,7 +149,8 @@ public final class ContentDefinitions {
             List<String> bodyPages,
             String unchosenEcho,
             JsonElement visual,
-            List<String> effects) {
+            List<String> effects,
+            String hint) {
         public static final Codec<EndingChoiceDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("id").forGetter(EndingChoiceDefinition::id),
                 Codec.STRING.fieldOf("label").forGetter(EndingChoiceDefinition::label),
@@ -159,7 +160,8 @@ public final class ContentDefinitions {
                 Codec.STRING.listOf().fieldOf("body_pages").forGetter(EndingChoiceDefinition::bodyPages),
                 Codec.STRING.fieldOf("unchosen_echo").forGetter(EndingChoiceDefinition::unchosenEcho),
                 JSON_CODEC.optionalFieldOf("visual", new com.google.gson.JsonObject()).forGetter(EndingChoiceDefinition::visual),
-                Codec.STRING.listOf().optionalFieldOf("effects", List.of()).forGetter(EndingChoiceDefinition::effects)
+                Codec.STRING.listOf().optionalFieldOf("effects", List.of()).forGetter(EndingChoiceDefinition::effects),
+                Codec.STRING.optionalFieldOf("hint", "").forGetter(EndingChoiceDefinition::hint)
         ).apply(instance, EndingChoiceDefinition::new));
     }
 
