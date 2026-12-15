@@ -10,12 +10,15 @@
 # UNDERSTORY_REGRESSION_SEED=<seed> scripts/run-vs-regression.sh vs08 vs09 vs13
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/verification-sets.sh
 
 if [ "$#" -gt 0 ]; then
   verifications=("$@")
 else
-  verifications=(vs02 vs03 vs04 vs05 vs06 vs07 vs08 vs09 vs10 vs11 vs12 vs13 vs14 vs15 vs16 vs17 vs18 vs19 vs20 vs21 vs22 vs23 vs24 vs25 vs26 vs27 vs28 vs29 vs30 vs31 vs32 vs33 vs34 vs35 vs36 vs38)
+  verifications=("${UNDERSTORY_NORMAL_REGRESSION_VS[@]}")
 fi
+understory_validate_vs_list verification "${verifications[@]}" || exit 2
+understory_validate_vs_subset verification UNDERSTORY_NORMAL_REGRESSION_VS "${verifications[@]}" || exit 2
 
 root="$PWD/mod/run-regression"
 mkdir -p "$root"
@@ -40,10 +43,6 @@ kill_disposable_server() {
 
 failed=()
 for verify in "${verifications[@]}"; do
-  if [[ ! "$verify" =~ ^[a-z0-9_-]+$ ]]; then
-    echo "不正な検証名: $verify" >&2
-    exit 2
-  fi
   run_dir="$root/$verify"
   log="$root/$verify.log"
   rm -rf "$run_dir"

@@ -179,6 +179,7 @@
 - [ ] **D117 集計・後処理が想像したfield名で実ログを読んでいないか**：JSONL・台帳・telemetryの後処理は、設計時に欲しい名前ではなく実装が実際に出すfield名と意味で読むか。少なくとも1本の実fixtureログへ適用し、`generation_time_ms`/`onset_ms`/`route_id` のような存在しないkeyや、共通 `zone` と意味の違う `isle_id`/`zone_id` の取り違えで空集計にならないかを確認するか（既出事例：HG-0107h実装レビューで、perf.gen・迷子・環礁来訪の実ログ keyと異なる想像名を読み、durationや島別集計が空/誤分類へなる型を検出）
 - [ ] **D118 catalog/lintが並行する権威metadata同士を突合していないか**：event catalog・schema catalog・trigger表などで、分類JSON・docs表・実装constantは件数とIDだけでなくmethod/source/owner等の意味metadataまで一致させるか。片側の表記が正しくても、実装が hybrid で分類が client のような役割ズレをfailにしているか（既出事例：HG-0107h実装レビューで、lintがevent数だけを突合し、`inspect.lore` の分類method=clientと実装source=hybridの不一致を通しかけた型を検出）
 - [ ] **D119 分母単位を行・session・人・世界で取り違えていないか**：中央値や率の分母が正典で「人」「session」「event行」「world共有行」のどれかを確認し、再ログイン・受信者複写・SERVER行を別単位へ混入していないか。複数sessionをまたぐ人単位集計はtester/build/seedで畳み、session単位と人単位を別々に出すか（既出事例：HG-0107h実装レビューで、迷子発火のper-person中央値をper-session集計のまま出すと再ログインで過小評価される型を検出）
+- [ ] **D120 長い副作用の前にCLI/バッチ入力を全件validateしたか**：server起動・build・生成・外部送信など高コストまたは副作用のある処理へ入る前に、選択肢・runner mapping・path・重複の全件を検証しているか。途中の1件だけを実行開始後に未知入力で落とさないか（既出事例：検証gate改善レビューで、未知のmeasurement runnerを選んだfull gateがstandard buildへ入ってから失敗する型を検出）
 
 ## E. 受入れ条件の質
 
@@ -378,3 +379,4 @@
 | D117 実ログfield名の想像読み | HG-0107h実装レビューで検出した、perf.gen/迷子/環礁来訪の実ログkeyと異なる `generation_time_ms`/`onset_ms`/`route_id` や共通 `zone` の読み替えで集計が空・誤分類になる型 | 2026-12-15 |
 | D118 権威metadataの突合漏れ | HG-0107h実装レビューで検出した、event数だけを突合して `inspect.lore` のmethod=clientと実装source=hybridの不一致を通しかける型 | 2026-12-15 |
 | D119 分母単位の取り違え | HG-0107h実装レビューで検出した、再ログインありのper-person中央値をper-session集計で過小評価する型 | 2026-12-15 |
+| D120 長い副作用前の全件validate漏れ | 検証gate改善レビューで検出した、未知measurement runnerがstandard build開始後まで落ちない型 | 2026-12-15 |

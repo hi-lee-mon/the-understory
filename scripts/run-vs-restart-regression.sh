@@ -4,12 +4,15 @@
 # vs37 は1回目 write / 2回目 verify。vs28/vs35 は同じVERIFYを同一run dirで再実行する。
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/verification-sets.sh
 
 if [ "$#" -gt 0 ]; then
   verifications=("$@")
 else
-  verifications=(vs28 vs35 vs37)
+  verifications=("${UNDERSTORY_RESTART_REGRESSION_VS[@]}")
 fi
+understory_validate_vs_list verification "${verifications[@]}" || exit 2
+understory_validate_vs_subset verification UNDERSTORY_RESTART_REGRESSION_VS "${verifications[@]}" || exit 2
 
 root="$PWD/mod/run-restart-regression"
 mkdir -p "$root"
@@ -109,10 +112,6 @@ run_once() {
 
 failed=()
 for verify in "${verifications[@]}"; do
-  if [[ ! "$verify" =~ ^[a-z0-9_-]+$ ]]; then
-    echo "不正な検証名: $verify" >&2
-    exit 2
-  fi
   run_dir="$root/$verify"
   rm -rf "$run_dir"
   mkdir -p "$run_dir"

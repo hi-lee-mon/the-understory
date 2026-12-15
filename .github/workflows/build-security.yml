@@ -26,30 +26,13 @@ jobs:
         with:
           # ビルド中に実行される依存コードへ GitHub token を渡さない。
           persist-credentials: false
+          # PR差分のwhitespace検査でbase commitを読む。
+          fetch-depth: 0
 
-      - name: Validate handoff graph
-        run: python3 scripts/handoff_graph.py check
-
-      - name: Validate save schema inventory
-        run: python3 scripts/check_save_schema.py check
-
-      - name: Validate discard statistics keys
-        run: python3 scripts/check_discard_statistics.py check && python3 scripts/check_discard_statistics.py selftest
-
-      - name: Validate placement index
-        run: python3 scripts/check_placement_index.py check && python3 scripts/check_placement_index.py selftest
-
-      - name: Validate measurement content
-        run: python3 scripts/check_measurement_content.py check && python3 scripts/check_measurement_content.py selftest
-
-      - name: Validate measurement privacy
-        run: python3 scripts/check_measurement_privacy.py work/fixtures/measurement_analysis/privacy_clean && python3 scripts/check_measurement_privacy.py --selftest
-
-      - name: Validate measurement event catalog
-        run: python3 scripts/check_measurement_events.py check && python3 scripts/check_measurement_events.py selftest
-
-      - name: Validate measurement aggregation fixtures
-        run: python3 scripts/analyze_measurement_log.py selftest
+      - name: Validate fast verification gate
+        run: scripts/run-verification-gate.sh fast
+        env:
+          UNDERSTORY_DIFF_BASE: ${{ github.event.pull_request.base.sha }}
 
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
@@ -61,42 +44,5 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - name: Build
-        run: scripts/gradle-run.sh build
-
-      - name: Validate public measurement release gate
-        run: python3 scripts/check_measurement_release_gate.py check && python3 scripts/check_measurement_release_gate.py selftest
-
-      - name: Production startup without test placements
-        run: scripts/check-production-startup.sh
-
-      - name: VS-15 startup verification
-        run: scripts/gradle-run.sh runServer
-        env:
-          VERIFY: vs15
-
-      - name: VS-02 startup verification
-        run: scripts/gradle-run.sh runServer
-        env:
-          VERIFY: vs02
-
-      - name: VS-03 startup verification
-        run: scripts/gradle-run.sh runServer
-        env:
-          VERIFY: vs03
-
-      - name: VS-04 startup verification
-        run: scripts/gradle-run.sh runServer
-        env:
-          VERIFY: vs04
-
-      - name: VS-05 startup verification
-        run: scripts/gradle-run.sh runServer
-        env:
-          VERIFY: vs05
-
-      - name: VS-37 restart persistence regression
-        run: scripts/run-vs-restart-regression.sh vs37
-
-      - name: OSV dependency audit
-        run: scripts/security-audit.py
+      - name: Validate standard verification gate
+        run: scripts/run-verification-gate.sh standard --skip-fast
