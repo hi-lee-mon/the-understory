@@ -15,12 +15,13 @@ import java.util.function.Consumer;
 
 /** S2-05：自前fallback書物画面。最終器の比較はIssue #137へ残し、今ある書物を正典の紙・綴じ目・余白で読める密度へ上げる。 */
 public class UnderstoryBookScreen extends Screen {
-    private static final int UI_INK = 0xFF2B2E33;
-    private static final int UI_PAPER = 0xFFE6E1D3;
-    private static final int UI_GROUND = 0xFF3E4A52;
-    private static final int UI_GILT = 0xFF8F7B4F;
-    private static final int UI_BLANK = 0xFFEFE9DC;
-    private static final int UI_FADED = 0xFF6A6E70;
+    // 色トークンは UnderstoryUiTokens が正（docs/18 §1）——画面へhexを直書きしない（HG-0109c）
+    private static final int UI_INK = UnderstoryUiTokens.UI_INK;
+    private static final int UI_PAPER = UnderstoryUiTokens.UI_PAPER;
+    private static final int UI_GROUND = UnderstoryUiTokens.UI_GROUND;
+    private static final int UI_GILT = UnderstoryUiTokens.UI_GILT;
+    private static final int UI_BLANK = UnderstoryUiTokens.UI_BLANK;
+    private static final int UI_FADED = UnderstoryUiTokens.UI_FADED;
 
     private final List<String> pages;
     private int page;
@@ -90,8 +91,8 @@ public class UnderstoryBookScreen extends Screen {
         int bottom = top + panelHeight;
 
         // 灰青の器の外縁、欠けた角、月白の頁。
-        graphics.fill(left - 5, top - 5, right + 5, bottom + 5, 0xE03E4A52);
-        graphics.fill(left - 2, top - 2, right + 2, bottom + 2, 0xFF8F7B4F);
+        graphics.fill(left - 5, top - 5, right + 5, bottom + 5, UnderstoryUiTokens.withAlpha(UnderstoryUiTokens.UI_GROUND, 0xE0));
+        graphics.fill(left - 2, top - 2, right + 2, bottom + 2, UI_GILT);
         graphics.fill(left, top, right, bottom, UI_PAPER);
         drawCornerNotches(graphics, left, top, right, bottom);
         drawBinding(graphics, left, top, bottom);
@@ -128,10 +129,10 @@ public class UnderstoryBookScreen extends Screen {
     }
 
     private static void drawBinding(GuiGraphics graphics, int left, int top, int bottom) {
-        graphics.fill(left + 12, top + 8, left + 15, bottom - 8, 0x558F7B4F);
+        graphics.fill(left + 12, top + 8, left + 15, bottom - 8, UnderstoryUiTokens.withAlpha(UI_GILT, 0x55));
         for (int y = top + 16; y < bottom - 14; y += 18) {
             graphics.fill(left + 8, y, left + 18, y + 2, UI_GILT);
-            graphics.fill(left + 10, y + 2, left + 11, y + 7, 0xAA6B5A38);
+            graphics.fill(left + 10, y + 2, left + 11, y + 7, UnderstoryUiTokens.UI_BINDING_HOLE);
         }
     }
 
@@ -184,7 +185,7 @@ public class UnderstoryBookScreen extends Screen {
 
         @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            int bg = this.isHoveredOrFocused() ? 0xFFEFE9DC : 0xFFD8D0BA;
+            int bg = this.isHoveredOrFocused() ? UI_BLANK : UnderstoryUiTokens.UI_PAPER_SHADOWED;
             graphics.fill(getX(), getY(), getX() + width, getY() + height, UI_GILT);
             graphics.fill(getX() + 1, getY() + 1, getX() + width - 1, getY() + height - 1, bg);
             graphics.drawCenteredString(font, getMessage(), getX() + width / 2, getY() + 3, UI_INK);
