@@ -178,6 +178,8 @@ run_fast() {
   run_check "measurement event selftest" python3 scripts/check_measurement_events.py selftest
   run_check "measurement event contract" python3 scripts/check_measurement_contract.py check
   run_check "measurement event contract selftest" python3 scripts/check_measurement_contract.py selftest
+  run_check "owner privacy registry" python3 scripts/check_owner_privacy.py check
+  run_check "owner privacy selftest" python3 scripts/check_owner_privacy.py selftest
   run_check "measurement aggregation fixture" python3 scripts/analyze_measurement_log.py selftest
 
   if [ "${#failures[@]}" -gt 0 ]; then

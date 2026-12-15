@@ -120,6 +120,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(DiscardSiteVerification::onServerStarted);
         // VS-15：L1 ゴミ箱の投入・記録・通知・ポスト検証
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs15L1TrashBinVerification::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs49OwnerPrivacyVerification::onServerStarted);
         // VS-02：招待状トリガーから返礼配送・レシピ解禁へ結線
         NeoForge.EVENT_BUS.addListener(com.understory.trashbin.InvitationRewardService::onInvitationTrigger);
         NeoForge.EVENT_BUS.addListener(com.understory.trashbin.InvitationRewardService::onPlayerLoggedIn);
