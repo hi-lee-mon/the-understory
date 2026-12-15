@@ -115,12 +115,12 @@ public final class Vs38PlacementIndexVerification {
                 "text_style: 15件の環境落書きだけが faded になる");
 
         PlacementDefinition decodedDefault = PlacementDefinition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("""
-                {"type":"environment_text","position":{"x":0,"y":64,"z":0},"text":"本文"}
+                {"type":"environment_text","position":{"x":0,"y":64,"z":0},"text":"本文","content_owner":"test"}
                 """)).result().orElseThrow();
         check.expect("normal".equals(decodedDefault.textStyle()),
                 "text_style: 省略時は normal になる");
         PlacementDefinition decodedFull = PlacementDefinition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("""
-                {"type":"environment_text","position":{"x":1,"y":64,"z":-2},"text":"本文","subject":"notice","text_style":"faded","verification_id":"vs38","verification_only":true,"item_id":"minecraft:oak_sign","layer":"world_unique","owner_name":"所有者","discarded_location":"浜","origin_type":"がらくた","flavor":"紙"}
+                {"type":"environment_text","position":{"x":1,"y":64,"z":-2},"text":"本文","subject":"notice","text_style":"faded","verification_id":"vs38","verification_only":true,"content_owner":"test","item_id":"minecraft:oak_sign","layer":"world_unique","owner_name":"所有者","discarded_location":"浜","origin_type":"がらくた","flavor":"紙"}
                 """)).result().orElseThrow();
         PlacementDefinition roundTrip = PlacementDefinition.CODEC.parse(JsonOps.INSTANCE,
                 PlacementDefinition.CODEC.encodeStart(JsonOps.INSTANCE, decodedFull).result().orElseThrow()).result().orElseThrow();

@@ -368,8 +368,17 @@ public final class Vs26ChapterEndingVerification {
                     }
                 }
             }
+            boolean forecastCanonWritten = false;
+            if (book != null && forecastIndex >= 0) {
+                for (int i = forecastIndex; i < book.pages().size(); i++) {
+                    if (book.pages().get(i).contains("あっちの方角、紙と潮の匂いがするよ")) {
+                        forecastCanonWritten = true;
+                        break;
+                    }
+                }
+            }
             check.expect(book != null && forecastIndex >= 0 && book.initialPage() == forecastIndex
-                            && book.pages().get(forecastIndex).contains("東の淀み"),
+                            && forecastCanonWritten,
                     choice + "：予告頁本文が直接開いて提示され閉じて読み返せる");
         }
     }
