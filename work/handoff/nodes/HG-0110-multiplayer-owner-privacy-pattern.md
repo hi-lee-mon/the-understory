@@ -6,7 +6,7 @@
   "status": "pending",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-15",
+  "updated": "2026-12-16",
   "summary": "所有者限定データ・容器・UIを追加するたびに穴が出ないよう、同期/操作/描画の雛形とlintを作る",
   "priority": 100,
   "refs": [
@@ -39,7 +39,8 @@
 - 新しい容器・UI・操作ごとに点封じすると、マルチで個人データ漏洩や操作混入が再発する。
 
 ## 次の行動
-- owner-onlyの雛形とlint、他人データ非漏洩テストを設計Issueへ起票する。
+- ~~owner-onlyの雛形とlint、他人データ非漏洩テストを設計Issueへ起票する。~~ 済（2026-12-16）：設計Issue #324を起票・checklist自己レビュー済み（payload送信方向の実測でbroadcast乱用なしを確認しlint重心を区分宣言+動的fixtureへ修正、VS-49の8観点fixture形を明確化）。実装Issue #325（a=registry+VS-49基盤）・#326（b=携行品/共同箱検査）・#327（c=payload/menu lint）・#328（d=判定語/最終証明）へ分割済み。
+- 次は #325 / HG-0110a（owner-privacy registryとVS-49検査表fixture基盤）を実装する。
 
 ## 要点
 
