@@ -78,15 +78,15 @@ public final class EndingClientHooks {
             if (remaining >= 0L) {
                 // 幕切れ中は最後まで黒を保つが、全面一色へ逃がさない。
                 // 両端の厚い幕が中央へ閉じ、最後に古金の綴じ目だけが残る。
-                event.getGuiGraphics().fill(0, 0, width, height, 0xF0000000);
+                event.getGuiGraphics().fill(0, 0, width, height, UnderstoryUiTokens.BLACKOUT_VEIL);
                 float progress = Math.min(1.0F, Math.max(0.0F, (float) (minecraft.level.getGameTime() - blackoutStartedAt) / blackoutDurationTicks));
                 float eased = 1.0F - (1.0F - progress) * (1.0F - progress);
                 int curtainWidth = (int) (width * 0.5F * eased);
-                int curtainColor = 0xFF111923;
+                int curtainColor = UnderstoryUiTokens.CURTAIN_FABRIC;
                 event.getGuiGraphics().fill(0, 0, curtainWidth, height, curtainColor);
                 event.getGuiGraphics().fill(width - curtainWidth, 0, width, height, curtainColor);
                 if (progress < 0.96F) {
-                    int seamColor = 0xD08F7B4F;
+                    int seamColor = UnderstoryUiTokens.withAlpha(UnderstoryUiTokens.UI_GILT, 0xD0);
                     for (int y = 0; y < height; y += 6) {
                         int jag = ((y / 6) % 3) - 1;
                         event.getGuiGraphics().fill(curtainWidth + jag, y, curtainWidth + jag + 1, Math.min(height, y + 4), seamColor);
@@ -112,9 +112,9 @@ public final class EndingClientHooks {
     /** paletteキーから色への解決だけを持つ。結末IDや章IDへは依存しない。 */
     private static int paletteColor(String palette) {
         return switch (palette == null ? "" : palette) {
-            case "amber" -> 0x40B46A32;
-            case "moonlight" -> 0x405F7FA8;
-            default -> 0x405A636B;
+            case "amber" -> UnderstoryUiTokens.ENDING_OVERLAY_AMBER;
+            case "moonlight" -> UnderstoryUiTokens.ENDING_OVERLAY_MOONLIGHT;
+            default -> UnderstoryUiTokens.ENDING_OVERLAY_DEFAULT;
         };
     }
 

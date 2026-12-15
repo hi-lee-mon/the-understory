@@ -30,7 +30,7 @@ public final class OriginTooltipHandler {
     public static void onItemTooltip(ItemTooltipEvent event) {
         int insertAt = Math.min(1, event.getToolTip().size());
         if (com.understory.transfer.CarrySchema.isMoldContaminated(event.getItemStack())) {
-            event.getToolTip().add(insertAt, Component.literal("没腐が滲んでいる").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
+            event.getToolTip().add(insertAt, Component.literal("没腐が滲んでいる").withStyle(UnderstoryUiTokens.TOOLTIP_MOLDER));
         }
 
         OriginData origin = event.getItemStack().get(UnderstoryDataComponents.ORIGIN.get());
@@ -45,8 +45,8 @@ public final class OriginTooltipHandler {
         }
         String main = OriginLabel.mainText(origin, viewer, event.getItemStack().is(UnderstoryItems.INVITATION_CARD.get()));
         ChatFormatting[] style = origin.ownerUuid().isPresent()
-                ? own ? new ChatFormatting[]{ChatFormatting.AQUA} : new ChatFormatting[]{ChatFormatting.YELLOW}
-                : new ChatFormatting[]{ChatFormatting.GRAY, ChatFormatting.ITALIC}; // かすれ仮表現
+                ? own ? UnderstoryUiTokens.TOOLTIP_ORIGIN_OWN : UnderstoryUiTokens.TOOLTIP_ORIGIN_OTHER
+                : UnderstoryUiTokens.TOOLTIP_FADED; // かすれ仮表現
         String text = OriginLabel.withDiscardLocation(main, origin);
 
         // アイテム名直下（index 1）に由来行を挿入——docs/18 §5.4「ツールチップ内に由来行1行（アイテム名直下）」
@@ -54,7 +54,7 @@ public final class OriginTooltipHandler {
 
         String deliveryState = event.getItemStack().get(UnderstoryDataComponents.ORIGIN_DELIVERY_STATE.get());
         if ("held_for_return".equals(deliveryState) && origin.ownerUuid().isPresent()) {
-            event.getToolTip().add(insertAt + 1, Component.literal(OriginLabel.returnText(origin, viewer)).withStyle(ChatFormatting.GOLD));
+            event.getToolTip().add(insertAt + 1, Component.literal(OriginLabel.returnText(origin, viewer)).withStyle(UnderstoryUiTokens.TOOLTIP_RETURN));
         }
     }
 }

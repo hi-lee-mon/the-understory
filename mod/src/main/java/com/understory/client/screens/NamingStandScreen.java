@@ -1,5 +1,6 @@
 package com.understory.client.screens;
 
+import com.understory.client.UnderstoryUiTokens;
 import com.understory.crafting.NamingStandMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -166,11 +167,12 @@ public class NamingStandScreen extends ItemCombinerScreen<NamingStandMenu> {
         // 左の候補帯も器の一部にする。vanillaボタンだけが浮いて見えないよう、頁・綴じ目・余白を先に敷く。
         int panelY = this.topPos + 62;
         int panelBottom = panelY + 96;
-        graphics.fill(this.candidatePanelX - 5, panelY - 6, this.candidatePanelX + CANDIDATE_PANEL_WIDTH + 5, panelBottom, 0xE03E4A52);
-        graphics.fill(this.candidatePanelX - 3, panelY - 4, this.candidatePanelX + CANDIDATE_PANEL_WIDTH + 3, panelBottom - 2, 0xFFE6E1D3);
-        graphics.fill(this.candidatePanelX - 3, panelY - 4, this.candidatePanelX - 1, panelBottom - 2, 0xFF8F7B4F);
+        // 色トークンは UnderstoryUiTokens が正（docs/18 §1）——画面へhexを直書きしない（HG-0109c）
+        graphics.fill(this.candidatePanelX - 5, panelY - 6, this.candidatePanelX + CANDIDATE_PANEL_WIDTH + 5, panelBottom, UnderstoryUiTokens.withAlpha(UnderstoryUiTokens.UI_GROUND, 0xE0));
+        graphics.fill(this.candidatePanelX - 3, panelY - 4, this.candidatePanelX + CANDIDATE_PANEL_WIDTH + 3, panelBottom - 2, UnderstoryUiTokens.UI_PAPER);
+        graphics.fill(this.candidatePanelX - 3, panelY - 4, this.candidatePanelX - 1, panelBottom - 2, UnderstoryUiTokens.UI_GILT);
         for (int y = panelY + 4; y < panelBottom - 8; y += 18) {
-            graphics.fill(this.candidatePanelX - 3, y, this.candidatePanelX + 1, y + 1, 0xFF8F7B4F);
+            graphics.fill(this.candidatePanelX - 3, y, this.candidatePanelX + 1, y + 1, UnderstoryUiTokens.UI_GILT);
         }
     }
 

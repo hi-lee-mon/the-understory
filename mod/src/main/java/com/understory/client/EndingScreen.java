@@ -14,12 +14,13 @@ import java.util.function.Consumer;
 
 /** S2-05：結末綴じ画面。白紙の最終頁を、闇ではなく「綴じられる紙」として読める密度へ上げる。 */
 public class EndingScreen extends Screen {
-    private static final int UI_INK = 0xFF2B2E33;
-    private static final int UI_PAPER = 0xFFE6E1D3;
-    private static final int UI_GROUND = 0xFF3E4A52;
-    private static final int UI_GILT = 0xFF8F7B4F;
-    private static final int UI_VERMILION = 0xFFB5442C;
-    private static final int UI_FADED = 0xFF6A6E70;
+    // 色トークンは UnderstoryUiTokens が正（docs/18 §1）——画面へhexを直書きしない（HG-0109c）
+    private static final int UI_INK = UnderstoryUiTokens.UI_INK;
+    private static final int UI_PAPER = UnderstoryUiTokens.UI_PAPER;
+    private static final int UI_GROUND = UnderstoryUiTokens.UI_GROUND;
+    private static final int UI_GILT = UnderstoryUiTokens.UI_GILT;
+    private static final int UI_VERMILION = UnderstoryUiTokens.UI_VERMILION;
+    private static final int UI_FADED = UnderstoryUiTokens.UI_FADED;
 
     private String chapterId = "";
     private String endingChoice;
@@ -85,7 +86,7 @@ public class EndingScreen extends Screen {
         int bottom = top + panelHeight;
 
         // 外側は幕、内側は白紙。暗転と同じ黒へ逃がさず、頁が閉じる手前の道具として描く。
-        graphics.fill(left - 8, top - 8, right + 8, bottom + 8, 0xF03E4A52);
+        graphics.fill(left - 8, top - 8, right + 8, bottom + 8, UnderstoryUiTokens.withAlpha(UI_GROUND, 0xF0));
         graphics.fill(left - 4, top - 4, right + 4, bottom + 4, UI_GILT);
         graphics.fill(left, top, right, bottom, UI_PAPER);
         drawTornCorners(graphics, left, top, right, bottom);
@@ -130,7 +131,7 @@ public class EndingScreen extends Screen {
         int pipStart = centerX - (fragmentTotal * pipWidth + Math.max(0, fragmentTotal - 1) * pipGap) / 2;
         for (int i = 0; i < fragmentTotal; i++) {
             int x = pipStart + i * (pipWidth + pipGap);
-            int fill = i < fragmentCount ? 0xFF8F7B4F : 0xFFACA694;
+            int fill = i < fragmentCount ? UI_GILT : UnderstoryUiTokens.UI_EMPTY_SOCKET;
             graphics.fill(x, y, x + pipWidth, y + 5, fill);
             graphics.fill(x, y + 5, x + pipWidth, y + 6, UI_GROUND);
         }
@@ -144,10 +145,10 @@ public class EndingScreen extends Screen {
     }
 
     private static void drawBinding(GuiGraphics graphics, int left, int top, int bottom) {
-        graphics.fill(left + 12, top + 9, left + 15, bottom - 9, 0x668F7B4F);
+        graphics.fill(left + 12, top + 9, left + 15, bottom - 9, UnderstoryUiTokens.withAlpha(UI_GILT, 0x66));
         for (int y = top + 18; y < bottom - 14; y += 18) {
             graphics.fill(left + 8, y, left + 18, y + 2, UI_GILT);
-            graphics.fill(left + 10, y + 2, left + 11, y + 7, 0xAA6B5A38);
+            graphics.fill(left + 10, y + 2, left + 11, y + 7, UnderstoryUiTokens.UI_BINDING_HOLE);
         }
     }
 
@@ -159,8 +160,8 @@ public class EndingScreen extends Screen {
     }
 
     private static void drawSeal(GuiGraphics graphics, int x, int y) {
-        graphics.fill(x - 5, y - 5, x + 5, y + 5, 0x33B5442C);
-        graphics.fill(x - 3, y - 3, x + 3, y + 3, 0x66B5442C);
+        graphics.fill(x - 5, y - 5, x + 5, y + 5, UnderstoryUiTokens.withAlpha(UI_VERMILION, 0x33));
+        graphics.fill(x - 3, y - 3, x + 3, y + 3, UnderstoryUiTokens.withAlpha(UI_VERMILION, 0x66));
         graphics.fill(x - 1, y - 1, x + 1, y + 1, UI_VERMILION);
     }
 
@@ -184,7 +185,7 @@ public class EndingScreen extends Screen {
 
         @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            int bg = this.isHoveredOrFocused() ? 0xFFEFE9DC : 0xFFD8D0BA;
+            int bg = this.isHoveredOrFocused() ? UnderstoryUiTokens.UI_BLANK : UnderstoryUiTokens.UI_PAPER_SHADOWED;
             graphics.fill(getX(), getY(), getX() + width, getY() + height, UI_GILT);
             graphics.fill(getX() + 1, getY() + 1, getX() + width - 1, getY() + height - 1, bg);
             graphics.fill(getX() + 5, getY() + 5, getX() + 9, getY() + height - 5, UI_VERMILION);
