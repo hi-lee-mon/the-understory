@@ -74,7 +74,8 @@ public final class MeasurementService {
             "isle_id", "visit_kind", "site_id", "discovery_basis",
             "trigger_type", "zone_id", "via",
             "moment_id", "item_id", "category", "location_id", "origin_match", "origin_type", "owner_kind",
-            "owner", "sound_id", "layer", "scene_tag", "scene", "measurement_kind", "marker_kind", "recv_ts_source", "completion_state");
+            "owner", "sound_id", "layer", "scene_tag", "scene", "measurement_kind", "marker_kind", "recv_ts_source", "completion_state",
+            "interval", "band", "effect_type", "scope", "direction", "action");
     private static final java.util.Set<String> CANONICAL_SHADER_NAMES = java.util.Set.of(
             "", "other", "complementary-reimagined", "bsl", "sildurs-vibrant");
 

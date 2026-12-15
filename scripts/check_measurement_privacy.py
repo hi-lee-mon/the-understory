@@ -31,6 +31,7 @@ CONTROLLED_VALUE_KEYS = {
     "isle_id", "visit_kind", "site_id", "discovery_basis",
     "moment_id", "item_id", "category", "location_id", "origin_match", "origin_type", "owner_kind",
     "owner", "sound_id", "scene_tag", "scene", "measurement_kind", "marker_kind", "recv_ts_source", "completion_state",
+    "interval", "band", "effect_type", "scope", "direction", "action",
 }
 CANONICAL_SHADER_NAMES = {"", "other", "complementary-reimagined", "bsl", "sildurs-vibrant"}
 

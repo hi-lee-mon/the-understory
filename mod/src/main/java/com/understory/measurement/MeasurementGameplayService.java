@@ -174,6 +174,184 @@ public final class MeasurementGameplayService {
         service.emit(player, MeasurementEvents.PLAYER_DEATH, data);
     }
 
+
+    private static final Set<String> MOLDER_CAUSES = Set.of(
+            "death", "idle", "rescue", "bind", "contribution", "village");
+    private static final Set<String> IDLE_INTERVALS = Set.of("7d", "5d", "3d");
+
+    /** cause付き没腐度変化。deltaは名目値、actual_delta/clamped_total_deltaでclampを偽装しない。 */
+    public static void recordMolderValue(ServerPlayer player, int beforeValue, int value, int nominalDelta,
+                                         String cause, Integer clampedTotalDelta) {
+        MeasurementService service = measurement(player);
+        if (service == null || cause == null || !MOLDER_CAUSES.contains(cause)) {
+            return;
+        }
+        int actualDelta = value - beforeValue;
+        JsonObject data = new JsonObject();
+        data.addProperty("value", value);
+        data.addProperty("before_value", beforeValue);
+        data.addProperty("delta", nominalDelta);
+        data.addProperty("actual_delta", actualDelta);
+        data.addProperty("cause", cause);
+        data.addProperty("clamped", actualDelta != nominalDelta);
+        if (clampedTotalDelta != null) {
+            data.addProperty("clamped_total_delta", clampedTotalDelta.intValue());
+        }
+        service.emit(player, MeasurementEvents.MOLDER_VALUE, data);
+    }
+
+    /** 閾値3/5/8を跨いだ時だけ、実装が存在する効果の真の適用・解除・強さ変更を記録する。 */
+    public static void recordMolderEffects(ServerPlayer player, int beforeValue, int value) {
+        MeasurementService service = measurement(player);
+        if (service == null || beforeValue == value) {
+            return;
+        }
+        if (value > beforeValue) {
+            for (int threshold : new int[]{3, 5, 8}) {
+                if (beforeValue < threshold && value >= threshold) {
+                    emitMolderThresholdEffects(service, player, threshold, value, "up");
+                }
+            }
+            return;
+        }
+        for (int threshold : new int[]{8, 5, 3}) {
+            if (beforeValue >= threshold && value < threshold) {
+                emitMolderThresholdEffects(service, player, threshold, value, "down");
+            }
+        }
+    }
+
+    private static void emitMolderThresholdEffects(MeasurementService service, ServerPlayer player, int threshold,
+                                                   int value, String direction) {
+        boolean up = "up".equals(direction);
+        int beforeAtBoundary = up ? threshold - 1 : threshold;
+        int afterAtBoundary = up ? threshold : threshold - 1;
+        emitEnemyStrengthEffect(service, player, threshold, value, direction, beforeAtBoundary, afterAtBoundary);
+        emitBooleanMolderEffect(service, player, threshold, value, direction, beforeAtBoundary, afterAtBoundary,
+                "resident_alert", "nearby_residents", degree -> degree >= 5);
+        emitNumericMolderEffect(service, player, threshold, value, direction, beforeAtBoundary, afterAtBoundary,
+                "decay", "portable_items", "decay_rate_percent", MolderEconomyService::portableDecayRatePercent);
+        emitNumericMolderEffect(service, player, threshold, value, direction, beforeAtBoundary, afterAtBoundary,
+                "discard_distortion", "own_discard_site", "particle_count", MolderEconomyService::discardDistortionParticleCount);
+        emitBooleanMolderEffect(service, player, threshold, value, direction, beforeAtBoundary, afterAtBoundary,
+                "resident_hostility", "reef_resident_pick", degree -> degree >= 8);
+    }
+
+    private static void emitEnemyStrengthEffect(MeasurementService service, ServerPlayer player, int threshold, int value,
+                                                String direction, int beforeDegree, int afterDegree) {
+        boolean beforeActive = beforeDegree >= 3;
+        boolean afterActive = afterDegree >= 3;
+        double beforeHp = MolderEconomyService.hpCoefficient(beforeDegree);
+        double afterHp = MolderEconomyService.hpCoefficient(afterDegree);
+        double beforeDamage = MolderEconomyService.damageCoefficient(beforeDegree);
+        double afterDamage = MolderEconomyService.damageCoefficient(afterDegree);
+        double beforeScrapRange = MolderEconomyService.scrapSpiritApproachRangeMultiplier(beforeDegree);
+        double afterScrapRange = MolderEconomyService.scrapSpiritApproachRangeMultiplier(afterDegree);
+        float beforeBeastDamage = MolderEconomyService.waitingBeastChargeDamageBonus(beforeDegree);
+        float afterBeastDamage = MolderEconomyService.waitingBeastChargeDamageBonus(afterDegree);
+        double beforeBeastSpeed = MolderEconomyService.waitingBeastSpeedFactor(beforeDegree);
+        double afterBeastSpeed = MolderEconomyService.waitingBeastSpeedFactor(afterDegree);
+        if (beforeActive == afterActive && beforeHp == afterHp && beforeDamage == afterDamage
+                && beforeScrapRange == afterScrapRange && beforeBeastDamage == afterBeastDamage
+                && beforeBeastSpeed == afterBeastSpeed) {
+            return;
+        }
+        String action = effectAction(beforeActive, afterActive);
+        JsonObject data = molderEffectData(threshold, value, direction, action, "enemy_strength", "combat");
+        data.addProperty("hp_coefficient_before", beforeHp);
+        data.addProperty("hp_coefficient_after", afterHp);
+        data.addProperty("damage_coefficient_before", beforeDamage);
+        data.addProperty("damage_coefficient_after", afterDamage);
+        data.addProperty("scrap_spirit_approach_range_multiplier_before", beforeScrapRange);
+        data.addProperty("scrap_spirit_approach_range_multiplier_after", afterScrapRange);
+        data.addProperty("waiting_beast_charge_damage_bonus_before", beforeBeastDamage);
+        data.addProperty("waiting_beast_charge_damage_bonus_after", afterBeastDamage);
+        data.addProperty("waiting_beast_speed_factor_before", beforeBeastSpeed);
+        data.addProperty("waiting_beast_speed_factor_after", afterBeastSpeed);
+        service.emit(player, MeasurementEvents.MOLDER_EFFECT, data);
+    }
+
+    private static void emitBooleanMolderEffect(MeasurementService service, ServerPlayer player, int threshold, int value,
+                                                String direction, int beforeDegree, int afterDegree,
+                                                String effectType, String scope, java.util.function.IntPredicate active) {
+        boolean beforeActive = active.test(beforeDegree);
+        boolean afterActive = active.test(afterDegree);
+        if (beforeActive == afterActive) {
+            return;
+        }
+        service.emit(player, MeasurementEvents.MOLDER_EFFECT,
+                molderEffectData(threshold, value, direction, effectAction(beforeActive, afterActive), effectType, scope));
+    }
+
+    private static void emitNumericMolderEffect(MeasurementService service, ServerPlayer player, int threshold, int value,
+                                                String direction, int beforeDegree, int afterDegree,
+                                                String effectType, String scope, String valueKey,
+                                                java.util.function.IntUnaryOperator configValue) {
+        int beforeValue = configValue.applyAsInt(beforeDegree);
+        int afterValue = configValue.applyAsInt(afterDegree);
+        if (beforeValue == afterValue) {
+            return;
+        }
+        String action = effectAction(beforeValue != 0, afterValue != 0);
+        JsonObject data = molderEffectData(threshold, value, direction, action, effectType, scope);
+        data.addProperty(valueKey + "_before", beforeValue);
+        data.addProperty(valueKey + "_after", afterValue);
+        service.emit(player, MeasurementEvents.MOLDER_EFFECT, data);
+    }
+
+    private static String effectAction(boolean beforeActive, boolean afterActive) {
+        if (!beforeActive && afterActive) {
+            return "applied";
+        }
+        if (beforeActive && !afterActive) {
+            return "removed";
+        }
+        return "changed";
+    }
+
+    private static JsonObject molderEffectData(int threshold, int value, String direction, String action,
+                                               String effectType, String scope) {
+        JsonObject data = new JsonObject();
+        data.addProperty("band", MolderEconomyService.stageName(value));
+        data.addProperty("effect_type", effectType);
+        data.addProperty("scope", scope);
+        data.addProperty("direction", direction);
+        data.addProperty("action", action);
+        data.addProperty("threshold", threshold);
+        return data;
+    }
+
+    /** 放置逓増の絶対閾値を、正典の前回tickからの間隔labelへ写す。 */
+    public static void recordIdleTick(ServerPlayer player, String interval, int absenceDays) {
+        MeasurementService service = measurement(player);
+        if (service == null || !IDLE_INTERVALS.contains(interval)) {
+            return;
+        }
+        JsonObject data = new JsonObject();
+        data.addProperty("interval", interval);
+        data.addProperty("absence_days", Math.max(0, absenceDays));
+        service.emit(player, MeasurementEvents.IDLE_TICK, data);
+    }
+
+    /** 携行品没腐化が実際に適用されたitem種別だけを出す。確率ロール非発火や適用0件は出さない。 */
+    public static void recordItemDecay(ServerPlayer player, Map<String, Integer> decayedByItem, int ratePercent, String cause) {
+        MeasurementService service = measurement(player);
+        if (service == null || decayedByItem == null || decayedByItem.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<String, Integer> entry : decayedByItem.entrySet()) {
+            if (entry.getValue() == null || entry.getValue() <= 0) {
+                continue;
+            }
+            JsonObject data = new JsonObject();
+            data.addProperty("item_id", entry.getKey());
+            data.addProperty("count", entry.getValue().intValue());
+            data.addProperty("decay_rate_percent", Math.max(0, ratePercent));
+            data.addProperty("cause", cause == null ? "unknown" : cause);
+            service.emit(player, MeasurementEvents.ITEM_DECAY, data);
+        }
+    }
+
     public static void onInvitationTrigger(InvitationTriggerEvent event) {
         if (!(event.player() instanceof ServerPlayer player)) {
             return;

@@ -4,10 +4,12 @@ import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.PlayerMolderState;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.item.UnderstoryDataComponents;
+import com.understory.measurement.MeasurementGameplayService;
 import com.understory.transfer.CarrySchema;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -24,7 +26,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** S2-02：個人没腐度の増減・閾値演出・携行品没腐化。数値正本は PlayerDiscards、時計は PLAYER_MOLDER。 */
 public final class MolderEconomyService {
@@ -50,18 +54,33 @@ public final class MolderEconomyService {
         player.setData(UnderstoryAttachments.PLAYER_MOLDER.get(), meta);
     }
 
+    /** 検証セットアップ用の無cause代入。実gameplayの増減は必ずcause付きAPIを通す。 */
     public static void setDegree(ServerPlayer player, int value) {
-        int clamped = Math.max(0, Math.min(10, value));
+        applyDegreeValue(player, value, null, 0, true);
+    }
+
+    private static int applyCause(ServerPlayer player, int nominalDelta, String cause) {
+        int before = degree(player);
+        return applyDegreeValue(player, before + nominalDelta, cause, nominalDelta, true);
+    }
+
+    private static int applyDegreeValue(ServerPlayer player, int value, String cause, int nominalDelta, boolean notifyThreshold) {
+        int clamped = clampDegree(value);
         PlayerDiscards current = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
         int before = current.molderDegree();
         player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), current.withMolderDegree(clamped));
-        notifyThresholdIfNeeded(player, before, clamped);
+        if (cause != null) {
+            MeasurementGameplayService.recordMolderValue(player, before, clamped, nominalDelta, cause, null);
+            MeasurementGameplayService.recordMolderEffects(player, before, clamped);
+        }
+        if (notifyThreshold) {
+            notifyThresholdIfNeeded(player, before, clamped);
+        }
+        return clamped;
     }
 
-    public static int addDegree(ServerPlayer player, int delta) {
-        int before = degree(player);
-        setDegree(player, before + delta);
-        return degree(player);
+    private static int clampDegree(int value) {
+        return Math.max(0, Math.min(10, value));
     }
 
     public static String stageName(int degree) {
@@ -88,6 +107,32 @@ public final class MolderEconomyService {
             return 1.10D;
         }
         return 1.00D;
+    }
+
+    public static int portableDecayRatePercent(int degree) {
+        if (degree >= 8) {
+            return 25;
+        }
+        return degree >= 5 ? 10 : 0;
+    }
+
+    public static int discardDistortionParticleCount(int degree) {
+        if (degree >= 8) {
+            return 18;
+        }
+        return degree >= 5 ? 8 : 0;
+    }
+
+    public static double scrapSpiritApproachRangeMultiplier(int degree) {
+        return degree >= 5 ? 1.3D : 1.0D;
+    }
+
+    public static float waitingBeastChargeDamageBonus(int degree) {
+        return degree >= 5 ? 1.0F : 0.0F;
+    }
+
+    public static double waitingBeastSpeedFactor(int degree) {
+        return degree >= 5 ? 1.2D : 1.0D;
     }
 
     public static double damageCoefficient(int degree) {
@@ -134,11 +179,11 @@ public final class MolderEconomyService {
     }
 
     public static void onCountryDeath(ServerPlayer player) {
-        addDegree(player, 1);
+        applyCause(player, 1, "death");
     }
 
     public static void applyContributionRecovery(ServerPlayer player) {
-        addDegree(player, -1);
+        applyCause(player, -1, "contribution");
     }
 
     /** 章の救出 -3 と綴じ -2 を正典どおり同一機会で -5 として一度だけ適用する。 */
@@ -148,7 +193,17 @@ public final class MolderEconomyService {
             return;
         }
         putMeta(player, meta.withChapter01Recovered());
-        addDegree(player, -5);
+        int before = degree(player);
+        int afterRescue = clampDegree(before - 3);
+        int afterBind = clampDegree(afterRescue - 2);
+        int totalDelta = afterBind - before;
+        Integer clampedTotal = totalDelta == -5 ? null : totalDelta;
+        applyDegreeValue(player, afterBind, null, 0, false);
+        MeasurementGameplayService.recordMolderValue(player, before, afterRescue, -3, "rescue", clampedTotal);
+        MeasurementGameplayService.recordMolderEffects(player, before, afterRescue);
+        MeasurementGameplayService.recordMolderValue(player, afterRescue, afterBind, -2, "bind", clampedTotal);
+        MeasurementGameplayService.recordMolderEffects(player, afterRescue, afterBind);
+        notifyThresholdIfNeeded(player, before, afterBind);
     }
 
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
@@ -196,12 +251,21 @@ public final class MolderEconomyService {
         int gained = 0;
         while (added + gained < ABSENCE_THRESHOLDS_DAYS.length
                 && nowMs - start >= ABSENCE_THRESHOLDS_DAYS[added + gained] * DAY_MS) {
+            int index = added + gained;
+            int absenceDays = ABSENCE_THRESHOLDS_DAYS[index];
+            putMeta(player, meta(player).withAbsenceAdded(index + 1));
+            MeasurementGameplayService.recordIdleTick(player, absenceIntervalLabel(index), absenceDays);
+            applyCause(player, 1, "idle");
             gained++;
         }
-        if (gained > 0) {
-            putMeta(player, meta.withAbsenceAdded(added + gained));
-            addDegree(player, gained);
-        }
+    }
+
+    private static String absenceIntervalLabel(int thresholdIndex) {
+        return switch (thresholdIndex) {
+            case 0 -> "7d";
+            case 1 -> "5d";
+            default -> "3d";
+        };
     }
 
     private static boolean inVillage(ServerPlayer player) {
@@ -230,7 +294,7 @@ public final class MolderEconomyService {
         while (stay >= VILLAGE_RECOVERY_TICKS && recovered < 3) {
             stay -= VILLAGE_RECOVERY_TICKS;
             recovered++;
-            addDegree(player, -1);
+            applyCause(player, -1, "village");
         }
         if (recovered >= 3) {
             stay = Math.min(stay, VILLAGE_RECOVERY_TICKS - 1);
@@ -271,7 +335,8 @@ public final class MolderEconomyService {
 
     /** 携行品内の未登録・未加工拾得物を没腐化する。戻り値は汚染した個数。 */
     public static int contaminatePortableItems(ServerPlayer player) {
-        int rate = degree(player) >= 8 ? 25 : 10;
+        int rate = portableDecayRatePercent(degree(player));
+        Map<String, Integer> decayedByItem = new LinkedHashMap<>();
         PlayerMolderState meta = meta(player);
         int cycle = meta.itemMolderCycles();
         putMeta(player, meta.withItemMolderCycles(cycle + 1));
@@ -285,7 +350,7 @@ public final class MolderEconomyService {
                 continue;
             }
             ItemStack copy = stack.copy();
-            int changed = contaminateContainerContentsInPlace(copy, rate, seed, slot, registered);
+            int changed = contaminateContainerContentsInPlace(copy, rate, seed, slot, registered, decayedByItem);
             if (changed > 0) {
                 player.getInventory().setItem(slot, copy);
                 contaminated += changed;
@@ -294,7 +359,7 @@ public final class MolderEconomyService {
         ItemStack carried = player.containerMenu.getCarried();
         if (!carried.isEmpty() && !CarrySchema.containedItems(carried).isEmpty()) {
             ItemStack copy = carried.copy();
-            int changed = contaminateContainerContentsInPlace(copy, rate, seed, 1_000, registered);
+            int changed = contaminateContainerContentsInPlace(copy, rate, seed, 1_000, registered, decayedByItem);
             if (changed > 0) {
                 player.containerMenu.setCarried(copy);
                 contaminated += changed;
@@ -306,7 +371,7 @@ public final class MolderEconomyService {
                 continue;
             }
             ItemStack copy = stack.copy();
-            int changed = contaminateContainerContentsInPlace(copy, rate, seed, 1_100 + slot, registered);
+            int changed = contaminateContainerContentsInPlace(copy, rate, seed, 1_100 + slot, registered, decayedByItem);
             if (changed > 0) {
                 player.inventoryMenu.getCraftSlots().setItem(slot, copy);
                 contaminated += changed;
@@ -315,18 +380,21 @@ public final class MolderEconomyService {
         if (contaminated > 0) {
             player.displayClientMessage(Component.literal("器の中の拾い物が、薄く淀んだ。"), true);
             player.playNotifySound(com.understory.sound.UnderstorySoundEvents.WORLD_REMNANT_WARP.get(), SoundSource.PLAYERS, 0.22F, 0.8F);
+            MeasurementGameplayService.recordItemDecay(player, decayedByItem, rate, "country_stay");
         }
         return contaminated;
     }
 
-    private static int contaminateContainerContentsInPlace(ItemStack container, int rate, int seed, int slot, java.util.function.Predicate<ItemStack> registered) {
+    private static int contaminateContainerContentsInPlace(ItemStack container, int rate, int seed, int slot,
+                                                           java.util.function.Predicate<ItemStack> registered,
+                                                           Map<String, Integer> decayedByItem) {
         int changed = 0;
         ItemContainerContents itemContainer = container.get(DataComponents.CONTAINER);
         if (itemContainer != null) {
             List<ItemStack> direct = new ArrayList<>();
             itemContainer.stream().forEach(stack -> direct.add(stack.copy()));
             int before = countDynamicMold(direct);
-            List<ItemStack> rewritten = contaminateSlotListInPlace(direct, rate, seed, slot, registered);
+            List<ItemStack> rewritten = contaminateSlotListInPlace(direct, rate, seed, slot, registered, decayedByItem);
             container.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(rewritten));
             changed += countDynamicMold(rewritten) - before;
         }
@@ -335,7 +403,7 @@ public final class MolderEconomyService {
             List<ItemStack> direct = new ArrayList<>();
             bundle.items().forEach(stack -> direct.add(stack.copy()));
             int before = countDynamicMold(direct);
-            List<ItemStack> rewritten = contaminateList(direct, rate, seed, slot, 1, registered);
+            List<ItemStack> rewritten = contaminateList(direct, rate, seed, slot, 1, registered, decayedByItem);
             container.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(rewritten));
             changed += countDynamicMold(rewritten) - before;
         }
@@ -353,14 +421,16 @@ public final class MolderEconomyService {
         return count;
     }
 
-    private static List<ItemStack> contaminateSlotListInPlace(List<ItemStack> slots, int rate, int seed, int slot, java.util.function.Predicate<ItemStack> registered) {
+    private static List<ItemStack> contaminateSlotListInPlace(List<ItemStack> slots, int rate, int seed, int slot,
+                                                              java.util.function.Predicate<ItemStack> registered,
+                                                              Map<String, Integer> decayedByItem) {
         for (int index = 0; index < slots.size(); index++) {
             ItemStack stack = slots.get(index);
             if (stack.isEmpty()) {
                 continue;
             }
             if (!CarrySchema.containedItems(stack).isEmpty()) {
-                contaminateContainerContentsInPlace(stack, rate, seed + index, slot, registered);
+                contaminateContainerContentsInPlace(stack, rate, seed + index, slot, registered, decayedByItem);
             }
             if (!eligibleForMoldering(stack, registered)) {
                 continue;
@@ -373,6 +443,7 @@ public final class MolderEconomyService {
                 ItemStack moldy = stack.copy();
                 moldy.set(UnderstoryDataComponents.MOLD_CONTAMINATED_DYNAMIC.get(), true);
                 slots.set(index, moldy);
+                noteItemDecay(decayedByItem, stack, stack.getCount());
                 continue;
             }
             int emptyIndex = firstEmptySlot(slots);
@@ -381,6 +452,7 @@ public final class MolderEconomyService {
                 ItemStack moldy = stack.copy();
                 moldy.set(UnderstoryDataComponents.MOLD_CONTAMINATED_DYNAMIC.get(), true);
                 slots.set(index, moldy);
+                noteItemDecay(decayedByItem, stack, stack.getCount());
                 continue;
             }
             ItemStack moldy = stack.copy();
@@ -390,6 +462,7 @@ public final class MolderEconomyService {
             clean.setCount(stack.getCount() - contaminated);
             slots.set(index, clean);
             slots.set(emptyIndex, moldy);
+            noteItemDecay(decayedByItem, stack, contaminated);
         }
         return slots;
     }
@@ -412,12 +485,14 @@ public final class MolderEconomyService {
         return Math.min(total, contaminated);
     }
 
-    private static List<ItemStack> contaminateList(List<ItemStack> input, int rate, int seed, int slot, int nesting, java.util.function.Predicate<ItemStack> registered) {
+    private static List<ItemStack> contaminateList(List<ItemStack> input, int rate, int seed, int slot, int nesting,
+                                                   java.util.function.Predicate<ItemStack> registered,
+                                                   Map<String, Integer> decayedByItem) {
         List<ItemStack> output = new ArrayList<>();
         for (int index = 0; index < input.size(); index++) {
             ItemStack stack = input.get(index);
             if (!CarrySchema.containedItems(stack).isEmpty()) {
-                contaminateContainerContentsInPlace(stack, rate, seed + nesting * 31 + index, slot, registered);
+                contaminateContainerContentsInPlace(stack, rate, seed + nesting * 31 + index, slot, registered, decayedByItem);
             }
             if (eligibleForMoldering(stack, registered)) {
                 int total = stack.getCount();
@@ -427,6 +502,7 @@ public final class MolderEconomyService {
                     moldy.setCount(contaminated);
                     moldy.set(UnderstoryDataComponents.MOLD_CONTAMINATED_DYNAMIC.get(), true);
                     output.add(moldy);
+                    noteItemDecay(decayedByItem, stack, contaminated);
                     int clean = total - contaminated;
                     if (clean > 0) {
                         ItemStack cleanStack = stack.copy();
@@ -439,6 +515,14 @@ public final class MolderEconomyService {
             output.add(stack);
         }
         return output;
+    }
+
+    private static void noteItemDecay(Map<String, Integer> decayedByItem, ItemStack stack, int count) {
+        if (count <= 0) {
+            return;
+        }
+        String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        decayedByItem.merge(itemId, count, Integer::sum);
     }
 
     private static boolean eligibleForMoldering(ItemStack stack, java.util.function.Predicate<ItemStack> registered) {
@@ -472,7 +556,7 @@ public final class MolderEconomyService {
         }
         level.sendParticles(ParticleTypes.SMOKE,
                 center.getX() + 0.5D, center.getY() + 1.2D, center.getZ() + 0.5D,
-                degree(player) >= 8 ? 18 : 8,
+                discardDistortionParticleCount(degree(player)),
                 3.0D, 0.35D, 3.0D, 0.01D);
     }
 

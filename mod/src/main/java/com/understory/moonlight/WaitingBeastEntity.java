@@ -169,15 +169,18 @@ public class WaitingBeastEntity extends Wolf implements GeoEntity {
 
     /** 個人没腐度5以上では正典どおり実効+1。月光下の2HPへも個人差分を重ねる。 */
     public float growlingChargeDamage(ServerPlayer player) {
-        return growlingChargeDamage() + (heightenedByMolderDegree(player) ? 1.0F : 0.0F);
+        int degree = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).molderDegree();
+        return growlingChargeDamage() + com.understory.molder.MolderEconomyService.waitingBeastChargeDamageBonus(degree);
     }
 
     public float molderDegreeSpeedFactor(ServerPlayer player) {
-        return heightenedByMolderDegree(player) ? 1.2F : 1.0F;
+        int degree = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).molderDegree();
+        return (float) com.understory.molder.MolderEconomyService.waitingBeastSpeedFactor(degree);
     }
 
     private static boolean heightenedByMolderDegree(ServerPlayer player) {
-        return player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).molderDegree() >= 5;
+        int degree = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).molderDegree();
+        return com.understory.molder.MolderEconomyService.waitingBeastSpeedFactor(degree) > 1.0D;
     }
 
     public boolean isProvoked() {

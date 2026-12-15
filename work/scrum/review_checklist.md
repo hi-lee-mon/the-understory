@@ -169,6 +169,11 @@
 - [ ] **D107 一度きり演出flagで後到達の前提を永久封鎖していないか**：救出・開放・成長などが遅延解決しうる場合、先に表示済みflagが立っただけで、前提が後から満たされた時のmoment/計測を永久に抑止していないか。表示の冪等化とmoment発火資格を分け、資格は現在の正本状態から再評価できるか（既出事例：HG-0107e実装レビューで、翁救出がdeferred解決のとき farmRevealSeen が先に立ち、後で救出されてもM-V-1が出ない型を検出）
 - [ ] **D108 正典状態の所有者を個人記録と共有世界で取り違えていないか**：「地点が残る」「遭遇が消化された」「物が世界にある」など世界の状態を、個人の未完・見聞・選択記録だけで判定していないか。マルチで他人が先に終わらせた場合・本人が未参加の場合・offline参加者がいる場合を分け、world SavedDataと個人attachmentのどちらが正本かを確認するか（既出事例：NAV-01実装レビューで、淀み地点の存否を個人小遭遇recordだけで見ると、他人が消化した後も未参加者には永久に残る扱いになりうる型を検出）
 - [ ] **D109 空間・系列条件へ独断の時間窓を掛けていないか**：「同じ場所へ戻る」「周回する」「列をたどる」など空間や系列で定義された条件を、正典にない短い時間窓で切って見逃していないか。時間は停止/計時条件へだけ使い、周回は直近の区画系列・回数・有効化条件で絞るか（既出事例：NAV-01実装レビューで、大きな環礁の周回が90秒窓の期限切れで迷子扱いにならない型を検出）
+- [ ] **D110 計測observerがchunk生成/読込をblocking待ちしていないか**：性能・転移・配置計測のobserverが `getChunk(..., false)` や強制読込でserver main threadを止めると、計測自身が対象の遅延を悪化させる。完了確認は非blocking取得へ限定し、読めないchunkは次tickの観測へ回すか（既出事例：HG-0107g実装レビューで、ticket付きchunkを `managedBlock` する型を検出）
+- [ ] **D111 client入力IDをcanonical化してからdedupしているか**：`stick` と `minecraft:stick`、namespace省略と明示など同じ物の表記差をdedup keyへ使っていないか。registry照合後の正本文字列へ揃えて保存・比較し、wire入力と内部正本を混ぜないか（既出事例：HG-0107g実装レビューで、inspect lore IDの表記差で同一物を二度計測しうる型を検出）
+- [ ] **D112 計測用の原因分解がgameplay適用単位を変えていないか**：1回のgameplay適用を複数causeへ分解して記録するとき、状態更新・通知・演出まで複数回へ増やしていないか。計測行は分解し、gameplayの度数・閾値通知・副作用は元の1回分のnet変化として原子適用するか（既出事例：HG-0107f実装レビューで、章クリア-5をrescue/bindへ分ける実装が閾値通知を2回発火させうる型を検出）
+- [ ] **D113 閾値効果の強さ変更を適用/解除と偽装していないか**：同じ効果が弱い係数や低いrateで残る境界をまたぐとき、`removed` / `applied` と書いていないか。inactive→activeだけをapplied、active→inactiveだけをremoved、activeのまま係数・件数・rateが変わる場合はchangedとしてbefore/after値を残すか（既出事例：HG-0107f実装レビューで、深腐→歪みでも没腐化率が25→10へ残るのにdecay removedへなる型を検出）
+- [ ] **D114 計測用にgameplay係数・効果inventoryを写し替えていないか**：閾値効果や発火率をmeasurement側へ同じ数値で書き直すと、gameplay調整後に計測だけが嘘をつく。実装済み効果のconsumerを棚卸しし、係数・range・速度・rateはgameplay正本helperから読むか。 HP/ダメージ以外の行動係数や限定対象scopeも欠測・過剰 generalized scopeにしないか（既出事例：HG-0107f実装レビューで、decay/particle数を計測側へ複写し、素材の精rangeと待ちぼうけの獣speed/damage・住人敵対化のrole限定を落とす型を検出）
 
 ## E. 受入れ条件の質
 
@@ -361,3 +366,5 @@
 | D110 計測observerのblocking chunk待ち | HG-0107g実装レビューで検出した、`getChunk(..., false)` がticket付きchunkをmanagedBlockし、性能計測自身が転移burstを悪化させる型。完了確認は非blocking取得へ限定する | 2026-12-15 |
 | D111 client入力IDのcanonical化忘れ | HG-0107g実装レビューで検出した、`stick` と `minecraft:stick` の表記差でdedupを破られる型。registry照合後は正本文字列へ揃えて保存・比較する | 2026-12-15 |
 | E31 悪例selftestの汚染継続 | HG-0107g実装レビューで検出した、前の悪例を戻さず次の検査へ進むと個別検出能力を証明できない型。各悪例の前にclean fixtureへ戻す | 2026-12-15 |
+| D110/D111 checklist本文復元、D112 計測分解のgameplay原子性、D113 閾値効果の強さ変更/解除区別 | HG-0107f実装レビューで検出した、D110/D111の本文落ちと、章クリア分解による通知二重化・decay/enemy強化の偽removedの型 | 2026-12-15 |
+| D114 計測用係数複写と実装済み効果inventory欠測 | HG-0107f実装レビューで検出した、measurement側のrate複写と、素材の精range・待ちぼうけの獣speed/damage・resident scope限定を落とす型 | 2026-12-15 |

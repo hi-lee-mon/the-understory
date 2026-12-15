@@ -130,7 +130,8 @@ public final class ScrapSpiritService {
             if (!player.isAlive() || player.isSpectator()) {
                 continue;
             }
-            double range = MolderEconomyService.degree(player) >= 5 ? BASE_APPROACH_RANGE * 1.3D : BASE_APPROACH_RANGE;
+            double range = BASE_APPROACH_RANGE * MolderEconomyService.scrapSpiritApproachRangeMultiplier(
+                    MolderEconomyService.degree(player));
             double distance = spirit.distanceToSqr(player);
             if (distance <= range * range && distance < nearestDistance) {
                 nearest = player;
