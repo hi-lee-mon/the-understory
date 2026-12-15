@@ -3,14 +3,18 @@
   "id": "HG-0304",
   "title": "計測event contract fixture",
   "type": "verification",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-15",
   "summary": "48 eventのdata field契約を機械可読化し、fast gate・measurement runtime fixture・posthoc appendで実装語彙と集計consumerのずれを止める",
   "priority": 11,
-  "issues": [275],
-  "prs": [],
+  "issues": [
+    275
+  ],
+  "prs": [
+    276
+  ],
   "refs": [
     "work/measurement/event_contract.json",
     "scripts/measurement_contract.py",
@@ -60,6 +64,10 @@
 - VS-44 `pass=26 fail=0`、`rows=30 files=2`。
 - VS-40再起動はwrite `pass=25 fail=0` / verify `pass=8 fail=0`・contract `rows=68 files=2`、VS-41再起動はwrite `pass=15 fail=0` / verify `pass=5 fail=0`・contract `rows=59 files=2`。既存VS-39〜45・再起動measurement出力23ファイル540行がstrict validation PASS。
 - `measurement_posthoc.py` append smoke（player.quit/observer.intervention/survey.pointの3種）PASS。
+
+## 完了メモ
+
+Issue #275の受入条件を満たし、PR #276はCI/Devin Review通過後にmainへマージ済み。正典変更はなく、docs/41のevent意味は変えていない。残る運用上の注意は下記の境界どおり。
 
 ## 境界と残リスク
 

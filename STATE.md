@@ -23,7 +23,6 @@
 
 ## 現在の作業
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
-- [HG-0304](work/handoff/nodes/HG-0304-measurement-event-contract.md) 48 eventのdata field契約を機械可読化し、fast gate・measurement runtime fixture・posthoc appendで実装語彙と集計consumerのずれを止める（Issue #275）
 
 ## 次に進める順序
 1. [HG-0108](work/handoff/nodes/HG-0108-chapter-production-base.md) 共通章状態・章schema v2・JSON/generator/lintを作り、第2章をデータ追加中心で作れるようにする（Issue #140）
@@ -45,6 +44,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0304](work/handoff/nodes/HG-0304-measurement-event-contract.md) 48 eventのdata field契約を機械可読化し、fast gate・measurement runtime fixture・posthoc appendで実装語彙と集計consumerのずれを止める（Issue #275、PR #276）
 - [HG-0303](work/handoff/nodes/HG-0303-verification-gates.md) 検証をfast/standard/fullへ分け、CIはstandard相当を1コマンドで実行する。fullは明示選択した長時間回帰とする（Issue #272、PR #273）
 - [HG-0107](work/handoff/nodes/HG-0107-measurement-jsonl-logger.md) Issue #244〜#252 HG-0107a〜hとNAV-01が完了。次は計測event contract fixture、handoff graph先頭要約の運用改善へ進む（Issue #243/#244/#245/#246/#247/#248/#249/#250/#251/#252、PR #253/#254/#256/#258/#260/#262/#264/#266/#268/#270）
 - [HG-0106](work/handoff/nodes/HG-0106-persistent-data-lifecycle.md) HG-0106eのterminal truth compression/guardまで完了。次はHG-0107で行動・性能・イベント計測ロガーを設計する（Issue #225/#226/#227/#228/#229/#230、PR #231/#232/#234/#236/#238/#241）
@@ -54,7 +54,6 @@
 - [HG-0300](work/handoff/nodes/HG-0300-issue-triage-2026-12-13.md) 長期滞留Issueを完了・常時・将来・判断待ちへ分類し、14件をクローズ。TX-LF残件はIssue #179へ分離（Issue #33/#179）
 - [HG-0104](work/handoff/nodes/HG-0104-persistent-entity-lifecycle.md) 共通基盤・拾得表示・固定NPC/待ちぼうけの獣・環境物語・foreign表示を移行し、hidden/chunk再読込/次元往復/再起動の回帰を固定。次は配置索引化（Issue #201/#202/#203/#204、PR #205/#206/#210/#212）
 - [HG-0103](work/handoff/nodes/HG-0103-restart-regression.md) 正常停止・全dimension保存・同一world再起動・再起動後の永続化読み戻しを通る代表回帰を導入した（Issue #198、PR #199）
-- [HG-0102](work/handoff/nodes/HG-0102-save-schema-foundation.md) 全保存データのschema_version・移行手続き・raw CompoundTag脱却方針を統一する（Issue #183/#186/#187/#188/#189、PR #184/#190/#192/#194/#196）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ

@@ -15,7 +15,6 @@
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
 | [HG-0006](nodes/HG-0006-phase-boundary-risk-review.md) | workflow | 6 | Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する | Issue #7 | part_of→HG-0003 references→HG-0005 |
 | [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0106 |
-| [HG-0304](nodes/HG-0304-measurement-event-contract.md) | verification | 11 | 48 eventのdata field契約を機械可読化し、fast gate・measurement runtime fixture・posthoc appendで実装語彙と集計consumerのずれを止める | Issue #275 | part_of→HG-0101 references→HG-0107 references→HG-0303 |
 
 ## Pending
 
@@ -48,6 +47,7 @@
 |---|---|---:|---:|---|---|
 | [HG-0101](nodes/HG-0101-operations-stopgap.md) | workstream | 11 | checklist修復・Issue棚卸し・引き継ぎグラフ最小schemaを先に終わらせ、後続作業の土台を整える | Issue #177/#180、PR #178/#181 | part_of→HG-0100 next→HG-0302 next→HG-0102 |
 | [HG-0302](nodes/HG-0302-handoff-graph-implementation.md) | implementation | 11 | STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入する | Issue #180、PR #181 | part_of→HG-0101 verifies→HG-0101 |
+| [HG-0304](nodes/HG-0304-measurement-event-contract.md) | verification | 11 | 48 eventのdata field契約を機械可読化し、fast gate・measurement runtime fixture・posthoc appendで実装語彙と集計consumerのずれを止める | Issue #275、PR #276 | part_of→HG-0101 references→HG-0107 references→HG-0303 |
 | [HG-0303](nodes/HG-0303-verification-gates.md) | verification | 12 | 検証をfast/standard/fullへ分け、CIはstandard相当を1コマンドで実行する。fullは明示選択した長時間回帰とする | Issue #272、PR #273 | part_of→HG-0101 references→HG-0004 |
 | [HG-0102](nodes/HG-0102-save-schema-foundation.md) | implementation | 20 | 全保存データのschema_version・移行手続き・raw CompoundTag脱却方針を統一する | Issue #183/#186/#187/#188/#189、PR #184/#190/#192/#194/#196 | part_of→HG-0100 depends_on→HG-0101 next→HG-0103 |
 | [HG-0103](nodes/HG-0103-restart-regression.md) | verification | 30 | 正常停止・全dimension保存・同一world再起動・再起動後の永続化読み戻しを通る代表回帰を導入した | Issue #198、PR #199 | part_of→HG-0100 depends_on→HG-0102 verifies→HG-0102 next→HG-0104 |
