@@ -71,7 +71,7 @@ PAGE_DATA_KEYS = {"title", "body", "pages", "page_type"}
 PLACEMENT_KEYS = {
     "type", "dimension", "position", "anchor", "item_id", "layer", "lore_page_id",
     "target_uuid", "owner_uuid", "owner_name", "discarded_location", "origin_type", "flavor",
-    "text", "subject", "text_style", "verification_id", "verification_only", "content_owner", "loot_table",
+    "text", "subject", "text_style", "verification_id", "verification_only", "content_owner", "loot_table", "detour",
 }
 DYNAMIC_STATE_KEYS = {
     "acquired", "acquired_lore_ids", "completed", "opened", "opened_once", "report_issued",
@@ -747,19 +747,121 @@ def validate_placements(placements, test_placements, lore_pages, chapters, regis
             if not valid_resource(lore_id) or lore_id not in lore_pages:
                 errors.append(f"{label}: lore_page_idを解決できません: {lore_id}")
         loot_table = data.get("loot_table")
-        if loot_table is not None:
-            if not valid_resource(loot_table):
-                errors.append(f"{label}: loot_tableがResourceLocationではありません: {loot_table}")
-            else:
-                namespace, loot_path = loot_table.split(":", 1)
-                candidates = [
-                    REPO_ROOT / f"mod/src/main/resources/data/{namespace}/loot_table/{loot_path}.json",
-                    REPO_ROOT / f"mod/src/main/resources/data/{namespace}/loot_tables/{loot_path}.json",
-                ]
-                if not any(candidate.exists() for candidate in candidates):
-                    errors.append(f"{label}: loot_table参照を解決できません: {loot_table}")
+        if data.get("type") == "loot_chest" and loot_table is None:
+            errors.append(f"{label}: loot_chestへloot_table参照が必要です")
+        if data.get("type") != "loot_chest" and loot_table is not None:
+            errors.append(f"{label}: loot_chest以外へloot_tableを置けません")
+        if loot_table is not None and valid_resource(loot_table):
+            namespace, loot_path = loot_table.split(":", 1)
+            candidate = REPO_ROOT / f"mod/src/main/resources/data/{namespace}/understory_content/loot_tables/{loot_path}.json"
+            if not candidate.exists():
+                errors.append(f"{label}: loot_table参照を解決できません: {loot_table}")
+        elif loot_table is not None:
+            errors.append(f"{label}: loot_tableがResourceLocationではありません: {loot_table}")
         for key in sorted(DYNAMIC_STATE_KEYS & set(data)):
             errors.append(f"{label}: 動的取得状態をstatic definitionへ入れています: {key}")
+
+
+LOOT_TIERS = {"keepsake_tool", "treasure_material", "rare_lore"}
+
+
+def validate_loot_tables(loot_tables, placements, test_placements, chapters, lore_pages, registered_items: set[str], errors: list[str]) -> None:
+    """HG-0108f：loot tableの正典構造（N-ECO-301〜305）と配置参照の整合を止める。"""
+    ending_fragment_items: set[str] = set()
+    for rid, (_, chapter) in sorted(chapters.items()):
+        if not isinstance(chapter, dict):
+            continue
+        ending = chapter.get("ending")
+        if not isinstance(ending, dict):
+            continue
+        for lore_id in ending.get("fragment_lore_ids", []):
+            lore = lore_pages.get(lore_id)
+            if lore is not None and isinstance(lore[1], dict):
+                salvage = lore[1].get("salvage_item_id", "")
+                if salvage:
+                    ending_fragment_items.add(salvage)
+    chapter_items: dict[str, set[str]] = {}
+    for rid, (_, chapter) in sorted(chapters.items()):
+        if isinstance(chapter, dict):
+            metrics = chapter.get("content_metrics") or {}
+            chapter_items[chapter.get("canonical_id", "")] = set(metrics.get("chapter_item_ids", []))
+
+    def affinity_error(item: str, owner: str) -> bool:
+        """他章の章固有素材をこの章の箱へ入れていないか。どの章にも属さない共有品は許す。"""
+        if not item.startswith("understory:"):
+            return False
+        for chapter_id, items in chapter_items.items():
+            if chapter_id != owner and item in items:
+                return True
+        return False
+
+    for rid, (path, data) in sorted(loot_tables.items()):
+        label = f"loot_table/{rid}"
+        if not isinstance(data, dict):
+            errors.append(f"{label}: JSON objectではありません")
+            continue
+        owner = data.get("content_owner")
+        if not owner_valid(owner, chapters):
+            errors.append(f"content_owner不正: {label} owner={owner}")
+        fixed = data.get("fixed_slots")
+        if not isinstance(fixed, list) or not 3 <= len(fixed) <= 4:
+            errors.append(f"{label}: 固定枠は3〜4スロットです（N-ECO-301）")
+            fixed = []
+        junk_min = data.get("junk_slot_min", 1)
+        junk_max = data.get("junk_slot_max", 2)
+        if junk_min < 1 or junk_max > 2 or junk_min > junk_max:
+            errors.append(f"{label}: ガラクタ枠は1〜2スロットです（N-ECO-301）")
+        if not isinstance(data.get("junk_pool"), list) or not data.get("junk_pool"):
+            errors.append(f"{label}: ガラクタpoolが空です")
+        rare = data.get("rare_slot")
+        chance = rare.get("chance") if isinstance(rare, dict) else None
+        if chance not in (0.15, 0.3):
+            errors.append(f"{label}: レア枠の出現率は15%か30%だけです（N-ECO-303）")
+        pool = rare.get("pool") if isinstance(rare, dict) else None
+        if not isinstance(pool, list) or not pool:
+            errors.append(f"{label}: レア枠のpoolが空です")
+            pool = []
+        keepsake = sum(row.get("weight", 0) for row in pool if row.get("tier") == "keepsake_tool")
+        treasure = sum(row.get("weight", 0) for row in pool if row.get("tier") == "treasure_material")
+        lore_weight = sum(row.get("weight", 0) for row in pool if row.get("tier") == "rare_lore")
+        total = keepsake + treasure + lore_weight
+        for row in pool:
+            if row.get("tier") not in LOOT_TIERS:
+                errors.append(f"{label}: レア枠tierが不正です: {row.get('tier')}")
+        if total > 0:
+            if abs(keepsake * 100.0 / total - 50.0) > 1.0 or abs(treasure * 100.0 / total - 35.0) > 1.0 or abs(lore_weight * 100.0 / total - 15.0) > 1.0:
+                errors.append(f"{label}: レア枠の内容比は50/35/15です（N-ECO-304）")
+        all_items = [row.get("item", "") for row in fixed] + [row.get("item", "") for row in pool] + [row.get("item", "") for row in (data.get("junk_pool") or [])]
+        for item in all_items:
+            if item in ending_fragment_items:
+                errors.append(f"結末の欠片loot混入: {label} item={item}")
+            if not item_exists(item, registered_items):
+                errors.append(f"{label}: itemを解決できません: {item}")
+            if affinity_error(item, owner or ""):
+                errors.append(f"{label}: 他章の章固有素材を章affinityへ反して入れています: {item}")
+
+    all_placements = list(placements.items()) + list(test_placements.items())
+    for rid, (path, data) in sorted(all_placements):
+        if not isinstance(data, dict) or data.get("type") != "loot_chest":
+            continue
+        table_id = data.get("loot_table")
+        if not valid_resource(table_id):
+            continue
+        table = loot_tables.get(table_id)
+        if table is None:
+            continue
+        _, table_data = table
+        if not isinstance(table_data, dict):
+            continue
+        label = f"placement/{rid}"
+        if table_data.get("content_owner") != data.get("content_owner"):
+            errors.append(f"{label}: loot tableと配置のcontent_ownerが一致しません")
+        rare = table_data.get("rare_slot") or {}
+        chance = rare.get("chance")
+        if data.get("detour") and chance != 0.3:
+            errors.append(f"{label}: 寄り道の箱はレア30%のtableを参照します（N-ECO-303）")
+        if not data.get("detour") and chance != 0.15:
+            errors.append(f"{label}: 本線の箱はレア15%のtableを参照します（N-ECO-303）")
 
 
 def validate_fragment_count(chapters, lore_pages, errors: list[str]) -> None:
@@ -953,6 +1055,8 @@ def validate_content(content_root: Path, schema_root: Path, loot_root: Path = DE
     validate_lore(lore_pages, chapters, registered_items, errors)
     validate_test_lore(test_lore_pages, chapters, registered_items, errors)
     validate_placements(placements, test_placements, lore_pages, chapters, registered_items, errors)
+    loot_tables = load_tree(content_root / "loot_tables", errors, "loot table")
+    validate_loot_tables(loot_tables, placements, test_placements, chapters, lore_pages, registered_items, errors)
     validate_fragment_count(chapters, lore_pages, errors)
     validate_ending_fragment_loot(loot_root, errors)
     validate_preview_conditional_fixture(errors)
@@ -1061,6 +1165,40 @@ def selftest(content_root: Path, schema_root: Path) -> int:
         (loot_dir / "loot_table").mkdir(parents=True, exist_ok=True)
         (loot_dir / "loot_table" / "bad.json").write_text('{"pools":[{"entries":[{"name":"understory:chapter01_end01"}]}]}\n', encoding="utf-8")
         results.append(expect_loot_failure(root, schema, loot_dir, "結末の欠片loot混入"))
+
+        root, schema = copy_inputs(content_root, schema_root, tmp_path / "loot-bad-chance")
+        mutate_json(root / "loot_tables/chapter01/standard.json", lambda d: d["rare_slot"].__setitem__("chance", 0.2))
+        results.append(expect_failure("lootレア率不正", root, schema, "レア枠の出現率は15%か30%だけです"))
+
+        root, schema = copy_inputs(content_root, schema_root, tmp_path / "loot-fragment-item")
+        def bad_fragment_slot(d):
+            d["fixed_slots"][0]["item"] = "minecraft:written_book"
+        mutate_json(root / "loot_tables/chapter01/standard.json", bad_fragment_slot)
+        results.append(expect_failure("loot結末の欠片混入", root, schema, "結末の欠片loot混入"))
+
+        root, schema = copy_inputs(content_root, schema_root, tmp_path / "loot-detour-mismatch")
+        mutate_json(root / "placements/chapter01/moonlit_islet/loot_chest_shrine.json", lambda d: d.__setitem__("loot_table", "understory:chapter01/standard"))
+        results.append(expect_failure("寄り道箱の確率不整合", root, schema, "寄り道の箱はレア30%のtableを参照します"))
+
+        root, schema = copy_inputs(content_root, schema_root, tmp_path / "loot-fixed-count")
+        def too_few_slots(d):
+            d["fixed_slots"] = d["fixed_slots"][:2]
+        mutate_json(root / "loot_tables/chapter01/standard.json", too_few_slots)
+        results.append(expect_failure("loot固定枠不足", root, schema, "固定枠は3〜4スロットです"))
+
+        root, schema = copy_inputs(content_root, schema_root, tmp_path / "loot-missing-ref")
+        mutate_json(root / "placements/chapter01/moon_forest/loot_chest_hill.json", lambda d: d.pop("loot_table", None))
+        results.append(expect_failure("loot_chest参照欠落", root, schema, "loot_chestへloot_table参照が必要です"))
+
+        root, schema = copy_inputs(content_root, schema_root, tmp_path / "loot-tier-ratio")
+        def bad_ratio(d):
+            for row in d["rare_slot"]["pool"]:
+                if row["tier"] == "keepsake_tool":
+                    row["weight"] = 15
+                elif row["tier"] == "rare_lore":
+                    row["weight"] = 50
+        mutate_json(root / "loot_tables/chapter01/standard.json", bad_ratio)
+        results.append(expect_failure("lootレア枠比率不正", root, schema, "レア枠の内容比は50/35/15です"))
 
         root, schema = copy_inputs(content_root, schema_root, tmp_path / "ending-text-drift")
         def bad_ending_text(d):

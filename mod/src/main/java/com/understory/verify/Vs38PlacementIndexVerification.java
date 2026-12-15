@@ -421,7 +421,9 @@ public final class Vs38PlacementIndexVerification {
                 textStyle,
                 Optional.empty(),
                 false,
-                "test");
+                "test",
+                Optional.empty(),
+                false);
     }
 
     private static boolean throwsIllegalState(Runnable runnable) {

@@ -10,5 +10,7 @@
       "z": -1
     }
   },
-  "content_owner": "chapter01_moon_forest"
+  "content_owner": "chapter01_moon_forest",
+  "loot_table": "understory:chapter01/detour",
+  "detour": true
 }

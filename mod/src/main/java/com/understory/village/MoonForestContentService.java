@@ -1,12 +1,9 @@
 package com.understory.village;
 
-import com.understory.attachment.PlayerChapterStates;
-import com.understory.attachment.UnderstoryAttachments;
 import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.PlacementIndex;
 import com.understory.content.UnderstoryContentManager;
-import com.understory.item.UnderstoryItems;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
@@ -17,7 +14,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -26,7 +22,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 /** VS-23：月の林の宝箱・二度棄て・固定NPC接触点の最小結線。 */
 public final class MoonForestContentService {
@@ -125,53 +120,11 @@ public final class MoonForestContentService {
         }
     }
 
+    /** 宝箱は章によらず汎用serviceへ委譲する——Javaへ章素材名を書かない。 */
     public static void openLootChest(ServerPlayer player, String chestId) {
-        PlacementDefinition definition = UnderstoryContentManager.placements().get(ResourceLocation.parse(chestId));
-        if (definition == null || !"loot_chest".equals(definition.type())) {
-            return;
-        }
-        PlayerChapterStates states = PlayerChapterStates.get(player);
-        if (states.interactionOpened(chestId)) {
-            player.sendSystemMessage(Component.literal("もう開けた宝箱だ"));
-            return;
-        }
-        List<ItemStack> loot = lootFor(chestId, player.getUUID());
-        for (ItemStack stack : loot) {
-            if (!player.getInventory().add(stack)) {
-                player.drop(stack, false);
-            }
-        }
-        String firstItem = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(loot.getFirst().getItem()).toString();
-        player.setData(UnderstoryAttachments.PLAYER_CHAPTER_STATES.get(), states.withInteractionOpened(chestId, firstItem));
+        LootChestService.openLootChest(player, chestId);
     }
 
-    private static List<ItemStack> lootFor(String chestId, UUID playerId) {
-        // S2-04：補助環礁の箱は寄り道の実用報酬に留め、祠の固有品や固定核を重複させない。
-        if ("understory:chapter01/moonlit_islet/loot_chest_shrine".equals(chestId)) {
-            return List.of(
-                    new ItemStack(UnderstoryItems.MOON_DEW.get(), 1),
-                    new ItemStack(UnderstoryItems.MOLDER_PLANK.get(), 2),
-                    new ItemStack(UnderstoryItems.EVE_FRUIT_SEED.get(), 1));
-        }
-        if ("understory:chapter01/moonlit_islet/loot_chest_landing".equals(chestId)) {
-            return List.of(
-                    new ItemStack(UnderstoryItems.MOLDER_PLANK.get(), 2),
-                    new ItemStack(UnderstoryItems.DRIFTWOOD_CLUB.get(), 1));
-        }
-        int hash = com.understory.content.PlacementIdMigration.deterministicGameplayKey(chestId).hashCode() ^ playerId.hashCode();
-        int index = Math.floorMod(hash, 6);
-        ItemStack first = switch (index) {
-            case 0 -> new ItemStack(UnderstoryItems.MOLDER_PLANK.get(), 2);
-            case 1 -> new ItemStack(UnderstoryItems.EVE_FRUIT.get(), 1);
-            case 2 -> new ItemStack(UnderstoryItems.MOON_DEW.get(), 1);
-            case 3 -> new ItemStack(UnderstoryItems.DRIFTWOOD_CLUB.get(), 1);
-            case 4 -> new ItemStack(UnderstoryItems.RUNE_FRAGMENT.get(), 1);
-            default -> new ItemStack(Items.PAPER, 2);
-        };
-        return Math.floorMod(hash >>> 8, 4) == 0
-                ? List.of(first, new ItemStack(UnderstoryItems.EVE_FRUIT_SEED.get(), 1))
-                : List.of(first);
-    }
 
     public static void acceptTwiceDiscarded(ServerPlayer player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);

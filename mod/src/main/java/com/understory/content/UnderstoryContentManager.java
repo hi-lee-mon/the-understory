@@ -22,6 +22,7 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -85,6 +86,14 @@ public final class UnderstoryContentManager {
         return data.structureTemplates();
     }
 
+    public static Map<ResourceLocation, ContentDefinitions.LootTableDefinition> lootTables() {
+        return data.lootTables();
+    }
+
+    public static ContentDefinitions.LootTableDefinition lootTable(ResourceLocation id) {
+        return data.lootTables().get(id);
+    }
+
     public static StructureTemplateDefinition structureTemplateForKind(String kind) {
         for (StructureTemplateDefinition definition : data.structureTemplates().values()) {
             if (definition.kind().equals(kind)) {
@@ -135,8 +144,9 @@ public final class UnderstoryContentManager {
             Map<ResourceLocation, PlacementDefinition> placements,
             Map<ResourceLocation, ReefLayoutDefinition> reefLayouts,
             Map<ResourceLocation, StructureTemplateDefinition> structureTemplates,
+            Map<ResourceLocation, ContentDefinitions.LootTableDefinition> lootTables,
             PlacementIndex placementIndex) {
-        private static final ContentData EMPTY = new ContentData(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), PlacementIndex.EMPTY);
+        private static final ContentData EMPTY = new ContentData(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), PlacementIndex.EMPTY);
     }
 
     private record Prepared(Map<String, Map<ResourceLocation, JsonElement>> raw) {
@@ -153,6 +163,7 @@ public final class UnderstoryContentManager {
             scan(resourceManager, "guidance_channels", raw);
             scan(resourceManager, "portable_containers", raw);
             scan(resourceManager, "placements", raw);
+            scan(resourceManager, "loot_tables", raw);
             if (TestPlacementActivation.testRootIncluded()) {
                 scan(resourceManager, "placements_test", raw);
                 scan(resourceManager, "lore_pages_test", raw);
@@ -209,6 +220,9 @@ public final class UnderstoryContentManager {
                     prepared.raw().getOrDefault("preview_pages", Map.of()), PreviewPageDefinition.CODEC);
             validatePreviewPages(previewPages, chapters);
             validateLorePages(lorePages);
+            Map<ResourceLocation, ContentDefinitions.LootTableDefinition> lootTables = decode(
+                    prepared.raw().getOrDefault("loot_tables", Map.of()), ContentDefinitions.LootTableDefinition.CODEC);
+            validateLootTables(lootTables, placements, chapters, lorePages);
             ContentData loaded = new ContentData(
                     chapters,
                     lorePages,
@@ -219,6 +233,7 @@ public final class UnderstoryContentManager {
                     placements,
                     reefLayouts,
                     structureTemplates,
+                    lootTables,
                     PlacementIndex.build(placements, reefLayouts));
             data = loaded;
             TheUnderstory.LOGGER.info(
@@ -228,6 +243,118 @@ public final class UnderstoryContentManager {
             TheUnderstory.LOGGER.info("[UnderstoryContent] structureTemplates={} testPlacements={} testPlacementSuite={}",
                     loaded.structureTemplates().size(), testPlacementRaw.size(),
                     TestPlacementActivation.selectedSuite().orElse("none"));
+        }
+
+
+        /**
+         * HG-0108f：loot tableの正典構造（N-ECO-301〜305）をload failで担保する。
+         * 固定枠3〜4・レア枠のtier/tier比・ガラクタ枠1〜2・結末の欠片の混入禁止・
+         * 配置参照の整合（detour箱だけ30%、owner一致、loot_chestは必ず参照を持つ）。
+         */
+        private static void validateLootTables(
+                Map<ResourceLocation, ContentDefinitions.LootTableDefinition> lootTables,
+                Map<ResourceLocation, PlacementDefinition> placements,
+                Map<ResourceLocation, ChapterDefinition> chapters,
+                Map<ResourceLocation, LorePageDefinition> lorePages) {
+            // 結末の欠片＝章endingのfragment_lore_idsが指すloreのsalvage item。どの枠へも入れない。
+            Set<String> endingFragmentItems = new HashSet<>();
+            for (ChapterDefinition chapter : chapters.values()) {
+                if (chapter.ending().isEmpty()) {
+                    continue;
+                }
+                for (String loreId : chapter.ending().get().fragmentLoreIds()) {
+                    LorePageDefinition lore = lorePages.get(ResourceLocation.parse(loreId));
+                    if (lore != null && !lore.salvageItemId().isEmpty()) {
+                        endingFragmentItems.add(lore.salvageItemId());
+                    }
+                }
+            }
+            Set<String> tiers = Set.of("keepsake_tool", "treasure_material", "rare_lore");
+            for (Map.Entry<ResourceLocation, ContentDefinitions.LootTableDefinition> entry : lootTables.entrySet()) {
+                ContentDefinitions.LootTableDefinition table = entry.getValue();
+                if (table.fixedSlots().size() < 3 || table.fixedSlots().size() > 4) {
+                    throw new IllegalStateException("loot tableの固定枠は3〜4スロットです（N-ECO-301）: " + entry.getKey());
+                }
+                if (table.junkSlotMin() < 1 || table.junkSlotMax() > 2 || table.junkSlotMin() > table.junkSlotMax()) {
+                    throw new IllegalStateException("loot tableのガラクタ枠は1〜2スロットです（N-ECO-301）: " + entry.getKey());
+                }
+                if (table.junkPool().isEmpty()) {
+                    throw new IllegalStateException("loot tableのガラクタpoolが空です: " + entry.getKey());
+                }
+                double chance = table.rareSlot().chance();
+                if (chance != 0.15D && chance != 0.30D) {
+                    throw new IllegalStateException("レア枠の出現率は15%か30%だけです（N-ECO-303）: " + entry.getKey());
+                }
+                if (table.rareSlot().pool().isEmpty()) {
+                    throw new IllegalStateException("レア枠のpoolが空です: " + entry.getKey());
+                }
+                int keepsake = 0;
+                int treasure = 0;
+                int loreWeight = 0;
+                for (ContentDefinitions.LootTableDefinition.RareEntry rare : table.rareSlot().pool()) {
+                    if (!tiers.contains(rare.tier())) {
+                        throw new IllegalStateException("レア枠tierが不正です: " + entry.getKey() + " tier=" + rare.tier());
+                    }
+                    if (rare.weight() <= 0) {
+                        throw new IllegalStateException("レア枠weightは正数です: " + entry.getKey());
+                    }
+                    if ("keepsake_tool".equals(rare.tier())) {
+                        keepsake += rare.weight();
+                    } else if ("treasure_material".equals(rare.tier())) {
+                        treasure += rare.weight();
+                    } else {
+                        loreWeight += rare.weight();
+                    }
+                }
+                int total = keepsake + treasure + loreWeight;
+                // 正典の内容比（50/35/15）をweight合算の比として担保する。多少の丸めは許す。
+                if (Math.abs(keepsake * 100.0D / total - 50.0D) > 1.0D
+                        || Math.abs(treasure * 100.0D / total - 35.0D) > 1.0D
+                        || Math.abs(loreWeight * 100.0D / total - 15.0D) > 1.0D) {
+                    throw new IllegalStateException("レア枠の内容比は50/35/15です（N-ECO-304）: " + entry.getKey());
+                }
+                for (ContentDefinitions.LootTableDefinition.LootSlot slot : table.fixedSlots()) {
+                    if (endingFragmentItems.contains(slot.item())) {
+                        throw new IllegalStateException("結末の欠片を宝箱へ入れられません（N-ECO-305）: " + entry.getKey() + " item=" + slot.item());
+                    }
+                    if (slot.minCount() < 1 || slot.maxCount() < slot.minCount()) {
+                        throw new IllegalStateException("loot slotの個数レンジが不正です: " + entry.getKey());
+                    }
+                }
+                for (ContentDefinitions.LootTableDefinition.RareEntry rare : table.rareSlot().pool()) {
+                    if (endingFragmentItems.contains(rare.item())) {
+                        throw new IllegalStateException("結末の欠片を宝箱へ入れられません（N-ECO-305）: " + entry.getKey() + " item=" + rare.item());
+                    }
+                }
+            }
+            // 配置側の参照整合：loot_chestは参照必須・参照先存在・owner一致・detourと確率の対応。
+            for (Map.Entry<ResourceLocation, PlacementDefinition> placementEntry : placements.entrySet()) {
+                PlacementDefinition placement = placementEntry.getValue();
+                if (!"loot_chest".equals(placement.type())) {
+                    if (placement.lootTable().isPresent()) {
+                        throw new IllegalStateException("loot_chest以外へloot_tableを置けません: " + placementEntry.getKey());
+                    }
+                    continue;
+                }
+                if (placement.lootTable().isEmpty()) {
+                    throw new IllegalStateException("loot_chestへloot_table参照が必要です: " + placementEntry.getKey());
+                }
+                ResourceLocation tableId = ResourceLocation.parse(placement.lootTable().orElseThrow());
+                ContentDefinitions.LootTableDefinition table = lootTables.get(tableId);
+                if (table == null) {
+                    throw new IllegalStateException("loot_chestが参照するloot tableがありません: " + placementEntry.getKey() + " table=" + tableId);
+                }
+                if (!table.contentOwner().equals(placement.contentOwner())) {
+                    throw new IllegalStateException("loot tableと配置のcontent_ownerが一致しません: " + placementEntry.getKey());
+                }
+                double chance = table.rareSlot().chance();
+                if (placement.detour() && chance != 0.30D) {
+                    throw new IllegalStateException("寄り道の箱はレア30%のtableを参照します（N-ECO-303）: " + placementEntry.getKey());
+                }
+                if (!placement.detour() && chance != 0.15D) {
+                    throw new IllegalStateException("本線の箱はレア15%のtableを参照します（N-ECO-303）: " + placementEntry.getKey());
+                }
+            }
         }
 
         private static void validatePlacementRootSeparation(

@@ -45,6 +45,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.UUID;
 import java.util.Map;
 import java.util.Optional;
 
@@ -407,6 +408,80 @@ public final class Vs23MoonForestVerification {
         boolean noEndFragments = first.getInventory().items.stream().noneMatch(stack -> stack.is(Items.WRITTEN_BOOK))
                 && second.getInventory().items.stream().noneMatch(stack -> stack.is(Items.WRITTEN_BOOK));
         check.expect(noEndFragments, "結末の欠片は宝箱から出ない");
+        verifyLootTableStructure(check);
+    }
+
+    /** HG-0108f：loot tableの構造・決定論・レア率を fixture から確認する。 */
+    private static void verifyLootTableStructure(VerificationChecker check) {
+        boolean allChestsHaveTable = UnderstoryContentManager.placements().values().stream()
+                .filter(placement -> "loot_chest".equals(placement.type()))
+                .allMatch(placement -> placement.lootTable().isPresent());
+        check.expect(allChestsHaveTable, "全loot_chest配置がloot table参照を持つ");
+
+        var standard = UnderstoryContentManager.lootTable(ResourceLocation.parse("understory:chapter01/standard"));
+        var detour = UnderstoryContentManager.lootTable(ResourceLocation.parse("understory:chapter01/detour"));
+        check.expect(standard != null && detour != null
+                        && standard.rareSlot().chance() == 0.15D && detour.rareSlot().chance() == 0.30D,
+                "本線15%・寄り道30%のloot tableが載る");
+
+        if (standard == null) {
+            return;
+        }
+        // 決定論：同じプレイヤー・同じ箱は常に同じ結果
+        UUID probe = UUID.fromString("5f65f6bd-0000-4a00-a000-000000000471");
+        List<ItemStack> first = com.understory.village.LootChestService.generateLoot(standard, "understory:chapter01/moon_forest/loot_chest_entrance", probe);
+        List<ItemStack> second = com.understory.village.LootChestService.generateLoot(standard, "understory:chapter01/moon_forest/loot_chest_entrance", probe);
+        check.expect(sameLoot(first, second), "同じプレイヤーの同じ箱は常に同じ内容（検証とマルチ再現性）");
+
+        // 構造：固定枠の章素材は必ず出る・ガラクタ枠は1〜2スロット・結末の欠片は出ない
+        boolean fixedPresent = first.stream().anyMatch(stack -> stack.getItem().toString().contains("moon_dew"))
+                && first.stream().anyMatch(stack -> stack.getItem().toString().contains("molder_plank"))
+                && first.stream().anyMatch(stack -> stack.getItem().toString().contains("eve_fruit"));
+        boolean noFragment = first.stream().noneMatch(stack -> stack.getItem().toString().contains("moon_fragment"));
+        check.expect(fixedPresent && noFragment, "固定枠の章素材が確定で出て結末の欠片は混ざらない");
+
+        // seed mixing：別プレイヤーへ同一内容の複製を配らない（系列が分かれる）
+        long seedA = com.understory.village.LootChestService.mixSeed("understory:chapter01/moon_forest/loot_chest_entrance", probe);
+        long seedB = com.understory.village.LootChestService.mixSeed("understory:chapter01/moon_forest/loot_chest_entrance",
+                UUID.fromString("5f65f6bd-0000-4a00-a000-000000000472"));
+        check.expect(seedA != seedB, "プレイヤーごとにloot seedが分かれる");
+
+        // レア率：多数の独立seedで15%/30%へ収束する
+        int standardRare = 0;
+        int detourRare = 0;
+        int trials = 2000;
+        for (int i = 0; i < trials; i++) {
+            UUID uuid = new UUID(0x5f65f6bd00000000L + i, i * 31L);
+            List<ItemStack> standardLoot = com.understory.village.LootChestService.generateLoot(standard, "understory:probe/standard", uuid);
+            List<ItemStack> detourLoot = com.understory.village.LootChestService.generateLoot(detour, "understory:probe/detour", uuid);
+            if (standardLoot.stream().anyMatch(stack -> isRareItem(stack))) {
+                standardRare++;
+            }
+            if (detourLoot.stream().anyMatch(stack -> isRareItem(stack))) {
+                detourRare++;
+            }
+        }
+        double standardRate = standardRare * 1.0D / trials;
+        double detourRate = detourRare * 1.0D / trials;
+        check.expect(Math.abs(standardRate - 0.15D) < 0.04D, "本線のレア率は15%へ収束する rate=" + standardRate);
+        check.expect(Math.abs(detourRate - 0.30D) < 0.05D, "寄り道のレア率は30%へ収束する rate=" + detourRate);
+    }
+
+    private static boolean isRareItem(ItemStack stack) {
+        String key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        return key.equals("understory:picking_basket") || key.equals("understory:moon_crystal_shard") || key.equals("understory:scratched_record_harvest");
+    }
+
+    private static boolean sameLoot(List<ItemStack> a, List<ItemStack> b) {
+        if (a.size() != b.size()) {
+            return false;
+        }
+        for (int i = 0; i < a.size(); i++) {
+            if (!ItemStack.isSameItemSameComponents(a.get(i), b.get(i)) || a.get(i).getCount() != b.get(i).getCount()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static void verifyNpcsAndGestures(VerificationChecker check, ServerLevel level, List<ServerPlayer> players) {

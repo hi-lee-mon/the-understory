@@ -10,5 +10,6 @@
       "z": 2
     }
   },
-  "content_owner": "chapter01_moon_forest"
+  "content_owner": "chapter01_moon_forest",
+  "loot_table": "understory:chapter01/standard"
 }

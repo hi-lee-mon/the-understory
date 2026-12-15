@@ -413,7 +413,9 @@ public final class ContentDefinitions {
             String textStyle,
             Optional<String> verificationId,
             boolean verificationOnly,
-            String contentOwner) {
+            String contentOwner,
+            Optional<String> lootTable,
+            boolean detour) {
         private record PlacementCore(
                 String type,
                 String dimension,
@@ -432,7 +434,8 @@ public final class ContentDefinitions {
                 Optional<String> subject) {
         }
 
-        private record PlacementTail(String textStyle, Optional<String> verificationId, boolean verificationOnly, String contentOwner) {
+        private record PlacementTail(String textStyle, Optional<String> verificationId, boolean verificationOnly, String contentOwner,
+                                     Optional<String> lootTable, boolean detour) {
         }
 
         private static final MapCodec<PlacementCore> CORE_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -457,21 +460,24 @@ public final class ContentDefinitions {
                 Codec.STRING.optionalFieldOf("text_style", "normal").forGetter(PlacementTail::textStyle),
                 Codec.STRING.optionalFieldOf("verification_id").forGetter(PlacementTail::verificationId),
                 Codec.BOOL.optionalFieldOf("verification_only", false).forGetter(PlacementTail::verificationOnly),
-                Codec.STRING.fieldOf("content_owner").forGetter(PlacementTail::contentOwner)
+                Codec.STRING.fieldOf("content_owner").forGetter(PlacementTail::contentOwner),
+                Codec.STRING.optionalFieldOf("loot_table").forGetter(PlacementTail::lootTable),
+                Codec.BOOL.optionalFieldOf("detour", false).forGetter(PlacementTail::detour)
         ).apply(instance, PlacementTail::new));
 
         /** 18項目はRecordCodecBuilderの上限を超えるため、同じ平坦JSONへ2つのMapCodecを重ねる。 */
         public static final Codec<PlacementDefinition> CODEC = Codec.mapPair(CORE_CODEC, TAIL_CODEC)
                 .xmap(
                         pair -> merge(pair.getFirst(), pair.getSecond()),
-                        placement -> Pair.of(splitCore(placement), new PlacementTail(placement.textStyle(), placement.verificationId(), placement.verificationOnly(), placement.contentOwner())))
+                        placement -> Pair.of(splitCore(placement), new PlacementTail(placement.textStyle(), placement.verificationId(), placement.verificationOnly(), placement.contentOwner(), placement.lootTable(), placement.detour())))
                 .codec();
 
         private static PlacementDefinition merge(PlacementCore core, PlacementTail tail) {
             return new PlacementDefinition(
                     core.type(), core.dimension(), core.position(), core.anchor(), core.itemId(), core.layer(),
                     core.lorePageId(), core.targetUuid(), core.ownerUuid(), core.ownerName(), core.discardedLocation(),
-                    core.originType(), core.flavor(), core.text(), core.subject(), tail.textStyle(), tail.verificationId(), tail.verificationOnly(), tail.contentOwner());
+                    core.originType(), core.flavor(), core.text(), core.subject(), tail.textStyle(), tail.verificationId(), tail.verificationOnly(), tail.contentOwner(),
+                    tail.lootTable(), tail.detour());
         }
 
         private static PlacementCore splitCore(PlacementDefinition placement) {
@@ -480,5 +486,51 @@ public final class ContentDefinitions {
                     placement.layer(), placement.lorePageId(), placement.targetUuid(), placement.ownerUuid(), placement.ownerName(),
                     placement.discardedLocation(), placement.originType(), placement.flavor(), placement.text(), placement.subject());
         }
+    }
+    /**
+     * HG-0108f：宝箱loot table。正典N-ECO-301〜305——固定枠3〜4・レア枠1・ガラクタ枠1〜2を
+     * 構造として表す。レアpoolのweight比はtier（keepsake_tool 50%・treasure_material 35%・rare_lore 15%）の
+     * 正典配分をそのまま重みへ写し、結末の欠片はいかなる枠にも入れない。
+     */
+    public record LootTableDefinition(
+            String contentOwner,
+            List<LootSlot> fixedSlots,
+            RareSlot rareSlot,
+            List<LootSlot> junkPool,
+            int junkSlotMin,
+            int junkSlotMax) {
+        public record LootSlot(String item, int minCount, int maxCount, int weight) {
+            public static final Codec<LootSlot> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.STRING.fieldOf("item").forGetter(LootSlot::item),
+                    Codec.INT.optionalFieldOf("min_count", 1).forGetter(LootSlot::minCount),
+                    Codec.INT.optionalFieldOf("max_count", 1).forGetter(LootSlot::maxCount),
+                    Codec.INT.optionalFieldOf("weight", 1).forGetter(LootSlot::weight)
+            ).apply(instance, LootSlot::new));
+        }
+
+        public record RareEntry(String item, int count, int weight, String tier) {
+            public static final Codec<RareEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.STRING.fieldOf("item").forGetter(RareEntry::item),
+                    Codec.INT.optionalFieldOf("count", 1).forGetter(RareEntry::count),
+                    Codec.INT.fieldOf("weight").forGetter(RareEntry::weight),
+                    Codec.STRING.fieldOf("tier").forGetter(RareEntry::tier)
+            ).apply(instance, RareEntry::new));
+        }
+
+        public record RareSlot(double chance, List<RareEntry> pool) {
+            public static final Codec<RareSlot> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.DOUBLE.fieldOf("chance").forGetter(RareSlot::chance),
+                    RareEntry.CODEC.listOf().fieldOf("pool").forGetter(RareSlot::pool)
+            ).apply(instance, RareSlot::new));
+        }
+
+        public static final Codec<LootTableDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("content_owner").forGetter(LootTableDefinition::contentOwner),
+                LootSlot.CODEC.listOf().fieldOf("fixed_slots").forGetter(LootTableDefinition::fixedSlots),
+                RareSlot.CODEC.fieldOf("rare_slot").forGetter(LootTableDefinition::rareSlot),
+                LootSlot.CODEC.listOf().fieldOf("junk_pool").forGetter(LootTableDefinition::junkPool),
+                Codec.INT.optionalFieldOf("junk_slot_min", 1).forGetter(LootTableDefinition::junkSlotMin),
+                Codec.INT.optionalFieldOf("junk_slot_max", 2).forGetter(LootTableDefinition::junkSlotMax)
+        ).apply(instance, LootTableDefinition::new));
     }
 }

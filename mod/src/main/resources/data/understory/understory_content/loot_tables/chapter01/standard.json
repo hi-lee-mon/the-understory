@@ -1,0 +1,24 @@
+{
+  "content_owner": "chapter01_moon_forest",
+  "fixed_slots": [
+    {"item": "understory:moon_dew", "min_count": 1, "max_count": 1},
+    {"item": "understory:molder_plank", "min_count": 2, "max_count": 3},
+    {"item": "understory:eve_fruit", "min_count": 1, "max_count": 2},
+    {"item": "understory:eve_fruit_seed", "min_count": 1, "max_count": 1}
+  ],
+  "rare_slot": {
+    "chance": 0.15,
+    "pool": [
+      {"item": "understory:picking_basket", "count": 1, "weight": 50, "tier": "keepsake_tool"},
+      {"item": "understory:moon_crystal_shard", "count": 1, "weight": 35, "tier": "treasure_material"},
+      {"item": "understory:scratched_record_harvest", "count": 1, "weight": 15, "tier": "rare_lore"}
+    ]
+  },
+  "junk_pool": [
+    {"item": "minecraft:paper", "min_count": 1, "max_count": 2, "weight": 3},
+    {"item": "minecraft:stick", "min_count": 1, "max_count": 2, "weight": 2},
+    {"item": "minecraft:string", "min_count": 1, "max_count": 1, "weight": 1}
+  ],
+  "junk_slot_min": 1,
+  "junk_slot_max": 2
+}
