@@ -41,13 +41,21 @@ public class UnderstoryClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MoonlightClientState.clear());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.understory.transfer.PortableContainerCapacitySync.clearClient());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> EdgeCompassClientState.clear());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientPerfSampler.clear());
+        NeoForge.EVENT_BUS.addListener(ClientPerfSampler::onClientTick);
+        NeoForge.EVENT_BUS.addListener(ClientPerfSampler::onRenderFrame);
         modEventBus.addListener(UnderstoryClient::onClientSetup);
         modEventBus.addListener(UnderstoryClient::registerMenuScreens);
         modEventBus.addListener(UnderstoryClient::registerRenderers);
         modEventBus.addListener(UnderstoryClient::registerDimensionSpecialEffects);
         modEventBus.addListener(UnderstoryClient::registerClientReloadListeners);
+        modEventBus.addListener(UnderstoryClient::registerKeyMappings);
     }
 
+
+    private static void registerKeyMappings(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent event) {
+        event.register(ClientPerfSampler.toggleKey());
+    }
 
     private static void registerMenuScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
         event.register(com.understory.menu.UnderstoryMenus.SALVAGE_FORGE.get(),

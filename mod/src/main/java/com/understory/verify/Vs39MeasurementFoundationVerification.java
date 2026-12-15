@@ -62,7 +62,7 @@ public final class Vs39MeasurementFoundationVerification {
         VerificationChecker check = new VerificationChecker("VS39", VerificationChecker.Style.LABEL_THEN_STATUS_ERROR);
         MeasurementService service = MeasurementService.of(server);
         boolean measurementActive = service.isActive();
-        check.expect(MeasurementEvents.catalogSize() == 48, "canonical event catalog has 48 events");
+        check.expect(MeasurementEvents.catalogSize() == 49, "canonical event catalog has 49 events");
         if (!measurementActive) {
             check.expect(server.getCommands().getDispatcher().getRoot().getChild("understory_measure") == null,
                     "operator command is absent when any measurement gate is off");

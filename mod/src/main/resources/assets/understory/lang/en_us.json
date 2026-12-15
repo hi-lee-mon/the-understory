@@ -54,5 +54,6 @@
   "subtitles.understory.harvest_song": "Scratched record plays",
   "block.understory.letter_leaf": "Letter Leaf",
   "block.understory.unripe_moon_fruit": "Unripe Moon Fruit",
-  "block.understory.firefly_glow": "Firefly Glow"
+  "block.understory.firefly_glow": "Firefly Glow",
+  "key.understory.perf_sampler": "Toggle perf sampler"
 }

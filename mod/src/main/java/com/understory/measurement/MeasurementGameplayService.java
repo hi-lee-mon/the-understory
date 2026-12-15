@@ -41,6 +41,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -75,6 +76,48 @@ public final class MeasurementGameplayService {
 
     private MeasurementGameplayService() {
     }
+
+    /**
+     * HG-0109d：server側sound発火の計測。client到達echo（se.fired）とwall時刻で照合し、
+     * 音の到達遅延を測る。audible範囲は概算64block——照合は1〜2人の検証playtest前提であり、
+     * 範囲外のechoは音種別と時刻近接で除外できる（scripts/align_sound_events.py）。
+     */
+    private static final double SOUND_AUDIBLE_RANGE = 64.0D;
+
+    public static void onPlayLevelSoundAtEntity(PlayLevelSoundEvent.AtEntity event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || event.getEntity() == null) {
+            return;
+        }
+        recordServerSound(level, BuiltInRegistries.SOUND_EVENT.getKey(event.getSound().value()), event.getEntity().position());
+    }
+
+    public static void onPlayLevelSoundAtPosition(PlayLevelSoundEvent.AtPosition event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || event.getPosition() == null) {
+            return;
+        }
+        recordServerSound(level, BuiltInRegistries.SOUND_EVENT.getKey(event.getSound().value()), event.getPosition());
+    }
+
+    private static void recordServerSound(ServerLevel level, ResourceLocation soundId, Vec3 position) {
+        if (soundId == null || !"understory".equals(soundId.getNamespace())) {
+            return;
+        }
+        MeasurementContent.SoundEntry sound = MeasurementContent.soundEntry(soundId.toString()).orElse(null);
+        if (sound == null) {
+            return;
+        }
+        for (ServerPlayer player : level.players()) {
+            MeasurementService service = measurement(player);
+            if (service == null || !service.isActive() || player.position().distanceTo(position) > SOUND_AUDIBLE_RANGE) {
+                continue;
+            }
+            JsonObject data = new JsonObject();
+            data.addProperty("sound_id", soundId.toString());
+            data.addProperty("layer", sound.layer());
+            service.emit(player, MeasurementEvents.SE_SERVER_FIRED, data);
+        }
+    }
+
 
     public static void recordTransferEnter(ServerPlayer player, String route, String ownerRelation, ResourceKey<Level> from) {
         MeasurementService service = measurement(player);
