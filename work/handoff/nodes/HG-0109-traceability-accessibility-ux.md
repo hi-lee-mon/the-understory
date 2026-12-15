@@ -6,7 +6,7 @@
   "status": "pending",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-15",
+  "updated": "2026-12-16",
   "summary": "正典IDトレーサビリティ、docs/63コンフィグ、UI/UX事前レビューとshader検証を量産前に整える",
   "priority": 90,
   "refs": [
@@ -48,7 +48,8 @@
 - ~~設計レビューを行い、受理後に実装Issueを起票する。~~ 済（2026-12-15）：checklist自己レビューで受理（字幕表示時フィルタ・即時反映・見本台容量・spark dev-onlyをチケット明記事項として確認）。実装Issue #308（a=トレーサビリティ）・#309（b=config基盤）・#310（c=UIトークン）・#311（d=shader/性能）を起票済み。
 - ~~次はチケットレビュー（3回打ち切り）を経て #309 / HG-0109b から実装する。~~ 済（2026-12-15）：HG-0109b完了——docs/63全15項目のconfig基盤とaccessor API、章1実在consumer 7件の接続、VS-48（既定中立＋scaled fixture、pass=20 fail=0両mode）、PR #313マージ済み。#5a/#3等の前向きentryはconsumerなしで章2前提として引き継ぎ（Issue #140の前提）。
 - ~~次は #308 / HG-0109a（正典トレーサビリティlint）を実装する。~~ 済（2026-12-16）：PR #318マージ済み——canon_id規格（lore_pages codec・placementsファイル名規則）、lint 7種検出をfast gateへ組込み、対応表 work/canon/traceability_table.md（52行全台帳化）。lintが実害を検出：TX-00-FLV01フレーバー群未実装（Issue #316）・語り/台詞系本文の一部不在懸念（Issue #317）・本文ずれ2件（Issue #315）——既知ずれとして台帳化。全件回帰実施（full gate: 通常33件・再起動2件・measurement 8件 fail 0）。
-- 次は #310 / HG-0109c（UIデザイントークン/見本台）を実装する。
+- ~~次は #310 / HG-0109c（UIデザイントークン/見本台）を実装する。~~ 済（2026-12-16）：PR #320マージ済み——UnderstoryUiTokens中央集約（正典8色・幕/overlay色・モーション定数・tooltip書式）、4画面+EndingClientHooks/OriginTooltipHandler移行、check_ui_tokens lintをfast gateへ組込み、review checklist U節（U1〜U8）とUI/UXレビュアーロール明記、画面見本台 work/ui_specimen/（撮影手順+基準画像4枚・fixture devコマンド specimen_book/specimen_ending）。build・fast gate・VS-26/28回帰PASS。既知：EndingScreen警告文言のui_vermilion使用は正典逸脱の可能性——見た目変更は非目標のため現行維持（別Issue候補）。
+- 次は #311 / HG-0109d（shader行列/性能観測）を実装する——HG-0109シリーズ最終Issue。
 
 ## 要点
 
