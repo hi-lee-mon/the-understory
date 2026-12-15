@@ -6,7 +6,6 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.understory.TheUnderstory;
-import com.understory.attachment.PlayerChapter01State;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.network.MeasurementClientHelloPayload;
 import com.understory.network.MeasurementControlPayload;
@@ -1477,8 +1476,9 @@ public final class MeasurementService {
         session.lastDimension = player.level().dimension();
         session.lastPos = player.blockPosition().immutable();
         session.zone = ZoneResolver.resolve(player);
-        PlayerChapter01State chapter = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-        session.chapterClear = chapter.chapter01RecordWritten() || !chapter.chapter01Ending().isEmpty();
+        com.understory.attachment.PlayerChapterStates.ChapterState chapter = com.understory.attachment.PlayerChapterStates.get(player)
+                .chapter(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL);
+        session.chapterClear = chapter.recordWritten() || !chapter.ending().isEmpty();
     }
 
     private void stopSessions() {

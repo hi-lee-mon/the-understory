@@ -493,7 +493,7 @@ public final class ContentPlacementService {
         String lifecycleKey = com.understory.village.VillageNpcService.lifecycleKey(placementId, role);
         if ("moon_viewing_elder".equals(role)
                 && com.understory.chapter.ChapterProgressData.get(level.getServer())
-                        .chapter(com.understory.chapter.ChapterEndingService.CHAPTER01).elderRescued) {
+                        .chapter(com.understory.chapter.ChapterEndingService.CHAPTER01).effectFlag("rescuer_move", "completed")) {
             // 救出後の翁は村側の共有状態が正本。林の配置アンカーへ二度目の身体を戻さず、
             // 救出前に残ったdeferred実体化も終端として閉じる。
             PersistentEntityLifecycleService.clearDeferred(level, lifecycleKey);

@@ -119,16 +119,33 @@ def legacy_chapter_progress() -> dict[str, Any]:
         # farm_schema_version は意図的に書かない。v1→v2で farm_built=true なら 1 へ補完される。
         "village_light_added": True,
         "letters_moved": False,
-        "report_issued": False,
+        "report_issued": True,
         "harvest_spawned": False,
         "starlights_placed": False,
         "forest_lights_placed": False,
         "witness_names": NbtList(TAG_STRING, ["LegacyWitness"]),
+        "future_legacy_record": "keep-legacy-record",
+    }
+    canonical_partial = {
+        "ending": "full_moon",
+        "binder_uuid": "7e571737-0000-4000-8000-000000000038",
+        "binder_name": "CanonicalFixture",
+        "bound_at": NbtLong(123500),
+        "world_effects_applied": False,
+        "witness_names": NbtList(TAG_STRING, ["CanonicalWitness"]),
+        "effect_states": {
+            "letters_move": {"completed": True, "future_effect_field": "keep-effect"},
+        },
+        "future_canonical_record": "keep-canonical-record",
     }
     return {
         "data": {
-            "chapters": {"chapter01": chapter01},
-            "stagnation_indexes": {},
+            "future_chapter_root": "keep-chapter-root",
+            "chapters": {
+                "chapter01": chapter01,
+                "chapter01_moon_forest": canonical_partial,
+            },
+            "stagnation_indexes": {"chapter02_unread_harbor": 12},
         },
         "DataVersion": DATA_VERSION_1_21_1,
     }

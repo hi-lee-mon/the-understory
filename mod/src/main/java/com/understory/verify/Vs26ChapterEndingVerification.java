@@ -3,7 +3,7 @@ package com.understory.verify;
 import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.UnderstoryAttachments;
-import com.understory.attachment.PlayerChapter01State;
+import com.understory.attachment.PlayerChapterStates;
 import com.understory.chapter.ChapterEndingService;
 import com.understory.chapter.ChapterProgressData;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
@@ -18,6 +18,7 @@ import com.understory.salvage.SalvageObjectEntity;
 import com.understory.village.VillageBookService;
 import com.understory.village.VillageNpcService;
 import com.understory.village.VillageProgressData;
+import com.understory.village.VillageReportData;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -75,11 +76,13 @@ public final class Vs26ChapterEndingVerification {
         ChapterProgressData progress = ChapterProgressData.get(server);
         MoonlightCycleData cycle = MoonWolfService.cycleData(server);
         VillageProgressData villageProgress = VillageProgressData.get(server);
+        VillageReportData villageReports = VillageReportData.get(server);
         var wolfData = MoonWolfService.data(server);
         CompoundTag wolfBefore = wolfData.save(new CompoundTag(), server.overworld().registryAccess());
         CompoundTag progressBefore = progress.save(new CompoundTag(), server.overworld().registryAccess());
         CompoundTag cycleBefore = cycle.save(new CompoundTag(), server.overworld().registryAccess());
         CompoundTag villageBefore = villageProgress.save(new CompoundTag(), server.overworld().registryAccess());
+        CompoundTag villageReportsBefore = villageReports.save(new CompoundTag(), server.overworld().registryAccess());
         List<ServerPlayer> players = new ArrayList<>();
         Map<UUID, ElderSnapshot> elderSnapshots = captureElders(level);
         Set<UUID> endingDisplaysBefore = captureEndingDisplays(level);
@@ -97,10 +100,10 @@ public final class Vs26ChapterEndingVerification {
             verifyScreenContract(check, binder, binderPackets);
             verifyBindingAndRegistries(check, server, progress, binder, witness, binderPackets, witnessPackets);
             verifyEndingBranch(check, server, level, progress, cycle, binder, witness, binderPackets,
-                    ChapterProgressData.EndingChoice.FULL_MOON);
+                    ChapterProgressData.ENDING_FULL_MOON);
             resetRecord(progress.chapter(ChapterEndingService.CHAPTER01));
             verifyEndingBranch(check, server, level, progress, cycle, binder, witness, binderPackets,
-                    ChapterProgressData.EndingChoice.NEW_MOON);
+                    ChapterProgressData.ENDING_NEW_MOON);
             verifyBooks(check, server, binder, binderPackets);
         } catch (Exception e) {
             check.expect(false, "検証で例外が発生しない");
@@ -117,6 +120,7 @@ public final class Vs26ChapterEndingVerification {
                 wolfData.restoreFrom(wolfBefore, server.overworld().registryAccess());
                 cycle.restoreFrom(cycleBefore, server.overworld().registryAccess());
                 villageProgress.restoreFrom(villageBefore, server.overworld().registryAccess());
+                villageReports.restoreFrom(villageReportsBefore, server.overworld().registryAccess());
             } catch (Exception e) {
                 check.expect(false, "検証状態を復元できる");
                 TheUnderstory.LOGGER.error("[VS-26] restore exception", e);
@@ -159,7 +163,7 @@ public final class Vs26ChapterEndingVerification {
         MoonWolfService.data(server).state(com.understory.encounter.MoonWolfData.CombatState.COMPLETED);
         ChapterEndingService.handleSelect(binder, "full_moon");
         ChapterProgressData.ChapterRecord record = progress.chapter(ChapterEndingService.CHAPTER01);
-        check.expect(record.ending == ChapterProgressData.EndingChoice.FULL_MOON,
+        check.expect(ChapterProgressData.ENDING_FULL_MOON.equals(record.ending),
                 "先着の結末Aが共有層へ記録される");
         check.expect(binder.getUUID().toString().equals(record.binderUuid) && "vs26_binder".equals(record.binderName),
                 "綴じた者が共有記録へ残る");
@@ -172,53 +176,49 @@ public final class Vs26ChapterEndingVerification {
         check.expect(binderPackets.lastSoundEvent() == com.understory.sound.UnderstorySoundEvents.UI_PAGE_BIND.get()
                         && witnessPackets.lastSoundEvent() == com.understory.sound.UnderstorySoundEvents.UI_PAGE_BIND.get(),
                 "暗転中の綴じ音が距離に潰されず各プレイヤーへ直接届く");
-        check.expect("binder".equals(binder.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).chapter01EndingRole()),
+        check.expect("binder".equals(PlayerChapterStates.get(binder).chapter(ChapterEndingService.CHAPTER01).endingRole()),
                 "綴じた者の個人記録はbinderになる");
         ChapterEndingService.handleSelect(witness, "new_moon");
-        check.expect(record.ending == ChapterProgressData.EndingChoice.FULL_MOON,
+        check.expect(ChapterProgressData.ENDING_FULL_MOON.equals(record.ending),
                 "後から別結末を選んでも先着不可逆で変わらない");
-        check.expect("witness".equals(witness.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).chapter01EndingRole())
+        check.expect("witness".equals(PlayerChapterStates.get(witness).chapter(ChapterEndingService.CHAPTER01).endingRole())
                         && record.witnessNames.contains("vs26_witness"),
                 "見届けた者の個人記録はwitnessに分かれる");
         CompoundTag saved = progress.save(new CompoundTag(), server.overworld().registryAccess());
         ChapterProgressData restored = ChapterProgressData.load(saved, server.overworld().registryAccess());
         ChapterProgressData.ChapterRecord restoredRecord = restored.chapter(ChapterEndingService.CHAPTER01);
-        check.expect(restoredRecord.ending == record.ending && restoredRecord.binderUuid.equals(record.binderUuid)
+        check.expect(restoredRecord.ending.equals(record.ending) && restoredRecord.binderUuid.equals(record.binderUuid)
                         && restoredRecord.witnessNames.contains("vs26_witness"),
                 "共有の結末記録がSavedData保存/復元を往復する");
         ChapterEndingService.updatePersonalRegistry(witness, progress, record);
-        PlayerChapter01State registry = witness.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-        check.expect("bound".equals(registry.chapterRegistryChapter01()),
+        PlayerChapterStates.ChapterState registry = PlayerChapterStates.get(witness).chapter(ChapterEndingService.CHAPTER01);
+        check.expect("bound".equals(registry.registryState()),
                 "章進行状態が個別層派生レジストリへ写る");
-        check.expect(Integer.valueOf(12).equals(registry.stagnationIndexes().get("chapter02_unread_harbor"))
-                        && Integer.valueOf(11).equals(registry.stagnationIndexes().get("chapter03_unchosen_mine"))
-                        && Integer.valueOf(10).equals(registry.stagnationIndexes().get("chapter04_unsung_tower")),
-                "淀み指標の第2〜4章登録値が最小レジストリへ入る");
         check.expect("chapter02_unread_harbor".equals(registry.forecastTarget()),
-                "淀み最大・同値昇順の結果として港を指す");
+                "淀み計算結果だけがforecast cacheへ残り港を指す");
     }
 
     private static void verifyEndingBranch(VerificationChecker check, MinecraftServer server, ServerLevel level,
                                            ChapterProgressData progress, MoonlightCycleData cycle,
                                            ServerPlayer binder, ServerPlayer witness,
                                            VerificationPlayers.CapturingPackets binderPackets,
-                                           ChapterProgressData.EndingChoice choice) {
+                                           String choice) {
         ChapterProgressData.ChapterRecord record = progress.chapter(ChapterEndingService.CHAPTER01);
         if (!record.isBound()) {
-            ChapterEndingService.handleSelect(binder, choice.id());
+            ChapterEndingService.handleSelect(binder, choice);
         }
         for (int i = 0; i < ChapterEndingService.BLACKOUT_TICKS; i++) {
             ChapterEndingService.tick(server);
         }
-        check.expect(record.worldEffectsApplied, choice.id() + "：暗転後に世界差分が一度だけ適用される");
-        check.expect(binderPackets.lastEndingVisual() != null && choice.id().equals(binderPackets.lastEndingVisual().endingChoice()),
-                choice.id() + "：幕開けの色/動き/音復帰通知が届く");
-        check.expect(record.elderRescued, choice.id() + "：月見翁が村へ救出される");
-        check.expect(record.farmBuilt && record.villageLightAdded, choice.id() + "：農園拡張と村の灯り+1が残る");
-        check.expect(record.lettersMoved && record.reportIssued, choice.id() + "：手紙の束と村報第1号が残る");
+        check.expect(record.worldEffectsApplied, choice + "：暗転後に世界差分が一度だけ適用される");
+        check.expect(binderPackets.lastEndingVisual() != null && choice.equals(binderPackets.lastEndingVisual().endingChoice()),
+                choice + "：幕開けの色/動き/音復帰通知が届く");
+        check.expect(record.effectFlag("rescuer_move", "completed"), choice + "：月見翁が村へ救出される");
+        check.expect(record.effectFlag(farmEffectId(choice), "built") && record.effectFlag(farmEffectId(choice), "village_light_added"), choice + "：農園拡張と村の灯り+1が残る");
+        check.expect(record.effectFlag("letters_move", "completed") && record.effectFlag("village_report_first", "issued"), choice + "：手紙の束と村報第1号が残る");
 
         BlockPos farm = driftAnchor("village_farm_expansion_plot").orElse(new BlockPos(-89, 64, 33));
-        if (choice == ChapterProgressData.EndingChoice.FULL_MOON) {
+        if (ChapterProgressData.ENDING_FULL_MOON.equals(choice)) {
             check.expect(cycle.active() && !cycle.paused(), "A：月が再び動き始める");
             MoonWolfService.data(server).state(com.understory.encounter.MoonWolfData.CombatState.COMPLETED);
             MoonWolfService.tickEncounter(server);
@@ -242,17 +242,17 @@ public final class Vs26ChapterEndingVerification {
                     "B：果樹園の一隅に琥珀の灯りが残る");
         }
         check.expect(level.getBlockState(new BlockPos(farm.getX() + 4, farm.getY() + 2, farm.getZ() - 3)).is(Blocks.LANTERN),
-                choice.id() + "：農園の灯りが村の灯り+1として残る");
+                choice + "：農園の灯りが村の灯り+1として残る");
         Villager elder = findElder(level);
         check.expect(elder != null && elder.distanceToSqr(farm.getX() + 2.5D, farm.getY() + 1.0D, farm.getZ() + 1.5D) < 16.0D,
-                choice.id() + "：月見翁が農園のそばへ移る");
+                choice + "：月見翁が農園のそばへ移る");
         check.expect(findDisplay(level, "decor:chapter01_elder_letter_bundle") != null,
-                choice.id() + "：手紙の束が翁の机へ移される");
+                choice + "：手紙の束が翁の机へ移される");
 
         ChapterEndingService.evaluatePlayer(binder);
-        check.expect(binder.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).forecastHarborWritten(),
-                choice.id() + "：読まれなかった港の予告頁が図鑑へ綴じられる");
-        if (choice == ChapterProgressData.EndingChoice.FULL_MOON) {
+        check.expect(PlayerChapterStates.get(binder).chapter(ChapterEndingService.CHAPTER01).previewWritten("chapter02_unread_harbor"),
+                choice + "：読まれなかった港の予告頁が図鑑へ綴じられる");
+        if (ChapterProgressData.ENDING_FULL_MOON.equals(choice)) {
             OpenBookPayload book = binderPackets.lastOpenBook();
             int forecastIndex = -1;
             if (book != null) {
@@ -265,8 +265,12 @@ public final class Vs26ChapterEndingVerification {
             }
             check.expect(book != null && forecastIndex >= 0 && book.initialPage() == forecastIndex
                             && book.pages().get(forecastIndex).contains("東の淀み"),
-                    choice.id() + "：予告頁本文が直接開いて提示され閉じて読み返せる");
+                    choice + "：予告頁本文が直接開いて提示され閉じて読み返せる");
         }
+    }
+
+    private static String farmEffectId(String ending) {
+        return ChapterProgressData.ENDING_NEW_MOON.equals(ending) ? "farm_new" : "farm_full";
     }
 
     private static int countCrop(ServerLevel level, BlockPos farm, net.minecraft.world.level.block.Block crop) {
@@ -301,21 +305,14 @@ public final class Vs26ChapterEndingVerification {
     }
 
     private static void resetRecord(ChapterProgressData.ChapterRecord record) {
-        record.ending = ChapterProgressData.EndingChoice.NONE;
+        record.ending = "";
         record.binderUuid = "";
         record.binderName = "";
         record.boundAt = -1L;
         record.blackoutEndsAt = -1L;
         record.blackoutTicksRemaining = 0;
         record.worldEffectsApplied = false;
-        record.elderRescued = false;
-        record.farmBuilt = false;
-        record.villageLightAdded = false;
-        record.lettersMoved = false;
-        record.reportIssued = false;
-        record.harvestSpawned = false;
-        record.starlightsPlaced = false;
-        record.forestLightsPlaced = false;
+        record.clearEffectStatesForTest();
         record.witnessNames.clear();
     }
 

@@ -126,7 +126,7 @@
         "internal_choice": {
           "enum": [
             "full_moon",
-            "return_light"
+            "new_moon"
           ]
         }
       }

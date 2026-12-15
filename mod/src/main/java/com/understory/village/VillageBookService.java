@@ -84,8 +84,8 @@ public final class VillageBookService {
         com.understory.nomi.NomiService.noteReadingObserved(player);
         // VS-26骨格：章の結末・村報・予告頁は進行依存の動的頁。Patchouli側の雛形へ
         // 後続で移植するまで、第1章完了後は自前書物器へフォールバックして確実に載せる。
-        boolean chapter01Reported = com.understory.chapter.ChapterProgressData.get(player.server)
-                .chapter(com.understory.chapter.ChapterEndingService.CHAPTER01).reportIssued;
+        boolean chapter01Reported = VillageReportData.get(player.server)
+                .find(com.understory.chapter.ChapterEndingService.CHAPTER01, "rescuer_arrived") != null;
         boolean hasRegisteredSalvage = !player.getData(com.understory.attachment.UnderstoryAttachments.PLAYER_DISCARDS.get())
                 .registeredSalvageKeys().isEmpty();
         if (ModList.get().isLoaded("patchouli") && !chapter01Reported && !hasRegisteredSalvage) {
@@ -141,12 +141,12 @@ public final class VillageBookService {
         com.understory.chapter.ChapterProgressData progress = com.understory.chapter.ChapterProgressData.get(player.server);
         com.understory.chapter.ChapterProgressData.ChapterRecord chapter01 = progress.chapter(com.understory.chapter.ChapterEndingService.CHAPTER01);
         if (chapter01.isBound()) {
-            String endingText = chapter01.ending == com.understory.chapter.ChapterProgressData.EndingChoice.FULL_MOON
+            String endingText = com.understory.chapter.ChapterProgressData.ENDING_FULL_MOON.equals(chapter01.ending)
                     ? "月を満ちさせる" : "新月を受け入れる";
             pages.add(chapter01.binderName + "が綴じた結末：" + endingText);
             boolean binder = player.getUUID().toString().equals(chapter01.binderUuid);
             if (binder) {
-                pages.add(chapter01.ending == com.understory.chapter.ChapterProgressData.EndingChoice.FULL_MOON
+                pages.add(com.understory.chapter.ChapterProgressData.ENDING_FULL_MOON.equals(chapter01.ending)
                         ? "あんたは月を満ちさせた" : "あんたは新月を受け入れた");
             }
             pages.add("見届けた者：" + (chapter01.witnessNames.isEmpty() ? "なし" : String.join("、", chapter01.witnessNames)));
@@ -155,14 +155,16 @@ public final class VillageBookService {
         }
         pages.add("村報（むらだより）");
         pages.add("村のできごと、小さな良いこと。号は掲示板にも貼られる。");
-        if (chapter01.reportIssued) {
+        VillageReportData reports = VillageReportData.get(player.server);
+        if (reports.find(com.understory.chapter.ChapterEndingService.CHAPTER01, "rescuer_arrived") != null) {
             pages.add("村報 第1号：月見翁が村へ戻った。農園には新しい苗が並び、手紙の束は翁の机へ移された。村の灯りがひとつ増えた。");
-            pages.add("発行済みの号：1件");
+            pages.add("発行済みの号：" + reports.entryCount() + "件");
         } else {
             pages.add("発行済みの号：0件");
         }
-        var chapterState = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-        if (chapterState.forecastHarborWritten()) {
+        var chapterState = com.understory.attachment.PlayerChapterStates.get(player)
+                .chapter(com.understory.chapter.ChapterEndingService.CHAPTER01);
+        if (chapterState.previewDeliveries().values().stream().anyMatch(com.understory.attachment.PlayerChapterStates.PreviewDelivery::written)) {
             pages.add("予告頁\n\n封を切られなかった手紙が積もっている。東の淀みに、港めいた灯りの気配がある。");
         }
         return limitPages(pages);
@@ -173,9 +175,7 @@ public final class VillageBookService {
                 "村の掲示板",
                 "「雑貨は交換ね。持ってきた物は棚に並べるよ」——拾い子",
                 "「共同箱に入れるものは、自分の物だけにしましょう」——拾い人の翁"));
-        com.understory.chapter.ChapterProgressData.ChapterRecord chapter01 = com.understory.chapter.ChapterProgressData.get(player.server)
-                .chapter(com.understory.chapter.ChapterEndingService.CHAPTER01);
-        if (chapter01.reportIssued) {
+        if (VillageReportData.get(player.server).find(com.understory.chapter.ChapterEndingService.CHAPTER01, "rescuer_arrived") != null) {
             pages.add("村報 第1号");
             pages.add("月見翁が村へ戻った。農園は開かれ、手紙の束は翁の机にある。村の灯りがひとつ増えた。帰り道は、いつもどおり村の共同箱だ。");
         }

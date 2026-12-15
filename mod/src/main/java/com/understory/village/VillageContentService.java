@@ -221,7 +221,8 @@ public final class VillageContentService {
         pages.add(Filterable.passThrough(Component.literal(COPY_INTRO)));
         List<Map.Entry<ResourceLocation, com.understory.content.ContentDefinitions.LorePageDefinition>> entries =
                 UnderstoryContentManager.lorePages().entrySet().stream()
-                        .filter(entry -> entry.getKey().getPath().startsWith(completion.chapterId() + "_")
+                        .filter(entry -> completion.chapterId().equals(entry.getValue().contentOwner())
+                                || entry.getKey().getPath().startsWith(completion.chapterId() + "_")
                                 || entry.getValue().bindTarget().startsWith("understory:" + completion.chapterId() + "/"))
                         .sorted(Comparator.comparing(entry -> entry.getKey().toString()))
                         .toList();

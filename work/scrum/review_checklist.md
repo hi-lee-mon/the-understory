@@ -183,6 +183,16 @@
 - [ ] **D127 静的templateと発行effectの所有権を分けているか**：村報・予告・記録など「型」と「発行/実行」を両方データ化するとき、template側が自分で発火しeffect側も発行して二重化していないか。templateは参照されるだけにし、発行・採番・副作用はeffect/serviceの責務へ寄せるか（既出事例：HG-0108設計自己レビューで、村報をpost_clear templateとeffectsの両方へ置くと二重発火しうる型を検出）
 - [ ] **D128 正本文言をruntime JSONへ写したまま検査しないでいないか**：docsの確定文をJSON/Javaへ転記するとき、写し間違いや後続修正のずれをlint/contractで止めていないか。canonical text idと代表文をcontract fixtureへ置き、runtime dataと照合するか（既出事例：HG-0108設計自己レビューで、村報・予告頁・結末記録がdocs/52確定文と一致しないままhardcodeされていることを検出）
 - [ ] **D129 段階導入contractのplanned entryを永久に許していないか**：schema先・consumer後の分割で未実装adapter/effectを登録する場合、active/plannedと対象Issueを区別し、最終証明Issueでplannedゼロを確認しているか。plannedを恒久的な免罪符にしないか（既出事例：HG-0108設計自己レビューで、schema v2だけ先に入れるとadapter/effect registry未実装のままlintとruntime validationが衝突する型を検出）
+- [ ] **D121 動的・後付けfieldをcontractへ含めたか**：計測contractやschema lintを作るとき、最初に観測した固定行だけを権威にしていないか。echo drop動的counter・posthoc補助fieldなど、emitter・append tool・dynamic key生成元まで辿ってcontractへ入れるか
+- [ ] **D122 未定義fallback定数を主入力で隠していないか**：主入力が非空の間だけ参照されないfallback/default定数が未定義のまま残っていないか。default/欠損経路を直接selftestするか
+- [ ] **D123 状態更新時にgraph nextを陳腐化していないか**：handoff graphなどのactive nodeを完了へ動かすとき、nextが完了nodeや古い後続を指したまま残っていないか。状態遷移と同じPRでnextを更新するか
+- [ ] **D124 機械抽出の固定節へ自由文を混ぜていないか**：「前提/残リスク/次行動」のような固定3項目の後へ、見出しなしの説明文やcode fenceを置いていないか。固定節の後は必ず詳細見出しへ落とすか
+- [ ] **D125 機械migrationで意味日付を進めすぎていないか**：schema移行や生成view更新で、内容を再確認していない完了nodeのupdatedを今日へ進めていないか。意味ある状態確認日とfile更新を分けるか
+- [ ] **D126 selectorと生成viewのfilterを分岐させていないか**：`brief actionable` とSTATE生成など、同じ対象を選ぶはずの表示でstanding/type除外条件がずれていないか。選択filterは共通helperへ寄せるか
+- [ ] **D130 正典の階層とplanned仮値を固定化していないか**：村報frame・号別本文・発行effectのような階層を1つのtemplateへ混ぜていないか。planned章へ未確定behaviorを仮置きして正典化せず、確定identityだけを宣言するか
+- [ ] **D131 動的生成IDまで静的IDと同じrename規則で潰していないか**：配置ID canonical化で、player UUIDや生成回数を含む動的IDまで無条件renameしていないか。既存world互換が必要な動的keyはID factory/lookupのaliasとして一元化し、静的配置IDのmigrationと分けるか（既出事例：HG-0108b自己レビューで、手記写しの動的IDをcanonical化すると既存worldで再発行され、逆にlegacy keyをproduction/verificationで分散参照する型を検出）
+- [ ] **D132 load-time migrationを永続化するdirty印を忘れていないか**：SavedDataのschema/keyをload時に書き換えたのにsetDirtyせず、後続のgameplay更新がないとmigration結果が保存へ戻らないままになっていないか。migration有無を検出してdirty化し、冪等性と併せてfixtureで見るか（既出事例：HG-0108b自己レビューで、ChapterProgressData/VillageProgressDataがメモリ上だけcanonical化されうる型を検出）
+- [ ] **D133 冪等keyの粒度が発行種別を潰していないか**：triggerや章だけをdedup keyへ使い、同じtriggerから出る別種report/記録を1件へ誤統合していないか。種別・章・triggerなど意味の単位をkeyへ含め、同一trigger別種のfixtureで確認するか（既出事例：HG-0108b自己レビューで、村報ledgerがtriggerだけでresident加入号とchapter clear号を潰しうる型を検出）
 
 ## E. 受入れ条件の質
 
@@ -389,3 +399,4 @@
 | D125 機械migrationによる意味日付の進めすぎ、D126 selector/生成viewのfilter分岐 | HG-0305実装レビューで検出した、schema機械移行で完了nodeのupdatedを進め生成STATEの直近順を壊す型と、brief actionableがSTATEのstanding/type除外とずれる型。意味ある状態確認日とfile更新を分け、表示filterは共通helperへ寄せる | 2026-12-15 |
 | D127 静的templateと発行effectの所有権混同、D128 正本文言の無検査転記、D129 段階導入planned entryの恒久化 | HG-0108設計自己レビューで検出した、村報template/effect二重発火・docs/52文言ずれ・schema先行時のregistry contract衝突の型。発行責務をeffectへ寄せ、canonical text contractとplanned消化条件を持つ | 2026-12-15 |
 | D130 正典の階層とplanned仮値の固定化 | HG-0108a実装レビューで検出した、村報の固定枠と号別本文を同じtemplateへ混ぜる型と、planned章へ未確定behaviorを仮置きして正典化する型。定型frame・号別差分・発行effectを分け、planned shellは確定identityだけを宣言する | 2026-12-15 |
+| D131 動的生成IDと静的IDのrename境界、D132 load-time migrationのdirty永続化、D133 冪等keyの種別粒度 | HG-0108b実装レビューで検出した、手記写しの動的ID canonical化による再発行・SavedData migrationがメモリだけで終わる型・村報triggerだけのdedupが別種号を潰す型。動的ID aliasはfactoryへ一元化し、migrationはdirty化し、dedup keyはreport typeを含める | 2026-12-15 |

@@ -122,6 +122,10 @@ public final class ContentPlacementIds {
     }
 
     public static String journalCopy(String chapterId, UUID player) {
-        return JOURNAL_COPY_PREFIX + chapterId + ":" + player;
+        // 手記写しは静的配置ではなく既存worldへ蓄積された動的ID。第1章だけは
+        // canonical化前の短縮keyをaliasとして残し、台帳canonical化で再発行しない。
+        String dynamicChapterKey = com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL.equals(chapterId)
+                ? "chapter01" : chapterId;
+        return JOURNAL_COPY_PREFIX + dynamicChapterKey + ":" + player;
     }
 }

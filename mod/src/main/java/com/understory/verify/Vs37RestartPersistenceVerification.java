@@ -2,6 +2,7 @@ package com.understory.verify;
 
 import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerChapter01State;
+import com.understory.attachment.PlayerChapterStates;
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.PlayerNomiState;
 import com.understory.attachment.PlayerSmallEncounterState;
@@ -21,6 +22,7 @@ import com.understory.salvage.ContentPlacementIds;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectEntity;
 import com.understory.village.TwiceDiscardedData;
+import com.understory.village.VillageReportData;
 import com.understory.world.SharedWorldStateData;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.component.DataComponents;
@@ -389,12 +391,16 @@ public final class Vs37RestartPersistenceVerification {
         editor.recordSalvage("minecraft:paper", 2, 40L, "own");
         editor.recordSalvage("minecraft:paper", 3, 60L, "other");
         player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), editor.build());
+        CompoundTag legacyChapterUnknown = new CompoundTag();
+        legacyChapterUnknown.putString("future_legacy_personal", "keep-personal-root");
         player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), new PlayerChapter01State(
-                1, false, false, false, "", "", false, "", Map.of(), "", false, "", false,
+                1, true, true, true, "binder", "full_moon", true, "bound",
+                Map.of("chapter02_unread_harbor", 12), "chapter02_unread_harbor", true,
+                "legacy forecast line", true,
                 Map.of(
                         "understory:vs32_loot_chest_shrine", new PlayerChapter01State.ChestRecord(true, "understory:moon_dew"),
                         "understory:chapter01/moonlit_islet/loot_chest_shrine", new PlayerChapter01State.ChestRecord(false, "understory:moon_crystal")),
-                com.understory.save.UnknownTagFields.empty()));
+                com.understory.save.UnknownTagFields.of(legacyChapterUnknown)));
         player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), new PlayerDiscards(
                 3, false, 0, 0, java.util.Set.of(), java.util.List.of(), java.util.Map.of(), java.util.Set.of(),
                 java.util.Set.of(
@@ -536,15 +542,45 @@ public final class Vs37RestartPersistenceVerification {
             return;
         }
         CompoundTag attachments = root.getCompound(ATTACHMENTS_KEY);
+        String legacyChapterKey = TheUnderstory.MODID + ":player_chapter01";
+        check.expect(attachments.contains(legacyChapterKey, Tag.TAG_COMPOUND),
+                "legacy player_chapter01 fixtureが再起動後のplayerdataから読める");
         PlayerChapter01State chapter = PlayerChapter01State.fromTag(
-                attachments.getCompound(TheUnderstory.MODID + ":player_chapter01"));
+                attachments.getCompound(legacyChapterKey));
         CompoundTag chapterSaved = chapter.toTag();
         check.expect(chapter.schemaVersion() == PlayerChapter01State.CURRENT_SCHEMA_VERSION
                         && chapter.chestOpened("understory:chapter01/moonlit_islet/loot_chest_shrine")
                         && "understory:moon_crystal".equals(chapterSaved.getString(
                         "chest:understory:chapter01/moonlit_islet/loot_chest_shrine:first"))
                         && !chapterSaved.contains("chest:understory:vs32_loot_chest_shrine"),
-                "playerdata内の宝箱legacy/canonical rowが再起動後にopened ORとcanonical初回報酬でmergeされる");
+                "playerdata内の宝箱legacy/canonical rowがopened ORとcanonical初回報酬でmergeされる");
+
+        ServerPlayer migrationPlayer = VerificationPlayers.realPlayer(server.overworld(), PLAYER_UUID, "RestartFixture");
+        migrationPlayer.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), chapter);
+        PlayerChapterStates migratedChapter = PlayerChapterStates.get(migrationPlayer);
+        CompoundTag migratedChapterTag = migratedChapter.toTag();
+        PlayerChapterStates.ChapterState chapterState = migratedChapter.chapter(ChapterProgressData.CHAPTER01_CANONICAL);
+        PlayerChapterStates.InteractionRecord chest = migratedChapter.interaction(
+                "understory:chapter01/moonlit_islet/loot_chest_shrine");
+        check.expect(migratedChapter.legacyChapter01Migrated()
+                        && chapterState.finalPageReceived() && chapterState.finalPageOverflowDropped()
+                        && chapterState.endingScreenAutoOpened() && chapterState.recordWritten()
+                        && "binder".equals(chapterState.endingRole())
+                        && ChapterProgressData.ENDING_FULL_MOON.equals(chapterState.ending())
+                        && "bound".equals(chapterState.registryState())
+                        && "chapter02_unread_harbor".equals(chapterState.forecastTarget())
+                        && chapterState.previewWritten("chapter02_unread_harbor")
+                        && chapterState.hookFlag("farm_reveal_seen"),
+                "legacy player_chapter01の最終頁・結末・registry・予告・hookがplayer_chapter_statesへ移る");
+        check.expect(chest.opened() && "understory:moon_crystal".equals(chest.firstItem())
+                        && migratedChapter.interactions().size() == 1
+                        && !migratedChapterTag.contains("chest:understory:vs32_loot_chest_shrine")
+                        && !migratedChapterTag.contains("stagnation_chapter02_unread_harbor")
+                        && "keep-personal-root".equals(migratedChapterTag.getString("future_legacy_personal")),
+                "legacy chest rowはinteraction stateへ移りstagnation inputを残さず未知keyだけ残る");
+        check.expect(!migrationPlayer.hasData(UnderstoryAttachments.PLAYER_CHAPTER01.get())
+                        && PlayerChapterStates.get(migrationPlayer).interactions().size() == 1,
+                "player_chapter01 migration後は旧attachmentを除去し再読込しても二重化しない");
 
         PlayerDiscards discards = PlayerDiscards.CODEC.parse(NbtOps.INSTANCE,
                         attachments.getCompound(TheUnderstory.MODID + ":player_discards"))
@@ -702,11 +738,48 @@ public final class Vs37RestartPersistenceVerification {
                 .resolve("data").resolve(ChapterProgressData.DATA_NAME + ".dat"));
         check.expect(fixtureExists,
                 "legacy chapter fixtureがverify phase前にworld/dataへ注入されている");
-        ChapterProgressData.ChapterRecord chapter = ChapterProgressData.get(server).chapter(ChapterEndingService.CHAPTER01);
-        check.expect(chapter.ending == ChapterProgressData.EndingChoice.FULL_MOON
-                        && chapter.farmBuilt
-                        && chapter.farmSchemaVersion == 2
+        ChapterProgressData progress = ChapterProgressData.get(server);
+        ChapterProgressData.ChapterRecord chapter = progress.chapter(ChapterEndingService.CHAPTER01);
+        check.expect(ChapterProgressData.ENDING_FULL_MOON.equals(chapter.ending)
+                        && chapter.effectFlag("farm_full", "built")
+                        && chapter.effectInt("farm_full", "farm_schema_version") == 2
                         && chapter.witnessNames.contains("LegacyWitness"),
                 "schema_versionなしの章進行を再起動後に読み、server tick側のfarm schema移行が効く");
+        check.expect("7e571737-0000-4000-8000-000000000038".equals(chapter.binderUuid)
+                        && "CanonicalFixture".equals(chapter.binderName)
+                        && chapter.witnessNames.contains("CanonicalWitness")
+                        && chapter.witnessNames.size() == 2
+                        && chapter.effectFlag("rescuer_move", "completed")
+                        && chapter.effectFlag("letters_move", "completed")
+                        && chapter.effectFlag("village_report_first", "issued"),
+                "partial migration fixtureはcanonical scalarを優先しwitness/effectを後退させない");
+        CompoundTag savedProgress = progress.save(new CompoundTag(), server.registryAccess());
+        CompoundTag savedRows = savedProgress.getCompound("chapters");
+        CompoundTag savedChapter = savedRows.getCompound(ChapterProgressData.CHAPTER01_CANONICAL);
+        check.expect(savedProgress.getInt("schema_version") == ChapterProgressData.CURRENT_SCHEMA_VERSION
+                        && !savedRows.contains("chapter01")
+                        && !savedProgress.contains("stagnation_indexes")
+                        && "keep-chapter-root".equals(savedProgress.getString("future_chapter_root"))
+                        && "keep-canonical-record".equals(savedChapter.getString("future_canonical_record"))
+                        && "keep-legacy-record".equals(savedChapter.getString("future_legacy_record"))
+                        && "keep-effect".equals(savedChapter.getCompound("effect_states")
+                                .getCompound("letters_move").getString("future_effect_field")),
+                "共有章進行のschema v3はlegacy key/stagnation inputを外し未知tagを再起動後も残す");
+
+        VillageReportData reports = VillageReportData.get(server);
+        VillageReportData.ReportEntry firstIssue = reports.find(ChapterProgressData.CHAPTER01_CANONICAL, "rescuer_arrived");
+        int entriesAfterMigration = reports.entryCount();
+        VillageReportData.ReportEntry duplicate = reports.issue("rescuer_arrival", ChapterProgressData.CHAPTER01_CANONICAL,
+                "rescuer_arrived", "mutated", "mutated", java.util.List.of(), server.overworld().getGameTime());
+        VillageReportData reloadedReports = VillageReportData.load(
+                reports.save(new CompoundTag(), server.registryAccess()), server.registryAccess());
+        check.expect(firstIssue != null && firstIssue.issueNumber() == 1
+                        && "むらだより 第1号".equals(firstIssue.title())
+                        && entriesAfterMigration == 1
+                        && duplicate.issueNumber() == 1
+                        && reports.entryCount() == 1
+                        && reloadedReports.entryCount() == 1
+                        && reloadedReports.nextIssueNumber() == 2,
+                "legacy reportIssuedは村報第1号へ移り再起動後も二重採番されない");
     }
 }

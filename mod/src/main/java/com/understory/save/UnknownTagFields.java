@@ -41,6 +41,17 @@ public final class UnknownTagFields {
         return updated.isEmpty() ? EMPTY : new UnknownTagFields(updated);
     }
 
+    /** 同じキーが衝突したらpriority側を残しつつ、双方の未知キーを合併する。 */
+    public UnknownTagFields mergedWithPriority(UnknownTagFields priority) {
+        CompoundTag merged = values.copy();
+        for (String key : priority.values.getAllKeys()) {
+            if (priority.values.get(key) != null) {
+                merged.put(key, priority.values.get(key).copy());
+            }
+        }
+        return merged.isEmpty() ? EMPTY : new UnknownTagFields(merged);
+    }
+
     public void mergeInto(CompoundTag target) {
         for (String key : values.getAllKeys()) {
             if (!target.contains(key) && values.get(key) != null) {

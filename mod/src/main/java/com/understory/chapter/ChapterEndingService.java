@@ -1,7 +1,7 @@
 package com.understory.chapter;
 
 import com.understory.TheUnderstory;
-import com.understory.attachment.PlayerChapter01State;
+import com.understory.attachment.PlayerChapterStates;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
 import com.understory.content.ReefLayoutDefinitions.Position;
@@ -48,11 +48,16 @@ import java.util.UUID;
 
 /** VS-26：結末綴じ・幕切れ・救出・村変化のサーバー権威骨格。 */
 public final class ChapterEndingService {
-    public static final String CHAPTER01 = "chapter01";
+    public static final String CHAPTER01 = ChapterProgressData.CHAPTER01_CANONICAL;
     public static final int BLACKOUT_TICKS = 200;
     public static final int ENDING_FRAGMENT_TOTAL = 4;
     private static final ResourceLocation DRIFT_BEACH = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "drift_beach");
     private static final ResourceLocation MOON_FOREST = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "moon_forest");
+    private static final String EFFECT_RESCUER_MOVE = "rescuer_move";
+    private static final String EFFECT_LETTERS_MOVE = "letters_move";
+    private static final String EFFECT_VILLAGE_REPORT_FIRST = "village_report_first";
+    private static final String EFFECT_WORLD_DIFFERENCE_FULL = "world_difference_full";
+    private static final String EFFECT_WORLD_DIFFERENCE_NEW = "world_difference_new";
 
     private ChapterEndingService() {
     }
@@ -68,10 +73,14 @@ public final class ChapterEndingService {
         if (server.getTickCount() % 20 == 0) {
             ensureFinalPageAfterDefeat(server, progress, record);
         }
-        if (record.worldEffectsApplied && server.getTickCount() % (record.elderRescued ? 100 : 20) == 0) {
+        if (record.worldEffectsApplied && server.getTickCount() % (record.effectFlag(EFFECT_RESCUER_MOVE, "completed") ? 100 : 20) == 0) {
             ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
             if (level != null) {
+                boolean rescuerCompletedBefore = record.effectFlag(EFFECT_RESCUER_MOVE, "completed");
                 rescueElder(level, record);
+                if (!rescuerCompletedBefore && record.effectFlag(EFFECT_RESCUER_MOVE, "completed")) {
+                    progress.markDirty();
+                }
             }
         }
         if (server.getTickCount() % 20 == 0) {
@@ -124,29 +133,31 @@ public final class ChapterEndingService {
                 continue;
             }
             ensureFinalPage(player);
-            PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-            if (!state.endingScreenAutoOpened()) {
-                player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), state.withEndingScreenAutoOpened());
+            PlayerChapterStates states = PlayerChapterStates.get(player);
+            if (!states.chapter(CHAPTER01).endingScreenAutoOpened()) {
+                player.setData(UnderstoryAttachments.PLAYER_CHAPTER_STATES.get(),
+                        states.updateChapter(CHAPTER01, PlayerChapterStates.ChapterState::withEndingScreenAutoOpened));
                 openEndingScreen(player);
             }
         }
     }
 
     public static void ensureFinalPage(ServerPlayer player) {
-        PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-        PlayerChapter01State updated = state;
+        PlayerChapterStates states = PlayerChapterStates.get(player);
+        PlayerChapterStates.ChapterState state = states.chapter(CHAPTER01);
+        PlayerChapterStates.ChapterState updated = state;
         if (player.getInventory().countItem(UnderstoryItems.BLANK_FINAL_PAGE.get()) > 0) {
-            updated = updated.withBlankFinalPage(false);
-        } else if (!state.blankFinalPageReceived()) {
+            updated = updated.withFinalPage(false);
+        } else if (!state.finalPageReceived()) {
             ItemStack page = new ItemStack(UnderstoryItems.BLANK_FINAL_PAGE.get());
-            updated = updated.withBlankFinalPage(false);
-            if (!player.getInventory().add(page) && !updated.blankFinalPageOverflowDropped()) {
+            updated = updated.withFinalPage(false);
+            if (!player.getInventory().add(page) && !updated.finalPageOverflowDropped()) {
                 player.drop(page, false);
-                updated = updated.withBlankFinalPage(true);
+                updated = updated.withFinalPage(true);
             }
         }
         if (!updated.equals(state)) {
-            player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), updated);
+            player.setData(UnderstoryAttachments.PLAYER_CHAPTER_STATES.get(), states.withChapter(CHAPTER01, updated));
         }
     }
 
@@ -159,8 +170,7 @@ public final class ChapterEndingService {
                 || MoonWolfService.data(player.server).state() != MoonWolfData.CombatState.COMPLETED) {
             return;
         }
-        PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-        if (!state.blankFinalPageReceived()) {
+        if (!PlayerChapterStates.get(player).chapter(CHAPTER01).finalPageReceived()) {
             return;
         }
         openEndingScreen(player);
@@ -173,7 +183,7 @@ public final class ChapterEndingService {
         boolean canChoose = !record.isBound();
         int fragmentCount = endingFragmentCount(player);
         PacketDistributor.sendToPlayer(player, new OpenEndingScreenPayload(
-                record.ending.id(),
+                record.ending,
                 record.binderName,
                 fragmentCount,
                 ENDING_FRAGMENT_TOTAL,
@@ -182,20 +192,15 @@ public final class ChapterEndingService {
     }
 
     public static void handleSelect(ServerPlayer player, String choiceId) {
-        ChapterProgressData.EndingChoice choice = ChapterProgressData.EndingChoice.byName(choiceId);
-        if (choice != ChapterProgressData.EndingChoice.FULL_MOON && choice != ChapterProgressData.EndingChoice.NEW_MOON) {
-            return;
-        }
         var chapterDefinition = UnderstoryContentManager.chapter(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "chapter01_moon_forest"));
         if (chapterDefinition == null || !chapterDefinition.endingChoices().contains(choiceId)) {
             return;
         }
         ChapterProgressData progress = ChapterProgressData.get(player.server);
         ChapterProgressData.ChapterRecord record = progress.chapter(CHAPTER01);
-        PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
         if (player.level().dimension() != UnderstoryLevelStems.THE_UNDERSTORY_LEVEL
                 || MoonWolfService.data(player.server).state() != MoonWolfData.CombatState.COMPLETED
-                || !state.blankFinalPageReceived()) {
+                || !PlayerChapterStates.get(player).chapter(CHAPTER01).finalPageReceived()) {
             return;
         }
         if (record.isBound()) {
@@ -203,15 +208,14 @@ public final class ChapterEndingService {
             return;
         }
         long now = player.server.overworld().getGameTime();
-        record.ending = choice;
+        record.ending = choiceId;
         record.binderUuid = player.getUUID().toString();
         record.binderName = player.getGameProfile().getName();
         record.boundAt = now;
         record.blackoutEndsAt = now + BLACKOUT_TICKS;
         record.blackoutTicksRemaining = BLACKOUT_TICKS;
-        progress.stagnationIndex(CHAPTER01, 0);
         progress.markDirty();
-        MeasurementGameplayService.recordChoiceEnding(player, choice);
+        MeasurementGameplayService.recordChoiceEnding(player, choiceId);
 
         VillageProgressData.get(player.server).markChapterCompleted(CHAPTER01, player);
         markPersonalRecord(player, progress, record, "binder");
@@ -253,7 +257,7 @@ public final class ChapterEndingService {
     private static List<ServerPlayer> chapterRecordAudience(MinecraftServer server) {
         List<ServerPlayer> recipients = new ArrayList<>();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).chapter01RecordWritten()) {
+            if (PlayerChapterStates.get(player).chapter(CHAPTER01).recordWritten()) {
                 recipients.add(player);
             }
         }
@@ -278,9 +282,10 @@ public final class ChapterEndingService {
 
     private static void markPersonalRecord(ServerPlayer player, ChapterProgressData progress,
                                            ChapterProgressData.ChapterRecord record, String role) {
-        PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-        boolean firstPersonalRecord = !state.chapter01RecordWritten();
-        player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), state.withPersonalRecord(role, record.ending.id()));
+        PlayerChapterStates states = PlayerChapterStates.get(player);
+        boolean firstPersonalRecord = !states.chapter(CHAPTER01).recordWritten();
+        player.setData(UnderstoryAttachments.PLAYER_CHAPTER_STATES.get(),
+                states.updateChapter(CHAPTER01, chapter -> chapter.withPersonalRecord(role, record.ending)));
         updatePersonalRegistry(player, progress, record);
         MeasurementGameplayService.recordChapterClear(player, role, firstPersonalRecord);
     }
@@ -291,12 +296,11 @@ public final class ChapterEndingService {
         markPersonalRecord(player, progress, progress.chapter(CHAPTER01), "witness");
     }
 
-    /** 12-U2-Q2：淀み指標の参照入力は個別層派生。共有層の結末は読むだけで、個人側へ写す。 */
+    /** 予告targetは保存済みindexでなく、章schemaから毎回計算した結果だけをcacheする。 */
     public static void updatePersonalRegistry(ServerPlayer player, ChapterProgressData progress, ChapterProgressData.ChapterRecord record) {
-        PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
         String registryState = record.worldEffectsApplied ? "rescued" : record.isBound() ? "bound" : "unbound";
-        player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), state.withRegistry(
-                registryState, progress.stagnationIndexes(), progress.mostStagnantChapter()));
+        PlayerChapterStates.update(player, states -> states.updateChapter(CHAPTER01,
+                chapter -> chapter.withRegistry(registryState, computedForecastTarget())));
     }
 
     public static int endingFragmentCount(ServerPlayer player) {
@@ -328,7 +332,7 @@ public final class ChapterEndingService {
         }
         MoonlightCycleData cycle = MoonWolfService.cycleData(server);
         MeasurementGameplayService.recordSequenceStep(server, chapterRecordAudience(server), "curtain");
-        if (record.ending == ChapterProgressData.EndingChoice.FULL_MOON) {
+        if (ChapterProgressData.ENDING_FULL_MOON.equals(record.ending)) {
             cycle.resumeForFullMoonEnding();
         } else {
             cycle.acceptNewMoonEnding();
@@ -338,16 +342,21 @@ public final class ChapterEndingService {
         rescueElder(level, record);
         com.understory.molder.ResidentMolderService.onChapterRescued(server);
         moveLettersToElderDesk(level, record);
-        record.reportIssued = true;
+        com.understory.village.VillageReportData.get(server).issue(
+                "rescuer_arrival", CHAPTER01, "rescuer_arrived",
+                "むらだより 第1号",
+                "月の林のおじいさんが村に来てくれました——畑を開きます",
+                List.of(), server.overworld().getGameTime());
+        record.setEffectFlag(EFFECT_VILLAGE_REPORT_FIRST, "issued", true);
         record.worldEffectsApplied = true;
         progress.markDirty();
 
-        SharedChronicleData.get(server).addEntry(record.binderName + "が" + CHAPTER01 + "を" + record.ending.id() + "で綴じた");
+        SharedChronicleData.get(server).addEntry(record.binderName + "が" + CHAPTER01 + "を" + record.ending + "で綴じた");
         List<ServerPlayer> visualRecipients = new ArrayList<>();
         for (ServerPlayer online : playersInUnderstory(server)) {
             if (online.level().dimension() == UnderstoryLevelStems.THE_UNDERSTORY_LEVEL) {
                 visualRecipients.add(online);
-                PacketDistributor.sendToPlayer(online, new EndingVisualPayload(record.ending.id(), 200));
+                PacketDistributor.sendToPlayer(online, new EndingVisualPayload(record.ending, 200));
                 online.sendSystemMessage(Component.literal("幕が開いた。色と動きと音が、村へ戻ってくる。"));
                 MeasurementGameplayService.fireMomentsForHook(online, "moon_chapter_epilogue_viewed");
             }
@@ -364,7 +373,7 @@ public final class ChapterEndingService {
     public static boolean ensureLegacyFarmMigrated(MinecraftServer server) {
         ChapterProgressData progress = ChapterProgressData.get(server);
         ChapterProgressData.ChapterRecord record = progress.chapter(CHAPTER01);
-        if (!record.worldEffectsApplied || !record.farmBuilt || record.farmSchemaVersion >= 2) {
+        if (!record.worldEffectsApplied || !farmBuilt(record) || farmSchemaVersion(record) >= 2) {
             return false;
         }
         ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
@@ -379,10 +388,10 @@ public final class ChapterEndingService {
     private static void buildFarm(ServerLevel level, ChapterProgressData.ChapterRecord record) {
         BlockPos center = driftAnchor("village_farm_expansion_plot").orElse(new BlockPos(-89, 64, 33));
         level.getChunk(center.getX() >> 4, center.getZ() >> 4);
-        if (record.farmBuilt) {
-            if (record.farmSchemaVersion < 2) {
+        if (farmBuilt(record)) {
+            if (farmSchemaVersion(record) < 2) {
                 upgradeLegacyFarm(level, center, record);
-                record.farmSchemaVersion = 2;
+                record.setEffectInt(farmEffectId(record), "farm_schema_version", 2);
             }
             return;
         }
@@ -392,7 +401,7 @@ public final class ChapterEndingService {
                 net.minecraft.resources.ResourceLocation.parse("understory:village/farm_core"),
                 (target, direction, depth) -> switch (target) {
                     case "understory:farm_row" -> net.minecraft.resources.ResourceLocation.parse(
-                            record.ending == ChapterProgressData.EndingChoice.FULL_MOON
+                            ChapterProgressData.ENDING_FULL_MOON.equals(record.ending)
                                     ? "understory:village/farm_row_fullmoon"
                                     : "understory:village/farm_row_eve");
                     case "understory:farm_storage" -> net.minecraft.resources.ResourceLocation.parse("understory:village/farm_storage");
@@ -403,9 +412,9 @@ public final class ChapterEndingService {
         BlockPos lightPost = new BlockPos(center.getX() + 4, center.getY() + 1, center.getZ() - 3);
         level.setBlock(lightPost, Blocks.OAK_FENCE.defaultBlockState(), 3);
         level.setBlock(lightPost.above(), Blocks.LANTERN.defaultBlockState(), 3);
-        record.villageLightAdded = true;
-        record.farmBuilt = true;
-        record.farmSchemaVersion = 2;
+        record.setEffectFlag(farmEffectId(record), "village_light_added", true);
+        record.setEffectFlag(farmEffectId(record), "built", true);
+        record.setEffectInt(farmEffectId(record), "farm_schema_version", 2);
     }
 
     /** 旧骨格の畑を壊さず、欠けた縁・灯り・物置と、空きへだけ作物列を補う既存ワールド移行。 */
@@ -420,7 +429,7 @@ public final class ChapterEndingService {
                 }
             }
         }
-        var cropState = record.ending == ChapterProgressData.EndingChoice.FULL_MOON
+        var cropState = ChapterProgressData.ENDING_FULL_MOON.equals(record.ending)
                 ? com.understory.block.UnderstoryBlocks.FULL_MOON_CROP.get().defaultBlockState()
                 : com.understory.block.UnderstoryBlocks.EVE_FRUIT_CROP.get().defaultBlockState();
         for (int x = center.getX() - 3; x <= center.getX() + 3; x++) {
@@ -460,25 +469,25 @@ public final class ChapterEndingService {
         BlockPos hut = moonAnchor("moon_view_hut").orElse(new BlockPos(314, 65, 16));
         level.getChunk(orchard.getX() >> 4, orchard.getZ() >> 4);
         level.getChunk(hut.getX() >> 4, hut.getZ() >> 4);
-        if (record.ending == ChapterProgressData.EndingChoice.FULL_MOON) {
-            if (!record.harvestSpawned) {
+        if (ChapterProgressData.ENDING_FULL_MOON.equals(record.ending)) {
+            if (!record.effectFlag(EFFECT_WORLD_DIFFERENCE_FULL, "harvest_spawned")) {
                 spawnDisplayItem(level, "chapter01_full_moon_harvest", orchard.offset(2, 1, 1),
                         new ItemStack(UnderstoryItems.FULL_MOON_FRUIT.get(), 3));
                 for (int i = -2; i <= 2; i++) {
                     level.setBlock(new BlockPos(orchard.getX() + i, orchard.getY() + 1, orchard.getZ() - 4),
                             com.understory.block.UnderstoryBlocks.MOONLIGHT_STREAK.get().defaultBlockState(), 3);
                 }
-                record.harvestSpawned = true;
+                record.setEffectFlag(EFFECT_WORLD_DIFFERENCE_FULL, "harvest_spawned", true);
             }
-        } else if (!record.starlightsPlaced) {
+        } else if (!record.effectFlag(EFFECT_WORLD_DIFFERENCE_NEW, "starlights_placed")) {
             for (int i = 0; i < 6; i++) {
                 level.setBlock(new BlockPos(orchard.getX() - 5 + i * 2, orchard.getY() + 8 + (i % 3), orchard.getZ() - 3 + i),
                         Blocks.END_ROD.defaultBlockState(), 3);
             }
             level.setBlock(new BlockPos(orchard.getX() - 5, orchard.getY() + 1, orchard.getZ() + 4), Blocks.OCHRE_FROGLIGHT.defaultBlockState(), 3);
             level.setBlock(new BlockPos(hut.getX() + 1, hut.getY() + 2, hut.getZ() - 2), Blocks.OCHRE_FROGLIGHT.defaultBlockState(), 3);
-            record.starlightsPlaced = true;
-            record.forestLightsPlaced = true;
+            record.setEffectFlag(EFFECT_WORLD_DIFFERENCE_NEW, "starlights_placed", true);
+            record.setEffectFlag(EFFECT_WORLD_DIFFERENCE_NEW, "forest_lights_placed", true);
         }
     }
 
@@ -486,7 +495,7 @@ public final class ChapterEndingService {
         BlockPos farm = driftAnchor("village_farm_expansion_plot").orElse(new BlockPos(-89, 64, 33));
         BlockPos hut = moonAnchor("moon_view_hut").orElse(new BlockPos(314, 65, 16));
         PersistentEntityLifecycleService.SearchArea area = VillageNpcService.moonElderRescueArea(level, hut);
-        if (!record.elderRescued) {
+        if (!record.effectFlag(EFFECT_RESCUER_MOVE, "completed")) {
             // 救出は一度きりの例外経路だが、hiddenへ残った翁を見落として複製してはいけない。
             // 林側の巡回線と村側の移行先だけをboundedに読み、台帳上の身体があるときはentity dataの非同期読込を待つ。
             for (long chunkKey : area.chunkKeys()) {
@@ -527,8 +536,8 @@ public final class ChapterEndingService {
         if (elder.distanceToSqr(farm.getX() + 2.5D, farm.getY() + 1.0D, farm.getZ() + 1.5D) > 20.0D * 20.0D) {
             elder.teleportTo(farm.getX() + 2.5D, farm.getY() + 1.0D, farm.getZ() + 1.5D);
         }
-        boolean firstRescue = !record.elderRescued;
-        record.elderRescued = true;
+        boolean firstRescue = !record.effectFlag(EFFECT_RESCUER_MOVE, "completed");
+        record.setEffectFlag(EFFECT_RESCUER_MOVE, "completed", true);
         if (firstRescue) {
             MeasurementGameplayService.recordSequenceStep(level.getServer(), playersInUnderstory(level.getServer()), "rescue");
         }
@@ -547,7 +556,7 @@ public final class ChapterEndingService {
     }
 
     private static void moveLettersToElderDesk(ServerLevel level, ChapterProgressData.ChapterRecord record) {
-        if (record.lettersMoved) {
+        if (record.effectFlag(EFFECT_LETTERS_MOVE, "completed")) {
             return;
         }
         BlockPos farm = driftAnchor("village_farm_expansion_plot").orElse(new BlockPos(-89, 64, 33));
@@ -557,7 +566,30 @@ public final class ChapterEndingService {
         ItemStack letters = new ItemStack(Items.WRITTEN_BOOK);
         letters.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("月見翁の手紙の束"));
         spawnDisplayItem(level, com.understory.salvage.ContentPlacementIds.decor("chapter01_elder_letter_bundle"), desk.above().north(), letters);
-        record.lettersMoved = true;
+        record.setEffectFlag(EFFECT_LETTERS_MOVE, "completed", true);
+    }
+
+
+    private static String farmEffectId(ChapterProgressData.ChapterRecord record) {
+        return ChapterProgressData.ENDING_NEW_MOON.equals(record.ending) ? "farm_new" : "farm_full";
+    }
+
+    private static boolean farmBuilt(ChapterProgressData.ChapterRecord record) {
+        return record.effectFlag(farmEffectId(record), "built");
+    }
+
+    private static int farmSchemaVersion(ChapterProgressData.ChapterRecord record) {
+        return record.effectInt(farmEffectId(record), "farm_schema_version");
+    }
+
+    /** schema v3以降、淀みinputは保存せず、現在の章schemaから予告対象を都度計算する。 */
+    private static String computedForecastTarget() {
+        return UnderstoryContentManager.chapters().values().stream()
+                .filter(chapter -> !CHAPTER01.equals(chapter.canonicalId()))
+                .filter(chapter -> "free_order".equals(chapter.progression().kind()))
+                .min(java.util.Comparator.comparingInt(chapter -> chapter.progression().order()))
+                .map(com.understory.content.ContentDefinitions.ChapterDefinition::canonicalId)
+                .orElse("");
     }
 
     private static void spawnDisplayItem(ServerLevel level, String placementId, BlockPos pos, ItemStack stack) {
@@ -576,12 +608,16 @@ public final class ChapterEndingService {
     }
 
     private static void ensureForecastPage(ServerPlayer player, ChapterProgressData.ChapterRecord record) {
-        PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-        if (state.forecastHarborWritten()) {
+        String target = computedForecastTarget();
+        if (target.isEmpty()) {
             return;
         }
-        player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(),
-                state.withForecastHarborWritten("封を切られなかった手紙が積もる港へ"));
+        PlayerChapterStates states = PlayerChapterStates.get(player);
+        if (states.chapter(CHAPTER01).previewWritten(target)) {
+            return;
+        }
+        player.setData(UnderstoryAttachments.PLAYER_CHAPTER_STATES.get(),
+                states.updateChapter(CHAPTER01, chapter -> chapter.withPreviewWritten(target, "封を切られなかった手紙が積もる港へ")));
         player.sendSystemMessage(Component.literal("ノミ「……東だ。手紙の気配が、淀んでいる」"));
         com.understory.village.VillageBookService.openGuidebookAtForecastPage(player);
         showHarborCue(player);
@@ -604,14 +640,15 @@ public final class ChapterEndingService {
         if (center.isEmpty() || player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(center.get())) > 18.0D * 18.0D) {
             return;
         }
-        PlayerChapter01State state = player.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-        if (record.elderRescued) {
+        PlayerChapterStates states = PlayerChapterStates.get(player);
+        if (record.effectFlag(EFFECT_RESCUER_MOVE, "completed")) {
             MeasurementGameplayService.fireMomentsForHook(player, "village_elder_farm_assignment");
         }
-        if (state.farmRevealSeen()) {
+        if (states.chapter(CHAPTER01).hookFlag("farm_reveal_seen")) {
             return;
         }
-        player.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), state.withFarmRevealSeen());
+        player.setData(UnderstoryAttachments.PLAYER_CHAPTER_STATES.get(),
+                states.updateChapter(CHAPTER01, chapter -> chapter.withHookFlag("farm_reveal_seen", true)));
         player.sendSystemMessage(Component.literal("月見翁が連れた種で、村の農園はもう植え終わっている。"));
         BlockPos farm = driftAnchor("village_farm_expansion_plot").orElse(center.get());
         player.serverLevel().sendParticles(player, ParticleTypes.HAPPY_VILLAGER, false,

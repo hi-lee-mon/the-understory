@@ -12,7 +12,7 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 | class | data name | layer | schema | status | 責務 |
 |---|---|---|---:|---|---|
 | `BinBindingsData` | `understory_bin_bindings` | shared | 1 | versioned | 現実側ゴミ箱と国側の口の1対1紐付、同一箱再利用、開いた口の台帳 |
-| `ChapterProgressData` | `understory_chapter_progress` | shared | 2 | versioned | 章ごとの進行・結末・停滞索引・農園schemaを保持する共有進行台帳 |
+| `ChapterProgressData` | `understory_chapter_progress` | shared | 3 | versioned | 章IDごとの結末・binder/witness/blackoutとeffect state mapを保持する共有進行台帳。stagnation入力は保存しない |
 | `ContentPlacementData` | `understory_content_placements` | shared | 6 | versioned | コンテンツ配置の実体化状態、配置schema、座標スナップショット、巡回実体の撃破終端、discard object世代ceiling |
 | `DeathCustodyData` | `understory_death_custody` | personal_indexed_shared | 1 | versioned | 死亡時に預けられた個人インベントリと選択スロット |
 | `ForeignWorldData` | `understory_foreign_world` | shared | 2 | versioned | 異物チャンクの地点、縁の地、フェイク覆いの共有world状態 |
@@ -25,17 +25,19 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 | `SmallEncounterData` | `understory_small_encounter` | shared | 2 | versioned | 小遭遇の共有側実体状態と中断時体力 |
 | `TwiceDiscardedData` | `understory_twice_discarded` | shared | 2 | versioned | 二度棄て・特大物の座行き記録。canonical individual memoryはdedupしたfull snapshot、普通のガラクタはowner×item種類×量集計 |
 | `VillageOperationData` | `understory_village_operation` | shared | 1 | versioned | 村運用ループの施設利用回数と日次状態 |
-| `VillageProgressData` | `understory_village_progress` | shared | 1 | versioned | 村から見た章完了者と完了時刻の共有台帳 |
+| `VillageProgressData` | `understory_village_progress` | shared | 2 | versioned | 村から見たcanonical章IDごとの完了者と完了時刻の共有台帳 |
+| `VillageReportData` | `understory_village_reports` | shared | 1 | versioned | 村報号数・種別・章ID・triggerと発行時title/headline/body snapshotを保持する共有ledger |
 
 ## Player attachments
 
 | key | type | schema | storage | sync | copyOnDeath | status | 責務 |
 |---|---|---:|---|---|---|---|---|
-| `player_chapter01` | PlayerChapter01State | 2 | typed_nbt_serializer | none | true | stable | 第1章の宝箱開封、最終頁、結末画面、個人完走記録 |
+| `player_chapter01` | PlayerChapter01State | 2 | typed_nbt_serializer | none | true | legacy_migration_only | 旧第1章個別stateの読込専用migration source。新規読み書きはplayer_chapter_statesへ行う |
+| `player_chapter_states` | PlayerChapterStates | 1 | typed_nbt_serializer | none | true | stable | 章IDごとの最終頁・結末・registry/forecast・preview delivery・hookと配置ID keyed interaction state |
 | `player_discards` | PlayerDiscards | 5 | typed_codec | owner_only | true | stable | 捨て場生成、個人没腐度、発見済み異物、投棄直近32件ring/生涯統計、ロア取得、拾得登録、招待状状態 |
 | `player_foreign_leftovers` | PlayerForeignLeftoversState | 1 | typed_nbt_serializer | none | true | stable | 異物片道で届かなかった品の個人残置レコード |
 | `player_measurement` | PlayerMeasurementState | 3 | typed_nbt_serializer | none | true | stable | 計測イベントのsession/再起動跨ぎdedup、島訪問回数/現在島、異物発見dedup、捨て場初視認dedup、綴じUI開閉状態 |
-| `player_molder` | PlayerMolderState | 1 | typed_nbt_serializer | none | true | stable | 没腐度の増減時計、閾値表示状態、アイテム没腐化進行 |
+| `player_molder` | PlayerMolderState | 2 | typed_nbt_serializer | none | true | stable | 没腐度の増減時計、閾値表示状態、アイテム没腐化進行、章IDごとの回復済み集合 |
 | `player_nomi` | PlayerNomiState | 2 | typed_nbt_serializer | none | true | stable | ノミの出会い、命名、正典zone迷子判定/trigger/発火回数/回復via、嗅ぎ分け、salvage記録、異物片道の個人進行 |
 | `player_prologue` | PlayerPrologueState | 1 | typed_nbt_serializer | none | true | stable | 序章の小選択、命名機会、初回帰還の個人進行 |
 | `player_small_encounter` | PlayerSmallEncounterState | 2 | typed_nbt_serializer | none | true | stable | 没腐の塊・月下の小試練など小遭遇の個人結果と窪地別記録 |
@@ -52,5 +54,5 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 
 ## 静的スキャン結果
 
-- SavedData検出数: 15
-- attachment検出数: 9
+- SavedData検出数: 16
+- attachment検出数: 10

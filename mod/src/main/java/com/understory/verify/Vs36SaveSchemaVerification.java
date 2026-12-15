@@ -2,6 +2,7 @@ package com.understory.verify;
 
 import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerChapter01State;
+import com.understory.attachment.PlayerChapterStates;
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.PlayerForeignLeftoversState;
 import com.understory.attachment.PlayerMolderState;
@@ -9,6 +10,9 @@ import com.understory.attachment.PlayerNomiState;
 import com.understory.attachment.PlayerPrologueState;
 import com.understory.attachment.PlayerSmallEncounterState;
 import com.understory.attachment.PlayerVillageState;
+import com.understory.chapter.ChapterProgressData;
+import com.understory.village.VillageProgressData;
+import com.understory.village.VillageReportData;
 import com.understory.discard.IndividualMemoryClassifier;
 import com.understory.discard.OriginDeliveryData;
 import com.understory.discard.OriginDeliveryService;
@@ -56,6 +60,9 @@ public final class Vs36SaveSchemaVerification {
         verifyVillage(check);
         verifyPrologue(check);
         verifyChapter01(check);
+        verifyPlayerChapterStatesMigration(check);
+        verifyChapterProgressMigration(check, event.getServer().registryAccess());
+        verifyVillageLedgersMigration(check, event.getServer().registryAccess());
         verifyMolder(check);
         verifySmallEncounter(check);
         verifyForeignLeftovers(check, event.getServer().registryAccess());
@@ -166,6 +173,281 @@ public final class Vs36SaveSchemaVerification {
                 "player_chapter01: dynamic値の型不正と未知キーを落とさない");
     }
 
+
+    private static void verifyPlayerChapterStatesMigration(VerificationChecker check) {
+        CompoundTag legacyTag = new CompoundTag();
+        legacyTag.putBoolean("blank_final_page_received", true);
+        legacyTag.putBoolean("blank_final_page_overflow_dropped", true);
+        legacyTag.putBoolean("ending_screen_auto_opened", true);
+        legacyTag.putString("chapter01_ending_role", "binder");
+        legacyTag.putString("chapter01_ending", "full_moon");
+        legacyTag.putBoolean("chapter01_record_written", true);
+        legacyTag.putString("chapter_registry_chapter01", "bound");
+        legacyTag.putInt("stagnation_chapter02_unread_harbor", 12);
+        legacyTag.putString("forecast_target", "chapter02_unread_harbor");
+        legacyTag.putBoolean("forecast_harbor_written", true);
+        legacyTag.putString("forecast_harbor_line", "legacy-preview-line");
+        legacyTag.putBoolean("farm_reveal_seen", true);
+        legacyTag.putBoolean("chest:understory:chapter01/moonlit_islet/loot_chest_shrine", false);
+        legacyTag.putString("chest:understory:chapter01/moonlit_islet/loot_chest_shrine:first", "understory:legacy_reward");
+        legacyTag.putString("future_legacy_root", "legacy-unknown");
+        PlayerChapter01State legacy = PlayerChapter01State.fromTag(legacyTag);
+
+        CompoundTag chapterUnknownTag = new CompoundTag();
+        chapterUnknownTag.putString("future_chapter_field", "current-chapter-unknown");
+        CompoundTag currentHook = new CompoundTag();
+        currentHook.putBoolean("future_hook", true);
+        PlayerChapterStates.ChapterState currentChapter = new PlayerChapterStates.ChapterState(
+                false, false, false, "witness", "new_moon", true, "rescued", "chapter02_unread_harbor",
+                Map.of("chapter02_unread_harbor", new PlayerChapterStates.PreviewDelivery(
+                        false, "current-preview-line", com.understory.save.UnknownTagFields.empty())),
+                currentHook,
+                com.understory.save.UnknownTagFields.of(chapterUnknownTag));
+        CompoundTag interactionUnknownTag = new CompoundTag();
+        interactionUnknownTag.putString("future_interaction_field", "keep-interaction");
+        PlayerChapterStates partial = new PlayerChapterStates(
+                PlayerChapterStates.CURRENT_SCHEMA_VERSION,
+                false,
+                Map.of(ChapterProgressData.CHAPTER01_CANONICAL, currentChapter),
+                Map.of("understory:chapter01/moonlit_islet/loot_chest_shrine",
+                        new PlayerChapterStates.InteractionRecord(true, "understory:current_reward",
+                                com.understory.save.UnknownTagFields.of(interactionUnknownTag))),
+                com.understory.save.UnknownTagFields.of(unknownTag("future_current_root", "current-unknown")));
+
+        PlayerChapterStates migrated = partial.migrateLegacyChapter01(legacy);
+        CompoundTag saved = migrated.toTag();
+        PlayerChapterStates roundtrip = PlayerChapterStates.fromTag(saved);
+        PlayerChapterStates twice = roundtrip.migrateLegacyChapter01(legacy);
+        CompoundTag freshSaved = PlayerChapterStates.EMPTY.migrateLegacyChapter01(PlayerChapter01State.EMPTY).toTag();
+        check.expect(freshSaved.getCompound("chapters").isEmpty()
+                        && freshSaved.getCompound("interactions").isEmpty()
+                        && !freshSaved.contains("stagnation_chapter02_unread_harbor")
+                        && freshSaved.getAllKeys().stream().noneMatch(key -> key.startsWith("chest:")),
+                "player_chapter_states: 新規stateは初回から章ID keyed schemaだけを書く");
+        PlayerChapterStates.ChapterState chapter = roundtrip.chapter(ChapterProgressData.CHAPTER01_CANONICAL);
+        PlayerChapterStates.InteractionRecord interaction = roundtrip.interaction("understory:chapter01/moonlit_islet/loot_chest_shrine");
+        check.expect(migrated.legacyChapter01Migrated() && roundtrip.legacyChapter01Migrated()
+                        && twice.legacyChapter01Migrated(),
+                "player_chapter_states: legacy migration済みflagが往復する");
+        check.expect(chapter.finalPageReceived() && chapter.finalPageOverflowDropped()
+                        && chapter.endingScreenAutoOpened() && chapter.recordWritten()
+                        && "witness".equals(chapter.endingRole()) && "new_moon".equals(chapter.ending())
+                        && "rescued".equals(chapter.registryState()),
+                "player_chapter_states: booleanはOR、scalarは新schema優先でmergeされる");
+        check.expect(chapter.previewWritten("chapter02_unread_harbor")
+                        && "current-preview-line".equals(chapter.previewLine("chapter02_unread_harbor"))
+                        && chapter.hookFlag("farm_reveal_seen") && chapter.hookFlag("future_hook"),
+                "player_chapter_states: preview deliveryと章固有hookが往復する");
+        check.expect(interaction.opened() && "understory:current_reward".equals(interaction.firstItem())
+                        && roundtrip.interactions().size() == 1 && twice.interactions().size() == 1,
+                "player_chapter_states: 宝箱開封はinteraction stateへ移り二重化しない");
+        check.expect(roundtrip.interactionOpened("understory:vs32_loot_chest_shrine")
+                        && "understory:current_reward".equals(roundtrip.interaction("understory:vs32_loot_chest_shrine").firstItem())
+                        && roundtrip.withInteractionOpened("understory:vs32_loot_chest_shrine", "understory:new_reward")
+                                .interactions().size() == 1,
+                "player_chapter_states: interaction read/writeはlegacy placement IDをcanonical aliasとして扱う");
+
+        CompoundTag collisionTag = saved.copy();
+        CompoundTag chapterRows = collisionTag.getCompound("chapters");
+        CompoundTag legacyChapterRow = chapterRows.getCompound(ChapterProgressData.CHAPTER01_CANONICAL).copy();
+        legacyChapterRow.putBoolean("final_page_received", false);
+        legacyChapterRow.putString("ending_role", "binder");
+        legacyChapterRow.putString("ending", "full_moon");
+        legacyChapterRow.putString("future_legacy_chapter_field", "legacy-extra");
+        chapterRows.put("chapter01", legacyChapterRow);
+        CompoundTag interactionRows = collisionTag.getCompound("interactions");
+        CompoundTag legacyInteractionRow = interactionRows
+                .getCompound("understory:chapter01/moonlit_islet/loot_chest_shrine").copy();
+        legacyInteractionRow.putBoolean("opened", false);
+        legacyInteractionRow.putString("first_item", "understory:legacy_reward");
+        interactionRows.put("understory:vs32_loot_chest_shrine", legacyInteractionRow);
+        PlayerChapterStates collisionMerged = PlayerChapterStates.fromTag(collisionTag);
+        PlayerChapterStates.ChapterState collisionChapter = collisionMerged.chapter(ChapterProgressData.CHAPTER01_CANONICAL);
+        check.expect(collisionMerged.chapters().size() == 1 && collisionMerged.interactions().size() == 1
+                        && collisionChapter.finalPageReceived() && "witness".equals(collisionChapter.endingRole())
+                        && "new_moon".equals(collisionChapter.ending())
+                        && collisionChapter.unknownFields().has("future_legacy_chapter_field")
+                        && collisionMerged.interactionOpened("understory:vs32_loot_chest_shrine")
+                        && "understory:current_reward".equals(collisionMerged
+                                .interaction("understory:vs32_loot_chest_shrine").firstItem()),
+                "player_chapter_states: 新旧両keyが残るpartial migrationでもcanonical優先でboolean ORに畳む");
+        CompoundTag savedInteraction = saved.getCompound("interactions")
+                .getCompound("understory:chapter01/moonlit_islet/loot_chest_shrine");
+        check.expect("keep-interaction".equals(savedInteraction.getString("future_interaction_field"))
+                        && "current-chapter-unknown".equals(saved.getCompound("chapters")
+                                .getCompound(ChapterProgressData.CHAPTER01_CANONICAL).getString("future_chapter_field"))
+                        && "current-unknown".equals(saved.getString("future_current_root"))
+                        && "legacy-unknown".equals(saved.getString("future_legacy_root"))
+                        && !saved.contains("stagnation_chapter02_unread_harbor")
+                        && !saved.contains("chest:understory:chapter01/moonlit_islet/loot_chest_shrine"),
+                "player_chapter_states: 未知keyを保全しstagnation入力とflat chest keyは正本から外れる");
+    }
+
+    private static void verifyChapterProgressMigration(VerificationChecker check, HolderLookup.Provider registries) {
+        CompoundTag freshSaved = ChapterProgressData.create().save(new CompoundTag(), registries);
+        check.expect(freshSaved.getInt("schema_version") == ChapterProgressData.CURRENT_SCHEMA_VERSION
+                        && freshSaved.getCompound("chapters").isEmpty()
+                        && !freshSaved.contains("stagnation_indexes"),
+                "chapter_progress: 新規world向けの空保存は初回からschema v3だけを書く");
+
+        CompoundTag legacyTag = new CompoundTag();
+        legacyTag.putInt("schema_version", 2);
+        legacyTag.putString("future_chapter_root", "keep-chapter-root");
+        CompoundTag rows = new CompoundTag();
+        CompoundTag legacyRow = new CompoundTag();
+        legacyRow.putString("ending", "full_moon");
+        legacyRow.putString("binder_uuid", "legacy-binder");
+        legacyRow.putString("binder_name", "LegacyBinder");
+        legacyRow.putLong("bound_at", 100L);
+        legacyRow.putBoolean("elder_rescued", true);
+        legacyRow.putBoolean("farm_built", true);
+        legacyRow.putInt("farm_schema_version", 1);
+        legacyRow.putBoolean("village_light_added", true);
+        legacyRow.putBoolean("letters_moved", true);
+        legacyRow.putBoolean("report_issued", true);
+        legacyRow.putBoolean("harvest_spawned", true);
+        legacyRow.putBoolean("starlights_placed", true);
+        legacyRow.putBoolean("forest_lights_placed", true);
+        ListTag legacyWitnesses = new ListTag();
+        legacyWitnesses.add(StringTag.valueOf("LegacyWitness"));
+        legacyRow.put("witness_names", legacyWitnesses);
+        legacyRow.putString("future_record_key", "legacy-record-unknown");
+        rows.put("chapter01", legacyRow);
+
+        CompoundTag canonicalRow = new CompoundTag();
+        canonicalRow.putString("ending", "new_moon");
+        canonicalRow.putString("binder_uuid", "canonical-binder");
+        canonicalRow.putString("binder_name", "CanonicalBinder");
+        canonicalRow.putLong("bound_at", 200L);
+        ListTag canonicalWitnesses = new ListTag();
+        canonicalWitnesses.add(StringTag.valueOf("CanonicalWitness"));
+        canonicalRow.put("witness_names", canonicalWitnesses);
+        CompoundTag effects = new CompoundTag();
+        CompoundTag letters = new CompoundTag();
+        letters.putBoolean("completed", true);
+        letters.putString("future_effect_key", "keep-effect-unknown");
+        effects.put("letters_move", letters);
+        effects.putString("malformed_effect", "not-a-compound");
+        canonicalRow.put("effect_states", effects);
+        canonicalRow.putString("future_record_key", "canonical-record-unknown");
+        rows.put("chapter01_moon_forest", canonicalRow);
+        legacyTag.put("chapters", rows);
+        CompoundTag stagnation = new CompoundTag();
+        stagnation.putInt("chapter02_unread_harbor", 12);
+        legacyTag.put("stagnation_indexes", stagnation);
+
+        ChapterProgressData migrated = ChapterProgressData.load(legacyTag, registries);
+        ChapterProgressData.ChapterRecord record = migrated.chapter(ChapterProgressData.CHAPTER01_CANONICAL);
+        CompoundTag saved = migrated.save(new CompoundTag(), registries);
+        ChapterProgressData roundtrip = ChapterProgressData.load(saved, registries);
+        ChapterProgressData.ChapterRecord restored = roundtrip.chapter(ChapterProgressData.CHAPTER01_CANONICAL);
+        check.expect(saved.getInt("schema_version") == ChapterProgressData.CURRENT_SCHEMA_VERSION
+                        && !saved.getCompound("chapters").contains("chapter01")
+                        && saved.getCompound("chapters").contains(ChapterProgressData.CHAPTER01_CANONICAL)
+                        && !saved.contains("stagnation_indexes"),
+                "chapter_progress: legacy章keyをcanonicalへ移しstagnation inputを正本から外す");
+        check.expect("new_moon".equals(record.ending) && "canonical-binder".equals(record.binderUuid)
+                        && record.boundAt == 200L
+                        && record.witnessNames.contains("LegacyWitness")
+                        && record.witnessNames.contains("CanonicalWitness")
+                        && record.witnessNames.size() == 2,
+                "chapter_progress: 衝突scalarはcanonical優先、witness集合はunionになる");
+        check.expect(record.effectFlag("rescuer_move", "completed")
+                        && record.effectFlag("letters_move", "completed")
+                        && record.effectFlag("village_report_first", "issued")
+                        && record.effectFlag("farm_full", "built")
+                        && record.effectInt("farm_full", "farm_schema_version") == 1
+                        && record.effectFlag("farm_full", "village_light_added")
+                        && record.effectFlag("world_difference_full", "harvest_spawned")
+                        && record.effectFlag("world_difference_new", "starlights_placed")
+                        && record.effectFlag("world_difference_new", "forest_lights_placed"),
+                "chapter_progress: legacy章固有booleanをeffect state mapへ移す");
+        CompoundTag savedRow = saved.getCompound("chapters").getCompound(ChapterProgressData.CHAPTER01_CANONICAL);
+        check.expect("keep-chapter-root".equals(saved.getString("future_chapter_root"))
+                        && "canonical-record-unknown".equals(savedRow.getString("future_record_key"))
+                        && "keep-effect-unknown".equals(savedRow.getCompound("effect_states")
+                                .getCompound("letters_move").getString("future_effect_key"))
+                        && "not-a-compound".equals(savedRow.getCompound("malformed_effect_states")
+                                .getString("malformed_effect")),
+                "chapter_progress: root/record/effect stateの未知tagを落とさず保存する");
+        check.expect(restored.effectFlag("rescuer_move", "completed")
+                        && restored.witnessNames.size() == 2
+                        && roundtrip.save(new CompoundTag(), registries).equals(saved),
+                "chapter_progress: migrationを2回実行しても状態が二重化せず冪等である");
+    }
+
+    private static void verifyVillageLedgersMigration(VerificationChecker check, HolderLookup.Provider registries) {
+        CompoundTag legacyVillage = new CompoundTag();
+        legacyVillage.putString("future_village_root", "keep-village-root");
+        ListTag completions = new ListTag();
+        CompoundTag legacyCompletion = new CompoundTag();
+        legacyCompletion.putString("chapter_id", "chapter01");
+        legacyCompletion.putUUID("completed_by", UUID.fromString("7e571737-0000-4000-8000-000000000501"));
+        legacyCompletion.putString("completed_by_name", "LegacyCompleter");
+        legacyCompletion.putLong("game_time", 10L);
+        legacyCompletion.putString("future_completion_key", "legacy-completion");
+        completions.add(legacyCompletion);
+        CompoundTag canonicalCompletion = new CompoundTag();
+        canonicalCompletion.putString("chapter_id", "chapter01_moon_forest");
+        canonicalCompletion.putUUID("completed_by", UUID.fromString("7e571737-0000-4000-8000-000000000502"));
+        canonicalCompletion.putString("completed_by_name", "CanonicalCompleter");
+        canonicalCompletion.putLong("game_time", 20L);
+        canonicalCompletion.putString("future_completion_key", "canonical-completion");
+        completions.add(canonicalCompletion);
+        legacyVillage.put("completed_chapters", completions);
+        VillageProgressData village = VillageProgressData.load(legacyVillage, registries);
+        CompoundTag villageSaved = village.save(new CompoundTag(), registries);
+        VillageProgressData.ChapterCompletion completion = village.completion("chapter01").orElseThrow();
+        check.expect(villageSaved.getInt("schema_version") == VillageProgressData.CURRENT_SCHEMA_VERSION
+                        && completion.chapterId().equals(ChapterProgressData.CHAPTER01_CANONICAL)
+                        && "CanonicalCompleter".equals(completion.completedByName())
+                        && "keep-village-root".equals(villageSaved.getString("future_village_root"))
+                        && villageSaved.getList("completed_chapters", Tag.TAG_COMPOUND).size() == 1
+                        && "canonical-completion".equals(villageSaved.getList("completed_chapters", Tag.TAG_COMPOUND)
+                                .getCompound(0).getString("future_completion_key")),
+                "village_progress: legacy完了keyをcanonical化しcanonical rowを優先する");
+
+        VillageReportData reports = VillageReportData.create();
+        VillageReportData.ReportEntry first = reports.issue("rescuer_arrival", ChapterProgressData.CHAPTER01_CANONICAL,
+                "rescuer_arrived", "むらだより 第1号", "legacy headline", List.of("snapshot body"), 123L);
+        VillageReportData.ReportEntry duplicate = reports.issue("rescuer_arrival", ChapterProgressData.CHAPTER01_CANONICAL,
+                "rescuer_arrived", "mutated title", "mutated headline", List.of("mutated body"), 999L);
+        VillageReportData.ReportEntry second = reports.issue("chapter_clear", "chapter02_unread_harbor",
+                "chapter_clear", "むらだより 第2号", "next headline", List.of("next body"), 130L);
+        VillageReportData.ReportEntry sameTriggerOtherType = reports.issue("resident_arrival", ChapterProgressData.CHAPTER01_CANONICAL,
+                "rescuer_arrived", "むらだより 第3号", "other type headline", List.of("other type body"), 140L);
+        CompoundTag reportSaved = reports.save(new CompoundTag(), registries);
+        reportSaved.putString("future_report_root", "keep-report-root");
+        ListTag reportRows = reportSaved.getList("entries", Tag.TAG_COMPOUND);
+        if (!reportRows.isEmpty()) {
+            reportRows.getCompound(0).putString("future_report_entry", "keep-report-entry");
+        }
+        VillageReportData restoredReports = VillageReportData.load(reportSaved, registries);
+        CompoundTag reportRoundtrip = restoredReports.save(new CompoundTag(), registries);
+        check.expect(first.issueNumber() == 1 && duplicate.issueNumber() == 1 && second.issueNumber() == 2
+                        && sameTriggerOtherType.issueNumber() == 3
+                        && reports.entryCount() == 3 && restoredReports.entryCount() == 3
+                        && restoredReports.nextIssueNumber() == 4,
+                "village_reports: 同一trigger重複を二重採番せず、種別の違う号は別entryへ連番を採番できる");
+        VillageReportData.ReportEntry restoredFirst = restoredReports.find(ChapterProgressData.CHAPTER01_CANONICAL, "rescuer_arrived");
+        check.expect(restoredFirst != null
+                        && "むらだより 第1号".equals(restoredFirst.title())
+                        && "legacy headline".equals(restoredFirst.headline())
+                        && restoredFirst.bodyPages().equals(List.of("snapshot body"))
+                        && restoredFirst.createdTick() == 123L,
+                "village_reports: 発行時の表示内容snapshotがtemplate後変更から独立して残る");
+        check.expect("keep-report-root".equals(reportRoundtrip.getString("future_report_root"))
+                        && "keep-report-entry".equals(reportRoundtrip.getList("entries", Tag.TAG_COMPOUND)
+                                .getCompound(0).getString("future_report_entry")),
+                "village_reports: rootとentryの未知tagを落とさず保存する");
+    }
+
+    private static CompoundTag unknownTag(String key, String value) {
+        CompoundTag tag = new CompoundTag();
+        tag.putString(key, value);
+        return tag;
+    }
+
     private static void verifyMolder(VerificationChecker check) {
         CompoundTag legacy = new CompoundTag();
         legacy.putBoolean("has_visited_country", true);
@@ -177,17 +459,29 @@ public final class Vs36SaveSchemaVerification {
         legacy.putInt("item_molder_cycles", 3);
         legacy.putString("last_stage", "淀み");
         legacy.putBoolean("chapter01_recovered", true);
+        ListTag recoveredChapterIds = new ListTag();
+        recoveredChapterIds.add(StringTag.valueOf(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL));
+        legacy.put("recovered_chapter_ids", recoveredChapterIds);
         legacy.putString("future_clock_key", "keep-clock");
         PlayerMolderState state = PlayerMolderState.fromTag(legacy);
         CompoundTag saved = state.toTag();
+        check.expect(!PlayerMolderState.EMPTY.toTag().contains("chapter01_recovered")
+                        && PlayerMolderState.EMPTY.toTag().getInt("schema_version") == PlayerMolderState.CURRENT_SCHEMA_VERSION,
+                "player_molder: 新規stateは初回から章ID集合schemaだけを書く");
         check.expect(state.hasVisitedCountry() && state.lastVisitMs() == 987654L && state.absenceAdded() == 2,
                 "player_molder: 国訪問と放置時計が往復する");
         check.expect(state.villageStayTicks() == 400 && state.villageStayRecovered() == 1
                         && state.itemMolderProgress() == 1200 && state.itemMolderCycles() == 3,
                 "player_molder: 村滞在・携行品没腐化時計が往復する");
-        check.expect("淀み".equals(state.lastStage()) && state.chapter01Recovered()
+        check.expect("淀み".equals(state.lastStage())
+                        && state.chapterRecovered(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL)
+                        && saved.getList("recovered_chapter_ids", Tag.TAG_STRING).size() == 1
+                        && saved.getList("recovered_chapter_ids", Tag.TAG_STRING).stream()
+                                .anyMatch(tag -> com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL.equals(tag.getAsString()))
+                        && !saved.contains("chapter01_recovered")
+                        && saved.getInt("schema_version") == PlayerMolderState.CURRENT_SCHEMA_VERSION
                         && "keep-clock".equals(saved.getString("future_clock_key")),
-                "player_molder: 閾値表示・章回復済み・未知キーが残る");
+                "player_molder: legacy章回復が章ID集合へ移り未知キーが残る");
     }
 
     private static void verifySmallEncounter(VerificationChecker check) {

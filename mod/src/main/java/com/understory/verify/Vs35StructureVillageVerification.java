@@ -1182,9 +1182,8 @@ public final class Vs35StructureVillageVerification {
         ChapterProgressData progress = ChapterProgressData.get(server);
         ChapterProgressData.ChapterRecord record = progress.chapter(ChapterEndingService.CHAPTER01);
         boolean oldWorldEffects = record.worldEffectsApplied;
-        boolean oldFarmBuilt = record.farmBuilt;
-        int oldSchema = record.farmSchemaVersion;
-        ChapterProgressData.EndingChoice oldEnding = record.ending;
+        net.minecraft.nbt.CompoundTag oldFarmState = record.effectState("farm_full");
+        String oldEnding = record.ending;
         ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         if (level != null) {
             // schema v1当時の平らな骨格農園を再現する。自然地形のままでは非破壊移行の判定面を作れない。
@@ -1204,11 +1203,11 @@ public final class Vs35StructureVillageVerification {
             }
         }
         record.worldEffectsApplied = true;
-        record.farmBuilt = true;
-        record.farmSchemaVersion = 1;
-        record.ending = ChapterProgressData.EndingChoice.FULL_MOON;
+        record.setEffectFlag("farm_full", "built", true);
+        record.setEffectInt("farm_full", "farm_schema_version", 1);
+        record.ending = ChapterProgressData.ENDING_FULL_MOON;
         boolean migrated = ChapterEndingService.ensureLegacyFarmMigrated(server);
-        check.expect(migrated && record.farmSchemaVersion == 2,
+        check.expect(migrated && record.effectInt("farm_full", "farm_schema_version") == 2,
                 "farmBuilt済み既存ワールドでもserver tick側のschema移行が走る");
         if (level != null) {
             BlockPos center = new BlockPos(-89, 64, 33);
@@ -1232,8 +1231,7 @@ public final class Vs35StructureVillageVerification {
                     "旧農園を壊さず灯り・小物・空きの作物列が移行補完される items=" + smallItems + " crops=" + crops);
         }
         record.worldEffectsApplied = oldWorldEffects;
-        record.farmBuilt = oldFarmBuilt;
-        record.farmSchemaVersion = oldSchema;
+        record.setEffectState("farm_full", oldFarmState);
         record.ending = oldEnding;
         progress.markDirty();
     }

@@ -15,7 +15,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
-/** VS-23以降の第1章個人進行。淀み指標写しと宝箱開封を既存v1の動的キー形で保持する。 */
+/** HG-0108b以前の第1章個人進行。旧world読込とPlayerChapterStatesへのmigrationだけに使うlegacy attachment。 */
 public record PlayerChapter01State(
         int schemaVersion,
         boolean blankFinalPageReceived,

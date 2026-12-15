@@ -569,17 +569,17 @@ public final class MeasurementGameplayService {
         }
     }
 
-    public static void recordChoiceEnding(ServerPlayer player, ChapterProgressData.EndingChoice choice) {
+    public static void recordChoiceEnding(ServerPlayer player, String choiceId) {
         MeasurementService service = measurement(player);
-        if (service == null || choice == null) {
+        if (service == null || choiceId == null || choiceId.isEmpty()) {
             return;
         }
         PlayerMeasurementState state = player.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get());
         long deliberationMs = state.uiBindOpenedWallMs() > 0L
                 ? Math.max(0L, System.currentTimeMillis() - state.uiBindOpenedWallMs()) : 0L;
         JsonObject event = new JsonObject();
-        event.addProperty("choice", choice == ChapterProgressData.EndingChoice.FULL_MOON ? "A" : "B");
-        event.addProperty("internal_choice", choice.id());
+        event.addProperty("choice", ChapterProgressData.ENDING_FULL_MOON.equals(choiceId) ? "A" : "B");
+        event.addProperty("internal_choice", choiceId);
         event.addProperty("deliberation_ms", deliberationMs);
         service.emit(player, MeasurementEvents.CHOICE_ENDING, event);
         player.setData(UnderstoryAttachments.PLAYER_MEASUREMENT.get(), state.closeUiBind());

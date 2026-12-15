@@ -46,10 +46,17 @@ public final class UnderstoryAttachments {
                     .build());
 
 
-    /** VS-23：月の林の宝箱開封と探索進行。サーバー権威のため同期しない。 */
+    /** legacy migration用に登録だけ残す旧第1章attachment。新しい読み書きはPLAYER_CHAPTER_STATESへ行う。 */
     public static final Supplier<AttachmentType<PlayerChapter01State>> PLAYER_CHAPTER01 = ATTACHMENTS.register("player_chapter01",
             () -> AttachmentType.<PlayerChapter01State>builder(() -> PlayerChapter01State.EMPTY)
                     .serialize(PlayerChapter01State.SERIALIZER)
+                    .copyOnDeath()
+                    .build());
+
+    /** HG-0108b：章IDごとの個人状態と配置ID keyed interaction state。サーバー権威のため同期しない。 */
+    public static final Supplier<AttachmentType<PlayerChapterStates>> PLAYER_CHAPTER_STATES = ATTACHMENTS.register("player_chapter_states",
+            () -> AttachmentType.<PlayerChapterStates>builder(() -> PlayerChapterStates.EMPTY)
+                    .serialize(PlayerChapterStates.SERIALIZER)
                     .copyOnDeath()
                     .build());
 

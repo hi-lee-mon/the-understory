@@ -4,6 +4,7 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.understory.attachment.PlayerChapter01State;
+import com.understory.attachment.PlayerChapterStates;
 import com.understory.attachment.PlayerMeasurementState;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.measurement.MeasurementEvents;
@@ -288,8 +289,10 @@ public final class Vs39MeasurementFoundationVerification {
         check.expect(unsupportedRows.size() >= 3
                         && "unsupported".equals(unsupportedRows.get(2).getAsJsonObject("data").get("client_hello_state").getAsString()),
                 "unsupported client does not wait or disconnect");
-        unsupported.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(),
-                PlayerChapter01State.EMPTY.withPersonalRecord("binder", "return_light"));
+        unsupported.setData(UnderstoryAttachments.PLAYER_CHAPTER_STATES.get(),
+                PlayerChapterStates.EMPTY.migrateLegacyChapter01(PlayerChapter01State.EMPTY)
+                        .updateChapter(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL,
+                                chapter -> chapter.withPersonalRecord("binder", "new_moon")));
         service.handlePlayerLogout(unsupported, "player_logout");
         check.expect(service.awaitQuiescence(3000), "writer quiescent after completed logout");
         unsupportedRows = readRows(unsupportedPath);
@@ -371,8 +374,10 @@ public final class Vs39MeasurementFoundationVerification {
                         && "country".equals(sharedE.get("dim").getAsString()),
                 "shared copies carry one broadcast id shared layer and country dim");
 
-        sharedRecipient.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(),
-                PlayerChapter01State.EMPTY.withPersonalRecord("binder", "return_light"));
+        sharedRecipient.setData(UnderstoryAttachments.PLAYER_CHAPTER_STATES.get(),
+                PlayerChapterStates.EMPTY.migrateLegacyChapter01(PlayerChapter01State.EMPTY)
+                        .updateChapter(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL,
+                                chapter -> chapter.withPersonalRecord("binder", "new_moon")));
         check.expect(service.closeSession(sharedRecipient), "operator close writes player.quit for clear but unreturned session");
         check.expect(service.awaitQuiescence(3000), "writer quiescent after country close");
         sharedRowsE = readRows(sharedPath);

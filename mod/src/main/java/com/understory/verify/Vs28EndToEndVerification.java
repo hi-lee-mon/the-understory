@@ -3,6 +3,7 @@ package com.understory.verify;
 import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.PlayerNomiState;
+import com.understory.attachment.PlayerChapterStates;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.attachment.PlayerPrologueState;
 import com.understory.chapter.ChapterEndingService;
@@ -43,6 +44,7 @@ import com.understory.village.VillageBookService;
 import com.understory.village.VillageContentService;
 import com.understory.village.VillageNpcService;
 import com.understory.village.VillageProgressData;
+import com.understory.village.VillageReportData;
 import com.understory.block.UnderstoryBlocks;
 import com.understory.world.SharedChronicleData;
 import com.understory.world.SharedWorldStateData;
@@ -130,6 +132,7 @@ public final class Vs28EndToEndVerification {
         MoonlightCycleData cycle = MoonWolfService.cycleData(server);
         ChapterProgressData chapters = ChapterProgressData.get(server);
         VillageProgressData village = VillageProgressData.get(server);
+        VillageReportData villageReports = VillageReportData.get(server);
         SharedChronicleData chronicle = SharedChronicleData.get(server);
 
         CompoundTag sharedBefore = save(shared, server);
@@ -141,6 +144,7 @@ public final class Vs28EndToEndVerification {
         CompoundTag cycleBefore = save(cycle, server);
         CompoundTag chaptersBefore = save(chapters, server);
         CompoundTag villageBefore = save(village, server);
+        CompoundTag villageReportsBefore = save(villageReports, server);
         CompoundTag chronicleBefore = save(chronicle, server);
 
         Map<BlockPos, VerificationWorld.BlockSnapshot> realityBlocks = new LinkedHashMap<>();
@@ -214,6 +218,7 @@ public final class Vs28EndToEndVerification {
                 cycle.restoreFrom(cycleBefore, server.registryAccess());
                 chapters.restoreFrom(chaptersBefore, server.registryAccess());
                 village.restoreFrom(villageBefore, server.registryAccess());
+                villageReports.restoreFrom(villageReportsBefore, server.registryAccess());
                 chronicle.restoreFrom(chronicleBefore, server.registryAccess());
                 // 検証で拾った固定拾得物は、復元後の台帳に合わせて冪等に出し直す。
                 VerificationWorld.materializePlacements(country, "chapter01/drift_beach/");
@@ -564,20 +569,23 @@ public final class Vs28EndToEndVerification {
 
         ChapterEndingService.handleSelect(first, "full_moon");
         ChapterProgressData.ChapterRecord record = ChapterProgressData.get(server).chapter(ChapterEndingService.CHAPTER01);
-        check.expect(record.ending == ChapterProgressData.EndingChoice.FULL_MOON
+        check.expect(ChapterProgressData.ENDING_FULL_MOON.equals(record.ending)
                         && PLAYER_A.toString().equals(record.binderUuid)
                         && NAME_A.equals(record.binderName),
                 "先着の結末Aが共有記録へ一度だけ綴じられる");
         ChapterEndingService.handleSelect(second, "new_moon");
-        check.expect(record.ending == ChapterProgressData.EndingChoice.FULL_MOON,
+        check.expect(ChapterProgressData.ENDING_FULL_MOON.equals(record.ending),
                 "後発の別選択は先着不可逆を崩せない");
-        check.expect("binder".equals(first.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).chapter01EndingRole())
-                        && "witness".equals(second.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get()).chapter01EndingRole()),
+        check.expect("binder".equals(PlayerChapterStates.get(first).chapter(ChapterEndingService.CHAPTER01).endingRole())
+                        && "witness".equals(PlayerChapterStates.get(second).chapter(ChapterEndingService.CHAPTER01).endingRole()),
                 "綴じた者と見届けた者が個別層で分かれる");
         for (int i = 0; i < ChapterEndingService.BLACKOUT_TICKS; i++) {
             ChapterEndingService.tick(server);
         }
-        check.expect(record.worldEffectsApplied && record.elderRescued && record.farmBuilt && record.reportIssued,
+        check.expect(record.worldEffectsApplied
+                        && record.effectFlag("rescuer_move", "completed")
+                        && record.effectFlag("farm_full", "built")
+                        && record.effectFlag("village_report_first", "issued"),
                 "暗転の後に救出・農園・村報が共有世界へ適用される");
         MoonlightCycleData endingCycle = MoonWolfService.cycleData(server);
         check.expect(endingCycle.active() && !endingCycle.paused()
@@ -674,21 +682,14 @@ public final class Vs28EndToEndVerification {
     }
 
     private static void resetRecord(ChapterProgressData.ChapterRecord record) {
-        record.ending = ChapterProgressData.EndingChoice.NONE;
+        record.ending = "";
         record.binderUuid = "";
         record.binderName = "";
         record.boundAt = -1L;
         record.blackoutEndsAt = -1L;
         record.blackoutTicksRemaining = 0;
         record.worldEffectsApplied = false;
-        record.elderRescued = false;
-        record.farmBuilt = false;
-        record.villageLightAdded = false;
-        record.lettersMoved = false;
-        record.reportIssued = false;
-        record.harvestSpawned = false;
-        record.starlightsPlaced = false;
-        record.forestLightsPlaced = false;
+        record.clearEffectStatesForTest();
         record.witnessNames.clear();
     }
 

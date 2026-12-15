@@ -3,7 +3,7 @@ package com.understory.verify;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.understory.TheUnderstory;
-import com.understory.attachment.PlayerChapter01State;
+import com.understory.attachment.PlayerChapterStates;
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.PlayerMeasurementState;
 import com.understory.attachment.UnderstoryAttachments;
@@ -28,6 +28,7 @@ import com.understory.salvage.SalvageObjectEntity;
 import com.understory.village.VillageBookService;
 import com.understory.village.VillageNpcService;
 import com.understory.village.VillageProgressData;
+import com.understory.village.VillageReportData;
 import com.understory.world.SharedChronicleData;
 import com.understory.world.SharedWorldStateData;
 import com.understory.worldgen.UnderstoryLevelStems;
@@ -104,11 +105,13 @@ public final class Vs42BossEndingMeasurementVerification {
         VillageProgressData village = VillageProgressData.get(server);
         SharedChronicleData chronicle = SharedChronicleData.get(server);
         MolderEconomyData molder = MolderEconomyData.get(server);
+        VillageReportData villageReports = VillageReportData.get(server);
         CompoundTag wolfSnapshot = wolfData.save(new CompoundTag(), server.registryAccess());
         CompoundTag cycleSnapshot = cycle.save(new CompoundTag(), server.registryAccess());
         CompoundTag chapterSnapshot = chapter.save(new CompoundTag(), server.registryAccess());
         CompoundTag sharedSnapshot = shared.save(new CompoundTag(), server.registryAccess());
         CompoundTag villageSnapshot = village.save(new CompoundTag(), server.registryAccess());
+        CompoundTag villageReportsSnapshot = villageReports.save(new CompoundTag(), server.registryAccess());
         CompoundTag chronicleSnapshot = chronicle.save(new CompoundTag(), server.registryAccess());
         CompoundTag molderSnapshot = molder.save(new CompoundTag(), server.registryAccess());
         long gameTimeSnapshot = server.getWorldData().overworldData().getGameTime();
@@ -121,8 +124,8 @@ public final class Vs42BossEndingMeasurementVerification {
         List<CompoundTag> endingDisplaySnapshots = List.of();
         PlayerMeasurementState measurementA = null;
         PlayerMeasurementState measurementB = null;
-        PlayerChapter01State chapterA = null;
-        PlayerChapter01State chapterB = null;
+        PlayerChapterStates chapterA = null;
+        PlayerChapterStates chapterB = null;
         PlayerDiscards discardsA = null;
         PlayerDiscards discardsB = null;
         ServerPlayer binder = null;
@@ -141,6 +144,7 @@ public final class Vs42BossEndingMeasurementVerification {
             // 汚れた開発worldで前回の結末が残っていても、fixtureの入力は未綴じ状態へ揃える。
             // 終了時は上で撮ったsnapshotへ戻す。
             chapter.restoreFrom(new CompoundTag(), server.registryAccess());
+            villageReports.restoreFrom(new CompoundTag(), server.registryAccess());
 
             BlockPos center = MoonWolfService.arenaCenter();
             binder = VerificationPlayers.realPlayer(country, PLAYER_A, "MeasureA");
@@ -153,8 +157,8 @@ public final class Vs42BossEndingMeasurementVerification {
             registerInPlayerList(server, witness);
             measurementA = binder.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get());
             measurementB = witness.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get());
-            chapterA = binder.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
-            chapterB = witness.getData(UnderstoryAttachments.PLAYER_CHAPTER01.get());
+            chapterA = PlayerChapterStates.get(binder);
+            chapterB = PlayerChapterStates.get(witness);
             discardsA = binder.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
             discardsB = witness.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
             for (ServerPlayer player : List.of(binder, witness)) {
@@ -209,7 +213,7 @@ public final class Vs42BossEndingMeasurementVerification {
             ChapterEndingService.handleSelect(witness, "new_moon");
             check.expect(witness.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get()).uiBindOpenedWallMs() == 0L,
                     "read_only再閲覧はwitnessのdeliberation開始時刻へ使われない");
-            check.expect(chapter.chapter(ChapterEndingService.CHAPTER01).ending == ChapterProgressData.EndingChoice.FULL_MOON,
+            check.expect(ChapterProgressData.ENDING_FULL_MOON.equals(chapter.chapter(ChapterEndingService.CHAPTER01).ending),
                     "先着binderの結末Aが確定する");
 
             advanceEnding(server, ChapterEndingService.BLACKOUT_TICKS - 2);
@@ -252,7 +256,7 @@ public final class Vs42BossEndingMeasurementVerification {
                         binder.setData(UnderstoryAttachments.PLAYER_MEASUREMENT.get(), measurementA);
                     }
                     if (chapterA != null) {
-                        binder.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), chapterA);
+                        binder.setData(UnderstoryAttachments.PLAYER_CHAPTER_STATES.get(), chapterA);
                     }
                     if (discardsA != null) {
                         binder.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), discardsA);
@@ -263,7 +267,7 @@ public final class Vs42BossEndingMeasurementVerification {
                         witness.setData(UnderstoryAttachments.PLAYER_MEASUREMENT.get(), measurementB);
                     }
                     if (chapterB != null) {
-                        witness.setData(UnderstoryAttachments.PLAYER_CHAPTER01.get(), chapterB);
+                        witness.setData(UnderstoryAttachments.PLAYER_CHAPTER_STATES.get(), chapterB);
                     }
                     if (discardsB != null) {
                         witness.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), discardsB);
@@ -278,6 +282,7 @@ public final class Vs42BossEndingMeasurementVerification {
                 chapter.restoreFrom(chapterSnapshot, server.registryAccess());
                 shared.restoreFrom(sharedSnapshot, server.registryAccess());
                 village.restoreFrom(villageSnapshot, server.registryAccess());
+                villageReports.restoreFrom(villageReportsSnapshot, server.registryAccess());
                 chronicle.restoreFrom(chronicleSnapshot, server.registryAccess());
                 molder.restoreFrom(molderSnapshot, server.registryAccess());
                 server.getWorldData().overworldData().setGameTime(gameTimeSnapshot);
