@@ -13,6 +13,14 @@ shader構成×シナリオの確認状況を可視化し、章追加ごとに同
 | 照合分析 | `python3 scripts/align_sound_events.py <measurement.jsonl>` | sound種別ごとのペア数・遅延統計 |
 | spark（任意の深掘り） | dev-onlyのdrop-in jarとして導入可能（run-client-*/modsへ置くだけ。配布jarへ混入しない——本modのartifactとは別物）。 profilerが必要な深掘り時だけ使う。常設はしない | sparkのレポート |
 
+### 測定環境の注記（2026-12-16 初回測定）
+
+開発VMはGPUなしのソフトウェア描画で、Complementary適用時は0.3〜0.7fps程度まで落ちる。
+このため初回の定量値は**実機の体験を表さない**——観測点が動くことの証明と、同一環境での
+相対比較（章追加前後・演出変更前後の悪化検知）が用途。実機相当の数値は公開前ゲートで
+GPU環境により測り直す。低fps環境ではclient tickがframeに追従するためF8は2〜3秒長押しにする
+（短押しはtick間に落ちて検出されない——初回測定で発覚）。
+
 ### 音遅延の解釈（重要）
 
 `se.server_fired` と `se.fired` はどちらもserver wall時計で記録される（echoはserver受信時刻）。
@@ -48,10 +56,10 @@ Distant Horizonsはdev環境へ未導入——導入可否は公開前ゲート�
 
 | シナリオ | OFF（一次チャネル） | ComplementaryUnbound | BSL | Sildur | +Distant Horizons |
 | --- | --- | --- | --- | --- | --- |
-| explore | ✅ 2026-12-16 | （定量計測後に記入） | ⬜ | ⬜ | ⬜ |
-| book | ✅ 2026-12-16 | （定量計測後に記入） | ⬜ | ⬜ | — |
-| ending | ✅ 2026-12-16 | （定量計測後に記入） | ⬜ | ⬜ | — |
-| combat | ✅ 2026-12-16 | （定量計測後に記入） | ⬜ | ⬜ | ⬜ |
+| explore | ✅ 2026-12-16 | ✅ 2026-12-16 定量計測済 | ⬜ | ⬜ | ⬜ |
+| book | ✅ 2026-12-16 | ✅ 2026-12-16 定量計測済 | ⬜ | ⬜ | — |
+| ending | ✅ 2026-12-16 | ✅ 2026-12-16 定量計測済 | ⬜ | ⬜ | — |
+| combat | ✅ 2026-12-16 | ✅ 2026-12-16 定量計測済 | ⬜ | ⬜ | ⬜ |
 | ending_blackout | ⬜ | ⬜ | ⬜ | ⬜ | — |
 | telegraph | ⬜ | ⬜ | ⬜ | ⬜ | — |
 | record_subtitle | ⬜ | ⬜ | ⬜ | ⬜ | — |
@@ -61,7 +69,10 @@ Distant Horizonsはdev環境へ未導入——導入可否は公開前ゲート�
 
 | 日付 | シナリオ | shader | fps mean/min | frame ms mean/p95/max | entities max | 備考 |
 | --- | --- | --- | --- | --- | --- | --- |
-| （測定後に記入） | | | | | | |
+| 2026-12-16 | explore | ComplementaryUnbound r5.10.1 | 0-1fps | 1489.2/1827.1/1833.8 | 82 | 測定VMはGPUなしソフトウェア描画（llvmpipe相当）——絶対値は実機を表さない。同一環境での章間・変更前後の相対比較用 |
+| 2026-12-16 | book | ComplementaryUnbound r5.10.1 | 0fps | 2066.5/2791.8/2791.8 | 79 | 同上。exploreより遅い——画面blurがソフトウェア描画で重い可能性 |
+| 2026-12-16 | ending | ComplementaryUnbound r5.10.1 | 0-1fps | 1946.6/2542.2/2542.2 | 83 | 同上 |
+| 2026-12-16 | combat | ComplementaryUnbound r5.10.1 | 0-1fps | 1907.4/2535.5/2535.5 | 80 | 同上。moon_wolfを`summon`して戦闘動作を入れた状態 |
 
 ## 更新ルール
 
