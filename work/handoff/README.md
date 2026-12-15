@@ -8,14 +8,14 @@ The Understory の引き継ぎ情報を、単一の長大な `STATE.md` では�
 
 1. `STATE.md` を読む。これは生成ビューで、現在のフェーズ・優先順位・直近完了だけを持つ。
 2. 担当Issueや作業に関係するノードを `work/handoff/INDEX.md` で探す。
-3. 必要なノードだけを開く。関係する `links` を必要に応じて辿る。
+3. 必要なノードを選ぶ。本文を開く前に `python3 scripts/handoff_graph.py brief HG-0108` で「現在有効な前提」「残リスク」「次の行動」だけを読み、詳細が必要なときだけnode本文と関係する `links` を辿る。
 
 ### 情報を更新するとき
 
 1. `work/handoff/nodes/` の既存ノードを更新するか、新しいノードを作る。
 2. `python3 scripts/handoff_graph.py generate` を実行する。
 3. `STATE.md` と `work/handoff/INDEX.md` が再生成されたことを確認する。
-4. `python3 scripts/handoff_graph.py check` を実行する。
+4. `python3 scripts/handoff_graph.py check` と `python3 scripts/handoff_graph.py selftest` を実行する。
 
 `STATE.md` と `work/handoff/INDEX.md` は生成物なので直接編集しない。
 
@@ -24,6 +24,7 @@ The Understory の引き継ぎ情報を、単一の長大な `STATE.md` では�
 `work/handoff/SCHEMA.md` のテンプレートを使う。最小限、次を決める。
 
 - 何の話題か（1ノード1話題）
+- タイトル直後の `現在有効な前提` / `残リスク` / `次の行動`（schema v2の固定3項目）
 - 今読むべきか、将来読むべきか（`status`）
 - 詳細の正本はどこか（`truth`）
 - どの作業の一部か、何に依存するか（`links`）

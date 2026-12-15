@@ -6,7 +6,7 @@
   "status": "pending",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-13",
+  "updated": "2026-12-15",
   "summary": "公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える",
   "priority": 120,
   "refs": [
@@ -32,6 +32,16 @@
 ---
 
 # 配布・依存・公開パッケージ
+
+## 現在有効な前提
+- 公開用jar・依存同梱・署名/配布形態・dev-only検証分離は未完了である。
+- measurement公開build gateは別改善で入ったが、配布パッケージ全体の完了ではない。
+
+## 残リスク
+- 公開直前まで放置すると、debug/検証機能や計測prod有効化、素材権利表記の漏れが出る。
+
+## 次の行動
+- dev-only検証分離、mod metadata、LICENSES-AUDIO同梱、Dependabot PR #62再評価を公開前ゲートとして分割する。
 
 ## 要点
 

@@ -7,7 +7,7 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-13",
-  "summary": "STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入する",
+  "summary": "STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入した",
   "priority": 11,
   "issues": [
     180
@@ -33,6 +33,15 @@
 }
 ---
 # 引き継ぎグラフ導入
+
+## 現在有効な前提
+- node正本・生成STATE/INDEX・validate/generate/check scriptによるhandoff graph v1は導入済みである。
+
+## 残リスク
+- schema v1は本文項目の順序を固定していないため、前提・残リスク・次行動だけを読むにはまだ弱い。
+
+## 次の行動
+- HG-0305でschema v2へ更新し、全node先頭へ3項目を固定する。
 
 ## 要点
 

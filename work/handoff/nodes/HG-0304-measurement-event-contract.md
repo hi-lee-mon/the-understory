@@ -44,6 +44,15 @@
 ---
 # 計測event contract fixture
 
+## 現在有効な前提
+- 48 event contract fixtureは完了し、fast gate・measurement runtime fixture・posthoc appendで語彙ずれを止められる。
+
+## 残リスク
+- contractはschema証明であり、eventが体験上正しい場面で発火したことやreal client観測を証明しない。
+
+## 次の行動
+- 完了済み。event追加/変更時はcontract更新と対象VSのruntime validationを行う。
+
 ## 要点
 
 48 eventのdata field契約を `work/measurement/event_contract.json` へ置き、event名の一致だけでなく、required/optional/conditional_required・type・nullable・enum・pattern・object内field・envelope厳密性・aggregation consumerまでCIで検査する。正典の意味は変えず、docs/41のevent台帳とHG-0107a〜hの実装語彙を機械可読へ写す運用改善である。

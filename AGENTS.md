@@ -6,7 +6,7 @@
 ## セッション開始時（必須、順番厳守）
 
 1. **`STATE.md` を読む** — これは `work/handoff/nodes/` から生成された短いビュー。現フェーズ・次の作業・常時参照をここで把握する。
-2. **必要な引き継ぎノードだけを読む** — `work/handoff/INDEX.md` から担当範囲に関係するノードへ辿る。大きい履歴アーカイブは必要なときだけ読む。
+2. **必要な引き継ぎノードだけを読む** — `work/handoff/INDEX.md` から担当範囲に関係するノードへ辿る。本文を開く前に `python3 scripts/handoff_graph.py brief HG-0108` のように `brief` で「現在有効な前提」「残リスク」「次の行動」を読み、詳細が必要なものだけ開く。大きい履歴アーカイブは必要なときだけ読む。
 3. **GitHub Issues を確認** — `gh issue list` でオープンなチケットを一覧。担当チケットが指定されていればそれを読む。各チケットには完了条件と参照ドキュメントが書いてある。
 4. **関連ドキュメントを読む** — チケットの「参照」に挙がっている `docs/` を読む。方針の根拠が必要なら `docs/30_adr/` のADRを読む。
 5. 上記が済むまで実装・設計の判断をしない。
@@ -14,7 +14,7 @@
 ## セッション終了前（必須）
 
 1. **担当Issueに進捗コメントを残す** — 何をやったか・何が残っているか・次のエージェントへの申し送り。Issue の完了処理時は docs/42 §3.2 のリスク台帳受入手順（新規リスク・前提・課題の行化確認）も併せて実施する。
-2. **引き継ぎノードを更新し、`STATE.md` を再生成する** — `work/handoff/nodes/` の該当ノードを更新するか新規作成し、`python3 scripts/handoff_graph.py generate` → `python3 scripts/handoff_graph.py check` を実行する。`STATE.md` は生成物なので直接編集しない。ノード運用の正本は `work/handoff/SCHEMA.md`。
+2. **引き継ぎノードを更新し、`STATE.md` を再生成する** — `work/handoff/nodes/` の該当ノードを更新するか新規作成し、`python3 scripts/handoff_graph.py generate` → `python3 scripts/handoff_graph.py check` → `python3 scripts/handoff_graph.py selftest` を実行する。`STATE.md` は生成物なので直接編集しない。ノード運用の正本は `work/handoff/SCHEMA.md`。
 3. 変更をコミットして push する。設計ドキュメントの追加・変更もすべて git 管理。
 
 ## 設計・決定の記録ルール

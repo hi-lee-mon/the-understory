@@ -7,7 +7,7 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-14",
-  "summary": "HG-0105cの本番ID migrationまで完了。次はHG-0106の永続データ寿命と圧縮",
+  "summary": "配置index化・検証配置分離・本番配置ID migrationを完了し、配置台帳の全件走査とID混在を解消した",
   "priority": 50,
   "issues": [214, 215, 216, 217],
   "prs": [218, 219, 221, 223],
@@ -32,6 +32,15 @@
 ---
 
 # 配置台帳の索引化
+
+## 現在有効な前提
+- 配置index化・検証配置分離・本番配置ID migrationは完了済みである。
+
+## 残リスク
+- 旧ID互換はmigration/aliasで支えているため、新規実装へ旧IDを広めてはいけない。
+
+## 次の行動
+- 完了済み。新規配置は正規IDとindex経路を使い、検証専用配置は分離する。
 
 ## 要点
 

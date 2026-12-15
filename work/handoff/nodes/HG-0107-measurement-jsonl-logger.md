@@ -7,7 +7,7 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-15",
-  "summary": "Issue #244〜#252 HG-0107a〜hとNAV-01が完了。次は計測event contract fixture、handoff graph先頭要約の運用改善へ進む",
+  "summary": "Issue #244〜#252 HG-0107a〜hとNAV-01が完了。48 event計測とcontract fixtureを土台に、次は章量産基盤へ進む",
   "priority": 55,
   "issues": [243, 244, 245, 246, 247, 248, 249, 250, 251, 252],
   "prs": [253, 254, 256, 258, 260, 262, 264, 266, 268, 270],
@@ -33,6 +33,16 @@
 ---
 
 # 行動・性能・イベント計測ロガー
+
+## 現在有効な前提
+- HG-0107a〜hとNAV-01が完了し、48 event catalog・writer/privacy gate・wall時刻順集計・公開build gateがmainへ入っている。
+- 計測event contract fixtureも別改善として完了し、実装語彙と集計consumerのずれはCIで止められる。
+
+## 残リスク
+- real client GUI/物理音声/マルチ実機の証明、厳密per-chunk CPU、enhanced迷子補助、未実装没腐度effectは未完了または欠測扱いである。
+
+## 次の行動
+- 完了済み。計測eventを追加/変更するときはcontract fixtureと対象VS runtime validationを通す。
 
 ## 要点
 

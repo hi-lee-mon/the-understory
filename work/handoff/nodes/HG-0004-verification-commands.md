@@ -26,6 +26,17 @@
 ---
 # 検証コマンド入口
 
+## 現在有効な前提
+- 共通検証はfast/standard/full gateへ集約済みで、CIはstandard相当を実行する。
+- fastはserverもGradle buildも起動しない静的gateである。
+
+## 残リスク
+- standardだけでは広い通常回帰やmeasurement runtime fixtureを網羅しない。
+- 検証server実行中に編集すると、検証結果とソース状態がずれる。
+
+## 次の行動
+- 通常PRではfast/standardを使い、保存・worldgen・measurement emitter・章量産基盤など構造変更ではfullまたは対象VSを追加する。
+
 ## 要点
 
 - 共通検証は `scripts/run-verification-gate.sh fast|standard|full` を使う。fastは静的gate、standardはPR/CI相当、fullは構造変更やマイルストーンの長時間回帰。

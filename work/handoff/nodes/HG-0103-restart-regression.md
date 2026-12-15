@@ -45,6 +45,15 @@
 
 # 保存・停止・再起動回帰
 
+## 現在有効な前提
+- 正常停止・全dimension保存・同一world再起動・再起動後読み戻しの代表回帰は導入済みである。
+
+## 残リスク
+- 代表回帰は全フローの証明ではなく、対象外の保存/次元移動パターンは個別検証が必要である。
+
+## 次の行動
+- 完了済み。保存構造や次元移動へ触れる変更では再起動回帰を使う。
+
 ## 要点
 
 監査問題07。Issue #198 / PR #199で完了した。`VerificationChecker.finish` に検証サーバー自然停止を集約し、再起動専用script `scripts/run-vs-restart-regression.sh` が使い捨てworldをkillせず自然終了・全dimension保存・同一run dir再起動まで確認する。高速回帰 `scripts/run-vs-regression.sh` は従来どおり集計後切断へ固定した。

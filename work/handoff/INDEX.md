@@ -2,19 +2,20 @@
 
 <!-- GENERATED FILE: do not edit directly. Edit work/handoff/nodes/ and run `python3 scripts/handoff_graph.py generate`. -->
 
-正本は `work/handoff/nodes/`。この索引は必要なノードを選ぶための生成ビュー。
+正本は `work/handoff/nodes/`。この索引は必要なノードを選ぶための生成ビュー。個別nodeの再開判断は `python3 scripts/handoff_graph.py brief HG-0108` で固定3項目だけを先に読む。
 
 ## Active
 
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
 | [HG-0001](nodes/HG-0001-project-overview.md) | orientation | 1 | The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱 |  | next→HG-0002 |
-| [HG-0002](nodes/HG-0002-current-phase.md) | phase | 2 | Phase 1の垂直スライス実装中。監査に従い保存基盤まで完了し、次は実体/配置の構造修正を優先する |  | references→HG-0001 next→HG-0100 |
+| [HG-0002](nodes/HG-0002-current-phase.md) | phase | 2 | Phase 1の垂直スライス実装中。監査の土台修正は計測contractまで完了し、次は章量産基盤HG-0108を優先する |  | references→HG-0001 next→HG-0100 |
 | [HG-0003](nodes/HG-0003-operating-rules.md) | workflow | 3 | AGENTS.mdのスクラム運用、レビューchecklist、改善メモ、リスク受入を使う。設計判断は推奨案つきで行う |  | references→HG-0001 |
 | [HG-0004](nodes/HG-0004-verification-commands.md) | verification | 4 | 共通検証は scripts/run-verification-gate.sh fast/standard/full。個別調査は VERIFY=vsXX や run-vs-regression.sh を使う |  | references→HG-0003 |
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
 | [HG-0006](nodes/HG-0006-phase-boundary-risk-review.md) | workflow | 6 | Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する | Issue #7 | part_of→HG-0003 references→HG-0005 |
-| [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0106 |
+| [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0108 |
+| [HG-0305](nodes/HG-0305-handoff-node-quickread.md) | workflow | 11 | 全node先頭に現在有効な前提・残リスク・次の行動を固定し、必要分だけ読めるようにする | Issue #278 | part_of→HG-0100 references→HG-0302 next→HG-0108 |
 
 ## Pending
 
@@ -46,15 +47,15 @@
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
 | [HG-0101](nodes/HG-0101-operations-stopgap.md) | workstream | 11 | checklist修復・Issue棚卸し・引き継ぎグラフ最小schemaを先に終わらせ、後続作業の土台を整える | Issue #177/#180、PR #178/#181 | part_of→HG-0100 next→HG-0302 next→HG-0102 |
-| [HG-0302](nodes/HG-0302-handoff-graph-implementation.md) | implementation | 11 | STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入する | Issue #180、PR #181 | part_of→HG-0101 verifies→HG-0101 |
+| [HG-0302](nodes/HG-0302-handoff-graph-implementation.md) | implementation | 11 | STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入した | Issue #180、PR #181 | part_of→HG-0101 verifies→HG-0101 |
 | [HG-0304](nodes/HG-0304-measurement-event-contract.md) | verification | 11 | 48 eventのdata field契約を機械可読化し、fast gate・measurement runtime fixture・posthoc appendで実装語彙と集計consumerのずれを止める | Issue #275、PR #276 | part_of→HG-0101 references→HG-0107 references→HG-0303 |
 | [HG-0303](nodes/HG-0303-verification-gates.md) | verification | 12 | 検証をfast/standard/fullへ分け、CIはstandard相当を1コマンドで実行する。fullは明示選択した長時間回帰とする | Issue #272、PR #273 | part_of→HG-0101 references→HG-0004 |
 | [HG-0102](nodes/HG-0102-save-schema-foundation.md) | implementation | 20 | 全保存データのschema_version・移行手続き・raw CompoundTag脱却方針を統一する | Issue #183/#186/#187/#188/#189、PR #184/#190/#192/#194/#196 | part_of→HG-0100 depends_on→HG-0101 next→HG-0103 |
 | [HG-0103](nodes/HG-0103-restart-regression.md) | verification | 30 | 正常停止・全dimension保存・同一world再起動・再起動後の永続化読み戻しを通る代表回帰を導入した | Issue #198、PR #199 | part_of→HG-0100 depends_on→HG-0102 verifies→HG-0102 next→HG-0104 |
-| [HG-0104](nodes/HG-0104-persistent-entity-lifecycle.md) | implementation | 40 | 共通基盤・拾得表示・固定NPC/待ちぼうけの獣・環境物語・foreign表示を移行し、hidden/chunk再読込/次元往復/再起動の回帰を固定。次は配置索引化 | Issue #201/#202/#203/#204、PR #205/#206/#210/#212 | part_of→HG-0100 depends_on→HG-0103 next→HG-0105 |
-| [HG-0105](nodes/HG-0105-placement-indexing.md) | implementation | 50 | HG-0105cの本番ID migrationまで完了。次はHG-0106の永続データ寿命と圧縮 | Issue #214/#215/#216/#217、PR #218/#219/#221/#223 | part_of→HG-0100 depends_on→HG-0104 next→HG-0106 |
-| [HG-0106](nodes/HG-0106-persistent-data-lifecycle.md) | implementation | 55 | HG-0106eのterminal truth compression/guardまで完了。次はHG-0107で行動・性能・イベント計測ロガーを設計する | Issue #225/#226/#227/#228/#229/#230、PR #231/#232/#234/#236/#238/#241 | part_of→HG-0100 depends_on→HG-0105 next→HG-0107 |
-| [HG-0107](nodes/HG-0107-measurement-jsonl-logger.md) | implementation | 55 | Issue #244〜#252 HG-0107a〜hとNAV-01が完了。次は計測event contract fixture、handoff graph先頭要約の運用改善へ進む | Issue #243/#244/#245/#246/#247/#248/#249/#250/#251/#252、PR #253/#254/#256/#258/#260/#262/#264/#266/#268/#270 | part_of→HG-0100 depends_on→HG-0106 next→HG-0108 |
+| [HG-0104](nodes/HG-0104-persistent-entity-lifecycle.md) | implementation | 40 | 共通基盤・拾得表示・固定NPC/待ちぼうけの獣・環境物語・foreign表示を移行し、hidden/chunk再読込/次元往復/再起動の回帰を固定した | Issue #201/#202/#203/#204、PR #205/#206/#210/#212 | part_of→HG-0100 depends_on→HG-0103 next→HG-0105 |
+| [HG-0105](nodes/HG-0105-placement-indexing.md) | implementation | 50 | 配置index化・検証配置分離・本番配置ID migrationを完了し、配置台帳の全件走査とID混在を解消した | Issue #214/#215/#216/#217、PR #218/#219/#221/#223 | part_of→HG-0100 depends_on→HG-0104 next→HG-0106 |
+| [HG-0106](nodes/HG-0106-persistent-data-lifecycle.md) | implementation | 55 | heap統計・discardHistory ring・placement世代圧縮・canonical graceful degradation・terminal truth compressionを完了した | Issue #225/#226/#227/#228/#229/#230、PR #231/#232/#234/#236/#238/#241 | part_of→HG-0100 depends_on→HG-0105 next→HG-0107 |
+| [HG-0107](nodes/HG-0107-measurement-jsonl-logger.md) | implementation | 55 | Issue #244〜#252 HG-0107a〜hとNAV-01が完了。48 event計測とcontract fixtureを土台に、次は章量産基盤へ進む | Issue #243/#244/#245/#246/#247/#248/#249/#250/#251/#252、PR #253/#254/#256/#258/#260/#262/#264/#266/#268/#270 | part_of→HG-0100 depends_on→HG-0106 next→HG-0108 |
 | [HG-0300](nodes/HG-0300-issue-triage-2026-12-13.md) | handoff | 200 | 長期滞留Issueを完了・常時・将来・判断待ちへ分類し、14件をクローズ。TX-LF残件はIssue #179へ分離 | Issue #33/#179 | part_of→HG-0101 |
 | [HG-0301](nodes/HG-0301-review-checklist-repair.md) | handoff | 201 | S2-07設計に混ざっていた再発防止項目の本文復元をPR #178でmainへ分離マージした | Issue #177、PR #178 | part_of→HG-0101 |
 

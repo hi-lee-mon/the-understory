@@ -6,7 +6,7 @@
   "status": "active",
   "canonicality": "operational",
   "truth": "docs",
-  "updated": "2026-12-13",
+  "updated": "2026-12-15",
   "summary": "リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する",
   "standing": true,
   "priority": 5,
@@ -25,6 +25,16 @@
 }
 ---
 # リスク台帳入口
+
+## 現在有効な前提
+- リスクの唯一の正本はdocs/42で、nodeは入口と現在の注意だけを持つ。
+- Issue完了時はP1〜P5の受入走査が必須である。
+
+## 残リスク
+- closeoutで受入走査を省略すると、新しい前提・課題・リスクが台帳へ行化されずに消える。
+
+## 次の行動
+- Issueを閉じるたびにdocs/42 §3.2を実施し、完了票を追加する。
 
 ## 要点
 

@@ -6,11 +6,11 @@
 
 ## 使い方
 - 正本は `work/handoff/nodes/` のノード群。STATE.md は読みやすい生成ビュー。
-- セッション開始時はこのファイルを読み、担当範囲に関係するノードだけを `work/handoff/INDEX.md` から辿る。
-- セッション終了時はノードを追加/更新し、`python3 scripts/handoff_graph.py generate` を実行してSTATEと索引を再生成する。
+- セッション開始時はこのファイルを読み、担当範囲に関係するノードだけを `work/handoff/INDEX.md` から辿る。node詳細を開く前に `python3 scripts/handoff_graph.py brief HG-0108` で固定3項目を読める。
+- セッション終了時はノードを追加/更新し、`python3 scripts/handoff_graph.py generate` を実行してSTATEと索引を再生成し、`check`/`selftest` を通す。
 
 ## 現在のフェーズ
-- [HG-0002](work/handoff/nodes/HG-0002-current-phase.md) Phase 1の垂直スライス実装中。監査に従い保存基盤まで完了し、次は実体/配置の構造修正を優先する
+- [HG-0002](work/handoff/nodes/HG-0002-current-phase.md) Phase 1の垂直スライス実装中。監査の土台修正は計測contractまで完了し、次は章量産基盤HG-0108を優先する
 
 ## プロジェクト概要
 - [HG-0001](work/handoff/nodes/HG-0001-project-overview.md) The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱
@@ -23,6 +23,7 @@
 
 ## 現在の作業
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
+- [HG-0305](work/handoff/nodes/HG-0305-handoff-node-quickread.md) 全node先頭に現在有効な前提・残リスク・次の行動を固定し、必要分だけ読めるようにする（Issue #278）
 
 ## 次に進める順序
 1. [HG-0108](work/handoff/nodes/HG-0108-chapter-production-base.md) 共通章状態・章schema v2・JSON/generator/lintを作り、第2章をデータ追加中心で作れるようにする（Issue #140）
@@ -46,13 +47,13 @@
 ## 直近の変更
 - [HG-0304](work/handoff/nodes/HG-0304-measurement-event-contract.md) 48 eventのdata field契約を機械可読化し、fast gate・measurement runtime fixture・posthoc appendで実装語彙と集計consumerのずれを止める（Issue #275、PR #276）
 - [HG-0303](work/handoff/nodes/HG-0303-verification-gates.md) 検証をfast/standard/fullへ分け、CIはstandard相当を1コマンドで実行する。fullは明示選択した長時間回帰とする（Issue #272、PR #273）
-- [HG-0107](work/handoff/nodes/HG-0107-measurement-jsonl-logger.md) Issue #244〜#252 HG-0107a〜hとNAV-01が完了。次は計測event contract fixture、handoff graph先頭要約の運用改善へ進む（Issue #243/#244/#245/#246/#247/#248/#249/#250/#251/#252、PR #253/#254/#256/#258/#260/#262/#264/#266/#268/#270）
-- [HG-0106](work/handoff/nodes/HG-0106-persistent-data-lifecycle.md) HG-0106eのterminal truth compression/guardまで完了。次はHG-0107で行動・性能・イベント計測ロガーを設計する（Issue #225/#226/#227/#228/#229/#230、PR #231/#232/#234/#236/#238/#241）
-- [HG-0105](work/handoff/nodes/HG-0105-placement-indexing.md) HG-0105cの本番ID migrationまで完了。次はHG-0106の永続データ寿命と圧縮（Issue #214/#215/#216/#217、PR #218/#219/#221/#223）
-- [HG-0302](work/handoff/nodes/HG-0302-handoff-graph-implementation.md) STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入する（Issue #180、PR #181）
+- [HG-0107](work/handoff/nodes/HG-0107-measurement-jsonl-logger.md) Issue #244〜#252 HG-0107a〜hとNAV-01が完了。48 event計測とcontract fixtureを土台に、次は章量産基盤へ進む（Issue #243/#244/#245/#246/#247/#248/#249/#250/#251/#252、PR #253/#254/#256/#258/#260/#262/#264/#266/#268/#270）
+- [HG-0106](work/handoff/nodes/HG-0106-persistent-data-lifecycle.md) heap統計・discardHistory ring・placement世代圧縮・canonical graceful degradation・terminal truth compressionを完了した（Issue #225/#226/#227/#228/#229/#230、PR #231/#232/#234/#236/#238/#241）
+- [HG-0105](work/handoff/nodes/HG-0105-placement-indexing.md) 配置index化・検証配置分離・本番配置ID migrationを完了し、配置台帳の全件走査とID混在を解消した（Issue #214/#215/#216/#217、PR #218/#219/#221/#223）
+- [HG-0302](work/handoff/nodes/HG-0302-handoff-graph-implementation.md) STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入した（Issue #180、PR #181）
 - [HG-0301](work/handoff/nodes/HG-0301-review-checklist-repair.md) S2-07設計に混ざっていた再発防止項目の本文復元をPR #178でmainへ分離マージした（Issue #177、PR #178）
 - [HG-0300](work/handoff/nodes/HG-0300-issue-triage-2026-12-13.md) 長期滞留Issueを完了・常時・将来・判断待ちへ分類し、14件をクローズ。TX-LF残件はIssue #179へ分離（Issue #33/#179）
-- [HG-0104](work/handoff/nodes/HG-0104-persistent-entity-lifecycle.md) 共通基盤・拾得表示・固定NPC/待ちぼうけの獣・環境物語・foreign表示を移行し、hidden/chunk再読込/次元往復/再起動の回帰を固定。次は配置索引化（Issue #201/#202/#203/#204、PR #205/#206/#210/#212）
+- [HG-0104](work/handoff/nodes/HG-0104-persistent-entity-lifecycle.md) 共通基盤・拾得表示・固定NPC/待ちぼうけの獣・環境物語・foreign表示を移行し、hidden/chunk再読込/次元往復/再起動の回帰を固定した（Issue #201/#202/#203/#204、PR #205/#206/#210/#212）
 - [HG-0103](work/handoff/nodes/HG-0103-restart-regression.md) 正常停止・全dimension保存・同一world再起動・再起動後の永続化読み戻しを通る代表回帰を導入した（Issue #198、PR #199）
 
 ## 大きい履歴アーカイブ
@@ -61,3 +62,4 @@
 ## 検証
 - 構造検証：`python3 scripts/handoff_graph.py validate`
 - 生成物一致：`python3 scripts/handoff_graph.py check`
+- 先頭3項目selftest：`python3 scripts/handoff_graph.py selftest`

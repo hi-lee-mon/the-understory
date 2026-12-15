@@ -382,3 +382,5 @@
 | D120 長い副作用前の全件validate漏れ | 検証gate改善レビューで検出した、未知measurement runnerがstandard build開始後まで落ちない型 | 2026-12-15 |
 | D121 動的・後付けfieldのcontract漏れ | 計測contract実装レビューで検出した、観測済み行へだけ依存してecho drop動的counterやposthoc補助fieldを落とす型。emitter・append tool・dynamic key生成元まで見る | 2026-12-15 |
 | D122 未定義fallback定数の潜在化 | 計測contract実装レビューで検出した、主入力が非空の間だけ存在しないfallback定数参照が隠れる型。default/欠損経路を直接selftestする | 2026-12-15 |
+| D123 状態更新時のgraph next陳腐化、D124 機械抽出固定節への自由文混入 | HG-0305実装レビューで検出した、active nodeのnextが完了nodeへ残る型と、固定3項目の後へ見出しなしで説明文/code fenceを置きbriefが詳細を巻き込む型。状態遷移時はnextを更新し、固定節の後は必ず詳細見出しへ落とす | 2026-12-15 |
+| D125 機械migrationによる意味日付の進めすぎ、D126 selector/生成viewのfilter分岐 | HG-0305実装レビューで検出した、schema機械移行で完了nodeのupdatedを進め生成STATEの直近順を壊す型と、brief actionableがSTATEのstanding/type除外とずれる型。意味ある状態確認日とfile更新を分け、表示filterは共通helperへ寄せる | 2026-12-15 |

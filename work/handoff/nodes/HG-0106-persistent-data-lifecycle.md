@@ -7,7 +7,7 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-14",
-  "summary": "HG-0106eのterminal truth compression/guardまで完了。次はHG-0107で行動・性能・イベント計測ロガーを設計する",
+  "summary": "heap統計・discardHistory ring・placement世代圧縮・canonical graceful degradation・terminal truth compressionを完了した",
   "priority": 55,
   "issues": [225, 226, 227, 228, 229, 230],
   "prs": [231, 232, 234, 236, 238, 241],
@@ -32,6 +32,15 @@
 ---
 
 # 永続データ寿命と圧縮
+
+## 現在有効な前提
+- heap統計・discardHistory ring・placement世代圧縮・canonical graceful degradation・terminal truth compressionまで完了している。
+
+## 残リスク
+- terminal truth compressionは意図的に詳細を畳むため、監査用途の生ログを永久保存する仕組みではない。
+
+## 次の行動
+- 完了済み。永続データ寿命へ触れるときは graceful degradation と compression guard を壊さない。
 
 ## 要点
 

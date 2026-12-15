@@ -46,6 +46,15 @@
 
 # 保存schema統一の土台
 
+## 現在有効な前提
+- 全保存データのschema_version・移行手続き・raw CompoundTag脱却方針は統一済みである。
+
+## 残リスク
+- 新しい保存データを追加するときにlintやschema手続きへ載せなければ、同型の負債が再発する。
+
+## 次の行動
+- 完了済み。新規保存データを追加するときだけ、このnodeとsave schema lintの前提を参照する。
+
 ## 要点
 
 監査問題02。SAVE-01（Issue #183 / PR #184）で、15 SavedDataと8 attachmentの棚卸しmanifest、schema lint、CI組込み、未版管理だった4件の共有SavedDataへの `schema_version=1` 追加、旧tagの初版1読み替え、`PlayerDiscards` の未来版押し戻し禁止を完了した。

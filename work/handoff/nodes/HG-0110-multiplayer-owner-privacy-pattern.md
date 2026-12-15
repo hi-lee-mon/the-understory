@@ -6,7 +6,7 @@
   "status": "pending",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-13",
+  "updated": "2026-12-15",
   "summary": "所有者限定データ・容器・UIを追加するたびに穴が出ないよう、同期/操作/描画の雛形とlintを作る",
   "priority": 100,
   "refs": [
@@ -31,6 +31,15 @@
 ---
 
 # マルチ所有者限定の型化
+
+## 現在有効な前提
+- 本人同期の既存実装は守られているが、owner-only container/menu/payload/renderの共通型はない。
+
+## 残リスク
+- 新しい容器・UI・操作ごとに点封じすると、マルチで個人データ漏洩や操作混入が再発する。
+
+## 次の行動
+- owner-onlyの雛形とlint、他人データ非漏洩テストを設計Issueへ起票する。
 
 ## 要点
 

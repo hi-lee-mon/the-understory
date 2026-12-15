@@ -6,7 +6,7 @@
   "status": "pending",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-13",
+  "updated": "2026-12-15",
   "summary": "FPS/frame time/VRAM/実体数とshader 3系統+Distant Horizonsの検証行列を作る",
   "priority": 110,
   "refs": [
@@ -32,6 +32,15 @@
 ---
 
 # クライアント性能と描画検証
+
+## 現在有効な前提
+- サーバー側性能計測はあるが、配信者clientのFPS/frame time/VRAM/描画実体数とshader行列は未整備である。
+
+## 残リスク
+- direct server検証だけでは、実client描画や物理的な重さを証明できない。
+
+## 次の行動
+- 同一観測点のclient計測手順とshader OFF/ON・Complementary/BSL/Sildur・Distant Horizons有無の行列を作る。
 
 ## 要点
 

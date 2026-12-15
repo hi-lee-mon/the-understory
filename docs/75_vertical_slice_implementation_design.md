@@ -696,6 +696,18 @@ S2-01の実機確認では、片道フォールバックで使う村共同箱の
 
 **検証結果（2026-12-15）**：`python3 scripts/check_measurement_contract.py check` PASS、`selftest` PASS（11 invalid fixtureが期待理由でfail、implementation/dynamic scanの悪例検出あり）。fast gate PASS、standard gate PASS、Gradle build PASS。VS-39 `pass=67 fail=0` でcontract validation `rows=59 files=6`、VS-42 `pass=58 fail=0` で `rows=107 files=3`、VS-43 `pass=26 fail=0` で `rows=26 files=2`、VS-44 `pass=26 fail=0` で `rows=30 files=2`。VS-40再起動はwrite `pass=25 fail=0` / verify `pass=8 fail=0`・contract `rows=68 files=2`、VS-41再起動はwrite `pass=15 fail=0` / verify `pass=5 fail=0`・contract `rows=59 files=2`。既存のVS-39〜45・再起動measurement出力23ファイル540行もstrict validation PASS。`measurement_posthoc.py` のappend smokeは `player.quit/observer.intervention/survey.point` の3種ともcontract通過後にだけ行を追加した。
 
+### 3.40 handoff nodeクイックリード——前提・残リスク・次行動の固定
+
+**設計判断（スクラム内推奨）**：handoff graph v1ではnode分割と生成ビューはできたが、本文の項目名と順序が自由なままだった。schema v2では、全nodeのタイトル直後に `現在有効な前提` / `残リスク` / `次の行動` をこの順で固定する。これはゲーム正典ではなく、再開時に必要な分だけ読むための運用schemaである。各項目は1行1事実の箇条書きだけを許し、詳細・証拠・手順は後続節やIssue/PR/docsへ置く。frontmatterへも同じ内容を持たせず、人が読む正本を本文先頭へ一本化して二重管理のずれを防ぐ。完了nodeやarchive nodeでも省略せず、「完了済み。参照のみ」「現行前提ではない」ことを明示する。
+
+**機械検査**：`scripts/handoff_graph.py` はnode validateで3項目の存在・順序・空項目・箇条書き以外をfailにする。`brief` commandはfrontmatterのstatus/type/updated/summary、node path、Issue/PR、詳細参照、graph links、固定3項目だけを表示し、後続の詳細節を出さない。個別node IDに加えてstatus名または `actionable` を選べる。`actionable` はstanding参照を除く作業nodeだけを選び、セッション開始時に詳細本文全体を読まずに再開判断へ必要な最小集合を得られる。active/pending/blocked nodeの `next` がcompleted/archived/superseded nodeを指す陳腐化もvalidateでfailにする。selftestは、正常形が通ること、title欠落・3項目欠落・順序違い・空項目・前置き散文・項目内散文・3項目重複・stale nextがfailになること、briefが詳細節を含めず固定3項目とnode pathを返すこと、standing/completed nodeがactionableへ混ざらないこと、code fence内の見出し例を重複扱いしないことを検査し、fast gateへ組み込む。
+
+**移行ルール**：既存node全件へ3項目を入れるが、active/pending/blocked nodeへ定型文だけを入れない。少なくとも現在の作業・blocked理由・次に分割すべきIssueを実態へ合わせて更新する。完了nodeは履歴なので、当時の詳細本文を全面改訂せず、先頭で「完了済み・いつ参照するか」を示す。archive nodeは現行前提ではないことを明示し、code fence内の旧Markdownを詳細節として分離する。nodeを更新したときは詳細節だけでなく3項目も現在状態へ合わせる。`updated` は意味ある状態確認日なので、完了/archive nodeへ3項目を機械移行しただけでは進めず、生成STATEの「直近の変更」が移行作業で埋め尽くされるのを防ぐ。
+
+**境界**：この仕組みは再開判断の索引であり、詳細な設計根拠や検証証拠を3項目へ複写しない。正典変更・ユーザー承認要否・リスク受入は従来どおりdocs/ADR/GitHub/docs/42が正本である。`brief` は読み分けを速くするだけで、node本文や正本を読まずに実装判断してよい意味ではない。詳細が必要な作業ではlinksとrefsを辿る。
+
+**検証結果（2026-12-15）**：`python3 scripts/handoff_graph.py validate` PASS（36 nodes/0 warnings）、`check` PASS、`selftest` PASS（stale next検出を含む）。`brief HG-0108` が詳細節を出さず、章量産基盤の前提・残リスク・次行動だけを返すことを確認。`brief actionable` がstanding参照を除く作業nodeだけを返し、archive briefも巨大な旧STATE本文を出さないことを確認。fast gate PASS、Gradle build PASS。
+
 ## 4. 面白さの照準（チケットレビューの視点）
 
 チケットレビューは正典適合だけでなく「面白いゲームになるか」を見る（スクラムルール3）。照準：

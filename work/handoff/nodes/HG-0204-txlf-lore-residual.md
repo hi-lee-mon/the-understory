@@ -6,7 +6,7 @@
   "status": "pending",
   "canonicality": "operational",
   "truth": "github",
-  "updated": "2026-12-13",
+  "updated": "2026-12-15",
   "summary": "Issue #37から分離したTX-LF系実文はIssue #179で追跡し、次領域ロア実装前にdocs/52へ着地させる",
   "priority": 180,
   "issues": [
@@ -26,6 +26,15 @@
 ---
 
 # TX-LF実文着地の残件
+
+## 現在有効な前提
+- Issue #37から分離したTX-LF系実文はIssue #179で追跡し、docs/52への着地が残っている。
+
+## 残リスク
+- ロア実装前に着地させないと、実文が設計だけに残りゲーム内体験へ落ちない。
+
+## 次の行動
+- 次コンテンツ領域または該当ロアを実装する前にIssue #179を完了させる。
 
 ## 要点
 

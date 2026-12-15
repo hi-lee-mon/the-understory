@@ -1,4 +1,4 @@
-# Handoff Graph schema v1
+# Handoff Graph schema v2（2026-12-15）
 
 ## 目的
 
@@ -38,6 +38,15 @@
 
 # 例：schema統一の土台
 
+## 現在有効な前提
+- いま有効な前提を1項目ずつ箇条書きで書く。
+
+## 残リスク
+- 残っている危険・未証明・読み違いやすい点を箇条書きで書く。なければ「なし（理由）」と書く。
+
+## 次の行動
+- 次にやることを箇条書きで書く。完了済みなら「完了済み。参照のみ」などと書く。
+
 ## 要点
 
 短く書く。
@@ -46,6 +55,33 @@
 
 必要な場合だけ書く。長い証拠やログは別ファイル・PR・Issueへリンクする。
 ```
+
+
+## 本文先頭の固定3項目
+
+schema v2では、タイトル直後に次の3項目をこの順で置く。`validate` は存在・順序・重複・空項目・箇条書き以外をerrorにする。code fence内の見出し例は重複扱いしない。
+
+1. `## 現在有効な前提`
+2. `## 残リスク`
+3. `## 次の行動`
+
+ルール：
+
+- 各項目は空行を除いて `- ` の箇条書きだけを置く。1行1事実にし、長い説明は下の詳細節へ書く。
+- 「なし」で済ませてよいのは、本当に残リスクや次行動がないときだけ。完了nodeでは次行動へ「完了済み。参照のみ」などを書く。
+- archive/superseded nodeでも省略しない。現行前提ではないこと・いつ読むかを3項目へ書く。
+- 3項目は詳細を複写する場所ではない。再開判断に必要な最小限だけを書き、証拠や手順は後続節・Issue・PR・docsへ置く。
+
+必要な分だけ読むときは、次を使う。
+
+```bash
+python3 scripts/handoff_graph.py brief HG-0108
+python3 scripts/handoff_graph.py brief active
+python3 scripts/handoff_graph.py brief completed
+python3 scripts/handoff_graph.py brief actionable
+```
+
+`brief` はfrontmatterの状態・要約と固定3項目だけを表示し、後続の詳細節は表示しない。status名（`active` / `pending` / `blocked` / `completed` / `archived` / `superseded`）も選べる。`actionable` はSTATEの「現在の作業/次に進める順序/未決事項」と同じく、standing参照を除く workflow/workstream/implementation/verification/audit/release/decision の active/pending/blocked nodeだけを選ぶ。
 
 ## 必須フィールド
 
@@ -57,7 +93,7 @@
 | `status` | 下記の状態 |
 | `canonicality` | 情報の正本性 |
 | `truth` | 詳細の正本がどこにあるか |
-| `updated` | ノード内容を最後に確認/更新した日。`YYYY-MM-DD` |
+| `updated` | ノードが表す状態を最後に確認/更新した日。`YYYY-MM-DD`。意味を変えない機械的なschema migrationだけでは進めない |
 | `summary` | 220字以内の1行要約。索引とSTATEへ出る |
 
 ## 任意フィールド
@@ -131,7 +167,7 @@
 | `tracks` | GitHub Issue/監査問題などを追跡する |
 | `references` | 判断材料として参照する |
 | `blocks` | target を止めている |
-| `next` | 推奨される次ノード |
+| `next` | 推奨される次ノード。active/pending/blocked nodeからcompleted/archived/superseded nodeへは張らない（過去chainはcompleted node同士に限定する） |
 
 ## 運用ルール
 
@@ -140,4 +176,5 @@
 3. 状態が変わったら `status`・`updated`・必要なら `priority` を更新する。
 4. 完了しても後続判断に効くものは `completed` で残す。単なる過去ログは `archive` にする。
 5. `STATE.md` に書きたくなったら、まずノードを作る/更新する。直接編集は生成時に消える。
-6. PRでは `python3 scripts/handoff_graph.py check` が通ること。
+6. PRでは `python3 scripts/handoff_graph.py check` と `python3 scripts/handoff_graph.py selftest` が通ること。
+7. node本文を更新したら、固定3項目が現在の状態と矛盾しないかを先に直す。詳細節だけ更新して3項目を古いままにしない。

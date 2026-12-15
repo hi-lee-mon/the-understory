@@ -32,6 +32,15 @@
 ---
 # fast/standard/full検証gate
 
+## 現在有効な前提
+- fast/standard/full gateは導入済みで、CIはstandard相当を実行する。
+
+## 残リスク
+- fullを全PRへ要求しない判断のため、構造変更では明示的なfull実行が必要である。
+
+## 次の行動
+- 完了済み。変更種別に応じてfast/standard/fullを選び、runner追加時は中央集合へ登録する。
+
 ## 要点
 
 検証の粒度を `scripts/run-verification-gate.sh` へ集約した。作業中は `fast`、PR/CIでは `standard`、構造変更・マイルストーン・保存やworldgenへ触れる大きい変更では `full` を使う。

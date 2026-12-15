@@ -7,7 +7,7 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-13",
-  "summary": "共通基盤・拾得表示・固定NPC/待ちぼうけの獣・環境物語・foreign表示を移行し、hidden/chunk再読込/次元往復/再起動の回帰を固定。次は配置索引化",
+  "summary": "共通基盤・拾得表示・固定NPC/待ちぼうけの獣・環境物語・foreign表示を移行し、hidden/chunk再読込/次元往復/再起動の回帰を固定した",
   "priority": 40,
   "issues": [201, 202, 203, 204],
   "prs": [205, 206, 210, 212],
@@ -33,6 +33,15 @@
 ---
 
 # 永続実体とhidden chunkの共通基盤
+
+## 現在有効な前提
+- 永続実体・拾得表示・固定NPC/待ちぼうけの獣・環境物語・foreign表示は共通lifecycleへ移行済みである。
+
+## 残リスク
+- 将来の新しい永続実体が共通lifecycleを bypass すると、hidden chunk問題が再発する。
+
+## 次の行動
+- 完了済み。新しい永続実体や拾得表示を追加するときは共通lifecycleを使う。
 
 ## 要点
 

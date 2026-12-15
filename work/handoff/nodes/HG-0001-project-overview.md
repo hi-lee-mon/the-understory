@@ -6,7 +6,7 @@
   "status": "active",
   "canonicality": "operational",
   "truth": "docs",
-  "updated": "2026-12-13",
+  "updated": "2026-12-15",
   "summary": "The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱",
   "priority": 1,
   "refs": [
@@ -25,6 +25,16 @@
 ---
 
 # プロジェクト概要
+
+## 現在有効な前提
+- The UnderstoryはNeoForge/MC 1.21.1/Java 21の次元MODで、章=配信エピソード・捨てる文法・個別/共有層・非言語誘導が柱である。
+- 世界観・進行・配信要件の正本はdocsで、このnodeは入口だけである。
+
+## 残リスク
+- このnodeの短い要約を正典として使うと、docs側の確定済みニュアンスを取り落とす。
+
+## 次の行動
+- 設計判断へ入る前に、関係するdocs/ADRへ辿る。
 
 ## 要点
 

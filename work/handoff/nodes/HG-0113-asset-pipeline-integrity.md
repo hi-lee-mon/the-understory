@@ -6,7 +6,7 @@
   "status": "pending",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-13",
+  "updated": "2026-12-15",
   "summary": "生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる",
   "priority": 130,
   "refs": [
@@ -29,6 +29,15 @@
 ---
 
 # 音・モデル・テクスチャpipeline整合
+
+## 現在有効な前提
+- 音・モデル・テクスチャ生成pipelineはあるが、再生成一致と権利台帳整合の自動検査はない。
+
+## 残リスク
+- 生成物だけ手修正すると、再生成時に意図しない差分や権利表示漏れが出る。
+
+## 次の行動
+- 生成scriptにmanifest/hashを出し、LICENSES-AUDIOとSoundEvent/ファイル存在をlintするIssueへ分割する。
 
 ## 要点
 
