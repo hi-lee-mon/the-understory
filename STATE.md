@@ -23,7 +23,6 @@
 
 ## 現在の作業
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
-- [HG-0107](work/handoff/nodes/HG-0107-measurement-jsonl-logger.md) Issue #244〜#251 HG-0107a〜gとNAV-01が完了。Issue #252 HG-0107hではcatalog/lint・集計script・公開build証明を実装し、最終レビューとPR処理へ進む（Issue #243/#244/#245/#246/#247/#248/#249/#250/#251/#252、PR #253/#254/#256/#258/#260/#262/#264/#266/#268）
 
 ## 次に進める順序
 1. [HG-0108](work/handoff/nodes/HG-0108-chapter-production-base.md) 共通章状態・章schema v2・JSON/generator/lintを作り、第2章をデータ追加中心で作れるようにする（Issue #140）
@@ -45,6 +44,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0107](work/handoff/nodes/HG-0107-measurement-jsonl-logger.md) Issue #244〜#252 HG-0107a〜hとNAV-01が完了。次はfast/standard/full gate分離、計測event contract fixture、handoff graph先頭要約の運用改善へ進む（Issue #243/#244/#245/#246/#247/#248/#249/#250/#251/#252、PR #253/#254/#256/#258/#260/#262/#264/#266/#268/#270）
 - [HG-0106](work/handoff/nodes/HG-0106-persistent-data-lifecycle.md) HG-0106eのterminal truth compression/guardまで完了。次はHG-0107で行動・性能・イベント計測ロガーを設計する（Issue #225/#226/#227/#228/#229/#230、PR #231/#232/#234/#236/#238/#241）
 - [HG-0105](work/handoff/nodes/HG-0105-placement-indexing.md) HG-0105cの本番ID migrationまで完了。次はHG-0106の永続データ寿命と圧縮（Issue #214/#215/#216/#217、PR #218/#219/#221/#223）
 - [HG-0302](work/handoff/nodes/HG-0302-handoff-graph-implementation.md) STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入する（Issue #180、PR #181）

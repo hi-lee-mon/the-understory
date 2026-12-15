@@ -15,7 +15,6 @@
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
 | [HG-0006](nodes/HG-0006-phase-boundary-risk-review.md) | workflow | 6 | Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する | Issue #7 | part_of→HG-0003 references→HG-0005 |
 | [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0106 |
-| [HG-0107](nodes/HG-0107-measurement-jsonl-logger.md) | implementation | 55 | Issue #244〜#251 HG-0107a〜gとNAV-01が完了。Issue #252 HG-0107hではcatalog/lint・集計script・公開build証明を実装し、最終レビューとPR処理へ進む | Issue #243/#244/#245/#246/#247/#248/#249/#250/#251/#252、PR #253/#254/#256/#258/#260/#262/#264/#266/#268 | part_of→HG-0100 depends_on→HG-0106 next→HG-0108 |
 
 ## Pending
 
@@ -53,6 +52,7 @@
 | [HG-0104](nodes/HG-0104-persistent-entity-lifecycle.md) | implementation | 40 | 共通基盤・拾得表示・固定NPC/待ちぼうけの獣・環境物語・foreign表示を移行し、hidden/chunk再読込/次元往復/再起動の回帰を固定。次は配置索引化 | Issue #201/#202/#203/#204、PR #205/#206/#210/#212 | part_of→HG-0100 depends_on→HG-0103 next→HG-0105 |
 | [HG-0105](nodes/HG-0105-placement-indexing.md) | implementation | 50 | HG-0105cの本番ID migrationまで完了。次はHG-0106の永続データ寿命と圧縮 | Issue #214/#215/#216/#217、PR #218/#219/#221/#223 | part_of→HG-0100 depends_on→HG-0104 next→HG-0106 |
 | [HG-0106](nodes/HG-0106-persistent-data-lifecycle.md) | implementation | 55 | HG-0106eのterminal truth compression/guardまで完了。次はHG-0107で行動・性能・イベント計測ロガーを設計する | Issue #225/#226/#227/#228/#229/#230、PR #231/#232/#234/#236/#238/#241 | part_of→HG-0100 depends_on→HG-0105 next→HG-0107 |
+| [HG-0107](nodes/HG-0107-measurement-jsonl-logger.md) | implementation | 55 | Issue #244〜#252 HG-0107a〜hとNAV-01が完了。次はfast/standard/full gate分離、計測event contract fixture、handoff graph先頭要約の運用改善へ進む | Issue #243/#244/#245/#246/#247/#248/#249/#250/#251/#252、PR #253/#254/#256/#258/#260/#262/#264/#266/#268/#270 | part_of→HG-0100 depends_on→HG-0106 next→HG-0108 |
 | [HG-0300](nodes/HG-0300-issue-triage-2026-12-13.md) | handoff | 200 | 長期滞留Issueを完了・常時・将来・判断待ちへ分類し、14件をクローズ。TX-LF残件はIssue #179へ分離 | Issue #33/#179 | part_of→HG-0101 |
 | [HG-0301](nodes/HG-0301-review-checklist-repair.md) | handoff | 201 | S2-07設計に混ざっていた再発防止項目の本文復元をPR #178でmainへ分離マージした | Issue #177、PR #178 | part_of→HG-0101 |
 

@@ -3,14 +3,14 @@
   "id": "HG-0107",
   "title": "行動・性能・イベント計測ロガー",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-15",
-  "summary": "Issue #244〜#251 HG-0107a〜gとNAV-01が完了。Issue #252 HG-0107hではcatalog/lint・集計script・公開build証明を実装し、最終レビューとPR処理へ進む",
+  "summary": "Issue #244〜#252 HG-0107a〜hとNAV-01が完了。次はfast/standard/full gate分離、計測event contract fixture、handoff graph先頭要約の運用改善へ進む",
   "priority": 55,
   "issues": [243, 244, 245, 246, 247, 248, 249, 250, 251, 252],
-  "prs": [253, 254, 256, 258, 260, 262, 264, 266, 268],
+  "prs": [253, 254, 256, 258, 260, 262, 264, 266, 268, 270],
   "refs": [
     "docs/41_playtest_plan.md",
     "work/audits/2026-12-13_problem_inventory.md"
