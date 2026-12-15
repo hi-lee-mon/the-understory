@@ -26,7 +26,7 @@ OWNER_PATTERNS = (
 
 CLASS_NAME = re.compile(r"(?:class|record)\s+(\w+)")
 
-REGISTRY_CLASS_RE = re.compile(r'"((?:\w+BlockEntity)|(?:\w+Item))"')
+REGISTRY_CLASS_RE = re.compile(r'"((?:\w+BlockEntity)|(?:\w+Item)|(?:\w+Menu))"')
 
 
 def owner_bearing_classes():

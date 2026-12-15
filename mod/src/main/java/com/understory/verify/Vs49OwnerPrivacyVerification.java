@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.understory.TheUnderstory;
 import com.understory.block.UnderstoryBlocks;
 import com.understory.privacy.OwnerPrivacyRegistry;
+import com.understory.privacy.PayloadPrivacyRegistry;
 import com.understory.trashbin.L1TrashBinBlockEntity;
 import com.understory.trashbin.L1TrashBinService;
 import com.understory.trashbin.L2TrashBinBlockEntity;
@@ -75,6 +76,8 @@ public final class Vs49OwnerPrivacyVerification {
                     UnderstoryBlocks.MOLDER_REMAINS.get().defaultBlockState());
             verifyPortableContainer(check, level);
             verifyPrivacyClassifications(check);
+            verifyPayloadRegistry(check);
+            verifyMenuClassifications(check);
         } catch (Exception e) {
             check.fail++;
             TheUnderstory.LOGGER.error("[VS-49] 検証で例外: FAIL", e);
@@ -243,6 +246,42 @@ public final class Vs49OwnerPrivacyVerification {
         check.expect(OwnerPrivacyRegistry.row("village_common_bin").privacyClass()
                         == OwnerPrivacyRegistry.PrivacyClass.PUBLIC,
                 "村の共同箱は公共と判定される（個人データを持たない）");
+    }
+
+    /** payload台帳の自己検査——重複なし・クラス実在・broadcastableの意味論。 */
+    private static void verifyPayloadRegistry(VerificationChecker check) {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        boolean noDuplicates = PayloadPrivacyRegistry.ROWS.stream().allMatch(row -> seen.add(row.payloadSimpleName()));
+        check.expect(noDuplicates, "payload台帳に重複登録がない");
+
+        boolean allExist = PayloadPrivacyRegistry.ROWS.stream().allMatch(row -> {
+            try {
+                Class.forName("com.understory.network." + row.payloadSimpleName());
+                return true;
+            } catch (ClassNotFoundException e) {
+                return false;
+            }
+        });
+        check.expect(allExist, "payload台帳の全行が実在するpayloadクラスを指す");
+
+        check.expect(!PayloadPrivacyRegistry.broadcastable("OpenInvitationPayload")
+                        && !PayloadPrivacyRegistry.broadcastable("EdgeCompassTargetPayload"),
+                "personal区分payloadはbroadcast不可と判定される");
+        check.expect(PayloadPrivacyRegistry.broadcastable("MoonlightCycleSyncPayload")
+                        && PayloadPrivacyRegistry.broadcastable("EndingVisualPayload"),
+                "shared区分payloadはbroadcast可能と判定される");
+    }
+
+    /** menu行の正典判定自己検査——共用施設はPUBLIC、L1 menuはowner限定側の一部。 */
+    private static void verifyMenuClassifications(VerificationChecker check) {
+        check.expect(OwnerPrivacyRegistry.row("salvage_forge").privacyClass()
+                        == OwnerPrivacyRegistry.PrivacyClass.PUBLIC,
+                "鍛錬の庭は共用施設（PUBLIC）と判定される");
+        check.expect(OwnerPrivacyRegistry.row("naming_stand").privacyClass()
+                        == OwnerPrivacyRegistry.PrivacyClass.PUBLIC,
+                "名付けの台は共用装置（PUBLIC）と判定される");
+        check.expect(OwnerPrivacyRegistry.row("l1_trash_bin").ownerClassSimpleNames().contains("L1TrashBinMenu"),
+                "L1 menuはowner限定側の検査面に含まれる");
     }
 
     private static long countDropsNear(ServerLevel level, BlockPos pos) {

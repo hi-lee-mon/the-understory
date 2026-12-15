@@ -65,7 +65,7 @@ public final class OwnerPrivacyRegistry {
             new Row(
                     "l1_trash_bin",
                     PrivacyClass.OWNER_EXCLUSIVE,
-                    List.of("L1TrashBinBlockEntity"),
+                    List.of("L1TrashBinBlockEntity", "L1TrashBinMenu"),
                     EnumSet.of(
                             OwnerPrivacyAspect.GUI,
                             OwnerPrivacyAspect.HOPPER,
@@ -135,6 +135,38 @@ public final class OwnerPrivacyRegistry {
                             OwnerPrivacyAspect.DIMENSION, "持ち物として次元をまたぐもので器自体の紐付けは変わらない",
                             OwnerPrivacyAspect.COPY_ON_DEATH, "itemスタックはattachmentでなくcopyOnDeathの対象外"),
                     "容量計上・正典容量表示・残置連動はVS-05が検査済み"),
+            new Row(
+                    "salvage_forge",
+                    PrivacyClass.PUBLIC,
+                    List.of("SalvageForgeMenu"),
+                    EnumSet.noneOf(OwnerPrivacyAspect.class),
+                    EnumSet.noneOf(OwnerPrivacyAspect.class),
+                    java.util.Map.of(
+                            OwnerPrivacyAspect.GUI, "鍛錬の庭は村の共用施設——その場で自分の品を加工するだけで個人データを蓄えない",
+                            OwnerPrivacyAspect.OTHER_VIEW, "個人データを持たないため描画分岐がない",
+                            OwnerPrivacyAspect.HOPPER, "加工スロットは個人データでなく自動搬出入の制限対象でない",
+                            OwnerPrivacyAspect.BREAK, "個人データを蓄えない",
+                            OwnerPrivacyAspect.DEATH, "個人データを持たない",
+                            OwnerPrivacyAspect.DIMENSION, "個人データを持たない",
+                            OwnerPrivacyAspect.RESTART, "永続化する個人データを持たない",
+                            OwnerPrivacyAspect.COPY_ON_DEATH, "個人データを持たない"),
+                    "menu開放は共用施設の正典——加工成果は利用者のインベントリへ直接入る"),
+            new Row(
+                    "naming_stand",
+                    PrivacyClass.PUBLIC,
+                    List.of("NamingStandMenu"),
+                    EnumSet.noneOf(OwnerPrivacyAspect.class),
+                    EnumSet.noneOf(OwnerPrivacyAspect.class),
+                    java.util.Map.of(
+                            OwnerPrivacyAspect.GUI, "名付けの台はその場で自分の品を命名する装置で個人データを蓄えない",
+                            OwnerPrivacyAspect.OTHER_VIEW, "個人データを持たないため描画分岐がない",
+                            OwnerPrivacyAspect.HOPPER, "命名スロットは個人データでなく制限対象でない",
+                            OwnerPrivacyAspect.BREAK, "個人データを蓄えない",
+                            OwnerPrivacyAspect.DEATH, "個人データを持たない",
+                            OwnerPrivacyAspect.DIMENSION, "個人データを持たない",
+                            OwnerPrivacyAspect.RESTART, "永続化する個人データを持たない",
+                            OwnerPrivacyAspect.COPY_ON_DEATH, "個人データを持たない"),
+                    "命名結果は利用者のインベントリの品へ直接反映される"),
             new Row(
                     "village_common_bin",
                     PrivacyClass.PUBLIC,
