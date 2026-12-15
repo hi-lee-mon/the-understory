@@ -82,6 +82,8 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onInvitationTrigger);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onPlayLevelSoundAtEntity);
+        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onPlayLevelSoundAtPosition);
         if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
             NeoForge.EVENT_BUS.addListener(com.understory.client.MeasurementClientState::onClientTick);
         }

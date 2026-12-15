@@ -90,5 +90,6 @@
   "subtitles.understory.nomi_talk": "ノミ：話す",
   "subtitles.understory.beast_growl": "獣：唸る",
   "subtitles.understory.wolf_howl": "狼：咆哮する",
-  "subtitles.understory.songstress_attack": "歌姫：放つ"
+  "subtitles.understory.songstress_attack": "歌姫：放つ",
+  "key.understory.perf_sampler": "性能計測の開始/停止"
 }

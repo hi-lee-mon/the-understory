@@ -349,7 +349,8 @@ docs/58 §3 の設計原則を本節へは以下の形で落とす：
 
 | イベント名 | 発火点 | 主要フィールド | 対応検証 |
 |---|---|---|---|
-| `se.fired` | SE 発火 | sound_id・subtitle_shown（bool）・layer | T-8・A-3 |
+| `se.fired` | SE 発火（client実到達echo） | sound_id・subtitle_shown（bool）・layer | T-8・A-3 |
+| `se.server_fired` | SE のserver側発火（HG-0109d） | sound_id・layer | 音到達照合（scripts/align_sound_events.py） |
 | `sequence.step` | クリアシーケンス各ステップの完了 | step_id（curtain/bind/rescue/color_return/preview） | 40-Q7⑥・A-6 |
 | `config.state` | セッション開始時のコンフィグ・シェーダー状態 | shader（on/off/名称）・config 各値 | A-2・A-7 |
 

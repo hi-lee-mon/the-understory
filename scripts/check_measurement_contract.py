@@ -38,7 +38,7 @@ MEASUREMENT_SERVICE = IMPLEMENTATION_SOURCES[0]
 MEASUREMENT_GAMEPLAY = IMPLEMENTATION_SOURCES[1]
 ECHO_PAYLOAD = REPO_ROOT / "mod/src/main/java/com/understory/network/MeasurementClientEventPayload.java"
 ECHO_METRIC_EVENTS = ("perf.mspt", "session.end", "session.logout", "player.quit")
-EXPECTED_EVENTS = 48
+EXPECTED_EVENTS = 49
 ENVELOPE_LITERAL_KEYS = {
     "build", "data", "dim", "event", "layer", "session_id", "tester_id", "tick", "ts", "wall_ms", "x", "y", "z",
 }
@@ -78,7 +78,7 @@ def validate_event_catalog_consistency(contract: dict, errors: list[str]) -> Non
     errors.extend(f"event catalog lint読込: {error}" for error in nested_errors)
     contract_events = set(contract.get("events", {}))
     if len(contract_events) != EXPECTED_EVENTS:
-        errors.append(f"event_contract.jsonは48 eventを持つ必要があります count={len(contract_events)}")
+        errors.append(f"event_contract.jsonは49 eventを持つ必要があります count={len(contract_events)}")
     for name, events in (("docs/41", docs), ("MeasurementEvents", java), ("event_classification", set(classifications))):
         if not events:
             continue
@@ -211,7 +211,7 @@ def validate_fixture(contract: dict, errors: list[str]) -> None:
             rows.append(json.loads(line))
     events = [row.get("event") for row in rows]
     if count != EXPECTED_EVENTS or len(set(events)) != EXPECTED_EVENTS:
-        errors.append(f"valid fixtureは48 event各行1件である必要があります rows={count} unique={len(set(events))}")
+        errors.append(f"valid fixtureは49 event各行1件である必要があります rows={count} unique={len(set(events))}")
     missing = sorted(set(contract.get("events", {})) - set(events))
     if missing:
         errors.append(f"valid fixtureにeventがありません: {missing}")
@@ -250,7 +250,7 @@ def check() -> int:
         if len(errors) > 200:
             print(f"- ... {len(errors) - 200} more", file=sys.stderr)
         return 1
-    print("measurement contract check passed: 48 events, valid fixture, event catalog, implementation field literals, aggregation field reads")
+    print("measurement contract check passed: 49 events, valid fixture, event catalog, implementation field literals, aggregation field reads")
     return 0
 
 
@@ -300,7 +300,7 @@ def selftest() -> int:
         failures.append("clean tree check did not pass\n" + buffer.getvalue())
     valid = load_valid_rows()
     if len(valid) != EXPECTED_EVENTS:
-        failures.append(f"valid fixture event count is not 48: {len(valid)}")
+        failures.append(f"valid fixture event count is not 49: {len(valid)}")
         return finish_selftest(failures)
 
     if not INVALID_MANIFEST.exists():

@@ -294,6 +294,12 @@
       "method": "server",
       "owner": "hg0107f",
       "note": "携行品没腐化の実適用"
+    },
+    "se.server_fired": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0109d",
+      "note": "server側sound発火（PlayLevelSoundEvent経由）——client se.firedとの照合で音到達を測る"
     }
   },
   "deferred_capabilities": [

@@ -38,6 +38,7 @@ public final class MeasurementEvents {
     public static final String BOSS_WINDOW_CLOSE = "boss.window.close";
     public static final String ATTACK_IN_WINDOW = "attack.in_window";
     public static final String SE_FIRED = "se.fired";
+    public static final String SE_SERVER_FIRED = "se.server_fired";
     public static final String SEQUENCE_STEP = "sequence.step";
     public static final String CONFIG_STATE = "config.state";
     public static final String PERF_MSPT = "perf.mspt";
@@ -61,7 +62,7 @@ public final class MeasurementEvents {
             MOMENT_FIRED, DISCARD_GENERATED, DISCARD_FIRST_VIEW, INSPECT_LORE, FOREIGN_DISCOVERED, ITEM_PICKUP,
             DISCARD_REPICK, CHOICE_SMALL, UI_BIND_OPEN, UI_BIND_CLOSE, CHOICE_ENDING,
             BOSS_FIGHT_START, BOSS_FIGHT_END, BOSS_TELEGRAPH_SHOWN, BOSS_WINDOW_OPEN, BOSS_WINDOW_CLOSE, ATTACK_IN_WINDOW,
-            SE_FIRED, SEQUENCE_STEP, CONFIG_STATE, PERF_MSPT, PERF_GEN,
+            SE_FIRED, SE_SERVER_FIRED, SEQUENCE_STEP, CONFIG_STATE, PERF_MSPT, PERF_GEN,
             MULTI_PLAYER_JOIN, MULTI_PLAYER_LEAVE, MULTI_EVENT_SYNC, ENDING_FIRST_BIND,
             MOLDER_VALUE, IDLE_TICK, SESSION_LOGIN, SESSION_LOGOUT, ISLE_VISIT, MOLDER_EFFECT, ITEM_DECAY);
 
@@ -78,7 +79,8 @@ public final class MeasurementEvents {
             Map.entry(UI_BIND_CLOSE, "client"), Map.entry(CHOICE_ENDING, "server"), Map.entry(BOSS_FIGHT_START, "server"),
             Map.entry(BOSS_FIGHT_END, "server"), Map.entry(BOSS_TELEGRAPH_SHOWN, "hybrid"),
             Map.entry(BOSS_WINDOW_OPEN, "server"), Map.entry(BOSS_WINDOW_CLOSE, "server"),
-            Map.entry(ATTACK_IN_WINDOW, "server"), Map.entry(SE_FIRED, "client"), Map.entry(SEQUENCE_STEP, "server"),
+            Map.entry(ATTACK_IN_WINDOW, "server"), Map.entry(SE_FIRED, "client"), Map.entry(SE_SERVER_FIRED, "server"),
+            Map.entry(SEQUENCE_STEP, "server"),
             Map.entry(CONFIG_STATE, "hybrid"), Map.entry(PERF_MSPT, "server"), Map.entry(PERF_GEN, "server"),
             Map.entry(MULTI_PLAYER_JOIN, "server"), Map.entry(MULTI_PLAYER_LEAVE, "server"),
             Map.entry(MULTI_EVENT_SYNC, "hybrid"), Map.entry(ENDING_FIRST_BIND, "server"),

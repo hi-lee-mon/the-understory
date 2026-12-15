@@ -894,6 +894,14 @@
         "open_instance": {},
         "read_only": {}
       }
+    },
+    "se.server_fired": {
+      "aggregation": [],
+      "optional": {},
+      "required": {
+        "layer": {},
+        "sound_id": {}
+      }
     }
   },
   "fields": {
