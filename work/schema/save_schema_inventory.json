@@ -1,6 +1,6 @@
 {
   "manifest_version": 1,
-  "updated": "2026-12-14",
+  "updated": "2026-12-15",
   "saved_data": [
     {
       "class_name": "BinBindingsData",
@@ -238,5 +238,9 @@
       "migration_status": "stable",
       "responsibility": "計測イベントのsession/再起動跨ぎdedup、島訪問回数/現在島、異物発見dedup、捨て場初視認dedup、綴じUI開閉状態"
     }
+  ],
+  "operational_notes": [
+    "HG-0107h: measurement JSONLはworld saveデータではなく運用/解析成果物。session/再起動跨ぎdedupや島訪問などの最小状態だけをplayer_measurement schema v3へ保持し、イベントログ本体はSavedData/attachment schemaへ入れない。",
+    "HG-0107hでは保存schemaの追加・版上げはない。event catalog・集計fixture・公開build marker検査はワールド互換性ではなくCI/運用gateとして管理する。"
   ]
 }

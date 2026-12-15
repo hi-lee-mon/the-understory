@@ -35,6 +35,10 @@ def load_manifest() -> tuple[dict, list[str]]:
 
     if manifest.get("manifest_version") != 1:
         errors.append(f"{rel(MANIFEST_PATH)}: manifest_version は1である必要があります")
+    if "operational_notes" in manifest:
+        notes = manifest.get("operational_notes")
+        if not isinstance(notes, list) or any(not isinstance(note, str) or not note for note in notes):
+            errors.append(f"{rel(MANIFEST_PATH)}: operational_notes は空でない文字列の配列である必要があります")
     required_fields = {
         "saved_data": {"class_name", "path", "data_name", "layer", "schema_version", "migration_status", "responsibility"},
         "attachments": {"key", "type", "layer", "schema_version", "schema_storage", "sync", "copy_on_death", "migration_status", "responsibility"},
@@ -177,6 +181,16 @@ def generate_markdown(manifest: dict, saved_scan: dict[str, dict], attachment_sc
         "",
         "`raw_typed_record_pending` は型付きrecord化が未完了の例外である。新規raw attachmentを増やさない。やむを得ず追加する場合は、先に個別Issueで型付きrecord化計画を作り、`raw_exception_reason` に期限付きの理由を書く。",
         "",
+    ])
+    operational_notes = manifest.get("operational_notes")
+    if isinstance(operational_notes, list) and operational_notes:
+        lines.extend([
+            "## 運用メモ",
+            "",
+        ])
+        lines.extend(f"- {note}" for note in operational_notes if isinstance(note, str))
+        lines.append("")
+    lines.extend([
         "## 静的スキャン結果",
         "",
         f"- SavedData検出数: {len(saved_scan)}",

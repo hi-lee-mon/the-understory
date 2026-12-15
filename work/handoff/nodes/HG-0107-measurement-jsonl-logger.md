@@ -7,7 +7,7 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-15",
-  "summary": "Issue #244〜#251 HG-0107a〜gとNAV-01が完了。次はIssue #252 HG-0107hでcatalog/lint・集計script・最終証明を行う",
+  "summary": "Issue #244〜#251 HG-0107a〜gとNAV-01が完了。Issue #252 HG-0107hではcatalog/lint・集計script・公開build証明を実装し、最終レビューとPR処理へ進む",
   "priority": 55,
   "issues": [243, 244, 245, 246, 247, 248, 249, 250, 251, 252],
   "prs": [253, 254, 256, 258, 260, 262, 264, 266, 268],
@@ -175,6 +175,22 @@ client echoを `fps_sample/ui_bind_close/inspect_lore/se_fired/sync_echo` の5�
 
 残る前提は、client echoが改ざんを完全には防げないためserver権威イベント・録画・聴取との突合が必要なこと、`subtitle_shown` がSubtitleOverlayと同じ通知経路上の判定で画面pixel証明ではないこと、sync時刻がserver時計推定でserver側network→main thread待ちや非対称RTTを完全には分離できないこと、厳密per-chunk CPUがjustified_deferredなこと、VS-44がserver fixture中心で実client GUIのhover/close/FPS/soundを端末実機では未証明なこと。月・ボスの個々の共有演出へどこまでmarkerを増やすかは、T-7実測で不足が見えた場合に別途見直す。
 
+## HG-0107hの実装結果（Issue #252）
+
+`work/measurement/event_classification.json` を48 eventの分類正本として追加した。45件は `implemented`、`player.quit/observer.intervention/survey.point` の3件は `manual`、event全体を欠く `justified_deferred` は0件である。厳密per-chunk CPU、enhanced迷子補助、未実装没腐度effectはevent本体の欠落ではなく `deferred_capabilities` として分け、没腐度effect名はmachine-readableな `effect_types` で保持する。`scripts/check_measurement_events.py` は docs/41 §3.2-2/§6.6、`MeasurementEvents`、client echo whitelist、trigger table、分類JSONを突合し、48件一致・無分類・status/method不整合・分類methodと実装sourceの不一致・echo追加・trigger owner欠落をCI failにする。
+
+`scripts/analyze_measurement_log.py` は物理行順ではなく `ts.wall_ms/ts.tick/input order` で全体とsession内を並べ、posthoc逆順・partial line・壊れたJSONを欠測として数える。SERVERログを個人分母へ混ぜず、shared行は `(build,seed,event,broadcast_id)` でdedupする。`event_id` は `multi.event.sync` 専用とし、他eventで見つけた場合はmisuse件数を出す。session時間、E-2着弾〜結末時間、転移route/島、迷子回数・回復時間・同一zone二度目・最終段、拾得、boss時間、molder度数とeffect、perf mean/window p95/max、writer drop、manual event、欠測、E-1/E-2/E-3/E-4/E-5/A-2/T-1/T-7用の `judgement_form_inputs` を出力する。`discard.first_view` は視認証明ではなくproxyであり、気づきや面白さの合否はscriptが自動決定しない。
+
+A-2分母は `config.state` 1行ではなく更新系列で判定する。単一のon/offへ確定したsessionだけを入れ、on/off混在、明示後unknown、hello未確認、unknown/not_implementedだけのsessionは理由つきで外す。writer dropはterminalがないsessionでもperf累計値から上限を出し、server restartでcounterが下がった場合は世代ごとに合算する。複数terminal行ではsession最大値だけを使い、二重計上しない。`multi.event.sync` はRTT・片道推定・apply delay・error boundを出す。server再起動でevent_idは1へ戻りうるため、session内重複は欠測確定ではなく観測値とする。
+
+`scripts/check_measurement_release_gate.py` は通常build jarの `META-INF/understory-measurement-build.properties` が `playtest=false` 1行だけであることを検査する。true・余計な行・marker欠損をfailにし、source側では `MeasurementGate` のAND gate、Gradle input、VS-39のconfig/property/marker否定case、D93〜D95のstatic契約も確認する。build-security CIではmeasurement content lint、privacy lint、event catalog lint、aggregation selftest、build後release gateが同じgateでfailできる。
+
+実装レビューでは、有効な数値0を `or fallback` で欠損へ潰す型、`config.state` 更新系列を先頭1行で判定する型、複数terminal行のwriter drop二重計上、deferred capability正本の複写、実ログに無いfield名での空集計、`isle_id/zone_id` と共通zoneの取り違え、personal perf行の分母落とし、per-person分母をper-sessionへ潰す誤り、分類methodと実装sourceの不一致を通すlint漏れを修正した。D115/D116/D117/D118をchecklistへ追加し、更新記録だけで本文が欠けていたE31も復元した。
+
+検証は build PASS、event catalog lint/selftest PASS、aggregation selftest PASS、release gate check/selftest PASS、privacy fixture lint PASS、save schema lint PASS（15 SavedData/9 attachments）、handoff graph PASS。VS-39 `pass=67 fail=0`、VS-40 `pass=25 fail=0`、VS-41 `pass=15 fail=0`、VS-42 `pass=58 fail=0`、VS-43 `pass=26 fail=0`、VS-44 `pass=26 fail=0`、VS-45 `pass=15 fail=0`。VS-40再起動は write `pass=25 fail=0` / verify `pass=8 fail=0`、VS-41再起動は write `pass=15 fail=0` / verify `pass=5 fail=0`。実ログ集計ではVS-42がbroadcast unique 21 / duplicate除去21、boss 3/3、VS-43がlost 4/3/2、VS-41がpickup map未解決0だった。direct-server検証ログはreal client helloがないためA-2分母から除外される。これは期待どおりの欠測であり、shader体験判定はL1/L2実プレイログで行う。
+
+残る前提は、厳密per-chunk CPUが `ms_per_chunk=null` の性能欠測であること、enhanced迷子補助が未実装であること、未実装没腐度effectは実測0ではなく未実装であること、VS-44が実client GUI/物理音声デバイスの端末証明ではないこと、sync error boundがserver network→main thread待ちや非対称RTTを完全分離しないこと、measurement JSONLがworld save schemaへ入らない運用成果物であること。
+
 
 ## レビュー結果
 
@@ -187,3 +203,4 @@ client echoを `fps_sample/ui_bind_close/inspect_lore/se_fired/sync_echo` の5�
 - HG-0107c自己レビュー：正典controlled valueとplayer名の衝突、状態だけのfixtureによる同伴Nomi実体残置を修正し、E30を追加
 - HG-0107g自己レビュー：計測observerによるblocking chunk待ち、client入力IDのcanonical化忘れ、悪例selftestの汚染継続を修正し、D110/D111/E31を追加
 - HG-0107f自己レビュー：計測分解によるgameplay原子性喪失、強さ変更の偽解除、計測用係数複写と実装済み効果inventory欠測を修正し、D112/D113/D114を追加
+- HG-0107h自己レビュー：数値0の真偽値fallback潰し、時系列環境状態の1行潰し、writer dropのterminal二重計上、deferred capability正本複写、実ログfield名の想像読み、権威metadata突合漏れを修正し、D115/D116/D117/D118を追加。E31本文も復元

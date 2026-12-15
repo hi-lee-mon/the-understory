@@ -15,7 +15,7 @@
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
 | [HG-0006](nodes/HG-0006-phase-boundary-risk-review.md) | workflow | 6 | Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する | Issue #7 | part_of→HG-0003 references→HG-0005 |
 | [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0106 |
-| [HG-0107](nodes/HG-0107-measurement-jsonl-logger.md) | implementation | 55 | Issue #244〜#251 HG-0107a〜gとNAV-01が完了。次はIssue #252 HG-0107hでcatalog/lint・集計script・最終証明を行う | Issue #243/#244/#245/#246/#247/#248/#249/#250/#251/#252、PR #253/#254/#256/#258/#260/#262/#264/#266/#268 | part_of→HG-0100 depends_on→HG-0106 next→HG-0108 |
+| [HG-0107](nodes/HG-0107-measurement-jsonl-logger.md) | implementation | 55 | Issue #244〜#251 HG-0107a〜gとNAV-01が完了。Issue #252 HG-0107hではcatalog/lint・集計script・公開build証明を実装し、最終レビューとPR処理へ進む | Issue #243/#244/#245/#246/#247/#248/#249/#250/#251/#252、PR #253/#254/#256/#258/#260/#262/#264/#266/#268 | part_of→HG-0100 depends_on→HG-0106 next→HG-0108 |
 
 ## Pending
 

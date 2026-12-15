@@ -174,6 +174,11 @@
 - [ ] **D112 計測用の原因分解がgameplay適用単位を変えていないか**：1回のgameplay適用を複数causeへ分解して記録するとき、状態更新・通知・演出まで複数回へ増やしていないか。計測行は分解し、gameplayの度数・閾値通知・副作用は元の1回分のnet変化として原子適用するか（既出事例：HG-0107f実装レビューで、章クリア-5をrescue/bindへ分ける実装が閾値通知を2回発火させうる型を検出）
 - [ ] **D113 閾値効果の強さ変更を適用/解除と偽装していないか**：同じ効果が弱い係数や低いrateで残る境界をまたぐとき、`removed` / `applied` と書いていないか。inactive→activeだけをapplied、active→inactiveだけをremoved、activeのまま係数・件数・rateが変わる場合はchangedとしてbefore/after値を残すか（既出事例：HG-0107f実装レビューで、深腐→歪みでも没腐化率が25→10へ残るのにdecay removedへなる型を検出）
 - [ ] **D114 計測用にgameplay係数・効果inventoryを写し替えていないか**：閾値効果や発火率をmeasurement側へ同じ数値で書き直すと、gameplay調整後に計測だけが嘘をつく。実装済み効果のconsumerを棚卸しし、係数・range・速度・rateはgameplay正本helperから読むか。 HP/ダメージ以外の行動係数や限定対象scopeも欠測・過剰 generalized scopeにしないか（既出事例：HG-0107f実装レビューで、decay/particle数を計測側へ複写し、素材の精rangeと待ちぼうけの獣speed/damage・住人敵対化のrole限定を落とす型を検出）
+- [ ] **D115 有効な数値0を真偽値fallbackで欠損へ潰していないか**：集計・ソート・統計で `value or fallback` を使い、有効な `0`/`0.0` を欠損や既定値へ置き換えていないか。数値は `None` 判定で分け、0件・0ms・0を含む最大/最小/順序をfixtureで確認するか（既出事例：HG-0107h実装レビューで、wall_ms=0が欠損扱い、molder.value=0がmax計算で-1へ落ちうる型を検出）
+- [ ] **D116 時系列で変わる環境状態を先頭/末尾1行へ潰していないか**：shader・config・client接続状態などsession中に更新されうる値を、最初または最後の1行だけで分母判定していないか。状態系列を集め、単一明示状態・on/off混在・明示後unknown・hello未確認を分けて分母適格性を決めるか（既出事例：HG-0107h実装レビューで、初期unknown→off更新を持つsessionと、off/on混在sessionを同じ `config.state` 1行で扱うとA-2分母を誤る型を検出）
+- [ ] **D117 集計・後処理が想像したfield名で実ログを読んでいないか**：JSONL・台帳・telemetryの後処理は、設計時に欲しい名前ではなく実装が実際に出すfield名と意味で読むか。少なくとも1本の実fixtureログへ適用し、`generation_time_ms`/`onset_ms`/`route_id` のような存在しないkeyや、共通 `zone` と意味の違う `isle_id`/`zone_id` の取り違えで空集計にならないかを確認するか（既出事例：HG-0107h実装レビューで、perf.gen・迷子・環礁来訪の実ログ keyと異なる想像名を読み、durationや島別集計が空/誤分類へなる型を検出）
+- [ ] **D118 catalog/lintが並行する権威metadata同士を突合していないか**：event catalog・schema catalog・trigger表などで、分類JSON・docs表・実装constantは件数とIDだけでなくmethod/source/owner等の意味metadataまで一致させるか。片側の表記が正しくても、実装が hybrid で分類が client のような役割ズレをfailにしているか（既出事例：HG-0107h実装レビューで、lintがevent数だけを突合し、`inspect.lore` の分類method=clientと実装source=hybridの不一致を通しかけた型を検出）
+- [ ] **D119 分母単位を行・session・人・世界で取り違えていないか**：中央値や率の分母が正典で「人」「session」「event行」「world共有行」のどれかを確認し、再ログイン・受信者複写・SERVER行を別単位へ混入していないか。複数sessionをまたぐ人単位集計はtester/build/seedで畳み、session単位と人単位を別々に出すか（既出事例：HG-0107h実装レビューで、迷子発火のper-person中央値をper-session集計のまま出すと再ログインで過小評価される型を検出）
 
 ## E. 受入れ条件の質
 
@@ -207,6 +212,7 @@
 - [ ] **E28 複数tick fixtureは保留状態を先に回しているか**：初回tickで `started=true` にしてから次tick以降のfinishを待つ設計では、startedガードがfinish自体を遮断しうる。pending状態をstartedより先に処理し、初回tick・次tick・例外・終了復元の遷移を検証するか（既出事例：HG-0107d VS-41で狼のchunk可視性確保のため次tick評価へ分けたが、tickStartedガードがfinishを遮断した）
 - [ ] **E29 使い捨てserver停止はrunnerではなくJava子プロセスまで終わるか**：Gradle runnerをkillしても `runServer` のJava子プロセスが残り、削除/再作成されたrun dirやportを掴み続けないか。cwd一致でserver実プロセスへTERMし、grace後に同じcwd一致でKILLまで確認するか（既出事例：HG-0107e最終回帰でVS-40のJava serverがTERM後も残り、後続検証と同じbuild/run pathを掴む型を検出）
 - [ ] **E30 状態だけのfixtureが同伴実体を生成していないか**：検証のために `met`・所有・台帳flagだけを立てても、評価対象serviceが companion/NPC/body をensureして実体生成・位置引寄せ・命名復元まで行うことがある。fixture入力は attachment/SavedData だけと考えず、既存実体のsnapshotと新規生成実体の除去まで復元条件へ含めるか（既出事例：HG-0107c VS-43で `met=true` のmotion fixtureがNomi本体をensure生成し、attachment復元だけでは世界へ残る型を検出）
+- [ ] **E31 悪例selftestが前の悪例を戻してから次を検査しているか**：lint/検証scriptの悪例selftestで、前の破壊を修復しないまま次の悪例を重ねると、個別の検出能力ではなく最初の破壊を見ているだけになる。各悪例の前にclean fixtureへ戻し、1種類ずつfailすることを確認するか（既出事例：HG-0107g実装レビューで、悪例が連鎖して個別検出を証明できない型を検出）
 
 
 ## 更新記録
@@ -368,3 +374,7 @@
 | E31 悪例selftestの汚染継続 | HG-0107g実装レビューで検出した、前の悪例を戻さず次の検査へ進むと個別検出能力を証明できない型。各悪例の前にclean fixtureへ戻す | 2026-12-15 |
 | D110/D111 checklist本文復元、D112 計測分解のgameplay原子性、D113 閾値効果の強さ変更/解除区別 | HG-0107f実装レビューで検出した、D110/D111の本文落ちと、章クリア分解による通知二重化・decay/enemy強化の偽removedの型 | 2026-12-15 |
 | D114 計測用係数複写と実装済み効果inventory欠測 | HG-0107f実装レビューで検出した、measurement側のrate複写と、素材の精range・待ちぼうけの獣speed/damage・resident scope限定を落とす型 | 2026-12-15 |
+| D115 数値0の真偽値fallback潰し、D116 時系列環境状態の1行潰し | HG-0107h実装レビューで検出した、wall_ms/molder.valueの0欠損化と、`config.state`更新系列を先頭1行でA-2分母判定する型 | 2026-12-15 |
+| D117 実ログfield名の想像読み | HG-0107h実装レビューで検出した、perf.gen/迷子/環礁来訪の実ログkeyと異なる `generation_time_ms`/`onset_ms`/`route_id` や共通 `zone` の読み替えで集計が空・誤分類になる型 | 2026-12-15 |
+| D118 権威metadataの突合漏れ | HG-0107h実装レビューで検出した、event数だけを突合して `inspect.lore` のmethod=clientと実装source=hybridの不一致を通しかける型 | 2026-12-15 |
+| D119 分母単位の取り違え | HG-0107h実装レビューで検出した、再ログインありのper-person中央値をper-session集計で過小評価する型 | 2026-12-15 |

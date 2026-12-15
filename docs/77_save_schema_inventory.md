@@ -5,7 +5,7 @@
 正本は `work/schema/save_schema_inventory.json`。このMarkdownは生成ビューなので直接編集しない。
 schema_versionは保存データ容器ごとの版であり、プロジェクト全体で同じ番号へ揃えるものではない。追加フィールドは旧データで既定値へ読み替え、破壊的変更は同版の移行手続きを用意する（ADR-0007）。
 
-最終更新: 2026-12-14
+最終更新: 2026-12-15
 
 ## SavedData
 
@@ -44,6 +44,11 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 ## raw attachment例外の扱い
 
 `raw_typed_record_pending` は型付きrecord化が未完了の例外である。新規raw attachmentを増やさない。やむを得ず追加する場合は、先に個別Issueで型付きrecord化計画を作り、`raw_exception_reason` に期限付きの理由を書く。
+
+## 運用メモ
+
+- HG-0107h: measurement JSONLはworld saveデータではなく運用/解析成果物。session/再起動跨ぎdedupや島訪問などの最小状態だけをplayer_measurement schema v3へ保持し、イベントログ本体はSavedData/attachment schemaへ入れない。
+- HG-0107hでは保存schemaの追加・版上げはない。event catalog・集計fixture・公開build marker検査はワールド互換性ではなくCI/運用gateとして管理する。
 
 ## 静的スキャン結果
 

@@ -1,0 +1,327 @@
+{
+  "schema_version": 1,
+  "purpose": "docs/41 §3.2-2/§6.6の48 eventをimplemented/manual/justified_deferredへ分類する正本。event本体が実装済みでも、per-chunk CPUやenhanced迷子補助のような部分能力はdeferred_capabilitiesへ分ける。",
+  "statuses": [
+    "implemented",
+    "manual",
+    "justified_deferred"
+  ],
+  "classifications": {
+    "session.meta": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107a",
+      "note": "login時のsession初期化"
+    },
+    "session.start": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107b",
+      "note": "国側初着弾"
+    },
+    "chapter.clear": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107e",
+      "note": "binder/witness個別record確定"
+    },
+    "session.end": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107a",
+      "note": "clear済み帰還後またはcompleted close"
+    },
+    "player.quit": {
+      "status": "manual",
+      "method": "manual",
+      "owner": "hg0107a",
+      "note": "operator closeまたはposthoc scriptで未完了観測終了を確定"
+    },
+    "observer.intervention": {
+      "status": "manual",
+      "method": "manual",
+      "owner": "hg0107a",
+      "note": "operator intervention command"
+    },
+    "survey.point": {
+      "status": "manual",
+      "method": "manual",
+      "owner": "hg0107a",
+      "note": "operator survey commandまたはposthoc script"
+    },
+    "transit.enter": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107b",
+      "note": "transfer成功後"
+    },
+    "transit.exit": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107b",
+      "note": "帰還転移成功後"
+    },
+    "respawn.point": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107b",
+      "note": "死亡後地点確定"
+    },
+    "player.death": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107b",
+      "note": "death hook"
+    },
+    "invite.fired": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107b",
+      "note": "招待状trigger/直接レシピ付与"
+    },
+    "navigation.lost.start": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107c",
+      "note": "NAV-01正典lost開始"
+    },
+    "navigation.lost.recover": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107c",
+      "note": "主線復帰"
+    },
+    "navigation.lost.final_stage": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107c",
+      "note": "最終段到達"
+    },
+    "moment.fired": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107d/hg0107e",
+      "note": "trigger tableまたはdomain hook"
+    },
+    "discard.generated": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107d",
+      "note": "自分の捨て場生成確定"
+    },
+    "discard.first_view": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107d",
+      "note": "共同堆積自分区画の視認proxy"
+    },
+    "inspect.lore": {
+      "status": "implemented",
+      "method": "hybrid",
+      "owner": "hg0107g",
+      "note": "tooltip hover主証拠とserver pickup proxy"
+    },
+    "foreign.discovered": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107b",
+      "note": "共有異物近接または個別異物初回proxy"
+    },
+    "item.pickup": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107d",
+      "note": "拾得成功"
+    },
+    "discard.repick": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107d",
+      "note": "自分の捨て物拾得成功"
+    },
+    "choice.small": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107d",
+      "note": "正典小選択確定"
+    },
+    "ui.bind.open": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107e",
+      "note": "綴じ画面open"
+    },
+    "ui.bind.close": {
+      "status": "implemented",
+      "method": "client",
+      "owner": "hg0107g",
+      "note": "client close echo"
+    },
+    "choice.ending": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107e",
+      "note": "結末選択確定"
+    },
+    "boss.fight.start": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107e",
+      "note": "boss ENGAGED開始"
+    },
+    "boss.fight.end": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107e",
+      "note": "victory/wipe/flee確定"
+    },
+    "boss.telegraph.shown": {
+      "status": "implemented",
+      "method": "hybrid",
+      "owner": "hg0107e",
+      "note": "attack windup開始"
+    },
+    "boss.window.open": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107e",
+      "note": "moon window open"
+    },
+    "boss.window.close": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107e",
+      "note": "moon window close"
+    },
+    "attack.in_window": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107e",
+      "note": "窓内hit確定"
+    },
+    "se.fired": {
+      "status": "implemented",
+      "method": "client",
+      "owner": "hg0107g",
+      "note": "client sound engine到達"
+    },
+    "sequence.step": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107e",
+      "note": "結末演出段階"
+    },
+    "config.state": {
+      "status": "implemented",
+      "method": "hybrid",
+      "owner": "hg0107a",
+      "note": "session初期化とconfig変化"
+    },
+    "perf.mspt": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107g",
+      "note": "100 tick定期sample"
+    },
+    "perf.gen": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107g",
+      "note": "主要生成timerと転移burst"
+    },
+    "multi.player.join": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107a",
+      "note": "login成功"
+    },
+    "multi.player.leave": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107a",
+      "note": "logout確定"
+    },
+    "multi.event.sync": {
+      "status": "implemented",
+      "method": "hybrid",
+      "owner": "hg0107g",
+      "note": "shared演出marker送受信"
+    },
+    "ending.first_bind": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107e",
+      "note": "結末先着確定"
+    },
+    "molder.value": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107f",
+      "note": "cause付き没腐度変化"
+    },
+    "idle.tick": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107f",
+      "note": "放置閾値発火"
+    },
+    "session.login": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107a",
+      "note": "login成功"
+    },
+    "session.logout": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107a",
+      "note": "logout/server stop"
+    },
+    "isle.visit": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107b",
+      "note": "reef zone入域"
+    },
+    "molder.effect": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107f",
+      "note": "閾値3/5/8跨ぎの実装済み効果"
+    },
+    "item.decay": {
+      "status": "implemented",
+      "method": "server",
+      "owner": "hg0107f",
+      "note": "携行品没腐化の実適用"
+    }
+  },
+  "deferred_capabilities": [
+    {
+      "id": "perf_gen_per_chunk_cpu",
+      "related_event": "perf.gen",
+      "status": "justified_deferred",
+      "reason": "厳密なper-chunk CPU時間はworldgen侵入計測が必要なため初期スコープで延期。perf.genはmeasurement_kind付きwall latencyだけを出し、ms_per_chunk=nullへ固定する"
+    },
+    {
+      "id": "navigation_lost_assist_enhanced",
+      "related_event": "navigation.lost.start",
+      "status": "justified_deferred",
+      "reason": "navigation.lost_assist_level=enhancedは未実装。180秒早発化を偽装せず欠測として扱う"
+    },
+    {
+      "id": "unimplemented_molder_effect_types",
+      "related_event": "molder.effect",
+      "status": "justified_deferred",
+      "reason": "enemy_density・discard_edge_loss・mold_compass・resident_favor_reduction・ambient_molder_bed・discard_remnantはgameplay未実装または未接続なので架空発火させず欠測表示する",
+      "effect_types": [
+        "enemy_density",
+        "discard_edge_loss",
+        "mold_compass",
+        "resident_favor_reduction",
+        "ambient_molder_bed",
+        "discard_remnant"
+      ]
+    }
+  ]
+}
