@@ -29,6 +29,9 @@ def load_rows(path):
 
 
 def row_time(row):
+    ts = row.get("ts")
+    if isinstance(ts, dict) and "wall_ms" in ts:
+        return ts["wall_ms"]
     for key in ("wall_ms", "wall_time_ms", "wall", "time_ms", "timestamp_ms"):
         if key in row:
             return row[key]

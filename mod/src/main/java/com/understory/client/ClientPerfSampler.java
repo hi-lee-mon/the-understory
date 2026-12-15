@@ -49,13 +49,20 @@ public final class ClientPerfSampler {
         return !FMLEnvironment.production || Boolean.getBoolean("understory.debugCommands");
     }
 
-    /** tickごとにキー押下を消費し、描画実体数を数える——毎フレーム数えると計測自体が負荷になるため。 */
+    private static boolean keyWasDown;
+
+    /**
+     * 画面を開いている状態でも効くよう、キー状態をtickでポーリングして立ち上がりで切り替える。
+     * consumeClickやInputEvent.Keyは画面表示中に届かず、書物・結末・容器画面の計測が
+     * 不可能になるため（HG-0109d実測で発覚——画面表示中のF8はイベント自体が発火しない）。
+     */
     public static void onClientTick(ClientTickEvent.Post event) {
-        while (TOGGLE_KEY.consumeClick()) {
-            if (isDevEnvironment() && Minecraft.getInstance().screen == null) {
-                toggle();
-            }
+        boolean down = isDevEnvironment() && Minecraft.getInstance().getWindow() != null
+                && InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), TOGGLE_KEY.getKey().getValue());
+        if (down && !keyWasDown) {
+            toggle();
         }
+        keyWasDown = down;
         if (!sampling) {
             return;
         }
