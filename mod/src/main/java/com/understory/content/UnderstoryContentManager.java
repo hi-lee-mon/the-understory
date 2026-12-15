@@ -225,6 +225,7 @@ public final class UnderstoryContentManager {
             int testChapterOverrides = 0;
             if (!testChapterRaw.isEmpty()) {
                 Map<ResourceLocation, ChapterDefinition> testChapters = decode(testChapterRaw, ChapterDefinition.CODEC);
+                java.util.Optional<String> selectedSuite = TestPlacementActivation.selectedSuite();
                 for (Map.Entry<ResourceLocation, ChapterDefinition> override : testChapters.entrySet()) {
                     ChapterDefinition production = chapters.get(override.getKey());
                     if (production == null) {
@@ -232,6 +233,14 @@ public final class UnderstoryContentManager {
                     }
                     if (!"planned".equals(production.implementationStatus())) {
                         throw new IllegalStateException("chapters_testはplanned章だけをoverrideできます（playable本番章を勝手に変えない）: " + override.getKey());
+                    }
+                    // overrideは章が宣言するverification.suitesへ選ばれたsuiteが含まれるときだけ効く。
+                    // 無関係なsuite（例：vs11の本番schema検証）ではplannedのまま見え、test fixtureはsuite境界を越えない。
+                    java.util.List<String> declaredSuites = override.getValue().verification().suites();
+                    boolean activeForSuite = selectedSuite.isPresent()
+                            && ("all".equals(selectedSuite.orElseThrow()) || declaredSuites.contains(selectedSuite.orElseThrow()));
+                    if (!activeForSuite) {
+                        continue;
                     }
                     chapters.put(override.getKey(), override.getValue());
                     testChapterOverrides++;

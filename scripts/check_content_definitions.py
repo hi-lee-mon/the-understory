@@ -1059,6 +1059,11 @@ def validate_test_chapters(test_chapters, chapters, reefs, merged_lore, placemen
             errors.append(f"{label}: test overrideはimplementation_status=playableが必要です")
         if data.get("canonical_id") != rid.split(":", 1)[1]:
             errors.append(f"{label}: canonical_idとファイルIDが一致しません")
+        # overrideが効くのは宣言したsuiteだけ——宣言なしだとどのsuiteでも読まれず死にoverrideになる。
+        verification = data.get("verification")
+        suites = verification.get("suites") if isinstance(verification, dict) else None
+        if not isinstance(suites, list) or not suites or not all(isinstance(row, str) and row for row in suites):
+            errors.append(f"{label}: verification.suitesに有効なsuite宣言が必要です（overrideは宣言suiteだけで効く）")
         boss = data.get("boss")
         if not isinstance(boss, dict):
             errors.append(f"{label}: test playableにはbossが必要です")
