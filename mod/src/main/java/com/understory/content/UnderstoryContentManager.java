@@ -155,6 +155,7 @@ public final class UnderstoryContentManager {
             scan(resourceManager, "placements", raw);
             if (TestPlacementActivation.testRootIncluded()) {
                 scan(resourceManager, "placements_test", raw);
+                scan(resourceManager, "lore_pages_test", raw);
             }
             scan(resourceManager, "reef_layouts", raw);
             scan(resourceManager, "structure_templates", raw);
@@ -169,8 +170,25 @@ public final class UnderstoryContentManager {
 
         @Override
         protected void apply(Prepared prepared, ResourceManager resourceManager, ProfilerFiller profiler) {
-            Map<ResourceLocation, LorePageDefinition> lorePages = decode(
-                    prepared.raw().getOrDefault("lore_pages", Map.of()), LorePageDefinition.CODEC);
+            Map<ResourceLocation, LorePageDefinition> lorePages = new java.util.HashMap<>(decode(
+                    prepared.raw().getOrDefault("lore_pages", Map.of()), LorePageDefinition.CODEC));
+            // 検証loreは選択suiteのtest/<suite>/以下だけを畳み込む。章ownedの検証断片で
+            // 未来の章コンテンツを模し、本番・他suiteの検証へは混入しない。
+            Map<ResourceLocation, JsonElement> testLoreRaw = prepared.raw().getOrDefault("lore_pages_test", Map.of());
+            String suitePrefix = TestPlacementActivation.selectedSuite()
+                    .map(suite -> "test/" + suite + "/")
+                    .orElse("test/~nosuite~");
+            Map<ResourceLocation, JsonElement> activeTestLore = new java.util.HashMap<>();
+            for (Map.Entry<ResourceLocation, JsonElement> entry : testLoreRaw.entrySet()) {
+                if (!entry.getKey().getPath().startsWith("test/")) {
+                    throw new IllegalStateException("lore_pages_test には test/<suite>/ 以下のIDだけを置けます: " + entry.getKey());
+                }
+                if (entry.getKey().getPath().startsWith(suitePrefix)) {
+                    activeTestLore.put(entry.getKey(), entry.getValue());
+                }
+            }
+            lorePages.putAll(decode(activeTestLore, LorePageDefinition.CODEC));
+            lorePages = Map.copyOf(lorePages);
             Map<ResourceLocation, JsonElement> productionPlacementRaw = prepared.raw().getOrDefault("placements", Map.of());
             Map<ResourceLocation, JsonElement> testPlacementRaw = prepared.raw().getOrDefault("placements_test", Map.of());
             validatePlacementRootSeparation(productionPlacementRaw, testPlacementRaw);

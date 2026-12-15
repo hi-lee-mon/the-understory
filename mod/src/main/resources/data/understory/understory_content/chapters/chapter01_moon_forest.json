@@ -358,5 +358,6 @@
       "mod/src/main/resources/data/understory/measurement_triggers/chapter01.json"
     ],
     "notes": "既存chapter01 gameplayはHG-0108c/dでadapter/effectへ移す"
-  }
+  },
+  "display_name": "月の林"
 }

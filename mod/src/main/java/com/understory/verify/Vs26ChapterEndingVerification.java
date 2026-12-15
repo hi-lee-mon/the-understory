@@ -483,18 +483,20 @@ public final class Vs26ChapterEndingVerification {
     private static void verifyBooks(VerificationChecker check, MinecraftServer server, ServerPlayer binder,
                                     VerificationPlayers.CapturingPackets packets) {
         List<String> guide = VillageBookService.fallbackGuidebookPages(binder);
-        check.expect(guide.stream().anyMatch(page -> page.contains("村報 第1号")),
-                "拾得図鑑に村報第1号が載る");
-        check.expect(guide.stream().anyMatch(page -> page.contains("読まれなかった") || page.contains("港めいた灯り")),
-                "拾得図鑑に読まれなかった港の予告頁が載る");
+        check.expect(guide.stream().anyMatch(page -> page.contains("むらだより 第1号"))
+                        && guide.stream().anyMatch(page -> page.contains("月の林のおじいさんが村に来てくれました——畑を開きます")),
+                "拾得図鑑に村報第1号が正典の紙名・号・見出しで載る");
+        check.expect(guide.stream().anyMatch(page -> page.contains("あっちの方角、紙と潮の匂いがするよ")),
+                "拾得図鑑に読まれなかった港の予告頁が正典の語りで載る");
         check.expect(guide.stream().anyMatch(page -> page.contains("が綴じた結末")),
                 "拾得図鑑に先着の結末記録が載る");
         check.expect(guide.stream().anyMatch(page -> page.contains("あんたは月を満ちさせた") || page.contains("あんたは新月を受け入れた")),
                 "結末記録は正典の史記調を伴う");
         VillageBookService.openBulletinBoard(binder);
         OpenBookPayload board = packets.lastOpenBook();
-        check.expect(board != null && board.pages().stream().anyMatch(page -> page.contains("村報 第1号")),
-                "掲示板に村報第1号が載る");
+        check.expect(board != null && board.pages().stream().anyMatch(page -> page.contains("むらだより 第1号"))
+                        && board.pages().stream().anyMatch(page -> page.contains("月の林のおじいさんが村に来てくれました——畑を開きます")),
+                "掲示板に村報第1号が正典の紙名・見出しで載る");
     }
 
     private static void resetRecord(ChapterProgressData.ChapterRecord record) {

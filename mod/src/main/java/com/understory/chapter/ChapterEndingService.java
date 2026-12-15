@@ -338,12 +338,13 @@ public final class ChapterEndingService {
         markPersonalRecord(player, progress, canonicalChapterId, progress.chapter(canonicalChapterId), "witness");
     }
 
-    /** 予告targetは保存済みindexでなく、章schemaから毎回計算した結果だけをcacheする。 */
+    /** 予告targetは保存済みindexでなく、個別forecast計算の結果だけをcacheする。 */
     public static void updatePersonalRegistry(ServerPlayer player, ChapterProgressData progress, String chapterId,
                                               ChapterProgressData.ChapterRecord record) {
         String registryState = record.worldEffectsApplied ? "rescued" : record.isBound() ? "bound" : "unbound";
+        String forecastTarget = ChapterForecastService.forecastTarget(player);
         PlayerChapterStates.update(player, states -> states.updateChapter(chapterId,
-                chapter -> chapter.withRegistry(registryState, computedForecastTarget(chapterId))));
+                chapter -> chapter.withRegistry(registryState, forecastTarget)));
     }
 
     /** 結末の欠片数。lore IDはschemaの fragment_lore_ids が正本で、本章へ列挙を持たない。 */
@@ -381,20 +382,15 @@ public final class ChapterEndingService {
         return "";
     }
 
-    /** schema v3以降、淀みinputは保存せず、現在の章schemaから予告対象を都度計算する。 */
-    private static String computedForecastTarget(String clearedChapterId) {
-        return UnderstoryContentManager.chapters().values().stream()
-                .filter(chapter -> !clearedChapterId.equals(chapter.canonicalId()))
-                .filter(chapter -> "free_order".equals(chapter.progression().kind()))
-                .min(java.util.Comparator.comparingInt(chapter -> chapter.progression().order()))
-                .map(com.understory.content.ContentDefinitions.ChapterDefinition::canonicalId)
-                .orElse("");
-    }
-
+    /**
+     * 予告頁の交付。対象は個別forecast計算、文言はtarget側のpreview definition、
+     * 方角cueはtarget reef layoutの中心とプレイヤー位置の水平成分から都度計算する。
+     * 頁へ書かれた文言は交付時の写しとして個人stateへ残り、閉じても図鑑で再読できる。
+     */
     private static void ensureForecastPage(ServerPlayer player, ContentDefinitions.ChapterDefinition chapter,
                                            ChapterProgressData.ChapterRecord record) {
         String chapterId = chapter.canonicalId();
-        String target = computedForecastTarget(chapterId);
+        String target = ChapterForecastService.forecastTarget(player);
         if (target.isEmpty()) {
             return;
         }
@@ -402,24 +398,80 @@ public final class ChapterEndingService {
         if (states.chapter(chapterId).previewWritten(target)) {
             return;
         }
+        ContentDefinitions.PreviewPageDefinition preview = previewFor(target);
+        if (preview == null) {
+            return;
+        }
+        String pageLine = previewPageLine(preview);
+        String narratorLine = preview.narratorLine();
         player.setData(UnderstoryAttachments.PLAYER_CHAPTER_STATES.get(),
-                states.updateChapter(chapterId, c -> c.withPreviewWritten(target, "封を切られなかった手紙が積もる港へ")));
-        player.sendSystemMessage(Component.literal("ノミ「……東だ。手紙の気配が、淀んでいる」"));
+                states.updateChapter(chapterId, c -> c.withPreviewWritten(target, pageLine)));
+        if (!narratorLine.isEmpty()) {
+            player.sendSystemMessage(Component.literal("ノミ「" + narratorLine + "」"));
+        }
         com.understory.village.VillageBookService.openGuidebookAtForecastPage(player);
-        showHarborCue(player);
+        showDirectionCue(player, target);
         MeasurementGameplayService.recordSequenceStep(player, "preview");
         String forecastHook = measurementHook(chapter, "forecast_delivered");
         MeasurementGameplayService.fireMomentsForHook(player,
                 forecastHook.isEmpty() ? "next_chapter_forecast_delivered" : forecastHook);
     }
 
-    private static void showHarborCue(ServerPlayer player) {
+    /** preview definitionはtarget章側が正本——source chapterへ文言を複写しない。 */
+    private static ContentDefinitions.PreviewPageDefinition previewFor(String targetChapterId) {
+        return UnderstoryContentManager.previewPages().get(
+                ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, targetChapterId));
+    }
+
+    /** 頁本文は語り行と声の断片の合成。色・情景はvisual要素で、書物の字へは載せない。 */
+    private static String previewPageLine(ContentDefinitions.PreviewPageDefinition preview) {
+        if (!preview.pages().isEmpty()) {
+            return String.join("\n\n", preview.pages());
+        }
+        StringBuilder line = new StringBuilder();
+        if (!preview.narratorLine().isEmpty()) {
+            line.append(preview.narratorLine());
+        }
+        if (!preview.voiceFragment().isEmpty()) {
+            if (line.length() > 0) {
+                line.append("\n\n");
+            }
+            line.append(preview.voiceFragment());
+        }
+        return line.toString();
+    }
+
+    /** 方角cueはtarget reef layout中心への水平成分。距離の数値化はしない——気配の粒が並ぶだけ。 */
+    private static void showDirectionCue(ServerPlayer player, String targetChapterId) {
+        net.minecraft.world.phys.Vec3 direction = directionToTarget(player, targetChapterId);
+        if (direction == null) {
+            return;
+        }
         net.minecraft.world.phys.Vec3 start = player.position().add(0.0D, 1.2D, 0.0D);
-        net.minecraft.world.phys.Vec3 direction = new net.minecraft.world.phys.Vec3(0.9D, 0.0D, -0.45D).normalize();
         for (int i = 1; i <= 7; i++) {
             net.minecraft.world.phys.Vec3 point = start.add(direction.scale(i * 1.6D));
             player.serverLevel().sendParticles(player, net.minecraft.core.particles.ParticleTypes.END_ROD, false,
                     point.x, point.y, point.z, 2, 0.04D, 0.04D, 0.04D, 0.0D);
         }
+    }
+
+    /** targetの主環礁layout中心とプレイヤー位置の水平差分。layout未生成ならcueなし。 */
+    private static net.minecraft.world.phys.Vec3 directionToTarget(ServerPlayer player, String targetChapterId) {
+        ContentDefinitions.ChapterDefinition targetChapter = UnderstoryContentManager.chapter(
+                ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, targetChapterId));
+        if (targetChapter == null || targetChapter.reefs().isEmpty()) {
+            return null;
+        }
+        var layout = UnderstoryContentManager.reefLayouts().get(
+                ResourceLocation.parse(targetChapter.reefs().get(0)));
+        if (layout == null) {
+            return null;
+        }
+        double dx = layout.center().x() - player.getX();
+        double dz = layout.center().z() - player.getZ();
+        if (dx * dx + dz * dz < 1.0E-4D) {
+            return null;
+        }
+        return new net.minecraft.world.phys.Vec3(dx, 0.0D, dz).normalize();
     }
 }

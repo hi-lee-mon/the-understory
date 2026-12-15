@@ -212,6 +212,7 @@ public final class Vs36SaveSchemaVerification {
                 Map.of("understory:chapter01/moonlit_islet/loot_chest_shrine",
                         new PlayerChapterStates.InteractionRecord(true, "understory:current_reward",
                                 com.understory.save.UnknownTagFields.of(interactionUnknownTag))),
+                "", "",
                 com.understory.save.UnknownTagFields.of(unknownTag("future_current_root", "current-unknown")));
 
         PlayerChapterStates migrated = partial.migrateLegacyChapter01(legacy);

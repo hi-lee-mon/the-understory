@@ -607,8 +607,8 @@ public final class Vs28EndToEndVerification {
                         && countItem(second, UnderstoryItems.VILLAGE_JOURNAL.get()) >= 1,
                 "村到達で2人とも読み返しの器を受け取る");
         List<String> guide = VillageBookService.fallbackGuidebookPages(first);
-        check.expect(guide.stream().anyMatch(page -> page.contains("村報 第1号"))
-                        && guide.stream().anyMatch(page -> page.contains("港めいた灯り"))
+        check.expect(guide.stream().anyMatch(page -> page.contains("むらだより 第1号"))
+                        && guide.stream().anyMatch(page -> page.contains("あっちの方角、紙と潮の匂いがするよ"))
                         && guide.stream().anyMatch(page -> page.contains("あんたは月を満ちさせた")),
                 "村報・予告頁・史記調の結末が図鑑へ載る");
 

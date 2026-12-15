@@ -39,7 +39,7 @@ PLACEMENT_TYPES = {
 
 CHAPTER_KEYS = {
     "schema_version", "implementation_status", "canonical_id", "progression", "narrative_form",
-    "primary_channel", "reefs", "place_sequence", "boss", "rescuer", "ending", "effects",
+    "display_name", "primary_channel", "reefs", "place_sequence", "boss", "rescuer", "ending", "effects",
     "post_clear", "content_metrics", "verification",
 }
 PROGRESSION_KEYS = {"kind", "order"}
@@ -710,6 +710,18 @@ def validate_lore(lore_pages, chapters, registered_items: set[str], errors: list
             errors.append(f"{label}: 動的取得状態をstatic definitionへ入れています: {key}")
 
 
+def validate_test_lore(test_lore_pages, chapters, registered_items: set[str], errors: list[str]) -> None:
+    """検証loreのlint。本番loreと同じ構造検査に加えてtest/接頭辞だけを課す。
+    ownerは章のまま許す——未来の章コンテンツを模してforecast等の個別計算を検証する用途のため。"""
+    validate_lore(test_lore_pages, chapters, registered_items, errors)
+    for rid in sorted(test_lore_pages):
+        if not rid.split(":", 1)[-1].startswith("test/"):
+            errors.append(f"test境界違反: lore_pages_testのIDがtest/以下ではありません: {rid}")
+    for rid, (path, data) in sorted(test_lore_pages.items()):
+        if isinstance(data, dict) and data.get("content_owner") == "test":
+            errors.append(f"検証loreのownerは模擬対象の章を指定します（test不可）: {rid}")
+
+
 def validate_placements(placements, test_placements, lore_pages, chapters, registered_items: set[str], errors: list[str]) -> None:
     all_rows = list(placements.items()) + list(test_placements.items())
     for rid, (path, data) in sorted(all_rows):
@@ -921,6 +933,7 @@ def validate_content(content_root: Path, schema_root: Path, loot_root: Path = DE
     chapters = load_tree(content_root / "chapters", errors, "章schema")
     previews = load_tree(content_root / "preview_pages", errors, "予告頁")
     lore_pages = load_tree(content_root / "lore_pages", errors, "lore")
+    test_lore_pages = load_tree(content_root / "lore_pages_test", errors, "検証lore")
     placements = load_tree(content_root / "placements", errors, "本番配置")
     test_placements = load_tree(content_root / "placements_test", errors, "検証配置")
     reefs = load_tree(content_root / "reef_layouts", errors, "環礁layout")
@@ -938,6 +951,7 @@ def validate_content(content_root: Path, schema_root: Path, loot_root: Path = DE
     validate_previews(previews, chapters, lore_pages, text_contract or {}, errors)
     validate_chapter_canonical_text(chapters, text_contract or {}, errors)
     validate_lore(lore_pages, chapters, registered_items, errors)
+    validate_test_lore(test_lore_pages, chapters, registered_items, errors)
     validate_placements(placements, test_placements, lore_pages, chapters, registered_items, errors)
     validate_fragment_count(chapters, lore_pages, errors)
     validate_ending_fragment_loot(loot_root, errors)

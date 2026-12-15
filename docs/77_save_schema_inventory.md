@@ -33,7 +33,7 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 | key | type | schema | storage | sync | copyOnDeath | status | 責務 |
 |---|---|---:|---|---|---|---|---|
 | `player_chapter01` | PlayerChapter01State | 2 | typed_nbt_serializer | none | true | legacy_migration_only | 旧第1章個別stateの読込専用migration source。新規読み書きはplayer_chapter_statesへ行う |
-| `player_chapter_states` | PlayerChapterStates | 1 | typed_nbt_serializer | none | true | stable | 章IDごとの最終頁・結末・registry/forecast・preview delivery・hookと配置ID keyed interaction state |
+| `player_chapter_states` | PlayerChapterStates | 2 | typed_nbt_serializer | none | true | stable | 章IDごとの最終頁・結末・registry/forecast・preview delivery・hookと配置ID keyed interaction state。v2で個別forecast cache（target+fingerprint）をrootへ追加 |
 | `player_discards` | PlayerDiscards | 5 | typed_codec | owner_only | true | stable | 捨て場生成、個人没腐度、発見済み異物、投棄直近32件ring/生涯統計、ロア取得、拾得登録、招待状状態 |
 | `player_foreign_leftovers` | PlayerForeignLeftoversState | 1 | typed_nbt_serializer | none | true | stable | 異物片道で届かなかった品の個人残置レコード |
 | `player_measurement` | PlayerMeasurementState | 3 | typed_nbt_serializer | none | true | stable | 計測イベントのsession/再起動跨ぎdedup、島訪問回数/現在島、異物発見dedup、捨て場初視認dedup、綴じUI開閉状態 |

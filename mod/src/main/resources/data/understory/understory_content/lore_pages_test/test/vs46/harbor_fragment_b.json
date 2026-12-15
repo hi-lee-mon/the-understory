@@ -1,0 +1,11 @@
+{
+  "salvage_item_id": "minecraft:paper",
+  "origin_flag": false,
+  "page_data": {
+    "title": "検証断片・港の手紙B",
+    "body": "VS-46のforecast計算を検証するための章02模擬断片。",
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:test/vs46",
+  "content_owner": "chapter02_unread_harbor"
+}

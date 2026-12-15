@@ -21,16 +21,19 @@ public record PlayerChapterStates(
         boolean legacyChapter01Migrated,
         Map<String, ChapterState> chapters,
         Map<String, InteractionRecord> interactions,
+        String forecastTarget,
+        String forecastFingerprint,
         UnknownTagFields unknownFields) {
-    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
     public static final PlayerChapterStates EMPTY = new PlayerChapterStates(
-            CURRENT_SCHEMA_VERSION, false, Map.of(), Map.of(), UnknownTagFields.empty());
+            CURRENT_SCHEMA_VERSION, false, Map.of(), Map.of(), "", "", UnknownTagFields.empty());
     public static final NbtAttachmentSerializer<PlayerChapterStates> SERIALIZER = new NbtAttachmentSerializer<>(
             (tag, provider) -> fromTag(tag),
             (value, provider) -> value.toTag());
 
     private static final Set<String> ROOT_KEYS = Set.of(
-            "schema_version", "legacy_chapter01_migrated", "chapters", "interactions");
+            "schema_version", "legacy_chapter01_migrated", "chapters", "interactions",
+            "forecast_target", "forecast_fingerprint");
     private static final Set<String> CHAPTER_KEYS = Set.of(
             "final_page_received", "final_page_overflow_dropped", "ending_screen_auto_opened",
             "ending_role", "ending", "record_written", "registry_state", "forecast_target",
@@ -146,7 +149,15 @@ public record PlayerChapterStates(
     public PlayerChapterStates {
         chapters = immutableCopy(chapters);
         interactions = immutableCopy(interactions);
+        forecastTarget = forecastTarget == null ? "" : forecastTarget;
+        forecastFingerprint = forecastFingerprint == null ? "" : forecastFingerprint;
         unknownFields = unknownFields == null ? UnknownTagFields.empty() : unknownFields;
+    }
+
+    /** HG-0108e：forecast cacheの書き戻し。正本は常に現在の入力で、cacheはfingerprintつきの写し。 */
+    public PlayerChapterStates withForecast(String target, String fingerprint) {
+        return new PlayerChapterStates(schemaVersion, legacyChapter01Migrated, chapters, interactions,
+                target == null ? "" : target, fingerprint == null ? "" : fingerprint, unknownFields);
     }
 
     public static PlayerChapterStates get(ServerPlayer player) {
@@ -202,6 +213,8 @@ public record PlayerChapterStates(
                 tag.getBoolean("legacy_chapter01_migrated"),
                 chapters,
                 interactions,
+                tag.getString("forecast_target"),
+                tag.getString("forecast_fingerprint"),
                 UnknownTagFields.capture(tag, ROOT_KEYS));
     }
 
@@ -256,6 +269,10 @@ public record PlayerChapterStates(
             interactionRows.put(entry.getKey(), row);
         }
         tag.put("interactions", interactionRows);
+        if (!forecastTarget.isEmpty()) {
+            tag.putString("forecast_target", forecastTarget);
+            tag.putString("forecast_fingerprint", forecastFingerprint);
+        }
         unknownFields.mergeInto(tag);
         return tag;
     }
@@ -306,6 +323,7 @@ public record PlayerChapterStates(
     public PlayerChapterStates migrateLegacyChapter01(PlayerChapter01State legacy) {
         if (!hasLegacyGameplayState(legacy)) {
             return new PlayerChapterStates(schemaVersion, true, chapters, interactions,
+                    forecastTarget, forecastFingerprint,
                     legacy.unknownFields().mergedWithPriority(unknownFields));
         }
         ChapterState legacyChapter = legacyChapterState(legacy);
@@ -332,6 +350,7 @@ public record PlayerChapterStates(
                     current.getValue().opened() || legacyRecord.opened(), firstItem, unknown));
         }
         return new PlayerChapterStates(schemaVersion, true, updatedChapters, updatedInteractions,
+                forecastTarget, forecastFingerprint,
                 legacy.unknownFields().mergedWithPriority(unknownFields));
     }
 
@@ -434,7 +453,8 @@ public record PlayerChapterStates(
     public PlayerChapterStates withChapter(String chapterId, ChapterState state) {
         Map<String, ChapterState> updated = new LinkedHashMap<>(chapters);
         updated.put(ChapterProgressData.canonicalChapterId(chapterId), state);
-        return new PlayerChapterStates(schemaVersion, legacyChapter01Migrated, updated, interactions, unknownFields);
+        return new PlayerChapterStates(schemaVersion, legacyChapter01Migrated, updated, interactions,
+                forecastTarget, forecastFingerprint, unknownFields);
     }
 
     public PlayerChapterStates updateChapter(String chapterId, Function<ChapterState, ChapterState> updater) {
@@ -464,7 +484,8 @@ public record PlayerChapterStates(
         InteractionRecord existing = updated.getOrDefault(canonicalPlacementId,
                 new InteractionRecord(false, "", UnknownTagFields.empty()));
         updated.put(canonicalPlacementId, existing.openedWith(firstItem));
-        return new PlayerChapterStates(schemaVersion, legacyChapter01Migrated, chapters, updated, unknownFields);
+        return new PlayerChapterStates(schemaVersion, legacyChapter01Migrated, chapters, updated,
+                forecastTarget, forecastFingerprint, unknownFields);
     }
 
     private static <T> Map<String, T> immutableCopy(Map<String, T> source) {

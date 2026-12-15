@@ -32,10 +32,12 @@ public final class VillageBookService {
         List<String> pages = new ArrayList<>();
         pages.add("拾い人の手記");
         pages.add("あんたが歩いたことを、おれが頁に綴じる。　——拾い人の手記。読み返すたび、道は伸びる。");
-        pages.add("序章節　漂着浜");
-        appendLoreSection(pages, discards, "prologue_f", "understory:prologue/lore");
-        pages.add("第一章節　月の林");
-        appendLoreSection(pages, discards, "chapter01_", "understory:chapter01/");
+        // 章節はcontent_ownerの横断生成——prologueを序、あとは章のprogression order順。
+        // loreを持たない章は節を立てない（まだ物語へ入っていない章を空の節で予告しない）。
+        appendOwnerLoreSection(pages, discards, "prologue", "序章節　漂着浜");
+        UnderstoryContentManager.chapters().values().stream()
+                .sorted(Comparator.comparingInt(chapter -> chapter.progression().order()))
+                .forEach(chapter -> appendOwnerLoreSection(pages, discards, chapter.canonicalId(), chapterSectionTitle(chapter)));
         pages.add("あんた宛ての手紙節");
         LorePageDefinition invitation = UnderstoryContentManager.lorePage(ResourceLocation.parse("understory:prologue_invitation"));
         if (invitation != null) {
@@ -49,15 +51,31 @@ public final class VillageBookService {
         return limitPages(pages);
     }
 
-    private static void appendLoreSection(List<String> output, PlayerDiscards discards, String idPrefix, String bindPrefix) {
+    private static final String[] KANJI_NUMERALS = {"", "一", "二", "三", "四", "五", "六"};
+
+    private static String chapterSectionTitle(com.understory.content.ContentDefinitions.ChapterDefinition chapter) {
+        int order = chapter.progression().order();
+        String numeral = order >= 1 && order < KANJI_NUMERALS.length ? KANJI_NUMERALS[order] : String.valueOf(order);
+        String name = chapter.displayName().isEmpty() ? chapter.canonicalId() : chapter.displayName();
+        return "第" + numeral + "章節　" + name;
+    }
+
+    /** owner 1件分の節を組み立てる。ownerへloreが1件もなければ節自体を立てない。 */
+    private static void appendOwnerLoreSection(List<String> output, PlayerDiscards discards, String ownerId, String sectionTitle) {
+        // guide系（招待状など）は章節へ入れない——あんた宛ての手紙節など専用の節が担う。
         List<Map.Entry<ResourceLocation, LorePageDefinition>> entries = UnderstoryContentManager.lorePages().entrySet().stream()
-                .filter(entry -> entry.getKey().getNamespace().equals("understory"))
-                .filter(entry -> entry.getKey().getPath().startsWith(idPrefix)
-                        || entry.getValue().bindTarget().startsWith(bindPrefix))
+                .filter(entry -> ownerId.equals(entry.getValue().contentOwner()))
+                .filter(entry -> !"guide".equals(entry.getValue().pageData().pageType()))
                 .sorted(Comparator.comparing(entry -> entry.getKey().toString()))
                 .toList();
+        if (entries.isEmpty()) {
+            return;
+        }
+        output.add(sectionTitle);
         for (Map.Entry<ResourceLocation, LorePageDefinition> entry : entries) {
-            if (!discards.acquiredLoreIds().contains(entry.getKey().toString())) {
+            String loreId = entry.getKey().toString();
+            String bare = entry.getKey().getPath();
+            if (!discards.acquiredLoreIds().contains(loreId) && !discards.acquiredLoreIds().contains(bare)) {
                 output.add("——綴じ目の空き。まだ頁がある。");
                 continue;
             }
@@ -139,33 +157,64 @@ public final class VillageBookService {
         pages.add("結末の記録");
         pages.add("選んだ結末と、選ばなかった結末。両方が、ここに残る。");
         com.understory.chapter.ChapterProgressData progress = com.understory.chapter.ChapterProgressData.get(player.server);
-        com.understory.chapter.ChapterProgressData.ChapterRecord chapter01 = progress.chapter(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL);
-        if (chapter01.isBound()) {
-            String endingText = com.understory.chapter.ChapterProgressData.ENDING_FULL_MOON.equals(chapter01.ending)
-                    ? "月を満ちさせる" : "新月を受け入れる";
-            pages.add(chapter01.binderName + "が綴じた結末：" + endingText);
-            boolean binder = player.getUUID().toString().equals(chapter01.binderUuid);
-            if (binder) {
-                pages.add(com.understory.chapter.ChapterProgressData.ENDING_FULL_MOON.equals(chapter01.ending)
-                        ? "あんたは月を満ちさせた" : "あんたは新月を受け入れた");
+        // 完了した全章を対象に、選択肢schemaのcanonical text（主行・本文・残響行）で綴じる。
+        int recordedEndings = 0;
+        List<com.understory.content.ContentDefinitions.ChapterDefinition> orderedChapters = new ArrayList<>(UnderstoryContentManager.chapters().values());
+        orderedChapters.sort(Comparator.comparingInt(chapter -> chapter.progression().order()));
+        for (com.understory.content.ContentDefinitions.ChapterDefinition chapter : orderedChapters) {
+            com.understory.chapter.ChapterProgressData.ChapterRecord record = progress.chapter(chapter.canonicalId());
+            if (!record.isBound() || chapter.ending().isEmpty()) {
+                continue;
             }
-            pages.add("見届けた者：" + (chapter01.witnessNames.isEmpty() ? "なし" : String.join("、", chapter01.witnessNames)));
-        } else {
+            com.understory.content.ContentDefinitions.EndingChoiceDefinition choice = null;
+            for (com.understory.content.ContentDefinitions.EndingChoiceDefinition candidate : chapter.ending().get().choices()) {
+                if (candidate.id().equals(record.ending)) {
+                    choice = candidate;
+                    break;
+                }
+            }
+            if (choice == null) {
+                continue;
+            }
+            recordedEndings++;
+            pages.add(record.binderName + "が綴じた結末：" + choice.label());
+            boolean binder = player.getUUID().toString().equals(record.binderUuid);
+            if (binder && !choice.recordMainLine().isEmpty()) {
+                pages.add(choice.recordMainLine());
+            }
+            pages.addAll(choice.bodyPages());
+            if (!choice.unchosenEcho().isEmpty()) {
+                pages.add(choice.unchosenEcho());
+            }
+            pages.add("見届けた者：" + (record.witnessNames.isEmpty() ? "なし" : String.join("、", record.witnessNames)));
+        }
+        if (recordedEndings == 0) {
             pages.add("記録済みの結末：0件");
         }
         pages.add("村報（むらだより）");
         pages.add("村のできごと、小さな良いこと。号は掲示板にも貼られる。");
         VillageReportData reports = VillageReportData.get(player.server);
-        if (reports.find(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL, "rescuer_arrived") != null) {
-            pages.add("村報 第1号：月見翁が村へ戻った。農園には新しい苗が並び、手紙の束は翁の机へ移された。村の灯りがひとつ増えた。");
+        if (reports.entryCount() > 0) {
+            for (VillageReportData.ReportEntry entry : reports.entries()) {
+                appendReportPages(pages, entry);
+            }
             pages.add("発行済みの号：" + reports.entryCount() + "件");
         } else {
             pages.add("発行済みの号：0件");
         }
-        var chapterState = com.understory.attachment.PlayerChapterStates.get(player)
-                .chapter(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL);
-        if (chapterState.previewDeliveries().values().stream().anyMatch(com.understory.attachment.PlayerChapterStates.PreviewDelivery::written)) {
-            pages.add("予告頁\n\n封を切られなかった手紙が積もっている。東の淀みに、港めいた灯りの気配がある。");
+        // 予告頁は交付時に個人stateへ写した文言をそのまま再掲する——閉じても再読できる。
+        var playerStates = com.understory.attachment.PlayerChapterStates.get(player);
+        List<String> previewLines = new ArrayList<>();
+        for (var chapterEntry : playerStates.chapters().entrySet()) {
+            for (var delivery : chapterEntry.getValue().previewDeliveries().entrySet()) {
+                if (delivery.getValue().written() && !delivery.getValue().line().isEmpty()) {
+                    previewLines.add(delivery.getValue().line());
+                }
+            }
+        }
+        if (!previewLines.isEmpty()) {
+            pages.add("予告頁");
+            pages.addAll(previewLines);
         }
         return limitPages(pages);
     }
@@ -175,9 +224,13 @@ public final class VillageBookService {
                 "村の掲示板",
                 "「雑貨は交換ね。持ってきた物は棚に並べるよ」——拾い子",
                 "「共同箱に入れるものは、自分の物だけにしましょう」——拾い人の翁"));
-        if (VillageReportData.get(player.server).find(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL, "rescuer_arrived") != null) {
-            pages.add("村報 第1号");
-            pages.add("月見翁が村へ戻った。農園は開かれ、手紙の束は翁の机にある。村の灯りがひとつ増えた。帰り道は、いつもどおり村の共同箱だ。");
+        VillageReportData boardReports = VillageReportData.get(player.server);
+        for (VillageReportData.ReportEntry entry : boardReports.entries()) {
+            pages.add(entry.title());
+            pages.add(entry.headline());
+            for (String bodyPage : entry.bodyPages()) {
+                pages.add(bodyPage);
+            }
         }
         com.understory.nomi.NomiService.noteReadingObserved(player);
         PacketDistributor.sendToPlayer(player, new OpenBookPayload(pages));
@@ -189,6 +242,44 @@ public final class VillageBookService {
                 "名付けの台",
                 "名を選んでやる。——名を持たないものに、名を与える。",
                 "　")));
+    }
+
+    /**
+     * 号の写し（title/headline/body）はledgerが正本。frameは定型器なのでtemplateから組み立てる——
+     * frameが将来変わるときは号ではなくtemplate側の改訂として扱う。
+     */
+    private static void appendReportPages(List<String> pages, VillageReportData.ReportEntry entry) {
+        pages.add(entry.title());
+        com.understory.content.ContentDefinitions.VillageReportFrameDefinition frame = resolveReportFrame(entry);
+        if (frame != null && !frame.intro().isEmpty()) {
+            pages.add(frame.intro());
+        }
+        if (!entry.headline().isEmpty()) {
+            pages.add(entry.headline());
+        }
+        for (String bodyPage : entry.bodyPages()) {
+            pages.add(bodyPage);
+        }
+        if (frame != null && !frame.closing().isEmpty()) {
+            pages.add(frame.closing());
+        }
+    }
+
+    /** 号のchapter/triggerから発行元templateのframeを引く。templateが消えても号の写しは残る。 */
+    private static com.understory.content.ContentDefinitions.VillageReportFrameDefinition resolveReportFrame(
+            VillageReportData.ReportEntry entry) {
+        var chapter = UnderstoryContentManager.chapter(
+                ResourceLocation.fromNamespaceAndPath("understory", entry.chapterId()));
+        if (chapter == null || chapter.postClear().isEmpty()) {
+            return null;
+        }
+        for (com.understory.content.ContentDefinitions.VillageReportTemplateDefinition template
+                : chapter.postClear().get().villageReportTemplates()) {
+            if (template.trigger().equals(entry.trigger())) {
+                return template.frame();
+            }
+        }
+        return null;
     }
 
     private static String describeRegisteredSalvageKey(String key) {

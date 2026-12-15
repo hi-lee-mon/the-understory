@@ -251,12 +251,12 @@
       "key": "player_chapter_states",
       "type": "PlayerChapterStates",
       "layer": "personal",
-      "schema_version": 1,
+      "schema_version": 2,
       "schema_storage": "typed_nbt_serializer",
       "sync": "none",
       "copy_on_death": true,
       "migration_status": "stable",
-      "responsibility": "章IDごとの最終頁・結末・registry/forecast・preview delivery・hookと配置ID keyed interaction state"
+      "responsibility": "章IDごとの最終頁・結末・registry/forecast・preview delivery・hookと配置ID keyed interaction state。v2で個別forecast cache（target+fingerprint）をrootへ追加"
     }
   ],
   "operational_notes": [
