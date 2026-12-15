@@ -1,6 +1,5 @@
 package com.understory.chapter.effect.handlers;
 
-import com.understory.chapter.ChapterProgressData;
 import com.understory.chapter.effect.EndingEffectHandler;
 import com.understory.encounter.MoonWolfService;
 import com.understory.moonlight.MoonlightCycleData;

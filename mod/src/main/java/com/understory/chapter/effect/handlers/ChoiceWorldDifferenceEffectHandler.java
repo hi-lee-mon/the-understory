@@ -5,7 +5,6 @@ import com.understory.chapter.effect.EndingEffectHandler;
 import com.understory.chapter.effect.EndingEffectWorld;
 import com.understory.item.UnderstoryItems;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
