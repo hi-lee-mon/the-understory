@@ -29,7 +29,9 @@
     294,
     295,
     296,
-    297
+    297,
+    298,
+    299
   ],
   "refs": [
     "work/audits/2026-12-13_problem_inventory.md",
@@ -61,18 +63,19 @@
 # 章量産基盤
 
 ## 現在有効な前提
-- Issue #282 / HG-0108aがPR #291で、Issue #283 / HG-0108bがPR #293で、Issue #284 / HG-0108cがPR #295で、Issue #285 / HG-0108dがPR #297でmainへ入り、schema宣言・canonical章ID・共有/個別保存schema migration・gameplay adapter registry・章汎化された結末lifecycle・typed ending effect lifecycleが利用可能である。
+- Issue #282 / HG-0108aがPR #291で、Issue #283 / HG-0108bがPR #293で、Issue #284 / HG-0108cがPR #295で、Issue #285 / HG-0108dがPR #297で、Issue #286 / HG-0108eがPR #299でmainへ入り、schema宣言・canonical章ID・共有/個別保存schema migration・gameplay adapter registry・章汎化された結末lifecycle・typed ending effect lifecycle・村書物/村報/予告頁/淀みforecastのデータ消費が利用可能である。
 - 共有`ChapterProgressData`はschema v3、村報は`VillageReportData`、個別章状態は`PlayerChapterStates`が正本。旧`player_chapter01`はmigration source専用で、runtimeの新規読み書きへ使わない。
 - 結末lifecycle本体は`GameplayAdapters.activeChapters`経由で章schemaとadapterから動き、第1章固有処理は`MoonForestChapterAdapter`にのみある。最終頁は`final_page_chapter` componentを正本とし、component欠損の旧stackだけchapter01 fallbackで読む。
 - 正典変更が必要な本体設計はないが、docs/48のマルチ予告記述は #289 でユーザー確認へ分離したままである。
 
 ## 残リスク
 - registry contractのplanned effect entryはtest用2件（`test_chapter_clear`/`test_world_difference`）だけが残り、#288で消費されるまで追跡する。test adapter `chapter02_test` は#288で注入するまでplannedのまま。
-- 予告target算出はHG-0108eまでのschema駆動bridgeであり、個別層派生の本計算ではない。村報の正典文言・frame描画もHG-0108eの残件である。
+- 村報のframeは号発行時のsnapshotでなく描画時に現行templateから解決する。frameが将来変わるときは号ではなくtemplate側の改訂として扱う運用で、定期号・臨時号・最終号の全体系は未実装（#286 non-goalどおり後続Issue）。
 - chapter05 preview sound、preview illustration、chapter04 Y-6 loreはforward referenceであり、後続Issueで実体化が必要である。
+- 予告頁のマルチ選択正典確認は #289 でユーザー承認待ちのまま。実装は推奨案どおり個別層派生で進んでおり、#289の結論が共有固定なら再設計が要る。
 
 ## 次の行動
-- 次は #286 / HG-0108e で村書物・予告頁・淀み計算のデータ消費を行い、その後 #287（#283済みで依存解放）・#288 を依存順に進める。
+- 次は #287 / HG-0108f（宝箱loot table。依存の#283は済み）を実装し、その後 #288 / HG-0108g（第2章試験データ証明）へ進む。
 
 ## 要点
 

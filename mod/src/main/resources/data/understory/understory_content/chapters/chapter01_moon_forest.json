@@ -220,11 +220,7 @@
       ],
       "depends_on": [
         "rescuer_move"
-      ],
-      "config": {
-        "from": "moon_view_hut",
-        "to": "village_archive"
-      }
+      ]
     },
     {
       "id": "village_report_first",
