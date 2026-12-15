@@ -25,7 +25,9 @@
     290,
     291,
     292,
-    293
+    293,
+    294,
+    295
   ],
   "refs": [
     "work/audits/2026-12-13_problem_inventory.md",
@@ -57,17 +59,18 @@
 # 章量産基盤
 
 ## 現在有効な前提
-- Issue #282 / HG-0108aがPR #291で、Issue #283 / HG-0108bがPR #293でmainへ入り、schema宣言・canonical章ID・共有/個別保存schema migrationが利用可能である。
+- Issue #282 / HG-0108aがPR #291で、Issue #283 / HG-0108bがPR #293で、Issue #284 / HG-0108cがPR #295でmainへ入り、schema宣言・canonical章ID・共有/個別保存schema migration・gameplay adapter registry・章汎化された結末lifecycleが利用可能である。
 - 共有`ChapterProgressData`はschema v3、村報は`VillageReportData`、個別章状態は`PlayerChapterStates`が正本。旧`player_chapter01`はmigration source専用で、runtimeの新規読み書きへ使わない。
+- 結末lifecycle本体は`GameplayAdapters.activeChapters`経由で章schemaとadapterから動き、第1章固有処理は`MoonForestChapterAdapter`にのみある。最終頁は`final_page_chapter` componentを正本とし、component欠損の旧stackだけchapter01 fallbackで読む。
 - 正典変更が必要な本体設計はないが、docs/48のマルチ予告記述は #289 でユーザー確認へ分離したままである。
 
 ## 残リスク
-- registry contractのplanned adapter/effect entryは#284/#285/#288で消費されるまで残るため、放置をlintだけに頼らず追跡する。
+- registry contractのplanned effect entryは#285/#288で消費されるまで残るため、放置をlintだけに頼らず追跡する。test adapter `chapter02_test` は#288で注入するまでplannedのまま。
 - 予告target算出はHG-0108eまでのschema駆動bridgeであり、個別層派生の本計算ではない。村報の正典文言・frame描画もHG-0108eの残件である。
 - chapter05 preview sound、preview illustration、chapter04 Y-6 loreはforward referenceであり、後続Issueで実体化が必要である。
 
 ## 次の行動
-- 次は #284 / HG-0108c で結末ライフサイクル本体を章汎化し、その後 #285〜#288 を依存順に進める。
+- 次は #285 / HG-0108d で第1章ending effectsをtyped effect lifecycleへ移行し、その後 #286〜#288 を依存順に進める。
 
 ## 要点
 
@@ -77,7 +80,7 @@
 
 1. #282 / HG-0108a：章schema v2・preview definition・content lint——**完了（PR #291）**
 2. #283 / HG-0108b：共通章状態schema v3と個別`PlayerChapterStates` migration——**完了（PR #293）**
-3. #284 / HG-0108c：結末ライフサイクル本体の章汎化
+3. #284 / HG-0108c：結末ライフサイクル本体の章汎化——**完了（PR #295）**
 4. #285 / HG-0108d：第1章ending effectsのtyped effect migration
 5. #286 / HG-0108e：村書物・予告頁・淀み計算のデータ消費
 6. #287 / HG-0108f：宝箱loot table化と正典構成への適合
@@ -111,3 +114,19 @@ target別の`preview_pages`を追加し、TX-01共有方角差分、TX-03/04/05-
 検証：fast gate PASS、Gradle build PASS、VS-23 `pass=93 fail=0`、VS-26 `pass=52 fail=0`、VS-28 `pass=69 fail=0`、VS-30 `pass=42 fail=0`、VS-35 `pass=90 fail=0`、VS-36 `pass=160 fail=0`、VS-37 write `pass=4 fail=0`/verify `pass=46 fail=0`、VS-39 matrix `pass=67 fail=0`（contract rows=59）、VS-42 `pass=58 fail=0`（contract rows=107）。CI buildとDevin ReviewはPR #293でPASS、Devin Review新規指摘0件。実装レビュー子セッションはorg quotaで起動できなかったため、checklist自己レビューで動的ID alias、load-time migration dirty化、村報dedup粒度を修正し、D131〜D133へ記録した。
 
 残件：forecast targetはschema駆動の最低free-order bridgeで、N-ECO-901の個別層派生計算ではない。村報UIはledger有無を読むだけで、正典frame/body snapshotの描画はHG-0108e。結末lifecycleとeffect実行本体は依然chapter01直結で、#284/#285がconsumer本体を作る。
+
+## HG-0108cの実装結果（Issue #284 / PR #295）
+
+`GameplayAdapter` interfaceと`GameplayAdapters` registryを導入した。active章は`implementation_status=playable`かつboss/ending schemaとadapter解決できるものだけで、boss完了判定・参加者UUID集合・arena中心/半径・tick hook・effect適用・legacy migration・個人評価をadapter経由で解決する。`unregisterForTest`は本番IDを保護し、test adapterは#288で注入する。`MoonForestChapterAdapter`（`moon_wolf_chapter01`、contract上active昇格）はMoonWolfService委譲＋結末effect（月周期・畑・世界差分・翁救出・手紙移動・むらだより発行）・救出tick・畑開示評価を収容する。
+
+`ChapterEndingService`本体から`CHAPTER01`定数・MoonWolf参照・`FULL_MOON/NEW_MOON`分岐・`chapter01_end01..04`固定列挙を除去した。唯一残る章参照は`chapterIdOfPage`のlegacy fallback（component欠損の旧stackをchapter01として読むmigration helper）のみ。boss完了・欠片数・最終頁・binder/witness・暗転時間・効果音周期はすべて章schema/adapter/保存stateから解決し、第1章タイミングはschema値で不変。
+
+最終頁へ`final_page_chapter` componentを付与し、新規発行は必ず章印を持つ。`countFinalPages`は章ごとに数え、複数章の未綴じ頁が混ざっても対応章へだけ使える。network payloadは`OpenEndingScreenPayload`へchapter ID・選択肢id/label/hint一覧・fragmentCount/Total・canChoose・generation、`SelectEndingPayload`へchapter ID＋generationを追加し、blackout/visual payloadにもchapter IDを入れた。visual色はschema choice visual palette由来、時間はblackout schema値を使う。serverは章解決・schema選択肢・boss完了・最終頁受領（個別層正本）・generation・重複綴じを再検証し、古い画面や別章選択を拒否して最新状態を返す。綴じ確定ごとに`screenGeneration`を進め、古い画面からの選択はgeneration不一致で拒否される。`MolderEconomyService.applyChapterClearRecovery(player, chapterId)`化で同じ章の二重回復を防止し、measurementのA/Bはschema選択肢順で読み替える（章IDやenum非依存）。
+
+clientは`EndingScreen`の固定2択をやめpayloadの選択肢一覧を動的描画し、`EndingClientHooks`はfull/new moon固定色をやめpalette名から色を解決する（未知paletteは中立色）。選択肢hint文言は正典UI文言そのままをchapter schemaへ移した。
+
+VS-26へwire/選択拒否fixture（+15assertion）を追加：4 payload codec roundtrip、live payloadの章ID/generation/選択肢検証、空章ID・adapter未登録章・未知章・未来generationの選択拒否、別章章印の頁の非カウント、legacy無印頁のfallback読み、新規発行頁のcomponent必須化。fixtureが作った章state/entity/itemは後始末する。
+
+検証：build PASS、fast gate PASS、save schema validation PASS、VS-26 `pass=67 fail=0`、VS-28 `pass=69 fail=0`、VS-42 `pass=58 fail=0`、VS-45 `pass=15 fail=0`、VS-35 `pass=90 fail=0`、VS-23 `pass=93 fail=0`、VS-30 `pass=42 fail=0`、VS-36 `pass=160 fail=0`、VS-37再起動 write `pass=4`/verify `pass=46 fail=0`。CI buildとDevin ReviewはPR #295でPASS、新規指摘0件。実装レビュー子セッションはorg quotaで起動できなかったため、checklist自己レビュー（C3b/C7/C18/C19/D4/D6/D12/D105/D127/D132）を実施した。
+
+残件：effect実行はadapter内の既存処理で、typed effect lifecycleへの置き換えは#285。村報・予告文言の正典データ化とforecast個別層派生計算は#286。visual durationはblackout schema値の転用で、独立したvisual時間schemaは必要になれば#285以降で検討する。
