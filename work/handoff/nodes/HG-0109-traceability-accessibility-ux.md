@@ -49,7 +49,8 @@
 - ~~次はチケットレビュー（3回打ち切り）を経て #309 / HG-0109b から実装する。~~ 済（2026-12-15）：HG-0109b完了——docs/63全15項目のconfig基盤とaccessor API、章1実在consumer 7件の接続、VS-48（既定中立＋scaled fixture、pass=20 fail=0両mode）、PR #313マージ済み。#5a/#3等の前向きentryはconsumerなしで章2前提として引き継ぎ（Issue #140の前提）。
 - ~~次は #308 / HG-0109a（正典トレーサビリティlint）を実装する。~~ 済（2026-12-16）：PR #318マージ済み——canon_id規格（lore_pages codec・placementsファイル名規則）、lint 7種検出をfast gateへ組込み、対応表 work/canon/traceability_table.md（52行全台帳化）。lintが実害を検出：TX-00-FLV01フレーバー群未実装（Issue #316）・語り/台詞系本文の一部不在懸念（Issue #317）・本文ずれ2件（Issue #315）——既知ずれとして台帳化。全件回帰実施（full gate: 通常33件・再起動2件・measurement 8件 fail 0）。
 - ~~次は #310 / HG-0109c（UIデザイントークン/見本台）を実装する。~~ 済（2026-12-16）：PR #320マージ済み——UnderstoryUiTokens中央集約（正典8色・幕/overlay色・モーション定数・tooltip書式）、4画面+EndingClientHooks/OriginTooltipHandler移行、check_ui_tokens lintをfast gateへ組込み、review checklist U節（U1〜U8）とUI/UXレビュアーロール明記、画面見本台 work/ui_specimen/（撮影手順+基準画像4枚・fixture devコマンド specimen_book/specimen_ending）。build・fast gate・VS-26/28回帰PASS。既知：EndingScreen警告文言のui_vermilion使用は正典逸脱の可能性——見た目変更は非目標のため現行維持（別Issue候補）。
-- 次は #311 / HG-0109d（shader行列/性能観測）を実装する——HG-0109シリーズ最終Issue。
+- ~~次は #311 / HG-0109d（shader行列/性能観測）を実装する——HG-0109シリーズ最終Issue。~~ 済（2026-12-16）：PR #322マージ済み——ClientPerfSampler（F8・dev環境限定・画面表示中も効くキーポーリング方式）、se.server_fired（server側音発火・event catalog 48→49）とalign_sound_events.py照合手順、analyze_perf_log.py、shader行列台帳 work/shader_matrix/（8シナリオ・S2-05残件入り）、sparkはdev-only drop-inで常設しない結論。Complementary 4シナリオ定量計測を実施——book/endingのframe timeがexploreより悪い観測発見（GPUなしVMのため相対比較用）。全件回帰実施（full gate PASS fail 0）。**HG-0109シリーズ全4 Issue完了**。
+- HG-0109完了により監査問題08/09/10/15の実装化が揃った。次の大きな流れはhandoff graphの次候補へ——正典確認待ち #289（予告頁マルチ選択）と派生Issue #315（本文ずれ2件）・#316（FLV01フレーバー群未実装）・#317（語り/台詞系lint拡張）が残っている。
 
 ## 要点
 
