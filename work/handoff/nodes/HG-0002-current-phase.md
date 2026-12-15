@@ -7,7 +7,7 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-15",
-  "summary": "Phase 1の垂直スライス実装中。監査の土台修正は計測contractまで完了し、次は章量産基盤HG-0108を優先する",
+  "summary": "Phase 1の垂直スライス実装中。監査の土台修正はhandoff graph schema v2まで完了し、次は章量産基盤HG-0108を優先する",
   "priority": 2,
   "refs": [
     "work/audits/2026-12-13_problem_inventory.md"
@@ -28,7 +28,7 @@
 # 現在のフェーズ
 
 ## 現在有効な前提
-- Phase 1の垂直スライス実装中で、保存schema・再起動回帰・実体/配置/データ寿命・計測ロガー・計測contractまで完了した。
+- Phase 1の垂直スライス実装中で、保存schema・再起動回帰・実体/配置/データ寿命・計測ロガー・計測contract・handoff graph schema v2まで完了した。
 - S2-07設計はブランチ保存済みだが中断中で、監査フォローが優先である。
 
 ## 残リスク

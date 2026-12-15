@@ -3,16 +3,18 @@
   "id": "HG-0305",
   "title": "handoff node先頭クイックリード",
   "type": "workflow",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-15",
-  "summary": "全node先頭に現在有効な前提・残リスク・次の行動を固定し、必要分だけ読めるようにする",
+  "summary": "schema v2とbrief/selftestを導入し、全node先頭から前提・残リスク・次行動だけを読めるようにした",
   "priority": 11,
   "issues": [
     278
   ],
-  "prs": [],
+  "prs": [
+    279
+  ],
   "refs": [
     "work/handoff/SCHEMA.md",
     "scripts/handoff_graph.py",
@@ -37,15 +39,15 @@
 # handoff node先頭クイックリード
 
 ## 現在有効な前提
-- handoff graph v1はnode分割済みだが、本文先頭の項目名と順序が揃っていない。
-- 必要な分だけ読むには、全nodeで前提・残リスク・次行動を固定する必要がある。
+- handoff graph schema v2がmainへ入り、全36 nodeの先頭3項目・`brief`・validation・selftestが有効である。
+- fast gateとbuild CIがPASSし、PR #279はマージ済みである。
 
 ## 残リスク
-- 全node移行で定型文だけを入れると、形は揃っても実際の前提が嘘になる。
-- validationを厳しくしすぎるとarchiveや完了nodeの更新コストが上がる。
+- 固定3項目は形式を強制できるが、内容が現行状態へ合っているかは自動判定できない。node更新を怠ると形だけの項目になる。
+- validationの厳格化でarchiveや完了nodeの表現を過剰に狭めていないかは運用しながら確認が必要である。
 
 ## 次の行動
-- schema v2・validator・brief command・selftestを実装し、全nodeへ現行状態に合う3項目を入れてfast gateへ組み込む。
+- 完了済み。今後node追加/状態更新時は3項目を先に更新し、`check`/`selftest`を通す。
 
 ## 要点
 

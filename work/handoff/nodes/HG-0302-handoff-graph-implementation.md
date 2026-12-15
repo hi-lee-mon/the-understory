@@ -6,7 +6,7 @@
   "status": "completed",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-13",
+  "updated": "2026-12-15",
   "summary": "STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入した",
   "priority": 11,
   "issues": [
@@ -36,12 +36,13 @@
 
 ## 現在有効な前提
 - node正本・生成STATE/INDEX・validate/generate/check scriptによるhandoff graph v1は導入済みである。
+- HG-0305でschema v2・固定3項目・`brief`・selftestが追加され、現行運用はschema v2である。
 
 ## 残リスク
-- schema v1は本文項目の順序を固定していないため、前提・残リスク・次行動だけを読むにはまだ弱い。
+- このnodeの詳細にはv1導入時点の説明が残るため、現行手順と混同しないこと。
 
 ## 次の行動
-- HG-0305でschema v2へ更新し、全node先頭へ3項目を固定する。
+- 完了済み。現行運用は`work/handoff/SCHEMA.md` schema v2とHG-0305を参照し、このnodeは導入経緯の確認にだけ使う。
 
 ## 要点
 
