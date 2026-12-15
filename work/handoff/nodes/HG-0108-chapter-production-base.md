@@ -31,7 +31,9 @@
     296,
     297,
     298,
-    299
+    299,
+    300,
+    301
   ],
   "refs": [
     "work/audits/2026-12-13_problem_inventory.md",
@@ -63,7 +65,7 @@
 # 章量産基盤
 
 ## 現在有効な前提
-- Issue #282 / HG-0108aがPR #291で、Issue #283 / HG-0108bがPR #293で、Issue #284 / HG-0108cがPR #295で、Issue #285 / HG-0108dがPR #297で、Issue #286 / HG-0108eがPR #299でmainへ入り、schema宣言・canonical章ID・共有/個別保存schema migration・gameplay adapter registry・章汎化された結末lifecycle・typed ending effect lifecycle・村書物/村報/予告頁/淀みforecastのデータ消費が利用可能である。
+- Issue #282 / HG-0108aがPR #291で、Issue #283 / HG-0108bがPR #293で、Issue #284 / HG-0108cがPR #295で、Issue #285 / HG-0108dがPR #297で、Issue #286 / HG-0108eがPR #299で、Issue #287 / HG-0108fがPR #301でmainへ入り、schema宣言・canonical章ID・共有/個別保存schema migration・gameplay adapter registry・章汎化された結末lifecycle・typed ending effect lifecycle・村書物/村報/予告頁/淀みforecastのデータ消費・loot table drivenな宝箱が利用可能である。
 - 共有`ChapterProgressData`はschema v3、村報は`VillageReportData`、個別章状態は`PlayerChapterStates`が正本。旧`player_chapter01`はmigration source専用で、runtimeの新規読み書きへ使わない。
 - 結末lifecycle本体は`GameplayAdapters.activeChapters`経由で章schemaとadapterから動き、第1章固有処理は`MoonForestChapterAdapter`にのみある。最終頁は`final_page_chapter` componentを正本とし、component欠損の旧stackだけchapter01 fallbackで読む。
 - 正典変更が必要な本体設計はないが、docs/48のマルチ予告記述は #289 でユーザー確認へ分離したままである。
@@ -75,7 +77,7 @@
 - 予告頁のマルチ選択正典確認は #289 でユーザー承認待ちのまま。実装は推奨案どおり個別層派生で進んでおり、#289の結論が共有固定なら再設計が要る。
 
 ## 次の行動
-- 次は #287 / HG-0108f（宝箱loot table。依存の#283は済み）を実装し、その後 #288 / HG-0108g（第2章試験データ証明）へ進む。
+- 次は #288 / HG-0108g（第2章試験データ証明）へ進む。依存はすべて解けており、これが章量産基盤の最終Issueである。
 
 ## 要点
 
