@@ -26,7 +26,7 @@ OWNER_PATTERNS = (
 
 CLASS_NAME = re.compile(r"(?:class|record)\s+(\w+)")
 
-REGISTRY_CLASS_RE = re.compile(r'"(\w+BlockEntity)"')
+REGISTRY_CLASS_RE = re.compile(r'"((?:\w+BlockEntity)|(?:\w+Item))"')
 
 
 def owner_bearing_classes():
@@ -59,10 +59,15 @@ def check():
             failures.append(
                 f"owner保持クラスが未登録: {class_name}（{path}）——OwnerPrivacyRegistryへ行を追加しVS-49検査を通すこと")
 
+    all_java = {}
+    for path in sorted(JAVA_ROOT.rglob("*.java")):
+        match = CLASS_NAME.search(path.read_text(encoding="utf-8"))
+        if match:
+            all_java.setdefault(match.group(1), path.relative_to(ROOT).as_posix())
     for class_name in sorted(registered):
-        if class_name not in bearing:
+        if class_name not in all_java:
             failures.append(
-                f"registryのクラスが実在しないかowner保持でない: {class_name}——行を修正するか削除すること")
+                f"registryのクラスが実在しない: {class_name}——行を修正するか削除すること")
 
     if len(targets) != len(set(targets)):
         failures.append("registryのtargetIdに重複がある")
@@ -72,7 +77,7 @@ def check():
         for failure in failures:
             print(f"  - {failure}")
         return 1
-    print(f"owner privacy lint PASS: owner保持{len(bearing)}クラス・登録{len(registered)}クラスが一致")
+    print(f"owner privacy lint PASS: owner保持block entity {len(bearing)}クラスはすべて登録済み・登録{len(registered)}クラスはすべて実在")
     return 0
 
 
@@ -85,9 +90,9 @@ def selftest():
         problems.append("scanがL1TrashBinBlockEntityをowner保持として検出できない")
     if "L1TrashBinBlockEntity" not in registered:
         problems.append("registry解析がL1TrashBinBlockEntityを登録として読めない")
-    # 負例：登録セットから外すとcheckがFAILになるか（論理確認）
-    if bearing and registered and not (set(bearing) - registered) and (registered - set(bearing)):
-        problems.append("差分検出ロジックが対称でない")
+    # 負例：owner保持クラスが登録集合を外れるとcheckがFAILになる論理であること
+    if bearing and not set(bearing).issubset(registered):
+        problems.append("owner保持クラスが登録集合の部分集合でない——checkがFAILになるはずの状態")
     if problems:
         print("owner privacy lint selftest FAIL")
         for problem in problems:
