@@ -27,7 +27,9 @@
     292,
     293,
     294,
-    295
+    295,
+    296,
+    297
   ],
   "refs": [
     "work/audits/2026-12-13_problem_inventory.md",
@@ -59,18 +61,18 @@
 # 章量産基盤
 
 ## 現在有効な前提
-- Issue #282 / HG-0108aがPR #291で、Issue #283 / HG-0108bがPR #293で、Issue #284 / HG-0108cがPR #295でmainへ入り、schema宣言・canonical章ID・共有/個別保存schema migration・gameplay adapter registry・章汎化された結末lifecycleが利用可能である。
+- Issue #282 / HG-0108aがPR #291で、Issue #283 / HG-0108bがPR #293で、Issue #284 / HG-0108cがPR #295で、Issue #285 / HG-0108dがPR #297でmainへ入り、schema宣言・canonical章ID・共有/個別保存schema migration・gameplay adapter registry・章汎化された結末lifecycle・typed ending effect lifecycleが利用可能である。
 - 共有`ChapterProgressData`はschema v3、村報は`VillageReportData`、個別章状態は`PlayerChapterStates`が正本。旧`player_chapter01`はmigration source専用で、runtimeの新規読み書きへ使わない。
 - 結末lifecycle本体は`GameplayAdapters.activeChapters`経由で章schemaとadapterから動き、第1章固有処理は`MoonForestChapterAdapter`にのみある。最終頁は`final_page_chapter` componentを正本とし、component欠損の旧stackだけchapter01 fallbackで読む。
 - 正典変更が必要な本体設計はないが、docs/48のマルチ予告記述は #289 でユーザー確認へ分離したままである。
 
 ## 残リスク
-- registry contractのplanned effect entryは#285/#288で消費されるまで残るため、放置をlintだけに頼らず追跡する。test adapter `chapter02_test` は#288で注入するまでplannedのまま。
+- registry contractのplanned effect entryはtest用2件（`test_chapter_clear`/`test_world_difference`）だけが残り、#288で消費されるまで追跡する。test adapter `chapter02_test` は#288で注入するまでplannedのまま。
 - 予告target算出はHG-0108eまでのschema駆動bridgeであり、個別層派生の本計算ではない。村報の正典文言・frame描画もHG-0108eの残件である。
 - chapter05 preview sound、preview illustration、chapter04 Y-6 loreはforward referenceであり、後続Issueで実体化が必要である。
 
 ## 次の行動
-- 次は #285 / HG-0108d で第1章ending effectsをtyped effect lifecycleへ移行し、その後 #286〜#288 を依存順に進める。
+- 次は #286 / HG-0108e で村書物・予告頁・淀み計算のデータ消費を行い、その後 #287（#283済みで依存解放）・#288 を依存順に進める。
 
 ## 要点
 
@@ -81,7 +83,7 @@
 1. #282 / HG-0108a：章schema v2・preview definition・content lint——**完了（PR #291）**
 2. #283 / HG-0108b：共通章状態schema v3と個別`PlayerChapterStates` migration——**完了（PR #293）**
 3. #284 / HG-0108c：結末ライフサイクル本体の章汎化——**完了（PR #295）**
-4. #285 / HG-0108d：第1章ending effectsのtyped effect migration
+4. #285 / HG-0108d：第1章ending effectsのtyped effect migration——**完了（PR #297）**
 5. #286 / HG-0108e：村書物・予告頁・淀み計算のデータ消費
 6. #287 / HG-0108f：宝箱loot table化と正典構成への適合
 7. #288 / HG-0108g：第2章試験データでの端到端証明
@@ -130,3 +132,15 @@ VS-26へwire/選択拒否fixture（+15assertion）を追加：4 payload codec ro
 検証：build PASS、fast gate PASS、save schema validation PASS、VS-26 `pass=67 fail=0`、VS-28 `pass=69 fail=0`、VS-42 `pass=58 fail=0`、VS-45 `pass=15 fail=0`、VS-35 `pass=90 fail=0`、VS-23 `pass=93 fail=0`、VS-30 `pass=42 fail=0`、VS-36 `pass=160 fail=0`、VS-37再起動 write `pass=4`/verify `pass=46 fail=0`。CI buildとDevin ReviewはPR #295でPASS、新規指摘0件。実装レビュー子セッションはorg quotaで起動できなかったため、checklist自己レビュー（C3b/C7/C18/C19/D4/D6/D12/D105/D127/D132）を実施した。
 
 残件：effect実行はadapter内の既存処理で、typed effect lifecycleへの置き換えは#285。村報・予告文言の正典データ化とforecast個別層派生計算は#286。visual durationはblackout schema値の転用で、独立したvisual時間schemaは必要になれば#285以降で検討する。
+
+## HG-0108dの実装結果（Issue #285 / PR #297）
+
+`com.understory.chapter.effect`へtyped ending effect lifecycleを新設した。`EndingEffectHandler`は`reconcile`をdesired-state冪等で書き、完了時だけtrueを返す。完了の確定はdispatcher（`EndingEffectService`）の責務で、正本はeffect stateの`status`/`applied_schema_version`。`ChapterEndingService`本体は`farmBuilt`などの章専用fieldを見ず、schemaのeffect列を宣言順と`depends_on`に従ってregistryへ渡すだけになった。
+
+8typeを移行した：`moon_cycle`（月周期の冪等setter）、`farm_structure`（内部layout versionつき。骨格を壊さず隙間だけを埋めるupgrade repair）、`choice_world_difference`（完了後は再適用せずプレイヤー改変を食わない）、`rescuer_move`（entity data非同期読込のdeferred対応。完了後の位置enforceはadapter常駐挙動が同じreconcile本体を再利用。初回完了時だけ村の復帰演出とmeasurementのrescue段階を出す）、`move_letters`（机と手紙のdesired-state）、`village_report`（post_clearのtemplate IDを参照しframe/号labelから表題を組立て。template自体は発火しない）、`epilogue_visual`（schemaのchoice visual paletteとblackout時間を読み、編纂は重複行を足さない）、`rescuer_molder_rescue`。`GameplayAdapter`から`applyEndingEffects`/`ensureLegacyMigrations`を除去し、`MoonForestChapterAdapter`はboss/参加者/arena/救出enforce/個人評価だけへ痩せた。
+
+blackout countdownとeffect reconcileを分離した。幕が折れた瞬間に初回reconcile pass、以後20tickごと未完だけを再開し、すべて完了すると`worldEffectsApplied`が立つ。1tick内で依存連鎖が尽きるまで繰り返すため、epilogue等の依存effectも実質同tickへ連鎖する。未完が長引くときはeffect IDとdeps-ready/deps-waitingつきの診断ログを1200tick間隔で出す。legacy世界（d以前に`worldEffectsApplied`へ達した記録）は、status未記入の適用effectへcompletedを補記して二重発火を防ぎ、`maintainChapter`がlegacy migrationとschema version repairだけを行う。未登録effect typeは章validationでload failになり、contractの8entryはactive化した。
+
+検証：build PASS、fast gate PASS、VS-26 `pass=74 fail=0`（effect lifecycle fixture +7：再reconcile冪等・未完再開・blackout途中serialize roundtrip再開・legacy migration非二重発火）、VS-28 `pass=69 fail=0`、VS-36 `pass=160 fail=0`、VS-42 `pass=58 fail=0`、VS-23 `pass=93 fail=0`、VS-30 `pass=42 fail=0`、VS-35 `pass=90 fail=0`、VS-35再起動 `first 90/restart 67 fail=0`、VS-37再起動 `write 4/verify 46 fail=0`。CI buildとDevin ReviewはPR #297でPASS、新規指摘0件。実装レビュー子セッションはorg quotaで起動できなかったためchecklist自己レビューを実施し、空分岐・未使用importを修正した。
+
+残件：blackout途中の実サーバー再起動はserialize roundtrip fixtureで代替しており、live restartの直接証明ではない（完了後再起動はVS-37がカバー）。epilogue visualはclientへの一方通行で、発火と完了保存の間にcrashすると一度だけ重複しうる（cosmeticのみ）。move_lettersのconfig `from/to`と実配置（農園脇の机）の整合は#286の正典文言化へ繋ぐ。村書物/予告文言の正典データ化とforecast個別層派生計算は#286、loot table化は#287、test章証明は#288。
