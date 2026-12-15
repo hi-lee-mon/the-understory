@@ -31,6 +31,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   /understory discard_status    自分の捨て場生成状態と着弾/届き先解決を表示する
  *   /understory post_test         近くのL1ゴミ箱へ検証用の届きものを入れる
  *   /understory transfer          箱転移の往路を実行（国へ）
+ *   /understory specimen_book     画面見本台——手記画面をfixture頁で開く（HG-0109c）
+ *   /understory specimen_ending   画面見本台——結末綴じ画面をfixture payloadで開く（HG-0109c）
  */
 public final class DebugCommands {
 
@@ -147,6 +149,33 @@ public final class DebugCommands {
                     var id = TransferService.enterBin(player, player.getUUID(), player.blockPosition(), player.getServer());
                     ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
                             "転移実行——口ID: " + id.map(String::valueOf).orElse("失敗")), false);
+                    return 1;
+                }))
+
+                .then(Commands.literal("specimen_book").executes(ctx -> {
+                    // 画面見本台（HG-0109c）——fixture頁で手記画面を開く。見た目の基準画像を同じ条件で撮るための足場。
+                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                    java.util.List<String> pages = java.util.List.of(
+                            "小さな島に、ひとつの実が落ちました。月は、ずっとそれを見ていました。実は、だれにも摘まれないまま、島の土に還りました。種は、まだ眠っています。",
+                            "次の者へ——　帰りは、自分の箱の口からだ。　口は浜に残る。持ち去ると、閉まる。",
+                            "この頁は見本台の3枚目。頁送り・綴じ目・余白の見え方を同じ条件で確認するためのfixture。");
+                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                            new com.understory.network.OpenBookPayload(pages, 0));
+                    ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
+                            "見本台: 手記画面をfixture頁で開く"), false);
+                    return 1;
+                }))
+
+                .then(Commands.literal("specimen_ending").executes(ctx -> {
+                    // 画面見本台（HG-0109c）——fixture payloadで結末綴じ画面を開く。選択は生成7・欠片3/4の固定状態。
+                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                    net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player,
+                            new com.understory.network.OpenEndingScreenPayload("chapter01_moon_forest", "", "", 3, 4, true, 7L,
+                                    java.util.List.of(
+                                            new com.understory.network.OpenEndingScreenPayload.EndingChoice("full_moon", "月を満ちさせる", "満月の先"),
+                                            new com.understory.network.OpenEndingScreenPayload.EndingChoice("new_moon", "新月を受け入れる", "新月の先"))));
+                    ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
+                            "見本台: 結末綴じ画面をfixture payloadで開く（選択は送信しないこと——見本の画面を閉じるだけでよい）"), false);
                     return 1;
                 }));
 
