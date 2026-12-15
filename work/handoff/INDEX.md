@@ -15,12 +15,12 @@
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
 | [HG-0006](nodes/HG-0006-phase-boundary-risk-review.md) | workflow | 6 | Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する | Issue #7 | part_of→HG-0003 references→HG-0005 |
 | [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0108 |
+| [HG-0108](nodes/HG-0108-chapter-production-base.md) | implementation | 80 | 章schema v2・共通章状態・結末adapter/effect・村書物/予告・宝箱lootを7実装Issueで整え、第2章をデータ追加中心で作れるようにする | Issue #281/#282/#283/#284/#285/#286/#287/#288/#289/#140 | part_of→HG-0100 depends_on→HG-0107 blocks→HG-0200 next→HG-0109 |
 
 ## Pending
 
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
-| [HG-0108](nodes/HG-0108-chapter-production-base.md) | implementation | 80 | 共通章状態・章schema v2・JSON/generator/lintを作り、第2章をデータ追加中心で作れるようにする | Issue #140 | part_of→HG-0100 depends_on→HG-0107 blocks→HG-0200 next→HG-0109 |
 | [HG-0109](nodes/HG-0109-traceability-accessibility-ux.md) | workstream | 90 | 正典IDトレーサビリティ、docs/63コンフィグ、UI/UX事前レビューとshader検証を量産前に整える |  | part_of→HG-0100 depends_on→HG-0108 next→HG-0110 |
 | [HG-0110](nodes/HG-0110-multiplayer-owner-privacy-pattern.md) | implementation | 100 | 所有者限定データ・容器・UIを追加するたびに穴が出ないよう、同期/操作/描画の雛形とlintを作る |  | part_of→HG-0100 depends_on→HG-0109 next→HG-0111 |
 | [HG-0111](nodes/HG-0111-client-performance-verification.md) | verification | 110 | FPS/frame time/VRAM/実体数とshader 3系統+Distant Horizonsの検証行列を作る |  | part_of→HG-0100 depends_on→HG-0110 next→HG-0112 |
@@ -38,7 +38,7 @@
 |---|---|---:|---:|---|---|
 | [HG-0200](nodes/HG-0200-chapter2-gate.md) | workstream | 140 | Issue #140の第2章設計は、章量産基盤ができるまで開始しない | Issue #140 | part_of→HG-0100 depends_on→HG-0108 |
 | [HG-0207](nodes/HG-0207-github-security-settings.md) | release | 150 | dependency alerts・Dependabot security updates・private vulnerability reportingはAPI権限不足のため所有者がGitHub設定で有効化する必要がある |  | part_of→HG-0112 |
-| [HG-0202](nodes/HG-0202-approval-waiting-designs.md) | decision | 160 | Issue #39の没mob/没構造設計は要承認27件が残る。承認なしに正典確定や実装へ進めない | Issue #39 | part_of→HG-0002 references→HG-0109 |
+| [HG-0202](nodes/HG-0202-approval-waiting-designs.md) | decision | 160 | Issue #39の没mob/没構造設計は要承認27件が残り、#289の予告頁マルチ選択もユーザー判断待ち。承認なしに正典確定や実装方針の確定へ進めない | Issue #39/#289 | part_of→HG-0002 references→HG-0109 |
 | [HG-0206](nodes/HG-0206-environment-approval-waiting.md) | decision | 160 | 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない |  | part_of→HG-0002 references→HG-0004 |
 
 ## Completed

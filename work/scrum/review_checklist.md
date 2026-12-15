@@ -180,6 +180,9 @@
 - [ ] **D118 catalog/lintが並行する権威metadata同士を突合していないか**：event catalog・schema catalog・trigger表などで、分類JSON・docs表・実装constantは件数とIDだけでなくmethod/source/owner等の意味metadataまで一致させるか。片側の表記が正しくても、実装が hybrid で分類が client のような役割ズレをfailにしているか（既出事例：HG-0107h実装レビューで、lintがevent数だけを突合し、`inspect.lore` の分類method=clientと実装source=hybridの不一致を通しかけた型を検出）
 - [ ] **D119 分母単位を行・session・人・世界で取り違えていないか**：中央値や率の分母が正典で「人」「session」「event行」「world共有行」のどれかを確認し、再ログイン・受信者複写・SERVER行を別単位へ混入していないか。複数sessionをまたぐ人単位集計はtester/build/seedで畳み、session単位と人単位を別々に出すか（既出事例：HG-0107h実装レビューで、迷子発火のper-person中央値をper-session集計のまま出すと再ログインで過小評価される型を検出）
 - [ ] **D120 長い副作用の前にCLI/バッチ入力を全件validateしたか**：server起動・build・生成・外部送信など高コストまたは副作用のある処理へ入る前に、選択肢・runner mapping・path・重複の全件を検証しているか。途中の1件だけを実行開始後に未知入力で落とさないか（既出事例：検証gate改善レビューで、未知のmeasurement runnerを選んだfull gateがstandard buildへ入ってから失敗する型を検出）
+- [ ] **D127 静的templateと発行effectの所有権を分けているか**：村報・予告・記録など「型」と「発行/実行」を両方データ化するとき、template側が自分で発火しeffect側も発行して二重化していないか。templateは参照されるだけにし、発行・採番・副作用はeffect/serviceの責務へ寄せるか（既出事例：HG-0108設計自己レビューで、村報をpost_clear templateとeffectsの両方へ置くと二重発火しうる型を検出）
+- [ ] **D128 正本文言をruntime JSONへ写したまま検査しないでいないか**：docsの確定文をJSON/Javaへ転記するとき、写し間違いや後続修正のずれをlint/contractで止めていないか。canonical text idと代表文をcontract fixtureへ置き、runtime dataと照合するか（既出事例：HG-0108設計自己レビューで、村報・予告頁・結末記録がdocs/52確定文と一致しないままhardcodeされていることを検出）
+- [ ] **D129 段階導入contractのplanned entryを永久に許していないか**：schema先・consumer後の分割で未実装adapter/effectを登録する場合、active/plannedと対象Issueを区別し、最終証明Issueでplannedゼロを確認しているか。plannedを恒久的な免罪符にしないか（既出事例：HG-0108設計自己レビューで、schema v2だけ先に入れるとadapter/effect registry未実装のままlintとruntime validationが衝突する型を検出）
 
 ## E. 受入れ条件の質
 
@@ -384,3 +387,4 @@
 | D122 未定義fallback定数の潜在化 | 計測contract実装レビューで検出した、主入力が非空の間だけ存在しないfallback定数参照が隠れる型。default/欠損経路を直接selftestする | 2026-12-15 |
 | D123 状態更新時のgraph next陳腐化、D124 機械抽出固定節への自由文混入 | HG-0305実装レビューで検出した、active nodeのnextが完了nodeへ残る型と、固定3項目の後へ見出しなしで説明文/code fenceを置きbriefが詳細を巻き込む型。状態遷移時はnextを更新し、固定節の後は必ず詳細見出しへ落とす | 2026-12-15 |
 | D125 機械migrationによる意味日付の進めすぎ、D126 selector/生成viewのfilter分岐 | HG-0305実装レビューで検出した、schema機械移行で完了nodeのupdatedを進め生成STATEの直近順を壊す型と、brief actionableがSTATEのstanding/type除外とずれる型。意味ある状態確認日とfile更新を分け、表示filterは共通helperへ寄せる | 2026-12-15 |
+| D127 静的templateと発行effectの所有権混同、D128 正本文言の無検査転記、D129 段階導入planned entryの恒久化 | HG-0108設計自己レビューで検出した、村報template/effect二重発火・docs/52文言ずれ・schema先行時のregistry contract衝突の型。発行責務をeffectへ寄せ、canonical text contractとplanned消化条件を持つ | 2026-12-15 |
