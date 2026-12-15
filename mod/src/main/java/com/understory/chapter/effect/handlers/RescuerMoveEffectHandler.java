@@ -30,10 +30,7 @@ public class RescuerMoveEffectHandler implements EndingEffectHandler {
 
     @Override
     public boolean reconcile(Context context) {
-        boolean completed = reconcileElder(context.level(), context.record());
-        if (completed) {
-        }
-        return completed;
+        return reconcileElder(context.level(), context.record());
     }
 
     /**
