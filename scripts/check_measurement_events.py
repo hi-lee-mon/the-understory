@@ -3,7 +3,7 @@
 
 docs/41 §3.2-2/§6.6、`MeasurementEvents`、client echo whitelist、
 trigger table、`work/measurement/event_classification.json` を突合し、
-48 event全件が implemented/manual/justified_deferred へ分類されていることを検査する。
+49 event全件が implemented/manual/justified_deferred へ分類されていることを検査する。
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ EVENT_NAME = re.compile(r"^[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+$")
 JAVA_EVENT = re.compile(r'public static final String (\w+) = "([^"]+)";')
 JAVA_SOURCE = re.compile(r'Map\.entry\((\w+), "(server|client|hybrid|observer)"\)')
 ECHO_KIND = re.compile(r"^\s*([A-Z][A-Z0-9_]*)\(\d+\)([,;])", re.MULTILINE)
-EXPECTED_EVENTS = 48
+EXPECTED_EVENTS = 49
 EXPECTED_ECHO_KINDS = {"FPS_SAMPLE", "UI_BIND_CLOSE", "INSPECT_LORE", "SE_FIRED", "SYNC_ECHO"}
 CLIENT_EVENT_ECHO = {
     "inspect.lore": "INSPECT_LORE",
@@ -200,11 +200,11 @@ def check() -> int:
     echoes = echo_kinds(errors)
 
     if docs and len(docs) != EXPECTED_EVENTS:
-        errors.append(f"docs/41のevent数は48である必要があります count={len(docs)} missing_or_extra={sorted(docs)}")
+        errors.append(f"docs/41のevent数は49である必要があります count={len(docs)} missing_or_extra={sorted(docs)}")
     if java and len(java) != EXPECTED_EVENTS:
-        errors.append(f"MeasurementEventsのevent数は48である必要があります count={len(java)}")
+        errors.append(f"MeasurementEventsのevent数は49である必要があります count={len(java)}")
     if len(classifications) != EXPECTED_EVENTS:
-        errors.append(f"event_classification.jsonは48件分類する必要があります count={len(classifications)}")
+        errors.append(f"event_classification.jsonは49件分類する必要があります count={len(classifications)}")
 
     for name, rows in (("docs/41", docs), ("MeasurementEvents", java), ("event_classification", set(classifications))):
         if not rows:
@@ -255,7 +255,7 @@ def check() -> int:
     for row in deferred:
         related = row.get("related_event")
         if related not in java:
-            errors.append(f"deferred capabilityのrelated_eventが48 eventへありません: {row.get('id')} related={related}")
+            errors.append(f"deferred capabilityのrelated_eventが49 eventへありません: {row.get('id')} related={related}")
 
     validate_trigger_table(errors)
 
@@ -342,7 +342,7 @@ def selftest() -> int:
             1,
         ), encoding="utf-8")
         extra_event = run()
-        if extra_event.returncode == 0 or "event数は48" not in extra_event.stdout:
+        if extra_event.returncode == 0 or "event数は49" not in extra_event.stdout:
             print("selftest failed: extra MeasurementEvents entry was not detected", file=sys.stderr)
             return 1
 

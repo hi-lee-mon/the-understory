@@ -897,9 +897,7 @@
     },
     "se.server_fired": {
       "aggregation": [],
-      "optional": {
-        "entity": {}
-      },
+      "optional": {},
       "required": {
         "layer": {},
         "sound_id": {}
