@@ -309,9 +309,18 @@ public final class UnderstoryContentManager {
                     }
                     java.util.Set<String> choiceIds = new java.util.HashSet<>();
                     ending.choices().forEach(choice -> choiceIds.add(choice.id()));
+                    java.util.Set<String> effectIds = new java.util.HashSet<>();
+                    chapter.effects().forEach(effect -> effectIds.add(effect.id()));
                     for (var effect : chapter.effects()) {
                         if (effect.targetChoices().isEmpty() || !choiceIds.containsAll(effect.targetChoices())) {
                             throw new IllegalStateException("effect target_choicesをending choicesへ解決できません: " + entry.getKey() + " effect=" + effect.id());
+                        }
+                        // 未登録typeはload fail——planned仮値のまま実行系へ流れないようにする（checklist D129）。
+                        if (com.understory.chapter.effect.EndingEffectRegistry.handler(effect.type()).isEmpty()) {
+                            throw new IllegalStateException("effect typeがregistryへ未登録です: " + entry.getKey() + " effect=" + effect.id() + " type=" + effect.type());
+                        }
+                        if (!effectIds.containsAll(effect.dependsOn())) {
+                            throw new IllegalStateException("effect depends_onを同じ章のeffectへ解決できません: " + entry.getKey() + " effect=" + effect.id());
                         }
                     }
                 });

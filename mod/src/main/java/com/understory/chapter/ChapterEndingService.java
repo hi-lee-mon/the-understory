@@ -9,10 +9,8 @@ import com.understory.item.UnderstoryDataComponents;
 import com.understory.item.UnderstoryItems;
 import com.understory.measurement.MeasurementGameplayService;
 import com.understory.network.EndingBlackoutPayload;
-import com.understory.network.EndingVisualPayload;
 import com.understory.network.OpenEndingScreenPayload;
 import com.understory.village.VillageProgressData;
-import com.understory.world.SharedChronicleData;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -32,9 +30,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * HG-0108c：結末綴じ・幕切れ・綴じ判定のサーバー権威骨格。章汎化済み——
+ * HG-0108c/d：結末綴じ・幕切れ・綴じ判定のサーバー権威骨格。章汎化済み——
  * 章ID文字列・ボス実装・結末enum・欠片ID列挙へ依存せず、章schemaとgameplay adapterから解決する。
- * 章固有の世界差分effectはadapterへ委譲し、HG-0108dのtyped effectへ移しやすい境界を保つ。
+ * effect実行はtyped effect lifecycle（`EndingEffectService`）へ委譲し、本体は綴じ・暗転・画面の権威だけを担う。
  */
 public final class ChapterEndingService {
     private ChapterEndingService() {
@@ -54,20 +52,33 @@ public final class ChapterEndingService {
             ChapterProgressData.ChapterRecord record = progress.chapter(chapterId);
             if (server.getTickCount() % 20 == 0) {
                 ensureFinalPageAfterDefeat(server, progress, chapter, adapter, record);
-                adapter.ensureLegacyMigrations(server, progress, record);
+                com.understory.chapter.effect.EndingEffectService.maintainChapter(server, chapter, record);
             }
             adapter.tickChapter(server, progress, chapter, record);
             if (record.isBound() && !record.worldEffectsApplied) {
                 int soundInterval = chapter.ending().map(e -> e.blackout().soundIntervalTicks()).orElse(40);
+                boolean justEnded = false;
                 if (record.blackoutTicksRemaining > 0) {
                     if (soundInterval > 0 && record.blackoutTicksRemaining % soundInterval == 0) {
                         playBindingSound(server, 0.4F);
                     }
                     record.blackoutTicksRemaining--;
                     progress.markDirty();
+                    if (record.blackoutTicksRemaining <= 0) {
+                        justEnded = true;
+                        MeasurementGameplayService.recordSequenceStep(server, chapterRecordAudience(server, chapterId), "curtain");
+                    }
                 }
                 if (record.blackoutTicksRemaining <= 0 || now >= record.blackoutEndsAt) {
-                    applyWorldEffects(server, progress, chapter, adapter, record);
+                    // blackout countdownとeffect reconcileは分離している。幕が折れた瞬間に初回pass、
+                    // 以後は20tickごとに未完effectだけを再開する。途中でサーバーが止まっても再開できる。
+                    if (justEnded || server.getTickCount() % 20 == 0) {
+                        if (com.understory.chapter.effect.EndingEffectService.reconcileChapter(server, chapter, record)) {
+                            record.worldEffectsApplied = true;
+                        }
+                        progress.markDirty();
+                    }
+                    com.understory.chapter.effect.EndingEffectService.diagnoseStalled(server, chapter, record);
                 }
             }
         }
@@ -362,53 +373,6 @@ public final class ChapterEndingService {
         }
     }
 
-    /** 幕開け：章固有effectはadapterへ委譲し、本体はgeneration・記録・visual同期だけを担う。 */
-    private static void applyWorldEffects(MinecraftServer server, ChapterProgressData progress,
-                                          ContentDefinitions.ChapterDefinition chapter, GameplayAdapter adapter,
-                                          ChapterProgressData.ChapterRecord record) {
-        ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
-        if (level == null) {
-            return;
-        }
-        String chapterId = chapter.canonicalId();
-        MeasurementGameplayService.recordSequenceStep(server, chapterRecordAudience(server, chapterId), "curtain");
-        adapter.applyEndingEffects(server, progress, chapter, record);
-        record.worldEffectsApplied = true;
-        progress.markDirty();
-
-        SharedChronicleData.get(server).addEntry(record.binderName + "が" + chapterId + "を" + record.ending + "で綴じた");
-        String palette = resolvePalette(chapter, record.ending);
-        int visualTicks = chapter.ending().map(e -> e.blackout().durationTicks()).orElse(200);
-        String epilogueHook = measurementHook(chapter, "epilogue_viewed");
-        List<ServerPlayer> visualRecipients = new ArrayList<>();
-        for (ServerPlayer online : playersInUnderstory(server)) {
-            if (online.level().dimension() == UnderstoryLevelStems.THE_UNDERSTORY_LEVEL) {
-                visualRecipients.add(online);
-                PacketDistributor.sendToPlayer(online, new EndingVisualPayload(chapterId, record.ending, palette, visualTicks));
-                online.sendSystemMessage(Component.literal("幕が開いた。色と動きと音が、村へ戻ってくる。"));
-                if (!epilogueHook.isEmpty()) {
-                    MeasurementGameplayService.fireMomentsForHook(online, epilogueHook);
-                }
-            }
-        }
-        com.understory.measurement.MeasurementService.of(server).sendSyncMarker(visualRecipients, "scene_end");
-        MeasurementGameplayService.recordSequenceStep(server, visualRecipients, "color_return");
-    }
-
-    /** 選択肢schemaのvisual paletteキーを引く。色そのものの決定はclient側のpalette解決。 */
-    private static String resolvePalette(ContentDefinitions.ChapterDefinition chapter, String endingId) {
-        if (chapter.ending().isEmpty()) {
-            return "";
-        }
-        for (ContentDefinitions.EndingChoiceDefinition choice : chapter.ending().get().choices()) {
-            if (choice.id().equals(endingId) && choice.visual().isJsonObject()
-                    && choice.visual().getAsJsonObject().has("palette")) {
-                return choice.visual().getAsJsonObject().get("palette").getAsString();
-            }
-        }
-        return "";
-    }
-
     private static String measurementHook(ContentDefinitions.ChapterDefinition chapter, String key) {
         if (chapter.postClear().isPresent() && chapter.postClear().get().measurementHooks().isJsonObject()
                 && chapter.postClear().get().measurementHooks().getAsJsonObject().has(key)) {
@@ -457,18 +421,5 @@ public final class ChapterEndingService {
             player.serverLevel().sendParticles(player, net.minecraft.core.particles.ParticleTypes.END_ROD, false,
                     point.x, point.y, point.z, 2, 0.04D, 0.04D, 0.04D, 0.0D);
         }
-    }
-
-    /** 既存worldのlegacy farm補正は章adapter側の責務。検証との互換入口だけ残す。 */
-    public static boolean ensureLegacyFarmMigrated(MinecraftServer server) {
-        ChapterProgressData progress = ChapterProgressData.get(server);
-        boolean migrated = false;
-        for (GameplayAdapters.ChapterContext context : GameplayAdapters.activeChapters(server)) {
-            if (context.adapter() instanceof MoonForestChapterAdapter moonForest) {
-                migrated |= moonForest.ensureLegacyFarmMigrated(server, progress,
-                        progress.chapter(context.chapter().canonicalId()));
-            }
-        }
-        return migrated;
     }
 }

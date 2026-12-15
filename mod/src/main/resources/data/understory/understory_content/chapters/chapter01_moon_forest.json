@@ -238,7 +238,8 @@
         "rescuer_move"
       ],
       "config": {
-        "template": "chapter01_first_issue"
+        "template": "chapter01_first_issue",
+        "report_type": "rescuer_arrival"
       }
     },
     {

@@ -110,6 +110,7 @@ public final class Vs26ChapterEndingVerification {
             verifyEndingBranch(check, server, level, progress, cycle, binder, witness, binderPackets,
                     ChapterProgressData.ENDING_NEW_MOON);
             verifyBooks(check, server, binder, binderPackets);
+            verifyEffectLifecycle(check, server, level, progress, binder);
         } catch (Exception e) {
             check.expect(false, "検証で例外が発生しない");
             TheUnderstory.LOGGER.error("[VS-26] verification exception", e);
@@ -389,6 +390,94 @@ public final class Vs26ChapterEndingVerification {
             }
         }
         return count;
+    }
+
+    /**
+     * HG-0108d：typed effect lifecycleの冪等性・途中再開・serialization経由の再起動再開・legacy migrationを固定する。
+     * 呼び出し時点ではnew_moon branchが完了済み。最後にrecordをresetして後続検証へ影響を残さない。
+     */
+    private static void verifyEffectLifecycle(VerificationChecker check, MinecraftServer server, ServerLevel level,
+                                              ChapterProgressData progress, ServerPlayer binder) {
+        var chapter = UnderstoryContentManager.chapter(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, ChapterProgressData.CHAPTER01_CANONICAL));
+        ChapterProgressData.ChapterRecord record = progress.chapter(ChapterProgressData.CHAPTER01_CANONICAL);
+
+        // 1. 完了済みrecordへの再reconcileは実体・村報・編纂を重複させない（desired-stateの冪等性）。
+        int displaysBefore = countEndingDisplays(level);
+        int reportsBefore = VillageReportData.get(server).entryCount();
+        int chronicleBefore = com.understory.world.SharedChronicleData.get(server).entries().size();
+        for (int i = 0; i < 3; i++) {
+            com.understory.chapter.effect.EndingEffectService.reconcileChapter(server, chapter, record);
+        }
+        check.expect(displaysBefore == countEndingDisplays(level)
+                        && reportsBefore == VillageReportData.get(server).entryCount()
+                        && chronicleBefore == com.understory.world.SharedChronicleData.get(server).entries().size(),
+                "effect lifecycle: 完了済みrecordの再reconcileは表示実体・村報・編纂を重複させない");
+
+        // 2. epilogueだけ未完のcrash相当状態から、依存が揃っていれば再開して完了できる。編纂は二重化しない。
+        record.effectStateForWrite("epilogue_new").remove("status");
+        com.understory.chapter.effect.EndingEffectService.reconcileChapter(server, chapter, record);
+        check.expect("completed".equals(record.effectState("epilogue_new").getString("status"))
+                        && chronicleBefore == com.understory.world.SharedChronicleData.get(server).entries().size(),
+                "effect lifecycle: 未完effectは再開で完了し編纂を二重に増やさない");
+
+        // 3. blackout途中の再起動相当（serialize roundtrip）でも、残りの暗転とeffectが欠落せず進む。
+        resetRecord(record);
+        MoonWolfService.data(server).state(com.understory.encounter.MoonWolfData.CombatState.COMPLETED);
+        selectEnding(binder, "full_moon");
+        check.expect(record.isBound() && record.blackoutTicksRemaining > 0,
+                "effect lifecycle: fixtureとして結末を綴り暗転へ入れる");
+        for (int i = 0; i < 100; i++) {
+            ChapterEndingService.tick(server);
+        }
+        check.expect(!record.worldEffectsApplied && record.blackoutTicksRemaining > 0,
+                "effect lifecycle: blackout途中ではeffectもworldEffectsAppliedも未適用");
+        CompoundTag saved = progress.save(new CompoundTag(), server.overworld().registryAccess());
+        progress.restoreFrom(saved, server.overworld().registryAccess());
+        record = progress.chapter(ChapterProgressData.CHAPTER01_CANONICAL);
+        check.expect(record.isBound() && record.blackoutTicksRemaining > 0 && record.blackoutTicksRemaining <= 100,
+                "effect lifecycle: 再起動相当の読込で暗転残りが保持される");
+        int displaysBeforeResume = countEndingDisplays(level);
+        for (int i = 0; i < 130; i++) {
+            ChapterEndingService.tick(server);
+        }
+        check.expect(record.worldEffectsApplied
+                        && record.effectFlag("farm_full", "built")
+                        && record.effectFlag("rescuer_move", "completed")
+                        && "completed".equals(record.effectState("epilogue_full").getString("status"))
+                        && countEndingDisplays(level) == displaysBeforeResume,
+                "effect lifecycle: blackout途中の再起動後もeffectが欠落・重複せず完了する");
+
+        // 4. legacy migration：worldEffectsApplied済みでstatus未記入の旧recordへcompletedを補記し、二重発火しない。
+        resetRecord(record);
+        record = progress.chapter(ChapterProgressData.CHAPTER01_CANONICAL);
+        record.ending = ChapterProgressData.ENDING_FULL_MOON;
+        record.binderName = "migration_fixture";
+        record.worldEffectsApplied = true;
+        record.setEffectFlag("farm_full", "built", true);
+        record.setEffectInt("farm_full", "farm_schema_version", 2);
+        record.setEffectFlag("rescuer_move", "completed", true);
+        int chronicleBeforeMigration = com.understory.world.SharedChronicleData.get(server).entries().size();
+        int reportsBeforeMigration = VillageReportData.get(server).entryCount();
+        com.understory.chapter.effect.EndingEffectService.maintainChapter(server, chapter, record);
+        boolean allCompleted = true;
+        for (var effect : com.understory.chapter.effect.EndingEffectService.applicableEffects(chapter, record.ending)) {
+            if (!"completed".equals(record.effectState(effect.id()).getString("status"))) {
+                allCompleted = false;
+            }
+        }
+        check.expect(allCompleted
+                        && chronicleBeforeMigration == com.understory.world.SharedChronicleData.get(server).entries().size()
+                        && reportsBeforeMigration == VillageReportData.get(server).entryCount()
+                        && countEndingDisplays(level) == displaysBeforeResume,
+                "effect lifecycle: legacy recordへ完了を補記するだけでeffectを再発火しない");
+
+        resetRecord(record);
+    }
+
+    private static int countEndingDisplays(ServerLevel level) {
+        return level.getEntitiesOfClass(SalvageObjectEntity.class,
+                new AABB(-130, 40, -60, 430, 130, 130),
+                entity -> entity.placementId() != null && entity.placementId().startsWith("chapter01_") && !entity.isRemoved()).size();
     }
 
     private static void verifyBooks(VerificationChecker check, MinecraftServer server, ServerPlayer binder,

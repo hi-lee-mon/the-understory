@@ -202,51 +202,43 @@
       "entries": [
         {
           "id": "moon_cycle",
-          "status": "planned",
-          "scope": "production",
-          "target_issue": 285
+          "status": "active",
+          "scope": "production"
         },
         {
           "id": "farm_structure",
-          "status": "planned",
-          "scope": "production",
-          "target_issue": 285
+          "status": "active",
+          "scope": "production"
         },
         {
           "id": "choice_world_difference",
-          "status": "planned",
-          "scope": "production",
-          "target_issue": 285
+          "status": "active",
+          "scope": "production"
         },
         {
           "id": "rescuer_move",
-          "status": "planned",
-          "scope": "production",
-          "target_issue": 285
+          "status": "active",
+          "scope": "production"
         },
         {
           "id": "move_letters",
-          "status": "planned",
-          "scope": "production",
-          "target_issue": 285
+          "status": "active",
+          "scope": "production"
         },
         {
           "id": "village_report",
-          "status": "planned",
-          "scope": "production",
-          "target_issue": 285
+          "status": "active",
+          "scope": "production"
         },
         {
           "id": "epilogue_visual",
-          "status": "planned",
-          "scope": "production",
-          "target_issue": 285
+          "status": "active",
+          "scope": "production"
         },
         {
           "id": "rescuer_molder_rescue",
-          "status": "planned",
-          "scope": "production",
-          "target_issue": 285
+          "status": "active",
+          "scope": "production"
         },
         {
           "id": "test_chapter_clear",

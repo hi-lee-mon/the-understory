@@ -1206,9 +1206,11 @@ public final class Vs35StructureVillageVerification {
         record.setEffectFlag("farm_full", "built", true);
         record.setEffectInt("farm_full", "farm_schema_version", 1);
         record.ending = ChapterProgressData.ENDING_FULL_MOON;
-        boolean migrated = ChapterEndingService.ensureLegacyFarmMigrated(server);
-        check.expect(migrated && record.effectInt("farm_full", "farm_schema_version") == 2,
-                "farmBuilt済み既存ワールドでもserver tick側のschema移行が走る");
+        var chapter = UnderstoryContentManager.chapter(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                com.understory.TheUnderstory.MODID, ChapterProgressData.CHAPTER01_CANONICAL));
+        com.understory.chapter.effect.EndingEffectService.maintainChapter(server, chapter, record);
+        check.expect(record.effectInt("farm_full", "farm_schema_version") == 2,
+                "farmBuilt済み既存ワールドでもeffect保守passのschema移行が走る");
         if (level != null) {
             BlockPos center = new BlockPos(-89, 64, 33);
             int smallItems = 0;

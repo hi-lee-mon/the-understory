@@ -212,8 +212,11 @@ public final class Vs11SchemaVerification {
                         && ContentRegistries.RESCUER_BEHAVIORS.contains("move_to_village")
                         && ContentRegistries.GAMEPLAY_ADAPTERS.contains("moon_wolf_chapter01")
                         && !ContentRegistries.GAMEPLAY_ADAPTERS.contains("chapter02_test")
-                        && ContentRegistries.ENDING_EFFECT_TYPES.isEmpty(),
-                "content registry: activeなkind/role/behavior/adapterを登録しplanned機構を本番登録しない");
+                        && ContentRegistries.ENDING_EFFECT_TYPES.containsAll(java.util.List.of(
+                                "moon_cycle", "farm_structure", "choice_world_difference", "rescuer_move",
+                                "move_letters", "village_report", "epilogue_visual", "rescuer_molder_rescue"))
+                        && !ContentRegistries.ENDING_EFFECT_TYPES.contains("test_chapter_clear"),
+                "content registry: activeなkind/role/behavior/adapter/effect typeを登録しplanned機構を本番登録しない");
         ContentDefinitions.GuidanceChannelDefinition guidance = UnderstoryContentManager.guidanceChannels().get(GUIDANCE_BEACH);
         check.expect(guidance != null
                         && guidance.primaryChannels().contains("C1")

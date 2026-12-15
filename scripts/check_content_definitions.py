@@ -1021,7 +1021,10 @@ def selftest(content_root: Path, schema_root: Path) -> int:
         root, schema = copy_inputs(content_root, schema_root, tmp_path / "planned-no-issue")
         contract_path = schema / "content_registry_contract.json"
         def planned_no_issue(d):
-            d["registries"]["ending_effect_type"]["entries"][0].pop("target_issue", None)
+            for entry in d["registries"]["ending_effect_type"]["entries"]:
+                if entry.get("status") == "planned":
+                    entry.pop("target_issue", None)
+                    break
         mutate_json(contract_path, planned_no_issue)
         results.append(expect_failure("planned entry対象Issue欠落", root, schema, "target_issueが必要"))
 

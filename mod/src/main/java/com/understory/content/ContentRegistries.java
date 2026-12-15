@@ -24,9 +24,11 @@ public final class ContentRegistries {
 
     public static final Set<String> RESCUER_BEHAVIORS = Set.of("move_to_village");
 
-    /** HG-0108c：第1章adapterをactive化。ENDING_EFFECT_TYPESはdでtyped lifecycleへ移すまで空のまま。 */
+    /** HG-0108d：第1章adapterと8つの結末effect typeをactive化。test effectはgで注入するまで登録しない。 */
     public static final Set<String> GAMEPLAY_ADAPTERS = Set.of("moon_wolf_chapter01");
-    public static final Set<String> ENDING_EFFECT_TYPES = Set.of();
+    public static final Set<String> ENDING_EFFECT_TYPES = Set.of(
+            "moon_cycle", "farm_structure", "choice_world_difference", "rescuer_move",
+            "move_letters", "village_report", "epilogue_visual", "rescuer_molder_rescue");
 
     private ContentRegistries() {
     }
