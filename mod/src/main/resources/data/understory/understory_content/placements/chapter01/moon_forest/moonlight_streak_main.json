@@ -6,5 +6,6 @@
     "name": "letter_path_entrance",
     "offset": { "x": 0, "y": 0, "z": 0 }
   },
-  "subject": "main_path"
+  "subject": "main_path",
+  "content_owner": "chapter01_moon_forest"
 }

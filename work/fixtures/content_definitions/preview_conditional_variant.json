@@ -1,0 +1,11 @@
+{
+  "schema": "preview_conditional_variant/v1",
+  "scope": "test",
+  "target_chapter": "understory:chapter05_unsung_tower",
+  "required_lore_ids": [
+    "understory:chapter04_original_material",
+    "understory:chapter04_rune_notice"
+  ],
+  "narrator_line": "test fixture: narrator line shape only",
+  "edge_asset_id": "understory:preview/test_conditional_edge"
+}

@@ -16,5 +16,6 @@
   "owner_name": "先達",
   "origin_type": "origin_object",
   "flavor": "先達が残していった農具",
-  "discarded_location": "現実"
+  "discarded_location": "現実",
+  "content_owner": "chapter01_moon_forest"
 }

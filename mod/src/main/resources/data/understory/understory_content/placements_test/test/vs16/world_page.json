@@ -10,5 +10,6 @@
   "layer": "world_unique",
   "lore_page_id": "understory:chapter01_fragment1",
   "verification_id": "vs16",
-  "verification_only": true
+  "verification_only": true,
+  "content_owner": "test"
 }

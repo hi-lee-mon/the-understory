@@ -12,5 +12,6 @@
   },
   "item_id": "minecraft:paper",
   "layer": "world_unique",
-  "lore_page_id": "understory:chapter01_letter_scrap"
+  "lore_page_id": "understory:chapter01_letter_scrap",
+  "content_owner": "chapter01_moon_forest"
 }

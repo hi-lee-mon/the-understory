@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "entries": {
+    "TX-01-NOMI02": {
+      "kind": "preview_shared_direction",
+      "targets": {
+        "understory:chapter02_unread_harbor": {
+          "narrator_line": "あっちの方角、紙と潮の匂いがするよ",
+          "voice_fragment": "「届けるのが役目です」",
+          "base_vocabulary": "手紙",
+          "palette": "錆・古紙・潮風の白",
+          "scene": "霧に積もる手紙の山と一点の残火"
+        },
+        "understory:chapter03_unheld_square": {
+          "narrator_line": "あっちの方角、にぎやかな気配がするよ",
+          "voice_fragment": "「はじまるよ」",
+          "base_vocabulary": "祭り",
+          "palette": "褪せた祭り色・提灯の残光",
+          "scene": "誰もいない舞台に提灯だけが灯る一コマ"
+        },
+        "understory:chapter04_unchosen_mine": {
+          "narrator_line": "あっちの方角、なんか響いてるよ。……鉄っぽい音がするんだ。遠くから、ずっと",
+          "voice_fragment": "「——今日も掘る。掘るしかない」",
+          "base_vocabulary": "日誌",
+          "palette": "鈍い鉱石の輝き・土と鉄",
+          "scene": "「使えない」の山の底に、灯りと風が漏れる一コマ"
+        }
+      }
+    },
+    "TX-03-NOMI02": {
+      "kind": "preview_target",
+      "target": "understory:chapter04_unchosen_mine",
+      "narrator_line": "あっちの方角、なんか響いてるよ。……鉄っぽい音がするんだ。遠くから、ずっと",
+      "voice_fragment": "「——今日も掘る。掘るしかない」",
+      "base_vocabulary": "日誌",
+      "palette": "鈍い鉱石の輝き・土と鉄",
+      "scene": "「使えない」の山の底に、灯りと風が漏れる一コマ"
+    },
+    "TX-04-NOMI02": {
+      "kind": "preview_target",
+      "target": "understory:chapter05_unsung_tower",
+      "narrator_line": "あの方角——変なんだよ。音が、ないみたい。……いや、ある。あったはずなんだ",
+      "voice_fragment": "",
+      "conditional_narrator_line": "あの方角——変なんだよ。音が、ないみたい。……いや、ある。あったはずなんだ。——その先にも、白い気配。気のせいかな",
+      "base_vocabulary": "歌",
+      "palette": "白亜・無音の響き・鐘の陰",
+      "scene": "白い針の塔と、連なる鐘の列の一コマ"
+    },
+    "TX-05-NOMI02": {
+      "kind": "preview_target",
+      "target": "understory:final_seat",
+      "pages": [
+        "つぎの　ゆきさき。\nよどみの　みなもと――\nいちばん　おくの　ところ。\n\nまえから　みえていた。\nしろっぽい　くぼみの　ところ。",
+        "つぎに　あんたが　ゆくのは\nここだ。"
+      ],
+      "binding_note": "（――この頁だけ、綴じ目の食い込みがほかより深い）",
+      "palette": "白紙・最初の色",
+      "scene": "岬からずっと見えていた白っぽい場所"
+    },
+    "TX-END-REC01": {
+      "kind": "ending_record",
+      "choice": "full_moon",
+      "label": "月を満ちさせる",
+      "record_main_line": "あんたは月を満ちさせた。",
+      "body_pages": [
+        "満月の夜、大実の木の実は摘まれた。止まっていた月は、また満ち欠けを始めた。"
+      ],
+      "unchosen_echo": "選ばれなかった結末「新月を受け入れる」も、この頁の端に残る。"
+    },
+    "TX-END-REC02": {
+      "kind": "ending_record",
+      "choice": "new_moon",
+      "label": "新月を受け入れる",
+      "record_main_line": "あんたは新月を受け入れた。",
+      "body_pages": [
+        "欠けた月の下で、別の収穫は祝われた。林は琥珀の灯りに替わった。"
+      ],
+      "unchosen_echo": "選ばれなかった結末「月を満ちさせる」も、この頁の端に残る。"
+    },
+    "TX-VIL-NP02": {
+      "kind": "village_report",
+      "first_issue_label": "第1号",
+      "first_headline": "月の林のおじいさんが村に来てくれました——畑を開きます"
+    },
+    "TX-VIL-NP01": {
+      "kind": "village_report_frame",
+      "paper_name": "むらだより",
+      "issuer": "拾い人の村・村報発行所",
+      "intro": "村にまた、新しい話が届きました。",
+      "sections": [
+        "村便り",
+        "拾い人便り",
+        "届きもの欄"
+      ],
+      "closing": "次号も、また届くはず。"
+    }
+  }
+}

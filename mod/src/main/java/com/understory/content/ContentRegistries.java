@@ -1,0 +1,33 @@
+package com.understory.content;
+
+import java.util.Set;
+
+/**
+ * HG-0108a：静的contentが参照する機構の実行側registry。
+ * structure kind/NPC role/rescuer behaviorは現行実装でactive。
+ * gameplay adapter/ending effectはHG-0108c/dで登録実装へ移すため、ここでは契約上の器だけを置く。
+ */
+public final class ContentRegistries {
+    public static final Set<String> STRUCTURE_KINDS = Set.of(
+            "common_bin_shelter", "common_discard_site", "archive", "newspaper_office",
+            "bulletin_board", "listening_place", "edge_resident_home", "visitor_lodging",
+            "training_hall", "training_ground", "naming_stand",
+            "moon_letter_entrance", "moon_approach_path", "moon_orchard", "moon_view_hut",
+            "moon_twice_storage", "moon_predecessor_camp", "moon_reading_hill_stone", "moon_arena_pedestal",
+            "moon_islet_shrine", "moon_shallows_marker", "moon_forest_shallows_driftage",
+            "moon_density_main", "moon_density_orchard_edge", "moon_density_shortcut",
+            "moon_density_detour", "moon_density_hill");
+
+    public static final Set<String> NPC_ROLES = Set.of(
+            "village_elder", "scrap_child", "moon_viewing_elder",
+            "reef_resident_flee", "reef_resident_watch", "reef_resident_pick");
+
+    public static final Set<String> RESCUER_BEHAVIORS = Set.of("move_to_village");
+
+    /** HG-0108c/dで実装されるまでactive登録は空。contract上のplanned entryはruntimeへ登録しない。 */
+    public static final Set<String> GAMEPLAY_ADAPTERS = Set.of();
+    public static final Set<String> ENDING_EFFECT_TYPES = Set.of();
+
+    private ContentRegistries() {
+    }
+}

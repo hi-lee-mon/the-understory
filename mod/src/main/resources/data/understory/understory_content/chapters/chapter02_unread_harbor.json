@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "implementation_status": "planned",
+  "canonical_id": "chapter02_unread_harbor",
+  "progression": {
+    "kind": "free_order",
+    "order": 2
+  },
+  "narrative_form": "letter",
+  "primary_channel": "C1",
+  "reefs": [
+    "understory:unread_harbor"
+  ],
+  "place_sequence": [],
+  "rescuer": {
+    "id": "lighthouse_keeper",
+    "display_name": "灯台守",
+    "behavior": "move_to_village",
+    "home_structure": ""
+  },
+  "effects": [],
+  "content_metrics": {
+    "chapter_item_ids": []
+  },
+  "verification": {
+    "suites": [],
+    "fixtures": [],
+    "measurement_trigger_files": [],
+    "notes": "planned shell; gameplay/contentは後続章Issueで実装"
+  }
+}

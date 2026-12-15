@@ -30,7 +30,6 @@ public final class Vs06LayoutVerification {
     private static final ResourceLocation DRIFT_BEACH = id("drift_beach");
     private static final ResourceLocation MOON_FOREST = id("moon_forest");
     private static final ResourceLocation MOONLIT_ISLET = id("moonlit_islet");
-    private static final ResourceLocation DUMMY_NEXT_REEF = id("dummy_next_reef");
     private static final ResourceLocation UNREAD_HARBOR = id("unread_harbor");
     private static final ResourceLocation UNHELD_SQUARE = id("unheld_square");
     private static final ResourceLocation UNCHOSEN_MINE = id("unchosen_mine");
@@ -77,8 +76,8 @@ public final class Vs06LayoutVerification {
         Map<ResourceLocation, ReefLayoutDefinition> layouts = UnderstoryContentManager.reefLayouts();
         check.expect(layouts.containsKey(DRIFT_BEACH) && layouts.containsKey(MOON_FOREST) && layouts.containsKey(MOONLIT_ISLET),
                 "配置表ロード: 漂着浜・月の林・月下の小島を JSON から読める");
-        check.expect(layouts.containsKey(DUMMY_NEXT_REEF),
-                "章量産: ダミー環礁を骨格コード改変なしに JSON 追加で読める");
+        check.expect(layouts.containsKey(UNREAD_HARBOR) && layouts.containsKey(FINAL_SEAT),
+                "章量産: 未実装章のplanned環礁を骨格コード改変なしに JSON 追加で読める");
         ReefLayoutDefinition beach = layouts.get(DRIFT_BEACH);
         check.expect(beach != null
                         && beach.center() != null

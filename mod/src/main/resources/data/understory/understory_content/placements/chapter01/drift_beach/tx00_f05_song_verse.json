@@ -12,5 +12,6 @@
   },
   "item_id": "minecraft:written_book",
   "layer": "world_unique",
-  "lore_page_id": "understory:prologue_f05_song_verse"
+  "lore_page_id": "understory:prologue_f05_song_verse",
+  "content_owner": "prologue"
 }

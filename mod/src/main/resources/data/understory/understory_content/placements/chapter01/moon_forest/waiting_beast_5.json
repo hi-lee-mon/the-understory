@@ -6,5 +6,6 @@
     "name": "unwritten_orchard",
     "offset": { "x": 0, "y": 0, "z": -5 }
   },
-  "subject": "orchard_patrol"
+  "subject": "orchard_patrol",
+  "content_owner": "chapter01_moon_forest"
 }

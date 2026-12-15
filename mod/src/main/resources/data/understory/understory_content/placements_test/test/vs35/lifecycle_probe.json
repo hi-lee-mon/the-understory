@@ -13,5 +13,6 @@
   "item_id": "minecraft:paper",
   "layer": "world_unique",
   "verification_id": "vs35",
-  "verification_only": true
+  "verification_only": true,
+  "content_owner": "test"
 }

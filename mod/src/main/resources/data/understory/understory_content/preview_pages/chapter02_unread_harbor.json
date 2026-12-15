@@ -1,0 +1,23 @@
+{
+  "target_chapter": "understory:chapter02_unread_harbor",
+  "canonical_text_ids": [
+    "TX-01-NOMI02"
+  ],
+  "narrator_line": "あっちの方角、紙と潮の匂いがするよ",
+  "voice_fragment": "「届けるのが役目です」",
+  "base_vocabulary": "手紙",
+  "pages": [],
+  "text_form": "normal",
+  "palette": "錆・古紙・潮風の白",
+  "scene": "霧に積もる手紙の山と一点の残火",
+  "cue": {
+    "particle": "minecraft:end_rod",
+    "strength": "気配",
+    "duration_ticks": 200
+  },
+  "illustration": {
+    "asset_id": "understory:preview/chapter02_unread_harbor",
+    "asset_state": "planned"
+  },
+  "conditional_variants": []
+}

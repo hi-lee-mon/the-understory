@@ -9,5 +9,6 @@
     ],
     "page_type": "lore_fragment"
   },
-  "bind_target": "understory:prologue/lore"
+  "bind_target": "understory:prologue/lore",
+  "content_owner": "prologue"
 }

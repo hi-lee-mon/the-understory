@@ -6,5 +6,6 @@
     "body": "あんたが入れる箱の作り方",
     "page_type": "guide"
   },
-  "bind_target": "understory:prologue/preview"
+  "bind_target": "understory:prologue/preview",
+  "content_owner": "prologue"
 }

@@ -10,5 +10,6 @@
   "layer": "individual",
   "target_uuid": "16160000-0000-4000-8000-00000000000a",
   "verification_id": "vs16",
-  "verification_only": true
+  "verification_only": true,
+  "content_owner": "test"
 }

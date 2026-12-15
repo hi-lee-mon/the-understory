@@ -12,5 +12,6 @@
   },
   "item_id": "understory:picking_basket",
   "layer": "world_unique",
-  "lore_page_id": "understory:chapter01_flv01"
+  "lore_page_id": "understory:chapter01_flv01",
+  "content_owner": "chapter01_moon_forest"
 }

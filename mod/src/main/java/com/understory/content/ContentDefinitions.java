@@ -1,8 +1,11 @@
 package com.understory.content;
 
+import com.google.gson.JsonElement;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.core.UUIDUtil;
@@ -20,33 +23,296 @@ public final class ContentDefinitions {
     private ContentDefinitions() {
     }
 
+    private static final Codec<JsonElement> JSON_CODEC = Codec.PASSTHROUGH.xmap(
+            dynamic -> dynamic.convert(JsonOps.INSTANCE).getValue(),
+            json -> new Dynamic<>(JsonOps.INSTANCE, json));
+
+    /** HG-0108a：章量産 schema v2。進行骨格だけを宣言し、章固有AI/地形はadapter/effect側へ逃がす。 */
     public record ChapterDefinition(
-            List<String> placeSequence,
-            String progression,
+            int schemaVersion,
+            String implementationStatus,
+            String canonicalId,
+            Progression progression,
+            String narrativeForm,
             String primaryChannel,
-            String rescuer,
-            List<String> endingChoices,
-            String previewPage) {
+            List<String> reefs,
+            List<String> placeSequence,
+            Optional<BossDefinition> boss,
+            Optional<RescuerDefinition> rescuer,
+            Optional<EndingDefinition> ending,
+            List<EffectDefinition> effects,
+            Optional<PostClearDefinition> postClear,
+            ContentMetricsDefinition contentMetrics,
+            VerificationDefinition verification) {
         public static final Codec<ChapterDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                Codec.STRING.listOf().fieldOf("place_sequence").forGetter(ChapterDefinition::placeSequence),
-                Codec.STRING.fieldOf("progression").forGetter(ChapterDefinition::progression),
+                Codec.INT.optionalFieldOf("schema_version", 2).forGetter(ChapterDefinition::schemaVersion),
+                Codec.STRING.fieldOf("implementation_status").forGetter(ChapterDefinition::implementationStatus),
+                Codec.STRING.fieldOf("canonical_id").forGetter(ChapterDefinition::canonicalId),
+                Progression.CODEC.fieldOf("progression").forGetter(ChapterDefinition::progression),
+                Codec.STRING.fieldOf("narrative_form").forGetter(ChapterDefinition::narrativeForm),
                 Codec.STRING.fieldOf("primary_channel").forGetter(ChapterDefinition::primaryChannel),
-                Codec.STRING.fieldOf("rescuer").forGetter(ChapterDefinition::rescuer),
-                Codec.STRING.listOf().fieldOf("ending_choices").forGetter(ChapterDefinition::endingChoices),
-                Codec.STRING.fieldOf("preview_page").forGetter(ChapterDefinition::previewPage)
+                Codec.STRING.listOf().optionalFieldOf("reefs", List.of()).forGetter(ChapterDefinition::reefs),
+                Codec.STRING.listOf().optionalFieldOf("place_sequence", List.of()).forGetter(ChapterDefinition::placeSequence),
+                BossDefinition.CODEC.optionalFieldOf("boss").forGetter(ChapterDefinition::boss),
+                RescuerDefinition.CODEC.optionalFieldOf("rescuer").forGetter(ChapterDefinition::rescuer),
+                EndingDefinition.CODEC.optionalFieldOf("ending").forGetter(ChapterDefinition::ending),
+                EffectDefinition.CODEC.listOf().optionalFieldOf("effects", List.of()).forGetter(ChapterDefinition::effects),
+                PostClearDefinition.CODEC.optionalFieldOf("post_clear").forGetter(ChapterDefinition::postClear),
+                ContentMetricsDefinition.CODEC.optionalFieldOf("content_metrics", new ContentMetricsDefinition(List.of())).forGetter(ChapterDefinition::contentMetrics),
+                VerificationDefinition.CODEC.optionalFieldOf("verification", new VerificationDefinition(List.of(), List.of(), List.of(), "")).forGetter(ChapterDefinition::verification)
         ).apply(instance, ChapterDefinition::new));
+
+        /** 旧consumer向けの読み替え。schema v2の正本は ending.choices 側のrich definition。 */
+        public List<String> endingChoices() {
+            return ending.map(value -> value.choices().stream().map(EndingChoiceDefinition::id).toList()).orElse(List.of());
+        }
+    }
+
+    public record Progression(String kind, int order) {
+        public static final Codec<Progression> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("kind").forGetter(Progression::kind),
+                Codec.INT.fieldOf("order").forGetter(Progression::order)
+        ).apply(instance, Progression::new));
+    }
+
+    public record AnchorReference(String reef, String name) {
+        public static final Codec<AnchorReference> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("reef").forGetter(AnchorReference::reef),
+                Codec.STRING.fieldOf("name").forGetter(AnchorReference::name)
+        ).apply(instance, AnchorReference::new));
+    }
+
+    public record BossDefinition(String adapter, String entityId, Optional<AnchorReference> arenaAnchor, String completionEvent) {
+        public static final Codec<BossDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("adapter").forGetter(BossDefinition::adapter),
+                Codec.STRING.fieldOf("entity_id").forGetter(BossDefinition::entityId),
+                AnchorReference.CODEC.optionalFieldOf("arena_anchor").forGetter(BossDefinition::arenaAnchor),
+                Codec.STRING.optionalFieldOf("completion_event", "victory").forGetter(BossDefinition::completionEvent)
+        ).apply(instance, BossDefinition::new));
+    }
+
+    public record RescuerDefinition(
+            String id,
+            String displayName,
+            String role,
+            String behavior,
+            String sourcePlacement,
+            String homeStructure,
+            Optional<AnchorReference> destinationAnchor) {
+        public static final Codec<RescuerDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("id").forGetter(RescuerDefinition::id),
+                Codec.STRING.fieldOf("display_name").forGetter(RescuerDefinition::displayName),
+                Codec.STRING.optionalFieldOf("role", "").forGetter(RescuerDefinition::role),
+                Codec.STRING.optionalFieldOf("behavior", "").forGetter(RescuerDefinition::behavior),
+                Codec.STRING.optionalFieldOf("source_placement", "").forGetter(RescuerDefinition::sourcePlacement),
+                Codec.STRING.optionalFieldOf("home_structure", "").forGetter(RescuerDefinition::homeStructure),
+                AnchorReference.CODEC.optionalFieldOf("destination_anchor").forGetter(RescuerDefinition::destinationAnchor)
+        ).apply(instance, RescuerDefinition::new));
+    }
+
+    public record EndingDefinition(
+            int fragmentCount,
+            List<String> fragmentLoreIds,
+            BlackoutDefinition blackout,
+            FinalPageDefinition finalPage,
+            List<EndingChoiceDefinition> choices) {
+        public static final Codec<EndingDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.INT.fieldOf("fragment_count").forGetter(EndingDefinition::fragmentCount),
+                Codec.STRING.listOf().optionalFieldOf("fragment_lore_ids", List.of()).forGetter(EndingDefinition::fragmentLoreIds),
+                BlackoutDefinition.CODEC.optionalFieldOf("blackout", new BlackoutDefinition(200, 40)).forGetter(EndingDefinition::blackout),
+                FinalPageDefinition.CODEC.fieldOf("final_page").forGetter(EndingDefinition::finalPage),
+                EndingChoiceDefinition.CODEC.listOf().fieldOf("choices").forGetter(EndingDefinition::choices)
+        ).apply(instance, EndingDefinition::new));
+    }
+
+    public record BlackoutDefinition(int durationTicks, int soundIntervalTicks) {
+        public static final Codec<BlackoutDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.INT.fieldOf("duration_ticks").forGetter(BlackoutDefinition::durationTicks),
+                Codec.INT.optionalFieldOf("sound_interval_ticks", 40).forGetter(BlackoutDefinition::soundIntervalTicks)
+        ).apply(instance, BlackoutDefinition::new));
+    }
+
+    public record FinalPageDefinition(String itemId, String title, String bindTarget) {
+        public static final Codec<FinalPageDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("item_id").forGetter(FinalPageDefinition::itemId),
+                Codec.STRING.fieldOf("title").forGetter(FinalPageDefinition::title),
+                Codec.STRING.fieldOf("bind_target").forGetter(FinalPageDefinition::bindTarget)
+        ).apply(instance, FinalPageDefinition::new));
+    }
+
+    public record EndingChoiceDefinition(
+            String id,
+            String label,
+            String axis,
+            String canonicalTextId,
+            String recordMainLine,
+            List<String> bodyPages,
+            String unchosenEcho,
+            JsonElement visual,
+            List<String> effects) {
+        public static final Codec<EndingChoiceDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("id").forGetter(EndingChoiceDefinition::id),
+                Codec.STRING.fieldOf("label").forGetter(EndingChoiceDefinition::label),
+                Codec.STRING.fieldOf("axis").forGetter(EndingChoiceDefinition::axis),
+                Codec.STRING.fieldOf("canonical_text_id").forGetter(EndingChoiceDefinition::canonicalTextId),
+                Codec.STRING.fieldOf("record_main_line").forGetter(EndingChoiceDefinition::recordMainLine),
+                Codec.STRING.listOf().fieldOf("body_pages").forGetter(EndingChoiceDefinition::bodyPages),
+                Codec.STRING.fieldOf("unchosen_echo").forGetter(EndingChoiceDefinition::unchosenEcho),
+                JSON_CODEC.optionalFieldOf("visual", new com.google.gson.JsonObject()).forGetter(EndingChoiceDefinition::visual),
+                Codec.STRING.listOf().optionalFieldOf("effects", List.of()).forGetter(EndingChoiceDefinition::effects)
+        ).apply(instance, EndingChoiceDefinition::new));
+    }
+
+    public record EffectDefinition(
+            String id,
+            String type,
+            int schemaVersion,
+            List<String> targetChoices,
+            List<String> dependsOn,
+            JsonElement config) {
+        public static final Codec<EffectDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("id").forGetter(EffectDefinition::id),
+                Codec.STRING.fieldOf("type").forGetter(EffectDefinition::type),
+                Codec.INT.optionalFieldOf("schema_version", 1).forGetter(EffectDefinition::schemaVersion),
+                Codec.STRING.listOf().optionalFieldOf("target_choices", List.of()).forGetter(EffectDefinition::targetChoices),
+                Codec.STRING.listOf().optionalFieldOf("depends_on", List.of()).forGetter(EffectDefinition::dependsOn),
+                JSON_CODEC.optionalFieldOf("config", new com.google.gson.JsonObject()).forGetter(EffectDefinition::config)
+        ).apply(instance, EffectDefinition::new));
+    }
+
+    public record PostClearDefinition(
+            JsonElement arrivalVisual,
+            JsonElement measurementHooks,
+            List<VillageReportTemplateDefinition> villageReportTemplates) {
+        public static final Codec<PostClearDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                JSON_CODEC.optionalFieldOf("arrival_visual", new com.google.gson.JsonObject()).forGetter(PostClearDefinition::arrivalVisual),
+                JSON_CODEC.optionalFieldOf("measurement_hooks", new com.google.gson.JsonObject()).forGetter(PostClearDefinition::measurementHooks),
+                VillageReportTemplateDefinition.CODEC.listOf().optionalFieldOf("village_report_templates", List.of()).forGetter(PostClearDefinition::villageReportTemplates)
+        ).apply(instance, PostClearDefinition::new));
+    }
+
+    public record VillageReportTemplateDefinition(
+            String id,
+            String canonicalTextId,
+            String frameTextId,
+            String trigger,
+            String issueLabel,
+            String headline,
+            List<String> bodyPages,
+            List<String> publishTargets,
+            VillageReportFrameDefinition frame) {
+        public static final Codec<VillageReportTemplateDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("id").forGetter(VillageReportTemplateDefinition::id),
+                Codec.STRING.fieldOf("canonical_text_id").forGetter(VillageReportTemplateDefinition::canonicalTextId),
+                Codec.STRING.fieldOf("frame_text_id").forGetter(VillageReportTemplateDefinition::frameTextId),
+                Codec.STRING.fieldOf("trigger").forGetter(VillageReportTemplateDefinition::trigger),
+                Codec.STRING.fieldOf("issue_label").forGetter(VillageReportTemplateDefinition::issueLabel),
+                Codec.STRING.fieldOf("headline").forGetter(VillageReportTemplateDefinition::headline),
+                Codec.STRING.listOf().optionalFieldOf("body_pages", List.of()).forGetter(VillageReportTemplateDefinition::bodyPages),
+                Codec.STRING.listOf().optionalFieldOf("publish_targets", List.of()).forGetter(VillageReportTemplateDefinition::publishTargets),
+                VillageReportFrameDefinition.CODEC.fieldOf("frame").forGetter(VillageReportTemplateDefinition::frame)
+        ).apply(instance, VillageReportTemplateDefinition::new));
+    }
+
+    public record VillageReportFrameDefinition(
+            String paperName,
+            String issuer,
+            String intro,
+            List<String> sections,
+            String closing) {
+        public static final Codec<VillageReportFrameDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("paper_name").forGetter(VillageReportFrameDefinition::paperName),
+                Codec.STRING.fieldOf("issuer").forGetter(VillageReportFrameDefinition::issuer),
+                Codec.STRING.fieldOf("intro").forGetter(VillageReportFrameDefinition::intro),
+                Codec.STRING.listOf().fieldOf("sections").forGetter(VillageReportFrameDefinition::sections),
+                Codec.STRING.fieldOf("closing").forGetter(VillageReportFrameDefinition::closing)
+        ).apply(instance, VillageReportFrameDefinition::new));
+    }
+
+    public record ContentMetricsDefinition(List<String> chapterItemIds) {
+        public static final Codec<ContentMetricsDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.listOf().optionalFieldOf("chapter_item_ids", List.of()).forGetter(ContentMetricsDefinition::chapterItemIds)
+        ).apply(instance, ContentMetricsDefinition::new));
+    }
+
+    public record VerificationDefinition(
+            List<String> suites,
+            List<String> fixtures,
+            List<String> measurementTriggerFiles,
+            String notes) {
+        public static final Codec<VerificationDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.listOf().optionalFieldOf("suites", List.of()).forGetter(VerificationDefinition::suites),
+                Codec.STRING.listOf().optionalFieldOf("fixtures", List.of()).forGetter(VerificationDefinition::fixtures),
+                Codec.STRING.listOf().optionalFieldOf("measurement_trigger_files", List.of()).forGetter(VerificationDefinition::measurementTriggerFiles),
+                Codec.STRING.optionalFieldOf("notes", "").forGetter(VerificationDefinition::notes)
+        ).apply(instance, VerificationDefinition::new));
+    }
+
+    /** HG-0108a：target章ごとの予告頁定義。source chapterへ文言を複写しない。 */
+    public record PreviewPageDefinition(
+            String targetChapter,
+            List<String> canonicalTextIds,
+            String narratorLine,
+            String voiceFragment,
+            String baseVocabulary,
+            List<String> pages,
+            String textForm,
+            String palette,
+            String scene,
+            JsonElement cue,
+            Optional<String> soundCue,
+            Optional<String> bindingNote,
+            IllustrationDefinition illustration,
+            List<PreviewConditionalVariant> conditionalVariants) {
+        public static final Codec<PreviewPageDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("target_chapter").forGetter(PreviewPageDefinition::targetChapter),
+                Codec.STRING.listOf().fieldOf("canonical_text_ids").forGetter(PreviewPageDefinition::canonicalTextIds),
+                Codec.STRING.optionalFieldOf("narrator_line", "").forGetter(PreviewPageDefinition::narratorLine),
+                Codec.STRING.optionalFieldOf("voice_fragment", "").forGetter(PreviewPageDefinition::voiceFragment),
+                Codec.STRING.optionalFieldOf("base_vocabulary", "").forGetter(PreviewPageDefinition::baseVocabulary),
+                Codec.STRING.listOf().optionalFieldOf("pages", List.of()).forGetter(PreviewPageDefinition::pages),
+                Codec.STRING.fieldOf("text_form").forGetter(PreviewPageDefinition::textForm),
+                Codec.STRING.optionalFieldOf("palette", "").forGetter(PreviewPageDefinition::palette),
+                Codec.STRING.optionalFieldOf("scene", "").forGetter(PreviewPageDefinition::scene),
+                JSON_CODEC.optionalFieldOf("cue", new com.google.gson.JsonObject()).forGetter(PreviewPageDefinition::cue),
+                Codec.STRING.optionalFieldOf("sound_cue").forGetter(PreviewPageDefinition::soundCue),
+                Codec.STRING.optionalFieldOf("binding_note").forGetter(PreviewPageDefinition::bindingNote),
+                IllustrationDefinition.CODEC.fieldOf("illustration").forGetter(PreviewPageDefinition::illustration),
+                PreviewConditionalVariant.CODEC.listOf().optionalFieldOf("conditional_variants", List.of()).forGetter(PreviewPageDefinition::conditionalVariants)
+        ).apply(instance, PreviewPageDefinition::new));
+    }
+
+    public record IllustrationDefinition(String assetId, String assetState, Optional<String> edgeAssetId) {
+        public static final Codec<IllustrationDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("asset_id").forGetter(IllustrationDefinition::assetId),
+                Codec.STRING.fieldOf("asset_state").forGetter(IllustrationDefinition::assetState),
+                Codec.STRING.optionalFieldOf("edge_asset_id").forGetter(IllustrationDefinition::edgeAssetId)
+        ).apply(instance, IllustrationDefinition::new));
+    }
+
+    public record PreviewConditionalVariant(
+            List<String> requiredLoreIds,
+            String narratorLine,
+            Optional<String> edgeAssetId) {
+        public static final Codec<PreviewConditionalVariant> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.listOf().fieldOf("required_lore_ids").forGetter(PreviewConditionalVariant::requiredLoreIds),
+                Codec.STRING.optionalFieldOf("narrator_line", "").forGetter(PreviewConditionalVariant::narratorLine),
+                Codec.STRING.optionalFieldOf("edge_asset_id").forGetter(PreviewConditionalVariant::edgeAssetId)
+        ).apply(instance, PreviewConditionalVariant::new));
     }
 
     public record LorePageDefinition(
             String salvageItemId,
             boolean originFlag,
             PageData pageData,
-            String bindTarget) {
+            String bindTarget,
+            String contentOwner) {
         public static final Codec<LorePageDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("salvage_item_id").forGetter(LorePageDefinition::salvageItemId),
                 Codec.BOOL.fieldOf("origin_flag").forGetter(LorePageDefinition::originFlag),
                 PageData.CODEC.fieldOf("page_data").forGetter(LorePageDefinition::pageData),
-                Codec.STRING.fieldOf("bind_target").forGetter(LorePageDefinition::bindTarget)
+                Codec.STRING.fieldOf("bind_target").forGetter(LorePageDefinition::bindTarget),
+                Codec.STRING.fieldOf("content_owner").forGetter(LorePageDefinition::contentOwner)
         ).apply(instance, LorePageDefinition::new));
     }
 
@@ -142,7 +408,8 @@ public final class ContentDefinitions {
             Optional<String> subject,
             String textStyle,
             Optional<String> verificationId,
-            boolean verificationOnly) {
+            boolean verificationOnly,
+            String contentOwner) {
         private record PlacementCore(
                 String type,
                 String dimension,
@@ -161,7 +428,7 @@ public final class ContentDefinitions {
                 Optional<String> subject) {
         }
 
-        private record PlacementTail(String textStyle, Optional<String> verificationId, boolean verificationOnly) {
+        private record PlacementTail(String textStyle, Optional<String> verificationId, boolean verificationOnly, String contentOwner) {
         }
 
         private static final MapCodec<PlacementCore> CORE_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -185,21 +452,22 @@ public final class ContentDefinitions {
         private static final MapCodec<PlacementTail> TAIL_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Codec.STRING.optionalFieldOf("text_style", "normal").forGetter(PlacementTail::textStyle),
                 Codec.STRING.optionalFieldOf("verification_id").forGetter(PlacementTail::verificationId),
-                Codec.BOOL.optionalFieldOf("verification_only", false).forGetter(PlacementTail::verificationOnly)
+                Codec.BOOL.optionalFieldOf("verification_only", false).forGetter(PlacementTail::verificationOnly),
+                Codec.STRING.fieldOf("content_owner").forGetter(PlacementTail::contentOwner)
         ).apply(instance, PlacementTail::new));
 
         /** 18項目はRecordCodecBuilderの上限を超えるため、同じ平坦JSONへ2つのMapCodecを重ねる。 */
         public static final Codec<PlacementDefinition> CODEC = Codec.mapPair(CORE_CODEC, TAIL_CODEC)
                 .xmap(
                         pair -> merge(pair.getFirst(), pair.getSecond()),
-                        placement -> Pair.of(splitCore(placement), new PlacementTail(placement.textStyle(), placement.verificationId(), placement.verificationOnly())))
+                        placement -> Pair.of(splitCore(placement), new PlacementTail(placement.textStyle(), placement.verificationId(), placement.verificationOnly(), placement.contentOwner())))
                 .codec();
 
         private static PlacementDefinition merge(PlacementCore core, PlacementTail tail) {
             return new PlacementDefinition(
                     core.type(), core.dimension(), core.position(), core.anchor(), core.itemId(), core.layer(),
                     core.lorePageId(), core.targetUuid(), core.ownerUuid(), core.ownerName(), core.discardedLocation(),
-                    core.originType(), core.flavor(), core.text(), core.subject(), tail.textStyle(), tail.verificationId(), tail.verificationOnly());
+                    core.originType(), core.flavor(), core.text(), core.subject(), tail.textStyle(), tail.verificationId(), tail.verificationOnly(), tail.contentOwner());
         }
 
         private static PlacementCore splitCore(PlacementDefinition placement) {

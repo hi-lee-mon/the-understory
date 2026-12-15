@@ -6,6 +6,7 @@ import com.understory.TheUnderstory;
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.content.ContentDefinitions;
+import com.understory.content.ContentRegistries;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.item.OriginData;
 import com.understory.item.UnderstoryDataComponents;
@@ -43,9 +44,9 @@ import java.util.UUID;
  * 実行：-Dunderstory.vs11verify=true
  */
 public final class Vs11SchemaVerification {
-    private static final ResourceLocation PROLOGUE = id("prologue");
     private static final ResourceLocation CHAPTER01 = id("chapter01_moon_forest");
-    private static final ResourceLocation DUMMY_CHAPTER = id("dummy_next_chapter");
+    private static final ResourceLocation CHAPTER02 = id("chapter02_unread_harbor");
+    private static final ResourceLocation FINAL_SEAT = id("final_seat");
     private static final ResourceLocation LORE_PROLOGUE = id("prologue_invitation");
     private static final ResourceLocation LORE_CH01 = id("chapter01_fragment1");
     private static final ResourceLocation MOON_WOLF = id("moon_wolf");
@@ -139,8 +140,9 @@ public final class Vs11SchemaVerification {
 
     private static void verifyContentData(VerificationChecker check) {
         Map<ResourceLocation, ContentDefinitions.ChapterDefinition> chapters = UnderstoryContentManager.chapters();
-        check.expect(chapters.containsKey(PROLOGUE) && chapters.containsKey(CHAPTER01),
-                "章定義スキーマ: 序章+第1章の代表データを読める");
+        check.expect(chapters.containsKey(CHAPTER01) && chapters.containsKey(CHAPTER02) && chapters.containsKey(FINAL_SEAT)
+                        && !chapters.containsKey(id("prologue")) && !chapters.containsKey(id("dummy_next_chapter")),
+                "章定義スキーマ: 第1章・planned章を読め、序章/ダミーは本番章へ混ぜない");
         check.expect(UnderstoryContentManager.lorePages().containsKey(LORE_PROLOGUE)
                         && UnderstoryContentManager.lorePages().containsKey(LORE_CH01),
                 "断片/頁ロアスキーマ: 序章+第1章の代表データを読める");
@@ -151,25 +153,81 @@ public final class Vs11SchemaVerification {
 
         ContentDefinitions.ChapterDefinition chapter01 = chapters.get(CHAPTER01);
         check.expect(chapter01 != null
+                        && "playable".equals(chapter01.implementationStatus())
                         && chapter01.placeSequence().contains("picking_hill")
-                        && chapter01.endingChoices().contains("full_moon"),
-                "章定義スキーマ: 場所系列・結末選択肢を一般形で読める");
+                        && chapter01.endingChoices().contains("full_moon")
+                        && chapter01.ending().orElseThrow().fragmentCount() == 4
+                        && chapter01.effects().stream().anyMatch(effect -> "village_report".equals(effect.type())),
+                "章定義スキーマv2: 場所系列・結末選択肢・effect宣言を一般形で読める");
+        ContentDefinitions.ChapterDefinition chapter02 = chapters.get(CHAPTER02);
+        check.expect(chapter02 != null
+                        && "planned".equals(chapter02.implementationStatus())
+                        && "free_order".equals(chapter02.progression().kind())
+                        && chapter02.ending().isEmpty(),
+                "章定義スキーマv2: planned章は未完成のplayable章扱いしない");
+        check.expect(UnderstoryContentManager.previewPages().containsKey(CHAPTER02)
+                        && UnderstoryContentManager.previewPages().containsKey(FINAL_SEAT)
+                        && "non_text_sound".equals(UnderstoryContentManager.previewPages().get(id("chapter05_unsung_tower")).textForm())
+                        && UnderstoryContentManager.previewPages().get(id("chapter05_unsung_tower")).soundCue().isPresent()
+                        && !UnderstoryContentManager.previewPages().get(id("chapter05_unsung_tower")).conditionalVariants().isEmpty()
+                        && "all_hiragana".equals(UnderstoryContentManager.previewPages().get(FINAL_SEAT).textForm())
+                        && UnderstoryContentManager.previewPages().get(FINAL_SEAT).bindingNote().isPresent(),
+                "予告頁definition: target別に02/05/finalの特殊形と条件差分を読める");
+        check.expect(chapter01 != null
+                        && "understory:blank_final_page".equals(chapter01.ending().orElseThrow().finalPage().itemId())
+                        && chapter01.ending().orElseThrow().fragmentLoreIds().size() == 4
+                        && chapter01.ending().orElseThrow().blackout().durationTicks() == 200
+                        && "TX-END-REC01".equals(chapter01.ending().orElseThrow().choices().getFirst().canonicalTextId())
+                        && "moon_viewing_elder".equals(chapter01.rescuer().orElseThrow().role())
+                        && chapter01.rescuer().orElseThrow().destinationAnchor().isPresent()
+                        && chapter01.effects().stream().allMatch(effect -> !effect.targetChoices().isEmpty())
+                        && chapter01.postClear().orElseThrow().measurementHooks().isJsonObject()
+                        && chapter01.postClear().orElseThrow().villageReportTemplates().getFirst().publishTargets().contains("bulletin_board")
+                        && chapter01.postClear().orElseThrow().villageReportTemplates().getFirst().frame().sections().contains("村便り")
+                        && chapter01.postClear().orElseThrow().villageReportTemplates().getFirst().headline()
+                                .equals("月の林のおじいさんが村に来てくれました——畑を開きます")
+                        && chapter01.verification().suites().contains("vs26")
+                        && chapter01.verification().measurementTriggerFiles().stream().anyMatch(path -> path.endsWith("chapter01.json")),
+                "章定義スキーマv2: 最終頁・欠片・blackout・救出・effect対象・村報frame・検証接続を実行側へ渡せる");
+        var chapter04Preview = UnderstoryContentManager.previewPages().get(id("chapter04_unchosen_mine"));
+        check.expect(chapter04Preview != null
+                        && chapter04Preview.canonicalTextIds().equals(List.of("TX-03-NOMI02"))
+                        && "鈍い鉱石の輝き・土と鉄".equals(chapter04Preview.palette())
+                        && chapter04Preview.scene().contains("使えない")
+                        && chapter04Preview.cue().isJsonObject()
+                        && chapter04Preview.cue().getAsJsonObject().get("duration_ticks").getAsInt() > 0,
+                "予告頁definition: source章へ複写せずcanonical ID・色・一場面・cueをtarget別に読める");
+        check.expect(chapter02 != null && "C1".equals(chapter02.primaryChannel())
+                        && "C6".equals(chapters.get(id("chapter03_unheld_square")).primaryChannel())
+                        && "C2".equals(chapters.get(FINAL_SEAT).primaryChannel()),
+                "章定義スキーマv2: 一次チャネルをdocs/45の章別主軸へ合わせる");
+        var placements = UnderstoryContentManager.placements();
+        check.expect("prologue".equals(placements.get(id("chapter01/drift_beach/molder_material_1")).contentOwner())
+                        && "shared".equals(placements.get(id("chapter01/village/village_archive")).contentOwner())
+                        && "chapter01_moon_forest".equals(placements.get(id("chapter01/moon_forest/end1")).contentOwner())
+                        && "prologue".equals(UnderstoryContentManager.lorePages().get(LORE_PROLOGUE).contentOwner()),
+                "content_owner: pathと違う所有章を序章・村・第1章で読み分けられる");
+        check.expect(ContentRegistries.STRUCTURE_KINDS.contains("moon_view_hut")
+                        && ContentRegistries.NPC_ROLES.contains("moon_viewing_elder")
+                        && ContentRegistries.RESCUER_BEHAVIORS.contains("move_to_village")
+                        && ContentRegistries.GAMEPLAY_ADAPTERS.isEmpty()
+                        && ContentRegistries.ENDING_EFFECT_TYPES.isEmpty(),
+                "content registry: activeなkind/role/behaviorを登録しplanned機構を本番登録しない");
         ContentDefinitions.GuidanceChannelDefinition guidance = UnderstoryContentManager.guidanceChannels().get(GUIDANCE_BEACH);
         check.expect(guidance != null
                         && guidance.primaryChannels().contains("C1")
                         && List.of("気配", "示唆", "明示").contains(guidance.strength()),
                 "導線チャネルスキーマ: C1〜C8と強度三段階を宣言的に読める");
 
-        ContentDefinitions.ChapterDefinition dummy = chapters.get(DUMMY_CHAPTER);
-        check.expect(dummy != null && dummy.placeSequence().contains("dummy_atoll"),
-                "章量産: ダミー章を骨格コード改変なしに JSON 追加で読める");
+        check.expect(chapters.values().stream().anyMatch(chapter -> "planned".equals(chapter.implementationStatus())),
+                "章量産: planned章を骨格コード改変なしに JSON 追加で読める");
     }
 
     private static void verifyLoreLayerSeparation(VerificationChecker check, ServerLevel level) {
         boolean staticDefinitionHasNoAcquisitionState = true;
         for (RecordComponent component : ContentDefinitions.LorePageDefinition.class.getRecordComponents()) {
             String name = component.getName().toLowerCase();
-            if (name.contains("acquired") || name.contains("state") || name.contains("owner")) {
+            if (!name.equals("contentowner") && (name.contains("acquired") || name.contains("state") || name.contains("owner"))) {
                 staticDefinitionHasNoAcquisitionState = false;
                 break;
             }

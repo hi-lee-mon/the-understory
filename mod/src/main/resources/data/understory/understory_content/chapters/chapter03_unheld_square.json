@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "implementation_status": "planned",
+  "canonical_id": "chapter03_unheld_square",
+  "progression": {
+    "kind": "free_order",
+    "order": 3
+  },
+  "narrative_form": "play",
+  "primary_channel": "C6",
+  "reefs": [
+    "understory:unheld_square"
+  ],
+  "place_sequence": [],
+  "rescuer": {
+    "id": "festival_musician",
+    "display_name": "祭囃子",
+    "behavior": "move_to_village",
+    "home_structure": ""
+  },
+  "effects": [],
+  "content_metrics": {
+    "chapter_item_ids": []
+  },
+  "verification": {
+    "suites": [],
+    "fixtures": [],
+    "measurement_trigger_files": [],
+    "notes": "planned shell; gameplay/contentは後続章Issueで実装"
+  }
+}

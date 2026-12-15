@@ -388,3 +388,4 @@
 | D123 状態更新時のgraph next陳腐化、D124 機械抽出固定節への自由文混入 | HG-0305実装レビューで検出した、active nodeのnextが完了nodeへ残る型と、固定3項目の後へ見出しなしで説明文/code fenceを置きbriefが詳細を巻き込む型。状態遷移時はnextを更新し、固定節の後は必ず詳細見出しへ落とす | 2026-12-15 |
 | D125 機械migrationによる意味日付の進めすぎ、D126 selector/生成viewのfilter分岐 | HG-0305実装レビューで検出した、schema機械移行で完了nodeのupdatedを進め生成STATEの直近順を壊す型と、brief actionableがSTATEのstanding/type除外とずれる型。意味ある状態確認日とfile更新を分け、表示filterは共通helperへ寄せる | 2026-12-15 |
 | D127 静的templateと発行effectの所有権混同、D128 正本文言の無検査転記、D129 段階導入planned entryの恒久化 | HG-0108設計自己レビューで検出した、村報template/effect二重発火・docs/52文言ずれ・schema先行時のregistry contract衝突の型。発行責務をeffectへ寄せ、canonical text contractとplanned消化条件を持つ | 2026-12-15 |
+| D130 正典の階層とplanned仮値の固定化 | HG-0108a実装レビューで検出した、村報の固定枠と号別本文を同じtemplateへ混ぜる型と、planned章へ未確定behaviorを仮置きして正典化する型。定型frame・号別差分・発行effectを分け、planned shellは確定identityだけを宣言する | 2026-12-15 |

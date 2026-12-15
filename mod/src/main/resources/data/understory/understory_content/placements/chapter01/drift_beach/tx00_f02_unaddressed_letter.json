@@ -12,5 +12,6 @@
   },
   "item_id": "minecraft:written_book",
   "layer": "world_unique",
-  "lore_page_id": "understory:prologue_f02_unaddressed_letter"
+  "lore_page_id": "understory:prologue_f02_unaddressed_letter",
+  "content_owner": "prologue"
 }

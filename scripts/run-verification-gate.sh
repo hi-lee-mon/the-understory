@@ -164,6 +164,8 @@ run_fast() {
   run_check "discard statistics selftest" python3 scripts/check_discard_statistics.py selftest
   run_check "placement index catalog" python3 scripts/check_placement_index.py check
   run_check "placement index selftest" python3 scripts/check_placement_index.py selftest
+  run_check "content definitions catalog" python3 scripts/check_content_definitions.py check
+  run_check "content definitions selftest" python3 scripts/check_content_definitions.py selftest
   run_check "measurement content catalog" python3 scripts/check_measurement_content.py check
   run_check "measurement content selftest" python3 scripts/check_measurement_content.py selftest
   run_check "measurement privacy fixture" python3 scripts/check_measurement_privacy.py work/fixtures/measurement_analysis/privacy_clean
@@ -290,7 +292,7 @@ selftest() {
       fi
     fi
   done
-  for script in scripts/run-vs-regression.sh scripts/run-vs-restart-regression.sh scripts/check-production-startup.sh scripts/gradle-run.sh; do
+  for script in scripts/run-vs-regression.sh scripts/run-vs-restart-regression.sh scripts/check-production-startup.sh scripts/gradle-run.sh scripts/check_content_definitions.py; do
     [ -x "$script" ] || {
       echo "gate依存scriptが実行可能でありません: $script" >&2
       exit 1

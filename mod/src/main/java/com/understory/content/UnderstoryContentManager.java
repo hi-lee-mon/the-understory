@@ -11,6 +11,7 @@ import com.understory.content.ContentDefinitions.LorePageDefinition;
 import com.understory.content.ContentDefinitions.MobStatsDefinition;
 import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.ContentDefinitions.PortableContainerDefinition;
+import com.understory.content.ContentDefinitions.PreviewPageDefinition;
 import com.understory.content.ContentDefinitions.StructureTemplateDefinition;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import net.minecraft.resources.ResourceLocation;
@@ -50,6 +51,10 @@ public final class UnderstoryContentManager {
 
     public static Map<ResourceLocation, LorePageDefinition> lorePages() {
         return data.lorePages();
+    }
+
+    public static Map<ResourceLocation, PreviewPageDefinition> previewPages() {
+        return data.previewPages();
     }
 
     public static Map<ResourceLocation, MobStatsDefinition> mobStats() {
@@ -123,6 +128,7 @@ public final class UnderstoryContentManager {
     public record ContentData(
             Map<ResourceLocation, ChapterDefinition> chapters,
             Map<ResourceLocation, LorePageDefinition> lorePages,
+            Map<ResourceLocation, PreviewPageDefinition> previewPages,
             Map<ResourceLocation, MobStatsDefinition> mobStats,
             Map<ResourceLocation, GuidanceChannelDefinition> guidanceChannels,
             Map<ResourceLocation, PortableContainerDefinition> portableContainers,
@@ -130,7 +136,7 @@ public final class UnderstoryContentManager {
             Map<ResourceLocation, ReefLayoutDefinition> reefLayouts,
             Map<ResourceLocation, StructureTemplateDefinition> structureTemplates,
             PlacementIndex placementIndex) {
-        private static final ContentData EMPTY = new ContentData(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), PlacementIndex.EMPTY);
+        private static final ContentData EMPTY = new ContentData(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), PlacementIndex.EMPTY);
     }
 
     private record Prepared(Map<String, Map<ResourceLocation, JsonElement>> raw) {
@@ -142,6 +148,7 @@ public final class UnderstoryContentManager {
             Map<String, Map<ResourceLocation, JsonElement>> raw = new HashMap<>();
             scan(resourceManager, "chapters", raw);
             scan(resourceManager, "lore_pages", raw);
+            scan(resourceManager, "preview_pages", raw);
             scan(resourceManager, "mob_stats", raw);
             scan(resourceManager, "guidance_channels", raw);
             scan(resourceManager, "portable_containers", raw);
@@ -177,9 +184,17 @@ public final class UnderstoryContentManager {
             Map<ResourceLocation, StructureTemplateDefinition> structureTemplates = decode(
                     prepared.raw().getOrDefault("structure_templates", Map.of()), StructureTemplateDefinition.CODEC);
             validateStructureTemplates(structureTemplates);
+            Map<ResourceLocation, ChapterDefinition> chapters = decode(
+                    prepared.raw().getOrDefault("chapters", Map.of()), ChapterDefinition.CODEC);
+            validateChapters(chapters, reefLayouts, placements);
+            Map<ResourceLocation, PreviewPageDefinition> previewPages = decode(
+                    prepared.raw().getOrDefault("preview_pages", Map.of()), PreviewPageDefinition.CODEC);
+            validatePreviewPages(previewPages, chapters);
+            validateLorePages(lorePages);
             ContentData loaded = new ContentData(
-                    decode(prepared.raw().getOrDefault("chapters", Map.of()), ChapterDefinition.CODEC),
+                    chapters,
                     lorePages,
+                    previewPages,
                     decode(prepared.raw().getOrDefault("mob_stats", Map.of()), MobStatsDefinition.CODEC),
                     decode(prepared.raw().getOrDefault("guidance_channels", Map.of()), GuidanceChannelDefinition.CODEC),
                     decode(prepared.raw().getOrDefault("portable_containers", Map.of()), PortableContainerDefinition.CODEC),
@@ -213,6 +228,149 @@ public final class UnderstoryContentManager {
                     throw new IllegalStateException("placements_test には test/<suite>/ 以下のIDだけを置けます: " + id);
                 }
             }
+        }
+
+        private static void validateChapters(
+                Map<ResourceLocation, ChapterDefinition> chapters,
+                Map<ResourceLocation, ReefLayoutDefinition> reefLayouts,
+                Map<ResourceLocation, PlacementDefinition> placements) {
+            Set<String> implementationStatuses = Set.of("playable", "planned", "test");
+            Set<String> progressionKinds = Set.of("fixed", "free_order", "unlock_after_free", "final");
+            Set<String> narrativeForms = Set.of("picture_book", "letter", "play", "journal", "poem", "design_document");
+            for (Map.Entry<ResourceLocation, ChapterDefinition> entry : chapters.entrySet()) {
+                ChapterDefinition chapter = entry.getValue();
+                if (chapter.schemaVersion() != 2) {
+                    throw new IllegalStateException("章schema_version=2が必要です: " + entry.getKey());
+                }
+                if (!chapter.canonicalId().equals(entry.getKey().getPath())) {
+                    throw new IllegalStateException("章canonical_idとファイルIDが一致しません: " + entry.getKey());
+                }
+                if (!implementationStatuses.contains(chapter.implementationStatus())) {
+                    throw new IllegalStateException("章implementation_statusが不正です: " + entry.getKey());
+                }
+                if (!progressionKinds.contains(chapter.progression().kind())) {
+                    throw new IllegalStateException("章progression.kindが不正です: " + entry.getKey());
+                }
+                if (!narrativeForms.contains(chapter.narrativeForm())) {
+                    throw new IllegalStateException("章narrative_formが不正です: " + entry.getKey());
+                }
+                if (!chapter.primaryChannel().matches("C[1-8]")) {
+                    throw new IllegalStateException("章primary_channelが不正です: " + entry.getKey());
+                }
+                if ("test".equals(chapter.implementationStatus())) {
+                    throw new IllegalStateException("test章を本番chaptersへ置けません: " + entry.getKey());
+                }
+                if ("planned".equals(chapter.implementationStatus()) && chapter.ending().isPresent()) {
+                    throw new IllegalStateException("planned章を未完成のplayable章扱いするendingを置けません: " + entry.getKey());
+                }
+                if ("playable".equals(chapter.implementationStatus()) && chapter.ending().isEmpty()) {
+                    throw new IllegalStateException("playable章にはendingが必要です: " + entry.getKey());
+                }
+                for (String reefId : chapter.reefs()) {
+                    requireResourceLocation(entry.getKey(), "reefs[]", reefId);
+                    if (!reefLayouts.containsKey(ResourceLocation.parse(reefId))) {
+                        throw new IllegalStateException("章が参照するreef layoutがありません: " + entry.getKey() + " reef=" + reefId);
+                    }
+                }
+                chapter.rescuer().ifPresent(rescuer -> {
+                    if (!rescuer.behavior().isEmpty() && !ContentRegistries.RESCUER_BEHAVIORS.contains(rescuer.behavior())) {
+                        throw new IllegalStateException("rescuer behaviorがregistryへありません: " + entry.getKey() + " behavior=" + rescuer.behavior());
+                    }
+                    if ("playable".equals(chapter.implementationStatus())) {
+                        if (rescuer.role().isEmpty() || !ContentRegistries.NPC_ROLES.contains(rescuer.role())) {
+                            throw new IllegalStateException("playable章のrescuer roleがregistryへありません: " + entry.getKey() + " role=" + rescuer.role());
+                        }
+                        if (rescuer.behavior().isEmpty() || rescuer.sourcePlacement().isEmpty() || rescuer.destinationAnchor().isEmpty()) {
+                            throw new IllegalStateException("playable章のrescuer behavior/source/destinationが不足しています: " + entry.getKey());
+                        }
+                        ResourceLocation sourcePlacement = ResourceLocation.tryParse(rescuer.sourcePlacement());
+                        if (!rescuer.sourcePlacement().isEmpty() && (sourcePlacement == null || !placements.containsKey(sourcePlacement))) {
+                            throw new IllegalStateException("rescuer source_placementを解決できません: " + entry.getKey() + " placement=" + rescuer.sourcePlacement());
+                        }
+                    }
+                    if (!rescuer.homeStructure().isEmpty() && !ContentRegistries.STRUCTURE_KINDS.contains(rescuer.homeStructure())) {
+                        throw new IllegalStateException("rescuer home_structureがregistryへありません: " + entry.getKey() + " structure=" + rescuer.homeStructure());
+                    }
+                    rescuer.destinationAnchor().ifPresent(destination -> {
+                        ReefLayoutDefinition reef = reefLayouts.get(ResourceLocation.tryParse(destination.reef()));
+                        boolean resolved = reef != null && reef.anchors().stream().anyMatch(anchor -> anchor.name().equals(destination.name()));
+                        if (!resolved) {
+                            throw new IllegalStateException("rescuer destination_anchorを解決できません: " + entry.getKey() + " anchor=" + destination.reef() + "/" + destination.name());
+                        }
+                    });
+                });
+                chapter.ending().ifPresent(ending -> {
+                    if (ending.fragmentCount() != ending.fragmentLoreIds().size()) {
+                        throw new IllegalStateException("ending fragment数とlore参照件数が一致しません: " + entry.getKey());
+                    }
+                    if (ending.blackout().durationTicks() < 1 || ending.blackout().soundIntervalTicks() < 1
+                            || ending.blackout().soundIntervalTicks() > ending.blackout().durationTicks()) {
+                        throw new IllegalStateException("ending blackout ticksが不正です: " + entry.getKey());
+                    }
+                    java.util.Set<String> choiceIds = new java.util.HashSet<>();
+                    ending.choices().forEach(choice -> choiceIds.add(choice.id()));
+                    for (var effect : chapter.effects()) {
+                        if (effect.targetChoices().isEmpty() || !choiceIds.containsAll(effect.targetChoices())) {
+                            throw new IllegalStateException("effect target_choicesをending choicesへ解決できません: " + entry.getKey() + " effect=" + effect.id());
+                        }
+                    }
+                });
+            }
+        }
+
+        private static void validatePreviewPages(
+                Map<ResourceLocation, PreviewPageDefinition> previewPages,
+                Map<ResourceLocation, ChapterDefinition> chapters) {
+            for (Map.Entry<ResourceLocation, PreviewPageDefinition> entry : previewPages.entrySet()) {
+                PreviewPageDefinition preview = entry.getValue();
+                ResourceLocation target = ResourceLocation.tryParse(preview.targetChapter());
+                if (target == null || !chapters.containsKey(target)) {
+                    throw new IllegalStateException("preview target章が未定義です: " + entry.getKey() + " target=" + preview.targetChapter());
+                }
+                if (!entry.getKey().equals(target)) {
+                    throw new IllegalStateException("preview target章とファイルIDが一致しません: " + entry.getKey() + " target=" + target);
+                }
+                if ("non_text_sound".equals(preview.textForm()) && (preview.soundCue().isEmpty() || !preview.voiceFragment().isEmpty())) {
+                    throw new IllegalStateException("non_text_sound previewにはsound_cueが必要で引用行を置けません: " + entry.getKey());
+                }
+                if ("all_hiragana".equals(preview.textForm()) && preview.pages().isEmpty()) {
+                    throw new IllegalStateException("all_hiragana previewにはpagesが必要です: " + entry.getKey());
+                }
+                if (!preview.cue().isJsonObject()
+                        || !preview.cue().getAsJsonObject().has("particle")
+                        || !preview.cue().getAsJsonObject().has("strength")
+                        || !preview.cue().getAsJsonObject().has("duration_ticks")) {
+                    throw new IllegalStateException("preview cueにparticle/strength/duration_ticksが必要です: " + entry.getKey());
+                }
+                var cue = preview.cue().getAsJsonObject();
+                if (!Set.of("気配", "示唆", "明示").contains(cue.get("strength").getAsString())
+                        || cue.get("duration_ticks").getAsInt() < 1
+                        || preview.palette().isEmpty() || preview.scene().isEmpty()) {
+                    throw new IllegalStateException("preview palette/scene/cue値が不正です: " + entry.getKey());
+                }
+                if (preview.canonicalTextIds().isEmpty()) {
+                    throw new IllegalStateException("preview canonical_text_idsが空です: " + entry.getKey());
+                }
+                if (!Set.of("normal", "non_text_sound", "all_hiragana").contains(preview.textForm())) {
+                    throw new IllegalStateException("preview text_formが不正です: " + entry.getKey());
+                }
+                if (!Set.of("planned", "ready").contains(preview.illustration().assetState())) {
+                    throw new IllegalStateException("preview illustration asset_stateが不正です: " + entry.getKey());
+                }
+            }
+        }
+
+        private static void validateLorePages(Map<ResourceLocation, LorePageDefinition> lorePages) {
+            for (Map.Entry<ResourceLocation, LorePageDefinition> entry : lorePages.entrySet()) {
+                if (!isKnownContentOwner(entry.getValue().contentOwner())) {
+                    throw new IllegalStateException("loreのcontent_ownerが不正です: " + entry.getKey() + " owner=" + entry.getValue().contentOwner());
+                }
+            }
+        }
+
+        private static boolean isKnownContentOwner(String owner) {
+            return "prologue".equals(owner) || "shared".equals(owner) || "test".equals(owner)
+                    || "final_seat".equals(owner) || owner.matches("chapter0[1-5]_[a-z0-9_]+");
         }
 
         private static void validateStructureTemplates(Map<ResourceLocation, StructureTemplateDefinition> definitions) {
@@ -249,6 +407,13 @@ public final class UnderstoryContentManager {
                         && !moonlightStreak && !molderRoot && !waitingBeast) {
                     throw new IllegalStateException("配置 type が不正です: " + entry.getKey() + " type=" + placement.type());
                 }
+                if (!isKnownContentOwner(placement.contentOwner())) {
+                    throw new IllegalStateException("配置のcontent_ownerが不正です: " + entry.getKey() + " owner=" + placement.contentOwner());
+                }
+                boolean testRootPlacement = entry.getKey().getPath().startsWith("test/");
+                if (testRootPlacement != "test".equals(placement.contentOwner())) {
+                    throw new IllegalStateException("配置のcontent_ownerがroot境界と一致しません: " + entry.getKey() + " owner=" + placement.contentOwner());
+                }
                 if (placement.position().isPresent() == placement.anchor().isPresent()) {
                     throw new IllegalStateException("配置は position か anchor のどちらか一方だけが必要です: " + entry.getKey());
                 }
@@ -284,24 +449,12 @@ public final class UnderstoryContentManager {
                     }
                 }
                 if (structure) {
-                    Set<String> structureKinds = Set.of(
-                            "common_bin_shelter", "common_discard_site", "archive", "newspaper_office",
-                            "bulletin_board", "listening_place", "edge_resident_home", "visitor_lodging",
-                            "training_hall", "training_ground", "naming_stand",
-                            "moon_letter_entrance", "moon_approach_path", "moon_orchard", "moon_view_hut",
-                            "moon_twice_storage", "moon_predecessor_camp", "moon_reading_hill_stone", "moon_arena_pedestal",
-                            "moon_islet_shrine", "moon_shallows_marker", "moon_forest_shallows_driftage",
-                            "moon_density_main", "moon_density_orchard_edge", "moon_density_shortcut",
-                            "moon_density_detour", "moon_density_hill");
-                    if (placement.subject().isEmpty() || !structureKinds.contains(placement.subject().orElseThrow())) {
+                    if (placement.subject().isEmpty() || !ContentRegistries.STRUCTURE_KINDS.contains(placement.subject().orElseThrow())) {
                         throw new IllegalStateException("structure の subject が未定義の構造種別です: " + entry.getKey());
                     }
                 }
                 if (npc) {
-                    Set<String> npcRoles = Set.of(
-                            "village_elder", "scrap_child", "moon_viewing_elder",
-                            "reef_resident_flee", "reef_resident_watch", "reef_resident_pick");
-                    if (placement.subject().isEmpty() || !npcRoles.contains(placement.subject().orElseThrow())) {
+                    if (placement.subject().isEmpty() || !ContentRegistries.NPC_ROLES.contains(placement.subject().orElseThrow())) {
                         throw new IllegalStateException("npc の subject が未定義の役割です: " + entry.getKey());
                     }
                 }

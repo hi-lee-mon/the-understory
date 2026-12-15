@@ -1,0 +1,23 @@
+{
+  "target_chapter": "understory:chapter03_unheld_square",
+  "canonical_text_ids": [
+    "TX-01-NOMI02"
+  ],
+  "narrator_line": "あっちの方角、にぎやかな気配がするよ",
+  "voice_fragment": "「はじまるよ」",
+  "base_vocabulary": "祭り",
+  "pages": [],
+  "text_form": "normal",
+  "palette": "褪せた祭り色・提灯の残光",
+  "scene": "誰もいない舞台に提灯だけが灯る一コマ",
+  "cue": {
+    "particle": "minecraft:end_rod",
+    "strength": "気配",
+    "duration_ticks": 200
+  },
+  "illustration": {
+    "asset_id": "understory:preview/chapter03_unheld_square",
+    "asset_state": "planned"
+  },
+  "conditional_variants": []
+}

@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "implementation_status": "planned",
+  "canonical_id": "final_seat",
+  "progression": {
+    "kind": "final",
+    "order": 6
+  },
+  "narrative_form": "design_document",
+  "primary_channel": "C2",
+  "reefs": [
+    "understory:final_seat"
+  ],
+  "place_sequence": [],
+  "rescuer": {
+    "id": "rakurai_king",
+    "display_name": "落慮王",
+    "home_structure": ""
+  },
+  "effects": [],
+  "content_metrics": {
+    "chapter_item_ids": []
+  },
+  "verification": {
+    "suites": [],
+    "fixtures": [],
+    "measurement_trigger_files": [],
+    "notes": "planned shell; gameplay/contentは後続章Issueで実装"
+  }
+}

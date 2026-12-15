@@ -1,4 +1,17 @@
 {
+  "schema_version": 2,
+  "implementation_status": "playable",
+  "canonical_id": "chapter01_moon_forest",
+  "progression": {
+    "kind": "fixed",
+    "order": 1
+  },
+  "narrative_form": "picture_book",
+  "primary_channel": "C1",
+  "reefs": [
+    "understory:moon_forest",
+    "understory:moonlit_islet"
+  ],
   "place_sequence": [
     "letter_path_entrance",
     "approach_path",
@@ -7,12 +20,340 @@
     "moon_reading_hill",
     "picking_hill"
   ],
-  "progression": "mainline",
-  "primary_channel": "C1",
-  "rescuer": "old_man_of_the_moon",
-  "ending_choices": [
-    "full_moon",
-    "new_moon"
+  "boss": {
+    "adapter": "moon_wolf_chapter01",
+    "entity_id": "understory:moon_wolf",
+    "arena_anchor": {
+      "reef": "understory:moon_forest",
+      "name": "picking_hill"
+    },
+    "completion_event": "victory"
+  },
+  "rescuer": {
+    "id": "old_man_of_the_moon",
+    "display_name": "月見翁",
+    "role": "moon_viewing_elder",
+    "behavior": "move_to_village",
+    "source_placement": "understory:chapter01/moon_forest/moon_viewing_elder",
+    "home_structure": "moon_view_hut",
+    "destination_anchor": {
+      "reef": "understory:drift_beach",
+      "name": "village_farm_expansion_plot"
+    }
+  },
+  "ending": {
+    "fragment_count": 4,
+    "fragment_lore_ids": [
+      "understory:chapter01_end01",
+      "understory:chapter01_end02",
+      "understory:chapter01_end03",
+      "understory:chapter01_end04"
+    ],
+    "blackout": {
+      "duration_ticks": 200,
+      "sound_interval_ticks": 40
+    },
+    "final_page": {
+      "item_id": "understory:blank_final_page",
+      "title": "白紙の最終頁",
+      "bind_target": "understory:chapter01/end_record"
+    },
+    "choices": [
+      {
+        "id": "full_moon",
+        "label": "月を満ちさせる",
+        "axis": "rewrite",
+        "canonical_text_id": "TX-END-REC01",
+        "record_main_line": "あんたは月を満ちさせた。",
+        "body_pages": [
+          "満月の夜、大実の木の実は摘まれた。止まっていた月は、また満ち欠けを始めた。"
+        ],
+        "unchosen_echo": "選ばれなかった結末「新月を受け入れる」も、この頁の端に残る。",
+        "visual": {
+          "sky": "full_moon",
+          "crop": "full_moon",
+          "palette": "moonlight"
+        },
+        "effects": [
+          "moon_cycle_full",
+          "farm_full",
+          "world_difference_full",
+          "rescuer_move",
+          "letters_move",
+          "village_report_first",
+          "epilogue_full",
+          "rescuer_molder_rescue"
+        ]
+      },
+      {
+        "id": "new_moon",
+        "label": "新月を受け入れる",
+        "axis": "witness",
+        "canonical_text_id": "TX-END-REC02",
+        "record_main_line": "あんたは新月を受け入れた。",
+        "body_pages": [
+          "欠けた月の下で、別の収穫は祝われた。林は琥珀の灯りに替わった。"
+        ],
+        "unchosen_echo": "選ばれなかった結末「月を満ちさせる」も、この頁の端に残る。",
+        "visual": {
+          "sky": "new_moon",
+          "crop": "amber",
+          "palette": "amber"
+        },
+        "effects": [
+          "moon_cycle_new",
+          "farm_new",
+          "world_difference_new",
+          "rescuer_move",
+          "letters_move",
+          "village_report_first",
+          "epilogue_new",
+          "rescuer_molder_rescue"
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "moon_cycle_full",
+      "type": "moon_cycle",
+      "schema_version": 1,
+      "target_choices": [
+        "full_moon"
+      ],
+      "depends_on": [],
+      "config": {
+        "mode": "restore_waxing"
+      }
+    },
+    {
+      "id": "moon_cycle_new",
+      "type": "moon_cycle",
+      "schema_version": 1,
+      "target_choices": [
+        "new_moon"
+      ],
+      "depends_on": [],
+      "config": {
+        "mode": "accept_waning"
+      }
+    },
+    {
+      "id": "farm_full",
+      "type": "farm_structure",
+      "schema_version": 1,
+      "target_choices": [
+        "full_moon"
+      ],
+      "depends_on": [
+        "moon_cycle_full"
+      ],
+      "config": {
+        "variant": "full_moon_crop"
+      }
+    },
+    {
+      "id": "farm_new",
+      "type": "farm_structure",
+      "schema_version": 1,
+      "target_choices": [
+        "new_moon"
+      ],
+      "depends_on": [
+        "moon_cycle_new"
+      ],
+      "config": {
+        "variant": "amber_crop"
+      }
+    },
+    {
+      "id": "world_difference_full",
+      "type": "choice_world_difference",
+      "schema_version": 1,
+      "target_choices": [
+        "full_moon"
+      ],
+      "depends_on": [
+        "farm_full"
+      ],
+      "config": {
+        "variant": "full_moon"
+      }
+    },
+    {
+      "id": "world_difference_new",
+      "type": "choice_world_difference",
+      "schema_version": 1,
+      "target_choices": [
+        "new_moon"
+      ],
+      "depends_on": [
+        "farm_new"
+      ],
+      "config": {
+        "variant": "new_moon"
+      }
+    },
+    {
+      "id": "rescuer_move",
+      "type": "rescuer_move",
+      "schema_version": 1,
+      "target_choices": [
+        "full_moon",
+        "new_moon"
+      ],
+      "depends_on": [],
+      "config": {
+        "rescuer": "old_man_of_the_moon",
+        "destination": "gatherers_village"
+      }
+    },
+    {
+      "id": "letters_move",
+      "type": "move_letters",
+      "schema_version": 1,
+      "target_choices": [
+        "full_moon",
+        "new_moon"
+      ],
+      "depends_on": [
+        "rescuer_move"
+      ],
+      "config": {
+        "from": "moon_view_hut",
+        "to": "village_archive"
+      }
+    },
+    {
+      "id": "village_report_first",
+      "type": "village_report",
+      "schema_version": 1,
+      "target_choices": [
+        "full_moon",
+        "new_moon"
+      ],
+      "depends_on": [
+        "rescuer_move"
+      ],
+      "config": {
+        "template": "chapter01_first_issue"
+      }
+    },
+    {
+      "id": "epilogue_full",
+      "type": "epilogue_visual",
+      "schema_version": 1,
+      "target_choices": [
+        "full_moon"
+      ],
+      "depends_on": [
+        "world_difference_full"
+      ],
+      "config": {
+        "visual": "full_moon_epilogue"
+      }
+    },
+    {
+      "id": "epilogue_new",
+      "type": "epilogue_visual",
+      "schema_version": 1,
+      "target_choices": [
+        "new_moon"
+      ],
+      "depends_on": [
+        "world_difference_new"
+      ],
+      "config": {
+        "visual": "new_moon_epilogue"
+      }
+    },
+    {
+      "id": "rescuer_molder_rescue",
+      "type": "rescuer_molder_rescue",
+      "schema_version": 1,
+      "target_choices": [
+        "full_moon",
+        "new_moon"
+      ],
+      "depends_on": [
+        "rescuer_move"
+      ],
+      "config": {
+        "chapter": "chapter01_moon_forest"
+      }
+    }
   ],
-  "preview_page": "understory:chapter01/preview"
+  "post_clear": {
+    "arrival_visual": {
+      "type": "farm_reveal",
+      "trigger_anchor": {
+        "reef": "understory:drift_beach",
+        "name": "village_center"
+      },
+      "radius": 18,
+      "message": "月見翁が連れた種で、村の農園はもう植え終わっている。"
+    },
+    "village_report_templates": [
+      {
+        "id": "chapter01_first_issue",
+        "canonical_text_id": "TX-VIL-NP02",
+        "frame_text_id": "TX-VIL-NP01",
+        "trigger": "rescuer_arrived",
+        "issue_label": "第1号",
+        "headline": "月の林のおじいさんが村に来てくれました——畑を開きます",
+        "body_pages": [],
+        "publish_targets": [
+          "bulletin_board",
+          "guidebook"
+        ],
+        "frame": {
+          "paper_name": "むらだより",
+          "issuer": "拾い人の村・村報発行所",
+          "intro": "村にまた、新しい話が届きました。",
+          "sections": [
+            "村便り",
+            "拾い人便り",
+            "届きもの欄"
+          ],
+          "closing": "次号も、また届くはず。"
+        }
+      }
+    ],
+    "measurement_hooks": {
+      "epilogue_viewed": "moon_chapter_epilogue_viewed",
+      "farm_assignment": "village_elder_farm_assignment",
+      "forecast_delivered": "next_chapter_forecast_delivered"
+    }
+  },
+  "content_metrics": {
+    "chapter_item_ids": [
+      "understory:eve_fruit",
+      "understory:eve_fruit_seed",
+      "understory:full_moon_crystal",
+      "understory:full_moon_fruit",
+      "understory:molder_plank",
+      "understory:moon_crystal_shard",
+      "understory:moon_dew",
+      "understory:moon_fragment",
+      "understory:picking_basket",
+      "understory:scratched_record_harvest",
+      "understory:worn_farm_tool"
+    ]
+  },
+  "verification": {
+    "suites": [
+      "vs26",
+      "vs28",
+      "vs36",
+      "vs37",
+      "vs42"
+    ],
+    "fixtures": [
+      "work/fixtures/content_definitions/preview_conditional_variant.json"
+    ],
+    "measurement_trigger_files": [
+      "mod/src/main/resources/data/understory/measurement_triggers/chapter01.json"
+    ],
+    "notes": "既存chapter01 gameplayはHG-0108c/dでadapter/effectへ移す"
+  }
 }

@@ -1,0 +1,27 @@
+{
+  "target_chapter": "understory:final_seat",
+  "canonical_text_ids": [
+    "TX-05-NOMI02"
+  ],
+  "narrator_line": "",
+  "voice_fragment": "",
+  "base_vocabulary": "",
+  "pages": [
+    "つぎの　ゆきさき。\nよどみの　みなもと――\nいちばん　おくの　ところ。\n\nまえから　みえていた。\nしろっぽい　くぼみの　ところ。",
+    "つぎに　あんたが　ゆくのは\nここだ。"
+  ],
+  "text_form": "all_hiragana",
+  "palette": "白紙・最初の色",
+  "scene": "岬からずっと見えていた白っぽい場所",
+  "cue": {
+    "particle": "minecraft:end_rod",
+    "strength": "気配",
+    "duration_ticks": 200
+  },
+  "illustration": {
+    "asset_id": "understory:preview/final_seat",
+    "asset_state": "planned"
+  },
+  "conditional_variants": [],
+  "binding_note": "（――この頁だけ、綴じ目の食い込みがほかより深い）"
+}

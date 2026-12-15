@@ -12,5 +12,6 @@
   },
   "item_id": "understory:eve_fruit_seed",
   "layer": "world_unique",
-  "lore_page_id": "understory:chapter01_flv02"
+  "lore_page_id": "understory:chapter01_flv02",
+  "content_owner": "chapter01_moon_forest"
 }

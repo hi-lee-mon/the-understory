@@ -6,5 +6,6 @@
     "name": "approach_path",
     "offset": { "x": -2, "y": 0, "z": 3 }
   },
-  "subject": "path_patrol"
+  "subject": "path_patrol",
+  "content_owner": "chapter01_moon_forest"
 }

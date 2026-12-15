@@ -1,0 +1,35 @@
+{
+  "target_chapter": "understory:chapter05_unsung_tower",
+  "canonical_text_ids": [
+    "TX-04-NOMI02"
+  ],
+  "narrator_line": "あの方角——変なんだよ。音が、ないみたい。……いや、ある。あったはずなんだ",
+  "voice_fragment": "",
+  "base_vocabulary": "歌",
+  "pages": [],
+  "text_form": "non_text_sound",
+  "palette": "白亜・無音の響き・鐘の陰",
+  "scene": "白い針の塔と、連なる鐘の列の一コマ",
+  "cue": {
+    "particle": "minecraft:end_rod",
+    "strength": "気配",
+    "duration_ticks": 200
+  },
+  "sound_cue": "understory:preview/chapter05_single_sound",
+  "illustration": {
+    "asset_id": "understory:preview/chapter05_unsung_tower",
+    "asset_state": "planned",
+    "edge_asset_id": "understory:preview/chapter05_unsung_tower_edge"
+  },
+  "conditional_variants": [
+    {
+      "required_lore_ids": [
+        "understory:chapter04_original_material",
+        "understory:chapter04_rune_notice",
+        "understory:chapter04_gathering_graffiti"
+      ],
+      "narrator_line": "あの方角——変なんだよ。音が、ないみたい。……いや、ある。あったはずなんだ。——その先にも、白い気配。気のせいかな",
+      "edge_asset_id": "understory:preview/chapter05_unsung_tower_white_seep"
+    }
+  ]
+}

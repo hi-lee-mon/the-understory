@@ -8,5 +8,6 @@
     ],
     "page_type": "lore_fragment"
   },
-  "bind_target": "understory:chapter01/lore"
+  "bind_target": "understory:chapter01/lore",
+  "content_owner": "chapter01_moon_forest"
 }

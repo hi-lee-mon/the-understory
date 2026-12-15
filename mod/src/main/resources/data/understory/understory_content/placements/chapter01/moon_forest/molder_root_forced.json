@@ -6,5 +6,6 @@
     "name": "approach_path",
     "offset": { "x": 0, "y": 0, "z": -1 }
   },
-  "subject": "forced_x"
+  "subject": "forced_x",
+  "content_owner": "chapter01_moon_forest"
 }

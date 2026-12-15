@@ -1,0 +1,23 @@
+{
+  "target_chapter": "understory:chapter04_unchosen_mine",
+  "canonical_text_ids": [
+    "TX-03-NOMI02"
+  ],
+  "narrator_line": "あっちの方角、なんか響いてるよ。……鉄っぽい音がするんだ。遠くから、ずっと",
+  "voice_fragment": "「——今日も掘る。掘るしかない」",
+  "base_vocabulary": "日誌",
+  "pages": [],
+  "text_form": "normal",
+  "palette": "鈍い鉱石の輝き・土と鉄",
+  "scene": "「使えない」の山の底に、灯りと風が漏れる一コマ",
+  "cue": {
+    "particle": "minecraft:end_rod",
+    "strength": "気配",
+    "duration_ticks": 200
+  },
+  "illustration": {
+    "asset_id": "understory:preview/chapter04_unchosen_mine",
+    "asset_state": "planned"
+  },
+  "conditional_variants": []
+}

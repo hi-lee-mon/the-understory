@@ -14,5 +14,6 @@
   "layer": "shared_origin",
   "origin_type": "origin_object",
   "flavor": "持ち主の分からない宝物",
-  "discarded_location": "現実"
+  "discarded_location": "現実",
+  "content_owner": "chapter01_moon_forest"
 }

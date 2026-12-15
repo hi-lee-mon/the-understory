@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "implementation_status": "planned",
+  "canonical_id": "chapter04_unchosen_mine",
+  "progression": {
+    "kind": "free_order",
+    "order": 4
+  },
+  "narrative_form": "journal",
+  "primary_channel": "C6",
+  "reefs": [
+    "understory:unchosen_mine"
+  ],
+  "place_sequence": [],
+  "rescuer": {
+    "id": "blacksmith",
+    "display_name": "鍛冶師",
+    "behavior": "move_to_village",
+    "home_structure": ""
+  },
+  "effects": [],
+  "content_metrics": {
+    "chapter_item_ids": []
+  },
+  "verification": {
+    "suites": [],
+    "fixtures": [],
+    "measurement_trigger_files": [],
+    "notes": "planned shell; gameplay/contentは後続章Issueで実装"
+  }
+}

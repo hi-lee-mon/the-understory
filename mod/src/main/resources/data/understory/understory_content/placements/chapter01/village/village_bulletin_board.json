@@ -9,5 +9,6 @@
       "z": 0
     }
   },
-  "subject": "bulletin_board"
+  "subject": "bulletin_board",
+  "content_owner": "shared"
 }

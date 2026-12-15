@@ -11,5 +11,6 @@
     }
   },
   "item_id": "understory:mold_blade_shard",
-  "layer": "world_unique"
+  "layer": "world_unique",
+  "content_owner": "prologue"
 }

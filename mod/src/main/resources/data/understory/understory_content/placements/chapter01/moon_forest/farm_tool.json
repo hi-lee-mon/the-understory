@@ -12,5 +12,6 @@
   },
   "item_id": "understory:worn_farm_tool",
   "layer": "world_unique",
-  "lore_page_id": "understory:chapter01_flv03"
+  "lore_page_id": "understory:chapter01_flv03",
+  "content_owner": "chapter01_moon_forest"
 }

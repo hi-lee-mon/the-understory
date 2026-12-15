@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "registries": {
+    "structure_kind": {
+      "entries": [
+        {
+          "id": "common_bin_shelter",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "common_discard_site",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "archive",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "newspaper_office",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "bulletin_board",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "listening_place",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "edge_resident_home",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "visitor_lodging",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "training_hall",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "training_ground",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "naming_stand",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "moon_letter_entrance",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "moon_approach_path",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "moon_orchard",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "moon_view_hut",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "moon_twice_storage",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "moon_predecessor_camp",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "moon_reading_hill_stone",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "moon_arena_pedestal",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "moon_islet_shrine",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "moon_shallows_marker",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "moon_forest_shallows_driftage",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "moon_density_main",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "moon_density_orchard_edge",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "moon_density_shortcut",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "moon_density_detour",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "moon_density_hill",
+          "status": "active",
+          "scope": "production"
+        }
+      ]
+    },
+    "npc_role": {
+      "entries": [
+        {
+          "id": "village_elder",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "scrap_child",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "moon_viewing_elder",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "reef_resident_flee",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "reef_resident_watch",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "reef_resident_pick",
+          "status": "active",
+          "scope": "production"
+        }
+      ]
+    },
+    "rescuer_behavior": {
+      "entries": [
+        {
+          "id": "move_to_village",
+          "status": "active",
+          "scope": "production"
+        }
+      ]
+    },
+    "gameplay_adapter": {
+      "entries": [
+        {
+          "id": "moon_wolf_chapter01",
+          "status": "planned",
+          "scope": "production",
+          "target_issue": 284
+        },
+        {
+          "id": "chapter02_test",
+          "status": "planned",
+          "scope": "test",
+          "target_issue": 288
+        }
+      ]
+    },
+    "ending_effect_type": {
+      "entries": [
+        {
+          "id": "moon_cycle",
+          "status": "planned",
+          "scope": "production",
+          "target_issue": 285
+        },
+        {
+          "id": "farm_structure",
+          "status": "planned",
+          "scope": "production",
+          "target_issue": 285
+        },
+        {
+          "id": "choice_world_difference",
+          "status": "planned",
+          "scope": "production",
+          "target_issue": 285
+        },
+        {
+          "id": "rescuer_move",
+          "status": "planned",
+          "scope": "production",
+          "target_issue": 285
+        },
+        {
+          "id": "move_letters",
+          "status": "planned",
+          "scope": "production",
+          "target_issue": 285
+        },
+        {
+          "id": "village_report",
+          "status": "planned",
+          "scope": "production",
+          "target_issue": 285
+        },
+        {
+          "id": "epilogue_visual",
+          "status": "planned",
+          "scope": "production",
+          "target_issue": 285
+        },
+        {
+          "id": "rescuer_molder_rescue",
+          "status": "planned",
+          "scope": "production",
+          "target_issue": 285
+        },
+        {
+          "id": "test_chapter_clear",
+          "status": "planned",
+          "scope": "test",
+          "target_issue": 288
+        },
+        {
+          "id": "test_world_difference",
+          "status": "planned",
+          "scope": "test",
+          "target_issue": 288
+        }
+      ]
+    }
+  }
+}
