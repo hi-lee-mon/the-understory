@@ -241,6 +241,7 @@ public final class ChapterEndingService {
                 online.sendSystemMessage(Component.literal(record.binderName + "が結末を綴じた。"));
             }
         }
+        com.understory.measurement.MeasurementService.of(player.server).sendSyncMarker(endingAudience, "scene_start");
         MeasurementGameplayService.recordEndingFirstBind(player.server, player, endingAudience);
         MeasurementGameplayService.recordSequenceStep(player.server, endingAudience, "bind");
         progress.markDirty();
@@ -351,6 +352,7 @@ public final class ChapterEndingService {
                 MeasurementGameplayService.fireMomentsForHook(online, "moon_chapter_epilogue_viewed");
             }
         }
+        com.understory.measurement.MeasurementService.of(server).sendSyncMarker(visualRecipients, "scene_end");
         MeasurementGameplayService.recordSequenceStep(server, visualRecipients, "color_return");
         BlockPos village = driftAnchor("village_center").orElse(new BlockPos(-76, 66, 8));
         level.playSound(null, village, com.understory.sound.UnderstorySoundEvents.EVENT_RESCUE_RETURN.get(), SoundSource.AMBIENT, 0.85F, 1.0F);

@@ -83,12 +83,18 @@ public final class TransferService {
             return Optional.empty();
         }
 
+        long transferBurstStartNanos = System.nanoTime();
+        String ownerRelation = binOwner != null && binOwner.equals(traveler.getUUID()) ? "self" : "other";
+        String transferRoute = "self".equals(ownerRelation) ? "dustbin_self" : "dustbin_large";
+        com.understory.measurement.MeasurementService.of(server).beginTransferBurst(
+                traveler, transferRoute, country.dimension(), transferBurstStartNanos);
         // VS-12：着弾先は箱の所有者の捨て場生成状態から解決する。
         // 侵入したプレイヤー自身ではなく箱所有者を見るため、他人の箱では他人の捨て場へ落ちる。
         BlockPos base = DiscardSiteService.resolveBinTransferLanding(server, traveler.getUUID(), binOwner);
         BlockPos landing = DiscardSiteService.isSiteGenerated(server, binOwner)
                 ? DiscardSiteService.resolveSiteArrival(country, base)
                 : surfacePos(country, base);
+        com.understory.measurement.MeasurementService.of(server).noteTransferBurstDestination(traveler, landing);
 
         // 口の設置先は転移前に決める。設置不能が分かってからプレイヤーだけを送り込み、
         // 帰還口のない着弾を作らないため。既存の口そのものも再配置候補に含める。
@@ -99,6 +105,7 @@ public final class TransferService {
                 .orElse(0L);
         Optional<BlockPos> placement = findMouthPlacement(country, landing, existingMouthPos);
         if (placement.isEmpty()) {
+            com.understory.measurement.MeasurementService.of(server).cancelTransferBurst(traveler);
             return Optional.empty();
         }
 
@@ -109,21 +116,23 @@ public final class TransferService {
                 DimensionTransition.PLACE_PORTAL_TICKET);
         PacketDistributor.sendToPlayer(traveler, new com.understory.network.TransferFxPayload(
                 TransferFxTimeline.ENTER_UNDERSTORY, TransferFxTimeline.ENTER_DURATION_TICKS));
+        com.understory.measurement.MeasurementService.of(server).sendSyncMarker(List.of(traveler), "scene_start");
         net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> fromDimension = traveler.level().dimension();
         var result = traveler.changeDimension(transition);
         if (result == null) {
+            com.understory.measurement.MeasurementService.of(server).cancelTransferBurst(traveler);
             return Optional.empty();
         }
-        String ownerRelation = binOwner != null && binOwner.equals(traveler.getUUID()) ? "self" : "other";
         com.understory.measurement.MeasurementGameplayService.recordTransferEnter(
                 traveler,
-                "self".equals(ownerRelation) ? "dustbin_self" : "dustbin_large",
+                transferRoute,
                 ownerRelation,
                 fromDimension);
 
         // 国側の口を着弾点の隣へ物理生成する。真下へ置くと接触進入で即座に現実へ戻るため、
         // プレイヤーの立つ位置とは重ねない。同一箱では台帳レコードを再利用し、旧い口を畳む。
-        return materializeMouth(country, bindings, binOwner, overworldBinPos, placement.get());
+        Optional<Integer> mouth = materializeMouth(country, bindings, binOwner, overworldBinPos, placement.get());
+        return mouth;
     }
 
     /**
@@ -146,25 +155,32 @@ public final class TransferService {
             return false;
         }
 
+        long transferBurstStartNanos = System.nanoTime();
+        String ownerRelation = binding.binOwner() != null && binding.binOwner().equals(traveler.getUUID()) ? "self" : "other";
+        String transferRoute = "self".equals(ownerRelation) ? "dustbin_self" : "dustbin_large";
+        com.understory.measurement.MeasurementService.of(server).beginTransferBurst(
+                traveler, transferRoute, overworld.dimension(), transferBurstStartNanos);
         ServerLevel country = (ServerLevel) traveler.level();
         BlockPos mouthPos = BlockPos.of(binding.mouthPos());
         ReturnFilterPreparation filter = applyReturnFilter(traveler);
         BlockPos target = findAdjacentArrival(overworld, binPos);
+        com.understory.measurement.MeasurementService.of(server).noteTransferBurstDestination(traveler, target);
         DimensionTransition transition = new DimensionTransition(
                 overworld, Vec3.atBottomCenterOf(target), Vec3.ZERO, traveler.getYRot(), traveler.getXRot(),
                 DimensionTransition.PLACE_PORTAL_TICKET);
         PacketDistributor.sendToPlayer(traveler, new com.understory.network.TransferFxPayload(
                 TransferFxTimeline.RETURN_OVERWORLD, TransferFxTimeline.RETURN_DURATION_TICKS));
+        com.understory.measurement.MeasurementService.of(server).sendSyncMarker(List.of(traveler), "scene_start");
         net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> fromDimension = traveler.level().dimension();
         boolean transferred = traveler.changeDimension(transition) != null;
         if (!transferred) {
+            com.understory.measurement.MeasurementService.of(server).cancelTransferBurst(traveler);
             rollbackReturnFilter(traveler, filter);
             return false;
         }
-        String ownerRelation = binding.binOwner() != null && binding.binOwner().equals(traveler.getUUID()) ? "self" : "other";
         com.understory.measurement.MeasurementGameplayService.recordTransferExit(
                 traveler,
-                "self".equals(ownerRelation) ? "dustbin_self" : "dustbin_large",
+                transferRoute,
                 "return_mouth",
                 fromDimension,
                 ownerRelation);
@@ -178,18 +194,24 @@ public final class TransferService {
         if (traveler.isFakePlayer() || !traveler.level().dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)) {
             return false;
         }
+        long transferBurstStartNanos = System.nanoTime();
         ServerLevel country = (ServerLevel) traveler.level();
         ServerLevel overworld = server.overworld();
+        com.understory.measurement.MeasurementService.of(server).beginTransferBurst(
+                traveler, "joint_bin", overworld.dimension(), transferBurstStartNanos);
         ReturnFilterPreparation filter = applyReturnFilter(traveler);
         BlockPos target = surfaceArrival(overworld, overworld.getSharedSpawnPos());
+        com.understory.measurement.MeasurementService.of(server).noteTransferBurstDestination(traveler, target);
         DimensionTransition transition = new DimensionTransition(
                 overworld, Vec3.atBottomCenterOf(target), Vec3.ZERO, traveler.getYRot(), traveler.getXRot(),
                 DimensionTransition.PLACE_PORTAL_TICKET);
         PacketDistributor.sendToPlayer(traveler, new com.understory.network.TransferFxPayload(
                 TransferFxTimeline.RETURN_OVERWORLD, TransferFxTimeline.RETURN_DURATION_TICKS));
+        com.understory.measurement.MeasurementService.of(server).sendSyncMarker(List.of(traveler), "scene_start");
         net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> fromDimension = traveler.level().dimension();
         boolean transferred = traveler.changeDimension(transition) != null;
         if (!transferred) {
+            com.understory.measurement.MeasurementService.of(server).cancelTransferBurst(traveler);
             rollbackReturnFilter(traveler, filter);
             return false;
         }

@@ -27,6 +27,10 @@ CONTROLLED_VALUE_KEYS = {
     "phase", "point_id", "client_hello_state", "connection_type", "reason", "exit_dimension",
     "a11y_status", "shader_state", "tick_basis", "wall_basis",
     "trigger_type", "zone_id", "via",
+    "route", "owner_relation", "from", "to", "device_type", "cause", "killer", "killer_kind",
+    "isle_id", "visit_kind", "site_id", "discovery_basis",
+    "moment_id", "item_id", "category", "location_id", "origin_match", "origin_type", "owner_kind",
+    "owner", "sound_id", "scene_tag", "scene", "measurement_kind", "marker_kind", "recv_ts_source", "completion_state",
 }
 CANONICAL_SHADER_NAMES = {"", "other", "complementary-reimagined", "bsl", "sildurs-vibrant"}
 

@@ -306,6 +306,10 @@ public final class MeasurementGameplayService {
         data.addProperty("location_id", locationId);
         data.addProperty("own_discard", ownDiscard);
         service.emit(player, MeasurementEvents.ITEM_PICKUP, data);
+        if (origin != null) {
+            String owner = origin.ownerUuid().map(player.getUUID()::equals).orElse(false) ? "self" : "other";
+            service.emitInspectLore(player, BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), owner, "server_pickup_proxy");
+        }
 
         if (ownDiscard) {
             JsonObject repick = new JsonObject();
@@ -368,6 +372,10 @@ public final class MeasurementGameplayService {
             return;
         }
         JsonObject event = new JsonObject();
+        long openInstance = service.noteUiBindOpen(player, !canChoose);
+        if (openInstance > 0L) {
+            event.addProperty("open_instance", openInstance);
+        }
         event.addProperty("read_only", !canChoose);
         event.addProperty("fragment_count", fragmentCount);
         event.addProperty("fragment_total", com.understory.chapter.ChapterEndingService.ENDING_FRAGMENT_TOTAL);
@@ -494,6 +502,9 @@ public final class MeasurementGameplayService {
         event.addProperty("resumed_from_interlude", resumedFromInterlude);
         event.addProperty("attempt_start_tick", gameTime);
         service.emitShared(recipients, MeasurementEvents.BOSS_FIGHT_START, event);
+        for (ServerPlayer recipient : recipients) {
+            service.noteScene(recipient, "boss", 3 * 60_000L);
+        }
     }
 
     public static void recordBossFightEnded(MinecraftServer server, MoonWolfData data, String result, String endState,
@@ -512,6 +523,9 @@ public final class MeasurementGameplayService {
             event.addProperty("end_state", endState);
         }
         service.emitShared(recipients, MeasurementEvents.BOSS_FIGHT_END, event);
+        for (ServerPlayer recipient : recipients) {
+            service.clearScene(recipient, "boss");
+        }
     }
 
     public static void recordBossTelegraph(MinecraftServer server, MoonWolfData data, String attackKind, int windupTicks) {
@@ -609,6 +623,41 @@ public final class MeasurementGameplayService {
             }
             fireMomentsForHook(online, "stagnant_hollow_completed");
         }
+    }
+
+    /** 縁の地worldgen stagingのserver wall時間。走査やblock捕捉を含むためper-chunk値へ偽装しない。 */
+    public static void recordForeignWorldgenStaging(MinecraftServer server, long elapsedNanos) {
+        MeasurementService service = measurement(server);
+        if (service == null || elapsedNanos <= 0L) {
+            return;
+        }
+        service.noteForeignWorldgenStaging(elapsedNanos);
+    }
+
+    /** 同期実行される異物・縁の地生成のwall時間。1回の生成単位で出し、chunk速度へ偽装しない。 */
+    public static void recordForeignSiteGeneration(MinecraftServer server, String measurementKind, long elapsedNanos) {
+        recordGenerationWall(server, measurementKind, "foreign_generation", elapsedNanos);
+    }
+
+    /** 構造物・捨て場など同期生成経路のserver wall時間。厳密なper-chunk CPUへ偽装しない共通出口。 */
+    public static void recordGenerationWall(MinecraftServer server, String measurementKind, String scene, long elapsedNanos) {
+        MeasurementService service = measurement(server);
+        if (service == null || measurementKind == null || measurementKind.isEmpty()
+                || scene == null || scene.isEmpty() || elapsedNanos < 0L) {
+            return;
+        }
+        service.emitServer(MeasurementEvents.PERF_GEN,
+                perfGenData(measurementKind, scene, elapsedNanos));
+    }
+
+    private static JsonObject perfGenData(String measurementKind, String scene, long elapsedNanos) {
+        JsonObject data = new JsonObject();
+        data.addProperty("measurement_kind", measurementKind);
+        data.addProperty("scene", scene);
+        data.addProperty("wall_ms", elapsedNanos / 1_000_000.0D);
+        data.add("ms_per_chunk", com.google.gson.JsonNull.INSTANCE);
+        data.add("new_chunk_count", com.google.gson.JsonNull.INSTANCE);
+        return data;
     }
 
     private static void recordInviteFired(ServerPlayer player, String route) {

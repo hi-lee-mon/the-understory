@@ -325,20 +325,26 @@ public final class ForeignChunkService {
     }
 
     public static ForeignWorldData.ForeignSite createForeignSite(MinecraftServer server, String id, BlockPos center, UUID owner) {
+        long startNanos = System.nanoTime();
         ForeignWorldData data = data(server);
         int variant = Math.floorMod(hashCode(id, server.overworld().getSeed()), 2);
         ForeignWorldData.ForeignSite site = data.putSite(id, ForeignWorldData.KIND_FOREIGN, center, FOREIGN_RADIUS, variant, owner);
         generateForeignOverlay(server.overworld(), site);
         data.setDirty();
+        com.understory.measurement.MeasurementGameplayService.recordForeignSiteGeneration(
+                server, "foreign_overlay_capture_wall", System.nanoTime() - startNanos);
         return site;
     }
 
     public static ForeignWorldData.ForeignSite createEdgeLand(MinecraftServer server, String id, BlockPos center) {
+        long startNanos = System.nanoTime();
         ForeignWorldData data = data(server);
         ForeignWorldData.ForeignSite site = data.putSite(id, ForeignWorldData.KIND_EDGE_LAND, center, EDGE_RADIUS, 0, null);
         buildEdgeLand(server.overworld(), site);
         site.edgeBuilt = true;
         data.setDirty();
+        com.understory.measurement.MeasurementGameplayService.recordForeignSiteGeneration(
+                server, "edge_land_build_wall", System.nanoTime() - startNanos);
         return site;
     }
 
@@ -400,11 +406,15 @@ public final class ForeignChunkService {
             return false;
         }
 
+        long transferBurstStartNanos = System.nanoTime();
+        com.understory.measurement.MeasurementService.of(server).beginTransferBurst(
+                player, "foreign", country.dimension(), transferBurstStartNanos);
         UnstablePreparation preparation = prepareUnstableTransfer(player, site);
         BlockPos base = DiscardSiteService.resolveTransferLanding(server, player.getUUID());
         BlockPos landing = DiscardSiteService.isSiteGenerated(server, player.getUUID())
                 ? DiscardSiteService.resolveSiteArrival(country, base)
                 : TransferService.surfacePos(country, base);
+        com.understory.measurement.MeasurementService.of(server).noteTransferBurstDestination(player, landing);
         DimensionTransition transition = new DimensionTransition(
                 country,
                 Vec3.atBottomCenterOf(landing),
@@ -415,9 +425,11 @@ public final class ForeignChunkService {
         PacketDistributor.sendToPlayer(player, new com.understory.network.TransferFxPayload(
                 com.understory.transfer.TransferFxTimeline.ENTER_UNDERSTORY,
                 com.understory.transfer.TransferFxTimeline.ENTER_DURATION_TICKS));
+        com.understory.measurement.MeasurementService.of(server).sendSyncMarker(List.of(player), "scene_start");
         net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> fromDimension = player.level().dimension();
         boolean transferred = player.changeDimension(transition) != null;
         if (!transferred) {
+            com.understory.measurement.MeasurementService.of(server).cancelTransferBurst(player);
             rollbackUnstableTransfer(player, preparation);
             return false;
         }
@@ -1172,12 +1184,16 @@ public final class ForeignChunkService {
         long start = System.nanoTime();
         ForeignWorldData data = data(server);
         ServerLevel overworld = server.overworld();
+        boolean didWork = false;
         for (ForeignWorldData.ForeignSite site : data.sites().values()) {
             if (!site.isForeign() || !ForeignWorldData.GENERATION_WORLDGEN_STAGED.equals(site.generationMode)) {
                 continue;
             }
             List<ScanCell> cells = foreignScanCells(site);
             int end = Math.min(cells.size(), site.overlayCursor + WORLDGEN_STAGE_COLUMNS_PER_TICK);
+            if (!cells.isEmpty()) {
+                didWork = true;
+            }
             for (int i = site.overlayCursor; i < end; i++) {
                 captureForeignOverlayCell(overworld, site, cells.get(i));
             }
@@ -1192,7 +1208,11 @@ public final class ForeignChunkService {
                 data.markStagingProgress(site, end);
             }
         }
-        return System.nanoTime() - start;
+        long elapsed = System.nanoTime() - start;
+        if (didWork) {
+            com.understory.measurement.MeasurementGameplayService.recordForeignWorldgenStaging(server, elapsed);
+        }
+        return elapsed;
     }
 
     private static BlockPos findTopSolid(ServerLevel level, int x, int startY, int z) {

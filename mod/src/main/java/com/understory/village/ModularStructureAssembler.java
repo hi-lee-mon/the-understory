@@ -41,6 +41,21 @@ public final class ModularStructureAssembler {
             ResourceLocation rootId,
             ModuleResolver resolver,
             int maxDepth) {
+        long startNanos = System.nanoTime();
+        try {
+            return placeCenteredInternal(level, center, rootId, resolver, maxDepth);
+        } finally {
+            com.understory.measurement.MeasurementGameplayService.recordGenerationWall(
+                    level.getServer(), "structure_module_wall", "structure_module", System.nanoTime() - startNanos);
+        }
+    }
+
+    private static List<Connector> placeCenteredInternal(
+            ServerLevel level,
+            BlockPos center,
+            ResourceLocation rootId,
+            ModuleResolver resolver,
+            int maxDepth) {
         StructureTemplate template = template(level, rootId);
         Vec3i size = template.getSize();
         BlockPos origin = center.offset(-size.getX() / 2, 0, -size.getZ() / 2);

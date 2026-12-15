@@ -22,11 +22,14 @@ PLACEMENT_ROOT = DATA_ROOT / "understory_content/placements"
 DOC40 = REPO_ROOT / "docs/40_vertical_slice_plan.md"
 TRIGGER_ROOT = DATA_ROOT / "measurement_triggers"
 PICKUP_MAP = DATA_ROOT / "measurement_item_pickup_map.json"
+SOUND_CATALOG = DATA_ROOT / "measurement_sound_catalog.json"
+SOUNDS_JSON = REPO_ROOT / "mod/src/main/resources/assets/understory/sounds.json"
 
 MOMENT_ID = re.compile(r"^\|\s*(M-(?:OP\d+|\d{2}-\d+|V-\d+))\s*\|")
 CATEGORIES = {"fragment", "graffiti", "kehan_cp", "kehan_side", "material", "treasure"}
 TRIGGER_TYPES = {"domain_hook", "anchor_proximity"}
 LAYERS = {"individual", "shared"}
+SOUND_LAYERS = {"ui", "world", "event", "ambient", "mob", "music"}
 OWNERS = {"hg0107d", "hg0107e"}
 HG0107D_IDS = {
     "M-OP1", "M-OP2",
@@ -173,6 +176,32 @@ def validate_pickup_map(errors: list[str]) -> None:
         errors.append(f"pickup mapに存在しないsalvage_object配置があります: {unknown[:8]} count={len(unknown)}")
 
 
+def validate_sound_catalog(errors: list[str]) -> None:
+    data = load_json(SOUND_CATALOG, errors)
+    sounds = load_json(SOUNDS_JSON, errors)
+    if not isinstance(data, dict) or not isinstance(sounds, dict):
+        return
+    if data.get("schema_version") != 1:
+        errors.append("measurement_sound_catalog.json: schema_versionは1が必要です")
+    entries = data.get("entries")
+    if not isinstance(entries, dict):
+        errors.append("measurement_sound_catalog.json: entries objectがありません")
+        return
+    for sound_id, row in entries.items():
+        if not isinstance(sound_id, str) or not sound_id.startswith("understory:") or " " in sound_id:
+            errors.append(f"sound catalogのsound idが不正です: {sound_id}")
+        if not isinstance(row, dict) or row.get("layer") not in SOUND_LAYERS:
+            errors.append(f"sound catalog layerが不正です: {sound_id} layer={row.get('layer') if isinstance(row, dict) else row}")
+    expected = {"understory:" + key for key in sounds}
+    actual = set(entries)
+    missing = sorted(expected - actual)
+    unknown = sorted(actual - expected)
+    if missing:
+        errors.append(f"sound catalogにmod音源が不足しています: {missing[:8]} count={len(missing)}")
+    if unknown:
+        errors.append(f"sound catalogに存在しない音源があります: {unknown[:8]} count={len(unknown)}")
+
+
 def validate_trigger_references(rows: dict[str, dict], errors: list[str]) -> None:
     salvage_ids = set(production_salvage_ids(errors))
     for moment_id, row in sorted(rows.items()):
@@ -201,13 +230,14 @@ def check() -> int:
     errors: list[str] = []
     rows, _canonical = validate_triggers(errors)
     validate_pickup_map(errors)
+    validate_sound_catalog(errors)
     validate_trigger_references(rows, errors)
     if errors:
         for error in errors:
             print(f"FAIL {error}", file=sys.stderr)
         print(f"measurement content check failed errors={len(errors)}", file=sys.stderr)
         return 1
-    print("measurement content check passed: 26 M-ID triggers and pickup map are consistent")
+    print("measurement content check passed: 26 M-ID triggers, pickup map, and sound catalog are consistent")
     return 0
 
 
@@ -245,6 +275,7 @@ def selftest() -> int:
             print("selftest failed: unknown M-ID was not detected", file=sys.stderr)
             return 1
 
+        shutil.copy2(REPO_ROOT / "mod/src/main/resources/data/understory/measurement_triggers/chapter01.json", trigger_file)
         pickup_file = copied / "mod/src/main/resources/data/understory/measurement_item_pickup_map.json"
         pickup_data = json.loads(pickup_file.read_text(encoding="utf-8"))
         pickup_data["entries"].pop(next(iter(pickup_data["entries"])))
@@ -266,7 +297,17 @@ def selftest() -> int:
             print("selftest failed: missing anchor reference was not detected", file=sys.stderr)
             return 1
 
-    print("measurement content lint selftest passed: missing/unknown trigger, missing pickup mapping, and broken anchor reference fail")
+        shutil.copy2(REPO_ROOT / "mod/src/main/resources/data/understory/measurement_triggers/chapter01.json", trigger_file)
+        sound_file = copied / "mod/src/main/resources/data/understory/measurement_sound_catalog.json"
+        sound_data = json.loads(sound_file.read_text(encoding="utf-8"))
+        sound_data["entries"].pop("understory:ui.page.turn", None)
+        sound_file.write_text(json.dumps(sound_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        sound_result = run()
+        if sound_result.returncode == 0 or "sound catalogにmod音源が不足" not in sound_result.stdout:
+            print("selftest failed: missing sound catalog entry was not detected", file=sys.stderr)
+            return 1
+
+    print("measurement content lint selftest passed: missing/unknown trigger, missing pickup mapping, broken anchor reference, and missing sound fail")
     return 0
 
 

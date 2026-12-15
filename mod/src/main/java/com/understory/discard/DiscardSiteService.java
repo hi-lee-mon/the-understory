@@ -119,6 +119,16 @@ public final class DiscardSiteService {
      * 実プレイヤーのイベントでは onObjectDiscarded(server, player, kind) を使い、個別層も更新する。
      */
     public static GenerationResult generateSite(MinecraftServer server, UUID owner) {
+        long startNanos = System.nanoTime();
+        try {
+            return generateSiteInternal(server, owner);
+        } finally {
+            com.understory.measurement.MeasurementGameplayService.recordGenerationWall(
+                    server, "discard_site_generation_wall", "discard_generation", System.nanoTime() - startNanos);
+        }
+    }
+
+    private static GenerationResult generateSiteInternal(MinecraftServer server, UUID owner) {
         boolean alreadyGenerated = isSiteGenerated(server, owner);
         SharedWorldStateData data = sharedData(server);
         Long existing = data.discardSiteAssignments().get(owner);

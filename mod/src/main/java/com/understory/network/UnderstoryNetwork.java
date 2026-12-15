@@ -94,7 +94,10 @@ public final class UnderstoryNetwork {
             measurement.playToClient(
                     MeasurementSyncMarkerPayload.TYPE,
                     MeasurementSyncMarkerPayload.STREAM_CODEC,
-                    (payload, context) -> context.enqueueWork(() -> com.understory.client.MeasurementClientState.handleSyncMarker(payload)));
+                    (payload, context) -> {
+                        long ingressNanos = System.nanoTime();
+                        context.enqueueWork(() -> com.understory.client.MeasurementClientState.handleSyncMarker(payload, ingressNanos));
+                    });
         } else {
             measurement.playToClient(MeasurementControlPayload.TYPE, MeasurementControlPayload.STREAM_CODEC, (payload, context) -> { });
             measurement.playToClient(MeasurementSyncMarkerPayload.TYPE, MeasurementSyncMarkerPayload.STREAM_CODEC, (payload, context) -> { });

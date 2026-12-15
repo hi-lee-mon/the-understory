@@ -11,14 +11,19 @@ import com.understory.attachment.UnderstoryAttachments;
 import com.understory.network.MeasurementClientHelloPayload;
 import com.understory.network.MeasurementControlPayload;
 import com.understory.network.MeasurementClientEventPayload;
+import com.understory.network.MeasurementSyncMarkerPayload;
 import com.understory.world.ZoneResolver;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -30,8 +35,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.HashSet;
@@ -50,6 +57,15 @@ public final class MeasurementService {
     private static final Pattern INTERVENTION_KIND = Pattern.compile("verbal|hint|operation");
     private static final Pattern INTERVENTION_TARGET = Pattern.compile("none|[EATS]-[0-9]+");
     private static final Pattern SAFE_BUILD = Pattern.compile("[A-Za-z0-9._-]+");
+    private static final long FPS_CACHE_TTL_NANOS = 10_000_000_000L;
+    private static final long INSPECT_LORE_DEDUP_NANOS = 5_000_000_000L;
+    private static final int MAX_PENDING_SYNC_MARKERS = 64;
+    private static final int PERF_SAMPLE_INTERVAL_TICKS = 100;
+    private static final int MAX_ECHO_PER_TICK = 32;
+    private static final int TRANSFER_BURST_CHUNK_RADIUS = 2;
+    private static final int TRANSFER_BURST_REQUIRED_CHUNKS = (TRANSFER_BURST_CHUNK_RADIUS * 2 + 1) * (TRANSFER_BURST_CHUNK_RADIUS * 2 + 1);
+    private static final long TRANSFER_BURST_TIMEOUT_NANOS = 10_000_000_000L;
+    private static final int MAX_TRANSFER_BURST_NEW_CHUNK_POSITIONS = 256;
     private static final java.util.Set<String> CONTROLLED_DATA_STRING_KEYS = java.util.Set.of(
             "source", "zone", "broadcast_id", "dimension_id", "shader_state", "a11y_status",
             "client_hello_state", "connection_type", "exit_dimension", "reason", "point", "mark", "kind", "target",
@@ -57,7 +73,8 @@ public final class MeasurementService {
             "route", "owner_relation", "from", "to", "device_type", "cause", "killer", "killer_kind",
             "isle_id", "visit_kind", "site_id", "discovery_basis",
             "trigger_type", "zone_id", "via",
-            "moment_id", "item_id", "category", "location_id", "origin_match", "origin_type", "owner_kind");
+            "moment_id", "item_id", "category", "location_id", "origin_match", "origin_type", "owner_kind",
+            "owner", "sound_id", "layer", "scene_tag", "scene", "measurement_kind", "marker_kind", "recv_ts_source", "completion_state");
     private static final java.util.Set<String> CANONICAL_SHADER_NAMES = java.util.Set.of(
             "", "other", "complementary-reimagined", "bsl", "sildurs-vibrant");
 
@@ -73,9 +90,22 @@ public final class MeasurementService {
     private ServerLog serverLog;
     private long broadcastSequence;
     private String broadcastRunId = "0";
+    private final long monotonicOriginNanos = System.nanoTime();
+    private long syncEventSequence;
+    private final Map<UUID, PendingTransferBurst> pendingTransferBursts = new HashMap<>();
+    private int orphanEchoDropCount;
+    private long foreignWorldgenStagingNanos;
+    private long foreignWorldgenMaxTickNanos;
+    private int foreignWorldgenStagingWorkTicks;
+    private int foreignWorldgenWindowStartTick = -1;
+    private int foreignWorldgenWindowEndTick = -1;
 
     private MeasurementService(MinecraftServer server) {
         this.server = server;
+    }
+
+    private long monotonicMs() {
+        return Math.max(0L, (System.nanoTime() - monotonicOriginNanos) / 1_000_000L);
     }
 
     public static synchronized MeasurementService of(MinecraftServer server) {
@@ -259,6 +289,10 @@ public final class MeasurementService {
         if (!isActive()) {
             return;
         }
+        PendingTransferBurst pendingTransfer = pendingTransferBursts.remove(player.getUUID());
+        if (pendingTransfer != null) {
+            finishTransferBurst(player, pendingTransfer, System.nanoTime(), "logout");
+        }
         PlayerSession session = sessions.get(player.getUUID());
         if (session == null || session.rejected || session.closed) {
             return;
@@ -284,6 +318,7 @@ public final class MeasurementService {
             data.addProperty("session_length_ms", Math.max(0L, System.currentTimeMillis() - session.loginWallMs));
             data.addProperty("reason", reason);
             data.addProperty("player_count", Math.max(0, server.getPlayerList().getPlayerCount() - 1));
+            addEchoDropMetrics(data, session);
             writeEvent(session, player, MeasurementEvents.SESSION_LOGOUT, data);
             session.logoutWritten = true;
         }
@@ -315,6 +350,274 @@ public final class MeasurementService {
                 initializeSession(session, player, "missing", null);
             }
         }
+        processTransferBursts();
+        emitPerfSamples();
+    }
+
+    /** 転移burst計測を開始する。landingが未確定でもnew chunk位置を取りこぼさないよう先へ呼ぶ。 */
+    public synchronized void beginTransferBurst(ServerPlayer player, String route, ResourceKey<Level> targetDimension, long startNanos) {
+        if (!isActive() || player == null || route == null || route.isEmpty() || targetDimension == null || startNanos < 0L) {
+            return;
+        }
+        PlayerSession session = sessions.get(player.getUUID());
+        if (session == null || session.rejected || session.closed) {
+            return;
+        }
+        PendingTransferBurst previous = pendingTransferBursts.remove(player.getUUID());
+        if (previous != null) {
+            finishTransferBurst(player, previous, System.nanoTime(), "superseded");
+        }
+        pendingTransferBursts.put(player.getUUID(), new PendingTransferBurst(route, targetDimension, startNanos));
+    }
+
+    public synchronized void noteTransferBurstDestination(ServerPlayer player, BlockPos landing) {
+        PendingTransferBurst pending = pendingTransferBursts.get(player.getUUID());
+        if (pending != null && landing != null) {
+            pending.center = new ChunkPos(landing);
+            pending.newChunkPositions.removeIf(pos -> !withinTransferBurstRadius(pending.center, pos));
+        }
+    }
+
+    public synchronized void cancelTransferBurst(ServerPlayer player) {
+        if (player != null) {
+            pendingTransferBursts.remove(player.getUUID());
+        }
+    }
+
+    public static void onChunkLoad(ChunkEvent.Load event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || level.getServer() == null) {
+            return;
+        }
+        MeasurementService.of(level.getServer()).noteTransferChunkLoad(level, event.getChunk().getPos(), event.isNewChunk());
+    }
+
+    private synchronized void noteTransferChunkLoad(ServerLevel level, ChunkPos pos, boolean newChunk) {
+        if (!isActive() || !newChunk || pendingTransferBursts.isEmpty()) {
+            return;
+        }
+        for (PendingTransferBurst pending : pendingTransferBursts.values()) {
+            if (pending.targetDimension.equals(level.dimension())
+                    && (pending.center == null || withinTransferBurstRadius(pending.center, pos))
+                    && pending.newChunkPositions.size() < MAX_TRANSFER_BURST_NEW_CHUNK_POSITIONS) {
+                pending.newChunkPositions.add(pos);
+            }
+        }
+    }
+
+    private void processTransferBursts() {
+        if (pendingTransferBursts.isEmpty()) {
+            return;
+        }
+        long nowNanos = System.nanoTime();
+        for (Map.Entry<UUID, PendingTransferBurst> entry : List.copyOf(pendingTransferBursts.entrySet())) {
+            PendingTransferBurst pending = entry.getValue();
+            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            if (player == null) {
+                continue;
+            }
+            boolean timedOut = nowNanos - pending.startNanos >= TRANSFER_BURST_TIMEOUT_NANOS;
+            ServerLevel targetLevel = server.getLevel(pending.targetDimension);
+            if (targetLevel == null) {
+                if (timedOut) {
+                    pendingTransferBursts.remove(entry.getKey());
+                    finishTransferBurst(player, pending, nowNanos, "timeout");
+                }
+                continue;
+            }
+            if (!player.level().dimension().equals(pending.targetDimension)) {
+                if (timedOut) {
+                    pendingTransferBursts.remove(entry.getKey());
+                    finishTransferBurst(player, pending, nowNanos, "timeout");
+                }
+                continue;
+            }
+            if (pending.arrivalTick < 0) {
+                pending.arrivalTick = server.getTickCount();
+            }
+            if (server.getTickCount() <= pending.arrivalTick) {
+                continue;
+            }
+            int loaded = countFullChunks(targetLevel, pending.center);
+            if (loaded >= TRANSFER_BURST_REQUIRED_CHUNKS) {
+                pendingTransferBursts.remove(entry.getKey());
+                finishTransferBurst(player, pending, nowNanos, "complete");
+            } else if (timedOut) {
+                pendingTransferBursts.remove(entry.getKey());
+                finishTransferBurst(player, pending, nowNanos, "timeout");
+            }
+        }
+    }
+
+    private static boolean withinTransferBurstRadius(ChunkPos center, ChunkPos pos) {
+        return Math.abs(pos.x - center.x) <= TRANSFER_BURST_CHUNK_RADIUS
+                && Math.abs(pos.z - center.z) <= TRANSFER_BURST_CHUNK_RADIUS;
+    }
+
+    private int countFullChunks(ServerLevel level, ChunkPos center) {
+        if (center == null) {
+            return 0;
+        }
+        int loaded = 0;
+        for (int dx = -TRANSFER_BURST_CHUNK_RADIUS; dx <= TRANSFER_BURST_CHUNK_RADIUS; dx++) {
+            for (int dz = -TRANSFER_BURST_CHUNK_RADIUS; dz <= TRANSFER_BURST_CHUNK_RADIUS; dz++) {
+                // 性能計測がchunk生成を待ってはいけない。getChunk(..., false) でもticketがあると
+                // main threadをmanagedBlockするため、非blockingなgetChunkNowだけを使う。
+                if (level.getChunkSource().getChunkNow(center.x + dx, center.z + dz) != null) {
+                    loaded++;
+                }
+            }
+        }
+        return loaded;
+    }
+
+    private void finishTransferBurst(ServerPlayer player, PendingTransferBurst pending, long endNanos, String completionState) {
+        ServerLevel targetLevel = server.getLevel(pending.targetDimension);
+        int loaded = targetLevel == null ? 0 : countFullChunks(targetLevel, pending.center);
+        int newChunkCount = 0;
+        if (pending.center != null) {
+            for (ChunkPos pos : pending.newChunkPositions) {
+                if (withinTransferBurstRadius(pending.center, pos)) {
+                    newChunkCount++;
+                }
+            }
+        }
+        JsonObject data = new JsonObject();
+        data.addProperty("measurement_kind", "transfer_burst_wall_latency");
+        data.addProperty("scene", "transfer");
+        data.addProperty("wall_ms", Math.max(0L, endNanos - pending.startNanos) / 1_000_000.0D);
+        data.add("ms_per_chunk", JsonNull.INSTANCE);
+        data.addProperty("new_chunk_count", newChunkCount);
+        data.addProperty("loaded_chunk_count", loaded);
+        data.addProperty("required_chunk_count", TRANSFER_BURST_REQUIRED_CHUNKS);
+        data.addProperty("chunk_radius", TRANSFER_BURST_CHUNK_RADIUS);
+        data.addProperty("load_complete", "complete".equals(completionState));
+        data.addProperty("completion_state", completionState);
+        data.addProperty("route", pending.route);
+        emit(player, MeasurementEvents.PERF_GEN, data);
+    }
+
+    private void emitPerfSamples() {
+        int tickCount = server.getTickCount();
+        if (tickCount < PERF_SAMPLE_INTERVAL_TICKS || tickCount % PERF_SAMPLE_INTERVAL_TICKS != 0) {
+            return;
+        }
+        flushForeignWorldgenStaging(tickCount);
+        long[] tickTimes = server.getTickTimesNanos();
+        long totalNanos = 0L;
+        int sampleTicks = 0;
+        long maxTickNanos = 0L;
+        List<Long> tickSamples = new ArrayList<>();
+        if (tickTimes != null) {
+            for (long nanos : tickTimes) {
+                if (nanos > 0L) {
+                    totalNanos += nanos;
+                    sampleTicks++;
+                    maxTickNanos = Math.max(maxTickNanos, nanos);
+                    tickSamples.add(nanos);
+                }
+            }
+        }
+        if (sampleTicks <= 0) {
+            return;
+        }
+        tickSamples.sort(Long::compareTo);
+        double mspt = totalNanos / 1_000_000.0D / sampleTicks;
+        double p95Mspt = tickSamples.get(Math.min(sampleTicks - 1, (int) Math.ceil(sampleTicks * 0.95D) - 1)) / 1_000_000.0D;
+        double maxMspt = maxTickNanos / 1_000_000.0D;
+        long nowNanos = System.nanoTime();
+        for (PlayerSession session : List.copyOf(sessions.values())) {
+            if (session.rejected || session.closed || !session.initialized) {
+                continue;
+            }
+            ServerPlayer player = server.getPlayerList().getPlayer(session.uuid);
+            if (player == null) {
+                continue;
+            }
+            JsonObject data = new JsonObject();
+            data.addProperty("mspt", mspt);
+            data.addProperty("p95_mspt", p95Mspt);
+            data.addProperty("max_mspt", maxMspt);
+            data.addProperty("window_ticks", sampleTicks);
+            if (session.lastFps >= 0 && nowNanos - session.lastFpsNanos <= FPS_CACHE_TTL_NANOS) {
+                data.addProperty("fps", session.lastFps);
+            } else {
+                data.add("fps", JsonNull.INSTANCE);
+            }
+            data.addProperty("scene_tag", sceneTag(session, player, nowNanos));
+            data.addProperty("writer_queue_size", writer.maxQueueLength());
+            data.addProperty("writer_dropped_events", writer.droppedCount());
+            addEchoDropMetrics(data, session);
+            emit(player, MeasurementEvents.PERF_MSPT, data);
+        }
+        if (sessions.values().stream().noneMatch(session -> !session.rejected && !session.closed
+                && session.initialized && server.getPlayerList().getPlayer(session.uuid) != null)) {
+            JsonObject data = new JsonObject();
+            data.addProperty("mspt", mspt);
+            data.addProperty("p95_mspt", p95Mspt);
+            data.addProperty("max_mspt", maxMspt);
+            data.addProperty("window_ticks", sampleTicks);
+            data.add("fps", JsonNull.INSTANCE);
+            data.addProperty("scene_tag", "server");
+            data.addProperty("writer_queue_size", writer.maxQueueLength());
+            data.addProperty("writer_dropped_events", writer.droppedCount());
+            emitServer(MeasurementEvents.PERF_MSPT, data);
+        }
+    }
+
+    /** 異物生成stagingのtick処理を100 tick窓へ集約し、生成中の毎tick行でログを埋めない。 */
+    public synchronized void noteForeignWorldgenStaging(long elapsedNanos) {
+        if (!isActive() || elapsedNanos < 0L) {
+            return;
+        }
+        foreignWorldgenStagingNanos += elapsedNanos;
+        foreignWorldgenMaxTickNanos = Math.max(foreignWorldgenMaxTickNanos, elapsedNanos);
+        foreignWorldgenStagingWorkTicks++;
+        int tickCount = server.getTickCount();
+        if (foreignWorldgenWindowStartTick < 0) {
+            foreignWorldgenWindowStartTick = tickCount;
+        }
+        foreignWorldgenWindowEndTick = tickCount;
+    }
+
+    private void flushForeignWorldgenStaging(int tickCount) {
+        if (foreignWorldgenStagingWorkTicks <= 0) {
+            return;
+        }
+        JsonObject data = new JsonObject();
+        data.addProperty("measurement_kind", "foreign_worldgen_staging_wall");
+        data.addProperty("scene", "foreign_generation");
+        data.addProperty("wall_ms", foreignWorldgenStagingNanos / 1_000_000.0D);
+        data.addProperty("max_tick_wall_ms", foreignWorldgenMaxTickNanos / 1_000_000.0D);
+        data.addProperty("work_ticks", foreignWorldgenStagingWorkTicks);
+        data.addProperty("window_ticks", Math.max(1, foreignWorldgenWindowEndTick - foreignWorldgenWindowStartTick + 1));
+        data.add("ms_per_chunk", JsonNull.INSTANCE);
+        data.add("new_chunk_count", JsonNull.INSTANCE);
+        emitServer(MeasurementEvents.PERF_GEN, data);
+        foreignWorldgenStagingNanos = 0L;
+        foreignWorldgenMaxTickNanos = 0L;
+        foreignWorldgenStagingWorkTicks = 0;
+        foreignWorldgenWindowStartTick = -1;
+        foreignWorldgenWindowEndTick = -1;
+    }
+
+    private String sceneTag(PlayerSession session, ServerPlayer player, long nowNanos) {
+        if (session.sceneTag != null && nowNanos < session.sceneTagExpiresNanos) {
+            return session.sceneTag;
+        }
+        if (Level.OVERWORLD.equals(player.level().dimension())) {
+            return "reality";
+        }
+        String zone = ZoneResolver.resolve(player);
+        if ("village".equals(zone)) {
+            return "village";
+        }
+        if (zone != null && zone.contains("picking_hill")) {
+            return "boss";
+        }
+        if (zone != null && zone.startsWith("foreign:")) {
+            return "foreign";
+        }
+        return "explore";
     }
 
     public synchronized void handleClientHello(ServerPlayer player, MeasurementClientHelloPayload payload) {
@@ -341,31 +644,297 @@ public final class MeasurementService {
     }
 
     public synchronized void handleEcho(ServerPlayer player, MeasurementClientEventPayload payload) {
-        // HG-0107aではtransportとwire validationだけを受ける。echoごとのdedup・event化はHG-0107g。
-        if (!isActive() || !isValidEcho(payload)) {
+        if (!isActive() || payload == null) {
             return;
         }
         PlayerSession session = sessions.get(player.getUUID());
-        if (session != null && !session.rejected && !session.closed) {
-            session.echoCount++;
+        if (session == null || session.rejected || session.closed) {
+            dropEcho(session, "outside_session");
+            return;
+        }
+        MeasurementClientEventPayload.EchoKind kind = payload.kind();
+        if (kind == null) {
+            dropEcho(session, "unknown_kind");
+            return;
+        }
+        if (!isValidEcho(payload, kind)) {
+            dropEcho(session, "invalid_value");
+            return;
+        }
+        long nowNanos = System.nanoTime();
+        if (!echoRateAllows(session, kind, nowNanos)) {
+            dropEcho(session, "rate_limited");
+            return;
+        }
+        session.echoCount++;
+        session.echoAcceptedByKind.merge(kind, 1, Integer::sum);
+        switch (kind) {
+            case FPS_SAMPLE -> {
+                session.lastFps = payload.intValue();
+                session.lastFpsNanos = nowNanos;
+            }
+            case UI_BIND_CLOSE -> handleUiBindCloseEcho(session, player, nowNanos);
+            case INSPECT_LORE -> emitInspectLore(player, payload.resourceKey(),
+                    payload.intValue() == 1 ? "self" : "other", "client_hover");
+            case SE_FIRED -> handleSoundEcho(session, player, payload);
+            case SYNC_ECHO -> handleSyncEcho(session, player, payload);
         }
     }
 
-    private static boolean isValidEcho(MeasurementClientEventPayload payload) {
-        if (payload == null || payload.kind() == null
-                || payload.primaryLong() < 0 || payload.secondaryLong() < 0
+    private boolean isValidEcho(MeasurementClientEventPayload payload, MeasurementClientEventPayload.EchoKind kind) {
+        if (payload.primaryLong() < 0 || payload.secondaryLong() < 0
                 || payload.intValue() < 0 || payload.intValue() > 100000) {
             return false;
         }
         String key = payload.resourceKey();
         boolean hasKey = key != null && !key.isEmpty();
-        if (hasKey && (key.length() > 128 || ResourceLocation.tryParse(key) == null)) {
+        ResourceLocation location = hasKey && key.length() <= 128 ? ResourceLocation.tryParse(key) : null;
+        if (hasKey && location == null) {
             return false;
         }
-        return switch (payload.kind()) {
-            case FPS_SAMPLE, UI_BIND_CLOSE -> !hasKey;
-            case INSPECT_LORE, SE_FIRED, SYNC_ECHO -> hasKey;
+        return switch (kind) {
+            case FPS_SAMPLE -> !hasKey && payload.primaryLong() == 0L && payload.secondaryLong() == 0L
+                    && !payload.flag() && payload.intValue() <= 1000;
+            case UI_BIND_CLOSE -> !hasKey && payload.primaryLong() == 0L && payload.secondaryLong() == 0L
+                    && payload.intValue() == 0 && !payload.flag();
+            case INSPECT_LORE -> hasKey && canonicalRegisteredItemId(key) != null
+                    && payload.primaryLong() == 0L && payload.secondaryLong() == 0L
+                    && (payload.intValue() == 1 || payload.intValue() == 2) && !payload.flag();
+            case SE_FIRED -> hasKey && payload.primaryLong() == 0L && payload.secondaryLong() == 0L
+                    && payload.intValue() == 0;
+            case SYNC_ECHO -> hasKey && isSyncMarkerKind(key)
+                    && payload.primaryLong() > 0L && payload.secondaryLong() == 0L
+                    && payload.intValue() <= 10_000 && !payload.flag();
         };
+    }
+
+    private boolean echoRateAllows(PlayerSession session, MeasurementClientEventPayload.EchoKind kind, long nowNanos) {
+        if (session.echoRateTick != server.getTickCount()) {
+            session.echoRateTick = server.getTickCount();
+            session.echoAcceptedThisTick = 0;
+        }
+        if (session.echoAcceptedThisTick >= MAX_ECHO_PER_TICK) {
+            return false;
+        }
+        double capacity = echoBurstCapacity(kind);
+        long lastNanos = session.echoTokenNanos.getOrDefault(kind, nowNanos);
+        double tokens = session.echoTokens.getOrDefault(kind, capacity);
+        double refill = (nowNanos - lastNanos) / (double) echoRefillNanos(kind);
+        tokens = Math.min(capacity, tokens + Math.max(0.0D, refill));
+        if (tokens < 1.0D) {
+            session.echoTokens.put(kind, tokens);
+            session.echoTokenNanos.put(kind, nowNanos);
+            return false;
+        }
+        session.echoAcceptedThisTick++;
+        session.echoTokens.put(kind, tokens - 1.0D);
+        session.echoTokenNanos.put(kind, nowNanos);
+        return true;
+    }
+
+    /** echoの平均流量。burst capacityまで同tickへ溜められるため、同時に鳴るSEを落とさない。 */
+    private static long echoRefillNanos(MeasurementClientEventPayload.EchoKind kind) {
+        return switch (kind) {
+            case FPS_SAMPLE -> 4_000_000_000L;
+            case UI_BIND_CLOSE -> 500_000_000L;
+            case INSPECT_LORE -> 250_000_000L;
+            case SE_FIRED -> 200_000_000L;
+            case SYNC_ECHO -> 100_000_000L;
+        };
+    }
+
+    private static int echoBurstCapacity(MeasurementClientEventPayload.EchoKind kind) {
+        return switch (kind) {
+            case FPS_SAMPLE -> 1;
+            case UI_BIND_CLOSE -> 2;
+            case INSPECT_LORE -> 4;
+            case SE_FIRED -> 16;
+            case SYNC_ECHO -> 4;
+        };
+    }
+
+    private void dropEcho(PlayerSession session, String reason) {
+        if (session == null) {
+            orphanEchoDropCount++;
+            return;
+        }
+        int count = session.echoDropCounts.merge(reason, 1, Integer::sum);
+        if (count == 1) {
+            TheUnderstory.LOGGER.warn("measurement echo dropped tester={} reason={}", session.tester.testerId(), reason);
+        }
+    }
+
+    private void handleUiBindCloseEcho(PlayerSession session, ServerPlayer player, long nowNanos) {
+        if (session.uiBindOpenInstance <= 0L) {
+            dropEcho(session, "unmatched_ui_close");
+            return;
+        }
+        long openInstance = session.uiBindOpenInstance;
+        long dwellMs = Math.max(0L, (nowNanos - session.uiBindOpenedNanos) / 1_000_000L);
+        boolean readOnly = session.uiBindReadOnly;
+        session.uiBindOpenInstance = 0L;
+        session.uiBindOpenedNanos = 0L;
+        session.uiBindReadOnly = false;
+        clearScene(player, "ending");
+        JsonObject data = new JsonObject();
+        data.addProperty("open_instance", openInstance);
+        data.addProperty("dwell_ms", dwellMs);
+        data.addProperty("read_only", readOnly);
+        emit(player, MeasurementEvents.UI_BIND_CLOSE, data);
+    }
+
+    /** 綴じ画面openに対応するecho相関IDを返す。measurement無効時は-1。 */
+    public synchronized long noteUiBindOpen(ServerPlayer player, boolean readOnly) {
+        if (!isActive()) {
+            return -1L;
+        }
+        PlayerSession session = sessions.get(player.getUUID());
+        if (session == null || session.rejected || session.closed) {
+            return -1L;
+        }
+        session.uiBindOpenInstance++;
+        session.uiBindOpenedNanos = System.nanoTime();
+        session.uiBindReadOnly = readOnly;
+        noteScene(player, "ending", 10 * 60_000L);
+        return session.uiBindOpenInstance;
+    }
+
+    /** `stick` のような省略形をregistry正本IDへ揃え、表記違いでdedupを破らせない。 */
+    private static String canonicalRegisteredItemId(String itemId) {
+        ResourceLocation location = itemId == null ? null : ResourceLocation.tryParse(itemId);
+        if (location == null || !BuiltInRegistries.ITEM.containsKey(location)) {
+            return null;
+        }
+        return location.toString();
+    }
+
+    /** client hoverとserver拾得proxyを同じ5秒dedupへ通す。ownerはself/otherだけ。 */
+    public synchronized boolean emitInspectLore(ServerPlayer player, String itemId, String owner, String source) {
+        String canonicalItemId = canonicalRegisteredItemId(itemId);
+        if (!isActive() || canonicalItemId == null
+                || !java.util.Set.of("self", "other").contains(owner)
+                || !java.util.Set.of("client_hover", "server_pickup_proxy").contains(source)) {
+            return false;
+        }
+        PlayerSession session = sessions.get(player.getUUID());
+        if (session == null || session.rejected || session.closed) {
+            return false;
+        }
+        long nowNanos = System.nanoTime();
+        String key = canonicalItemId + "|" + owner;
+        Long previous = session.inspectLoreNanos.get(key);
+        if (previous != null && nowNanos - previous < INSPECT_LORE_DEDUP_NANOS) {
+            return false;
+        }
+        session.inspectLoreNanos.put(key, nowNanos);
+        JsonObject data = new JsonObject();
+        data.addProperty("item_id", canonicalItemId);
+        data.addProperty("owner", owner);
+        data.addProperty("source", source);
+        return emit(player, MeasurementEvents.INSPECT_LORE, data);
+    }
+
+    private void handleSoundEcho(PlayerSession session, ServerPlayer player, MeasurementClientEventPayload payload) {
+        MeasurementContent.SoundEntry sound = MeasurementContent.soundEntry(payload.resourceKey()).orElse(null);
+        if (sound == null) {
+            dropEcho(session, "unknown_sound");
+            return;
+        }
+        JsonObject data = new JsonObject();
+        data.addProperty("sound_id", payload.resourceKey());
+        data.addProperty("subtitle_shown", payload.flag());
+        data.addProperty("layer", sound.layer());
+        emit(player, MeasurementEvents.SE_FIRED, data);
+    }
+
+    /** shared演出markerをmeasurement対応clientへ送り、echo照合のためserver単調時計の発火時刻を残す。 */
+    public synchronized long sendSyncMarker(List<ServerPlayer> recipients, String markerKind) {
+        if (!isActive() || recipients == null || recipients.isEmpty() || !isSyncMarkerKind(markerKind)) {
+            return 0L;
+        }
+        long eventId = ++syncEventSequence;
+        long fireMs = monotonicMs();
+        Map<UUID, ServerPlayer> unique = new LinkedHashMap<>();
+        for (ServerPlayer player : recipients) {
+            unique.putIfAbsent(player.getUUID(), player);
+        }
+        for (ServerPlayer player : unique.values()) {
+            PlayerSession session = sessions.get(player.getUUID());
+            if (session == null || session.rejected || session.closed
+                    || !NetworkRegistry.hasChannel(player.connection, MeasurementSyncMarkerPayload.TYPE.id())) {
+                continue;
+            }
+            if (session.pendingSyncMarkers.size() >= MAX_PENDING_SYNC_MARKERS) {
+                Long oldest = session.pendingSyncMarkers.keySet().iterator().next();
+                session.pendingSyncMarkers.remove(oldest);
+            }
+            session.pendingSyncMarkers.put(eventId, new PendingSyncMarker(fireMs, markerKind));
+            PacketDistributor.sendToPlayer(player, new MeasurementSyncMarkerPayload(eventId, markerKind));
+        }
+        return eventId;
+    }
+
+    private static boolean isSyncMarkerKind(String markerKind) {
+        return "scene_start".equals(markerKind) || "scene_end".equals(markerKind);
+    }
+
+    private void handleSyncEcho(PlayerSession session, ServerPlayer player, MeasurementClientEventPayload payload) {
+        PendingSyncMarker pending = session.pendingSyncMarkers.remove(payload.primaryLong());
+        if (pending == null) {
+            dropEcho(session, "unmatched_sync");
+            return;
+        }
+        if (!pending.markerKind().equals(payload.resourceKey())) {
+            dropEcho(session, "invalid_value");
+            return;
+        }
+        long receiveMs = monotonicMs();
+        long applyDelayMs = payload.intValue();
+        long echoRoundTripMs = Math.max(0L, receiveMs - pending.fireMs() - applyDelayMs);
+        int networkLatencyMs = player.connection.latency();
+        long roundTripMs = networkLatencyMs > 0 ? Math.min(networkLatencyMs, echoRoundTripMs) : echoRoundTripMs;
+        long oneWayMs = roundTripMs / 2L;
+        long rawEstimatedReceiveMs = pending.fireMs() + oneWayMs + applyDelayMs;
+        long estimatedReceiveMs = Math.min(rawEstimatedReceiveMs, receiveMs);
+        long errorBoundMs = (roundTripMs + 1L) / 2L + (echoRoundTripMs - roundTripMs)
+                + (rawEstimatedReceiveMs - estimatedReceiveMs);
+        JsonObject data = new JsonObject();
+        data.addProperty("event_id", payload.primaryLong());
+        data.addProperty("server_fire_ms", pending.fireMs());
+        data.addProperty("server_echo_recv_ms", receiveMs);
+        data.addProperty("recv_ts", estimatedReceiveMs);
+        data.addProperty("recv_ts_source", "server_clock_estimate");
+        data.addProperty("marker_kind", pending.markerKind());
+        data.addProperty("client_apply_delay_ms", applyDelayMs);
+        data.addProperty("rtt_ms", roundTripMs);
+        data.addProperty("echo_round_trip_ms", echoRoundTripMs);
+        if (networkLatencyMs > 0) {
+            data.addProperty("network_rtt_ms", networkLatencyMs);
+        } else {
+            data.add("network_rtt_ms", JsonNull.INSTANCE);
+        }
+        data.addProperty("estimated_one_way_ms", oneWayMs);
+        data.addProperty("sync_error_bound_ms", errorBoundMs);
+        emit(player, MeasurementEvents.MULTI_EVENT_SYNC, data);
+    }
+
+    /** scene_tagの短期的な上書き。演出後に自動でzone由来へ戻る。 */
+    public synchronized void noteScene(ServerPlayer player, String sceneTag, long durationMs) {
+        PlayerSession session = sessions.get(player.getUUID());
+        if (!isActive() || session == null || sceneTag == null || sceneTag.isEmpty()) {
+            return;
+        }
+        session.sceneTag = sceneTag;
+        session.sceneTagExpiresNanos = System.nanoTime() + Math.max(0L, durationMs) * 1_000_000L;
+    }
+
+    public synchronized void clearScene(ServerPlayer player, String sceneTag) {
+        PlayerSession session = sessions.get(player.getUUID());
+        if (!isActive() || session == null || sceneTag == null || !sceneTag.equals(session.sceneTag)) {
+            return;
+        }
+        session.sceneTag = null;
+        session.sceneTagExpiresNanos = 0L;
     }
 
     public synchronized boolean emit(ServerPlayer player, String event, JsonObject data) {
@@ -777,7 +1346,9 @@ public final class MeasurementService {
                     : ZoneResolver.resolve(server, dimension, pos, player == null ? null : player.getUUID());
             data.addProperty("zone", zone);
         }
-        data.addProperty("source", MeasurementEvents.source(event));
+        if (!data.has("source")) {
+            data.addProperty("source", MeasurementEvents.source(event));
+        }
         row.add("data", data);
         return row;
     }
@@ -867,6 +1438,7 @@ public final class MeasurementService {
         terminal.addProperty("writer_dropped_events", writer.droppedCount());
         terminal.addProperty("privacy_dropped", session.privacyDropCount);
         terminal.addProperty("buffered_dropped_events", session.bufferedDropCount);
+        addEchoDropMetrics(terminal, session);
         if (completed) {
             terminal.addProperty("reason", closeReason);
             writeEvent(session, player, MeasurementEvents.SESSION_END, terminal);
@@ -878,6 +1450,23 @@ public final class MeasurementService {
         }
         session.terminalWritten = true;
         session.closed = true;
+    }
+
+    private void addEchoDropMetrics(JsonObject target, PlayerSession session) {
+        int total = 0;
+        for (int count : session.echoDropCounts.values()) {
+            total += count;
+        }
+        target.addProperty("echo_accepted_events", session.echoCount);
+        for (MeasurementClientEventPayload.EchoKind kind : MeasurementClientEventPayload.EchoKind.values()) {
+            target.addProperty("echo_accepted_" + kind.name().toLowerCase(java.util.Locale.ROOT),
+                    session.echoAcceptedByKind.getOrDefault(kind, 0));
+        }
+        target.addProperty("echo_dropped_events", total);
+        target.addProperty("orphan_echo_dropped_events", orphanEchoDropCount);
+        for (Map.Entry<String, Integer> entry : session.echoDropCounts.entrySet()) {
+            target.addProperty("echo_drop_" + entry.getKey(), entry.getValue());
+        }
     }
 
     private void updateSnapshot(PlayerSession session, ServerPlayer player) {
@@ -896,6 +1485,7 @@ public final class MeasurementService {
             shutdownWriter();
             return;
         }
+        flushForeignWorldgenStaging(server.getTickCount());
         for (ServerPlayer player : List.copyOf(server.getPlayerList().getPlayers())) {
             handlePlayerLogout(player, "server_stop");
         }
@@ -1009,6 +1599,21 @@ public final class MeasurementService {
         private int privacyDropCount;
         private int bufferedDropCount;
         private int echoCount;
+        private int lastFps = -1;
+        private long lastFpsNanos;
+        private long uiBindOpenInstance;
+        private long uiBindOpenedNanos;
+        private boolean uiBindReadOnly;
+        private String sceneTag;
+        private long sceneTagExpiresNanos;
+        private int echoRateTick = -1;
+        private int echoAcceptedThisTick;
+        private final EnumMap<MeasurementClientEventPayload.EchoKind, Integer> echoAcceptedByKind = new EnumMap<>(MeasurementClientEventPayload.EchoKind.class);
+        private final EnumMap<MeasurementClientEventPayload.EchoKind, Double> echoTokens = new EnumMap<>(MeasurementClientEventPayload.EchoKind.class);
+        private final EnumMap<MeasurementClientEventPayload.EchoKind, Long> echoTokenNanos = new EnumMap<>(MeasurementClientEventPayload.EchoKind.class);
+        private final Map<String, Integer> echoDropCounts = new LinkedHashMap<>();
+        private final Map<String, Long> inspectLoreNanos = new HashMap<>();
+        private final LinkedHashMap<Long, PendingSyncMarker> pendingSyncMarkers = new LinkedHashMap<>();
         private final List<JsonObject> pendingRows = new ArrayList<>();
 
         private PlayerSession(UUID uuid, MeasurementConfig.StringTester tester, Path path, MeasurementSessionFile.Probe probe, int loginTick) {
@@ -1034,6 +1639,24 @@ public final class MeasurementService {
             loginPos = lastPos;
             loginZone = zone;
         }
+    }
+
+    private static final class PendingTransferBurst {
+        private final String route;
+        private final ResourceKey<Level> targetDimension;
+        private final long startNanos;
+        private final Set<ChunkPos> newChunkPositions = new LinkedHashSet<>();
+        private ChunkPos center;
+        private int arrivalTick = -1;
+
+        private PendingTransferBurst(String route, ResourceKey<Level> targetDimension, long startNanos) {
+            this.route = route;
+            this.targetDimension = targetDimension;
+            this.startNanos = startNanos;
+        }
+    }
+
+    private record PendingSyncMarker(long fireMs, String markerKind) {
     }
 
     private static final class ServerLog {

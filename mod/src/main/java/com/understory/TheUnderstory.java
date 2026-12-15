@@ -60,6 +60,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementCommands::register);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerStopping);
@@ -194,6 +195,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs42BossEndingMeasurementVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs42BossEndingMeasurementVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs43NavigationMeasurementVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs44ClientPerformanceMeasurementVerification::onServerTick);
         // S2-02：個人没腐度経済・住人敵対化・素材の精
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerLoggedIn);

@@ -40,6 +40,9 @@ public final class OriginTooltipHandler {
 
         UUID viewer = event.getEntity() != null ? event.getEntity().getUUID() : null;
         boolean own = origin.ownerUuid().isPresent() && origin.ownerUuid().orElseThrow().equals(viewer);
+        if (viewer != null) {
+            MeasurementClientState.noteInspectLore(event.getItemStack(), own);
+        }
         String main = OriginLabel.mainText(origin, viewer, event.getItemStack().is(UnderstoryItems.INVITATION_CARD.get()));
         ChatFormatting[] style = origin.ownerUuid().isPresent()
                 ? own ? new ChatFormatting[]{ChatFormatting.AQUA} : new ChatFormatting[]{ChatFormatting.YELLOW}

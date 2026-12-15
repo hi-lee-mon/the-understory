@@ -35,6 +35,7 @@ public class UnderstoryClient {
         NeoForge.EVENT_BUS.addListener(TransferFxClient::onRenderFog);
         NeoForge.EVENT_BUS.addListener(TransferFxClient::onRenderGui);
         NeoForge.EVENT_BUS.addListener(BookReadingClientHooks::onScreenClosing);
+        NeoForge.EVENT_BUS.addListener(MeasurementClientState::onScreenClosing);
         NeoForge.EVENT_BUS.addListener(TransferFxClient::clear);
         NeoForge.EVENT_BUS.addListener(EndingClientHooks::clear);
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MoonlightClientState.clear());
@@ -72,6 +73,7 @@ public class UnderstoryClient {
                     com.understory.item.UnderstoryItems.EDGE_COMPASS.get(),
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.understory.TheUnderstory.MODID, "target_type"),
                     (stack, level, entity, seed) -> EdgeCompassClientState.targetTypeValue());
+            MeasurementClientState.registerSoundListener();
         });
     }
 

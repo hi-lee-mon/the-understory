@@ -8,6 +8,7 @@ import com.understory.attachment.UnderstoryAttachments;
 import com.understory.measurement.MeasurementEvents;
 import com.understory.measurement.MeasurementService;
 import com.understory.measurement.MeasurementSessionFile;
+import com.understory.network.MeasurementClientEventPayload;
 import com.understory.network.MeasurementClientHelloPayload;
 import com.understory.network.MeasurementControlPayload;
 import com.understory.world.ZoneResolver;
@@ -63,6 +64,12 @@ public final class Vs39MeasurementFoundationVerification {
         if (!measurementActive) {
             check.expect(server.getCommands().getDispatcher().getRoot().getChild("understory_measure") == null,
                     "operator command is absent when any measurement gate is off");
+            ServerPlayer echoPlayer = VerificationPlayers.realPlayer(server.overworld(), PLAYER_A, "MeasureA");
+            service.handleEcho(echoPlayer, MeasurementClientEventPayload.of(
+                    MeasurementClientEventPayload.EchoKind.FPS_SAMPLE, 0L, 0L, 60, false, ""));
+            check.expect(service.outputDirectory() == null,
+                    "measurement inactive時はclient echo payloadがno-opで出力先を作らない");
+            echoPlayer.discard();
             check.finish("vs39");
             return;
         }
@@ -426,15 +433,22 @@ public final class Vs39MeasurementFoundationVerification {
         check.expect(verifyWriterFailureRecovery(service), "writer failure is isolated and later server rows still append");
         check.expect(service.awaitQuiescence(3000), "writer quiescent after server row");
         List<JsonObject> serverRows = readRows(serverPath);
+        int firstPerfIndex = -1;
+        for (int i = 0; i < serverRows.size(); i++) {
+            if (MeasurementEvents.PERF_MSPT.equals(event(serverRows, i))) {
+                firstPerfIndex = i;
+                break;
+            }
+        }
         check.expect(serverRows.size() >= 3
                         && event(serverRows, 0).equals(MeasurementEvents.SESSION_META)
-                        && event(serverRows, 1).equals(MeasurementEvents.PERF_MSPT)
+                        && firstPerfIndex > 0
                         && serverRows.stream().filter(row -> MeasurementEvents.PERF_MSPT.equals(row.get("event").getAsString())).count() >= 2,
                 "SERVER reserved session writes meta then server rows");
-        check.expect(serverRows.size() >= 2
-                        && "shared".equals(serverRows.get(1).get("layer").getAsString())
-                        && serverRows.get(1).get("dim").isJsonNull()
-                        && !serverRows.get(1).getAsJsonObject("data").has("dimension_id"),
+        check.expect(firstPerfIndex > 0
+                        && "shared".equals(serverRows.get(firstPerfIndex).get("layer").getAsString())
+                        && serverRows.get(firstPerfIndex).get("dim").isJsonNull()
+                        && !serverRows.get(firstPerfIndex).getAsJsonObject("data").has("dimension_id"),
                 "SERVER rows use shared layer without fake dimension");
 
         foreign.restoreFrom(foreignSnapshot, server.registryAccess());

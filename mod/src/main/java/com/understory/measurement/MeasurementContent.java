@@ -27,6 +27,7 @@ public final class MeasurementContent {
     private static final Set<String> CATEGORIES = Set.of("fragment", "graffiti", "kehan_cp", "kehan_side", "material", "treasure");
     private static final Set<String> MOMENT_TYPES = Set.of("domain_hook", "anchor_proximity");
     private static final Set<String> LAYERS = Set.of("individual", "shared");
+    private static final Set<String> SOUND_LAYERS = Set.of("ui", "world", "event", "ambient", "mob", "music");
 
     private static volatile Data data = Data.empty();
 
@@ -59,6 +60,10 @@ public final class MeasurementContent {
         return Optional.ofNullable(data.pickupEntries().get(placementId));
     }
 
+    public static Optional<SoundEntry> soundEntry(String soundId) {
+        return Optional.ofNullable(data.soundEntries().get(soundId));
+    }
+
     public static String fallbackPickupCategory(String placementId) {
         if (com.understory.salvage.ContentPlacementIds.isOriginDelivery(placementId)) {
             return "treasure";
@@ -82,12 +87,16 @@ public final class MeasurementContent {
     public record PickupEntry(String category, String locationId) {
     }
 
+    public record SoundEntry(String layer) {
+    }
+
     private record Data(
             Map<String, MomentTrigger> triggers,
             List<MomentTrigger> implementedTriggers,
-            Map<String, PickupEntry> pickupEntries) {
+            Map<String, PickupEntry> pickupEntries,
+            Map<String, SoundEntry> soundEntries) {
         private static Data empty() {
-            return new Data(Map.of(), List.of(), Map.of());
+            return new Data(Map.of(), List.of(), Map.of(), Map.of());
         }
     }
 
@@ -131,13 +140,34 @@ public final class MeasurementContent {
                 throw new JsonParseException("failed to read " + pickupMapId, e);
             }
 
+            Map<String, SoundEntry> sounds = new HashMap<>();
+            ResourceLocation soundCatalogId = ResourceLocation.fromNamespaceAndPath("understory", "measurement_sound_catalog.json");
+            try (var reader = new InputStreamReader(resourceManager.getResourceOrThrow(soundCatalogId).open(), StandardCharsets.UTF_8)) {
+                JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
+                requireSchema(root, soundCatalogId.toString());
+                JsonObject entries = root.getAsJsonObject("entries");
+                for (Map.Entry<String, JsonElement> entry : entries.entrySet()) {
+                    if (ResourceLocation.tryParse(entry.getKey()) == null) {
+                        throw new JsonParseException("invalid measurement sound id " + entry.getKey());
+                    }
+                    JsonObject row = entry.getValue().getAsJsonObject();
+                    String layer = requiredString(row, "layer", soundCatalogId);
+                    if (!SOUND_LAYERS.contains(layer)) {
+                        throw new JsonParseException("unknown measurement sound layer " + layer + " for " + entry.getKey());
+                    }
+                    sounds.put(entry.getKey(), new SoundEntry(layer));
+                }
+            } catch (IOException e) {
+                throw new JsonParseException("failed to read " + soundCatalogId, e);
+            }
+
             List<MomentTrigger> implemented = new ArrayList<>();
             for (MomentTrigger trigger : triggers.values()) {
                 if ("hg0107d".equals(trigger.owner()) || "hg0107e".equals(trigger.owner())) {
                     implemented.add(trigger);
                 }
             }
-            return new Data(Collections.unmodifiableMap(triggers), List.copyOf(implemented), Collections.unmodifiableMap(pickups));
+            return new Data(Collections.unmodifiableMap(triggers), List.copyOf(implemented), Collections.unmodifiableMap(pickups), Collections.unmodifiableMap(sounds));
         }
 
         @Override

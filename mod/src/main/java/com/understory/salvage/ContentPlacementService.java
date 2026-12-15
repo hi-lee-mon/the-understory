@@ -403,6 +403,7 @@ public final class ContentPlacementService {
             }
             return true;
         }
+        long startNanos = System.nanoTime();
         BlockPos built;
         if (kind.startsWith("moon_")) {
             built = com.understory.village.MoonForestStructureBuilder.build(level, blockPos(pos), kind);
@@ -413,6 +414,8 @@ public final class ContentPlacementService {
         }
         repairEnvironmentTextsNear(level, built, 10);
         reseatBuriedSalvageObjects(level, built, 10);
+        com.understory.measurement.MeasurementGameplayService.recordGenerationWall(
+                level.getServer(), "structure_materialize_wall", "structure_materialize", System.nanoTime() - startNanos);
         state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, built.asLong());
         return true;
     }
