@@ -21,6 +21,12 @@
     289,
     140
   ],
+  "prs": [
+    290,
+    291,
+    292,
+    293
+  ],
   "refs": [
     "work/audits/2026-12-13_problem_inventory.md",
     "work/design/2026-12-15_hg0108_inventory.md",
@@ -51,17 +57,17 @@
 # 章量産基盤
 
 ## 現在有効な前提
-- Issue #282 / HG-0108aがPR #291でmainへ入り、schema v2・preview_pages・content_owner・registry/canonical-text contract・横断lintが利用可能である。
-- schemaはまだ宣言層であり、chapter01 gameplay runtimeの章汎化consumerはHG-0108c/d以降である。
+- Issue #282 / HG-0108aがPR #291で、Issue #283 / HG-0108bがPR #293でmainへ入り、schema宣言・canonical章ID・共有/個別保存schema migrationが利用可能である。
+- 共有`ChapterProgressData`はschema v3、村報は`VillageReportData`、個別章状態は`PlayerChapterStates`が正本。旧`player_chapter01`はmigration source専用で、runtimeの新規読み書きへ使わない。
 - 正典変更が必要な本体設計はないが、docs/48のマルチ予告記述は #289 でユーザー確認へ分離したままである。
 
 ## 残リスク
 - registry contractのplanned adapter/effect entryは#284/#285/#288で消費されるまで残るため、放置をlintだけに頼らず追跡する。
-- 共有/個別保存migrationとnetwork payload変更はVS-26/28/36/37/42へ影響しやすい。
+- 予告target算出はHG-0108eまでのschema駆動bridgeであり、個別層派生の本計算ではない。村報の正典文言・frame描画もHG-0108eの残件である。
 - chapter05 preview sound、preview illustration、chapter04 Y-6 loreはforward referenceであり、後続Issueで実体化が必要である。
 
 ## 次の行動
-- 次は #283 / HG-0108b で共通章状態schema v3と個別`PlayerChapterStates` migrationを実装し、その後 #284〜#288 を依存順に進める。
+- 次は #284 / HG-0108c で結末ライフサイクル本体を章汎化し、その後 #285〜#288 を依存順に進める。
 
 ## 要点
 
@@ -70,7 +76,7 @@
 ## 実装Issue分割
 
 1. #282 / HG-0108a：章schema v2・preview definition・content lint——**完了（PR #291）**
-2. #283 / HG-0108b：共通章状態schema v3と個別`PlayerChapterStates` migration
+2. #283 / HG-0108b：共通章状態schema v3と個別`PlayerChapterStates` migration——**完了（PR #293）**
 3. #284 / HG-0108c：結末ライフサイクル本体の章汎化
 4. #285 / HG-0108d：第1章ending effectsのtyped effect migration
 5. #286 / HG-0108e：村書物・予告頁・淀み計算のデータ消費
@@ -93,3 +99,15 @@ target別の`preview_pages`を追加し、TX-01共有方角差分、TX-03/04/05-
 検証：fast gate PASS、Gradle build PASS、VERIFYなしproduction startup smoke PASS、VS-11 `pass=42 fail=0`、直前standard gate PASS。実装レビュー用子セッションはorg quotaで起動できなかったため、checklist必須項を含む自己レビューを行い、村報固定枠/号別本文混在とplanned仮値の正典化を修正してD130へ記録した。
 
 残件：schemaはまだconsumer不在の宣言層であり、#283/#284/#285で状態・結末・effectへ接続する。`understory:preview/chapter05_single_sound`、preview illustration asset、chapter04 Y-6 loreはforward referenceで、後続実装時に実体化する。final_seatの救出対象は正典上3名だが、aでは落慶王のidentityだけを保持し、final固有の複数救出schemaは結末実装時に扱う。
+
+## HG-0108bの実装結果（Issue #283 / PR #293）
+
+共有`ChapterProgressData`をschema v3へ移し、章keyを`chapter01_moon_forest`へcanonical化、endingを文字列ID化、第1章専用booleanをeffect state mapへ移した。binder/witness/blackoutなどの章共通fieldは残し、root/record/effect stateの未知tagを保存し、legacy `stagnation_indexes`はmigration時に読み捨てる。partial migrationではboolean OR、完了/開封済み保持、scalarはcanonical優先、witness等の集合はunionで進行を後退させない。load-time migrationはdirty化して次回保存へ確実に残す。
+
+共有`VillageReportData`を新設し、号数・report type・章ID・trigger・発行時title/headline/body snapshot・作成tickを持つledgerにした。legacy `reportIssued`は翁救出号第1号へ移し、同一triggerでもreport typeが違う号は別entryへ連番を採番できる。現行UIの表示文言は最小互換のままで、正典frame/bodyのデータ化はHG-0108eへ残す。
+
+個別`PlayerChapterStates`を新設し、章IDごとの最終頁/overflow/画面自動表示/個人結末/registry/forecast/preview delivery/hookと、配置ID keyed interaction stateを分離した。旧`player_chapter01`はregistry登録だけ残し、migration後はNeoForge 21.1の`AttachmentHolder.removeData`で除去する。`copyOnDeath`は現行どおり有効。`PlayerMolderState`は章IDごとの回復集合、`VillageProgressData`はcanonical完了keyへ移行した。手記写しの動的ID aliasは`ContentPlacementIds.journalCopy`へ集約し、計測`internal_choice`はcanonicalな`new_moon`へ揃えた。
+
+検証：fast gate PASS、Gradle build PASS、VS-23 `pass=93 fail=0`、VS-26 `pass=52 fail=0`、VS-28 `pass=69 fail=0`、VS-30 `pass=42 fail=0`、VS-35 `pass=90 fail=0`、VS-36 `pass=160 fail=0`、VS-37 write `pass=4 fail=0`/verify `pass=46 fail=0`、VS-39 matrix `pass=67 fail=0`（contract rows=59）、VS-42 `pass=58 fail=0`（contract rows=107）。CI buildとDevin ReviewはPR #293でPASS、Devin Review新規指摘0件。実装レビュー子セッションはorg quotaで起動できなかったため、checklist自己レビューで動的ID alias、load-time migration dirty化、村報dedup粒度を修正し、D131〜D133へ記録した。
+
+残件：forecast targetはschema駆動の最低free-order bridgeで、N-ECO-901の個別層派生計算ではない。村報UIはledger有無を読むだけで、正典frame/body snapshotの描画はHG-0108e。結末lifecycleとeffect実行本体は依然chapter01直結で、#284/#285がconsumer本体を作る。
