@@ -32,10 +32,7 @@ public class FarmStructureEffectHandler implements EndingEffectHandler {
 
     @Override
     public boolean reconcile(Context context) {
-        boolean done = reconcileFarm(context.level(), context.record(), context.effect().id());
-        if (done) {
-        }
-        return done;
+        return reconcileFarm(context.level(), context.record(), context.effect().id());
     }
 
     /** 農園のdesired-state reconcile。完了済みならlayout versionのupgradeだけを行う。 */
