@@ -3,7 +3,7 @@
   "id": "HG-0108",
   "title": "章量産基盤",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-15",
@@ -33,13 +33,16 @@
     298,
     299,
     300,
-    301
+    301,
+    302,
+    303
   ],
   "refs": [
     "work/audits/2026-12-13_problem_inventory.md",
     "work/design/2026-12-15_hg0108_inventory.md",
     "work/design/2026-12-15_hg0108_content_owner_map.md",
-    "work/design/2026-12-15_hg0108a_schema_decisions.md"
+    "work/design/2026-12-15_hg0108a_schema_decisions.md",
+    "work/design/2026-12-15_hg0108g_test_chapter_fixture.md"
   ],
   "links": [
     {
@@ -65,19 +68,19 @@
 # 章量産基盤
 
 ## 現在有効な前提
-- Issue #282 / HG-0108aがPR #291で、Issue #283 / HG-0108bがPR #293で、Issue #284 / HG-0108cがPR #295で、Issue #285 / HG-0108dがPR #297で、Issue #286 / HG-0108eがPR #299で、Issue #287 / HG-0108fがPR #301でmainへ入り、schema宣言・canonical章ID・共有/個別保存schema migration・gameplay adapter registry・章汎化された結末lifecycle・typed ending effect lifecycle・村書物/村報/予告頁/淀みforecastのデータ消費・loot table drivenな宝箱が利用可能である。
+- Issue #282 / HG-0108a（PR #291）、#283 / HG-0108b（PR #293）、#284 / HG-0108c（PR #295）、#285 / HG-0108d（PR #297）、#286 / HG-0108e（PR #299）、#287 / HG-0108f（PR #301）、#288 / HG-0108g（PR #303）がすべてmainへ入り、schema宣言・canonical章ID・共有/個別保存schema migration・gameplay adapter registry・章汎化された結末lifecycle・typed ending effect lifecycle・村書物/村報/予告頁/淀みforecastのデータ消費・loot table drivenな宝箱・章中立な端到端骨格の証明までそろった。**章量産基盤シリーズは完了**で、第2章本体はデータ追加中心で作れる（実地形・実ボス・返信機構・正典文言はIssue #140側）。
 - 共有`ChapterProgressData`はschema v3、村報は`VillageReportData`、個別章状態は`PlayerChapterStates`が正本。旧`player_chapter01`はmigration source専用で、runtimeの新規読み書きへ使わない。
 - 結末lifecycle本体は`GameplayAdapters.activeChapters`経由で章schemaとadapterから動き、第1章固有処理は`MoonForestChapterAdapter`にのみある。最終頁は`final_page_chapter` componentを正本とし、component欠損の旧stackだけchapter01 fallbackで読む。
 - 正典変更が必要な本体設計はないが、docs/48のマルチ予告記述は #289 でユーザー確認へ分離したままである。
+- `chapters_test`はVERIFY suite有効時だけ読むoverride rootで、planned本番章だけを同じcanonical IDでoverrideできる。overrideは章が宣言する`verification.suites`へ選ばれたsuiteが含まれるときだけ効く。test adapter/effectは`registerForTest`でVERIFY時だけ登録され、本番起動ではtest章・test adapter・test effectがすべて消える。test文言は`TX-TEST-`接頭辞がlintで強制される。
 
 ## 残リスク
-- registry contractのplanned effect entryはtest用2件（`test_chapter_clear`/`test_world_difference`）だけが残り、#288で消費されるまで追跡する。test adapter `chapter02_test` は#288で注入するまでplannedのまま。
 - 村報のframeは号発行時のsnapshotでなく描画時に現行templateから解決する。frameが将来変わるときは号ではなくtemplate側の改訂として扱う運用で、定期号・臨時号・最終号の全体系は未実装（#286 non-goalどおり後続Issue）。
 - chapter05 preview sound、preview illustration、chapter04 Y-6 loreはforward referenceであり、後続Issueで実体化が必要である。
 - 予告頁のマルチ選択正典確認は #289 でユーザー承認待ちのまま。実装は推奨案どおり個別層派生で進んでおり、#289の結論が共有固定なら再設計が要る。
 
 ## 次の行動
-- 次は #288 / HG-0108g（第2章試験データ証明）へ進む。依存はすべて解けており、これが章量産基盤の最終Issueである。
+- 章量産基盤シリーズは完了。次は #289（予告頁マルチ選択の正典確認——ユーザー承認待ち）の結論と、Issue #140の第2章本体設計（実地形・実ボス・返信機構・正典文言）へ進む。test章fixtureの作り方は`work/design/2026-12-15_hg0108g_test_chapter_fixture.md`を参照。
 
 ## 要点
 
@@ -89,9 +92,9 @@
 2. #283 / HG-0108b：共通章状態schema v3と個別`PlayerChapterStates` migration——**完了（PR #293）**
 3. #284 / HG-0108c：結末ライフサイクル本体の章汎化——**完了（PR #295）**
 4. #285 / HG-0108d：第1章ending effectsのtyped effect migration——**完了（PR #297）**
-5. #286 / HG-0108e：村書物・予告頁・淀み計算のデータ消費
-6. #287 / HG-0108f：宝箱loot table化と正典構成への適合
-7. #288 / HG-0108g：第2章試験データでの端到端証明
+5. #286 / HG-0108e：村書物・予告頁・淀み計算のデータ消費——**完了（PR #299）**
+6. #287 / HG-0108f：宝箱loot table化と正典構成への適合——**完了（PR #301）**
+7. #288 / HG-0108g：第2章試験データでの端到端証明——**完了（PR #303）**
 
 レビュー子セッションはorg quotaで起動できないため、設計とチケットは親セッションでchecklist自己レビュー済み。主要な追加修正はIssue #281のレビュー記録に記載している。
 
@@ -149,3 +152,19 @@ blackout countdownとeffect reconcileを分離した。幕が折れた瞬間に�
 検証：build PASS、fast gate PASS、VS-26 `pass=74 fail=0`（effect lifecycle fixture +7：再reconcile冪等・未完再開・blackout途中serialize roundtrip再開・legacy migration非二重発火）、VS-28 `pass=69 fail=0`、VS-36 `pass=160 fail=0`、VS-42 `pass=58 fail=0`、VS-23 `pass=93 fail=0`、VS-30 `pass=42 fail=0`、VS-35 `pass=90 fail=0`、VS-35再起動 `first 90/restart 67 fail=0`、VS-37再起動 `write 4/verify 46 fail=0`。CI buildとDevin ReviewはPR #297でPASS、新規指摘0件。実装レビュー子セッションはorg quotaで起動できなかったためchecklist自己レビューを実施し、空分岐・未使用importを修正した。
 
 残件：blackout途中の実サーバー再起動はserialize roundtrip fixtureで代替しており、live restartの直接証明ではない（完了後再起動はVS-37がカバー）。epilogue visualはclientへの一方通行で、発火と完了保存の間にcrashすると一度だけ重複しうる（cosmeticのみ）。move_lettersのconfig `from/to`と実配置（農園脇の机）の整合は#286の正典文言化へ繋ぐ。村書物/予告文言の正典データ化とforecast個別層派生計算は#286、loot table化は#287、test章証明は#288。
+
+## HG-0108gの実装結果（Issue #288 / PR #303）
+
+章量産基盤の最終証明——`chapter01`という文字列やMoonWolf固有条件なしに、test playable `chapter02_unread_harbor`が端到端で完走することを証明した。
+
+`chapters_test`はVERIFY suite有効時だけscanされるoverride root。本番planned章だけを同じcanonical IDでoverrideでき、playable本番章の上書きはload fail。overrideは章が宣言する`verification.suites`へ選ばれたsuiteが含まれるときだけ効き、無関係なsuite（vs11の本番schema検証など）ではplannedのまま見える。VERIFYなし本番起動ではscan自体が走らず、production smokeで`testChapterOverrides=0`を確認する。
+
+test overrideは港reef layoutの既存center/anchorだけを使い、実地形・rescuer・返信機構を持たない。`TestChapter02Adapter`（contract `chapter02_test` scope=test）はboss完了と参加者をfixture注入し、test effect `test_chapter_clear`（アリーナへのsea lantern目印）と`test_world_difference`（選択肢別のblock差分）はVERIFY起動時だけbootで`EndingEffectRegistry.registerForTest`へ登録される。test文言は`TX-TEST-`接頭辞をlintで強制する。
+
+VS-47（`pass=41 fail=0`）はboss完了→最終頁交付（章印component）→選択肢payload（test schemaのid/label/fragment数2）→不正選択拒否→選択→binder/witness分岐→暗転60tick→effect reconcile→村報発行（test schema見出し）→結末記録→予告対象の章中立な遷移までを通し、payload palette `test_palette_lit`がtest schema由来であること・measurement eventへmoon_wolf IDが混入しないことを確認した。再起動相当のsave/load後もeffect/村報の二重化なし。fixture終了後はSavedData/村報/編纂/block/attachmentをsnapshot復元し、test adapterをunregisterして`chapterContext`解消・結末記録なし・村報なしを断言する。
+
+副次的な発見として、measurement contractの`choice.ending.internal_choice`が`['full_moon','new_moon']`へhardcodeされていた（第1章前提）ため、`enum_source: chapter_ending_choices`で章schemaから動的に引く仕組みへ章中立化した。また`ChapterEndingService`の参加者解決は`playersInUnderstory`と同じくlevel側も見る構えへ汎化した（実運用の挙動は不変）。
+
+検証：VS-47 `pass=41 fail=0`・privacy lint PASS・measurement contract validation PASS、VS-11 `pass=42 fail=0`（他suiteではchapter02がplannedのまま）、VS-26 `pass=74 fail=0`、VS-28 `pass=69 fail=0`、VS-36 `pass=160 fail=0`、VS-46 `pass=28 fail=0`、VS-42 `pass=58 fail=0`、VS-37再起動 `write 4/verify 46 fail=0`、build PASS・fast gate PASS。CI buildとDevin ReviewはPR #303でPASS、新規指摘0件。実装レビュー用子セッションはorg quotaで起動できなかったためchecklist自己レビューを実施し、途中でVS-11のchapter02 planned断言がsuiteをまたいで壊れることを自分で検出してsuite絞り込みを入れた。
+
+残件：第2章本体の実地形・実ボス・返信機構・正典文言はIssue #140側。test章fixtureの作り方は`work/design/2026-12-15_hg0108g_test_chapter_fixture.md`。

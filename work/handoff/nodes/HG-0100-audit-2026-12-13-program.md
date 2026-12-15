@@ -19,7 +19,7 @@
     },
     {
       "rel": "next",
-      "target": "HG-0108"
+      "target": "HG-0109"
     }
   ]
 }
@@ -35,7 +35,7 @@
 - blocked/pendingにはユーザー承認待ちや環境承認待ちが混ざっている。
 
 ## 次の行動
-- HG-0108を最優先で起票・実装し、残件は問題ごとにIssue/PRを分けて進める。
+- HG-0108（章量産基盤）は全7実装Issue完了。次はHG-0109（traceability/accessibility/UX）または監査残件の優先順位付けへ進む。
 
 ## 要点
 
