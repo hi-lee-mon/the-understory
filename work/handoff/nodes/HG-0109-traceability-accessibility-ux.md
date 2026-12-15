@@ -3,7 +3,7 @@
   "id": "HG-0109",
   "title": "正典追跡・アクセシビリティ・UI品質",
   "type": "workstream",
-  "status": "pending",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-16",
