@@ -38,7 +38,11 @@ public final class NomiService {
     private static final ResourceLocation MOON_FOREST = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "moon_forest");
     private static final ResourceLocation MOONLIT_ISLET = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "moonlit_islet");
     private static final int STATIONARY_LOST_TICKS = 90 * 20;
-    private static final int EXPLICIT_LOST_TICKS = 270 * 20;
+    // docs/63 S-5：迷子最終段の発火閾値——standard 270秒・enhanced 180秒（63-U2-Q1承認）。
+    // SERVER configで運営が早発化できる。固定値でなくaccessor経由にし、計測ログには実効値を残す。
+    private static int explicitLostTicks() {
+        return com.understory.config.UnderstoryConfig.lostFinalStageThresholdSeconds() * 20;
+    }
     private static final int STAGE_INTERVAL_TICKS = 90 * 20;
     private static final int COMBAT_TIMER_GRACE_TICKS = 5 * 20;
     private static final int MINING_TIMER_GRACE_TICKS = 3 * 20;
@@ -256,7 +260,7 @@ public final class NomiService {
         long lostTicks = gameTime - state.motion().lostSince();
         boolean moonlit = isMoonlitTravelArea(player);
         // navigation.lost_assist_level=enhanced 自体は未実装のため、180秒早発化を偽装せずstandardの270秒だけを使う。
-        boolean elapsedThreshold = lostTicks >= EXPLICIT_LOST_TICKS;
+        boolean elapsedThreshold = lostTicks >= explicitLostTicks();
         int zoneFireCount = state.lostZoneCount(state.motion().lostZone());
         boolean sameZoneSecond = zoneFireCount >= 2;
         boolean finalStage = elapsedThreshold || sameZoneSecond;
@@ -266,7 +270,7 @@ public final class NomiService {
             showDirectionCue(player, recoveryTarget(player), 12.0);
             MeasurementGameplayService.recordNavigationLostFinalStage(
                     player, state.motion().lostZone(), state.motion().lostTrigger(), lostTicks, zoneFireCount,
-                    elapsedThreshold, sameZoneSecond, EXPLICIT_LOST_TICKS);
+                    elapsedThreshold, sameZoneSecond, explicitLostTicks());
             return;
         }
         if (state.motion().recoveryStage() >= 4) {

@@ -4,7 +4,8 @@
   "package": "com.understory.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "TrueTypeGlyphProviderMixin"
+    "TrueTypeGlyphProviderMixin",
+    "SubtitleOverlayMixin"
   ],
   "injectors": {
     "defaultRequire": 1

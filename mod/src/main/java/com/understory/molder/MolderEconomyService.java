@@ -59,9 +59,26 @@ public final class MolderEconomyService {
         applyDegreeValue(player, value, null, 0, true);
     }
 
+    // docs/63 S-4：個人没腐度の上昇率係数（SERVER config）。度は整数なので、
+    // 係数を掛けた端数はserver内でcarryし、再起動を跨ぐcarryは持たない（上昇causeは稀な行事であり、
+    // 端数の損失は1度未満に限定される）。回復（負のdelta）へは掛けない——ペナルティの調整であって回復阻害ではない。
+    private static final java.util.Map<java.util.UUID, Double> MOLDER_RATE_CARRY = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static int scaledPositiveDelta(java.util.UUID playerId, int nominalDelta) {
+        double rate = com.understory.config.UnderstoryConfig.molderPersonalRate();
+        if (rate == 1.0D) {
+            return nominalDelta;
+        }
+        double exact = nominalDelta * rate + MOLDER_RATE_CARRY.getOrDefault(playerId, 0.0D);
+        int applied = (int) Math.floor(exact + 1.0E-9);
+        MOLDER_RATE_CARRY.put(playerId, exact - applied);
+        return applied;
+    }
+
     private static int applyCause(ServerPlayer player, int nominalDelta, String cause) {
         int before = degree(player);
-        return applyDegreeValue(player, before + nominalDelta, cause, nominalDelta, true);
+        int delta = nominalDelta > 0 ? scaledPositiveDelta(player.getUUID(), nominalDelta) : nominalDelta;
+        return applyDegreeValue(player, before + delta, cause, nominalDelta, true);
     }
 
     private static int applyDegreeValue(ServerPlayer player, int value, String cause, int nominalDelta, boolean notifyThreshold) {

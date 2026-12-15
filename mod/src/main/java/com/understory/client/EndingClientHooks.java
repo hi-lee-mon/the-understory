@@ -39,8 +39,11 @@ public final class EndingClientHooks {
                 minecraft.setScreen(null);
             }
             blackoutStartedAt = minecraft.level.getGameTime();
-            blackoutDurationTicks = Math.max(1, payload.durationTicks());
-            blackoutEndsAt = minecraft.level.getGameTime() + payload.durationTicks();
+            // docs/63 #7：配信モードshortenedは暗転のみx0.6へ短縮する（多重化は削らない）。
+            // 世界時間やeffectの進行は変えず、クライアントの見えだけを圧縮する。
+            int compressed = Math.max(1, (int) Math.round(payload.durationTicks() * com.understory.config.UnderstoryConfig.blackoutCompressionFactor()));
+            blackoutDurationTicks = compressed;
+            blackoutEndsAt = minecraft.level.getGameTime() + compressed;
         }
     }
 

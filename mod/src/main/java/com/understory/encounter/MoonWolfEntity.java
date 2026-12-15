@@ -44,9 +44,9 @@ public class MoonWolfEntity extends Wolf implements GeoEntity {
     public static final float BASE_MAX_HEALTH = 200.0F;
 
     private static final int ATTACK_NONE = 0;
-    private static final int ATTACK_CHARGE = 1;
-    private static final int ATTACK_CLAW = 2;
-    private static final int ATTACK_ROAR = 3;
+    public static final int ATTACK_CHARGE = 1;
+    public static final int ATTACK_CLAW = 2;
+    public static final int ATTACK_ROAR = 3;
     private static final int PRESENTATION_PATROL = 0;
     private static final int PRESENTATION_COMBAT = 1;
     private static final int PRESENTATION_CHARGE = 2;
@@ -181,24 +181,27 @@ public class MoonWolfEntity extends Wolf implements GeoEntity {
     }
 
     public static int windupTicksFor(int kind) {
-        return switch (kind) {
+        int base = switch (kind) {
             case ATTACK_CHARGE -> CHARGE_WINDUP_TICKS;
             case ATTACK_CLAW -> CLAW_WINDUP_TICKS;
             case ATTACK_ROAR -> ROAR_WINDUP_TICKS;
             default -> 0;
         };
+        // docs/63 S-1：テレグラフ予告時間はSERVER configの係数で延長できる（全員に同じ世界時間）。
+        return base <= 0 ? base : Math.max(1, (int) Math.round(base * com.understory.config.UnderstoryConfig.telegraphScale()));
     }
 
     public float chargeDamage() {
-        return 3.0F + random.nextInt(2);
+        // docs/63 S-3：ボス与ダメージ係数（SERVER config）。
+        return (float) ((3.0F + random.nextInt(2)) * com.understory.config.UnderstoryConfig.bossDamageScale());
     }
 
     public float clawDamage() {
-        return 2.0F + random.nextInt(2);
+        return (float) ((2.0F + random.nextInt(2)) * com.understory.config.UnderstoryConfig.bossDamageScale());
     }
 
     public float roarDamage() {
-        return 5.0F + random.nextInt(2);
+        return (float) ((5.0F + random.nextInt(2)) * com.understory.config.UnderstoryConfig.bossDamageScale());
     }
 
     public void engageCombat() {

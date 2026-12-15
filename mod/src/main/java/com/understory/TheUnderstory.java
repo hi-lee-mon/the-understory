@@ -29,6 +29,10 @@ public class TheUnderstory {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public TheUnderstory(IEventBus modEventBus, ModContainer modContainer) {
+        // docs/63 §2 アクセシビリティ・コンフィグ層——CLIENTは個人の画面・SERVERはワールド機構値。
+        // COMMONは置かない（G-AC-08）。
+        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.understory.config.UnderstoryConfig.CLIENT_SPEC);
+        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, com.understory.config.UnderstoryConfig.SERVER_SPEC);
         UnderstoryDataComponents.COMPONENTS.register(modEventBus);
         UnderstoryAttachments.ATTACHMENTS.register(modEventBus);
         UnderstoryEntities.ENTITIES.register(modEventBus);
@@ -207,6 +211,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs45MolderMeasurementVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs46ChapterForecastVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs47TestChapterEndToEndVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs48AccessibilityConfigVerification::onServerStarted);
         // S2-02：個人没腐度経済・住人敵対化・素材の精
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerLoggedIn);

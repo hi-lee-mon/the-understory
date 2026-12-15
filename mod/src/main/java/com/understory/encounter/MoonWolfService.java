@@ -68,7 +68,8 @@ public final class MoonWolfService {
 
     public static float scaledMaxHealth(int participantCount) {
         int additional = Math.max(0, participantCount - 1);
-        return MoonWolfEntity.BASE_MAX_HEALTH * (1.0F + 0.5F * additional);
+        // docs/63 S-2：ボスHP係数（SERVER config——modpack/サーバー運営の難度調整）。
+        return (float) (MoonWolfEntity.BASE_MAX_HEALTH * (1.0F + 0.5F * additional) * com.understory.config.UnderstoryConfig.bossHpScale());
     }
 
     public static float damageCoefficient(MoonlightCycleData.Phase phase) {
