@@ -7,10 +7,10 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-15",
-  "summary": "Issue #244/#245/#246/#247/#248/#249/#251 HG-0107a/b/c/d/e/gとNAV-01が完了。次はIssue #250へ進み、#252は依存完了後に実装する",
+  "summary": "Issue #244〜#251 HG-0107a〜gとNAV-01が完了。次はIssue #252 HG-0107hでcatalog/lint・集計script・最終証明を行う",
   "priority": 55,
   "issues": [243, 244, 245, 246, 247, 248, 249, 250, 251, 252],
-  "prs": [253, 254, 256, 258, 260, 262, 264, 266],
+  "prs": [253, 254, 256, 258, 260, 262, 264, 266, 268],
   "refs": [
     "docs/41_playtest_plan.md",
     "work/audits/2026-12-13_problem_inventory.md"
@@ -36,7 +36,7 @@
 
 ## 要点
 
-監査問題06。docs/41 §3.2-2・§6.6の48イベントが48/48未実装であり、L2/L3判定の分母を作れない。Issue #243の設計レビューと実装分割は完了。Issue #244 HG-0107aで、後続イベント実装が乗る計測基盤・session lifecycle・公開gate・privacy lintを実装済み。Issue #245 HG-0107bで転移・死亡・招待状・環礁来訪と異物発見proxyを実データへ接続し、`PlayerMeasurementState` schema v2で島訪問/異物発見dedupを保持する。Issue #248 HG-0107dで気づき・拾得・momentを実成功点へ接続し、26 M-ID trigger tableとpickup写像lint、schema v3のmoment/first view dedupを入れた。Issue #249 HG-0107eでボス戦・結末綴じ・村系momentを実state遷移と実演出発火点へ接続した。Issue #246 NAV-01で迷子判定を正典の場所系列zoneと発火条件へ適合させ、Issue #247 HG-0107cで `navigation.lost.*` の実イベント計測へ接続した。Issue #251 HG-0107gでclient echo、performance、multi syncをwhitelist計測へ接続した。正典変更は不要と判断した。
+監査問題06。docs/41 §3.2-2・§6.6の48イベントが48/48未実装であり、L2/L3判定の分母を作れない。Issue #243の設計レビューと実装分割は完了。Issue #244 HG-0107aで、後続イベント実装が乗る計測基盤・session lifecycle・公開gate・privacy lintを実装済み。Issue #245 HG-0107bで転移・死亡・招待状・環礁来訪と異物発見proxyを実データへ接続し、`PlayerMeasurementState` schema v2で島訪問/異物発見dedupを保持する。Issue #248 HG-0107dで気づき・拾得・momentを実成功点へ接続し、26 M-ID trigger tableとpickup写像lint、schema v3のmoment/first view dedupを入れた。Issue #249 HG-0107eでボス戦・結末綴じ・村系momentを実state遷移と実演出発火点へ接続した。Issue #246 NAV-01で迷子判定を正典の場所系列zoneと発火条件へ適合させ、Issue #247 HG-0107cで `navigation.lost.*` の実イベント計測へ接続した。Issue #251 HG-0107gでclient echo、performance、multi syncをwhitelist計測へ接続した。Issue #250 HG-0107fで没腐度・放置・携行品没腐化をcause付き計測へ接続し、章クリア分解・閾値効果・複数閾値一括通過を専用fixtureで固定した。正典変更は不要と判断した。
 
 ## 設計結果（Issue #243）
 
@@ -64,7 +64,7 @@
 - Issue #247 HG-0107c：navigation計測——**完了（PR #264）**
 - Issue #248 HG-0107d：気づき・拾得・moment——**完了（PR #258）**
 - Issue #249 HG-0107e：ボス・結末——**完了（PR #260）**
-- Issue #250 HG-0107f：没腐度・長期観測
+- Issue #250 HG-0107f：没腐度・長期観測——**完了（PR #268）**
 - Issue #251 HG-0107g：client echo・performance・multi sync——**完了（PR #266）**
 - Issue #252 HG-0107h：catalog/lint・集計script・最終証明。全件完了後
 
@@ -147,6 +147,20 @@ privacy guardとoffline lintでは `trigger_type`・`zone_id`・`via` をserver�
 
 残る前提は、`duration_ms` がwall clockではなくserver game time基準の標準値であること、計測開始前に既に迷子だった episode を遡って `lost.start` へ補完しないこと、writer queueより後の非同期的なdisk failureはHG-0107aのdrop/欠測運用へ委ねること。読書closeのclient echo依存、周回回復の24block proxy、enhanced未実装はNAV-01側の前提として引き継ぐ。
 
+## HG-0107fの実装結果（Issue #250 / PR #268）
+
+`MolderEconomyService` の実gameplay増減をcause付きAPIへ整理し、`molder.value` を `death/idle/rescue/bind/contribution/village` 付きで出すようにした。各行は `value/before_value/delta/actual_delta/cause/clamped` を持ち、clampされた単独causeでは名目deltaと実変化を混ぜない。章クリア `-5` はgameplay上は従来どおり1回の原子適用だが、計測では正典の意味どおり `rescue=-3` と `bind=-2` の2行へ分解する。0でclampされた場合だけ、複合causeの実合計変化を `clamped_total_delta` へ残し、閾値通知も2回に分けない。
+
+放置逓増は7/12/15/18日の絶対閾値を `interval=7d/5d/3d/3d` へ写し、長期不在後の一括通過でも各閾値ごとに `idle.tick` → `molder.value(cause=idle)` を時系列で出す。各行はその閾値に到達した累計放置日数を持ち、15日後と18日後を正典にない別labelへ分けない。携行品没腐化は実際に汚染されたitem種別だけを `item.decay` へ出し、item idをregistry正本文字列へcanonical化する。確率ロール非発火、登録済み/加工済み/対象外のみ、0件適用では行を出さない。
+
+`molder.effect` は閾値3/5/8を跨いだときだけ、実装済み効果を `applied/removed/changed` へ分けて出す。深腐→歪みのように効果が弱く残る場合は `removed` へ偽装せず、係数・rate・粒子数のbefore/afterを残す。実装対象は `enemy_strength`・`resident_alert`・`resident_hostility`・`decay`・`discard_distortion` で、素材の精の接近範囲・待ちぼうけの獣の速度/ダメージ差分も `enemy_strength` へ含める。係数や効果対象は計測側へ複写せず `MolderEconomyService` のgameplay正本helperを使う。住人敵対化は実装どおり `reef_resident_pick` scopeへ限定し、未実装の `ambient_molder_bed` / `discard_remnant` / resident favor reduction / mold compass / discard edge loss は発火させない。
+
+レビュー修正として、章クリア分解でgameplay適用や閾値通知を2回に分けないこと、深腐↔歪みで残る効果を偽解除しないこと、係数/rate/scopeを計測側へ複写しないこと、fixtureのattachment復元を例外時も行うことを入れた。checklistへD112/D113/D114を追加し、HG-0107g時点で本文が落ちていたD110/D111も復元した。
+
+検証は VS-45 `pass=15 fail=0` / privacy lint PASS、VS-39 matrix `pass=67 fail=0`、VS-40 `pass=25 fail=0`、VS-42 `pass=58 fail=0`、各privacy lint PASS、通常回帰 `vs24/vs30/vs31` ALL PASS、再起動回帰 VS-35 `first pass=90/restart pass=67`・VS-37 `write pass=4/verify pass=39` でfail=0、`scripts/gradle-run.sh build` PASS、production startup smoke PASS、save schema lint PASS（15 SavedData/9 attachments）、handoff graph PASS（33 nodes/0 warnings）、measurement content lint/selftest PASS。CI buildとDevin ReviewはPR #268でPASS、Devin Reviewは新規指摘0件。実装レビュー用子セッションはorg quotaで起動できなかったため、checklist C24/D38/D81/E4/E5/E12とD112/D113/D114を含む自己レビューで修正を完了した。
+
+残る前提は、`molder.effect` がband ruleの状態遷移を記録するものであり、個々の住人や敵実体がその瞬間に一律で振る舞いを変えたことの証明ではないこと（住人挙動にはヒステリシスや距離条件がある）、未実装の正典効果は発火せずHG-0107hの集計で欠測表示へ回ること、`item.decay` の `cause=country_stay` は実適用点が国滞在tickであることを示しfixtureの直接呼出は検証用であること、放置日数はserver game timeではなく現実時計の経過を使う既存gameplay意味に従うこと、VS-45が同じ評価路を直接刻む fixture であり実日数を待つE2Eではないこと。長期バランスの集計・未実装効果の欠測表示はHG-0107hで扱う。
+
 ## HG-0107gの実装結果（Issue #251 / PR #266）
 
 client echoを `fps_sample/ui_bind_close/inspect_lore/se_fired/sync_echo` の5種だけへ限定し、固定wire record・kindごとの値域検査・token bucket rate limit・1tick上限・drop計測を接続した。未知wire idもdecode時に潰さずserver側で `unknown_kind` として数える。自由JSON・任意文字列eventは受けない。`ui.bind.close` はclient close echoをserver側の `open_instance`・`read_only`・dwellへ突合し、`inspect.lore` はclient hoverを主証拠、server拾得proxyを `source=server_pickup_proxy` とする副証拠にする。item idはregistry正本文字列へcanonical化してからdedupするため、`stick` と `minecraft:stick` の表記差で同一player/item/owner約5秒dedupを破らせない。
@@ -172,3 +186,4 @@ client echoを `fps_sample/ui_bind_close/inspect_lore/se_fired/sync_echo` の5�
 - HG-0107e自己レビュー：段階完了を開始/予約で発火する型、イベントaudienceと観測momentの混線、一度きり演出flagによる後到達前提の封鎖を修正し、D105/D106/D107/E29を追加
 - HG-0107c自己レビュー：正典controlled valueとplayer名の衝突、状態だけのfixtureによる同伴Nomi実体残置を修正し、E30を追加
 - HG-0107g自己レビュー：計測observerによるblocking chunk待ち、client入力IDのcanonical化忘れ、悪例selftestの汚染継続を修正し、D110/D111/E31を追加
+- HG-0107f自己レビュー：計測分解によるgameplay原子性喪失、強さ変更の偽解除、計測用係数複写と実装済み効果inventory欠測を修正し、D112/D113/D114を追加
