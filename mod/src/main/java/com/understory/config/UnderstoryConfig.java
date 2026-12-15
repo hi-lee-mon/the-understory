@@ -110,8 +110,6 @@ public final class UnderstoryConfig {
         b.push("subtitles");
         SUBTITLE_NAME_SCOPE = b.comment("字幕の表示名・粒度（docs/63 #1）。meaningful_only=意味を持つSEに限定 / all / off。バニラ字幕OFFは上書きしない")
                 .defineEnum("name_scope", SubtitleNameScope.MEANINGFUL_ONLY);
-        SUBTITLE_SCALE = b.comment("字幕・テキストのサイズ（docs/63 #2）。small 0.75x / standard 1.0x / large 1.5x / extra_large 2.0x")
-                .defineEnum("subtitle_scale", SubtitleScale.STANDARD);
         b.pop();
         b.push("effects");
         FLASH_SUPPRESS = b.comment("点滅・ノイズ演出の抑制（docs/63 #3）。reduced=明滅は一拍限定・連続閃光除去・粒子密度低減")
@@ -134,6 +132,8 @@ public final class UnderstoryConfig {
                 .define("origin_always", false);
         b.pop();
         b.push("text");
+        SUBTITLE_SCALE = b.comment("字幕・テキストのサイズ（docs/63 #2）。small 0.75x / standard 1.0x / large 1.5x / extra_large 2.0x")
+                .defineEnum("subtitle_scale", SubtitleScale.STANDARD);
         READING_PACE = b.comment("テキスト速度——tau倍率（docs/63 #10・63-U1-Q1承認。slow x1.5 / standard x1.0 / fast x0.7。式そのものは変えない）")
                 .defineEnum("reading_pace", ReadingPace.STANDARD);
         b.pop();
