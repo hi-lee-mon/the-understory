@@ -124,10 +124,7 @@
         },
         "deliberation_ms": {},
         "internal_choice": {
-          "enum": [
-            "full_moon",
-            "new_moon"
-          ]
+          "enum_source": "chapter_ending_choices"
         }
       }
     },

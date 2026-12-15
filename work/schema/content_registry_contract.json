@@ -192,9 +192,8 @@
         },
         {
           "id": "chapter02_test",
-          "status": "planned",
-          "scope": "test",
-          "target_issue": 288
+          "status": "active",
+          "scope": "test"
         }
       ]
     },
@@ -242,15 +241,13 @@
         },
         {
           "id": "test_chapter_clear",
-          "status": "planned",
-          "scope": "test",
-          "target_issue": 288
+          "status": "active",
+          "scope": "test"
         },
         {
           "id": "test_world_difference",
-          "status": "planned",
-          "scope": "test",
-          "target_issue": 288
+          "status": "active",
+          "scope": "test"
         }
       ]
     }

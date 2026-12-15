@@ -220,7 +220,7 @@ def validate_contract(contract, errors: list[str]) -> None:
             errors.append(f"content registry contract: Java active登録がcontractへありません: {registry}/{sorted(missing_in_contract)}")
 
 
-def validate_chapters(chapters, reefs, lore_pages, placements, mob_stats, contract, registered_items: set[str], errors: list[str]) -> None:
+def validate_chapters(chapters, reefs, lore_pages, placements, mob_stats, contract, registered_items: set[str], errors: list[str], test_override: bool = False) -> None:
     if "understory:prologue" in chapters or "understory:dummy_next_chapter" in chapters:
         errors.append("章境界違反: prologue/dummy_next_chapterが本番chaptersへ残っています")
     adapter_contract = registry_entries(contract, "gameplay_adapter")
@@ -347,7 +347,9 @@ def validate_chapters(chapters, reefs, lore_pages, placements, mob_stats, contra
                 require_keys(boss, {"adapter", "entity_id"}, label + "/boss", errors)
                 if boss.get("adapter") not in adapter_contract:
                     errors.append(f"registry参照失敗: gameplay_adapter/{boss.get('adapter')} がcontractへありません: {rid}")
-                if status == "playable" and boss.get("entity_id") not in mob_entity_ids:
+                # test overrideのboss entityはadapter注入で完結し実体を持たないため、mob_stats要件を外す。
+                # 実第2章では実ボスとmob_statsが必要（Issue #140側）。
+                if status == "playable" and not test_override and boss.get("entity_id") not in mob_entity_ids:
                     errors.append(f"{label}: playable章のboss entityがmob_statsへありません: {boss.get('entity_id')}")
                 arena = boss.get("arena_anchor")
                 if arena is not None:
@@ -1030,12 +1032,75 @@ def validate_preview_conditional_fixture(errors: list[str]) -> None:
         errors.append("preview conditional fixture: edge_asset_idが不正です")
 
 
+def validate_test_chapters(test_chapters, chapters, reefs, merged_lore, placements, mob_stats, contract, registered_items, errors: list[str]) -> None:
+    """HG-0108g：chapters_testのoverrideを検証する。本番canon文言とは混同しないようTX-TEST-接頭辞を強制し、
+    本番planned章だけをoverrideできること・test scopeのadapter/effectだけを使うことを確認する。"""
+    entries = contract.get("registries", {}) if isinstance(contract, dict) else {}
+    adapter_scope = {}
+    effect_scope = {}
+    for row in entries.get("gameplay_adapter", {}).get("entries", []) if isinstance(entries.get("gameplay_adapter", {}), dict) else []:
+        if isinstance(row, dict):
+            adapter_scope[row.get("id")] = row.get("scope")
+    for row in entries.get("ending_effect_type", {}).get("entries", []) if isinstance(entries.get("ending_effect_type", {}), dict) else []:
+        if isinstance(row, dict):
+            effect_scope[row.get("id")] = row.get("scope")
+    effect_types_by_id = {}
+    for rid, (_, data) in sorted(test_chapters.items()):
+        if not isinstance(data, dict):
+            continue
+        label = f"chapters_test/{rid}"
+        production = chapters.get(rid, (None, None))[1]
+        if production is None:
+            errors.append(f"{label}: override対象が本番chaptersへありません")
+            continue
+        if production.get("implementation_status") != "planned":
+            errors.append(f"{label}: planned章だけをoverrideできます: {production.get('implementation_status')}")
+        if data.get("implementation_status") != "playable":
+            errors.append(f"{label}: test overrideはimplementation_status=playableが必要です")
+        if data.get("canonical_id") != rid.split(":", 1)[1]:
+            errors.append(f"{label}: canonical_idとファイルIDが一致しません")
+        boss = data.get("boss")
+        if not isinstance(boss, dict):
+            errors.append(f"{label}: test playableにはbossが必要です")
+        else:
+            adapter = boss.get("adapter")
+            if adapter_scope.get(adapter) != "test":
+                errors.append(f"{label}: boss adapterはcontractのtest scope entryが必要です: {adapter}")
+        for effect in data.get("effects", []) if isinstance(data.get("effects"), list) else []:
+            if not isinstance(effect, dict):
+                continue
+            effect_types_by_id[effect.get("id")] = effect.get("type")
+            scope = effect_scope.get(effect.get("type"))
+            if scope is None:
+                errors.append(f"{label}: effect typeがcontractへありません: {effect.get('type')}")
+        ending = data.get("ending")
+        if isinstance(ending, dict):
+            for choice in ending.get("choices", []) if isinstance(ending.get("choices"), list) else []:
+                if not isinstance(choice, dict):
+                    continue
+                tx = choice.get("canonical_text_id", "")
+                if not str(tx).startswith("TX-TEST-"):
+                    errors.append(f"{label}: test章のcanonical_text_idはTX-TEST-接頭辞が必要です（正典文言と混同しない）: {tx}")
+        post_clear = data.get("post_clear")
+        if isinstance(post_clear, dict):
+            for template in post_clear.get("village_report_templates", []) if isinstance(post_clear.get("village_report_templates"), list) else []:
+                if not isinstance(template, dict):
+                    continue
+                for key in ("canonical_text_id", "frame_text_id"):
+                    tx = template.get(key, "")
+                    if not str(tx).startswith("TX-TEST-"):
+                        errors.append(f"{label}: test村報の{key}はTX-TEST-接頭辞が必要です: {tx}")
+    # 構造検証は本番と同じvalidate_chaptersへ通す。merged loreでtest断片を解決する。
+    validate_chapters(test_chapters, reefs, merged_lore, placements, mob_stats, contract, registered_items, errors, test_override=True)
+
+
 def validate_content(content_root: Path, schema_root: Path, loot_root: Path = DEFAULT_LOOT_ROOT) -> tuple[list[str], int, int]:
     errors: list[str] = []
     chapters = load_tree(content_root / "chapters", errors, "章schema")
     previews = load_tree(content_root / "preview_pages", errors, "予告頁")
     lore_pages = load_tree(content_root / "lore_pages", errors, "lore")
     test_lore_pages = load_tree(content_root / "lore_pages_test", errors, "検証lore")
+    test_chapters = load_tree(content_root / "chapters_test", errors, "chapters_test")
     placements = load_tree(content_root / "placements", errors, "本番配置")
     test_placements = load_tree(content_root / "placements_test", errors, "検証配置")
     reefs = load_tree(content_root / "reef_layouts", errors, "環礁layout")
@@ -1052,6 +1117,9 @@ def validate_content(content_root: Path, schema_root: Path, loot_root: Path = DE
     validate_chapters(chapters, reefs, lore_pages, placements, mob_stats, contract or {}, registered_items, errors)
     validate_previews(previews, chapters, lore_pages, text_contract or {}, errors)
     validate_chapter_canonical_text(chapters, text_contract or {}, errors)
+    merged_lore = dict(lore_pages)
+    merged_lore.update(test_lore_pages)
+    validate_test_chapters(test_chapters, chapters, reefs, merged_lore, placements, mob_stats, contract or {}, registered_items, errors)
     validate_lore(lore_pages, chapters, registered_items, errors)
     validate_test_lore(test_lore_pages, chapters, registered_items, errors)
     validate_placements(placements, test_placements, lore_pages, chapters, registered_items, errors)
@@ -1139,10 +1207,9 @@ def selftest(content_root: Path, schema_root: Path) -> int:
         root, schema = copy_inputs(content_root, schema_root, tmp_path / "planned-no-issue")
         contract_path = schema / "content_registry_contract.json"
         def planned_no_issue(d):
-            for entry in d["registries"]["ending_effect_type"]["entries"]:
-                if entry.get("status") == "planned":
-                    entry.pop("target_issue", None)
-                    break
+            # HG-0108gでtest entryがactive化されても仕掛けが効くよう、planned entryを注入して検証する。
+            d["registries"]["ending_effect_type"]["entries"].append(
+                {"id": "selftest_planned_no_issue", "status": "planned", "scope": "test"})
         mutate_json(contract_path, planned_no_issue)
         results.append(expect_failure("planned entry対象Issue欠落", root, schema, "target_issueが必要"))
 
@@ -1324,6 +1391,24 @@ def selftest(content_root: Path, schema_root: Path) -> int:
         root, schema = copy_inputs(content_root, schema_root, tmp_path / "bad-effect-config-type")
         mutate_json(root / "chapters/chapter01_moon_forest.json", lambda d: d["effects"][0].__setitem__("config", "bad"))
         results.append(expect_failure("effect config型不正", root, schema, "configはobjectが必要"))
+
+        # HG-0108g: chapters_test test境界のbad例。
+        root, schema = copy_inputs(content_root, schema_root, tmp_path / "testchapter-playable-override")
+        test_target = root / "chapters_test/chapter01_moon_forest.json"
+        test_target.write_text((root / "chapters_test/chapter02_unread_harbor.json").read_text(encoding="utf-8"), encoding="utf-8")
+        mutate_json(test_target, lambda d: d.__setitem__("canonical_id", "chapter01_moon_forest"))
+        results.append(expect_failure("test overrideのplayable本番章上書き", root, schema, "planned章だけをoverrideできます"))
+
+        root, schema = copy_inputs(content_root, schema_root, tmp_path / "testchapter-canon-text")
+        def canon_leak(d):
+            d["ending"]["choices"][0]["canonical_text_id"] = "TX-END-REC01"
+        mutate_json(root / "chapters_test/chapter02_unread_harbor.json", canon_leak)
+        results.append(expect_failure("test章の正典text id混入", root, schema, "TX-TEST-接頭辞が必要です"))
+
+        root, schema = copy_inputs(content_root, schema_root, tmp_path / "testchapter-production-adapter")
+        mutate_json(root / "chapters_test/chapter02_unread_harbor.json", lambda d: d.__setitem__("boss", dict(d["boss"], adapter="moon_wolf_chapter01")))
+        results.append(expect_failure("test章のproduction adapter使用", root, schema, "test scope entryが必要です"))
+
 
     passed = sum(1 for result in results if result)
     if passed == len(results):

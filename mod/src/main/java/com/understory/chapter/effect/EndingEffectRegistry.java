@@ -35,6 +35,24 @@ public final class EndingEffectRegistry {
     private EndingEffectRegistry() {
     }
 
+    private static final java.util.Set<String> PRODUCTION_TYPES = java.util.Set.copyOf(HANDLERS.keySet());
+
+    /** HG-0108g：test章fixture用。VERIFY起動時だけbootから呼ぶこと。本番typeの上書きは禁止。 */
+    public static void registerForTest(EndingEffectHandler handler) {
+        if (PRODUCTION_TYPES.contains(handler.type())) {
+            throw new IllegalStateException("本番effect typeをtest登録で上書きできません: " + handler.type());
+        }
+        HANDLERS.put(handler.type(), handler);
+    }
+
+    /** fixture終了時の後始末。test登録だけを外し、本番typeは残す。 */
+    public static void unregisterForTest(String type) {
+        if (PRODUCTION_TYPES.contains(type)) {
+            throw new IllegalStateException("本番effect typeをtest登録から外せません: " + type);
+        }
+        HANDLERS.remove(type);
+    }
+
     public static void register(EndingEffectHandler handler) {
         HANDLERS.put(handler.type(), handler);
     }

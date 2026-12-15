@@ -1,0 +1,200 @@
+{
+  "schema_version": 2,
+  "implementation_status": "playable",
+  "canonical_id": "chapter02_unread_harbor",
+  "progression": {
+    "kind": "free_order",
+    "order": 2
+  },
+  "narrative_form": "letter",
+  "primary_channel": "C1",
+  "reefs": [
+    "understory:unread_harbor"
+  ],
+  "place_sequence": [],
+  "boss": {
+    "adapter": "chapter02_test",
+    "entity_id": "understory:test_harbor_boss",
+    "arena_anchor": {
+      "reef": "understory:unread_harbor",
+      "name": "harbor_lights_silhouette"
+    },
+    "completion_event": "victory"
+  },
+  "ending": {
+    "fragment_count": 2,
+    "fragment_lore_ids": [
+      "understory:test/vs47/harbor_fragment_a",
+      "understory:test/vs47/harbor_fragment_b"
+    ],
+    "blackout": {
+      "duration_ticks": 60,
+      "sound_interval_ticks": 20
+    },
+    "final_page": {
+      "item_id": "understory:blank_final_page",
+      "title": "白紙の最終頁",
+      "bind_target": "understory:test/vs47/end_record"
+    },
+    "choices": [
+      {
+        "id": "test_lantern",
+        "label": "試験の結末・灯をともす",
+        "axis": "test_axis",
+        "canonical_text_id": "TX-TEST-CH02-A",
+        "record_main_line": "検証の結末Aが綴じられた。",
+        "body_pages": [
+          "これはtest schema由来の検証用本文である。正典の文言ではない。"
+        ],
+        "unchosen_echo": "検証用の選ばれなかった結末B。",
+        "visual": {
+          "sky": "test_sky_lit",
+          "crop": "test_crop_lit",
+          "palette": "test_palette_lit"
+        },
+        "effects": [
+          "test_clear",
+          "test_difference_lit",
+          "test_report",
+          "test_epilogue"
+        ]
+      },
+      {
+        "id": "test_dark",
+        "label": "試験の結末・灯を消す",
+        "axis": "test_axis",
+        "canonical_text_id": "TX-TEST-CH02-B",
+        "record_main_line": "検証の結末Bが綴じられた。",
+        "body_pages": [
+          "これはtest schema由来の検証用本文である。正典の文言ではない。"
+        ],
+        "unchosen_echo": "検証用の選ばれなかった結末A。",
+        "visual": {
+          "sky": "test_sky_dark",
+          "crop": "test_crop_dark",
+          "palette": "test_palette_dark"
+        },
+        "effects": [
+          "test_clear",
+          "test_difference_dark",
+          "test_report",
+          "test_epilogue"
+        ]
+      }
+    ]
+  },
+  "effects": [
+    {
+      "id": "test_clear",
+      "type": "test_chapter_clear",
+      "schema_version": 1,
+      "target_choices": [
+        "test_lantern",
+        "test_dark"
+      ],
+      "depends_on": [],
+      "config": {}
+    },
+    {
+      "id": "test_difference_lit",
+      "type": "test_world_difference",
+      "schema_version": 1,
+      "target_choices": [
+        "test_lantern"
+      ],
+      "depends_on": [],
+      "config": {
+        "block": "minecraft:glowstone"
+      }
+    },
+    {
+      "id": "test_difference_dark",
+      "type": "test_world_difference",
+      "schema_version": 1,
+      "target_choices": [
+        "test_dark"
+      ],
+      "depends_on": [],
+      "config": {
+        "block": "minecraft:coal_block"
+      }
+    },
+    {
+      "id": "test_report",
+      "type": "village_report",
+      "schema_version": 1,
+      "target_choices": [
+        "test_lantern",
+        "test_dark"
+      ],
+      "depends_on": [],
+      "config": {
+        "template": "chapter02_test_issue",
+        "report_type": "test_chapter_clear"
+      }
+    },
+    {
+      "id": "test_epilogue",
+      "type": "epilogue_visual",
+      "schema_version": 1,
+      "target_choices": [
+        "test_lantern",
+        "test_dark"
+      ],
+      "depends_on": [],
+      "config": {
+        "visual": "test_epilogue_visual"
+      }
+    }
+  ],
+  "post_clear": {
+    "arrival_visual": {
+      "type": "test_reveal",
+      "trigger_anchor": {
+        "reef": "understory:unread_harbor",
+        "name": "harbor_lights_silhouette"
+      },
+      "radius": 12,
+      "message": "検証用の到着演出文。正典の文言ではない。"
+    },
+    "village_report_templates": [
+      {
+        "id": "chapter02_test_issue",
+        "canonical_text_id": "TX-TEST-VIL01",
+        "frame_text_id": "TX-TEST-VILF01",
+        "trigger": "test_chapter_clear",
+        "issue_label": "試験号",
+        "headline": "検証用の見出し——港の灯がともりました",
+        "body_pages": [
+          "これはtest schema由来の村報本文である。正典の文言ではない。"
+        ],
+        "publish_targets": [
+          "bulletin_board"
+        ],
+        "frame": {
+          "paper_name": "てすとだより",
+          "issuer": "検証用発行所",
+          "intro": "検証用の村報イントロ。",
+          "sections": [
+            "検証欄"
+          ],
+          "closing": "検証用の締め。"
+        }
+      }
+    ],
+    "measurement_hooks": {
+      "forecast_delivered": "next_chapter_forecast_delivered"
+    }
+  },
+  "content_metrics": {
+    "chapter_item_ids": []
+  },
+  "verification": {
+    "suites": [
+      "vs47"
+    ],
+    "fixtures": [],
+    "measurement_trigger_files": [],
+    "notes": "HG-0108g test override：本番planned章をVERIFY時だけtest playable化する。実第2章の地形・ボス・返信機構はIssue #140側。"
+  }
+}

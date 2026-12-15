@@ -157,6 +157,9 @@ public final class UnderstoryContentManager {
         protected Prepared prepare(ResourceManager resourceManager, ProfilerFiller profiler) {
             Map<String, Map<ResourceLocation, JsonElement>> raw = new HashMap<>();
             scan(resourceManager, "chapters", raw);
+            if (TestPlacementActivation.testRootIncluded()) {
+                scan(resourceManager, "chapters_test", raw);
+            }
             scan(resourceManager, "lore_pages", raw);
             scan(resourceManager, "preview_pages", raw);
             scan(resourceManager, "mob_stats", raw);
@@ -213,8 +216,28 @@ public final class UnderstoryContentManager {
             Map<ResourceLocation, StructureTemplateDefinition> structureTemplates = decode(
                     prepared.raw().getOrDefault("structure_templates", Map.of()), StructureTemplateDefinition.CODEC);
             validateStructureTemplates(structureTemplates);
-            Map<ResourceLocation, ChapterDefinition> chapters = decode(
-                    prepared.raw().getOrDefault("chapters", Map.of()), ChapterDefinition.CODEC);
+            Map<ResourceLocation, ChapterDefinition> chapters = new HashMap<>(decode(
+                    prepared.raw().getOrDefault("chapters", Map.of()), ChapterDefinition.CODEC));
+            // HG-0108g：chapters_testはVERIFY suite有効時だけ読むoverride root。
+            // 本番planned章をtest playable化するときだけ、同じcanonical IDのoverrideとして明示的に差し替える。
+            // VERIFYなし本番起動ではscan自体が走らず、test章・test adapter・test effectは登録されない。
+            Map<ResourceLocation, JsonElement> testChapterRaw = prepared.raw().getOrDefault("chapters_test", Map.of());
+            int testChapterOverrides = 0;
+            if (!testChapterRaw.isEmpty()) {
+                Map<ResourceLocation, ChapterDefinition> testChapters = decode(testChapterRaw, ChapterDefinition.CODEC);
+                for (Map.Entry<ResourceLocation, ChapterDefinition> override : testChapters.entrySet()) {
+                    ChapterDefinition production = chapters.get(override.getKey());
+                    if (production == null) {
+                        throw new IllegalStateException("chapters_testのoverride対象が本番chaptersへありません: " + override.getKey());
+                    }
+                    if (!"planned".equals(production.implementationStatus())) {
+                        throw new IllegalStateException("chapters_testはplanned章だけをoverrideできます（playable本番章を勝手に変えない）: " + override.getKey());
+                    }
+                    chapters.put(override.getKey(), override.getValue());
+                    testChapterOverrides++;
+                }
+                chapters = Map.copyOf(chapters);
+            }
             validateChapters(chapters, reefLayouts, placements);
             Map<ResourceLocation, PreviewPageDefinition> previewPages = decode(
                     prepared.raw().getOrDefault("preview_pages", Map.of()), PreviewPageDefinition.CODEC);
@@ -237,9 +260,10 @@ public final class UnderstoryContentManager {
                     PlacementIndex.build(placements, reefLayouts));
             data = loaded;
             TheUnderstory.LOGGER.info(
-                    "[UnderstoryContent] loaded: chapters={} lorePages={} mobStats={} guidance={} portableContainers={} placements={} reefLayouts={}",
+                    "[UnderstoryContent] loaded: chapters={} lorePages={} mobStats={} guidance={} portableContainers={} placements={} reefLayouts={} testChapterOverrides={}",
                     loaded.chapters().size(), loaded.lorePages().size(), loaded.mobStats().size(),
-                    loaded.guidanceChannels().size(), loaded.portableContainers().size(), loaded.placements().size(), loaded.reefLayouts().size());
+                    loaded.guidanceChannels().size(), loaded.portableContainers().size(), loaded.placements().size(), loaded.reefLayouts().size(),
+                    testChapterOverrides);
             TheUnderstory.LOGGER.info("[UnderstoryContent] structureTemplates={} testPlacements={} testPlacementSuite={}",
                     loaded.structureTemplates().size(), testPlacementRaw.size(),
                     TestPlacementActivation.selectedSuite().orElse("none"));

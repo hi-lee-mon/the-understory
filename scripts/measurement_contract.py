@@ -69,6 +69,35 @@ def resolve_spec(contract: dict, key: str, spec: Any, label: str, errors: list[s
     return merged
 
 
+_CHAPTER_CHOICE_CACHE: list[str] | None = None
+
+
+def chapter_ending_choices() -> list[str]:
+    """HG-0108g：internal_choiceのenumを章schemaから動的に引く。
+    本番chaptersとVERIFY時のchapters_test overrideの両方を畳み込み、章IDのhardcodeを持たない。"""
+    global _CHAPTER_CHOICE_CACHE
+    if _CHAPTER_CHOICE_CACHE is not None:
+        return _CHAPTER_CHOICE_CACHE
+    choices: set[str] = set()
+    content_root = Path("mod/src/main/resources/data/understory/understory_content")
+    for root_name in ("chapters", "chapters_test"):
+        root = content_root / root_name
+        if not root.is_dir():
+            continue
+        for path in sorted(root.rglob("*.json")):
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            ending = data.get("ending")
+            if isinstance(ending, dict):
+                for choice in ending.get("choices", []) if isinstance(ending.get("choices"), list) else []:
+                    if isinstance(choice, dict) and isinstance(choice.get("id"), str):
+                        choices.add(choice["id"])
+    _CHAPTER_CHOICE_CACHE = sorted(choices)
+    return _CHAPTER_CHOICE_CACHE
+
+
 def validate_value(value: Any, spec: dict, label: str, errors: list[str]) -> None:
     if value is None:
         if not spec.get("nullable", False):
@@ -82,6 +111,8 @@ def validate_value(value: Any, spec: dict, label: str, errors: list[str]) -> Non
         errors.append(f"{label}: type不一致 expected={expected} actual={json_type(value)}")
         return
     enum = spec.get("enum")
+    if enum is None and spec.get("enum_source") == "chapter_ending_choices":
+        enum = chapter_ending_choices()
     if enum is not None and value not in enum:
         errors.append(f"{label}: enum外です value={value!r} allowed={enum!r}")
     pattern = spec.get("pattern")

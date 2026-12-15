@@ -37,6 +37,7 @@ found=false
 deadline=$((SECONDS + 90))
 while kill -0 "$runner_pid" 2>/dev/null; do
   if grep -q 'testPlacements=0 testPlacementSuite=none' "$log" \
+    && grep -q 'testChapterOverrides=0' "$log" \
     && grep -Eq 'loaded: .*placements=[1-9][0-9]* ' "$log"; then
     found=true
     break
@@ -56,10 +57,10 @@ kill_disposable_server KILL
 wait "$runner_pid" 2>/dev/null || true
 
 if [ "$found" = true ]; then
-  echo "production startup check passed: placements_test is inactive without VERIFY"
+  echo "production startup check passed: placements_test/chapters_test is inactive without VERIFY"
   exit 0
 fi
 
-echo "production startup check failed: expected testPlacements=0 testPlacementSuite=none" >&2
+echo "production startup check failed: expected testPlacements=0 testChapterOverrides=0 testPlacementSuite=none" >&2
 tail -80 "$log" >&2 || true
 exit 1

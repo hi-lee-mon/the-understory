@@ -116,7 +116,16 @@ public final class ChapterEndingService {
         }
         String chapterId = chapter.canonicalId();
         for (UUID participant : adapter.participants(server)) {
+            // server player list優先だが、国次元levelのplayersも見る——playersInUnderstoryと同じ構え。
+            // 実運用では両者一致するが、test fixtureのplayerはlevel側にだけ載る。
             ServerPlayer player = server.getPlayerList().getPlayer(participant);
+            if (player == null) {
+                ServerLevel understory = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+                if (understory != null
+                        && understory.getPlayerByUUID(participant) instanceof ServerPlayer serverPlayer) {
+                    player = serverPlayer;
+                }
+            }
             if (player == null || player.level().dimension() != UnderstoryLevelStems.THE_UNDERSTORY_LEVEL) {
                 continue;
             }

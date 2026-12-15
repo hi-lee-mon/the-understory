@@ -43,6 +43,14 @@ public class TheUnderstory {
         com.understory.worldgen.UnderstoryWorldgenCodecs.BIOME_SOURCES.register(modEventBus);
         com.understory.worldgen.UnderstoryWorldgenCodecs.SURFACE_RULES.register(modEventBus);
         com.understory.worldgen.feature.UnderstoryFeatures.FEATURES.register(modEventBus);
+        // HG-0108g：VERIFY suite有効時だけ、test scopeのeffect typeをbootで登録する。
+        // 本番起動（VERIFYなし）では登録されず、chapters_testも読まれないためtest章は存在しない。
+        if (com.understory.content.TestPlacementActivation.testRootIncluded()) {
+            com.understory.chapter.effect.EndingEffectRegistry.registerForTest(
+                    new com.understory.chapter.effect.handlers.TestChapterClearEffectHandler());
+            com.understory.chapter.effect.EndingEffectRegistry.registerForTest(
+                    new com.understory.chapter.effect.handlers.TestWorldDifferenceEffectHandler());
+        }
         // HG-0106d：配達サービスはprobe接口だけを持ち、進行側が保護条件を登録する。
         com.understory.encounter.MolderMassService.registerDeliveryProtection();
         com.understory.encounter.MoonWolfService.registerDeliveryProtection();
@@ -198,6 +206,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs44ClientPerformanceMeasurementVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs45MolderMeasurementVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs46ChapterForecastVerification::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs47TestChapterEndToEndVerification::onServerTick);
         // S2-02：個人没腐度経済・住人敵対化・素材の精
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerLoggedIn);

@@ -1,0 +1,11 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "検証断片・港の結末A",
+    "body": "VS-47の端到端検証のための第2章test断片。正典の文言ではない。",
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:test/vs47",
+  "content_owner": "chapter02_unread_harbor"
+}
