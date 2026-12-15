@@ -229,6 +229,17 @@
 - [ ] **E31 悪例selftestが前の悪例を戻してから次を検査しているか**：lint/検証scriptの悪例selftestで、前の破壊を修復しないまま次の悪例を重ねると、個別の検出能力ではなく最初の破壊を見ているだけになる。各悪例の前にclean fixtureへ戻し、1種類ずつfailすることを確認するか（既出事例：HG-0107g実装レビューで、悪例が連鎖して個別検出を証明できない型を検出）
 
 
+## U. 画面・UI（画面系PRでは必須——HG-0109c）
+
+- [ ] **U1 色・書式はトークン参照か**：画面・描画クラスにARGB hexリテラルやChatFormattingの直書きがないか。色は `UnderstoryUiTokens`、フォントは `UnderstoryFonts` を参照しているか（`scripts/check_ui_tokens.py` がfast gateで担保——手で見るのはlintの抜け道だけでよい）
+- [ ] **U2 予約色の用途は正典内か**：拾得の朱（ui_vermilion）を拾得に帰属しない選択表示・危険表示へ、琥珀（ui_amber）を読めない由来物へ使っていないか（docs/18 §1.1.2の禁止用途）
+- [ ] **U3 shader OFFで一次チャネルが成立するか**：新しい画面・演出について、shader OFF（素のバニラ表現）で情報が読めるか。彩度・色味依存の信号は明度差・形状差・配置差で担保されているか（docs/45 01 §1.4——G6/40-Q21の合格ライン）
+- [ ] **U4 GUI scaleの両端で読めるか**：GUI scale最小（1x/auto小）と最大で、文字欠け・パネル溢れ・ボタン重なりがないか。画面見本台の基準画像と比較したか
+- [ ] **U5 JEI等の共存MODと重ならないか**：コンテナ系画面でJEIのオーバーレイ領域と自前パネルが重ならないか（既出懸念：命名台の候補帯が左へ出る配置）
+- [ ] **U6 実距離で読めるか**：配信映えの基準——16pxアイコンが実際の視聴距離・縮小配信画面で部品識別できるか（P-UI-08・30秒基準）。見本台画像を縮小して確認したか
+- [ ] **U7 字幕の表示は音に同期しているか**：画面系で鳴るUI音に字幕が出るか。字幕名は「〈主体〉：〈動作〉」二項型か（G-UI-15）
+- [ ] **U8 見本台の基準画像を更新したか**：画面の見た目を変えるPRでは `work/ui_specimen/` の基準画像を撮り直し、差分をPRへ添付したか
+
 ## 更新記録
 
 | 項目 | 由来 | 追加 |
@@ -399,4 +410,5 @@
 | D125 機械migrationによる意味日付の進めすぎ、D126 selector/生成viewのfilter分岐 | HG-0305実装レビューで検出した、schema機械移行で完了nodeのupdatedを進め生成STATEの直近順を壊す型と、brief actionableがSTATEのstanding/type除外とずれる型。意味ある状態確認日とfile更新を分け、表示filterは共通helperへ寄せる | 2026-12-15 |
 | D127 静的templateと発行effectの所有権混同、D128 正本文言の無検査転記、D129 段階導入planned entryの恒久化 | HG-0108設計自己レビューで検出した、村報template/effect二重発火・docs/52文言ずれ・schema先行時のregistry contract衝突の型。発行責務をeffectへ寄せ、canonical text contractとplanned消化条件を持つ | 2026-12-15 |
 | D130 正典の階層とplanned仮値の固定化 | HG-0108a実装レビューで検出した、村報の固定枠と号別本文を同じtemplateへ混ぜる型と、planned章へ未確定behaviorを仮置きして正典化する型。定型frame・号別差分・発行effectを分け、planned shellは確定identityだけを宣言する | 2026-12-15 |
+| U1〜U8 画面・UI節の新設 | HG-0109cで画面系PRの確認項（トークン参照・予約色・shader OFF一次チャネル・GUI scale・JEI共存・実距離・字幕・見本台更新）を項目化 | 2026-12-16 |
 | D131 動的生成IDと静的IDのrename境界、D132 load-time migrationのdirty永続化、D133 冪等keyの種別粒度 | HG-0108b実装レビューで検出した、手記写しの動的ID canonical化による再発行・SavedData migrationがメモリだけで終わる型・村報triggerだけのdedupが別種号を潰す型。動的ID aliasはfactoryへ一元化し、migrationはdirty化し、dedup keyはreport typeを含める | 2026-12-15 |
