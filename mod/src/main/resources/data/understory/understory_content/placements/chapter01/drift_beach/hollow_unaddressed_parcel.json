@@ -1,0 +1,19 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "stagnant_hollow",
+    "offset": {
+      "x": 2,
+      "y": 1,
+      "z": 3
+    }
+  },
+  "item_id": "understory:unaddressed_parcel",
+  "layer": "world_unique",
+  "origin_type": "origin_object",
+  "flavor": "宛名の書かれていない包み。結び目は、一度も解かれていない。",
+  "discarded_location": "現実",
+  "content_owner": "prologue"
+}

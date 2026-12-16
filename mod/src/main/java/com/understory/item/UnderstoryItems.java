@@ -113,6 +113,45 @@ public final class UnderstoryItems {
             Item::new,
             new Item.Properties().stacksTo(1));
 
+    // TX-00-FLV01：淀みの窪地の「届かなかった物」群——正典 docs/52 の7品。
+    // inertな遺物であり機能を持たない（包みは「結び目が一度も解かれていない」ので開ける手段を持たせない）。
+    // 使い古した農具だけは浜の即興武器 WORN_FARM_TOOL と同一物体種として既存品を使い、インスタンスのflavorで区別する。
+    /** 宛名のない包み——届け先を持たなかった小包。 */
+    public static final DeferredItem<Item> UNADDRESSED_PARCEL = ITEMS.registerItem(
+            "unaddressed_parcel",
+            Item::new,
+            new Item.Properties().stacksTo(1));
+
+    /** 名付きの鍬——柄に「たねまき」と刻まれた鍬。 */
+    public static final DeferredItem<Item> NAMED_HOE = ITEMS.registerItem(
+            "named_hoe",
+            Item::new,
+            new Item.Properties().stacksTo(1));
+
+    /** 手紙の束——糸で綴じられた届かなかった手紙群。 */
+    public static final DeferredItem<Item> LETTER_BUNDLE = ITEMS.registerItem(
+            "letter_bundle",
+            Item::new,
+            new Item.Properties().stacksTo(1));
+
+    /** 片方の靴——もう片方はまだどこかを流れている。 */
+    public static final DeferredItem<Item> SINGLE_SHOE = ITEMS.registerItem(
+            "single_shoe",
+            Item::new,
+            new Item.Properties().stacksTo(1));
+
+    /** 小箱——「大切なもの」とだけ書かれた開かずの箱。 */
+    public static final DeferredItem<Item> SMALL_KEEPSAKE_BOX = ITEMS.registerItem(
+            "small_keepsake_box",
+            Item::new,
+            new Item.Properties().stacksTo(1));
+
+    /** 淀んだ澱——届かなかったものたちの底の色。固まった滓の塊。 */
+    public static final DeferredItem<Item> STAGNANT_DREGS = ITEMS.registerItem(
+            "stagnant_dregs",
+            Item::new,
+            new Item.Properties().stacksTo(1));
+
     /** VS-25：N-ITEM-088。月欠狼を翁へ返した参加者へ届く上位没素材。 */
     public static final DeferredItem<Item> MOON_FRAGMENT = ITEMS.registerItem(
             "moon_fragment",

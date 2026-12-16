@@ -35,7 +35,10 @@ BOOK_TYPES = {"書物", "紙片", "レコード", "フレーバー"}
 PLACEMENT_TYPE_PREFIXES = ("落書き", "拾得物")
 # lore_pagesでもplacementsでもカバーしない種別（語り・台詞=コード実装、図鑑=編纂機構）。
 # lint v2では行単位の実装突合を行う——対応表の状態は行カバー結果から計算する。
-KNOWN_UNCOVERED_PREFIXES = ("語り", "ノミ", "セリフ", "図鑑")
+# フレーバーは2系統の実装形を持つ——lore page型（TX-01-FLV系）は書物突合が自動で効き、
+# アイテム説明文型（TX-00-FLV01——OriginData.flavor）は配置JSONのflavor本文がhaystackへ乗る。
+# いずれも行単位走査でカバーできるため走査対象へ含める。
+KNOWN_UNCOVERED_PREFIXES = ("語り", "ノミ", "セリフ", "図鑑", "フレーバー")
 # 語り系行のうち実装がないことが確定している行。行頭一致で登録し、lintは報告するがfailにしない。
 # 機構自体が未設計・未実装の行はlint PRで黙って作らない——個別Issueで設計する honesty 機構。
 KNOWN_UNCOVERED_LINES = {
@@ -60,10 +63,7 @@ IMPL_EXTRA_REGISTRY = {
 
 # 正典にあるのに実装がないことが判明している行。lintは報告するがfailにしない——
 # 未実装コンテンツの追加はlint PRのスコープ外のため、個別Issueで追跡する honesty 機構。
-KNOWN_CANON_GAPS = {
-    # 窪地の「届かなかった物」7品のアイテム説明文。アイテム自体が未実装——Issue #316で追跡。
-    "TX-00-FLV01": "窪地の届かなかった物7品のフレーバー（アイテム説明文）が未実装（Issue #316で追跡）",
-}
+KNOWN_CANON_GAPS = {}
 
 # 本文が正典と一致しないが既知として追跡するもの。lintは報告するがfailにしない。
 # 解消は個別Issueで行う——lint PRで黙ってゲーム内文章を書き換えないための honesty 機構。
@@ -366,7 +366,8 @@ def main():
             continue
         missing = None
         if row["type"].startswith(tuple(BOOK_TYPES)):
-            if txid not in canon_by_id:
+            # フレーバーはアイテム説明文型の実装形を持ちうる（lore page不要——行単位走査が代替検査になる）。
+            if txid not in canon_by_id and not row["type"].startswith("フレーバー"):
                 missing = f"canon-missing-impl: {txid}（{row['title']}）の実装がない"
         elif row["type"].startswith(PLACEMENT_TYPE_PREFIXES):
             if txid not in placement_by_canon:

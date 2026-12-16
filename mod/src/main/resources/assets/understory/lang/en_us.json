@@ -55,5 +55,11 @@
   "block.understory.letter_leaf": "Letter Leaf",
   "block.understory.unripe_moon_fruit": "Unripe Moon Fruit",
   "block.understory.firefly_glow": "Firefly Glow",
-  "key.understory.perf_sampler": "Toggle perf sampler"
+  "key.understory.perf_sampler": "Toggle perf sampler",
+  "item.understory.unaddressed_parcel": "Unaddressed Parcel",
+  "item.understory.named_hoe": "Named Hoe",
+  "item.understory.letter_bundle": "Bundle of Letters",
+  "item.understory.single_shoe": "Single Shoe",
+  "item.understory.small_keepsake_box": "Small Keepsake Box",
+  "item.understory.stagnant_dregs": "Stagnant Dregs"
 }
