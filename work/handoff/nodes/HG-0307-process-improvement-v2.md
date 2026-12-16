@@ -3,7 +3,7 @@
   "id": "HG-0307",
   "title": "開発プロセス改善v2（macOSローカル検証ループ修復と実装全体レビュー）",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-16",
@@ -34,6 +34,7 @@
 
 ## 現在有効な前提
 - macOSでbash 5+とJava 21があればfast gate・Gradle build・VS回帰がローカルで動く。vs02/vs03で実証済み。
+- 本ノードのcloseoutはIssue #341の実装PR本体へ同梱する運用で、PR番号はIssue #341のタイムラインから辿る。
 - プロセス停止・検出は`scripts/process-utils.sh`へ集約済み。`/proc`を直接読む新規コードは禁止。
 - 実装全体レビューの結論：品質は反復レビューで担保されているが、欠陥は実機レビューで後発見される構造。
 
@@ -42,7 +43,7 @@
 - VS回帰の並列化（Issue #339）と単体テスト基盤（Issue #340）は未着手。検証jar同梱はHG-0112で追跡。
 
 ## 次の行動
-- PR merge後は完了とする。週次点検ではprocess_metrics.pyに加えてstandard gate時間とローカル回帰の利用有無を追う。
+- 完了済み。参照のみ。週次点検ではprocess_metrics.pyに加えてstandard gate時間とローカル回帰の利用有無を追う。後続はIssue #339（並列化）とIssue #340（単体テスト基盤）。
 
 ## 要点
 
