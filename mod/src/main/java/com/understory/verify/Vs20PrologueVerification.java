@@ -27,6 +27,7 @@ import com.understory.transfer.VillageCommonBinService;
 import com.understory.trashbin.L2TrashBinBlockEntity;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -84,6 +85,16 @@ public final class Vs20PrologueVerification {
             "understory:prologue_f06_design_note", List.of(
                     "案：入口の箱　・箱は両側に口を持つものとする。　・入る者は、自分の箱から入ること。　・返礼は、届きしだい箱に入れて返すものとする。",
                     "案：淀みの窪地　・届かなかったものは、窪地へ置く。　・窪地は増やさない。——滲むことは、止められない。　（補遺：本件は——）［以下かすれて読めない］"));
+    // TX-00-FLV01：淀みの窪地の「届かなかった物」7品——説明文はdocs/52の正典一字一句どおり。
+    private static final Map<String, String[]> EXPECTED_HOLLOW_FLAVOR = Map.of(
+            "chapter01/drift_beach/hollow_unaddressed_parcel", new String[]{"understory:unaddressed_parcel", "宛名の書かれていない包み。結び目は、一度も解かれていない。"},
+            "chapter01/drift_beach/hollow_named_hoe", new String[]{"understory:named_hoe", "柄に『たねまき』と刻まれた鍬。畑には届かなかった。"},
+            "chapter01/drift_beach/hollow_letter_bundle", new String[]{"understory:letter_bundle", "何通かを糸で綴じた手紙の束。いちばん上の宛名は、滲んで読めない。"},
+            "chapter01/drift_beach/hollow_single_shoe", new String[]{"understory:single_shoe", "片方だけ打ち上げられた靴。もう片方は、まだどこかを流れている。"},
+            "chapter01/drift_beach/hollow_small_keepsake_box", new String[]{"understory:small_keepsake_box", "『大切なもの』とだけ書かれた小箱。中身は、まだ誰にも開けられていない。"},
+            "chapter01/drift_beach/hollow_worn_farm_tool", new String[]{"understory:worn_farm_tool", "柄の握りだけが、誰かの形に減っている。畑仕事をしていた人の道具。"},
+            "chapter01/drift_beach/hollow_stagnant_dregs", new String[]{"understory:stagnant_dregs", "沈んで固まった滓。届かなかったものたちの、底の色。"});
+
     private static final Map<String, String> EXPECTED_GRAFFITI = Map.of(
             "chapter01/drift_beach/tx00_grf01_return_note", "次の者へ——　帰りは、自分の箱の口からだ。　口は浜に残る。持ち去ると、閉まる。",
             "chapter01/drift_beach/tx00_grf02_do_not_lose_bin", "箱を見失うな。　見える箱は、帰りの口だ。　分からなくなったら、打ち上がった浜に戻れ。",
@@ -200,7 +211,7 @@ public final class Vs20PrologueVerification {
 
     private static void materializeAll(VerificationChecker check, ServerLevel country) {
         VerificationWorld.MaterializeResult result = VerificationWorld.materializePlacements(country, "chapter01/drift_beach/");
-        check.expect(result.total() == 21 && result.materialized() == result.total(), "VS-20配置21件が冪等に実体化される");
+        check.expect(result.total() == 28 && result.materialized() == result.total(), "VS-20配置28件が冪等に実体化される");
     }
 
     private static void verifyRoute(VerificationChecker check, ServerLevel country) {
@@ -251,7 +262,7 @@ public final class Vs20PrologueVerification {
 
     private static void verifyObjectsAndTexts(VerificationChecker check, MinecraftServer server, ServerLevel country, List<ServerPlayer> players) {
         int salvageObjects = countPrologueSalvageObjects(country);
-        check.expect(salvageObjects == 16, "漂着文書・素材・幻想文字かけらが拾得実体として見える");
+        check.expect(salvageObjects == 23, "漂着文書・素材・幻想文字かけら・窪地の届かなかった物が拾得実体として見える");
         for (String id : GRAFFITI) {
             BlockPos pos = signPos(server, id);
             check.expect(pos != null && signText(country, pos).equals(EXPECTED_GRAFFITI.get(id)),
@@ -306,6 +317,47 @@ public final class Vs20PrologueVerification {
         check.expect(exact, "拾った漂着文書をdocs/52の実文のまま読み返せる");
         check.expect(player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).salvageLogStarted(),
                 "拾得後にノミの記録が始まる");
+        verifyHollowFlavorItems(check, country, player);
+    }
+
+    // TX-00-FLV01：窪地に届かなかった物が正典の説明文を持って沈んでおり、
+    // 拾った物のツールチップ末尾にフレーバーが滲む（docs/18 §5行順仕様——FromSoft式末尾）。
+    private static void verifyHollowFlavorItems(VerificationChecker check, ServerLevel country, ServerPlayer player) {
+        boolean allPresent = true;
+        boolean allFlavorExact = true;
+        ItemStack flavorSample = ItemStack.EMPTY;
+        for (Map.Entry<String, String[]> entry : EXPECTED_HOLLOW_FLAVOR.entrySet()) {
+            SalvageObjectEntity object = findObject(country, "understory:" + entry.getKey());
+            if (object == null) {
+                allPresent = false;
+                continue;
+            }
+            ItemStack stack = object.carriedItem();
+            OriginData origin = stack.get(UnderstoryDataComponents.ORIGIN.get());
+            boolean itemMatches = stack.getItem().builtInRegistryHolder().key().location().toString().equals(entry.getValue()[0]);
+            boolean flavorMatches = origin != null && entry.getValue()[1].equals(origin.flavor());
+            if (!itemMatches || !flavorMatches) {
+                allFlavorExact = false;
+            }
+            if (flavorSample.isEmpty() && flavorMatches) {
+                flavorSample = stack.copy();
+            }
+        }
+        check.expect(allPresent, "窪地に届かなかった物7品すべてが配置される");
+        check.expect(allFlavorExact, "7品が正しい品種と正典一字一句どおりの説明文を持つ");
+
+        if (!flavorSample.isEmpty()) {
+            List<Component> tooltip = new ArrayList<>();
+            com.understory.client.OriginTooltipHandler.onItemTooltip(new net.neoforged.neoforge.event.entity.player.ItemTooltipEvent(
+                    flavorSample, player, tooltip, net.minecraft.world.item.TooltipFlag.NORMAL,
+                    net.minecraft.world.item.Item.TooltipContext.of(country)));
+            OriginData sampleOrigin = flavorSample.get(UnderstoryDataComponents.ORIGIN.get());
+            boolean flavorAtEnd = sampleOrigin != null
+                    && !tooltip.isEmpty()
+                    && tooltip.getLast().getString().equals(sampleOrigin.flavor())
+                    && tooltip.stream().anyMatch(line -> line.getString().startsWith("誰かの物"));
+            check.expect(flavorAtEnd, "主なき届かなかった物のツールチップ末尾にフレーバーが滲む");
+        }
     }
 
     private static void verifySmallChoiceAndVillageReturn(VerificationChecker check, MinecraftServer server, ServerLevel country, List<ServerPlayer> players) {

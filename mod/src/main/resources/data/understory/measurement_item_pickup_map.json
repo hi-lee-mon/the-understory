@@ -260,6 +260,34 @@
     "understory:chapter01/moonlit_islet/tx01_rec01": {
       "category": "treasure",
       "location_id": "moonlit_islet:moonlit_shrine"
+    },
+    "understory:chapter01/drift_beach/hollow_unaddressed_parcel": {
+      "category": "fragment",
+      "location_id": "drift_beach:stagnant_hollow"
+    },
+    "understory:chapter01/drift_beach/hollow_named_hoe": {
+      "category": "fragment",
+      "location_id": "drift_beach:stagnant_hollow"
+    },
+    "understory:chapter01/drift_beach/hollow_letter_bundle": {
+      "category": "fragment",
+      "location_id": "drift_beach:stagnant_hollow"
+    },
+    "understory:chapter01/drift_beach/hollow_single_shoe": {
+      "category": "fragment",
+      "location_id": "drift_beach:stagnant_hollow"
+    },
+    "understory:chapter01/drift_beach/hollow_small_keepsake_box": {
+      "category": "fragment",
+      "location_id": "drift_beach:stagnant_hollow"
+    },
+    "understory:chapter01/drift_beach/hollow_worn_farm_tool": {
+      "category": "fragment",
+      "location_id": "drift_beach:stagnant_hollow"
+    },
+    "understory:chapter01/drift_beach/hollow_stagnant_dregs": {
+      "category": "fragment",
+      "location_id": "drift_beach:stagnant_hollow"
     }
   }
 }
