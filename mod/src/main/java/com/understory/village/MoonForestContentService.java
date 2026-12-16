@@ -51,21 +51,18 @@ public final class MoonForestContentService {
         }
     }
 
-    /** TX-VIL-SER03（救出後・農園）の日常セリフ——口癖の転位が正典の型。物語反応行は村住人セリフ機構側で扱う。 */
-    private static final List<Component> ELDER_POST_RESCUE_LINES = List.of(
-            Component.literal("月見翁「もうすぐですよ。——今度は、ほんとうにもうすぐですよ。」"),
-            Component.literal("月見翁「この実は、あんたが届けてくれた種でできました。」"));
-
     /**
      * 翁へ話しかけたときの返事。「もうすぐですよ」は待ちの台詞——救出前は実が熟れるのを待つ未定の約束で、
      * 救出後はTX-VIL-SER03のとおり同じ言葉が農園の実りへ転位する。正典に根拠のない文章は作らない。
+     * 救出後の行プールは村住人セリフ機構（VillagerDialogueService）が正本——物語反応の解禁もそこで扱う。
      */
-    public static Optional<Component> elderInteractionLine(net.minecraft.server.MinecraftServer server,
+    public static Optional<Component> elderInteractionLine(net.minecraft.server.level.ServerPlayer player,
                                                            net.minecraft.util.RandomSource random) {
-        boolean rescued = com.understory.encounter.MoonWolfService.data(server).state()
+        boolean rescued = com.understory.encounter.MoonWolfService.data(player.getServer()).state()
                 == com.understory.encounter.MoonWolfData.CombatState.COMPLETED;
         if (rescued) {
-            return Optional.of(ELDER_POST_RESCUE_LINES.get(random.nextInt(ELDER_POST_RESCUE_LINES.size())));
+            return VillagerDialogueService.rotationLine("moon_viewing_elder", player, random)
+                    .map(Component::literal);
         }
         return Optional.of(Component.literal("月見翁「摘みに来る人へ　もうすぐですよ」"));
     }
@@ -78,7 +75,7 @@ public final class MoonForestContentService {
         if ("moon_viewing_elder".equals(role)) {
             event.setCanceled(true);
             com.understory.measurement.MeasurementGameplayService.recordMoonViewingElderInteracted(player);
-            elderInteractionLine(player.getServer(), villager.getRandom()).ifPresent(player::sendSystemMessage);
+            elderInteractionLine(player, villager.getRandom()).ifPresent(player::sendSystemMessage);
             return;
         }
         if (role.startsWith("reef_resident_")) {

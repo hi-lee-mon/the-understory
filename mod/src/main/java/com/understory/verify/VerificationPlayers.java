@@ -166,6 +166,15 @@ final class VerificationPlayers {
             return null;
         }
 
+        String lastSystemChatContent() {
+            for (int i = packets.size() - 1; i >= 0; i--) {
+                if (packets.get(i) instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket chat && !chat.overlay()) {
+                    return chat.content().getString();
+                }
+            }
+            return null;
+        }
+
         java.util.List<net.minecraft.network.protocol.game.ClientboundSystemChatPacket> overlaySystemChats() {
             java.util.List<net.minecraft.network.protocol.game.ClientboundSystemChatPacket> result = new ArrayList<>();
             for (Packet<?> packet : packets) {
