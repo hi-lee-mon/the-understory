@@ -48,13 +48,13 @@
 
 ## 要点
 
-- ワーカー数は`UNDERSTORY_REGRESSION_WORKERS`（既定4・1で直列）。CIのstandard gateは4を明示する。
+- ワーカー数は`UNDERSTORY_REGRESSION_WORKERS`（既定4・1で直列）。CIのstandard gateは実測で速かった2を明示する。
 - 通常回帰は25600+slot、再起動回帰は26600+slotを使う。
 - `UNDERSTORY_LOAD_SENSITIVE_VS`はMSPT/tick計測や実体生成依存で並列負荷に弱いsuiteを直列化する。
-- startup smoke 5件はworkers=4で81秒、workers=2のstandard gate内でも全件PASS。workers=1の直列モードもvs02で確認済み。
+- startup smoke 5件はローカルworkers=4で81秒、CI workers=2で116秒（従来153秒）・CI workers=4では153秒。workers=1の直列モードもvs02で確認済み。
 - 全件通常回帰39件はworkers=4で568秒（9分28秒）ALL PASS。並列フェーズ33件は全件fail=0、負荷感受6件も直列でfail=0。
 - 再起動回帰3件は117秒ALL PASS。vs28/vs35ともfirst/restartでfail=0・全dimension保存ログあり。
-- fast gate PASS、CI相当の`UNDERSTORY_REGRESSION_WORKERS=2 scripts/run-verification-gate.sh standard --skip-fast`は148秒でPASS（workers=4はPR CIで実測）。
+- fast gate PASS、CI相当の`UNDERSTORY_REGRESSION_WORKERS=2 scripts/run-verification-gate.sh standard --skip-fast`はローカルで148秒・CIで200秒PASS。workers=4はCI実測で競合悪化したため不採用。
 
 ## 詳細
 

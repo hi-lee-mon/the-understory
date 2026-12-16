@@ -80,11 +80,11 @@ jobs:
 
       - name: Validate standard verification gate
         if: steps.change-risk.outputs.mode == 'standard'
-        # GitHub hosted runnerは4 vCPU。startup smokeは計測系suiteを含まないため
-        # 既定4ワーカーのまま並列化効果を取り、負荷感受suiteはrunner側の直列フェーズで保護する。
+        # GitHub hosted runnerは4 vCPU。workers=4ではserver/Gradle競合でstartup smokeが153秒と
+        # 直列並みへ悪化し、workers=2では116秒まで短縮した。実測に合わせて2ワーカーを明示する。
         run: scripts/run-verification-gate.sh standard --skip-fast
         env:
-          UNDERSTORY_REGRESSION_WORKERS: "4"
+          UNDERSTORY_REGRESSION_WORKERS: "2"
 
       - name: Record fast-only gate decision
         if: steps.change-risk.outputs.mode == 'fast-only'
