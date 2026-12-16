@@ -3,8 +3,13 @@
   "origin_flag": true,
   "page_data": {
     "title": "案内人の招待状",
-    "body": "あんたが入れる箱の作り方",
-    "page_type": "guide"
+    "page_type": "guide",
+    "pages": [
+      "あんたが入れる箱の作り方",
+      "箱を八つ、大きく組むんだ。　一つの箱には物しか入らない。八つあれば、あんたも入れる。",
+      "組めたら、中に入って蓋を閉める。　あとは落ちるだけ——落ちるか、届くかは、着いてみれば分かる。",
+      "——返礼だよ、と言っておく。"
+    ]
   },
   "bind_target": "understory:prologue/preview",
   "content_owner": "prologue",

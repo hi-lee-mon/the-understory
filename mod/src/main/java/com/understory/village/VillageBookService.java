@@ -42,7 +42,12 @@ public final class VillageBookService {
         LorePageDefinition invitation = UnderstoryContentManager.lorePage(ResourceLocation.parse("understory:prologue_invitation"));
         if (invitation != null) {
             pages.add(invitation.pageData().title());
-            pages.add(invitation.pageData().body());
+            // TX-00-LET01は正典4頁——招待状の写しは頁をそのまま綴じる（body時代の1行要約ではない）。
+            if (!invitation.pageData().pages().isEmpty()) {
+                pages.addAll(invitation.pageData().pages());
+            } else if (!invitation.pageData().body().isEmpty()) {
+                pages.add(invitation.pageData().body());
+            }
         } else {
             pages.add("——綴じ目の空き。まだ頁がある。");
         }

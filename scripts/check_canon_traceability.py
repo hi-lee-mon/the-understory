@@ -67,13 +67,7 @@ KNOWN_CANON_GAPS = {
 
 # 本文が正典と一致しないが既知として追跡するもの。lintは報告するがfailにしない。
 # 解消は個別Issueで行う——lint PRで黙ってゲーム内文章を書き換えないための honesty 機構。
-KNOWN_DIVERGENCES = {
-    # canonは【頁1】の冒頭に（祠に置かれた絵本の頁）の framingと頁2・隠しロア行を持つが、
-    # implは1頁に圧縮されframingなし。写しのずれ——解消はフォローアップIssueで。
-    "chapter01_f10.json": "framing括弧と頁分割・隠しロア行のずれ（Issue #315で追跡）",
-    # canonは4頁の本文を持つがimplはbody 1行のみ。案内人の招待状の本体実装は別Issueで。
-    "prologue_invitation.json": "canon 4頁に対しimplは1行のみ（Issue #315で追跡）",
-}
+KNOWN_DIVERGENCES = {}
 
 PAGE_MARKER = re.compile(r"【頁\d+】")
 TX_ROW = re.compile(r"^\|\s*(TX-[0-9A-Z]+-[A-Z0-9a-z]+)\s*\|")
@@ -157,6 +151,22 @@ def extract_implementation():
     return entries
 
 
+HIDDEN_LORE_MARKER = re.compile(r"【隠しロア——[^】]+】")
+
+
+def split_hidden_lore(text):
+    """canon本文から隠しロア節を分離する。returns (書物本文側, 隠しロア本文)。
+
+    隠しロアは環境文字（刻印等）として実装される別枠で、書物の頁には入らない（TX-01-F10の型）。
+    書物比較からは除き、実装内の存在は別途haystackで検査する。マーカー以降はセル末尾までを
+    隠しロア本文とみなす——スコープ内で複数節を持つ行はない。
+    """
+    match = HIDDEN_LORE_MARKER.search(text)
+    if not match:
+        return text, ""
+    return text[:match.start()], text[match.end():].strip()
+
+
 QUOTE_SEGMENT = re.compile(r"「([^」]+)」")
 STAGE_DIRECTION = re.compile(r"（[^）]*）")
 PREVIEW_VARIANT_ROW = re.compile(r"^\|\s*→(\d+)（")
@@ -224,9 +234,8 @@ def normalize_line(line):
     return re.sub(r"\s+", "", line)
 
 
-def check_narrative_coverage(canon, failures, gaps):
+def check_narrative_coverage(canon, haystack, failures, gaps):
     """語り系行の実装カバーを検査する。returns {txid: {total, missing, known_missing}}"""
-    haystack = scan_production_haystack()
     coverage = {}
     total_extracted = 0
     for txid, row in canon.items():
@@ -282,6 +291,8 @@ def main():
 
     canon_by_id = {}
     divergences = []
+    hidden_lore_checks = []
+    haystack = scan_production_haystack()
     for name, row in impl.items():
         cid = row["canon_id"]
         if cid is None:
@@ -296,7 +307,11 @@ def main():
             failures.append(f"impl-canon-duplicate: {cid} が {canon_by_id[cid]} と {name} で重複")
         canon_by_id[cid] = name
         # 本文突合——正典は【頁N】マーカーつき、実装は頁配列。空白を正規化して比較する。
-        canon_text = normalize_text(canon[cid]["text"])
+        # 隠しロア節は書物の頁に入らない別枠（環境文字）なので、比較からは外して存在だけを別途検査する。
+        book_part, hidden_lore = split_hidden_lore(canon[cid]["text"])
+        if hidden_lore:
+            hidden_lore_checks.append((cid, name, hidden_lore))
+        canon_text = normalize_text(book_part)
         impl_text = normalize_text(row["text"])
         if canon_text and impl_text and canon_text != impl_text:
             message = (
@@ -307,6 +322,11 @@ def main():
                 divergences.append(message + f"\n  known: {KNOWN_DIVERGENCES[name]}")
             else:
                 failures.append(message)
+
+    # 隠しロア——環境文字として実装されるはずの刻印等が本番ソースへ存在するか。
+    for cid, name, hidden_lore in hidden_lore_checks:
+        if normalize_line(hidden_lore) not in haystack:
+            failures.append(f"hidden-lore-missing-impl: {cid}（{name}）の隠しロアが実装に存在しない: {hidden_lore[:40]}")
 
     # placements（TX接頭辞）——ファイル名がcanon IDを背負う。environment_textは本文突合、
     # lore_page_idを持つ配置は参照先lore pageのcanon_idとの一致を検査する。
@@ -340,7 +360,7 @@ def main():
                 )
 
     gaps = []
-    narrative_coverage = check_narrative_coverage(canon, failures, gaps)
+    narrative_coverage = check_narrative_coverage(canon, haystack, failures, gaps)
     for txid, row in canon.items():
         if txid in MANUAL_IMPL_REGISTRY:
             continue

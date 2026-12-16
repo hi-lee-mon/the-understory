@@ -258,10 +258,11 @@ public final class Vs02LargeTrashBinVerification {
                 && ownerPayload != null
                 && ownerPayload.pages().size() == 4
                 && ownerPayload.pages().getFirst().equals("あんたが入れる箱の作り方")
-                && ownerPayload.pages().get(1).contains("箱を八つ")
-                && ownerPayload.pages().get(3).contains("返礼だよ")
+                && ownerPayload.pages().get(1).equals("箱を八つ、大きく組むんだ。　一つの箱には物しか入らない。八つあれば、あんたも入れる。")
+                && ownerPayload.pages().get(2).equals("組めたら、中に入って蓋を閉める。　あとは落ちるだけ——落ちるか、届くかは、着いてみれば分かる。")
+                && ownerPayload.pages().get(3).equals("——返礼だよ、と言っておく。")
                 && ownerPayload.pages().stream().noneMatch(page -> page.contains("ノミ"));
-        check.expect(readable, "所有者が招待状を使うと匿名の4頁本文で作り方を読める");
+        check.expect(readable, "所有者が招待状を使うとTX-00-LET01正典完全一致の匿名4頁本文で作り方を読める");
 
         VerificationPlayers.CapturingPackets otherPackets = VerificationPlayers.CapturingPackets.install(level.getServer(), other);
         other.setItemInHand(InteractionHand.MAIN_HAND, delivered.copy());
