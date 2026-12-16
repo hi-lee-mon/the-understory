@@ -3,6 +3,7 @@
 # 既定run-regressionのvs48は既定値中立を見る。こちらはconfig書換えでscaled値を検証する。
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/process-utils.sh
 
 root="$PWD/mod/run-regression/vs48-config-scaled"
 run_dir="$root/run"
@@ -41,13 +42,7 @@ while kill -0 "$runner_pid" 2>/dev/null; do
   sleep 1
 done
 sleep 3
-for proc in /proc/[0-9]*/cwd; do
-  pid="${proc#/proc/}"; pid="${pid%/cwd}"
-  cwd="$(readlink "$proc" 2>/dev/null || true)"
-  if [ "$cwd" = "$run_dir" ]; then
-    kill -KILL "$pid" 2>/dev/null || true
-  fi
-done
+understory_kill_by_cwd "$run_dir" KILL
 kill -KILL "$runner_pid" 2>/dev/null || true
 set +e
 wait "$runner_pid"

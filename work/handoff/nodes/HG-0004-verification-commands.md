@@ -7,7 +7,7 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-16",
-  "summary": "共通検証は scripts/run-verification-gate.sh fast/standard/full。個別調査は VERIFY=vsXX や run-vs-regression.sh を使う",
+  "summary": "共通検証は scripts/run-verification-gate.sh fast/standard/full。ローカル要件はbash 5+とJava 21。プロセス停止はprocess-utils.shを使う",
   "standing": true,
   "priority": 4,
   "refs": [
@@ -29,6 +29,7 @@
 ## 現在有効な前提
 - 共通検証はfast/standard/full gateへ集約済みで、CIは変更分類に応じてfast-onlyまたはstandardを実行する。
 - fastはserverもGradle buildも起動しない静的gateである。
+- ローカル実行の環境要件はbash 5以上とJava 21である。macOS同梱のbash 3.2では動かない（詳細は要点）
 
 ## 残リスク
 - standardだけでは広い通常回帰やmeasurement runtime fixtureを網羅しない。
@@ -36,11 +37,14 @@
 
 ## 次の行動
 - 通常PRでは変更分類に応じてfast/standardを使い、保存・worldgen・measurement emitter・章量産基盤など構造変更ではfullまたは対象VSを追加する。
+- 使い捨てserverの停止・検出は`scripts/process-utils.sh`の`understory_kill_by_cwd`を使う。`/proc`を直接読むコードを新規に書かない（macOSに`/proc`は存在しない）。
 
 ## 要点
 
 - 共通検証は `scripts/run-verification-gate.sh fast|standard|full` を使う。fastは静的gate、standardはmod/scripts/workflow/schema等を含むPR/CI相当、fullは構造変更やマイルストーンの長時間回帰。
-- Gradle実行は `scripts/gradle-run.sh <task>` を使う。Java 21が必要。
+- Gradle実行は `scripts/gradle-run.sh <task>` を使う。Java 21が必要。JAVA_HOME未設定ならmise（`~/.local/share/mise/installs/java/latest`）またはmacOSの`/usr/libexec/java_home`から自動検出する。
+- macOSでローカル検証を動かすにはbash 5以上が必要である。同梱のbash 3.2では`local -A`/`local -n`が動かずfast gateすら起動しない。`brew install bash`のうえPATHで`/opt/homebrew/bin`（Apple Silicon）を優先させる。Intel Macは`/usr/local/bin`。
+- 検証サーバーやhelperプロセスの停止・検出は`scripts/process-utils.sh`をsourceして`understory_kill_by_cwd`等を使う。`/proc`を直接読む実装はLinuxでしか動かない。
 - 個別調査では単一検証 `VERIFY=vsXX scripts/gradle-run.sh runServer`、複数回帰 `scripts/run-vs-regression.sh [vsXX ...]` を使ってよい。
 - 検証サーバー実行中にソースやスクリプトを編集しない。実行中編集は過去に検証汚染を起こした。gateも既存server検出時は副作用前に中断する。
 

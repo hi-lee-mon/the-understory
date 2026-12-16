@@ -11,6 +11,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/verification-sets.sh
+. scripts/process-utils.sh
 
 if [ "$#" -gt 0 ]; then
   verifications=("$@")
@@ -27,18 +28,7 @@ kill_disposable_server() {
   local run_dir="$1"
   local runner_pid="${2:-}"
   local signal="${3:-TERM}"
-  local proc cwd pid
-  for proc in /proc/[0-9]*/cwd; do
-    pid="${proc#/proc/}"
-    pid="${pid%/cwd}"
-    cwd="$(readlink "$proc" 2>/dev/null || true)"
-    if [ "$cwd" = "$run_dir" ]; then
-      kill -"$signal" "$pid" 2>/dev/null || true
-    fi
-  done
-  if [ -n "$runner_pid" ]; then
-    kill -"$signal" "$runner_pid" 2>/dev/null || true
-  fi
+  understory_kill_by_cwd "$run_dir" "$signal" "$runner_pid"
 }
 
 failed=()
