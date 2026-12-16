@@ -338,6 +338,11 @@ public final class Vs22VillageCoreVerification {
                 && "あんたは、この国に流れ着いた。浜で初めて物を拾い、ノミが記し始めた。".equals(guidePages.get(1))
                 && "この頁は、あんたの足跡のはじまり。この図鑑は、拾うほど頁が増える——全部は、まだ埋まっていない。".equals(guidePages.get(2)),
                 "図鑑の冒頭がTX-00-REC01の正典第一篇2頁で始まる");
+        // TX-00-LET01：招待状の写しは手記の「あんた宛ての手紙節」へ正典4頁で載る——1行要約へ縮退しない。
+        List<String> journalCopy = VillageBookService.journalPages(player);
+        check.expect(journalCopy.contains("箱を八つ、大きく組むんだ。　一つの箱には物しか入らない。八つあれば、あんたも入れる。")
+                && journalCopy.contains("——返礼だよ、と言っておく。"),
+                "手記の手紙節にTX-00-LET01の正典4頁が写しで載る");
     }
 
     private static void verifyJournalCopy(VerificationChecker check, MinecraftServer server, ServerLevel level,

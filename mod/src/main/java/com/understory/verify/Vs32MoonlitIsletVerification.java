@@ -230,10 +230,11 @@ public final class Vs32MoonlitIsletVerification {
         check.expect(book != null && record != null, "祠へ絵本断片とレコードが置かれる");
         if (book != null) {
             WrittenBookContent content = book.carriedItem().get(DataComponents.WRITTEN_BOOK_CONTENT);
-            check.expect(content != null
-                            && content.getPages(false).stream().anyMatch(page -> page.getString().contains("ひとつの実が落ちました"))
-                            && content.getPages(false).stream().anyMatch(page -> page.getString().contains("種は、まだ眠っています")),
-                    "絵本断片が正典2頁で開ける");
+            // TX-01-F10正典完全一致——framing括弧（祠に置かれた絵本の頁）を含む2頁構成。
+            boolean exactPages = content != null && content.getPages(false).size() == 2
+                    && content.getPages(false).get(0).getString().equals("（祠に置かれた絵本の頁）小さな島に、ひとつの実が落ちました。月は、ずっとそれを見ていました。")
+                    && content.getPages(false).get(1).getString().equals("実は、だれにも摘まれないまま、島の土に還りました。種は、まだ眠っています。");
+            check.expect(exactPages, "絵本断片がframingを含む正典2頁と完全一致する");
         }
         check.expect(record != null && record.carriedItem().is(UnderstoryItems.SCRATCHED_RECORD_HARVEST.get())
                         && record.carriedItem().has(DataComponents.JUKEBOX_PLAYABLE),
