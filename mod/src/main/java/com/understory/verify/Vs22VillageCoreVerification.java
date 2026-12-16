@@ -331,6 +331,13 @@ public final class Vs22VillageCoreVerification {
                         "自前書物形で拾得図鑑の最小項を閲覧できる");
             }
         }
+
+        // TX-00-REC01：図鑑の冒頭は正典の第一篇2頁で始まる。 Patchouliの有無に関わらず自前書物の頁構成を固定する。
+        List<String> guidePages = VillageBookService.fallbackGuidebookPages(player);
+        check.expect(guidePages.size() >= 3
+                && "あんたは、この国に流れ着いた。浜で初めて物を拾い、ノミが記し始めた。".equals(guidePages.get(1))
+                && "この頁は、あんたの足跡のはじまり。この図鑑は、拾うほど頁が増える——全部は、まだ埋まっていない。".equals(guidePages.get(2)),
+                "図鑑の冒頭がTX-00-REC01の正典第一篇2頁で始まる");
     }
 
     private static void verifyJournalCopy(VerificationChecker check, MinecraftServer server, ServerLevel level,

@@ -83,3 +83,7 @@ PR #320マージ済み——UnderstoryUiTokens中央集約（正典8色・幕/ov
 ### 次は #311 / HG-0109d（shader行列/性能観測）を実装する——HG-0109シリーズ最終Issue。（2026-12-16）
 
 PR #322マージ済み——ClientPerfSampler（F8・dev環境限定・画面表示中も効くキーポーリング方式）、se.server_fired（server側音発火・event catalog 48→49）とalign_sound_events.py照合手順、analyze_perf_log.py、shader行列台帳 work/shader_matrix/（8シナリオ・S2-05残件入り）、sparkはdev-only drop-inで常設しない結論。Complementary 4シナリオ定量計測を実施——book/endingのframe timeがexploreより悪い観測発見（GPUなしVMのため相対比較用）。全件回帰実施（full gate PASS fail 0）。**HG-0109シリーズ全4 Issue完了**。
+
+### 次は #317系の精査結果に応じた語り実装とlint拡張。（2026-12-16）
+
+#343実装——救出後会話3段逐次発火（TX-01-SER01+TX-01-NOMI01）・獣の様子見（TX-01-SER02）・場所語り（TX-01-NOMI03/04）・図鑑第一篇（TX-00-REC01）・②本文修正・救出後の翁の対話をTX-VIL-SER03の転位セリフへ（監査時の「無言」設計を正典発見で覆した——口癖の転位が正典の型）。lint v2：語り/ノミ/セリフ/図鑑行を正典から抽出しverify除外の本番ソースで突合、variants表も対象、⑦⑪のみ既知の隙間（#344/#345）で他全行実装確認。preview帰属の正典解釈は#347、村住人セリフ機構は#346へ分離。checklist E32追加。ローカル回帰 vs20/22/23/25/19/26/28 PASS。

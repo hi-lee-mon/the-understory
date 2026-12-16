@@ -142,7 +142,10 @@ public final class VillageBookService {
         PlayerDiscards discards = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
         List<String> pages = new ArrayList<>();
         pages.add("拾得図鑑");
-        pages.add("あんたが拾ったものを記す本。——拾得図鑑。拾うたび、頁が増える。");
+        // TX-00-REC01（図鑑・第一篇）——ノミの記録開始で自動綴じされる正典の2頁。
+        // 動的生成の冒頭へ常に置くことで「記録開始から走る」性質を満たす。
+        pages.add("あんたは、この国に流れ着いた。浜で初めて物を拾い、ノミが記し始めた。");
+        pages.add("この頁は、あんたの足跡のはじまり。この図鑑は、拾うほど頁が増える——全部は、まだ埋まっていない。");
         pages.add("拾得物項");
         pages.add("あんたが拾ったもの。由来は、物が覚えている。");
         pages.add("記録済みの頁：" + discards.acquiredLoreIds().size() + "項");

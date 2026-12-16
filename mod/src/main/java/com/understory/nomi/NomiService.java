@@ -51,6 +51,8 @@ public final class NomiService {
     private static final Map<UUID, Long> COMBAT_TIMER_UNTIL = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> MINING_TIMER_UNTIL = new ConcurrentHashMap<>();
     private static final Set<UUID> READING_OBSERVED = ConcurrentHashMap.newKeySet();
+    // 救出後会話の逐次発火だけに使う秒間隔の時計。永続化しない——段階はsaidキーが正本。
+    private static final Map<UUID, Long> RESCUE_LINE_TIMES = new ConcurrentHashMap<>();
 
     private NomiService() {
     }
@@ -111,11 +113,16 @@ public final class NomiService {
                         || com.understory.trashbin.InvitationRewardService.grantDirectRecipe(player);
                 if (granted) {
                     state.setForeignRecipePending(false);
-                    say(player, state, "foreign_recipe", "ノミ「急いで落ちてきたな。帰る箱の作り方だけは教えておく」");
+                    // TX-00-NOMI01②の正典本文どおり。機能（レシピ手渡し）の説明は行へ載せない。
+                    say(player, state, "foreign_recipe", "ノミ「もう来てたか。ならこれが要るだろ。」");
                 }
             }
             if (!justMet) {
-                emitPlaceAndProgressLines(player, state);
+                // 救出後の会話は場所語りより先に評価する。逐次発火の途中では場所語りを止め、
+                // 会話の間を読めるようにする。完結後は場所語りの評価へ戻る。
+                if (!evaluateElderRescueExchange(player, state, gameTime)) {
+                    emitPlaceAndProgressLines(player, state);
+                }
             }
             evaluateLostState(player, state, gameTime);
         }
@@ -182,12 +189,107 @@ public final class NomiService {
         if (!state.said("discard_site")
                 && player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).discardSiteGenerated()) {
             say(player, state, "discard_site", "ノミ「あんたの捨て方が、あそこに形になっている」");
+            return;
         }
+        // TX-01-SER02（BD-01-039）：対峙前に丘外周へ近づいたとき、一度だけ狼の様子を伝える。
+        // 正体は言わない最小語り。対峙開始後や完了後には発火しない。
+        if (!state.said("wolf_first_sight") && nearWolfArenaBeforeEngagement(player)) {
+            say(player, state, "wolf_first_sight", "ノミ「……あの獣は、あんたを待ってるみたいだよ。襲ってはこない」");
+            return;
+        }
+        // TX-01-NOMI03：二度棄ての物置での語り。
+        if (!state.said("twice_storage") && nearMoonAnchor(player, "twice_discarded_storage", 10.0)) {
+            say(player, state, "twice_storage", "ノミ「……ここ、奥に行くほど、深く流れるみたいだよ」");
+            return;
+        }
+        // TX-01-NOMI04：前任の露営での語り。
+        if (!state.said("predecessor_camp") && nearMoonAnchor(player, "predecessor_camp", 12.0)) {
+            say(player, state, "predecessor_camp", "ノミ「……ここ、誰かが泊まってたんだね」");
+        }
+    }
+
+    /** ボスアリーナ（picking_hill）へ近づいたが、まだ対峙が始まっていない。完了後も発火しない。 */
+    private static boolean nearWolfArenaBeforeEngagement(ServerPlayer player) {
+        com.understory.encounter.MoonWolfData data = com.understory.encounter.MoonWolfService.data(player.getServer());
+        if (data.state() != com.understory.encounter.MoonWolfData.CombatState.PATROL) {
+            return false;
+        }
+        BlockPos center = com.understory.encounter.MoonWolfService.arenaCenter();
+        return player.distanceToSqr(Vec3.atCenterOf(center)) <= 45.0 * 45.0;
+    }
+
+    /**
+     * TX-01-SER01＋TX-01-NOMI01（BD-01-052）：救出後に翁へ近づいたときの会話。
+     * 翁の一行、間を置いてノミの応答、さらに間を置いて救出後の語り、の3段を`said`キーで逐次発火する。
+     * 経過時間はメモリだけに持つ——中断時はsaidキーから段階が復元でき、再接近で続きが出る。
+     * 戻り値は「会話の発火または待機中」で、trueの間は場所語りを止める。
+     */
+    private static boolean evaluateElderRescueExchange(ServerPlayer player, PlayerNomiState.Editor state, long gameTime) {
+        if (state.said("nomi01_rescue")) {
+            return false;
+        }
+        if (com.understory.encounter.MoonWolfService.data(player.getServer()).state()
+                != com.understory.encounter.MoonWolfData.CombatState.COMPLETED) {
+            return false;
+        }
+        if (findElderNear(player) == null) {
+            return false;
+        }
+        Long lastAt = RESCUE_LINE_TIMES.get(player.getUUID());
+        if (!state.said("ser01_elder")) {
+            say(player, state, "ser01_elder", "月見翁「……ああ。摘みに来る人じゃなかった。だが、来てくれた。」");
+            RESCUE_LINE_TIMES.put(player.getUUID(), gameTime);
+            return true;
+        }
+        if (!state.said("ser01_nomi")) {
+            if (lastAt == null) {
+                RESCUE_LINE_TIMES.put(player.getUUID(), gameTime);
+                return true;
+            }
+            if (gameTime - lastAt >= 60) {
+                say(player, state, "ser01_nomi", "ノミ「待っていたのは、あんた一人じゃないよ。みんなだよ」");
+                RESCUE_LINE_TIMES.put(player.getUUID(), gameTime);
+            }
+            return true;
+        }
+        if (lastAt == null) {
+            RESCUE_LINE_TIMES.put(player.getUUID(), gameTime);
+            return true;
+        }
+        if (gameTime - lastAt >= 80) {
+            say(player, state, "nomi01_rescue", "ノミ「摘みに来る人、じゃなかったね。……でも、会えてよかったと思うよ」");
+            RESCUE_LINE_TIMES.remove(player.getUUID());
+        }
+        return true;
+    }
+
+    /** プレイヤーの近傍（8m）にいる月見翁を返す。林の丘の縁でも村の農園でも、同じ翁へ効く。 */
+    private static net.minecraft.world.entity.npc.Villager findElderNear(ServerPlayer player) {
+        for (net.minecraft.world.entity.npc.Villager villager : player.serverLevel().getEntitiesOfClass(
+                net.minecraft.world.entity.npc.Villager.class, player.getBoundingBox().inflate(8.0))) {
+            if ("moon_viewing_elder".equals(com.understory.village.VillageNpcService.roleOf(villager))) {
+                return villager;
+            }
+        }
+        return null;
     }
 
     private static boolean nearAnchor(ServerPlayer player, String anchorName, double radius) {
         BlockPos anchor = anchor(anchorName);
         return anchor != null && player.distanceToSqr(Vec3.atCenterOf(anchor)) <= radius * radius;
+    }
+
+    /** 月の林側のanchor版。beachと同じ国の次元だがlayoutは別なので、参照元を分けて解決する。 */
+    private static boolean nearMoonAnchor(ServerPlayer player, String anchorName, double radius) {
+        ReefLayoutDefinitions.ReefLayoutDefinition forest = UnderstoryContentManager.reefLayout(MOON_FOREST);
+        if (forest == null) {
+            return false;
+        }
+        ReefLayoutDefinitions.LayoutAnchor anchor = forest.anchor(anchorName);
+        if (anchor == null) {
+            return false;
+        }
+        return player.distanceToSqr(Vec3.atCenterOf(new BlockPos(anchor.position().x(), anchor.position().y(), anchor.position().z()))) <= radius * radius;
     }
 
     private static boolean nearOwnDiscardArea(ServerPlayer player) {
@@ -506,6 +608,7 @@ public final class NomiService {
         COMBAT_TIMER_UNTIL.remove(id);
         MINING_TIMER_UNTIL.remove(id);
         READING_OBSERVED.remove(id);
+        RESCUE_LINE_TIMES.remove(id);
     }
 
     public static void onAttackEntity(net.neoforged.neoforge.event.entity.player.AttackEntityEvent event) {

@@ -268,6 +268,23 @@ public final class Vs20PrologueVerification {
         check.expect(nomi.met() && "ノミ「来たか。待っていた」".equals(nomi.lastMessage()),
                 "座り岩でノミの確定文による出会いが始まる");
 
+        // TX-00-NOMI01②：異物経由の出会いでは正典本文「もう来てたか。ならこれが要るだろ。」が出る。
+        // 場所語りの届かない洋上へ置いて、foreign_recipeだけが発火する状況で本文を固定する。
+        ServerPlayer foreigner = VerificationPlayers.realPlayer(country, "vs20_foreign_line");
+        players.add(foreigner);
+        country.addNewPlayer(foreigner);
+        PlayerNomiState.Editor foreignState = foreigner.getData(UnderstoryAttachments.PLAYER_NOMI.get()).edit();
+        foreignState.setMet(true);
+        foreignState.setForeignRoute(true);
+        foreignState.setForeignRecipePending(true);
+        foreigner.setData(UnderstoryAttachments.PLAYER_NOMI.get(), foreignState.build());
+        foreigner.moveTo(60.5, 65.0, -10.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(foreigner, 200L);
+        check.expect("ノミ「もう来てたか。ならこれが要るだろ。」".equals(
+                foreigner.getData(UnderstoryAttachments.PLAYER_NOMI.get()).lastMessage()),
+                "異物経由の出会いでTX-00-NOMI01②の正典本文が出る actual="
+                        + foreigner.getData(UnderstoryAttachments.PLAYER_NOMI.get()).lastMessage());
+
         SalvageObjectEntity firstBook = findObject(country, "understory:chapter01/drift_beach/tx00_f01_moon_picture");
         check.expect(firstBook != null, "潮溜まりに拾得トークンの漂着文書がある");
         if (firstBook == null) {

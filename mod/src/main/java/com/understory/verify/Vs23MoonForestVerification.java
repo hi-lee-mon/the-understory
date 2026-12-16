@@ -186,6 +186,7 @@ public final class Vs23MoonForestVerification {
             verifyNpcsAndGestures(check, level, players);
             verifyOriginAffinity(check, server, level, players);
             verifyTwiceDiscarding(check, server, players);
+            verifyNomiPlaceLines(check, level, players);
         } catch (Exception e) {
             check.expect(false, "検証で例外が発生しない");
             TheUnderstory.LOGGER.error("[VS-23] verification exception", e);
@@ -576,6 +577,33 @@ public final class Vs23MoonForestVerification {
                 && seed.orElseThrow().ownerUuid.equals(owner.getUUID())
                 && stone.orElseThrow().ownerUuid.equals(owner.getUUID());
         check.expect(originKept, "由来札に所有者が残り表示分岐へ使える");
+    }
+
+    /** TX-01-NOMI03/04：物置と露営へ近づくと正典本文の場所語りが1度だけ出る。 */
+    private static void verifyNomiPlaceLines(VerificationChecker check, ServerLevel level, List<ServerPlayer> players) {
+        ServerPlayer player = VerificationPlayers.realPlayer(level, "vs23_nomi_lines");
+        players.add(player);
+        level.addNewPlayer(player);
+        com.understory.attachment.PlayerNomiState.Editor editor =
+                player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).edit();
+        editor.setMet(true);
+        player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), editor.build());
+
+        // twice_discarded_storage anchor（318,64,4）——camp anchor（325,68,-8）とは約14m離れており、
+        // 半径10m/12mでは相互に届かない配置になっている。
+        player.moveTo(318.5, 65.0, 4.5, 0.0F, 0.0F);
+        com.understory.nomi.NomiService.evaluatePlayer(player, 1000L);
+        check.expect("ノミ「……ここ、奥に行くほど、深く流れるみたいだよ」".equals(
+                player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).lastMessage()),
+                "二度棄ての物置でTX-01-NOMI03の正典本文が出る actual="
+                        + player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).lastMessage());
+
+        player.moveTo(325.5, 69.0, -7.5, 0.0F, 0.0F);
+        com.understory.nomi.NomiService.evaluatePlayer(player, 1100L);
+        check.expect("ノミ「……ここ、誰かが泊まってたんだね」".equals(
+                player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).lastMessage()),
+                "前任の露営でTX-01-NOMI04の正典本文が出る actual="
+                        + player.getData(UnderstoryAttachments.PLAYER_NOMI.get()).lastMessage());
     }
 
     private static void verifyTwiceDiscarding(VerificationChecker check, MinecraftServer server, List<ServerPlayer> players) {
