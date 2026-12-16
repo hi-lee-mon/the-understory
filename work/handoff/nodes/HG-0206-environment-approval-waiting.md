@@ -6,7 +6,7 @@
   "status": "blocked",
   "canonicality": "operational",
   "truth": "external",
-  "updated": "2026-12-15",
+  "updated": "2026-12-16",
   "summary": "実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない",
   "priority": 160,
   "links": [
@@ -18,7 +18,8 @@
       "rel": "references",
       "target": "HG-0004"
     }
-  ]
+  ],
+  "external_blocker": "Devin側のblueprint/skill更新承認待ち"
 }
 ---
 

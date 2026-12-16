@@ -9,20 +9,22 @@
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
 | [HG-0001](nodes/HG-0001-project-overview.md) | orientation | 1 | The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱 |  | next→HG-0002 |
-| [HG-0002](nodes/HG-0002-current-phase.md) | phase | 2 | Phase 1の垂直スライス実装中。監査の土台修正はhandoff graph schema v2まで完了し、次は章量産基盤HG-0108を優先する |  | references→HG-0001 next→HG-0100 |
+| [HG-0002](nodes/HG-0002-current-phase.md) | phase | 2 | Phase 1の垂直スライス実装中。章量産・追跡/UI品質・owner privacyまで完了し、現在はプロセス改善v1と第1章体験欠落の精査を優先する |  | references→HG-0001 next→HG-0100 |
 | [HG-0003](nodes/HG-0003-operating-rules.md) | workflow | 3 | AGENTS.mdのスクラム運用、レビューchecklist、改善メモ、リスク受入を使う。設計判断は推奨案つきで行う |  | references→HG-0001 |
 | [HG-0004](nodes/HG-0004-verification-commands.md) | verification | 4 | 共通検証は scripts/run-verification-gate.sh fast/standard/full。個別調査は VERIFY=vsXX や run-vs-regression.sh を使う |  | references→HG-0003 |
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
 | [HG-0006](nodes/HG-0006-phase-boundary-risk-review.md) | workflow | 6 | Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する | Issue #7 | part_of→HG-0003 references→HG-0005 |
-| [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0111 |
+| [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0114 |
 
 ## Pending
 
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
+| [HG-0114](nodes/HG-0114-chapter1-experience-gap.md) | workstream | 95 | #317の語り/台詞精査、必要な核心台詞実装、#315/#316の修正をHG-0111より先に進める | Issue #315/#316/#317 | part_of→HG-0100 depends_on→HG-0109 next→HG-0111 |
 | [HG-0111](nodes/HG-0111-client-performance-verification.md) | verification | 110 | FPS/frame time/VRAM/実体数とshader 3系統+Distant Horizonsの検証行列を作る |  | part_of→HG-0100 depends_on→HG-0110 next→HG-0112 |
 | [HG-0112](nodes/HG-0112-release-security-package.md) | release | 120 | 公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える |  | part_of→HG-0100 depends_on→HG-0111 next→HG-0113 |
 | [HG-0113](nodes/HG-0113-asset-pipeline-integrity.md) | verification | 130 | 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる |  | part_of→HG-0100 depends_on→HG-0112 |
+| [HG-0200](nodes/HG-0200-chapter2-gate.md) | workstream | 140 | 章量産基盤は完了。Issue #140の第2章設計は#317の第1章感情線精査後に再開判断する | Issue #140/#317 | part_of→HG-0100 depends_on→HG-0108 depends_on→HG-0114 |
 | [HG-0201](nodes/HG-0201-s207-suspended-design.md) | workstream | 150 | S2-07設計はブランチ保存済み。監査フォロー後に、checklist以外の設計本体を安全に分解して戻る | Issue #137/#173/#174/#175 | depends_on→HG-0101 references→HG-0003 |
 | [HG-0205](nodes/HG-0205-s2-remaining-followups.md) | workstream | 155 | S2-08/09/13とN-DEV-301/N-ECO-301は監査フォロー後に順序再評価する。S2-07とは分けて追跡する | Issue #138/#139/#157/#160/#171 | part_of→HG-0002 depends_on→HG-0101 references→HG-0201 |
 | [HG-0203](nodes/HG-0203-future-workstreams.md) | workstream | 170 | 音楽生成アプリ連携と宣伝Webサイトは将来ワークストリーム。公開・音制作フェーズまで優先しない | Issue #26/#27 | part_of→HG-0002 depends_on→HG-0112 |
@@ -33,8 +35,7 @@
 
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
-| [HG-0200](nodes/HG-0200-chapter2-gate.md) | workstream | 140 | Issue #140の第2章設計は、章量産基盤ができるまで開始しない | Issue #140 | part_of→HG-0100 depends_on→HG-0108 |
-| [HG-0207](nodes/HG-0207-github-security-settings.md) | release | 150 | dependency alerts・Dependabot security updates・private vulnerability reportingはAPI権限不足のため所有者がGitHub設定で有効化する必要がある |  | part_of→HG-0112 |
+| [HG-0207](nodes/HG-0207-github-security-settings.md) | release | 150 | dependency alerts・Dependabot security updates・private vulnerability reporting・main branch protectionは所有者がGitHub設定で有効化する必要がある |  | part_of→HG-0112 |
 | [HG-0202](nodes/HG-0202-approval-waiting-designs.md) | decision | 160 | Issue #39の没mob/没構造設計は要承認27件が残り、#289の予告頁マルチ選択もユーザー判断待ち。承認なしに正典確定や実装方針の確定へ進めない | Issue #39/#289 | part_of→HG-0002 references→HG-0109 |
 | [HG-0206](nodes/HG-0206-environment-approval-waiting.md) | decision | 160 | 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない |  | part_of→HG-0002 references→HG-0004 |
 
@@ -42,20 +43,21 @@
 
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
+| [HG-0306](nodes/HG-0306-process-improvement-v1.md) | implementation | 5 | merge readiness・CI分類・handoff鮮度・closeout統合で運用負荷とレビュー証跡欠落を減らす | Issue #337 | references→HG-0305 references→HG-0303 |
 | [HG-0101](nodes/HG-0101-operations-stopgap.md) | workstream | 11 | checklist修復・Issue棚卸し・引き継ぎグラフ最小schemaを先に終わらせ、後続作業の土台を整える | Issue #177/#180、PR #178/#181 | part_of→HG-0100 next→HG-0302 next→HG-0102 |
 | [HG-0302](nodes/HG-0302-handoff-graph-implementation.md) | implementation | 11 | STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入した | Issue #180、PR #181 | part_of→HG-0101 verifies→HG-0101 |
 | [HG-0304](nodes/HG-0304-measurement-event-contract.md) | verification | 11 | 48 eventのdata field契約を機械可読化し、fast gate・measurement runtime fixture・posthoc appendで実装語彙と集計consumerのずれを止める | Issue #275、PR #276 | part_of→HG-0101 references→HG-0107 references→HG-0303 |
 | [HG-0305](nodes/HG-0305-handoff-node-quickread.md) | workflow | 11 | schema v2とbrief/selftestを導入し、全node先頭から前提・残リスク・次行動だけを読めるようにした | Issue #278、PR #279 | part_of→HG-0100 references→HG-0302 next→HG-0108 |
-| [HG-0303](nodes/HG-0303-verification-gates.md) | verification | 12 | 検証をfast/standard/fullへ分け、CIはstandard相当を1コマンドで実行する。fullは明示選択した長時間回帰とする | Issue #272、PR #273 | part_of→HG-0101 references→HG-0004 |
+| [HG-0303](nodes/HG-0303-verification-gates.md) | verification | 12 | 検証をfast/standard/fullへ分け、CIは変更分類に応じてfast-onlyまたはstandardを実行する。fullは明示選択した長時間回帰とする | Issue #272、PR #273 | part_of→HG-0101 references→HG-0004 |
 | [HG-0102](nodes/HG-0102-save-schema-foundation.md) | implementation | 20 | 全保存データのschema_version・移行手続き・raw CompoundTag脱却方針を統一する | Issue #183/#186/#187/#188/#189、PR #184/#190/#192/#194/#196 | part_of→HG-0100 depends_on→HG-0101 next→HG-0103 |
 | [HG-0103](nodes/HG-0103-restart-regression.md) | verification | 30 | 正常停止・全dimension保存・同一world再起動・再起動後の永続化読み戻しを通る代表回帰を導入した | Issue #198、PR #199 | part_of→HG-0100 depends_on→HG-0102 verifies→HG-0102 next→HG-0104 |
 | [HG-0104](nodes/HG-0104-persistent-entity-lifecycle.md) | implementation | 40 | 共通基盤・拾得表示・固定NPC/待ちぼうけの獣・環境物語・foreign表示を移行し、hidden/chunk再読込/次元往復/再起動の回帰を固定した | Issue #201/#202/#203/#204、PR #205/#206/#210/#212 | part_of→HG-0100 depends_on→HG-0103 next→HG-0105 |
 | [HG-0105](nodes/HG-0105-placement-indexing.md) | implementation | 50 | 配置index化・検証配置分離・本番配置ID migrationを完了し、配置台帳の全件走査とID混在を解消した | Issue #214/#215/#216/#217、PR #218/#219/#221/#223 | part_of→HG-0100 depends_on→HG-0104 next→HG-0106 |
 | [HG-0106](nodes/HG-0106-persistent-data-lifecycle.md) | implementation | 55 | heap統計・discardHistory ring・placement世代圧縮・canonical graceful degradation・terminal truth compressionを完了した | Issue #225/#226/#227/#228/#229/#230、PR #231/#232/#234/#236/#238/#241 | part_of→HG-0100 depends_on→HG-0105 next→HG-0107 |
 | [HG-0107](nodes/HG-0107-measurement-jsonl-logger.md) | implementation | 55 | Issue #244〜#252 HG-0107a〜hとNAV-01が完了。48 event計測とcontract fixtureを土台に、次は章量産基盤へ進む | Issue #243/#244/#245/#246/#247/#248/#249/#250/#251/#252、PR #253/#254/#256/#258/#260/#262/#264/#266/#268/#270 | part_of→HG-0100 depends_on→HG-0106 next→HG-0108 |
-| [HG-0108](nodes/HG-0108-chapter-production-base.md) | implementation | 80 | 章schema v2・共通章状態・結末adapter/effect・村書物/予告・宝箱lootを7実装Issueで整え、第2章をデータ追加中心で作れるようにする | Issue #281/#282/#283/#284/#285/#286/#287/#288/#289/#140、PR #290/#291/#292/#293/#294/#295/#296/#297/#298/#299/#300/#301/#302/#303 | part_of→HG-0100 depends_on→HG-0107 blocks→HG-0200 next→HG-0109 |
+| [HG-0108](nodes/HG-0108-chapter-production-base.md) | implementation | 80 | 章schema v2・共通章状態・結末adapter/effect・村書物/予告・宝箱lootが完了し、第2章をデータ追加中心で作れる基盤がある | Issue #281/#282/#283/#284/#285/#286/#287/#288/#289/#140、PR #290/#291/#292/#293/#294/#295/#296/#297/#298/#299/#300/#301/#302/#303 | part_of→HG-0100 depends_on→HG-0107 blocks→HG-0200 next→HG-0109 |
 | [HG-0109](nodes/HG-0109-traceability-accessibility-ux.md) | workstream | 90 | 正典IDトレーサビリティ、docs/63コンフィグ、UI/UX事前レビューとshader検証を量産前に整える |  | part_of→HG-0100 depends_on→HG-0108 next→HG-0110 |
-| [HG-0110](nodes/HG-0110-multiplayer-owner-privacy-pattern.md) | implementation | 100 | 所有者限定データ・容器・UIを追加するたびに穴が出ないよう、同期/操作/描画の雛形とlintを作る |  | part_of→HG-0100 depends_on→HG-0109 next→HG-0111 |
+| [HG-0110](nodes/HG-0110-multiplayer-owner-privacy-pattern.md) | implementation | 100 | 所有者限定データ・容器・UIを追加するたびに穴が出ないよう、同期/操作/描画の雛形とlintを作る |  | part_of→HG-0100 depends_on→HG-0109 next→HG-0114 |
 | [HG-0300](nodes/HG-0300-issue-triage-2026-12-13.md) | handoff | 200 | 長期滞留Issueを完了・常時・将来・判断待ちへ分類し、14件をクローズ。TX-LF残件はIssue #179へ分離 | Issue #33/#179 | part_of→HG-0101 |
 | [HG-0301](nodes/HG-0301-review-checklist-repair.md) | handoff | 201 | S2-07設計に混ざっていた再発防止項目の本文復元をPR #178でmainへ分離マージした | Issue #177、PR #178 | part_of→HG-0101 |
 

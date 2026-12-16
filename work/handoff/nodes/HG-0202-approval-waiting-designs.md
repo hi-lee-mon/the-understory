@@ -6,7 +6,7 @@
   "status": "blocked",
   "canonicality": "operational",
   "truth": "github",
-  "updated": "2026-12-15",
+  "updated": "2026-12-16",
   "summary": "Issue #39の没mob/没構造設計は要承認27件が残り、#289の予告頁マルチ選択もユーザー判断待ち。承認なしに正典確定や実装方針の確定へ進めない",
   "priority": 160,
   "issues": [
@@ -22,7 +22,8 @@
       "rel": "references",
       "target": "HG-0109"
     }
-  ]
+  ],
+  "external_blocker": "ユーザー承認待ち（Issue #39の27件とIssue #289の1件）"
 }
 ---
 

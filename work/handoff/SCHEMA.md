@@ -1,4 +1,4 @@
-# Handoff Graph schema v2（2026-12-15）
+# Handoff Graph schema v2（2026-12-16更新）
 
 ## 目的
 
@@ -68,6 +68,7 @@ schema v2では、タイトル直後に次の3項目をこの順で置く。`val
 ルール：
 
 - 各項目は空行を除いて `- ` の箇条書きだけを置く。1行1事実にし、長い説明は下の詳細節へ書く。
+- 非archiveノードでは、箇条書きの本文を180字以内にする。完了ログや検証詳細は詳細節へ移す。`validate` は180字超をerrorにする。
 - 「なし」で済ませてよいのは、本当に残リスクや次行動がないときだけ。完了nodeでは次行動へ「完了済み。参照のみ」などを書く。
 - archive/superseded nodeでも省略しない。現行前提ではないこと・いつ読むかを3項目へ書く。
 - 3項目は詳細を複写する場所ではない。再開判断に必要な最小限だけを書き、証拠や手順は後続節・Issue・PR・docsへ置く。
@@ -106,6 +107,7 @@ python3 scripts/handoff_graph.py brief actionable
 | `issues` | 関連GitHub Issue番号の配列 |
 | `prs` | 関連GitHub PR番号の配列 |
 | `refs` | 関連ファイル・外部資料の短い参照列 |
+| `external_blocker` | blocked理由が他ノードではなく外部判断/設定作業である場合の短い説明。blockedノードだけで使う |
 | `links` | グラフエッジ。`rel` と `target` を持つ |
 
 ## type
@@ -133,7 +135,7 @@ python3 scripts/handoff_graph.py brief actionable
 |---|---|
 | `active` | 今の作業で読むべきもの |
 | `pending` | 依存解消後にやるもの |
-| `blocked` | 外部判断・欠損・競合で止まっているもの |
+| `blocked` | 外部判断・欠損・競合で止まっているもの。未解決の`depends_on`または`external_blocker`を必ず持つ |
 | `completed` | 完了済みだが参照価値があるもの |
 | `archived` | 過去記録。現行判断の正本にしない |
 | `superseded` | 別ノードへ置き換えられたもの |
@@ -178,3 +180,4 @@ python3 scripts/handoff_graph.py brief actionable
 5. `STATE.md` に書きたくなったら、まずノードを作る/更新する。直接編集は生成時に消える。
 6. PRでは `python3 scripts/handoff_graph.py check` と `python3 scripts/handoff_graph.py selftest` が通ること。
 7. node本文を更新したら、固定3項目が現在の状態と矛盾しないかを先に直す。詳細節だけ更新して3項目を古いままにしない。
+8. blockedノードは、未解決の`depends_on`が残っている間だけ依存名で止める。依存先がcompleted/archived/supersededへ解消されたら、pending/activeへ戻すか、外部要因で止まっているなら`external_blocker`を明記する。`validate`は依存解消済みなのにblockedのまま残り、外部blockerもないノードをerrorにする。

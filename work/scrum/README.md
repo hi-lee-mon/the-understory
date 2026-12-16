@@ -15,8 +15,9 @@
 1. 設計して実装チケット（受入れ条件つき GitHub Issue）を作成
 2. **チケットレビュー**——指摘がなくなるまで修正を繰り返す。**3回目で指摘が出た場合、クリティカルでなければ修正せず実装へ進む**
 3. 実装（ブランチ→PR）
-4. **実装レビュー**——同じく指摘がなくなるまで修正・3回目で打ち切り、**マージ**
-5. ある程度実装したら**必ずリファクタリング**する
+4. **実装レビュー**——同じく指摘がなくなるまで修正・3回目で打ち切り、マージ前に **`python3 scripts/pr_merge_readiness.py <PR番号>` でbuild成功とレビュー証跡を確認してからマージ**する
+5. Issue完了時のhandoff/risk更新は**原則として実装PRへ含める**。closeout専用PRは作らず、複数Issueをまたぐ整理だけが必要なときはbatched closeoutへまとめる
+6. ある程度実装したら**必ずリファクタリング**する
 
 ## レビューのガード（2026-12-06 ユーザー確定）
 
@@ -24,6 +25,22 @@
 - **画面系PRではUI/UX担当ロールをレビュー内で明示する**（2026-12-16・HG-0109c）：実装レビュー報告に「UI/UX担当としてU1〜U8を確認」と明記する。画面を含まないPRでは不要
 - 新しい指摘の型が見つかったら**チェックリストに項目を追記**する（誰でも追記してよい——追記は即時、判断が要るものは改善メモへ）
 - 繰り返し指摘が入るパターンは必ずチェックリスト項目化する
+
+## merge readinessとレビュー証跡（2026-12-16・HG-0306）
+
+- マージ前に `python3 scripts/pr_merge_readiness.py <PR番号>` を実行し、build checkの成功とレビュー証跡を確認する。GitHubの緑表示を目視で信用しない
+- `Devin Review: SUCCESS` でも、descriptionが `Full review skipped` / `trial expired` / `no credits remaining` のものは**実施済みレビューに数えない**
+- 独立レビュー子セッションを起動できない場合は、PR本文へ `独立レビュー記録` を書く。最低限、checklist自己レビュー範囲、`review_context.py` の適用結果、検証範囲、残リスクを残す
+- docs/work/handoffだけのfast-only変更では独立レビューを必須にしない。ただしfast gateとmerge readiness確認は省略しない
+- mainのbranch protection設定はGitHub所有者作業なので、設定完了まではmerge readinessのFAILをmergeしない停止線として運用する
+
+## レビュー文脈の抽出
+
+レビュー開始時に `python3 scripts/review_context.py --git-base <base>` を実行し、変更pathから該当するchecklist IDを出す。全項目を毎回読むのでなく、core項目＋抽出された領域を確認し、最後のガードとして `review_checklist.md` 本体を通す。抽出漏れに気づいたらpathルールを直す。
+
+## 分割Issueの三問継承
+
+実装Issueを親設計Issueから分割するときは、親Issueへの明示リンクをもって「なぜ必要か」「どんな面白さに繋がるか」「どこで使われるか」の継承とする。子Issueでは差分と追加の面白さだけを書き、同じ文を機械的に複写しない。
 
 ## 改善 loop（2026-12-06 ユーザー確定）
 
