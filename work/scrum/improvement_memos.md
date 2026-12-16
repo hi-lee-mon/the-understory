@@ -165,3 +165,4 @@ S2-12からIssue #136へ送られた月見の小屋の個別発見は、S2-06で
 - [方針決定] (2026-12-16・振り返りv2) 単体テストがゼロで純粋ロジック（migration・ring・圧縮・正典検証）さえサーバー起動が要る。欠陥が実機レビュー以降に後発見される構造の一因——緊急度: 中→ Issue #340 で段階導入（実機検証の置き換えではない）
 - [未対応] (2026-12-16・振り返りv2) 検証コード28,059行（全体の39.6%）が公開jarへ同梱される構造。HG-0112の公開前ゲートで扱うが、sourceSet分離の設計は早めに決める価値がある——緊急度: 低
 - [未対応] (2026-12-16・振り返りv2) MeasurementService 1,676行・ForeignChunkService 1,406行・MeasurementGameplayService 1,320行の巨大サービスが修正集中先と重なる。次に大きく触るIssueのタイミングで責務分割を検討する——緊急度: 低
+- [未対応] (2026-12-16・#339実装中) 並列化してもsuiteごとにgradle configurationを20〜40秒払い直す（`-PunderstoryRunDir`がconfig cacheキーを変えるため毎回invalid）。`writeServerLegacyClasspath`が既にあるので、1回だけclasspathを確定しjava直接起動へ切り替えればgradle税を丸ごと消せる見込み。ただしdevlaunchのmodule path/args解決を自前で抱えるため、CI/macOS両対応の検証コストが要る——並列化（#339）の効果測定後に判断する。

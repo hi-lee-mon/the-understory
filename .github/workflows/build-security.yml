@@ -80,7 +80,11 @@ jobs:
 
       - name: Validate standard verification gate
         if: steps.change-risk.outputs.mode == 'standard'
+        # GitHub hosted runnerは4 vCPU——既定4ワーカーだとserver tickがCPU競合し、
+        # tick負荷検証（p95計測）が汚染される。2ワーカーで throughput と計測の信頼を両立する。
         run: scripts/run-verification-gate.sh standard --skip-fast
+        env:
+          UNDERSTORY_REGRESSION_WORKERS: "2"
 
       - name: Record fast-only gate decision
         if: steps.change-risk.outputs.mode == 'fast-only'

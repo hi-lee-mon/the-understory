@@ -2,10 +2,13 @@
 # 保存・正常停止・再起動を通す代表回帰。速い通常回帰とは分けて実行する。
 # 使い方: scripts/run-vs-restart-regression.sh [vs28 vs35 vs37]
 # vs37 は1回目 write / 2回目 verify。vs28/vs35 は同じVERIFYを同一run dirで再実行する。
+# 並列実行（Issue #339）——ワーカー数は UNDERSTORY_REGRESSION_WORKERS（既定2）。
+# 1suiteのfirst/restartは同一run dirで順次実行する必要があるため、並列の単位はsuite全体。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/verification-sets.sh
 . scripts/process-utils.sh
+. scripts/parallel-scheduler.sh
 
 if [ "$#" -gt 0 ]; then
   verifications=("$@")
@@ -14,6 +17,33 @@ else
 fi
 understory_validate_vs_list verification "${verifications[@]}" || exit 2
 understory_validate_vs_subset verification UNDERSTORY_RESTART_REGRESSION_VS "${verifications[@]}" || exit 2
+
+# MSPT/tick計測を使うsuiteは直列フェーズへ（run-vs-regression.shと同じ理由——並列負荷で偽failする）。
+is_load_sensitive() {
+  local target="$1" item
+  for item in "${UNDERSTORY_LOAD_SENSITIVE_VS[@]}"; do
+    if [ "$item" = "$target" ]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+parallel_vs=()
+serial_vs=()
+for verify in "${verifications[@]}"; do
+  if is_load_sensitive "$verify"; then
+    serial_vs+=("$verify")
+  else
+    parallel_vs+=("$verify")
+  fi
+done
+
+workers="${UNDERSTORY_REGRESSION_WORKERS:-2}"
+if ! [[ "$workers" =~ ^[0-9]+$ ]] || [ "$workers" -lt 1 ]; then
+  echo "UNDERSTORY_REGRESSION_WORKERS は1以上の整数で指定する（got: $workers）" >&2
+  exit 2
+fi
 
 root="$PWD/mod/run-restart-regression"
 mkdir -p "$root"
@@ -54,10 +84,9 @@ run_once() {
     fi
     sleep 1
   done
-  set +e
-  wait "$runner_pid"
-  local run_status=$?
-  set -e
+  # 呼び出し側の-e/+eどちらでも安全な形にする——||で捕まえればset -e下でも関数ごと死なない。
+  local run_status=0
+  wait "$runner_pid" 2>/dev/null || run_status=$?
   kill_disposable_server "$run_dir" "" KILL
 
   local expected_name="$verify"
@@ -79,7 +108,7 @@ run_once() {
   if grep -q 'ThreadedAnvilChunkStorage: All dimensions are saved' "$log"; then
     save_line='全dimension保存ログあり'
   fi
-  echo "$verify/$phase: $result / exit=$run_status / $save_line"
+  echo "$verify/$phase: $result / exit=$run_status / $save_line" | tee -a "$root/$verify.result"
 
   if [ "$timed_out" = true ]; then
     echo "$verify/$phase: 300秒以内に自然終了しなかった（$log）" >&2
@@ -100,33 +129,61 @@ run_once() {
   return 0
 }
 
-failed=()
-for verify in "${verifications[@]}"; do
-  run_dir="$root/$verify"
+# 1suiteのライフサイクル全体——first/restart両phaseを同一run dirで順次実行する。
+# 失敗したphaseは $root/$verify.failed へ書く（worker間の受け渡しはファイル）。
+run_one_restart_suite() {
+  # workerは監視対象より長生きしなければならない——killやstatusの非ゼロで
+  # 関数ごと死なず、最後の判定まで進み抜く（run-vs-regression.shと同じ理由）。
+  set +e
+  local verify="$1"
+  local slot="$2"
+  local run_dir="$root/$verify"
+  local port=$((26600 + slot))
   rm -rf "$run_dir"
   mkdir -p "$run_dir"
-  printf 'level-seed=%s\n' "${UNDERSTORY_REGRESSION_SEED:-3147572265840194426}" >"$run_dir/server.properties"
-  first_phase=first
-  restart_phase=restart
+  rm -f "$root/$verify.result" "$root/$verify.failed"
+  printf 'level-seed=%s\nserver-port=%s\n' "${UNDERSTORY_REGRESSION_SEED:-3147572265840194426}" "$port" >"$run_dir/server.properties"
+  local first_phase=first
+  local restart_phase=restart
   if [ "$verify" = "vs37" ]; then
     first_phase=write
     restart_phase=verify
   fi
-  echo "== $verify $first_phase =="
+  echo "== $verify $first_phase ==（slot$slot port$port）"
   if run_once "$verify" "$first_phase" "$run_dir" "$root/$verify.first.log"; then
     if [ "$verify" = "vs37" ]; then
-      python3 scripts/write_legacy_save_fixture.py "$run_dir/world/data" || {
+      if ! python3 scripts/write_legacy_save_fixture.py "$run_dir/world/data"; then
         echo "vs37: legacy fixture生成に失敗" >&2
-        failed+=("$verify/fixture")
-        continue
-      }
+        echo "$verify/fixture" >"$root/$verify.failed"
+        return
+      fi
     fi
     echo "== $verify $restart_phase =="
     if ! run_once "$verify" "$restart_phase" "$run_dir" "$root/$verify.restart.log"; then
-      failed+=("$verify/$restart_phase")
+      echo "$verify/$restart_phase" >"$root/$verify.failed"
     fi
   else
-    failed+=("$verify/$first_phase")
+    echo "$verify/$first_phase" >"$root/$verify.failed"
+  fi
+}
+
+# 前回runのstaleなresult/failedが残るとworker異常を見逃すため、開始前に全件消す。
+for verify in "${verifications[@]}"; do
+  rm -f "$root/$verify.result" "$root/$verify.failed"
+done
+
+if [ "${#parallel_vs[@]}" -gt 0 ]; then
+  understory_run_parallel "$workers" run_one_restart_suite "${parallel_vs[@]}"
+fi
+if [ "${#serial_vs[@]}" -gt 0 ]; then
+  echo "== 計測系suiteは直列で実行: ${serial_vs[*]} =="
+  understory_run_parallel 1 run_one_restart_suite "${serial_vs[@]}"
+fi
+
+failed=()
+for verify in "${verifications[@]}"; do
+  if [ -f "$root/$verify.failed" ]; then
+    failed+=("$(cat "$root/$verify.failed")")
   fi
 done
 
@@ -134,4 +191,4 @@ if [ "${#failed[@]}" -gt 0 ]; then
   echo "FAILED: ${failed[*]}" >&2
   exit 1
 fi
-echo "ALL PASS: ${#verifications[@]} restart verifications"
+echo "ALL PASS: ${#verifications[@]} restart verifications（workers=$workers）"
