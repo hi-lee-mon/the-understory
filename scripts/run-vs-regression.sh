@@ -119,9 +119,10 @@ run_one_suite() {
   local stopped_after_result=false
   while kill -0 "$runner_pid" 2>/dev/null; do
     if grep -qE 'verification end:? pass=[0-9]+ fail=[0-9]+' "$log"; then
-      sleep 2
+      # 集計行はすでにfileへ出ている。正常停止・保存はrestart回帰が担うため、
+      # 使い捨てserverのshutdown hook完了を待たずTERM直後にKILLへ進む。
       kill_disposable_server "$run_dir" "$runner_pid" TERM
-      sleep 1
+      sleep 0.2
       kill_disposable_server "$run_dir" "$runner_pid" KILL
       stopped_after_result=true
       break
@@ -132,7 +133,7 @@ run_one_suite() {
       kill_disposable_server "$run_dir" "$runner_pid" KILL
       break
     fi
-    sleep 1
+    sleep 0.2
   done
   local run_status=0
   wait "$runner_pid" 2>/dev/null || run_status=$?
