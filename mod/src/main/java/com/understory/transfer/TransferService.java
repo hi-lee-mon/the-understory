@@ -328,6 +328,32 @@ public final class TransferService {
         return Optional.empty();
     }
 
+    /**
+     * プレイヤーが稼働中の個人帰還路（現実側の箱と国側の口が両方残る紐付）を1つでも持つか。
+     * 紐付が無い（異物経由の到着・未クラフト）場合も false——TX-00-NOMI01⑦のフォールバック誘導は
+     * 「箱が無い」全状態（喪失・未所有）を対象にする正典なので、区別は発火側で扱わずここでは稼働のみを見る。
+     */
+    public static boolean hasWorkingPersonalReturnPath(ServerPlayer traveler, MinecraftServer server) {
+        BinBindingsData bindings = server.overworld().getDataStorage().computeIfAbsent(BinBindingsData.factory(), "understory_bin_bindings");
+        java.util.List<BinBindingsData.Binding> own = bindings.findByOwner(traveler.getUUID());
+        if (own.isEmpty()) {
+            return false;
+        }
+        ServerLevel overworld = server.overworld();
+        ServerLevel country = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (country == null) {
+            return false;
+        }
+        for (BinBindingsData.Binding binding : own) {
+            boolean mouthPresent = binding.mouthPos() != 0
+                    && country.getBlockState(BlockPos.of(binding.mouthPos())).is(UnderstoryBlocks.RETURN_MOUTH.get());
+            if (mouthPresent && isRealityBinPresent(overworld, binding)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** スプリント1の現実側箱の生存判定——同じ所有者の L2 が同じ座標にあること。 */
     public static boolean isRealityBinPresent(ServerLevel overworld, BinBindingsData.Binding binding) {
         BlockPos binPos = BlockPos.of(binding.overworldBinPos());
