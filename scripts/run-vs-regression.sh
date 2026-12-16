@@ -11,11 +11,10 @@
 #
 # 並列実行（Issue #339）——ワーカー数は UNDERSTORY_REGRESSION_WORKERS（既定4）。
 # 各スロットは専用port（25600+スロット番号）を使い、1スロット1suiteなので衝突しない。
-# gradleはbusy daemonを再利用せず別daemonを立てるため、同時起動はそのままスケールする（スパイク実証済み）。
 # 1を指定すると直列——診断時の再現用。全件を1プロセスで見たいときに使う。
-# 並列前にclasses/writeServerLegacyClasspath/prepareServerRunを直列で最新化し、
-# 各runServerではprocessResourcesを除外する。並列gradleがbuild/resourcesを書き換え合う
-# 偽failを防ぐためのガードで、CIでは4 vCPU競合を避けるworkers=2を明示指定する。
+# 既定ではwriteServerDirectLaunchが書いた解決済みclasspathを使い、Gradleを介さず
+# java直接起動する（Gradle configurationをsuiteごとに払い直さない）。診断で従来経路を
+# 再現するときは UNDERSTORY_REGRESSION_LAUNCHER=gradle を指定する。CIではworkers=2を明示指定する。
 # 負荷感受が実証されたsuiteはUNDERSTORY_LOAD_SENSITIVE_VSで直列化されるため、
 # ワーカー数を上げてもそれらは並列化されない。
 set -euo pipefail
@@ -35,7 +34,7 @@ understory_validate_vs_subset verification UNDERSTORY_NORMAL_REGRESSION_VS "${ve
 # MSPT/tick計測をpass/fail判定へ使うsuiteを直列フェーズへ分ける。
 # 並列負荷ではserverがwall-clockへ追いつかず、時間計測だけでなく実体の生死や
 # アイテム移動のtick完了を見る検証までwall-clock観測の隙間で偽failする（workers=4の
-# 全件実験でvs07/vs18/vs22/vs31が落下——直列では全件PASSのsuite）。計測系は必ず直列とし、
+# 全件実験でvs07/vs18/vs22が落下——直列では全件PASSのsuite）。計測系は必ず直列とし、
 # それ以外もワーカー数を絞って競合を抑えるのが並列運用の前提になる。
 is_load_sensitive() {
   local target="$1" item
@@ -66,8 +65,17 @@ fi
 root="$PWD/mod/run-regression"
 mkdir -p "$root"
 
+launcher="${UNDERSTORY_REGRESSION_LAUNCHER:-direct}"
+if [ "$launcher" != "direct" ] && [ "$launcher" != "gradle" ]; then
+  echo "UNDERSTORY_REGRESSION_LAUNCHER は direct または gradle で指定する（got: $launcher）" >&2
+  exit 2
+fi
+
 parallel_gradle_args=()
-if [ "$workers" -gt 1 ] && [ "${#parallel_vs[@]}" -gt 1 ]; then
+if [ "$launcher" = "direct" ]; then
+  echo "== server直接起動の前提を直列で最新化 =="
+  scripts/gradle-run.sh writeServerDirectLaunch
+elif [ "$workers" -gt 1 ] && [ "${#parallel_vs[@]}" -gt 1 ]; then
   echo "== 並列実行前にGradleのserver実行前提を直列で最新化 =="
   scripts/gradle-run.sh classes writeServerLegacyClasspath prepareServerRun -PunderstoryRunDir="$root/.gradle-preflight"
   parallel_gradle_args=(-x processResources)
@@ -99,7 +107,11 @@ run_one_suite() {
   printf 'level-seed=%s\nserver-port=%s\n' "${UNDERSTORY_REGRESSION_SEED:-3147572265840194426}" "$port" >"$run_dir/server.properties"
   : >"$log"
 
-  VERIFY="$verify" JAVA_TOOL_OPTIONS="-Dunderstory.verificationHalt=false ${JAVA_TOOL_OPTIONS:-}" scripts/gradle-run.sh runServer -PunderstoryRunDir="$run_dir" "${parallel_gradle_args[@]}" >"$log" 2>&1 &
+  if [ "$launcher" = "direct" ]; then
+    VERIFY="$verify" JAVA_TOOL_OPTIONS="-Dunderstory.verificationHalt=false ${JAVA_TOOL_OPTIONS:-}" scripts/run-server-direct.sh "$run_dir" >"$log" 2>&1 &
+  else
+    VERIFY="$verify" JAVA_TOOL_OPTIONS="-Dunderstory.verificationHalt=false ${JAVA_TOOL_OPTIONS:-}" scripts/gradle-run.sh runServer -PunderstoryRunDir="$run_dir" "${parallel_gradle_args[@]}" >"$log" 2>&1 &
+  fi
   local runner_pid=$!
   local deadline=$((SECONDS + 180))
   local stopped_after_result=false
@@ -136,7 +148,7 @@ run_one_suite() {
   {
     echo "$verify: $result$suffix"
     if ! grep -q 'fail=0' <<<"$result" && [ "$run_status" -ne 0 ]; then
-      echo "$verify: runServer status=$run_status（$log）"
+      echo "$verify: server status=$run_status（$log）"
     fi
   } >"$root/$verify.result"
 }
@@ -177,4 +189,4 @@ if [ "${#failed[@]}" -gt 0 ]; then
   echo "FAILED: ${failed[*]}" >&2
   exit 1
 fi
-echo "ALL PASS: ${#verifications[@]} verifications（workers=$workers）"
+echo "ALL PASS: ${#verifications[@]} verifications（workers=$workers launcher=$launcher）"

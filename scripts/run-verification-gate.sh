@@ -305,7 +305,7 @@ selftest() {
       fi
     fi
   done
-  for script in scripts/run-vs-regression.sh scripts/run-vs-restart-regression.sh scripts/check-production-startup.sh scripts/gradle-run.sh scripts/check_content_definitions.py; do
+  for script in scripts/run-vs-regression.sh scripts/run-vs-restart-regression.sh scripts/run-server-direct.sh scripts/check-production-startup.sh scripts/gradle-run.sh scripts/check_content_definitions.py; do
     [ -x "$script" ] || {
       echo "gate依存scriptが実行可能でありません: $script" >&2
       exit 1

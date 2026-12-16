@@ -4,8 +4,8 @@
 # vs37 は1回目 write / 2回目 verify。vs28/vs35 は同じVERIFYを同一run dirで再実行する。
 # 並列実行（Issue #339）——ワーカー数は UNDERSTORY_REGRESSION_WORKERS（既定4）。
 # 1suiteのfirst/restartは同一run dirで順次実行する必要があるため、並列の単位はsuite全体。
-# 並列前にGradleのserver実行前提を直列で最新化し、各runServerではprocessResourcesを除外する
-# （並列gradleがbuild/resourcesを書き換え合う偽failを防ぐ）。CIはworkers=2を明示指定する。
+# 既定ではwriteServerDirectLaunchの解決済みclasspathでjava直接起動し、suiteごとのGradle configurationを省く。
+# 診断で従来経路を再現するときは UNDERSTORY_REGRESSION_LAUNCHER=gradle を指定する。CIはworkers=2を明示指定する。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/verification-sets.sh
@@ -50,8 +50,17 @@ fi
 root="$PWD/mod/run-restart-regression"
 mkdir -p "$root"
 
+launcher="${UNDERSTORY_REGRESSION_LAUNCHER:-direct}"
+if [ "$launcher" != "direct" ] && [ "$launcher" != "gradle" ]; then
+  echo "UNDERSTORY_REGRESSION_LAUNCHER は direct または gradle で指定する（got: $launcher）" >&2
+  exit 2
+fi
+
 parallel_gradle_args=()
-if [ "$workers" -gt 1 ] && [ "${#parallel_vs[@]}" -gt 1 ]; then
+if [ "$launcher" = "direct" ]; then
+  echo "== server直接起動の前提を直列で最新化 =="
+  scripts/gradle-run.sh writeServerDirectLaunch
+elif [ "$workers" -gt 1 ] && [ "${#parallel_vs[@]}" -gt 1 ]; then
   echo "== 並列実行前にGradleのserver実行前提を直列で最新化 =="
   scripts/gradle-run.sh classes writeServerLegacyClasspath prepareServerRun -PunderstoryRunDir="$root/.gradle-preflight"
   parallel_gradle_args=(-x processResources)
@@ -78,7 +87,11 @@ run_once() {
     fi
     # 既存JAVA_TOOL_OPTIONSに古い検証phaseが残っていても、ランナー指定を後ろへ置いて確実に勝たせる。
     export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Dunderstory.verificationHalt=true -Dunderstory.${verify}verify=true $extra_props"
-    scripts/gradle-run.sh runServer -PunderstoryRunDir="$run_dir" "${parallel_gradle_args[@]}"
+    if [ "$launcher" = "direct" ]; then
+      scripts/run-server-direct.sh "$run_dir"
+    else
+      scripts/gradle-run.sh runServer -PunderstoryRunDir="$run_dir" "${parallel_gradle_args[@]}"
+    fi
   ) >"$log" 2>&1 &
   local runner_pid=$!
   local deadline=$((SECONDS + 300))
@@ -124,7 +137,7 @@ run_once() {
     return 1
   fi
   if [ "$run_status" -ne 0 ]; then
-    echo "$verify/$phase: runServer status=$run_status（$log）" >&2
+    echo "$verify/$phase: server status=$run_status（$log）" >&2
     return 1
   fi
   if ! grep -q 'fail=0' <<<"$result"; then
@@ -211,4 +224,4 @@ if [ "${#failed[@]}" -gt 0 ]; then
   echo "FAILED: ${failed[*]}" >&2
   exit 1
 fi
-echo "ALL PASS: ${#verifications[@]} restart verifications（workers=$workers）"
+echo "ALL PASS: ${#verifications[@]} restart verifications（workers=$workers launcher=$launcher）"

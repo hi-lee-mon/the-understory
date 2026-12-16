@@ -413,6 +413,8 @@
 | E34 乱択検証の新規Randomループ生成 | #346実装で検出した、初回出力のシード相関で網羅検証が空洞化する型 | 2026-12-16 |
 | E35 worker内set -e + 非ゼロwait | #339並列化の初回実機で検出した、バックグラウンド関数が結果を書かず死ぬ型。workerはset +eで進み抜き結果分析で失敗を検出する | 2026-12-16 |
 | E36 並列Gradleのbuild出力競合 | VS回帰並行実行で検出済みの、複数Gradleがbuild/resourcesを書き換え合いdatapack欠損の偽failを出す型。並列前の直列preflightとworker側processResources除外で防ぐ | 2026-12-17 |
+| E37 代替起動経路の実コマンド照合漏れ | #339 java直接起動で検出した、wrapper除去時にdevlaunch main/classpath/modFolders/VERIFY propertyの再現を欠く型。実プロセスcmdlineとsuite発火の両方で確認する | 2026-12-17 |
+| E38 fresh entityの即時lookup前提 | #339全件回帰で検出した、addFreshEntity直後にgetEntity/getEntitiesで見える前提を置く型。entity lookupで見えるまで検証開始を待つ | 2026-12-17 |
 | D110/D111 checklist本文復元、D112 計測分解のgameplay原子性、D113 閾値効果の強さ変更/解除区別 | HG-0107f実装レビューで検出した、D110/D111の本文落ちと、章クリア分解による通知二重化・decay/enemy強化の偽removedの型 | 2026-12-15 |
 | D114 計測用係数複写と実装済み効果inventory欠測 | HG-0107f実装レビューで検出した、measurement側のrate複写と、素材の精range・待ちぼうけの獣speed/damage・resident scope限定を落とす型 | 2026-12-15 |
 | D115 数値0の真偽値fallback潰し、D116 時系列環境状態の1行潰し | HG-0107h実装レビューで検出した、wall_ms/molder.valueの0欠損化と、`config.state`更新系列を先頭1行でA-2分母判定する型 | 2026-12-15 |

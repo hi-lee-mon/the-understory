@@ -261,6 +261,42 @@ sourceSets.main.resources.srcDir generateUnderstoryMeasurementMarker
 neoForge.ideSyncTask generateUnderstoryBuildMetadata
 neoForge.ideSyncTask generateUnderstoryMeasurementMarker
 
+// Issue #339：検証serverをGradle経由で毎回起動すると、suiteごとにconfigurationと
+// JavaExec wrapperの固定費が掛かる。runServerの解決済みclasspathとmodFoldersを
+// 1回だけ書き出し、scripts/run-server-direct.sh が同じ起動構成をjava直接起動で再現する。
+def serverRunClasspathFile = layout.buildDirectory.file('moddev/serverRunClasspath.txt')
+def serverRunModFoldersFile = layout.buildDirectory.file('moddev/serverRunModFolders.txt')
+def understoryRunServerTask = tasks.named('runServer').get()
+def understoryRunServerClasspath = understoryRunServerTask.classpathProvider
+def understoryRunServerModFoldersProvider = understoryRunServerTask.jvmArgumentProviders.find {
+    it.class.name.endsWith('ModFoldersProvider')
+}
+def understoryRunServerModFoldersEntries = sourceSets.main.output.classesDirs.files.collect {
+    "${mod_id}%%${it.absolutePath}".toString()
+}
+understoryRunServerModFoldersEntries.add("${mod_id}%%${sourceSets.main.output.resourcesDir.absolutePath}".toString())
+def understoryRunServerModFoldersFallback = '-Dfml.modFolders=' + understoryRunServerModFoldersEntries.join(File.pathSeparator)
+tasks.register('writeServerDirectLaunch') {
+    dependsOn 'writeServerLegacyClasspath', 'prepareServerRun'
+    inputs.files(understoryRunServerClasspath)
+    inputs.property('fml.modFolders', understoryRunServerModFoldersFallback)
+    outputs.files(serverRunClasspathFile, serverRunModFoldersFile)
+    outputs.upToDateWhen { false }
+    doLast {
+        File classpathFile = serverRunClasspathFile.get().asFile
+        classpathFile.parentFile.mkdirs()
+        classpathFile.text = understoryRunServerClasspath.files.join(File.pathSeparator) + '\n'
+
+        File modFoldersFile = serverRunModFoldersFile.get().asFile
+        modFoldersFile.parentFile.mkdirs()
+        def resolvedModFolders = understoryRunServerModFoldersProvider?.argument?.toString()
+        if (!resolvedModFolders) {
+            resolvedModFolders = understoryRunServerModFoldersFallback
+        }
+        modFoldersFile.text = resolvedModFolders + '\n'
+    }
+}
+
 // セキュリティ監査は scripts/security-audit.py が Gradle の依存レポートを解析して行う。
 // Example configuration to allow publishing using the maven-publish plugin
 publishing {
