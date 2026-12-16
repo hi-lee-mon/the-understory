@@ -10,7 +10,7 @@
   "summary": "VS回帰をワーカー数指定で並列実行し、port分離・負荷感受suite直列化・Gradle build出力競合ガードを入れる",
   "priority": 4,
   "issues": [339, 356],
-  "prs": [],
+  "prs": [357],
   "refs": [
     "scripts/run-vs-regression.sh",
     "scripts/run-vs-restart-regression.sh",
