@@ -13,6 +13,7 @@
 | [HG-0003](nodes/HG-0003-operating-rules.md) | workflow | 3 | AGENTS.mdのスクラム運用、レビューchecklist、改善メモ、リスク受入を使う。設計判断は推奨案つきで行う |  | references→HG-0001 |
 | [HG-0004](nodes/HG-0004-verification-commands.md) | verification | 4 | 共通検証は scripts/run-verification-gate.sh fast/standard/full。個別調査は VERIFY=vsXX や run-vs-regression.sh を使う |  | references→HG-0003 |
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
+| [HG-0306](nodes/HG-0306-process-improvement-v1.md) | implementation | 5 | merge readiness・CI分類・handoff鮮度・closeout統合でプロセス税とレビュー証跡欠落を減らす | Issue #337 | references→HG-0305 references→HG-0303 |
 | [HG-0006](nodes/HG-0006-phase-boundary-risk-review.md) | workflow | 6 | Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する | Issue #7 | part_of→HG-0003 references→HG-0005 |
 | [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0111 |
 
