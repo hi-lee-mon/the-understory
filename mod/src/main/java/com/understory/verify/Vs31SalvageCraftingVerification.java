@@ -40,6 +40,7 @@ import java.util.UUID;
 public final class Vs31SalvageCraftingVerification {
     private static boolean tickStarted = false;
     private static UUID pullDropId;
+    private static boolean pullDropAddAccepted = false;
 
     private Vs31SalvageCraftingVerification() {
     }
@@ -48,21 +49,34 @@ public final class Vs31SalvageCraftingVerification {
         if (!Boolean.parseBoolean(System.getProperty("understory.vs31verify", "false")) || tickStarted) {
             return;
         }
-        if (event.getServer().getTickCount() == 45) {
-            ServerLevel country = event.getServer().getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
-            if (country != null) {
+        int tickCount = event.getServer().getTickCount();
+        if (tickCount < 45) {
+            return;
+        }
+        // fresh entityは追加直後のtickでentity lookupへ見えない場合がある。
+        // 見えるまで検証開始を待ち、準備不足を本体仕様のfailと混ぜない。
+        boolean pullDropReady = false;
+        ServerLevel country = event.getServer().getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (country != null) {
+            if (!pullDropAddAccepted) {
                 country.getChunk(0, 0);
                 country.setChunkForced(0, 0, true);
                 ItemEntity drop = new ItemEntity(country, 3.5D, 80.0D, 0.5D,
                         salvageStack(net.minecraft.world.item.Items.PAPER, 1, "vs31/hook_pull"));
                 drop.setNoGravity(true);
                 drop.setPickUpDelay(6000);
-                country.addFreshEntity(drop);
-                pullDropId = drop.getUUID();
+                pullDropAddAccepted = country.addFreshEntity(drop);
+                if (pullDropAddAccepted) {
+                    pullDropId = drop.getUUID();
+                }
+            } else {
+                pullDropReady = pullDropId != null && country.getEntity(pullDropId) instanceof ItemEntity;
             }
+        }
+        if (!pullDropReady && tickCount < 150) {
             return;
         }
-        if (event.getServer().getTickCount() < 55) {
+        if (tickCount < 55) {
             return;
         }
         tickStarted = true;

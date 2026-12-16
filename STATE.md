@@ -2,7 +2,7 @@
 
 <!-- GENERATED FILE: do not edit directly. Edit or add a node in work/handoff/nodes/ and run `python3 scripts/handoff_graph.py generate`. -->
 
-最終更新：2026-12-16
+最終更新：2026-12-17
 
 ## 使い方
 - 正本は `work/handoff/nodes/` のノード群。STATE.md は読みやすい生成ビュー。
@@ -17,7 +17,7 @@
 
 ## 常時参照
 - [HG-0003](work/handoff/nodes/HG-0003-operating-rules.md) AGENTS.mdのスクラム運用、レビューchecklist、改善メモ、リスク受入を使う。設計判断は推奨案つきで行う
-- [HG-0004](work/handoff/nodes/HG-0004-verification-commands.md) 共通検証は scripts/run-verification-gate.sh fast/standard/full。ローカル要件はbash 5+とJava 21。プロセス停止はprocess-utils.shを使う
+- [HG-0004](work/handoff/nodes/HG-0004-verification-commands.md) 共通検証は scripts/run-verification-gate.sh fast/standard/full。VS回帰はjava直接起動が既定。ローカル要件はbash 5+とJava 21
 - [HG-0005](work/handoff/nodes/HG-0005-risk-register-pointer.md) リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する
 - [HG-0006](work/handoff/nodes/HG-0006-phase-boundary-risk-review.md) Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する
 
@@ -42,6 +42,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0308](work/handoff/nodes/HG-0308-parallel-vs-regression.md) VS回帰並列化とjava直接起動は完了。startup CPU半減はIssue #358の別設計（Issue #339/#356/#358、PR #357）
 - [HG-0307](work/handoff/nodes/HG-0307-process-improvement-v2.md) macOSで検証が動かなかった4層を修復しローカル回帰を実証。実装全体レビューと振り返りv2を記録（Issue #341）
 - [HG-0306](work/handoff/nodes/HG-0306-process-improvement-v1.md) merge readiness・CI分類・handoff鮮度・closeout統合で運用負荷とレビュー証跡欠落を減らす（Issue #337）
 - [HG-0303](work/handoff/nodes/HG-0303-verification-gates.md) 検証をfast/standard/fullへ分け、CIは変更分類に応じてfast-onlyまたはstandardを実行する。fullは明示選択した長時間回帰とする（Issue #272、PR #273）
@@ -51,7 +52,6 @@
 - [HG-0305](work/handoff/nodes/HG-0305-handoff-node-quickread.md) schema v2とbrief/selftestを導入し、全node先頭から前提・残リスク・次行動だけを読めるようにした（Issue #278、PR #279）
 - [HG-0304](work/handoff/nodes/HG-0304-measurement-event-contract.md) 48 eventのdata field契約を機械可読化し、fast gate・measurement runtime fixture・posthoc appendで実装語彙と集計consumerのずれを止める（Issue #275、PR #276）
 - [HG-0302](work/handoff/nodes/HG-0302-handoff-graph-implementation.md) STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入した（Issue #180、PR #181）
-- [HG-0107](work/handoff/nodes/HG-0107-measurement-jsonl-logger.md) Issue #244〜#252 HG-0107a〜hとNAV-01が完了。48 event計測とcontract fixtureを土台に、次は章量産基盤へ進む（Issue #243/#244/#245/#246/#247/#248/#249/#250/#251/#252、PR #253/#254/#256/#258/#260/#262/#264/#266/#268/#270）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ

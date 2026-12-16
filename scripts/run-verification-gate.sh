@@ -10,6 +10,7 @@ cd "$(dirname "$0")/.."
 
 . scripts/verification-sets.sh
 . scripts/process-utils.sh
+. scripts/parallel-scheduler.sh
 
 usage() {
   sed -n '2,7p' "$0"
@@ -304,13 +305,14 @@ selftest() {
       fi
     fi
   done
-  for script in scripts/run-vs-regression.sh scripts/run-vs-restart-regression.sh scripts/check-production-startup.sh scripts/gradle-run.sh scripts/check_content_definitions.py; do
+  for script in scripts/run-vs-regression.sh scripts/run-vs-restart-regression.sh scripts/run-server-direct.sh scripts/check-production-startup.sh scripts/gradle-run.sh scripts/check_content_definitions.py; do
     [ -x "$script" ] || {
       echo "gate依存scriptが実行可能でありません: $script" >&2
       exit 1
     }
   done
-  echo "verification gate selftest passed: fast/standard/full definitions and runner mappings are consistent"
+  understory_parallel_scheduler_selftest
+  echo "verification gate selftest passed: fast/standard/full definitions, runner mappings, and parallel scheduler behavior are consistent"
 }
 
 if [ "$#" -lt 1 ]; then

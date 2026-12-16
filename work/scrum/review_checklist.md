@@ -236,6 +236,12 @@
 - [ ] **E33 メソッド挿入で既存javadoc・コメントを分断していないか**：アンカー文字列への置換でメソッドを挿入するとき、既存メソッドの直上のjavadocブロックを含めずに挿入すると、文書が新メソッドへ誤付着し元メソッドが無文書になる。挿入後にdiffで「javadocとメソッドの隣接」が保たれているかを確認するか（既出事例：#344・#345実装で2連続——isRealityBinPresentとnoteReadingObservedの文書が分断された）
 - [ ] **E34 乱択の検証で新規Randomをループ内生成していないか**：`RandomSource.create(seed)`をシード連番で毎回newすると、java.util.Randomの初回出力はシード相関が強く小さいboundでは殆ど同じ値になり、ローテーションの網羅検証が「samples=1」で空洞化する。単一のRandomSourceを連続利用するか（既出事例：#346実装でvs22の翁ローテーション検証が空洞化——failで検出）
 
+- [ ] **E35 バックグラウンドworker関数内でset -eのまま非ゼロを返しうるwaitやkillを呼んでいないか**：`f &`で並列化した関数は、killした対象のwaitが必ず非ゼロを返すため、set -eのままでは結果を書く前に関数ごと死に、スケジューラが「worker完了」と誤認して早期に畳まれる。worker冒頭でset +eとし最後の結果分析で失敗を検出するか、`wait ... || status=$?`の形にする（既出事例：#339並列化の初回実機で全workerが結果ファイル未記入のまま死亡）
+- [ ] **E36 並列Gradle実行でbuild出力を書き換え合わないか**：複数の`gradlew runServer`を同時に起動するとき、compile/processResourcesやModDevのprepare系taskが`build/`へ同時書込みすると、datapack欠損や中途half writeで検証が偽failする。並列前に`classes writeServerLegacyClasspath prepareServerRun`を直列で最新化し、worker側では少なくとも`-x processResources`を付けるか（既出事例：VS回帰並行実行でbuild/resources書換え競合——#339でguard追加）
+- [ ] **E37 代替起動経路は実コマンドと発火を照合したか**：wrapperを外した独自起動で、devlaunch main・classpath・modFolders・VERIFY propertyのどれかを欠いていないか。実プロセスcmdlineとsuite発火の両方で確認するか（既出事例：#339 java直接起動でclasspathとVERIFY propertyの再現漏れを検出）
+- [ ] **E38 fresh entityの即時lookupを前提にしていないか**：`addFreshEntity`直後に`getEntity`/`getEntities`で見える前提を置いていないか。entity lookupで見えるまで検証開始を待つか（既出事例：#339全件回帰でVS-31のprepared dropがlookup不可視のままmissingになった）
+- [ ] **E39 並列化見積もりはCPU飽和を測っているか**：直列1processがすでに複数コアを使う処理を、worker数だけで線形に速くなると見積もっていないか。`time`のuser timeやCPU制限下の計測で総CPU時間を確認し、worker数を増やすよりCPU削減が必要かを分けるか（既出事例：#339で検証server startup自体が4コアをほぼ使い切り、workers4はworkers2より悪化した）
+
 
 ## U. 画面・UI（画面系PRでは必須——HG-0109c）
 
@@ -408,6 +414,11 @@
 | E32 一時プレイヤーの後続シナリオ汚染 | #343実装で検出した、否定例用fake playerが参加者カウント・離脱判定へ残る型 | 2026-12-16 |
 | E33 メソッド挿入時のjavadoc分断 | #344・#345実装で2連続検出した、アンカー挿入が既存文書をメソッドから剥がす型 | 2026-12-16 |
 | E34 乱択検証の新規Randomループ生成 | #346実装で検出した、初回出力のシード相関で網羅検証が空洞化する型 | 2026-12-16 |
+| E35 worker内set -e + 非ゼロwait | #339並列化の初回実機で検出した、バックグラウンド関数が結果を書かず死ぬ型。workerはset +eで進み抜き結果分析で失敗を検出する | 2026-12-16 |
+| E36 並列Gradleのbuild出力競合 | VS回帰並行実行で検出済みの、複数Gradleがbuild/resourcesを書き換え合いdatapack欠損の偽failを出す型。並列前の直列preflightとworker側processResources除外で防ぐ | 2026-12-17 |
+| E37 代替起動経路の実コマンド照合漏れ | #339 java直接起動で検出した、wrapper除去時にdevlaunch main/classpath/modFolders/VERIFY propertyの再現を欠く型。実プロセスcmdlineとsuite発火の両方で確認する | 2026-12-17 |
+| E38 fresh entityの即時lookup前提 | #339全件回帰で検出した、addFreshEntity直後にgetEntity/getEntitiesで見える前提を置く型。entity lookupで見えるまで検証開始を待つ | 2026-12-17 |
+| E39 並列化見積もりのCPU飽和確認 | #339性能計測で検出した、直列1processがすでに複数コアを使う処理をworker数だけで線形に速くなると見積もる型。user timeとCPU制限下のwallを見る | 2026-12-17 |
 | D110/D111 checklist本文復元、D112 計測分解のgameplay原子性、D113 閾値効果の強さ変更/解除区別 | HG-0107f実装レビューで検出した、D110/D111の本文落ちと、章クリア分解による通知二重化・decay/enemy強化の偽removedの型 | 2026-12-15 |
 | D114 計測用係数複写と実装済み効果inventory欠測 | HG-0107f実装レビューで検出した、measurement側のrate複写と、素材の精range・待ちぼうけの獣speed/damage・resident scope限定を落とす型 | 2026-12-15 |
 | D115 数値0の真偽値fallback潰し、D116 時系列環境状態の1行潰し | HG-0107h実装レビューで検出した、wall_ms/molder.valueの0欠損化と、`config.state`更新系列を先頭1行でA-2分母判定する型 | 2026-12-15 |

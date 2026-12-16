@@ -80,7 +80,13 @@ jobs:
 
       - name: Validate standard verification gate
         if: steps.change-risk.outputs.mode == 'standard'
-        run: scripts/run-verification-gate.sh standard --skip-fast
+        # GitHub hosted runnerは4 vCPU。検証server startup自体が複数コアを使うCPU-bound処理で、
+        # 4CPU制限の対照計測ではworkers=2が89秒・workers=4が102秒だったため2ワーカーを明示する。
+        run: |
+          echo "runner cpus=$(nproc) mem_gb=$(awk '/MemTotal/ {printf "%.1f", $2/1024/1024}' /proc/meminfo)"
+          scripts/run-verification-gate.sh standard --skip-fast
+        env:
+          UNDERSTORY_REGRESSION_WORKERS: "2"
 
       - name: Record fast-only gate decision
         if: steps.change-risk.outputs.mode == 'fast-only'
