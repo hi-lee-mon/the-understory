@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from handoff_graph import QUICK_LINE_LIMIT, extract_quick_sections, parse_node
+from pr_merge_readiness import repo_owner_name
 
 ROOT = Path(__file__).resolve().parents[1]
 NODES_DIR = ROOT / "work" / "handoff" / "nodes"
@@ -53,11 +54,10 @@ def classify_pr(title: str, body: str = "") -> str:
 
 def devin_review_state(pr: dict[str, Any]) -> str:
     """Return actual/skipped/missing/other for the latest Devin Review status."""
-    contexts = (
-        pr.get("commits", {}).get("nodes", [{}])[0]
-        .get("commit", {})
-        .get("statusCheckRollup", {})
-    )
+    commit_nodes = pr.get("commits", {}).get("nodes", [])
+    if not commit_nodes:
+        return "missing"
+    contexts = commit_nodes[0].get("commit", {}).get("statusCheckRollup", {})
     if contexts is None:
         nodes = []
     else:
@@ -69,10 +69,15 @@ def devin_review_state(pr: dict[str, Any]) -> str:
     ]
     if not reviews:
         return "missing"
-    latest = reviews[-1]
+    latest = max(
+        enumerate(reviews),
+        key=lambda pair: (pair[1].get("createdAt") or "", pair[0]),
+    )[1]
     if latest.get("state") != "SUCCESS":
         return "other"
     description = (latest.get("description") or "").lower()
+    if not description.strip():
+        return "other"
     if any(marker in description for marker in SKIP_REVIEW_MARKERS):
         return "skipped"
     return "actual"
@@ -123,10 +128,10 @@ query($owner:String!, $name:String!, $pageSize:Int!, $after:String) {
           nodes {
             commit {
               statusCheckRollup {
-                contexts(first:20) {
+                contexts(first:100) {
                   nodes {
                     __typename
-                    ... on StatusContext { context state description }
+                    ... on StatusContext { context state description createdAt }
                   }
                 }
               }
@@ -140,6 +145,7 @@ query($owner:String!, $name:String!, $pageSize:Int!, $after:String) {
 """
     if sample <= 0:
         return []
+    owner, name = repo_owner_name()
     collected: list[dict[str, Any]] = []
     after: str | None = None
     while len(collected) < sample:
@@ -151,9 +157,9 @@ query($owner:String!, $name:String!, $pageSize:Int!, $after:String) {
             "-f",
             f"query={query}",
             "-F",
-            "owner=hi-lee-mon",
+            f"owner={owner}",
             "-F",
-            "name=the-understory",
+            f"name={name}",
             "-F",
             f"pageSize={page_size}",
         ]
@@ -275,6 +281,8 @@ def selftest() -> int:
     check("skipped review detection", devin_review_state(pr_with_description("Full review skipped: trial expired and no credits remaining")) == "skipped")
     check("actual review detection", devin_review_state(pr_with_description("Completed analysis in 58s")) == "actual")
     check("no findings review is actual", devin_review_state(pr_with_description("No findings left on this commit")) == "actual")
+    check("empty review description is not actual", devin_review_state(pr_with_description("")) == "other")
+    check("empty commit nodes are missing", devin_review_state({"commits": {"nodes": []}}) == "missing")
     check("missing review detection", devin_review_state({"commits": {"nodes": [{"commit": {"statusCheckRollup": None}}]}}) == "missing")
 
     valid = """# test

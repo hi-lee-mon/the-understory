@@ -16,7 +16,7 @@
     175
   ],
   "refs": [
-    "devin/1797134592-s207-design",
+    "branch:devin/1797134592-s207-design",
     "docs/75_vertical_slice_implementation_design.md"
   ],
   "links": [

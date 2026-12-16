@@ -32,11 +32,11 @@
 - `Devin Review: SUCCESS` でも、descriptionが `Full review skipped` / `trial expired` / `no credits remaining` のものは**実施済みレビューに数えない**
 - 独立レビュー子セッションを起動できない場合は、PR本文へ `独立レビュー記録` を書く。最低限、checklist自己レビュー範囲、`review_context.py` の適用結果、検証範囲、残リスクを残す
 - docs/work/handoffだけのfast-only変更では独立レビューを必須にしない。ただしfast gateとmerge readiness確認は省略しない
-- mainのbranch protection設定はGitHub所有者作業なので、エージェントはmerge readinessで代替停止線を運用する
+- mainのbranch protection設定はGitHub所有者作業なので、設定完了まではmerge readinessのFAILをmergeしない停止線として運用する
 
 ## レビュー文脈の抽出
 
-レビュー開始時に `python3 scripts/review_context.py --git-base <base>` を実行し、変更pathから該当するchecklist IDを出す。414行の全項目を毎回読むのでなく、core項目＋抽出された領域を確認し、最後のガードとして `review_checklist.md` 本体を通す。抽出漏れに気づいたらpathルールを直す。
+レビュー開始時に `python3 scripts/review_context.py --git-base <base>` を実行し、変更pathから該当するchecklist IDを出す。全項目を毎回読むのでなく、core項目＋抽出された領域を確認し、最後のガードとして `review_checklist.md` 本体を通す。抽出漏れに気づいたらpathルールを直す。
 
 ## 分割Issueの三問継承
 

@@ -11,8 +11,8 @@
   "priority": 90,
   "refs": [
     "docs/63_accessibility_config.md",
-    "docs/18_ui_book_system.md",
-    "docs/20_art_ui_design.md",
+    "docs/18_ui_ux_detail.md",
+    "docs/20_art_ui_design_system.md",
     "docs/45_nonverbal_guidance/README.md",
     "work/audits/2026-12-13_problem_inventory.md"
   ],

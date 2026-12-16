@@ -6,11 +6,15 @@
   "status": "completed",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-15",
-  "summary": "検証をfast/standard/fullへ分け、CIはstandard相当を1コマンドで実行する。fullは明示選択した長時間回帰とする",
+  "updated": "2026-12-16",
+  "summary": "検証をfast/standard/fullへ分け、CIは変更分類に応じてfast-onlyまたはstandardを実行する。fullは明示選択した長時間回帰とする",
   "priority": 12,
-  "issues": [272],
-  "prs": [273],
+  "issues": [
+    272
+  ],
+  "prs": [
+    273
+  ],
   "refs": [
     "scripts/run-verification-gate.sh",
     "scripts/verification-sets.sh",
@@ -33,7 +37,7 @@
 # fast/standard/full検証gate
 
 ## 現在有効な前提
-- fast/standard/full gateは導入済みで、CIはstandard相当を実行する。
+- fast/standard/full gateは導入済みで、CIは変更分類に応じてfast-onlyまたはstandardを実行する。
 
 ## 残リスク
 - fullを全PRへ要求しない判断のため、構造変更では明示的なfull実行が必要である。
@@ -48,7 +52,7 @@
 ## gateの意味
 
 - `fast`: serverもGradle buildも起動しない静的gate。shell/Python構文、handoff graph、save schema、discard/placement/measurement lint、measurement fixture selftestを集計し、最後に全失敗を表示する。
-- `standard`: fast相当 + Gradle build + measurement release gate + VERIFYなし本番起動smoke + startup smoke regression `vs15/vs02/vs03/vs04/vs05` + VS-37再起動 + OSV dependency audit。build-security CIはfast後に `standard --skip-fast` を実行する。
+- `standard`: fast相当 + Gradle build + measurement release gate + VERIFYなし本番起動smoke + startup smoke regression `vs15/vs02/vs03/vs04/vs05` + VS-37再起動 + OSV dependency audit。build-security CIは常にfastを実行し、standard分類では `standard --skip-fast`、fast-only分類ではGradle setupとstandard gateをskipする。
 - `full`: standard + 広い通常回帰 + 保存/停止/再起動回帰 + measurement VS-39〜45。standardで済んだstartup smokeとVS-37再起動は重複実行から除く。
 
 ## 使い方

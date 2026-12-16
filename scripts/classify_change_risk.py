@@ -43,16 +43,33 @@ def classify_paths(paths: list[str]) -> tuple[str, list[str]]:
     return "fast-only", []
 
 
+def parse_name_status(output: str) -> list[str]:
+    """Parse git diff --name-status, keeping both sides of renames/copies."""
+    paths: list[str] = []
+    for line in output.splitlines():
+        if not line.strip():
+            continue
+        parts = line.split("\t")
+        status = parts[0]
+        if status.startswith(("R", "C")) and len(parts) >= 3:
+            paths.extend(parts[1:3])
+        elif len(parts) >= 2:
+            paths.append(parts[1])
+        else:
+            paths.append(line)
+    return paths
+
+
 def diff_paths(base: str) -> list[str]:
     result = subprocess.run(
-        ["git", "diff", "--name-only", f"{base}...HEAD"],
+        ["git", "diff", "--name-status", f"{base}...HEAD"],
         check=False,
         text=True,
         capture_output=True,
     )
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or f"git diff failed for base {base}")
-    return [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    return parse_name_status(result.stdout)
 
 
 def selftest() -> int:
@@ -70,11 +87,17 @@ def selftest() -> int:
         ("empty diff", [], "standard"),
     ]
     failures: list[str] = []
+    rename_paths = parse_name_status("R100\tmod/src/main/java/Foo.java\tdocs/Foo.md\nM\tdocs/42_risk_register.md\n")
+    if "mod/src/main/java/Foo.java" not in rename_paths or "docs/Foo.md" not in rename_paths:
+        failures.append("rename parser must keep both source and destination paths")
+    rename_mode, _rename_standard = classify_paths(rename_paths)
+    if rename_mode != "standard":
+        failures.append("rename from runtime code to docs must remain standard")
+    malformed_mode, _malformed_standard = classify_paths(parse_name_status("malformed"))
+    if malformed_mode != "standard":
+        failures.append("malformed diff output must remain standard")
     for label, paths, expected in cases:
-        try:
-            mode, _standard_paths = classify_paths(paths)
-        except NotImplementedError:
-            mode = "unimplemented"
+        mode, _standard_paths = classify_paths(paths)
         if mode != expected:
             failures.append(f"{label}: expected {expected}, got {mode}")
     if failures:

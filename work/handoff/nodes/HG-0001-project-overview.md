@@ -10,7 +10,7 @@
   "summary": "The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱",
   "priority": 1,
   "refs": [
-    "docs/10_gdd.md",
+    "docs/10_game_design_document.md",
     "docs/11_world_bible.md",
     "docs/17_streaming_design.md",
     "docs/30_adr/0002_tech_stack.md"

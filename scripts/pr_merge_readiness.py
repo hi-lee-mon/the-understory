@@ -56,11 +56,11 @@ query($owner:String!, $name:String!, $number:Int!) {
         nodes {
           commit {
             statusCheckRollup {
-              contexts(first:50) {
+              contexts(first:100) {
                 nodes {
                   __typename
-                  ... on StatusContext { context state description }
-                  ... on CheckRun { name status conclusion }
+                  ... on StatusContext { context state description createdAt }
+                  ... on CheckRun { name status conclusion startedAt completedAt }
                 }
               }
             }
@@ -106,8 +106,37 @@ query($owner:String!, $name:String!, $number:Int!) {
     return rollup.get("contexts", {}).get("nodes", [])
 
 
+def load_file_paths(number: int) -> list[str]:
+    """Load all changed paths through the paginated REST files endpoint."""
+    owner, name = repo_owner_name()
+    result = subprocess.run(
+        [
+            "gh",
+            "api",
+            f"repos/{owner}/{name}/pulls/{number}/files",
+            "--paginate",
+            "--jq",
+            ".[] | [.filename, .previous_filename] | @json",
+        ],
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip() or "gh api pull files failed")
+    paths: list[str] = []
+    for line in result.stdout.splitlines():
+        if not line.strip():
+            continue
+        filename, previous_filename = json.loads(line)
+        paths.append(filename)
+        if previous_filename:
+            paths.append(previous_filename)
+    return paths
+
+
 def load_pr(number: int) -> dict[str, Any]:
-    fields = "state,title,body,author,files,statusCheckRollup,reviews,comments"
+    fields = "state,title,body,author,isDraft,reviews,comments"
     result = subprocess.run(
         ["gh", "pr", "view", str(number), "--json", fields],
         check=False,
@@ -118,11 +147,22 @@ def load_pr(number: int) -> dict[str, Any]:
         raise RuntimeError(result.stderr.strip() or f"gh pr view failed for #{number}")
     pr = json.loads(result.stdout)
     pr["_status_contexts"] = load_status_contexts(number)
+    pr["_file_paths"] = load_file_paths(number)
     return pr
 
 
 def status_contexts(pr: dict[str, Any]) -> list[dict[str, Any]]:
     return pr.get("_status_contexts") or pr.get("statusCheckRollup") or []
+
+
+def status_recency_key(item: dict[str, Any]) -> str:
+    """GitHub timestamps are ISO-8601 UTC strings, so lexical ordering is chronological."""
+    return item.get("completedAt") or item.get("createdAt") or item.get("startedAt") or ""
+
+
+def latest_context(items: list[dict[str, Any]]) -> dict[str, Any]:
+    indexed = enumerate(items)
+    return max(indexed, key=lambda pair: (status_recency_key(pair[1]), pair[0]))[1]
 
 
 def build_status(pr: dict[str, Any]) -> tuple[bool, str]:
@@ -133,7 +173,7 @@ def build_status(pr: dict[str, Any]) -> tuple[bool, str]:
     ]
     if not builds:
         return False, "build checkがありません"
-    latest = builds[-1]
+    latest = latest_context(builds)
     conclusion = latest.get("conclusion") or latest.get("status") or "UNKNOWN"
     if conclusion != "SUCCESS":
         return False, f"build checkがSUCCESSではありません: {conclusion}"
@@ -155,7 +195,7 @@ def devin_review_status(pr: dict[str, Any]) -> tuple[bool, str]:
     reviews = [item for item in status_contexts(pr) if item.get("__typename") == "StatusContext" and item.get("context") == "Devin Review"]
     if not reviews:
         return False, "Devin Review statusがありません"
-    latest = reviews[-1]
+    latest = latest_context(reviews)
     description = latest.get("description") or ""
     if is_actual_devin_review(latest):
         return True, f"Devin Reviewが実施済みです: {description or 'descriptionなし'}"
@@ -208,17 +248,20 @@ def review_status(pr: dict[str, Any], mode: str) -> tuple[bool, list[str]]:
 
 def analyze_pr(pr: dict[str, Any]) -> tuple[bool, list[str]]:
     reasons: list[str] = []
-    if pr.get("state") != "OPEN":
+    open_state = pr.get("state") == "OPEN"
+    if not open_state:
         reasons.append(f"PRがOPENではありません: {pr.get('state')}")
-        return False, reasons
+    not_draft = pr.get("isDraft") is not True
+    if not not_draft:
+        reasons.append("PRがdraftです")
 
-    paths = [item.get("path", "") for item in pr.get("files") or []]
+    paths = pr.get("_file_paths") or [item.get("path", "") for item in pr.get("files") or []]
     mode, standard_paths = classify_paths(paths)
     reasons.append(f"変更分類: {mode}")
     if mode == "standard" and standard_paths:
         reasons.append("standard対象: " + ", ".join(standard_paths[:8]) + (" ..." if len(standard_paths) > 8 else ""))
 
-    ready = True
+    ready = open_state and not_draft
     ok, reason = build_status(pr)
     reasons.append(reason)
     ready = ready and ok
@@ -249,11 +292,15 @@ def selftest() -> int:
     check("missing devin review description is rejected", not is_actual_devin_review(missing_description))
     check("completed devin review is accepted", is_actual_devin_review(completed))
     check("no-findings devin review is accepted", is_actual_devin_review(no_findings))
+    older = dict(skipped, createdAt="2026-12-15T00:00:00Z", description=skipped["description"])
+    newer = dict(completed, createdAt="2026-12-15T01:00:00Z")
+    check("latest context prefers newer timestamp", latest_context([older, newer]) is newer)
 
     base_pr = {
         "state": "OPEN",
         "body": "",
         "author": {"login": "devin-ai-integration"},
+        "isDraft": False,
         "files": [{"path": "mod/src/main/java/com/understory/X.java"}],
         "statusCheckRollup": [
             {"__typename": "CheckRun", "name": "build", "status": "COMPLETED", "conclusion": "SUCCESS"},
@@ -284,6 +331,17 @@ def selftest() -> int:
     docs_only["files"] = [{"path": "docs/42_risk_register.md"}, {"path": "work/handoff/nodes/HG-0002-current-phase.md"}]
     ready, reasons = analyze_pr(docs_only)
     check("docs-only fast-only PR does not require independent review", ready)
+
+    merged = json.loads(json.dumps(base_pr))
+    merged["state"] = "MERGED"
+    ready, reasons = analyze_pr(merged)
+    check("merged PR is not ready", not ready)
+    check("merged PR still reports build evidence", any("build checkはSUCCESS" in reason for reason in reasons))
+
+    draft = json.loads(json.dumps(base_pr))
+    draft["isDraft"] = True
+    ready, reasons = analyze_pr(draft)
+    check("draft PR is not ready", not ready)
 
     if failures:
         for failure in failures:

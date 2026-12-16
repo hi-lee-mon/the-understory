@@ -196,7 +196,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             "agents.md",
             "state.md",
         ),
-        ["D120", "D123", "D124", "D125", "D126", "D134", "D135", "D136", "E7", "E31"],
+        ["D120", "D123", "D124", "D125", "D126", "D134", "D135", "D136", "D138", "E7", "E31"],
     ),
 ]
 
@@ -254,10 +254,7 @@ def selftest() -> int:
     failures: list[str] = []
 
     def ids_for(paths: list[str]) -> set[str]:
-        try:
-            selection = select_contexts(paths)
-        except NotImplementedError:
-            return set()
+        selection = select_contexts(paths)
         return {item_id for ids in selection.values() for item_id in ids}
 
     ui_ids = ids_for(["mod/src/main/java/com/understory/client/BookScreen.java"])
@@ -295,8 +292,9 @@ def selftest() -> int:
     for unexpected in ("D117", "D119"):
         if unexpected in process_metrics_ids:
             failures.append(f"process metrics path must not select gameplay measurement item {unexpected}")
-    if "D136" not in process_metrics_ids:
-        failures.append("process metrics path does not select process-handoff")
+    for expected in ("D136", "D138"):
+        if expected not in process_metrics_ids:
+            failures.append(f"process metrics path does not select {expected}")
 
     canon_ids = ids_for(["mod/src/main/resources/data/understory/understory_content/lore_pages/chapter01_f02.json"])
     for expected in ("C7", "D128"):
@@ -308,18 +306,13 @@ def selftest() -> int:
         if expected not in core_ids:
             failures.append(f"core review items missing: {expected}")
 
-    selection = None
-    try:
-        selection = select_contexts(["mod/src/main/java/com/understory/client/BookScreen.java"])
-    except NotImplementedError:
-        pass
-    if selection is not None:
-        flattened = [item_id for ids in selection.values() for item_id in ids]
-        if len(flattened) != len(set(flattened)):
-            failures.append("selected checklist IDs contain duplicates")
-        report = compact_report(selection)
-        if "U1" not in report or "## ui-client" not in report:
-            failures.append("compact report does not include group and item summary")
+    selection = select_contexts(["mod/src/main/java/com/understory/client/BookScreen.java"])
+    flattened = [item_id for ids in selection.values() for item_id in ids]
+    if len(flattened) != len(set(flattened)):
+        failures.append("selected checklist IDs contain duplicates")
+    report = compact_report(selection)
+    if "U1" not in report or "## ui-client" not in report:
+        failures.append("compact report does not include group and item summary")
 
     if failures:
         for failure in failures:

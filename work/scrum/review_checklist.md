@@ -197,6 +197,7 @@
 - [ ] **D135 closeout専用PRを量産していないか**：Issue完了時のhandoff/risk更新だけのPRを実装PRと分け、CI待ちとmerge作業を倍増させていないか。原則として実装PRへ含め、複数Issueの整理だけをbatched closeoutへ限定するか
 - [ ] **D136 quick-readを完了ログ置き場にしていないか**：handoff nodeの固定3項目へ長い検証ログや完了報告を置いていないか。180字以内の再開判断だけを残し、詳細は後続節・PR・Issueへ移すか
 - [ ] **D137 外部APIのfield存在やページ上限を想像で使っていないか**：GitHub API/GraphQL/RESTで必要なfieldが実レスポンスに含まれるか、`first`上限を超えるsampleをpaginationで処理するか。実APIかfixtureで確認するか（既出事例：HG-0306実装レビューで、`gh pr view`のrollupへdescriptionがなくskipレビューを実施済みと誤認しうる型と、merged PR 120件要求がGraphQL `first`上限100で落ちる型を検出）
+- [ ] **D138 rename/copyの旧pathを差分分類から落としていないか**：renameやcopyを `git diff --name-only` やPR filesの新しいpathだけで分類し、runtime/schema/workflow側の旧path削除をfast-onlyへ誤判定していないか。rename/copyでは旧pathと新pathの両方を分類入力へ入れるか（既出事例：HG-0306実装レビューで、runtimeファイルをdocsへrenameするとstandard変更をfast-onlyへ誤分類しうる型を検出）
 
 ## E. 受入れ条件の質
 
@@ -418,3 +419,4 @@
 | D131 動的生成IDと静的IDのrename境界、D132 load-time migrationのdirty永続化、D133 冪等keyの種別粒度 | HG-0108b実装レビューで検出した、手記写しの動的ID canonical化による再発行・SavedData migrationがメモリだけで終わる型・村報triggerだけのdedupが別種号を潰す型。動的ID aliasはfactoryへ一元化し、migrationはdirty化し、dedup keyはreport typeを含める | 2026-12-15 |
 | D134 skip緑statusのレビュー混同、D135 closeout PR量産、D136 quick-read長文化 | HG-0306プロセス振り返りで検出した、Devin Review skipをSUCCESSと読み違える型・記録更新だけのPRがCIを倍増させる型・固定3項目へ完了ログを置く型。merge readinessとcloseout統合・行長lintで止める | 2026-12-16 |
 | D137 外部API field/paginationの想像利用 | HG-0306実装レビューで検出した、gh出力に無いdescriptionを前提にする型とGraphQL `first`上限超過型。実レスポンスかfixtureで確認し、100件超はpaginationする | 2026-12-16 |
+| D138 rename/copyの旧path欠落 | HG-0306実装レビューで検出した、rename/copyの新しいpathだけを見てruntime削除をfast-onlyへ誤分類する型。git/PR file一覧では旧pathと新pathの両方を分類入力へ入れる | 2026-12-16 |

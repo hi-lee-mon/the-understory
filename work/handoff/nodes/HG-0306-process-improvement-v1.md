@@ -7,7 +7,7 @@
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-16",
-  "summary": "merge readiness・CI分類・handoff鮮度・closeout統合でプロセス税とレビュー証跡欠落を減らす",
+  "summary": "merge readiness・CI分類・handoff鮮度・closeout統合で運用負荷とレビュー証跡欠落を減らす",
   "priority": 5,
   "issues": [337],
   "prs": [],
