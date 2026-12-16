@@ -22,7 +22,7 @@
 - [HG-0006](work/handoff/nodes/HG-0006-phase-boundary-risk-review.md) Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する
 
 ## 現在の作業
-- [HG-0308](work/handoff/nodes/HG-0308-parallel-vs-regression.md) VS回帰を並列化しjava直接起動で短縮。server startupはCPU-boundでworkers2が上限（Issue #339/#356、PR #357）
+- [HG-0308](work/handoff/nodes/HG-0308-parallel-vs-regression.md) VS回帰を並列化しjava直接起動で全件回帰を短縮。CI startup smokeの短縮は不安定（Issue #339/#356、PR #357）
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
 
 ## 次に進める順序

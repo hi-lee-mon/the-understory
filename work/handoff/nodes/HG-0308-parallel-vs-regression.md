@@ -7,7 +7,7 @@
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-17",
-  "summary": "VS回帰を並列化しjava直接起動で短縮。server startupはCPU-boundでworkers2が上限",
+  "summary": "VS回帰を並列化しjava直接起動で全件回帰を短縮。CI startup smokeの短縮は不安定",
   "priority": 4,
   "issues": [339, 356],
   "prs": [357],
@@ -38,25 +38,26 @@
 - mainのvs22は単件直列でpass=79 fail=0。引き継ぎ時のfailはmain破壊ではない。
 - 並列workerは専用portを使い、負荷感受suiteは直列フェーズへ分ける。worker異常はresult欠損としてfail集計する。
 - 既定launcherはjava直接起動。回帰ログはINFO以上へ絞り、集計後の使い捨てserverはTERM直後にKILLする。正常停止・保存はrestart回帰が担う。
-- CI final commit `963838f` はPASS。startup smokeは従来153秒に対し134秒で、受入条件の「従来比短縮」は満たした。
+- 最終ローカル全件通常回帰は39件ALL PASS・471.94秒、全件再起動回帰は3件ALL PASS・137.27秒。
+- CIのstartup smokeは従来153秒に対し134秒と162秒の両方が出ており、「従来比短縮」は安定確認できていない。
 
 ## 残リスク
 - 半減は未達。server startup自体が複数コアを使うCPU-bound処理で、worker追加では総CPU時間の下限を下げられない。
-- CI時間はhosted runnerの個体差で揺れる。4CPU制限ローカルではworkers2が89秒、workers4が102秒でworkers2が最適だった。
+- CI時間はhosted runnerの個体差で大きく揺れる。134秒と162秒の差はrunner差が主因と見る。4CPU制限ローカルではworkers2が89秒、workers4が102秒でworkers2が最適だった。
 - java直接起動はModDevGradleのdevlaunch arg file配置へ依存する。標準gateが毎回この経路を通るため、壊れると起動失敗として検出される。
 - vs28保存停止とvs35 worldgen停止はIssue #356の既存問題で、Linux全件回帰では再現しなかったが間欠発生は残る。
 
 ## 次の行動
-- 最終状態の全件通常/再起動回帰を確認し、PR #357・リスク票・Issue #339へCI実測と「半減は別設計が必要」を記録する。半減を追うかはユーザー判断。
+- PR #357・リスク票・Issue #339へ最終回帰とCI実測を記録する。形式受入の扱い（現状で完了とするか、半減の別設計へ進むか）はユーザー判断を待つ。
 
 ## 要点
 
 - ワーカー数は`UNDERSTORY_REGRESSION_WORKERS`（既定4・1で直列）。CIのstandard gateは4 vCPUに合わせて2を明示する。
 - 通常回帰は25600+slot、再起動回帰は26600+slotを使う。
 - `UNDERSTORY_LOAD_SENSITIVE_VS`はMSPT/tick計測や実体生成依存で並列負荷に弱いsuiteを直列化する。
-- 4CPU制限startup smoke比較はGradle 117秒・direct 89秒。direct前後の広いローカル全件通常回帰は568.24秒→531.92秒（39件ALL PASS）。
-- CI run `49889903302`（commit `963838f`）はstartup smoke 134秒・restart 55秒・standard gate PASS。suite別wallはvs15=48秒、vs02=48秒、vs03=62秒、vs04=49秒、vs05=35秒。
-- 旧direct測定では全件再起動回帰3件130.02秒ALL PASS。直列モードはvs02でPASS、Gradle fallbackもvs02でPASS。
+- 4CPU制限startup smoke比較はGradle 117秒・direct 89秒。direct導入前後のローカル全件通常回帰は568.24秒→531.92秒、最終状態では471.94秒（いずれも39件ALL PASS）。最終全件再起動回帰は137.27秒（3件ALL PASS）。
+- CI run `49889903302`（commit `963838f`）はstartup smoke 134秒・standard gate PASS。一方、同一コードにdocsだけを足したrun `49892169616`（commit `a0b204a`）はstartup smoke 162秒・standard gate PASSで、153秒比の短縮は再現しなかった。
+- 直列モードはvs02でPASS、Gradle fallbackもvs02でPASS。
 - VS-31のhook dropは`addFreshEntity`直後にentity lookupへ見えない場合があるため、lookupで確認できるまで検証開始を待つ形へ修正。加重並列でも2連続PASSしたため負荷感受分類から外した。
 - fast gate PASS。handoff graphは最終push前にgenerate/check/selftestを通す。
 
