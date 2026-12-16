@@ -6,7 +6,7 @@
   "status": "pending",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-15",
+  "updated": "2026-12-16",
   "summary": "FPS/frame time/VRAM/実体数とshader 3系統+Distant Horizonsの検証行列を作る",
   "priority": 110,
   "refs": [
@@ -38,6 +38,7 @@
 
 ## 残リスク
 - direct server検証だけでは、実client描画や物理的な重さを証明できない。
+- 計測中はmeasurement側のper-tick走査（isle visit・foreign discoveryが全サイト対象・20Hz）がserver tickへ乗る。本番では無効化されるため計測値は悲観側へずれうる（2026-12-16レビューで確認）。
 
 ## 次の行動
 - 同一観測点のclient計測手順とshader OFF/ON・Complementary/BSL/Sildur・Distant Horizons有無の行列を作る。

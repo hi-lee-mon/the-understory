@@ -84,4 +84,3 @@ Gradleキャッシュは効いているが、startup smoke回帰でのワール�
 ## 運用への組み込み
 
 この振り返りの計測値は`scripts/process_metrics.py`とCIログから再取得できる。週次点検では、closeout比率（改善前46.7%）に加えて、標準ゲートの実測時間と、ローカル回帰が使われたかを追うとよい。ローカル環境の構築手順は別途AGENTS.mdかdocsへ固定する必要がある。現状では「bash 5以上・Java 21・gradle-run.shが自動検出」の3点が要件である。
-
