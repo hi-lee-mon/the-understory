@@ -12,6 +12,7 @@
 | [HG-0002](nodes/HG-0002-current-phase.md) | phase | 2 | Phase 1の垂直スライス実装中。章量産・追跡/UI品質・owner privacyまで完了し、現在はプロセス改善v1と第1章体験欠落の精査を優先する |  | references→HG-0001 next→HG-0100 |
 | [HG-0003](nodes/HG-0003-operating-rules.md) | workflow | 3 | AGENTS.mdのスクラム運用、レビューchecklist、改善メモ、リスク受入を使う。設計判断は推奨案つきで行う |  | references→HG-0001 |
 | [HG-0004](nodes/HG-0004-verification-commands.md) | verification | 4 | 共通検証は scripts/run-verification-gate.sh fast/standard/full。ローカル要件はbash 5+とJava 21。プロセス停止はprocess-utils.shを使う |  | references→HG-0003 |
+| [HG-0308](nodes/HG-0308-parallel-vs-regression.md) | implementation | 4 | VS回帰をワーカー数指定で並列実行し、port分離・負荷感受suite直列化・Gradle build出力競合ガードを入れる | Issue #339/#356 | references→HG-0307 references→HG-0004 |
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
 | [HG-0006](nodes/HG-0006-phase-boundary-risk-review.md) | workflow | 6 | Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する | Issue #7 | part_of→HG-0003 references→HG-0005 |
 | [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0114 |

@@ -2,7 +2,7 @@
 
 <!-- GENERATED FILE: do not edit directly. Edit or add a node in work/handoff/nodes/ and run `python3 scripts/handoff_graph.py generate`. -->
 
-最終更新：2026-12-16
+最終更新：2026-12-17
 
 ## 使い方
 - 正本は `work/handoff/nodes/` のノード群。STATE.md は読みやすい生成ビュー。
@@ -22,6 +22,7 @@
 - [HG-0006](work/handoff/nodes/HG-0006-phase-boundary-risk-review.md) Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する
 
 ## 現在の作業
+- [HG-0308](work/handoff/nodes/HG-0308-parallel-vs-regression.md) VS回帰をワーカー数指定で並列実行し、port分離・負荷感受suite直列化・Gradle build出力競合ガードを入れる（Issue #339/#356）
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
 
 ## 次に進める順序

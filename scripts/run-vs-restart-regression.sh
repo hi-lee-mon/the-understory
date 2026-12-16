@@ -2,8 +2,10 @@
 # 保存・正常停止・再起動を通す代表回帰。速い通常回帰とは分けて実行する。
 # 使い方: scripts/run-vs-restart-regression.sh [vs28 vs35 vs37]
 # vs37 は1回目 write / 2回目 verify。vs28/vs35 は同じVERIFYを同一run dirで再実行する。
-# 並列実行（Issue #339）——ワーカー数は UNDERSTORY_REGRESSION_WORKERS（既定2）。
+# 並列実行（Issue #339）——ワーカー数は UNDERSTORY_REGRESSION_WORKERS（既定4）。
 # 1suiteのfirst/restartは同一run dirで順次実行する必要があるため、並列の単位はsuite全体。
+# 並列前にGradleのserver実行前提を直列で最新化し、各runServerではprocessResourcesを除外する
+# （並列gradleがbuild/resourcesを書き換え合う偽failを防ぐ）。CIはworkers=2を明示指定する。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/verification-sets.sh
@@ -39,7 +41,7 @@ for verify in "${verifications[@]}"; do
   fi
 done
 
-workers="${UNDERSTORY_REGRESSION_WORKERS:-2}"
+workers="${UNDERSTORY_REGRESSION_WORKERS:-4}"
 if ! [[ "$workers" =~ ^[0-9]+$ ]] || [ "$workers" -lt 1 ]; then
   echo "UNDERSTORY_REGRESSION_WORKERS は1以上の整数で指定する（got: $workers）" >&2
   exit 2
@@ -47,6 +49,13 @@ fi
 
 root="$PWD/mod/run-restart-regression"
 mkdir -p "$root"
+
+parallel_gradle_args=()
+if [ "$workers" -gt 1 ] && [ "${#parallel_vs[@]}" -gt 1 ]; then
+  echo "== 並列実行前にGradleのserver実行前提を直列で最新化 =="
+  scripts/gradle-run.sh classes writeServerLegacyClasspath prepareServerRun -PunderstoryRunDir="$root/.gradle-preflight"
+  parallel_gradle_args=(-x processResources)
+fi
 
 kill_disposable_server() {
   local run_dir="$1"
@@ -69,7 +78,7 @@ run_once() {
     fi
     # 既存JAVA_TOOL_OPTIONSに古い検証phaseが残っていても、ランナー指定を後ろへ置いて確実に勝たせる。
     export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -Dunderstory.verificationHalt=true -Dunderstory.${verify}verify=true $extra_props"
-    scripts/gradle-run.sh runServer -PunderstoryRunDir="$run_dir"
+    scripts/gradle-run.sh runServer -PunderstoryRunDir="$run_dir" "${parallel_gradle_args[@]}"
   ) >"$log" 2>&1 &
   local runner_pid=$!
   local deadline=$((SECONDS + 300))
@@ -184,6 +193,17 @@ failed=()
 for verify in "${verifications[@]}"; do
   if [ -f "$root/$verify.failed" ]; then
     failed+=("$(cat "$root/$verify.failed")")
+    continue
+  fi
+  if [ ! -f "$root/$verify.result" ]; then
+    echo "$verify: resultファイルなし——ワーカー異常" >&2
+    failed+=("$verify/worker")
+    continue
+  fi
+  result_lines=$(wc -l <"$root/$verify.result")
+  if [ "$result_lines" -ne 2 ]; then
+    echo "$verify: first/restart両phaseの結果が揃っていません（${result_lines}行）——ワーカー異常" >&2
+    failed+=("$verify/incomplete")
   fi
 done
 

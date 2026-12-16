@@ -237,6 +237,7 @@
 - [ ] **E34 乱択の検証で新規Randomをループ内生成していないか**：`RandomSource.create(seed)`をシード連番で毎回newすると、java.util.Randomの初回出力はシード相関が強く小さいboundでは殆ど同じ値になり、ローテーションの網羅検証が「samples=1」で空洞化する。単一のRandomSourceを連続利用するか（既出事例：#346実装でvs22の翁ローテーション検証が空洞化——failで検出）
 
 - [ ] **E35 バックグラウンドworker関数内でset -eのまま非ゼロを返しうるwaitやkillを呼んでいないか**：`f &`で並列化した関数は、killした対象のwaitが必ず非ゼロを返すため、set -eのままでは結果を書く前に関数ごと死に、スケジューラが「worker完了」と誤認して早期に畳まれる。worker冒頭でset +eとし最後の結果分析で失敗を検出するか、`wait ... || status=$?`の形にする（既出事例：#339並列化の初回実機で全workerが結果ファイル未記入のまま死亡）
+- [ ] **E36 並列Gradle実行でbuild出力を書き換え合わないか**：複数の`gradlew runServer`を同時に起動するとき、compile/processResourcesやModDevのprepare系taskが`build/`へ同時書込みすると、datapack欠損や中途half writeで検証が偽failする。並列前に`classes writeServerLegacyClasspath prepareServerRun`を直列で最新化し、worker側では少なくとも`-x processResources`を付けるか（既出事例：VS回帰並行実行でbuild/resources書換え競合——#339でguard追加）
 
 
 ## U. 画面・UI（画面系PRでは必須——HG-0109c）
@@ -411,6 +412,7 @@
 | E33 メソッド挿入時のjavadoc分断 | #344・#345実装で2連続検出した、アンカー挿入が既存文書をメソッドから剥がす型 | 2026-12-16 |
 | E34 乱択検証の新規Randomループ生成 | #346実装で検出した、初回出力のシード相関で網羅検証が空洞化する型 | 2026-12-16 |
 | E35 worker内set -e + 非ゼロwait | #339並列化の初回実機で検出した、バックグラウンド関数が結果を書かず死ぬ型。workerはset +eで進み抜き結果分析で失敗を検出する | 2026-12-16 |
+| E36 並列Gradleのbuild出力競合 | VS回帰並行実行で検出済みの、複数Gradleがbuild/resourcesを書き換え合いdatapack欠損の偽failを出す型。並列前の直列preflightとworker側processResources除外で防ぐ | 2026-12-17 |
 | D110/D111 checklist本文復元、D112 計測分解のgameplay原子性、D113 閾値効果の強さ変更/解除区別 | HG-0107f実装レビューで検出した、D110/D111の本文落ちと、章クリア分解による通知二重化・decay/enemy強化の偽removedの型 | 2026-12-15 |
 | D114 計測用係数複写と実装済み効果inventory欠測 | HG-0107f実装レビューで検出した、measurement側のrate複写と、素材の精range・待ちぼうけの獣speed/damage・resident scope限定を落とす型 | 2026-12-15 |
 | D115 数値0の真偽値fallback潰し、D116 時系列環境状態の1行潰し | HG-0107h実装レビューで検出した、wall_ms/molder.valueの0欠損化と、`config.state`更新系列を先頭1行でA-2分母判定する型 | 2026-12-15 |

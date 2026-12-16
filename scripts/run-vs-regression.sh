@@ -9,12 +9,13 @@
 # 単一シードの偶然合格を疑うときは別シードでも地形系を実行する:
 # UNDERSTORY_REGRESSION_SEED=<seed> scripts/run-vs-regression.sh vs08 vs09 vs13
 #
-# 並列実行（Issue #339）——ワーカー数は UNDERSTORY_REGRESSION_WORKERS（既定2）。
+# 並列実行（Issue #339）——ワーカー数は UNDERSTORY_REGRESSION_WORKERS（既定4）。
 # 各スロットは専用port（25600+スロット番号）を使い、1スロット1suiteなので衝突しない。
 # gradleはbusy daemonを再利用せず別daemonを立てるため、同時起動はそのままスケールする（スパイク実証済み）。
 # 1を指定すると直列——診断時の再現用。全件を1プロセスで見たいときに使う。
-# 既定2は保守的な選択——負荷感受でないsuite群はworkers=4でも実験上は通ったが、
-# フレーク1件の調査コストは待ち時間の節約を大きく上回る。速さが要るときは利用者が明示的に上げる。
+# 並列前にclasses/writeServerLegacyClasspath/prepareServerRunを直列で最新化し、
+# 各runServerではprocessResourcesを除外する。並列gradleがbuild/resourcesを書き換え合う
+# 偽failを防ぐためのガードで、CIでは4 vCPU競合を避けるworkers=2を明示指定する。
 # 負荷感受が実証されたsuiteはUNDERSTORY_LOAD_SENSITIVE_VSで直列化されるため、
 # ワーカー数を上げてもそれらは並列化されない。
 set -euo pipefail
@@ -56,7 +57,7 @@ for verify in "${verifications[@]}"; do
   fi
 done
 
-workers="${UNDERSTORY_REGRESSION_WORKERS:-2}"
+workers="${UNDERSTORY_REGRESSION_WORKERS:-4}"
 if ! [[ "$workers" =~ ^[0-9]+$ ]] || [ "$workers" -lt 1 ]; then
   echo "UNDERSTORY_REGRESSION_WORKERS は1以上の整数で指定する（got: $workers）" >&2
   exit 2
@@ -64,6 +65,13 @@ fi
 
 root="$PWD/mod/run-regression"
 mkdir -p "$root"
+
+parallel_gradle_args=()
+if [ "$workers" -gt 1 ] && [ "${#parallel_vs[@]}" -gt 1 ]; then
+  echo "== 並列実行前にGradleのserver実行前提を直列で最新化 =="
+  scripts/gradle-run.sh classes writeServerLegacyClasspath prepareServerRun -PunderstoryRunDir="$root/.gradle-preflight"
+  parallel_gradle_args=(-x processResources)
+fi
 
 kill_disposable_server() {
   local run_dir="$1"
@@ -91,7 +99,7 @@ run_one_suite() {
   printf 'level-seed=%s\nserver-port=%s\n' "${UNDERSTORY_REGRESSION_SEED:-3147572265840194426}" "$port" >"$run_dir/server.properties"
   : >"$log"
 
-  VERIFY="$verify" JAVA_TOOL_OPTIONS="-Dunderstory.verificationHalt=false ${JAVA_TOOL_OPTIONS:-}" scripts/gradle-run.sh runServer -PunderstoryRunDir="$run_dir" >"$log" 2>&1 &
+  VERIFY="$verify" JAVA_TOOL_OPTIONS="-Dunderstory.verificationHalt=false ${JAVA_TOOL_OPTIONS:-}" scripts/gradle-run.sh runServer -PunderstoryRunDir="$run_dir" "${parallel_gradle_args[@]}" >"$log" 2>&1 &
   local runner_pid=$!
   local deadline=$((SECONDS + 180))
   local stopped_after_result=false
