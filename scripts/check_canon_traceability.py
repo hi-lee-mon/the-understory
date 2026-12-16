@@ -28,7 +28,7 @@ LORE_DIRS = [
 ]
 PLACEMENT_DIR = ROOT / "mod/src/main/resources/data/understory/understory_content/placements"
 # 検証用override rootは正典対象外
-LINT_SCOPES = ("TX-00-", "TX-01-")
+LINT_SCOPES = ("TX-00-", "TX-01-", "TX-VIL-SER")
 # v1で書物lint（lore_pages）の対象とする正典種別。
 BOOK_TYPES = {"書物", "紙片", "レコード", "フレーバー"}
 # placements（配置JSON）で実装される正典種別の接頭辞。落書き=環境文字、拾得物=salvage object。
@@ -38,10 +38,23 @@ PLACEMENT_TYPE_PREFIXES = ("落書き", "拾得物")
 # フレーバーは2系統の実装形を持つ——lore page型（TX-01-FLV系）は書物突合が自動で効き、
 # アイテム説明文型（TX-00-FLV01——OriginData.flavor）は配置JSONのflavor本文がhaystackへ乗る。
 # いずれも行単位走査でカバーできるため走査対象へ含める。
-KNOWN_UNCOVERED_PREFIXES = ("語り", "ノミ", "セリフ", "図鑑", "フレーバー")
+KNOWN_UNCOVERED_PREFIXES = ("語り", "ノミ", "セリフ", "図鑑", "フレーバー", "住人セリフ")
 # 語り系行のうち実装がないことが確定している行。行頭一致で登録し、lintは報告するがfailにしない。
 # 機構自体が未設計・未実装の行はlint PRで黙って作らない——個別Issueで設計する honesty 機構。
 KNOWN_UNCOVERED_LINES = {
+}
+# TX-ID単位で丸ごと未実装が確定している行。スポーン自体の不存在・別機構・将来章所属など、
+# 行ごとの理由ではなく構造的な未実装はこちらへ登録する（行単位台帳を30件並べるより正直な台帳）。
+KNOWN_UNCOVERED_IDS = {
+    "TX-VIL-SER04": "灯台守は救出対象が将来章の存在——第1章スコープ外（救出後に接続）",
+    "TX-VIL-SER05": "祭囃子は第3章の救出対象——将来章スコープ",
+    "TX-VIL-SER06": "鍛冶師は第4章の救出対象——将来章スコープ",
+    "TX-VIL-SER07": "歌姫は救出対象が将来章の存在——将来章スコープ",
+    "TX-VIL-SER08": "縁の民は気配級（会話を持たない）設計との整合が要る（Issue #354で追跡）",
+    "TX-VIL-SER09": "名を持たない住人の配置・スポーン自体が未存在（Issue #354で追跡）",
+    "TX-VIL-SER10": "着弾物への反応定型は対話でなく村イベント系の別機構（Issue #354で追跡）",
+    "TX-VIL-SER11": "原案の守の村出現スポーン（「拾う」結末後）が未実装（Issue #354で追跡）",
+    "TX-VIL-SER12": "捨て場の番人（現実側の縁の地）の配置が未存在（Issue #354で追跡）",
 }
 # lore_pagesに載らない正典IDの実装場所を手動で登録する正本（自転車棚ではなく実装済みの事実の台帳）。
 # key: TX-ID, value: 実装場所の説明。ここにあるIDはcanon-missing-implの対象から外れる。
@@ -247,7 +260,7 @@ def check_narrative_coverage(canon, haystack, failures, gaps):
                 continue
             if needle in haystack:
                 continue
-            registered = next(
+            registered = KNOWN_UNCOVERED_IDS.get(txid) or next(
                 (reason for prefix, reason in KNOWN_UNCOVERED_LINES.items() if needle.startswith(normalize_line(prefix))),
                 None,
             )

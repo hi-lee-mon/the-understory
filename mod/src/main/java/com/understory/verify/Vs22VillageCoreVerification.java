@@ -119,6 +119,7 @@ public final class Vs22VillageCoreVerification {
             materializeVillage(check, level);
             verifyStructures(check, level);
             verifyNpcs(check, level);
+        verifyVillagerDialogue(check, level, players);
             verifyBooksAndArrival(check, level, players);
             verifyJournalCopy(check, server, level, players, testCopies, progress);
             verifyExistingVillageFeatures(check, level);
@@ -262,6 +263,96 @@ public final class Vs22VillageCoreVerification {
     private static void verifyNpcs(VerificationChecker check, ServerLevel level) {
         checkNpc(check, level, "village_elder_post", "village_elder", "拾い人の翁");
         checkNpc(check, level, "village_scrap_child_post", "scrap_child", "拾い子");
+    }
+
+    // TX-VIL-SER01/02——初回は挨拶行、以後はローテーション。物語反応は解禁状態で発火が分かれる。
+    private static void verifyVillagerDialogue(VerificationChecker check, ServerLevel level, List<ServerPlayer> players) {
+        Villager elder = findNpc(level, "village_elder_post", "village_elder");
+        Villager child = findNpc(level, "village_scrap_child_post", "scrap_child");
+        check.expect(elder != null && child != null, "対話検証のために翁と拾い子が実体化されている");
+        if (elder == null || child == null) {
+            return;
+        }
+        ServerPlayer talker = VerificationPlayers.realPlayer(level, "vs22_dialogue");
+        players.add(talker);
+        level.addNewPlayer(talker);
+        VerificationPlayers.CapturingPackets packets = VerificationPlayers.CapturingPackets.install(level.getServer(), talker);
+
+        // 初回——翁の挨拶は村の原点を語る正典行。
+        VillageContentService.onEntityInteract(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
+                talker, net.minecraft.world.InteractionHand.MAIN_HAND, elder));
+        check.expect("拾い人の翁「ここは、捨てられた者が拾った村だよ。あんたも、その一人さ。」".equals(packets.lastSystemChatContent()),
+                "初回の対話でTX-VIL-SER01の挨拶行が返る actual=" + packets.lastSystemChatContent());
+
+        // 二度目——ローテーション。挨拶ではなくプール構成員（日常または伏線）が返る。
+        VillageContentService.onEntityInteract(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
+                talker, net.minecraft.world.InteractionHand.MAIN_HAND, elder));
+        String second = packets.lastSystemChatContent();
+        java.util.Set<String> elderPool = java.util.Set.of(
+                "拾い人の翁「家が増えるたび、集まる者が増える。——いい村だろう。」",
+                "拾い人の翁「村のことなら何でも聞いてくれ。外のことは、おれもよく知らない。」",
+                "拾い人の翁「あんたが連れてきた人が増えるたび、灯りがひとつ増えるんだよ。」");
+        check.expect(second != null && elderPool.contains(second),
+                "二度目はローテーションの構成員が返る actual=" + second);
+
+        // 救出前——物語反応のゲートは閉じている。サンプリングで灯り行が出ないことを確認する。
+        check.expect(!com.understory.village.VillagerDialogueService.unlocked(
+                com.understory.village.VillagerDialogueService.Gate.RESCUED, talker),
+                "救出前の世界ではRESCUEDゲートが閉じている");
+        java.util.Set<String> elderSamples = new java.util.LinkedHashSet<>();
+        net.minecraft.util.RandomSource elderRandom = net.minecraft.util.RandomSource.create(42L);
+        for (int i = 0; i < 200; i++) {
+            com.understory.village.VillagerDialogueService.rotationLine("village_elder", talker,
+                    elderRandom).ifPresent(elderSamples::add);
+        }
+        check.expect(elderSamples.stream().noneMatch(line -> line.contains("灯りがひとつ増えるんだよ"))
+                        && elderSamples.stream().anyMatch(line -> line.contains("いい村だろう"))
+                        && elderSamples.stream().anyMatch(line -> line.contains("よく知らない")),
+                "救出前のローテーションに物語反応が混ざらず日常と伏線が出る samples=" + elderSamples.size());
+
+        // 拾い子——初回は確定口癖の挨拶。関係行（月見翁の口癖への言及）がローテーションに入る。
+        VillageContentService.onEntityInteract(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
+                talker, net.minecraft.world.InteractionHand.MAIN_HAND, child));
+        check.expect("拾い子「これ、あんたの世界から流れてきたやつだよ！」".equals(packets.lastSystemChatContent()),
+                "初回の対話でTX-VIL-SER02の挨拶行が返る actual=" + packets.lastSystemChatContent());
+        java.util.Set<String> childSamples = new java.util.LinkedHashSet<>();
+        net.minecraft.util.RandomSource childRandom = net.minecraft.util.RandomSource.create(42L);
+        for (int i = 0; i < 200; i++) {
+            com.understory.village.VillagerDialogueService.rotationLine("scrap_child", talker,
+                    childRandom).ifPresent(childSamples::add);
+        }
+        check.expect(childSamples.stream().anyMatch(line -> line.contains("もうすぐ』って言ってる"))
+                        && childSamples.stream().noneMatch(line -> line.contains("届くかなあ")),
+                "拾得登録前は関係行が出て物語反応は出ない samples=" + childSamples.size());
+
+        // 拾得の登録後——拾い子の物語反応が解禁されローテーションへ合流する。
+        check.expect(!com.understory.village.VillagerDialogueService.unlocked(
+                com.understory.village.VillagerDialogueService.Gate.REGISTERED_SALVAGE, talker),
+                "登録前はREGISTERED_SALVAGEゲートが閉じている");
+        talker.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(),
+                talker.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).withRegisteredSalvage("understory:test_salvage"));
+        check.expect(com.understory.village.VillagerDialogueService.unlocked(
+                com.understory.village.VillagerDialogueService.Gate.REGISTERED_SALVAGE, talker),
+                "拾得登録でREGISTERED_SALVAGEゲートが開く");
+        java.util.Set<String> unlockedSamples = new java.util.LinkedHashSet<>();
+        net.minecraft.util.RandomSource unlockedRandom = net.minecraft.util.RandomSource.create(42L);
+        for (int i = 0; i < 200; i++) {
+            com.understory.village.VillagerDialogueService.rotationLine("scrap_child", talker,
+                    unlockedRandom).ifPresent(unlockedSamples::add);
+        }
+        check.expect(unlockedSamples.stream().anyMatch(line -> line.contains("届くかなあ")),
+                "登録後のローテーションに物語反応が合流する samples=" + unlockedSamples.size());
+    }
+
+    private static Villager findNpc(ServerLevel level, String anchorName, String role) {
+        Position anchor = anchor(anchorName);
+        if (anchor == null) {
+            return null;
+        }
+        List<Villager> matches = level.getEntitiesOfClass(Villager.class,
+                new AABB(new BlockPos(anchor.x(), anchor.y(), anchor.z())).inflate(8.0D, 6.0D, 8.0D),
+                villager -> role.equals(VillageNpcService.roleOf(villager)) && !villager.isRemoved());
+        return matches.isEmpty() ? null : matches.getFirst();
     }
 
     private static void checkNpc(VerificationChecker check, ServerLevel level, String anchorName, String role, String displayName) {

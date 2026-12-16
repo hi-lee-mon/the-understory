@@ -40,10 +40,6 @@ import java.util.UUID;
 
 /** VS-22：村到達・固定NPC対話・器の接触点・手記写しの最小結線。 */
 public final class VillageContentService {
-    private static final String ELDER_FIRST = "ここは、捨てられた者が拾った村だよ。あんたも、その一人さ。";
-    private static final String ELDER_REPEAT = "家が増えるたび、集まる者が増える。——いい村だろう。";
-    private static final String CHILD_FIRST = "これ、あんたの世界から流れてきたやつだよ！";
-    private static final String CHILD_REPEAT = "棚の物、全部ひとつずつ由来があるんだからね。";
     private static final String COPY_INTRO = "これは、あんたより先に進んだ拾い人の手記の写しだ。　はじめてここに来たときの気配は分からない——でも、物語は読める。";
 
     private VillageContentService() {
@@ -80,7 +76,8 @@ public final class VillageContentService {
             }
         }
         player.setData(UnderstoryAttachments.PLAYER_VILLAGE.get(), state.withJournalReceived());
-        player.sendSystemMessage(Component.literal("拾い人の翁「" + ELDER_FIRST + "」"));
+        VillagerDialogueService.firstLine("village_elder")
+                .ifPresent(line -> player.sendSystemMessage(Component.literal(line)));
     }
 
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
@@ -93,15 +90,18 @@ public final class VillageContentService {
         }
         event.setCanceled(true);
         PlayerVillageState state = player.getData(UnderstoryAttachments.PLAYER_VILLAGE.get());
+        boolean first;
         if ("village_elder".equals(role)) {
-            boolean first = !state.elderMet();
+            first = !state.elderMet();
             player.setData(UnderstoryAttachments.PLAYER_VILLAGE.get(), state.withElderMet());
-            player.sendSystemMessage(Component.literal("拾い人の翁「" + (first ? ELDER_FIRST : ELDER_REPEAT) + "」"));
         } else {
-            boolean first = !state.scrapChildMet();
+            first = !state.scrapChildMet();
             player.setData(UnderstoryAttachments.PLAYER_VILLAGE.get(), state.withScrapChildMet());
-            player.sendSystemMessage(Component.literal("拾い子「" + (first ? CHILD_FIRST : CHILD_REPEAT) + "」"));
         }
+        Optional<String> line = first
+                ? VillagerDialogueService.firstLine(role)
+                : VillagerDialogueService.rotationLine(role, player, villager.getRandom());
+        line.ifPresent(value -> player.sendSystemMessage(Component.literal(value)));
     }
 
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {

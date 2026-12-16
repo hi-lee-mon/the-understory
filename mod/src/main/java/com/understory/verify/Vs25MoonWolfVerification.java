@@ -107,7 +107,7 @@ public final class Vs25MoonWolfVerification {
                     "対峙前の接近でTX-01-SER02の正典本文が出る actual="
                             + player.getData(com.understory.attachment.UnderstoryAttachments.PLAYER_NOMI.get()).lastMessage());
             java.util.Optional<net.minecraft.network.chat.Component> preRescueLine =
-                    com.understory.village.MoonForestContentService.elderInteractionLine(server, net.minecraft.util.RandomSource.create(42L));
+                    com.understory.village.MoonForestContentService.elderInteractionLine(player, net.minecraft.util.RandomSource.create(42L));
             check.expect(preRescueLine.isPresent()
                             && preRescueLine.get().getString().equals("月見翁「摘みに来る人へ　もうすぐですよ」"),
                     "救出前の翁は待ちの台詞を返す");
@@ -426,13 +426,27 @@ public final class Vs25MoonWolfVerification {
 
             // TX-VIL-SER03——救出後の翁は同じ口癖の転位形か農園の実りの行を返す。救出前の待ちの台詞のままではない。
             java.util.Optional<net.minecraft.network.chat.Component> postRescueLine =
-                    com.understory.village.MoonForestContentService.elderInteractionLine(server, net.minecraft.util.RandomSource.create(42L));
+                    com.understory.village.MoonForestContentService.elderInteractionLine(player, net.minecraft.util.RandomSource.create(42L));
             boolean postRescueCanon = postRescueLine.isPresent()
                     && (postRescueLine.get().getString().equals("月見翁「もうすぐですよ。——今度は、ほんとうにもうすぐですよ。」")
-                    || postRescueLine.get().getString().equals("月見翁「この実は、あんたが届けてくれた種でできました。」"));
+                    || postRescueLine.get().getString().equals("月見翁「この実は、あんたが届けてくれた種でできました。」")
+                    || postRescueLine.get().getString().equals("月見翁「待つのは得意でねえ。……ああ、得意です。」"));
             check.expect(postRescueCanon,
                     "救出後の翁はTX-VIL-SER03の転位した口癖か実りの行を返す actual="
                             + postRescueLine.map(net.minecraft.network.chat.Component::getString).orElse("empty"));
+
+            // TX-VIL-SER01・物語反応——救出後はRESCUEDゲートが開き、村の長のローテーションへ灯り行が合流する。
+            check.expect(com.understory.village.VillagerDialogueService.unlocked(
+                    com.understory.village.VillagerDialogueService.Gate.RESCUED, player),
+                    "救出後はRESCUEDゲートが開く");
+            java.util.Set<String> elderSamples = new java.util.LinkedHashSet<>();
+            net.minecraft.util.RandomSource elderRandom = net.minecraft.util.RandomSource.create(42L);
+            for (int i = 0; i < 200; i++) {
+                com.understory.village.VillagerDialogueService.rotationLine("village_elder", player,
+                        elderRandom).ifPresent(elderSamples::add);
+            }
+            check.expect(elderSamples.stream().anyMatch(line -> line.contains("灯りがひとつ増えるんだよ")),
+                    "救出後の村の長のローテーションにTX-VIL-SER01の物語反応が合流する samples=" + elderSamples.size());
             com.understory.village.MoonForestContentService.onEntityInteract(
                     new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
                             player, net.minecraft.world.InteractionHand.MAIN_HAND, rescuedElder));
