@@ -8,8 +8,13 @@
 - text-mismatch: 正典本文と実装テキストが一致しない
 を検出する。第1章スコープ（TX-00/TX-01）をlint対象とする。
 v1の実装対象は lore_pages（書物系）と placements のうちTX-ID接頭辞を持つもの（GRF環境文字・
-CIP拾得物・F/REC配置——配置はファイル名がcanon IDを背負う）。NOMI/SER（語り=コード実装）は
-v1では対象外——既知の隙間として対応表へ記録する。
+CIP拾得物・F/REC配置——配置はファイル名がcanon IDを背負う）。
+
+v2（Issue #317/#343）では語り系行（語り/ノミ/セリフ/図鑑）を行単位でカバーする。
+canon本文から発話行を抽出し、本番Java（verifyパッケージを除く）とresources JSONの
+正規化済み本文から部分一致を探す。検証コードの期待値だけに存在する行は実装とみなさない——
+本番コードに無い行は「テストがあっても未実装」として報告する。予告語りのvariants表
+（→NN行のノミ語り・声の断片）も同じ方式で検査する。
 """
 import json
 import re
@@ -29,15 +34,20 @@ BOOK_TYPES = {"書物", "紙片", "レコード", "フレーバー"}
 # placements（配置JSON）で実装される正典種別の接頭辞。落書き=環境文字、拾得物=salvage object。
 PLACEMENT_TYPE_PREFIXES = ("落書き", "拾得物")
 # lore_pagesでもplacementsでもカバーしない種別（語り・台詞=コード実装、図鑑=編纂機構）。
-# Java文字列/コード側の本文突合はlint v1の対象外——対応表では既知の隙間として記録し、精査・lint拡張はIssue #317で追跡する。
+# lint v2では行単位の実装突合を行う——対応表の状態は行カバー結果から計算する。
 KNOWN_UNCOVERED_PREFIXES = ("語り", "ノミ", "セリフ", "図鑑")
+# 語り系行のうち実装がないことが確定している行。行頭一致で登録し、lintは報告するがfailにしない。
+# 機構自体が未設計・未実装の行はlint PRで黙って作らない——個別Issueで設計する honesty 機構。
+KNOWN_UNCOVERED_LINES = {
+    # TX-00-NOMI01⑦——共同ゴミ箱帰還のフォールバック。機構の調査から必要（Issue #344で追跡）。
+    "箱が無くても、村の共同ゴミ箱から帰れる": "紛失フォールバック未実装（Issue #344で追跡）",
+    # TX-00-NOMI01⑪——問いかけ機構自体が存在しない。入力経路の設計から必要（Issue #345で追跡）。
+    "待ってたのは……まあ、あんたみたいな、誰かだよ": "問いかけ機構なし（Issue #345で追跡）",
+}
 # lore_pagesに載らない正典IDの実装場所を手動で登録する正本（自転車棚ではなく実装済みの事実の台帳）。
 # key: TX-ID, value: 実装場所の説明。ここにあるIDはcanon-missing-implの対象から外れる。
 MANUAL_IMPL_REGISTRY = {
     "TX-01-F07": "結末綴じの器——blank_final_page機構（chapter01_schemaのfinal_page/結末ライフサイクル）で実装",
-    # 導入語りはNomiService.javaの文字列リテラルで実装済みを確認（「拾い人が来た」「捨てられたものが流れ着く場所」等）。
-    # 本文の完全一致突合はコード側lint拡張（Issue #317）で行う。
-    "TX-00-NOMI01": "導入語り——nomi/NomiService.javaの台詞リテラルで実装",
 }
 
 # 正典の叙述を根拠に持つが正典台帳の独立行ではない実装（impl-extra）。canon_idは付けず、
@@ -91,9 +101,9 @@ def extract_canon():
             if "【頁" in cell:
                 text = cell
                 break
-        # 頁マーカーがない行（序章落書き等）——docs/52の実文台帳は TX-ID/題名/種別/書き手/本文/読了時間/注記
-        # の列順で、本文はindex 4に入る。種別が既知の配置・書物系のときだけfallbackする（他表の誤拾いを防ぐ）。
-        if not text and len(cells) > 4 and cells[2].startswith(PLACEMENT_TYPE_PREFIXES + tuple(BOOK_TYPES)):
+        # 頁マーカーがない行（序章落書き・TX-00-NOMI01等）——docs/52の実文台帳は TX-ID/題名/種別/書き手/本文/読了時間/注記
+        # の列順で、本文はindex 4に入る。種別が既知の配置・書物・語り系のときだけfallbackする（他表の誤拾いを防ぐ）。
+        if not text and len(cells) > 4 and cells[2].startswith(PLACEMENT_TYPE_PREFIXES + tuple(BOOK_TYPES) + KNOWN_UNCOVERED_PREFIXES):
             text = cells[4]
         entries[txid] = {"title": cells[1] if len(cells) > 1 else "", "type": cells[2] if len(cells) > 2 else "", "text": text}
     return entries
@@ -145,6 +155,123 @@ def extract_implementation():
                 "path": str(path.relative_to(ROOT)),
             }
     return entries
+
+
+QUOTE_SEGMENT = re.compile(r"「([^」]+)」")
+STAGE_DIRECTION = re.compile(r"（[^）]*）")
+PREVIEW_VARIANT_ROW = re.compile(r"^\|\s*→(\d+)（")
+
+
+def extract_narrative_lines(text):
+    """canon本文セルから発話行を抽出する（語り/ノミ/セリフ/図鑑用）。
+
+    - 全角括弧の舞台指示を除く（（近づく者を見て）等は実装対象の文ではない）
+    - 【頁N】マーカーで頁へ分割する
+    - 「...」引用があれば引用片を、なければ残り本文自体を行とする
+    """
+    stripped = STAGE_DIRECTION.sub("", text)
+    lines = []
+    for chunk in PAGE_MARKER.split(stripped):
+        chunk = chunk.strip()
+        if not chunk:
+            continue
+        quotes = QUOTE_SEGMENT.findall(chunk)
+        if quotes:
+            lines.extend(quotes)
+        else:
+            lines.append(chunk)
+    return lines
+
+
+def extract_preview_variants():
+    """docs/52のvariants表（| →NN（条件） | ノミの語り | 声の断片 | ...）を抽出する。
+    returns {章番号str: {narrator, voice}}——声の断片が非テキスト演出（→05）の行はvoice空になる。"""
+    variants = {}
+    for line in CANON_DOC.read_text(encoding="utf-8").splitlines():
+        m = PREVIEW_VARIANT_ROW.match(line)
+        if not m:
+            continue
+        cells = [c.strip() for c in line.split("|")[1:-1]]
+        narrator = cells[1] if len(cells) > 1 else ""
+        voice_cell = cells[2] if len(cells) > 2 else ""
+        voice_match = QUOTE_SEGMENT.search(voice_cell)
+        variants[m.group(1)] = {
+            "narrator": narrator,
+            "voice": voice_match.group(1) if voice_match else "",
+        }
+    return variants
+
+
+def scan_production_haystack():
+    """本番実装の正規化済み本文（java production + resources json）を返す。
+
+    verifyパッケージは除く——検証の期待値にだけ存在する行を実装済みと誤認しないため。
+    空白・引用符・加算記号を除くので、Javaの文字列連接をまたいでも部分一致する。
+    長い日本語行の偶発的一致は実質起きない——lint用途の意図的に寛容な正規化。
+    """
+    parts = []
+    for path in sorted((ROOT / "mod/src/main/java").rglob("*.java")):
+        if "/verify/" in str(path):
+            continue
+        parts.append(path.read_text(encoding="utf-8"))
+    for path in sorted((ROOT / "mod/src/main/resources").rglob("*.json")):
+        parts.append(path.read_text(encoding="utf-8"))
+    blob = re.sub(r"\s+", "", "\n".join(parts))
+    return blob.replace('"', "").replace("+", "")
+
+
+def normalize_line(line):
+    return re.sub(r"\s+", "", line)
+
+
+def check_narrative_coverage(canon, failures, gaps):
+    """語り系行の実装カバーを検査する。returns {txid: {total, missing, known_missing}}"""
+    haystack = scan_production_haystack()
+    coverage = {}
+    total_extracted = 0
+    for txid, row in canon.items():
+        if not row["type"].startswith(KNOWN_UNCOVERED_PREFIXES):
+            continue
+        lines = extract_narrative_lines(row["text"])
+        total_extracted += len(lines)
+        missing = []
+        known_missing = []
+        for line in lines:
+            needle = normalize_line(line)
+            if not needle:
+                continue
+            if needle in haystack:
+                continue
+            registered = next(
+                (reason for prefix, reason in KNOWN_UNCOVERED_LINES.items() if needle.startswith(normalize_line(prefix))),
+                None,
+            )
+            if registered:
+                known_missing.append(f"{needle[:24]}…——{registered}" if len(needle) > 24 else f"{needle}——{registered}")
+            else:
+                missing.append(needle[:40])
+        coverage[txid] = {"total": len(lines), "missing": missing, "known_missing": known_missing}
+        for line in missing:
+            failures.append(f"narrative-missing-impl: {txid}（{row['title']}）の行が実装に存在しない: {line}")
+        for line in known_missing:
+            gaps.append(f"narrative-known-gap: {txid}（{row['title']}）: {line}")
+
+    # 予告variants——ノミの語り（方角）と声の断片をpreview_pages実装から探す。
+    variants = extract_preview_variants()
+    total_extracted += len(variants)
+    for target, row in sorted(variants.items()):
+        narrator = normalize_line(row["narrator"])
+        if narrator and narrator not in haystack:
+            failures.append(f"narrative-missing-impl: 予告variants →{target} のノミ語りが実装に存在しない: {narrator[:40]}")
+        voice = normalize_line(row["voice"])
+        if voice and voice not in haystack:
+            failures.append(f"narrative-missing-impl: 予告variants →{target} の声の断片が実装に存在しない: {voice[:40]}")
+
+    # 抽出が壊れると全件素通しでpassしてしまう——件数の下限で空振りを防ぐ。
+    # TX-00-NOMI01だけで13以上、全体で20を大きく超えるはず。閾値を下げるときは理由を書く。
+    if total_extracted < 20:
+        failures.append(f"narrative-extraction-suspicious: 語り行の抽出が{total_extracted}件しかない——抽出器の故障疑い")
+    return coverage
 
 
 def main():
@@ -213,6 +340,7 @@ def main():
                 )
 
     gaps = []
+    narrative_coverage = check_narrative_coverage(canon, failures, gaps)
     for txid, row in canon.items():
         if txid in MANUAL_IMPL_REGISTRY:
             continue
@@ -231,15 +359,16 @@ def main():
 
     uncovered = [
         txid for txid, row in canon.items()
-        if row["type"].startswith(KNOWN_UNCOVERED_PREFIXES) and txid not in MANUAL_IMPL_REGISTRY
+        if row["type"].startswith(KNOWN_UNCOVERED_PREFIXES)
+        and (narrative_coverage.get(txid, {}).get("missing") or narrative_coverage.get(txid, {}).get("known_missing"))
     ]
 
     if "--report" in sys.argv:
         print(f"canon entries (scope): {len(canon)}")
         print(f"impl files: {len(impl)} / mapped: {len(canon_by_id)}")
         print(f"placement files (TX): {len(placements)} / mapped: {len(placement_by_canon)}")
-        print(f"known uncovered types (語り等): {len(uncovered)}: {uncovered}")
-        write_traceability_table(canon, canon_by_id, placement_by_canon, impl, placements, uncovered)
+        print(f"narrative rows with gaps: {len(uncovered)}: {uncovered}")
+        write_traceability_table(canon, canon_by_id, placement_by_canon, impl, placements, narrative_coverage)
 
     for gap in gaps:
         print(f"  known gap: {gap}")
@@ -260,7 +389,7 @@ def main():
 TABLE_PATH = ROOT / "work" / "canon" / "traceability_table.md"
 
 
-def write_traceability_table(canon, canon_by_id, placement_by_canon, impl, placements, uncovered):
+def write_traceability_table(canon, canon_by_id, placement_by_canon, impl, placements, narrative_coverage):
     """canon→実装→配置の対応表を生成する。第1章分の現状台帳（HG-0109a受入条件）。"""
     lines = [
         "# 正典トレーサビリティ対応表（第1章スコープ: TX-00/TX-01）",
@@ -278,8 +407,16 @@ def write_traceability_table(canon, canon_by_id, placement_by_canon, impl, place
             status = "手動台帳: " + MANUAL_IMPL_REGISTRY[txid]
         elif txid in KNOWN_CANON_GAPS:
             status = "既知のずれ: " + KNOWN_CANON_GAPS[txid]
-        elif txid in uncovered:
-            status = "既知の隙間（語り=コード実装・v1対象外）"
+        elif txid in narrative_coverage:
+            cover = narrative_coverage[txid]
+            if cover["missing"]:
+                status = f"**語り未実装あり**（{len(cover['missing'])}/{cover['total']}行）"
+            elif cover["known_missing"]:
+                status = f"語りlint通過・既知の隙間{len(cover['known_missing'])}行（{cover['total'] - len(cover['known_missing'])}行は実装確認）"
+            elif cover["total"] == 0:
+                status = "機構記述行（抽出可能な行なし——variants表は別途検査）"
+            else:
+                status = f"語りlint通過（{cover['total']}行すべて実装確認）"
         elif lore != "-" or placement != "-":
             status = "対応あり"
         else:

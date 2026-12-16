@@ -96,11 +96,41 @@ public final class Vs25MoonWolfVerification {
                 throw new IllegalStateException("moon wolf did not materialize");
             }
 
+            // TX-01-SER02（BD-01-039）：対峙前の接近で、ノミの様子見が正典本文で1度だけ出る。
+            com.understory.attachment.PlayerNomiState.Editor ser02State =
+                    player.getData(com.understory.attachment.UnderstoryAttachments.PLAYER_NOMI.get()).edit();
+            ser02State.setMet(true);
+            player.setData(com.understory.attachment.UnderstoryAttachments.PLAYER_NOMI.get(), ser02State.build());
+            com.understory.nomi.NomiService.evaluatePlayer(player, 900L);
+            check.expect("ノミ「……あの獣は、あんたを待ってるみたいだよ。襲ってはこない」".equals(
+                    player.getData(com.understory.attachment.UnderstoryAttachments.PLAYER_NOMI.get()).lastMessage()),
+                    "対峙前の接近でTX-01-SER02の正典本文が出る actual="
+                            + player.getData(com.understory.attachment.UnderstoryAttachments.PLAYER_NOMI.get()).lastMessage());
+            java.util.Optional<net.minecraft.network.chat.Component> preRescueLine =
+                    com.understory.village.MoonForestContentService.elderInteractionLine(server, net.minecraft.util.RandomSource.create(42L));
+            check.expect(preRescueLine.isPresent()
+                            && preRescueLine.get().getString().equals("月見翁「摘みに来る人へ　もうすぐですよ」"),
+                    "救出前の翁は待ちの台詞を返す");
+
             player.getInventory().add(new ItemStack(UnderstoryItems.PICKING_BASKET.get()));
             int[] elapsed = new int[]{0};
             advance(server, 1, elapsed);
             check.expect(data.state() == MoonWolfData.CombatState.ENGAGED && cycle.active(),
                     "摘み籠を持って大実の木のある丘中心へ近づくと対峙が始まる");
+
+            // SER02の否定例——対峙開始後に近づいたプレイヤーへは様子見が出ない（BD-01-039は対峙前の行）。
+            // 評価後すぐ除去する——アリーナ近傍に残すと後続の参加者カウント・幕間中断の検証入力を汚す。
+            ServerPlayer latecomer = VerificationPlayers.realPlayer(level, "vs25_ser02_late");
+            level.addNewPlayer(latecomer);
+            com.understory.attachment.PlayerNomiState.Editor lateState =
+                    latecomer.getData(com.understory.attachment.UnderstoryAttachments.PLAYER_NOMI.get()).edit();
+            lateState.setMet(true);
+            latecomer.setData(com.understory.attachment.UnderstoryAttachments.PLAYER_NOMI.get(), lateState.build());
+            latecomer.setPos(center.getX() + 30.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
+            com.understory.nomi.NomiService.evaluatePlayer(latecomer, 950L);
+            check.expect(!latecomer.getData(com.understory.attachment.UnderstoryAttachments.PLAYER_NOMI.get()).said("wolf_first_sight"),
+                    "対峙開始後の接近ではSER02が発火しない");
+            latecomer.discard();
             check.expect(wolf.getMaxHealth() == 200.0F, "月欠狼の換算HPは正典値200");
             verifyAttackDamageBands(check, wolf);
             verifyAttackStateMachine(check, level, player, wolf, center);
@@ -370,6 +400,43 @@ public final class Vs25MoonWolfVerification {
                 "光の帰還が完了すると撃破状態が共有台帳へ確定する");
         check.expect(findWolf(level) == null, "撃破後もアリーナと台座を殻として残し狼だけは残らない");
         check.expect(data.chargeStage() == 3, "空の月の充填は3段へ達する");
+
+        // TX-01-SER01＋TX-01-NOMI01（BD-01-052）：救出後に翁へ近づくと、会話が3段で逐次発火する。
+        Villager rescuedElder = findElder(level);
+        check.expect(rescuedElder != null, "救出後の翁が丘の縁にいる");
+        if (rescuedElder != null) {
+            player.moveTo(rescuedElder.getX() + 1.0D, rescuedElder.getY(), rescuedElder.getZ() + 1.0D, 0.0F, 0.0F);
+            long exchangeStart = 5000L;
+            com.understory.nomi.NomiService.evaluatePlayer(player, exchangeStart);
+            String firstLine = player.getData(com.understory.attachment.UnderstoryAttachments.PLAYER_NOMI.get()).lastMessage();
+            check.expect("月見翁「……ああ。摘みに来る人じゃなかった。だが、来てくれた。」".equals(firstLine),
+                    "救出後の接近で翁の一行が先に出る actual=" + firstLine);
+            // 間の否定側——3秒（60tick）経たないうちは応答へ進まない。会話の間は情感の要件で、飾りではない。
+            com.understory.nomi.NomiService.evaluatePlayer(player, exchangeStart + 30L);
+            check.expect(!player.getData(com.understory.attachment.UnderstoryAttachments.PLAYER_NOMI.get()).said("ser01_nomi"),
+                    "間が足りないうちはノミの応答へ進まない");
+            com.understory.nomi.NomiService.evaluatePlayer(player, exchangeStart + 61L);
+            String secondLine = player.getData(com.understory.attachment.UnderstoryAttachments.PLAYER_NOMI.get()).lastMessage();
+            check.expect("ノミ「待っていたのは、あんた一人じゃないよ。みんなだよ」".equals(secondLine),
+                    "間を置いてノミの応答が出る actual=" + secondLine);
+            com.understory.nomi.NomiService.evaluatePlayer(player, exchangeStart + 61L + 81L);
+            String thirdLine = player.getData(com.understory.attachment.UnderstoryAttachments.PLAYER_NOMI.get()).lastMessage();
+            check.expect("ノミ「摘みに来る人、じゃなかったね。……でも、会えてよかったと思うよ」".equals(thirdLine),
+                    "さらに間を置いてTX-01-NOMI01の正典本文が出る actual=" + thirdLine);
+
+            // TX-VIL-SER03——救出後の翁は同じ口癖の転位形か農園の実りの行を返す。救出前の待ちの台詞のままではない。
+            java.util.Optional<net.minecraft.network.chat.Component> postRescueLine =
+                    com.understory.village.MoonForestContentService.elderInteractionLine(server, net.minecraft.util.RandomSource.create(42L));
+            boolean postRescueCanon = postRescueLine.isPresent()
+                    && (postRescueLine.get().getString().equals("月見翁「もうすぐですよ。——今度は、ほんとうにもうすぐですよ。」")
+                    || postRescueLine.get().getString().equals("月見翁「この実は、あんたが届けてくれた種でできました。」"));
+            check.expect(postRescueCanon,
+                    "救出後の翁はTX-VIL-SER03の転位した口癖か実りの行を返す actual="
+                            + postRescueLine.map(net.minecraft.network.chat.Component::getString).orElse("empty"));
+            com.understory.village.MoonForestContentService.onEntityInteract(
+                    new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
+                            player, net.minecraft.world.InteractionHand.MAIN_HAND, rescuedElder));
+        }
 
         boolean firstPouch = hasItem(player, UnderstoryItems.SALVAGE_POUCH.get());
         boolean firstFragment = hasItem(player, UnderstoryItems.MOON_FRAGMENT.get());

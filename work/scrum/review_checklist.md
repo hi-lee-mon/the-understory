@@ -232,6 +232,7 @@
 - [ ] **E29 使い捨てserver停止はrunnerではなくJava子プロセスまで終わるか**：Gradle runnerをkillしても `runServer` のJava子プロセスが残り、削除/再作成されたrun dirやportを掴み続けないか。cwd一致でserver実プロセスへTERMし、grace後に同じcwd一致でKILLまで確認するか（既出事例：HG-0107e最終回帰でVS-40のJava serverがTERM後も残り、後続検証と同じbuild/run pathを掴む型を検出）
 - [ ] **E30 状態だけのfixtureが同伴実体を生成していないか**：検証のために `met`・所有・台帳flagだけを立てても、評価対象serviceが companion/NPC/body をensureして実体生成・位置引寄せ・命名復元まで行うことがある。fixture入力は attachment/SavedData だけと考えず、既存実体のsnapshotと新規生成実体の除去まで復元条件へ含めるか（既出事例：HG-0107c VS-43で `met=true` のmotion fixtureがNomi本体をensure生成し、attachment復元だけでは世界へ残る型を検出）
 - [ ] **E31 悪例selftestが前の悪例を戻してから次を検査しているか**：lint/検証scriptの悪例selftestで、前の破壊を修復しないまま次の悪例を重ねると、個別の検出能力ではなく最初の破壊を見ているだけになる。各悪例の前にclean fixtureへ戻し、1種類ずつfailすることを確認するか（既出事例：HG-0107g実装レビューで、悪例が連鎖して個別検出を証明できない型を検出）
+- [ ] **E32 検証用の一時プレイヤーが後続シナリオの入力へ残っていないか**：否定例やサブケースのために追加した fake player を評価後も配置したままにすると、参加者カウント・proximity 判定・全員離脱系の後続検証が壊れる。用途が終わった時点で即 `discard` し、終末の一括掃除へ委ねないか（既出事例：#343実装でSER02否定例の遅参プレイヤーがアリーナへ残り、2人参加HP scalingと幕間中断の検証が fail した）
 
 
 ## U. 画面・UI（画面系PRでは必須——HG-0109c）
@@ -402,6 +403,7 @@
 | D110 計測observerのblocking chunk待ち | HG-0107g実装レビューで検出した、`getChunk(..., false)` がticket付きchunkをmanagedBlockし、性能計測自身が転移burstを悪化させる型。完了確認は非blocking取得へ限定する | 2026-12-15 |
 | D111 client入力IDのcanonical化忘れ | HG-0107g実装レビューで検出した、`stick` と `minecraft:stick` の表記差でdedupを破られる型。registry照合後は正本文字列へ揃えて保存・比較する | 2026-12-15 |
 | E31 悪例selftestの汚染継続 | HG-0107g実装レビューで検出した、前の悪例を戻さず次の検査へ進むと個別検出能力を証明できない型。各悪例の前にclean fixtureへ戻す | 2026-12-15 |
+| E32 一時プレイヤーの後続シナリオ汚染 | #343実装で検出した、否定例用fake playerが参加者カウント・離脱判定へ残る型 | 2026-12-16 |
 | D110/D111 checklist本文復元、D112 計測分解のgameplay原子性、D113 閾値効果の強さ変更/解除区別 | HG-0107f実装レビューで検出した、D110/D111の本文落ちと、章クリア分解による通知二重化・decay/enemy強化の偽removedの型 | 2026-12-15 |
 | D114 計測用係数複写と実装済み効果inventory欠測 | HG-0107f実装レビューで検出した、measurement側のrate複写と、素材の精range・待ちぼうけの獣speed/damage・resident scope限定を落とす型 | 2026-12-15 |
 | D115 数値0の真偽値fallback潰し、D116 時系列環境状態の1行潰し | HG-0107h実装レビューで検出した、wall_ms/molder.valueの0欠損化と、`config.state`更新系列を先頭1行でA-2分母判定する型 | 2026-12-15 |
