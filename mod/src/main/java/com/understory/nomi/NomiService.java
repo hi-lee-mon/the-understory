@@ -592,6 +592,21 @@ public final class NomiService {
     }
 
     /**
+     * TX-00-NOMI01⑪：ノミへ直接手を伸ばした（話しかけた）ときの応答。
+     * 問いの形をゲームは取らない——手を伸ばすこと自体が「何を待っていたのか」になる。
+     * 核心は濁す正典なので、答えは1度だけ。二度目以降は何も言わない（正典に無い応答を捏造しない）。
+     */
+    public static void noteSpokenTo(ServerPlayer player) {
+        PlayerNomiState current = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        if (!current.met() || current.said("waiting_core")) {
+            return;
+        }
+        PlayerNomiState.Editor state = current.edit();
+        say(player, state, "waiting_core", "ノミ「待ってたのは……まあ、あんたみたいな、誰かだよ。」");
+        player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), state.build());
+    }
+
+    /**
      * serverが開いたことを観測できた読書。mod/vanilla/Patchouliの書物画面はclient close echoで解除し、
      * echo未到着時も移動で解除する保守的な停止として扱う。戦闘・採掘と読書が重なっても読書停止を消さない。
      */

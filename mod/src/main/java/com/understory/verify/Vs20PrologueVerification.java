@@ -155,6 +155,7 @@ public final class Vs20PrologueVerification {
             verifyObjectsAndTexts(check, server, country, players);
             verifySmallChoiceAndVillageReturn(check, server, country, players);
             verifyOwnMouthReturn(check, server, country, overworld, bindings, players);
+            verifyNomiQuestionResponse(check, server, country, players);
         } catch (Exception e) {
             check.expect(false, "検証で例外が発生しない");
             TheUnderstory.LOGGER.error("[VS-20] verification exception", e);
@@ -426,6 +427,80 @@ public final class Vs20PrologueVerification {
                         && prologue.nameTagOpportunity()
                         && prologue.nameTagAvailableAtCompletion(),
                 "名札所持機会が浜の箱ルートの序章完了へ記録される");
+    }
+
+    // TX-00-NOMI01⑪：ノミへ手を伸ばす（話しかける）と、何を待っていたかの核心を濁した応答が1度だけ返る。
+    private static void verifyNomiQuestionResponse(
+            VerificationChecker check,
+            MinecraftServer server,
+            ServerLevel country,
+            List<ServerPlayer> players) {
+        String line = "ノミ「待ってたのは……まあ、あんたみたいな、誰かだよ。」";
+        ServerPlayer asker = VerificationPlayers.realPlayer(country, "vs20_nomi_asker");
+        players.add(asker);
+        country.addNewPlayer(asker);
+        PlayerNomiState.Editor askerState = asker.getData(UnderstoryAttachments.PLAYER_NOMI.get()).edit();
+        askerState.setMet(true);
+        asker.setData(UnderstoryAttachments.PLAYER_NOMI.get(), askerState.build());
+        BlockPos village = anchorPos("village_center");
+        asker.moveTo(village.getX() + 0.5, village.getY() + 1.0, village.getZ() + 0.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(asker, 100L);
+        com.understory.nomi.NomiEntity nomi = NomiService.currentNomi(asker);
+        check.expect(nomi != null, "問いかけ検証のためにノミが実体化される");
+
+        // 所有者が素手でインタラクト——⑪が返り、1度だけの語りキーへ記録される。
+        if (nomi != null) {
+            nomi.mobInteract(asker, net.minecraft.world.InteractionHand.MAIN_HAND);
+            PlayerNomiState after = asker.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+            check.expect(line.equals(after.lastMessage()) && after.said("waiting_core"),
+                    "所有者がノミへ手を伸ばすとTX-00-NOMI01⑪の応答が1度だけ返る actual=" + after.lastMessage());
+        }
+
+        // 他人のノミへインタラクトしても応答は返らない——ノミは個人層の存在。
+        ServerPlayer bystander = VerificationPlayers.realPlayer(country, "vs20_nomi_bystander");
+        players.add(bystander);
+        country.addNewPlayer(bystander);
+        PlayerNomiState.Editor bystanderState = bystander.getData(UnderstoryAttachments.PLAYER_NOMI.get()).edit();
+        bystanderState.setMet(true);
+        bystander.setData(UnderstoryAttachments.PLAYER_NOMI.get(), bystanderState.build());
+        if (nomi != null) {
+            nomi.mobInteract(bystander, net.minecraft.world.InteractionHand.MAIN_HAND);
+            check.expect(!line.equals(bystander.getData(UnderstoryAttachments.PLAYER_NOMI.get()).lastMessage())
+                            && !bystander.getData(UnderstoryAttachments.PLAYER_NOMI.get()).said("waiting_core"),
+                    "他人のノミへ手を伸ばしても⑪は返らない");
+        }
+
+        // 出会い前の状態ではサービス側の門でも発火しない——実体化とmetが同時でも防御を重ねる。
+        ServerPlayer unmet = VerificationPlayers.realPlayer(country, "vs20_nomi_unmet");
+        players.add(unmet);
+        country.addNewPlayer(unmet);
+        NomiService.noteSpokenTo(unmet);
+        check.expect(!unmet.getData(UnderstoryAttachments.PLAYER_NOMI.get()).said("waiting_core"),
+                "出会い前のプレイヤーへは⑪が発火しない");
+
+        // 名付きの名札は命名が優先され、問いかけへ落ちない——相互作用の優先順位。
+        // 未だ⑪を受けていない新しい所有者で検証する——命名へ流れたなら語りキーは立たない。
+        ServerPlayer namer = VerificationPlayers.realPlayer(country, "vs20_nomi_namer");
+        players.add(namer);
+        country.addNewPlayer(namer);
+        PlayerNomiState.Editor namerState = namer.getData(UnderstoryAttachments.PLAYER_NOMI.get()).edit();
+        namerState.setMet(true);
+        namer.setData(UnderstoryAttachments.PLAYER_NOMI.get(), namerState.build());
+        namer.moveTo(village.getX() + 2.5, village.getY() + 1.0, village.getZ() + 2.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(namer, 200L);
+        com.understory.nomi.NomiEntity namerNomi = NomiService.currentNomi(namer);
+        check.expect(namerNomi != null, "命名検証のためにノミが実体化される");
+        if (namerNomi != null) {
+            net.minecraft.world.item.ItemStack tag = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NAME_TAG);
+            tag.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("テストの名"));
+            namer.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, tag);
+            namerNomi.mobInteract(namer, net.minecraft.world.InteractionHand.MAIN_HAND);
+            namer.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+            check.expect(namerNomi.hasCustomName()
+                            && "テストの名".equals(namerNomi.getCustomName().getString())
+                            && !namer.getData(UnderstoryAttachments.PLAYER_NOMI.get()).said("waiting_core"),
+                    "名札の命名は従来どおり動き問いかけへ落ちない");
+        }
     }
 
     private static void prepareIsolatedPlacements(ServerLevel country, ContentPlacementData placementData) {

@@ -140,6 +140,14 @@ public class NomiEntity extends TamableAnimal implements GeoEntity {
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
         if (!held.is(Items.NAME_TAG)) {
+            // TX-00-NOMI01⑪：名札以外で手を伸ばすことはノミへの問いかけになる。
+            // 応答の要否（所有者・1度だけ）はサービス側で決め、ここでは経路だけを繋ぐ。
+            if (!this.level().isClientSide()
+                    && player.getUUID().equals(this.getOwnerUUID())
+                    && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                NomiService.noteSpokenTo(serverPlayer);
+                return InteractionResult.sidedSuccess(false);
+            }
             return InteractionResult.PASS;
         }
         Component customName = held.get(DataComponents.CUSTOM_NAME);
