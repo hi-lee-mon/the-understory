@@ -1,0 +1,19 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "stagnant_hollow",
+    "offset": {
+      "x": 0,
+      "y": 1,
+      "z": 5
+    }
+  },
+  "item_id": "understory:small_keepsake_box",
+  "layer": "world_unique",
+  "origin_type": "origin_object",
+  "flavor": "『大切なもの』とだけ書かれた小箱。中身は、まだ誰にも開けられていない。",
+  "discarded_location": "現実",
+  "content_owner": "prologue"
+}

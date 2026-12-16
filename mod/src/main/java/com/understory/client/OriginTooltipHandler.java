@@ -56,5 +56,11 @@ public final class OriginTooltipHandler {
         if ("held_for_return".equals(deliveryState) && origin.ownerUuid().isPresent()) {
             event.getToolTip().add(insertAt + 1, Component.literal(OriginLabel.returnText(origin, viewer)).withStyle(UnderstoryUiTokens.TOOLTIP_RETURN));
         }
+
+        // フレーバーは末尾——docs/18 §5行順仕様「フレーバー末尾（FromSoft式：説明→物語の順序）」。
+        // 物の残り香は語り手不在の客観視点（docs/26）なので、かすれ表現で静かに滲ませる。
+        if (!origin.flavor().isEmpty()) {
+            event.getToolTip().add(Component.literal(origin.flavor()).withStyle(UnderstoryUiTokens.TOOLTIP_FADED));
+        }
     }
 }

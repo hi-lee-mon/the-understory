@@ -1,0 +1,19 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "stagnant_hollow",
+    "offset": {
+      "x": -1,
+      "y": 1,
+      "z": -5
+    }
+  },
+  "item_id": "understory:worn_farm_tool",
+  "layer": "world_unique",
+  "origin_type": "origin_object",
+  "flavor": "柄の握りだけが、誰かの形に減っている。畑仕事をしていた人の道具。",
+  "discarded_location": "現実",
+  "content_owner": "prologue"
+}

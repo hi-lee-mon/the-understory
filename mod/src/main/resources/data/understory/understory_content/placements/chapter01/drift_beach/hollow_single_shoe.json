@@ -1,0 +1,19 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "stagnant_hollow",
+    "offset": {
+      "x": 4,
+      "y": 1,
+      "z": -3
+    }
+  },
+  "item_id": "understory:single_shoe",
+  "layer": "world_unique",
+  "origin_type": "origin_object",
+  "flavor": "片方だけ打ち上げられた靴。もう片方は、まだどこかを流れている。",
+  "discarded_location": "現実",
+  "content_owner": "prologue"
+}

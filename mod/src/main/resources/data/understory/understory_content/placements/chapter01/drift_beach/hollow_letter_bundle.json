@@ -1,0 +1,19 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "stagnant_hollow",
+    "offset": {
+      "x": -5,
+      "y": 1,
+      "z": 2
+    }
+  },
+  "item_id": "understory:letter_bundle",
+  "layer": "world_unique",
+  "origin_type": "origin_object",
+  "flavor": "何通かを糸で綴じた手紙の束。いちばん上の宛名は、滲んで読めない。",
+  "discarded_location": "現実",
+  "content_owner": "prologue"
+}
