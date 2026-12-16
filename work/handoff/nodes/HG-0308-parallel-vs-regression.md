@@ -7,7 +7,7 @@
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-17",
-  "summary": "VS回帰をワーカー数指定で並列実行し、java直接起動・port分離・負荷感受suite直列化を入れる",
+  "summary": "VS回帰を並列化しjava直接起動で短縮。server startupはCPU-boundでworkers2が上限",
   "priority": 4,
   "issues": [339, 356],
   "prs": [357],
@@ -35,30 +35,30 @@
 # VS回帰の並列化
 
 ## 現在有効な前提
-- mainのvs22は単件直列でpass=79 fail=0。引き継ぎ時のfailはmain破壊ではなく環境劣化または並列負荷側と切り分けた。
+- mainのvs22は単件直列でpass=79 fail=0。引き継ぎ時のfailはmain破壊ではない。
 - 並列workerは専用portを使い、負荷感受suiteは直列フェーズへ分ける。worker異常はresult欠損としてfail集計する。
-- 既定launcherはjava直接起動。`writeServerDirectLaunch`がrunServerの解決済みclasspath/modFoldersを1回書き出し、各suiteはGradleを介さず起動する。`UNDERSTORY_REGRESSION_LAUNCHER=gradle`で従来経路を再現できる。
-- ローカルでは全件通常39件・全件再起動3件・fast/standard gateまでPASS済み。残る未証明は最終CI時間だけ。
+- 既定launcherはjava直接起動。回帰ログはINFO以上へ絞り、集計後の使い捨てserverはTERM直後にKILLする。正常停止・保存はrestart回帰が担う。
+- CI final commit `963838f` はPASS。startup smokeは従来153秒に対し134秒で、受入条件の「従来比短縮」は満たした。
 
 ## 残リスク
+- 半減は未達。server startup自体が複数コアを使うCPU-bound処理で、worker追加では総CPU時間の下限を下げられない。
+- CI時間はhosted runnerの個体差で揺れる。4CPU制限ローカルではworkers2が89秒、workers4が102秒でworkers2が最適だった。
+- java直接起動はModDevGradleのdevlaunch arg file配置へ依存する。標準gateが毎回この経路を通るため、壊れると起動失敗として検出される。
 - vs28保存停止とvs35 worldgen停止はIssue #356の既存問題で、Linux全件回帰では再現しなかったが間欠発生は残る。
-- java直接起動はModDevGradleのdevlaunch arg file配置へ依存する。標準gateが毎回この経路を通るため、plugin更新で壊れた場合は静かな劣化ではなく起動失敗として検出される。
-- CI時間短縮の最終値はdirect launcher版のPR CI実測を待つ。4 vCPUではserver startup自体がピーク約2コアを使うためworkers=2を維持する。
 
 ## 次の行動
-- direct launcherとVS-31 flake fixをcommitしてPR #357へpushし、CI時間を従来比で確認してIssue #339へ記録する。CIで落ちた場合は負荷感受suite分類かdirect launcher差分を再評価する。
+- 最終状態の全件通常/再起動回帰を確認し、PR #357・リスク票・Issue #339へCI実測と「半減は別設計が必要」を記録する。半減を追うかはユーザー判断。
 
 ## 要点
 
 - ワーカー数は`UNDERSTORY_REGRESSION_WORKERS`（既定4・1で直列）。CIのstandard gateは4 vCPUに合わせて2を明示する。
 - 通常回帰は25600+slot、再起動回帰は26600+slotを使う。
 - `UNDERSTORY_LOAD_SENSITIVE_VS`はMSPT/tick計測や実体生成依存で並列負荷に弱いsuiteを直列化する。
-- startup smoke 5件はdirect launcher・ローカルworkers=4で64.82秒ALL PASS（direct前は81.30秒）。
-- 全件通常回帰39件はdirect launcher・workers=4で531.92秒（8分52秒）ALL PASS。direct前は568.24秒。
-- 全件再起動回帰3件はdirect launcherで130.02秒ALL PASS。vs28/vs35ともfirst/restartでfail=0・全dimension保存ログあり。
-- 直列モードは`UNDERSTORY_REGRESSION_WORKERS=1`のvs02で22.63秒PASS。Gradle fallbackは`UNDERSTORY_REGRESSION_LAUNCHER=gradle`のvs02で22.06秒PASS。
-- VS-31のhook dropは`addFreshEntity`直後にentity lookupへ見えない場合があるため、lookupで確認できるまで検証開始を待つ形へ修正。修正後はserial 3連続PASSに加え、重いsuiteとのworkers=4並列でも2連続PASSしたため負荷感受分類から外した。
-- fast gate PASS。CI相当の`UNDERSTORY_REGRESSION_WORKERS=2 scripts/run-verification-gate.sh standard --skip-fast`はdirect後ローカルで136.32秒PASS。
+- 4CPU制限startup smoke比較はGradle 117秒・direct 89秒。direct前後の広いローカル全件通常回帰は568.24秒→531.92秒（39件ALL PASS）。
+- CI run `49889903302`（commit `963838f`）はstartup smoke 134秒・restart 55秒・standard gate PASS。suite別wallはvs15=48秒、vs02=48秒、vs03=62秒、vs04=49秒、vs05=35秒。
+- 旧direct測定では全件再起動回帰3件130.02秒ALL PASS。直列モードはvs02でPASS、Gradle fallbackもvs02でPASS。
+- VS-31のhook dropは`addFreshEntity`直後にentity lookupへ見えない場合があるため、lookupで確認できるまで検証開始を待つ形へ修正。加重並列でも2連続PASSしたため負荷感受分類から外した。
+- fast gate PASS。handoff graphは最終push前にgenerate/check/selftestを通す。
 
 ## 詳細
 
