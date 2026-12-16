@@ -155,6 +155,7 @@ public final class Vs20PrologueVerification {
             verifyObjectsAndTexts(check, server, country, players);
             verifySmallChoiceAndVillageReturn(check, server, country, players);
             verifyOwnMouthReturn(check, server, country, overworld, bindings, players);
+            verifyBoxLossFallbackGuidance(check, server, country, overworld, bindings, players);
             verifyNomiQuestionResponse(check, server, country, players);
         } catch (Exception e) {
             check.expect(false, "検証で例外が発生しない");
@@ -427,6 +428,75 @@ public final class Vs20PrologueVerification {
                         && prologue.nameTagOpportunity()
                         && prologue.nameTagAvailableAtCompletion(),
                 "名札所持機会が浜の箱ルートの序章完了へ記録される");
+    }
+
+    // TX-00-NOMI01⑦：稼働する個人帰還路が無いプレイヤーへ、ノミが共同ゴミ箱帰還を1度だけ教える。
+    // 異物経由（紐付なし）と箱喪失（口または現実側の箱の消失）の両方が正典の対象。
+    private static void verifyBoxLossFallbackGuidance(
+            VerificationChecker check,
+            MinecraftServer server,
+            ServerLevel country,
+            ServerLevel overworld,
+            BinBindingsData bindings,
+            List<ServerPlayer> players) {
+        // 異物経由のプレイヤー——紐付なしでは村で⑦が発火する。⑤村の導線が先に出るため2回評価する。
+        ServerPlayer stranded = VerificationPlayers.realPlayer(country, "vs20_box_loss_stranded");
+        players.add(stranded);
+        country.addNewPlayer(stranded);
+        PlayerNomiState.Editor strandedState = stranded.getData(UnderstoryAttachments.PLAYER_NOMI.get()).edit();
+        strandedState.setMet(true);
+        stranded.setData(UnderstoryAttachments.PLAYER_NOMI.get(), strandedState.build());
+        BlockPos village = anchorPos("village_center");
+        stranded.moveTo(village.getX() + 0.5, village.getY() + 1.0, village.getZ() + 0.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(stranded, 100L);
+        NomiService.evaluatePlayer(stranded, 200L);
+        check.expect("ノミ「箱が無くても、村の共同ゴミ箱から帰れる。——大丈夫だよ。」".equals(
+                        stranded.getData(UnderstoryAttachments.PLAYER_NOMI.get()).lastMessage()),
+                "帰還路の無いプレイヤーが村でTX-00-NOMI01⑦のフォールバック誘導を受ける actual="
+                        + stranded.getData(UnderstoryAttachments.PLAYER_NOMI.get()).lastMessage());
+
+        // 稼働する帰還路があるプレイヤー——村へ置いても⑦は発火しない。
+        ServerPlayer settled = VerificationPlayers.realPlayer(country, "vs20_box_loss_settled");
+        players.add(settled);
+        country.addNewPlayer(settled);
+        prepareBinSite(overworld);
+        overworld.setBlock(TEST_BIN, UnderstoryBlocks.L2_TRASH_BIN.get().defaultBlockState(), 3);
+        if (overworld.getBlockEntity(TEST_BIN) instanceof L2TrashBinBlockEntity bin) {
+            bin.setOwner(settled.getUUID(), "vs20_box_loss_settled");
+        }
+        bindings.openOrReuseMouth(settled.getUUID(), TEST_BIN.asLong(), TEST_MOUTH.asLong());
+        country.setBlock(TEST_MOUTH, UnderstoryBlocks.RETURN_MOUTH.get().defaultBlockState(), 3);
+        PlayerNomiState.Editor settledState = settled.getData(UnderstoryAttachments.PLAYER_NOMI.get()).edit();
+        settledState.setMet(true);
+        settled.setData(UnderstoryAttachments.PLAYER_NOMI.get(), settledState.build());
+        settled.moveTo(village.getX() + 0.5, village.getY() + 1.0, village.getZ() + 0.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(settled, 300L);
+        NomiService.evaluatePlayer(settled, 400L);
+        check.expect(!"ノミ「箱が無くても、村の共同ゴミ箱から帰れる。——大丈夫だよ。」".equals(
+                        settled.getData(UnderstoryAttachments.PLAYER_NOMI.get()).lastMessage())
+                        && !settled.getData(UnderstoryAttachments.PLAYER_NOMI.get()).said("box_loss_fallback"),
+                "稼働する帰還路があるプレイヤーへは⑦が発火しない");
+
+        // 口を失ったプレイヤー——閉じた口の近くで⑦が発火し、⑥「口が開いてる」とは言わない。
+        ServerPlayer broken = VerificationPlayers.realPlayer(country, "vs20_box_loss_broken");
+        players.add(broken);
+        country.addNewPlayer(broken);
+        if (overworld.getBlockEntity(TEST_BIN) instanceof L2TrashBinBlockEntity bin) {
+            bin.setOwner(broken.getUUID(), "vs20_box_loss_broken");
+        }
+        bindings.openOrReuseMouth(broken.getUUID(), TEST_BIN.asLong(), TEST_MOUTH.asLong());
+        // 口は置かない——喪失状態。現実側の箱だけが残る。
+        country.setBlock(TEST_MOUTH, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        PlayerNomiState.Editor brokenState = broken.getData(UnderstoryAttachments.PLAYER_NOMI.get()).edit();
+        brokenState.setMet(true);
+        broken.setData(UnderstoryAttachments.PLAYER_NOMI.get(), brokenState.build());
+        BlockPos returnPoint = anchorPos("return_point");
+        broken.moveTo(returnPoint.getX() + 0.5, returnPoint.getY() + 1.0, returnPoint.getZ() + 0.5, 0.0F, 0.0F);
+        NomiService.evaluatePlayer(broken, 500L);
+        PlayerNomiState brokenNomi = broken.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        check.expect("ノミ「箱が無くても、村の共同ゴミ箱から帰れる。——大丈夫だよ。」".equals(brokenNomi.lastMessage())
+                        && !brokenNomi.said("return_mouth"),
+                "口を失ったプレイヤーが口の近くで⑦を受け、⑥は発火しない actual=" + brokenNomi.lastMessage());
     }
 
     // TX-00-NOMI01⑪：ノミへ手を伸ばす（話しかける）と、何を待っていたかの核心を濁した応答が1度だけ返る。

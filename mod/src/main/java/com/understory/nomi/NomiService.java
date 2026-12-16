@@ -170,7 +170,19 @@ public final class NomiService {
             say(player, state, "village_direction", "ノミ「あの灯りのある方に村があるよ。先に行ってみるといい。……分かるから。」");
             return;
         }
-        if (!state.said("return_mouth") && (nearAnchor(player, "return_point", 10.0) || nearAnchor(player, "landing_point", 10.0))) {
+        // TX-00-NOMI01⑦：箱喪失・異物経由など稼働する個人帰還路が無いときのフォールバック誘導。
+        // 閉じた口の前で気づいた瞬間と、村（共同ゴミ箱のある場所）へ来たときの両方で発火しうる。
+        // ⑥より先に置く——不通なのに「口が開いてる」とは言わせない。
+        if (!state.said("box_loss_fallback")
+                && (nearAnchor(player, "return_point", 10.0) || nearAnchor(player, "landing_point", 10.0)
+                    || nearAnchor(player, "village_common_bin", 10.0) || nearAnchor(player, "village_center", 12.0))
+                && !com.understory.transfer.TransferService.hasWorkingPersonalReturnPath(player, player.getServer())) {
+            say(player, state, "box_loss_fallback", "ノミ「箱が無くても、村の共同ゴミ箱から帰れる。——大丈夫だよ。」");
+            return;
+        }
+        if (!state.said("return_mouth")
+                && (nearAnchor(player, "return_point", 10.0) || nearAnchor(player, "landing_point", 10.0))
+                && com.understory.transfer.TransferService.hasWorkingPersonalReturnPath(player, player.getServer())) {
             say(player, state, "return_mouth", "ノミ「あんたの箱は、そのまま置いていけ。口が開いてる——あれがあんたの帰り道だ。」");
             return;
         }

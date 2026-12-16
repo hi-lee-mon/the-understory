@@ -136,6 +136,11 @@ public class BinBindingsData extends SavedData {
                 .findFirst();
     }
 
+    /** 持ち主の全紐付——箱を複数作り直したプレイヤーは複数持ちうる。 */
+    public java.util.List<Binding> findByOwner(UUID binOwner) {
+        return bindings.stream().filter(b -> b.binOwner.equals(binOwner)).toList();
+    }
+
     /** 検証や移行で、保存済みスナップショットの内容をこのインスタンスへ復元する。 */
     public void restoreFrom(CompoundTag tag, HolderLookup.Provider registries) {
         BinBindingsData snapshot = load(tag, registries);
