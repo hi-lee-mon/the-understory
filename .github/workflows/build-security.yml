@@ -29,16 +29,49 @@ jobs:
           # PR差分のwhitespace検査でbase commitを読む。
           fetch-depth: 0
 
+      - name: Classify change risk
+        id: change-risk
+        shell: bash
+        run: |
+          set -euo pipefail
+          event_name="${{ github.event_name }}"
+          base=""
+          if [ "$event_name" = "pull_request" ]; then
+            base="${{ github.event.pull_request.base.sha }}"
+          elif [ "$event_name" = "push" ]; then
+            base="${{ github.event.before }}"
+          fi
+
+          mode="standard"
+          if [ "$event_name" = "pull_request" ] || [ "$event_name" = "push" ]; then
+            if [ -n "$base" ] && [ "$base" != "0000000000000000000000000000000000000000" ]; then
+              if detected="$(python3 scripts/classify_change_risk.py --git-base "$base" --verbose)"; then
+                mode="$detected"
+              else
+                echo "change-risk分類に失敗したため安全側でstandardを選びます" >&2
+              fi
+            else
+              echo "diff baseがないため安全側でstandardを選びます" >&2
+            fi
+          else
+            echo "schedule/dispatch実行のためstandardを選びます" >&2
+          fi
+          echo "change risk mode: $mode"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+
       - name: Validate fast verification gate
         run: scripts/run-verification-gate.sh fast
         env:
-          UNDERSTORY_DIFF_BASE: ${{ github.event.pull_request.base.sha }}
+          UNDERSTORY_DIFF_BASE: ${{ steps.change-risk.outputs.base }}
           UNDERSTORY_PR_BODY: ${{ github.event.pull_request.body }}
 
       - name: Validate Gradle wrapper
+        if: steps.change-risk.outputs.mode == 'standard'
         uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
       - name: Set up Java 21
+        if: steps.change-risk.outputs.mode == 'standard'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -46,4 +79,9 @@ jobs:
           cache: gradle
 
       - name: Validate standard verification gate
+        if: steps.change-risk.outputs.mode == 'standard'
         run: scripts/run-verification-gate.sh standard --skip-fast
+
+      - name: Record fast-only gate decision
+        if: steps.change-risk.outputs.mode == 'fast-only'
+        run: echo "fast-only変更のためGradle setupとstandard gateをskipしました"

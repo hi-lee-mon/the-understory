@@ -16,11 +16,10 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from handoff_graph import extract_quick_sections, parse_node
+from handoff_graph import QUICK_LINE_LIMIT, extract_quick_sections, parse_node
 
 ROOT = Path(__file__).resolve().parents[1]
 NODES_DIR = ROOT / "work" / "handoff" / "nodes"
-QUICK_LINE_LIMIT = 180
 
 CLOSEOUT_RE = re.compile(r"closeout|引き継ぎ|リスク台帳|リスク受入", re.IGNORECASE)
 DESIGN_RE = re.compile(r"設計|Issue分割|split", re.IGNORECASE)
@@ -110,9 +109,10 @@ def scan_quick_violations(nodes_dir: Path = NODES_DIR, limit: int = QUICK_LINE_L
 
 def graphql_prs(sample: int) -> list[dict[str, Any]]:
     query = """
-query($owner:String!, $name:String!, $sample:Int!) {
+query($owner:String!, $name:String!, $pageSize:Int!, $after:String) {
   repository(owner:$owner, name:$name) {
-    pullRequests(first:$sample, orderBy:{field:CREATED_AT, direction:DESC}, states:MERGED) {
+    pullRequests(first:$pageSize, after:$after, orderBy:{field:CREATED_AT, direction:DESC}, states:MERGED) {
+      pageInfo { hasNextPage endCursor }
       nodes {
         number
         title
@@ -138,8 +138,13 @@ query($owner:String!, $name:String!, $sample:Int!) {
   }
 }
 """
-    result = subprocess.run(
-        [
+    if sample <= 0:
+        return []
+    collected: list[dict[str, Any]] = []
+    after: str | None = None
+    while len(collected) < sample:
+        page_size = min(100, sample - len(collected))
+        command = [
             "gh",
             "api",
             "graphql",
@@ -150,16 +155,24 @@ query($owner:String!, $name:String!, $sample:Int!) {
             "-F",
             "name=the-understory",
             "-F",
-            f"sample={sample}",
-        ],
-        check=False,
-        text=True,
-        capture_output=True,
-    )
-    if result.returncode != 0:
-        raise RuntimeError(result.stderr.strip() or "gh api graphql failed")
-    payload = json.loads(result.stdout)
-    return payload["data"]["repository"]["pullRequests"]["nodes"]
+            f"pageSize={page_size}",
+        ]
+        if after is not None:
+            command.extend(["-f", f"after={after}"])
+        result = subprocess.run(command, check=False, text=True, capture_output=True)
+        if result.returncode != 0:
+            raise RuntimeError(result.stderr.strip() or "gh api graphql failed")
+        payload = json.loads(result.stdout)
+        if payload.get("errors"):
+            raise RuntimeError(str(payload["errors"]))
+        connection = payload["data"]["repository"]["pullRequests"]
+        nodes = connection["nodes"]
+        collected.extend(nodes)
+        page_info = connection["pageInfo"]
+        if not nodes or not page_info["hasNextPage"]:
+            break
+        after = page_info["endCursor"]
+    return collected[:sample]
 
 
 def summarize_prs(prs: list[dict[str, Any]]) -> dict[str, Any]:

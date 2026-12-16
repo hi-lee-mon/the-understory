@@ -6,8 +6,8 @@
   "status": "completed",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-15",
-  "summary": "章schema v2・共通章状態・結末adapter/effect・村書物/予告・宝箱lootを7実装Issueで整え、第2章をデータ追加中心で作れるようにする",
+  "updated": "2026-12-16",
+  "summary": "章schema v2・共通章状態・結末adapter/effect・村書物/予告・宝箱lootが完了し、第2章をデータ追加中心で作れる基盤がある",
   "priority": 80,
   "issues": [
     281,
@@ -68,11 +68,11 @@
 # 章量産基盤
 
 ## 現在有効な前提
-- Issue #282 / HG-0108a（PR #291）、#283 / HG-0108b（PR #293）、#284 / HG-0108c（PR #295）、#285 / HG-0108d（PR #297）、#286 / HG-0108e（PR #299）、#287 / HG-0108f（PR #301）、#288 / HG-0108g（PR #303）がすべてmainへ入り、schema宣言・canonical章ID・共有/個別保存schema migration・gameplay adapter registry・章汎化された結末lifecycle・typed ending effect lifecycle・村書物/村報/予告頁/淀みforecastのデータ消費・loot table drivenな宝箱・章中立な端到端骨格の証明までそろった。**章量産基盤シリーズは完了**で、第2章本体はデータ追加中心で作れる（実地形・実ボス・返信機構・正典文言はIssue #140側）。
-- 共有`ChapterProgressData`はschema v3、村報は`VillageReportData`、個別章状態は`PlayerChapterStates`が正本。旧`player_chapter01`はmigration source専用で、runtimeの新規読み書きへ使わない。
-- 結末lifecycle本体は`GameplayAdapters.activeChapters`経由で章schemaとadapterから動き、第1章固有処理は`MoonForestChapterAdapter`にのみある。最終頁は`final_page_chapter` componentを正本とし、component欠損の旧stackだけchapter01 fallbackで読む。
-- 正典変更が必要な本体設計はないが、docs/48のマルチ予告記述は #289 でユーザー確認へ分離したままである。
-- `chapters_test`はVERIFY suite有効時だけ読むoverride rootで、planned本番章だけを同じcanonical IDでoverrideできる。overrideは章が宣言する`verification.suites`へ選ばれたsuiteが含まれるときだけ効く。test adapter/effectは`registerForTest`でVERIFY時だけ登録され、本番起動ではtest章・test adapter・test effectがすべて消える。test文言は`TX-TEST-`接頭辞がlintで強制される。
+- 章schema v2・共通章状態・結末adapter/effect・村書物/予告・宝箱lootがmainへ入り、章量産基盤シリーズは完了している。
+- 共有`ChapterProgressData`はschema v3、村報は`VillageReportData`、個別章状態は`PlayerChapterStates`が正本である。
+- 結末lifecycleは章schemaとadapterから動き、第1章固有処理は`MoonForestChapterAdapter`へ閉じている。
+- `chapters_test`はVERIFY suite有効時だけ読むoverride rootで、本番起動ではtest章・test adapter・test effectが消える。
+- docs/48のマルチ予告記述は #289 でユーザー確認へ分離したままである。
 
 ## 残リスク
 - 村報のframeは号発行時のsnapshotでなく描画時に現行templateから解決する。frameが将来変わるときは号ではなくtemplate側の改訂として扱う運用で、定期号・臨時号・最終号の全体系は未実装（#286 non-goalどおり後続Issue）。
@@ -80,7 +80,8 @@
 - 予告頁のマルチ選択正典確認は #289 でユーザー承認待ちのまま。実装は推奨案どおり個別層派生で進んでおり、#289の結論が共有固定なら再設計が要る。
 
 ## 次の行動
-- 章量産基盤シリーズは完了。次は #289（予告頁マルチ選択の正典確認——ユーザー承認待ち）の結論と、Issue #140の第2章本体設計（実地形・実ボス・返信機構・正典文言）へ進む。test章fixtureの作り方は`work/design/2026-12-15_hg0108g_test_chapter_fixture.md`を参照。
+- 完了済み。参照のみ。第2章本体設計はIssue #140側で、実地形・実ボス・返信機構・正典文言を扱う。
+- test章fixtureの作り方は`work/design/2026-12-15_hg0108g_test_chapter_fixture.md`を参照する。
 
 ## 要点
 

@@ -30,6 +30,18 @@ CORE_IDS = [
     "E1", "E2", "E3",
 ]
 
+PROCESS_CONTEXT_PREFIXES = (
+    "work/handoff/",
+    "work/scrum/",
+    "work/audits/",
+    "work/design/",
+)
+PROCESS_CONTEXT_EXACT = {"state.md", "agents.md"}
+
+
+def is_process_context_path(path: str) -> bool:
+    return path in PROCESS_CONTEXT_EXACT or path.startswith(PROCESS_CONTEXT_PREFIXES)
+
 TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
     (
         "canon-content",
@@ -127,7 +139,6 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             "payload",
             "network",
             "measurement",
-            "metric",
             "jsonl",
             "eventcatalog",
             "event_catalog",
@@ -150,7 +161,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             ".github/workflows/",
         ),
         [
-            "D120", "E4", "E5", "E6", "E7", "E8", "E12", "E17", "E18",
+            "D120", "D137", "E4", "E5", "E6", "E7", "E8", "E12", "E17", "E18",
             "E25", "E26", "E27", "E28", "E29", "E30", "E31",
         ],
     ),
@@ -159,7 +170,6 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
         (
             "/client/",
             "screen",
-            "ui",
             "font",
             "tooltip",
             "shader",
@@ -186,7 +196,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             "agents.md",
             "state.md",
         ),
-        ["D120", "D123", "D124", "D125", "D126", "E7", "E31"],
+        ["D120", "D123", "D124", "D125", "D126", "D134", "D135", "D136", "E7", "E31"],
     ),
 ]
 
@@ -200,7 +210,10 @@ def select_contexts(paths: list[str]) -> dict[str, list[str]]:
     lowered = [path.lower() for path in paths]
     selected: dict[str, list[str]] = {"core": list(CORE_IDS)}
     for group, needles, ids in TRIGGER_RULES:
-        if any(needle in path for path in lowered for needle in needles):
+        candidate_paths = lowered
+        if group != "process-handoff":
+            candidate_paths = [path for path in lowered if not is_process_context_path(path)]
+        if any(needle in path for path in candidate_paths for needle in needles):
             selected[group] = list(ids)
 
     order = {item_id: index for index, item_id in enumerate(ordered_checklist_ids())}
@@ -258,9 +271,32 @@ def selftest() -> int:
             failures.append(f"persistence path does not select {expected}")
 
     script_ids = ids_for(["scripts/check_content_definitions.py"])
-    for expected in ("E26", "E27", "E31"):
+    for expected in ("D137", "E26", "E27", "E31"):
         if expected not in script_ids:
             failures.append(f"lint script path does not select {expected}")
+
+    handoff_privacy_ids = ids_for(["work/handoff/nodes/HG-0110-multiplayer-owner-privacy-pattern.md"])
+    if "D136" not in handoff_privacy_ids:
+        failures.append("handoff node path does not select process-handoff")
+    for unexpected in ("C6", "D79"):
+        if unexpected in handoff_privacy_ids:
+            failures.append(f"handoff-only path must not select product privacy item {unexpected}")
+
+    schema_contract_ids = ids_for(["work/schema/content_registry_contract.json"])
+    if "C3b" not in schema_contract_ids:
+        failures.append("machine schema contract does not select persistence-schema")
+
+    workflow_ids = ids_for([".github/workflows/build-security.yml"])
+    for unexpected in ("U1", "C18"):
+        if unexpected in workflow_ids:
+            failures.append(f"workflow path must not select ui-client item {unexpected}")
+
+    process_metrics_ids = ids_for(["scripts/process_metrics.py"])
+    for unexpected in ("D117", "D119"):
+        if unexpected in process_metrics_ids:
+            failures.append(f"process metrics path must not select gameplay measurement item {unexpected}")
+    if "D136" not in process_metrics_ids:
+        failures.append("process metrics path does not select process-handoff")
 
     canon_ids = ids_for(["mod/src/main/resources/data/understory/understory_content/lore_pages/chapter01_f02.json"])
     for expected in ("C7", "D128"):

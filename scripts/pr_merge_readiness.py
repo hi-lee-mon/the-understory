@@ -30,6 +30,82 @@ REVIEW_WAIVER_MARKERS = (
 )
 
 
+def repo_owner_name() -> tuple[str, str]:
+    result = subprocess.run(
+        ["gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"],
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip() or "gh repo view failed")
+    owner, separator, name = result.stdout.strip().partition("/")
+    if not separator or not owner or not name:
+        raise RuntimeError(f"unexpected repository name: {result.stdout.strip()}")
+    return owner, name
+
+
+def load_status_contexts(number: int) -> list[dict[str, Any]]:
+    """Load rollup contexts through GraphQL so StatusContext descriptions are present."""
+    owner, name = repo_owner_name()
+    query = """
+query($owner:String!, $name:String!, $number:Int!) {
+  repository(owner:$owner, name:$name) {
+    pullRequest(number:$number) {
+      commits(last:1) {
+        nodes {
+          commit {
+            statusCheckRollup {
+              contexts(first:50) {
+                nodes {
+                  __typename
+                  ... on StatusContext { context state description }
+                  ... on CheckRun { name status conclusion }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+"""
+    result = subprocess.run(
+        [
+            "gh",
+            "api",
+            "graphql",
+            "-f",
+            f"query={query}",
+            "-F",
+            f"owner={owner}",
+            "-F",
+            f"name={name}",
+            "-F",
+            f"number={number}",
+        ],
+        check=False,
+        text=True,
+        capture_output=True,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(result.stderr.strip() or "gh api graphql failed")
+    payload = json.loads(result.stdout)
+    if payload.get("errors"):
+        raise RuntimeError(str(payload["errors"]))
+    pull_request = payload.get("data", {}).get("repository", {}).get("pullRequest")
+    if pull_request is None:
+        raise RuntimeError(f"PR #{number} was not found through GraphQL")
+    commits = pull_request.get("commits", {}).get("nodes", [])
+    if not commits:
+        return []
+    rollup = commits[0].get("commit", {}).get("statusCheckRollup")
+    if rollup is None:
+        return []
+    return rollup.get("contexts", {}).get("nodes", [])
+
+
 def load_pr(number: int) -> dict[str, Any]:
     fields = "state,title,body,author,files,statusCheckRollup,reviews,comments"
     result = subprocess.run(
@@ -40,11 +116,13 @@ def load_pr(number: int) -> dict[str, Any]:
     )
     if result.returncode != 0:
         raise RuntimeError(result.stderr.strip() or f"gh pr view failed for #{number}")
-    return json.loads(result.stdout)
+    pr = json.loads(result.stdout)
+    pr["_status_contexts"] = load_status_contexts(number)
+    return pr
 
 
 def status_contexts(pr: dict[str, Any]) -> list[dict[str, Any]]:
-    return pr.get("statusCheckRollup") or []
+    return pr.get("_status_contexts") or pr.get("statusCheckRollup") or []
 
 
 def build_status(pr: dict[str, Any]) -> tuple[bool, str]:
@@ -68,6 +146,8 @@ def is_actual_devin_review(item: dict[str, Any]) -> bool:
     if item.get("state") != "SUCCESS":
         return False
     description = (item.get("description") or "").lower()
+    if not description.strip():
+        return False
     return not any(marker in description for marker in REVIEW_SKIP_MARKERS)
 
 
@@ -164,7 +244,9 @@ def selftest() -> int:
     }
     completed = dict(skipped, description="Completed analysis in 58s")
     no_findings = dict(skipped, description="No findings left on this commit")
+    missing_description = dict(skipped, description=None)
     check("skipped devin review is rejected", not is_actual_devin_review(skipped))
+    check("missing devin review description is rejected", not is_actual_devin_review(missing_description))
     check("completed devin review is accepted", is_actual_devin_review(completed))
     check("no-findings devin review is accepted", is_actual_devin_review(no_findings))
 

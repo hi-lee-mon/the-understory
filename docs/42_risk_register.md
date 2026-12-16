@@ -503,7 +503,7 @@ Issue #7 の完了条件は「docs/42_risk_register.md 作成」。Issue 熟考�
 | 発生確率 | P1 |
 | 現在スコア | 5・黄（※深刻度 S5——§1.4 例外により帯に依らず即時エスカレーション対象・§1.9(a)） |
 | 早期警戒指標 | ① ドキュメント未記載の口頭判断・会話内合意の発生（観測源：作業ログ・セッション記録との照合）② Issue コメントに残らない進捗・引き継ぎノード/生成STATE.md 未反映の完了作業（観測源：Issue コメント・work/handoff・STATE.md）③ 台帳・正典のどこにも存在しない前提がレビューで発覚（契機：イベント駆動——レビュー時）④ 「覚えている」だけの実装値・閾値・意図（観測源：設計レビュー・正典突合） |
-| 緩和設計 | 本リポジトリの正典化そのものが緩和（docs/59 §1.4）＋台帳による判断の外在化（P-RR-05——第三者〔将来の自分・後続エージェント〕が読んで実行できる粒度）＋各書 §9/§10 手渡し一覧と Issue 進捗コメントへの記録義務（AGENTS.md セッション終了前規則）＋引き継ぎ情報のノード分割と生成STATEによる部分読込（ADR-0011・work/handoff/SCHEMA.md——2026-12-13追加）。 |
+| 緩和設計 | 本リポジトリの正典化そのものが緩和（docs/59 §1.4）＋台帳による判断の外在化（P-RR-05——第三者〔将来の自分・後続エージェント〕が読んで実行できる粒度）＋各書 §9/§10 手渡し一覧と Issue 進捗コメントへの記録義務（AGENTS.md セッション終了前規則）＋引き継ぎ情報のノード分割と生成STATEによる部分読込（ADR-0011・work/handoff/SCHEMA.md——2026-12-13追加）＋quick行長とblocked依存のlint、closeout統合による記録更新の実装PR同梱（HG-0306——2026-12-16追加）。 |
 | 発生時対処 | 発覚した暗黙知を棚卸しして該当書（または本台帳の新規行）へ書き戻す。発火判定者は該当する引き継ぎノードへ記録し、生成STATE.md「直近の変更」へ出る形で外在化を完了する。書き戻し先が不明な項目は §4 要承認（42-U{n}-Q{m}）としてユーザーへ上げ、記録先の確定まで暫定メモとして本行の発生履歴に残す。 |
 | 残存リスク | 記録負荷と速度のトレードオフ——過剰記録は R-09（工数）側へ波及する。外在化の粒度は「将来の自分が実行に困らない最小」を下限とし、完全な自動化は求めない。**想定残存スコア＝S2×P2＝4（緑）** |
 | 状態 | watching |
@@ -1218,6 +1218,24 @@ Issue #7 の完了条件は「docs/42_risk_register.md 作成」。Issue 熟考�
 - **状態**：realized
 - **接続先**：Issue #160・Issue #136・docs/38_numeric_tables/04_mobs_economy.md §3.1・docs/14_items_crafting.md §4・docs/51_chapter_boards/moon_island.md BD-IS-022・work/scrum/improvement_memos.md
 - **出典**：Issue #134 完了時走査（docs/42 §3.2 経路①/②——S2-04実装レビューで新設2箱を含む簡易生成との不一致を確定）
+
+---
+
+
+#### R-54 merge判断が緑statusと人手の記憶へ依存しレビュー証跡とCIゲートが形骸化する（追加・品質——Issue #337受入）
+
+- **分類**：品質・リスク
+- **リスク記述**：**if** Devin ReviewのskipをSUCCESSと読み違え、build失敗やレビュー記録なしのPRを止める仕組みがないまま開発すると、**then** 正典欠落や検証破壊がmainへ入り、手戻りとcloseout CIが本体実装を圧迫する。配信映えや章体験を守るはずの検証が、形だけの緑表示へ置き換わる点が重い。
+- **深刻度**：S4（工数 S3——赤CI混入後の調査と巻き戻しが重い・面白さ S4——未レビューの正典/演出欠落がプレイ体験へ直接出る）
+- **発生確率**：P2
+- **現在スコア**：8・黄
+- **早期警戒指標**：① `process_metrics.py` でDevin Review実施0件かつskip緑がsampleの半数以上 ② build FAILUREのままmergeされたPRが1件でも出る ③ closeout/handoff系PRがmerged sampleの30%超 ④ merge readiness未実行のmerge。観測源＝`scripts/process_metrics.py`・`scripts/pr_merge_readiness.py`・GitHub Actions、観測契機＝PR作成時と週次点検。
+- **緩和設計**：予防＝`pr_merge_readiness.py` でbuild成功と実施済みレビュー/独立レビュー記録を確認し、`review_context.py` で該当checklistを出し、closeout更新は実装PRへ同梱する。docs/work/handoffだけの変更はfast-only、mod/scripts/workflow/schemaを含む変更はstandard gateへ分ける。main branch protectionは所有者設定としてHG-0207で追う。実施主体＝実装担当、記録先＝本行＋Issue #337＋PR本文。
+- **発生時対処**：merge readiness FAILまたは証跡欠落を検出した時点でmergeを止め、欠けたレビュー記録・検証範囲・残リスクをPR本文へ補完する。既にmainへ入った場合は影響範囲を調べて修正PRまたはrevertを出し、`process_metrics.py` で再発条件を再計測する。実施主体＝実装担当、記録先＝本行＋該当PR。
+- **残存リスク**：main branch protectionは所有者作業で、導入まではmerge readinessが代替停止線に留まる。`process_metrics.py` のPR分類は簡易heuristicで、自己レビュー代替記録は独立レビューより弱い。**想定残存スコア＝S2×P2＝4（緑）**
+- **状態**：mitigating（Issue #337で機械化を導入。main branch protectionはHG-0207の外部blocker）
+- **接続先**：Issue #337・HG-0207・`.github/workflows/build-security.yml`・`scripts/pr_merge_readiness.py`・`scripts/classify_change_risk.py`・`scripts/review_context.py`・`scripts/process_metrics.py`・work/scrum/README.md・work/scrum/impl_guide.md
+- **出典**：`work/audits/2026-12-16_process_retrospective.md`・Issue #337完了時走査（docs/42 §3.2 経路①/②——skip緑statusとbuild FAILURE mergeの観測）
 
 ---
 

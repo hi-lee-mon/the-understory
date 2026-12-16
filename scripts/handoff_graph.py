@@ -56,6 +56,8 @@ VALID_RELS = {
     "next",
 }
 QUICK_SECTIONS = ("現在有効な前提", "残リスク", "次の行動")
+QUICK_LINE_LIMIT = 180
+SETTLED_STATUSES = {"completed", "archived", "superseded"}
 PRIORITY_TYPES = {"workflow", "workstream", "implementation", "verification", "audit", "release", "decision"}
 
 
@@ -183,6 +185,27 @@ def validate_quick_sections(node: Node) -> list[str]:
     return errors
 
 
+def quick_line_length_errors(node: Node) -> list[str]:
+    """Quick-read bullets are for restart decisions, not completion logs."""
+    if node.get("type") == "archive":
+        return []
+    sections = extract_quick_sections(node.body)
+    if sections is None:
+        return []
+    errors: list[str] = []
+    for section, lines in sections.items():
+        for line in lines:
+            if not line.startswith("- "):
+                continue
+            content = line[2:].strip()
+            if len(content) > QUICK_LINE_LIMIT:
+                errors.append(
+                    f"{node.rel_path}: `{section}` bullet must be at most {QUICK_LINE_LIMIT} characters "
+                    f"({len(content)}); move details below the quick sections"
+                )
+    return errors
+
+
 def validate_node(node: Node) -> list[str]:
     errors: list[str] = []
     meta = node.meta
@@ -228,6 +251,13 @@ def validate_node(node: Node) -> list[str]:
     if "standing" in meta and not isinstance(meta["standing"], bool):
         errors.append(f"{rel}: `standing` must be a boolean when present")
 
+    if "external_blocker" in meta:
+        external_blocker = meta["external_blocker"]
+        if not isinstance(external_blocker, str) or not external_blocker.strip():
+            errors.append(f"{rel}: `external_blocker` must be a non-empty string when present")
+        if meta.get("status") != "blocked":
+            errors.append(f"{rel}: `external_blocker` is only valid on blocked nodes")
+
     for list_field in ("issues", "prs"):
         if list_field in meta:
             value = meta[list_field]
@@ -264,6 +294,7 @@ def validate_node(node: Node) -> list[str]:
     if not node.body.strip():
         errors.append(f"{rel}: Markdown body must not be empty")
     errors.extend(validate_quick_sections(node))
+    errors.extend(quick_line_length_errors(node))
 
     return errors
 
@@ -292,12 +323,43 @@ def load_nodes() -> tuple[dict[str, Node], list[str]]:
             if isinstance(target, str) and NODE_ID_RE.match(target) and target not in nodes:
                 errors.append(f"{node.rel_path}: missing link target `{target}`")
     errors.extend(stale_next_errors(nodes))
+    errors.extend(blocked_dependency_errors(nodes))
 
     extra_files = [p for p in sorted(NODES_DIR.glob("*.md")) if not FILENAME_RE.match(p.name)]
     for path in extra_files:
         errors.append(f"{path.relative_to(ROOT)}: node filename must match HG-0000-slug.md")
 
     return nodes, errors
+
+
+def blocked_dependency_errors(nodes: dict[str, Node]) -> list[str]:
+    """A blocked node must name either an unresolved depends_on or an external blocker."""
+    errors: list[str] = []
+    for node in nodes.values():
+        if node.get("status") != "blocked":
+            continue
+        dependency_ids = [link.get("target") for link in node.get("links", []) if link.get("rel") == "depends_on"]
+        unresolved = []
+        for target_id in dependency_ids:
+            target = nodes.get(target_id)
+            if target is not None and target.get("status") not in SETTLED_STATUSES:
+                unresolved.append(target_id)
+        if unresolved:
+            continue
+        external_blocker = node.get("external_blocker")
+        if isinstance(external_blocker, str) and external_blocker.strip():
+            continue
+        if dependency_ids:
+            errors.append(
+                f"{node.rel_path}: blocked node has no unresolved depends_on targets; "
+                "unblock it or record external_blocker"
+            )
+        else:
+            errors.append(
+                f"{node.rel_path}: blocked node has neither depends_on nor external_blocker; "
+                "record why it is blocked"
+            )
+    return errors
 
 
 def stale_next_errors(nodes: dict[str, Node]) -> list[str]:
@@ -675,6 +737,35 @@ detail-only-text
     if is_actionable_node(actionable_probe):
         failures.append("completed node must not be actionable")
 
+    long_line = "あ" * 181
+    long_quick = valid_body.replace("- premise", f"- {long_line}", 1)
+    if not validate_node(_selftest_node(long_quick)):
+        failures.append("quick bullet over 180 characters does not fail validation")
+    archived_long = _selftest_node(long_quick)
+    archived_long.meta["type"] = "archive"
+    if validate_node(archived_long):
+        failures.append("archive node must be exempt from quick line length validation")
+
+    settled_target = _selftest_node(valid_body)
+    settled_target.meta = dict(settled_target.meta, id="HG-9998", status="completed")
+    settled_target.path = ROOT / "work" / "handoff" / "nodes" / "HG-9998-test.md"
+    blocked_node = _selftest_node(valid_body)
+    blocked_node.meta["status"] = "blocked"
+    blocked_node.meta["links"] = [{"rel": "depends_on", "target": "HG-9998"}]
+    if not blocked_dependency_errors({"HG-9999": blocked_node, "HG-9998": settled_target}):
+        failures.append("blocked node whose depends_on targets are settled does not fail validation")
+    blocked_node.meta["external_blocker"] = "ユーザー承認待ち"
+    if blocked_dependency_errors({"HG-9999": blocked_node, "HG-9998": settled_target}):
+        failures.append("blocked node with an explicit external blocker must remain valid")
+    del blocked_node.meta["external_blocker"]
+    blocked_node.meta["links"] = []
+    if not blocked_dependency_errors({"HG-9999": blocked_node}):
+        failures.append("blocked node without dependency or external blocker does not fail validation")
+    blocked_node.meta["status"] = "pending"
+    blocked_node.meta["external_blocker"] = "ユーザー承認待ち"
+    if not validate_node(blocked_node):
+        failures.append("external_blocker on a non-blocked node does not fail validation")
+
     for label, body in (
         ("missing title", missing_title),
         ("missing quick section", missing),
@@ -693,7 +784,7 @@ detail-only-text
         for failure in failures:
             print(f"selftest failed: {failure}")
         return 1
-    print("handoff graph selftest passed: quick section order/content validation, brief extraction, actionable selection, and stale actionable-next detection are verified")
+    print("handoff graph selftest passed: quick section order/content/length validation, brief extraction, actionable selection, stale actionable-next detection, and blocked dependency validation are verified")
     return 0
 
 

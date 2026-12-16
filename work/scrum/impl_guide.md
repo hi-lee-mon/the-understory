@@ -32,5 +32,15 @@
 2. 仮の範囲の語彙（検証用状態/最小実体化/骨格——docs/75）を厳密に守り、本物の機構が必要な部分を仮実装で誤魔化さない
 3. **作業ブランチを切る**：`git checkout -b devin/$(date +%s)-vsXX-<slug>`。main 直接 push 禁止——PR を作る
 4. コミット・PR 本文は日本語。PR 本文に受入れ条件ごとの検証結果を書く
-5. 正典とチケットの矛盾を発見したら独断で直さず報告に含める
-6. **プロセスの改善点を見つけたら work/scrum/improvement_memos.md にメモを残す**（リポジトリにコミットしてよい）
+5. Issue完了時のhandoff node更新・STATE再生成・リスク受入は**同じ実装PRへ含める**。closeout専用PRは原則作らない
+6. PR作成後・マージ前に `python3 scripts/pr_merge_readiness.py <PR番号>` を実行し、build成功とレビュー証跡を確認する
+7. 正典とチケットの矛盾を発見したら独断で直さず報告に含める
+8. **プロセスの改善点を見つけたら work/scrum/improvement_memos.md にメモを残す**（リポジトリにコミットしてよい）
+
+## closeout統合・merge readiness・レビュー代替記録
+
+1. **closeout統合**：handoff更新やリスク受入だけのPRを量産しない。実装PRの差分へ入れ、PR本文で受入れ条件と一緒に確認する。複数Issueの棚卸しなど、実装PRへ入れられない整理だけbatched closeoutを使う
+2. **CI分類**：`scripts/classify_change_risk.py` がdocs/work/handoffだけの変更をfast-only、mod/resources/scripts/workflow/schema等を含む変更をstandardへ分ける。迷ったらstandardを選ぶ
+3. **レビュー文脈**：レビュー前に `python3 scripts/review_context.py --git-base origin/main`（baseが違う場合は適切なref）を実行し、core＋該当領域のchecklist IDを使う
+4. **レビュー証跡**：Devin Reviewがquotaでskipなら、PR本文へ `独立レビュー記録` を書く。記録にはchecklist自己レビューの対象ID、`review_context.py` の出力要約、実行したgate/回帰、残リスクを入れる
+5. **merge readiness**：`pr_merge_readiness.py` がFAILのままマージしない。build失敗・レビュー証跡なし・review skipだけの状態は停止線である
