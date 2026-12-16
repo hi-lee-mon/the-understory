@@ -2,6 +2,7 @@
 # HG-0107b: VS-40の環礁訪問状態が再起動で二重化しないことを、同一run dirのwrite/verifyで確認する。
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/process-utils.sh
 
 root="$PWD/mod/run-regression/vs40-measurement-restart"
 run_dir="$root/run"
@@ -11,25 +12,12 @@ uuid_b="1447f002-ec41-3987-8f56-c3c664c90fab"
 
 kill_disposable_server() {
   local target_dir="$1" runner_pid="${2:-}"
-  local proc cwd pid
-  for proc in /proc/[0-9]*/cwd; do
-    pid="${proc#/proc/}"; pid="${pid%/cwd}"
-    cwd="$(readlink "$proc" 2>/dev/null || true)"
-    if [ "$cwd" = "$target_dir" ]; then
-      kill -TERM "$pid" 2>/dev/null || true
-    fi
-  done
+  understory_kill_by_cwd "$target_dir" TERM
   if [ -n "$runner_pid" ]; then
     kill -TERM "$runner_pid" 2>/dev/null || true
   fi
   sleep 1
-  for proc in /proc/[0-9]*/cwd; do
-    pid="${proc#/proc/}"; pid="${pid%/cwd}"
-    cwd="$(readlink "$proc" 2>/dev/null || true)"
-    if [ "$cwd" = "$target_dir" ]; then
-      kill -KILL "$pid" 2>/dev/null || true
-    fi
-  done
+  understory_kill_by_cwd "$target_dir" KILL
   if [ -n "$runner_pid" ]; then
     kill -KILL "$runner_pid" 2>/dev/null || true
   fi

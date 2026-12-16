@@ -9,6 +9,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 . scripts/verification-sets.sh
+. scripts/process-utils.sh
 
 usage() {
   sed -n '2,7p' "$0"
@@ -126,17 +127,16 @@ check_git_whitespace() {
 
 assert_no_active_run_server() {
   local root_prefix="$PWD/mod/run"
-  local proc cwd pid
-  for proc in /proc/[0-9]*/cwd; do
-    pid="${proc#/proc/}"
-    pid="${pid%/cwd}"
-    cwd="$(readlink "$proc" 2>/dev/null || true)"
-    if [[ "$cwd" == "$root_prefix" || "$cwd" == "$root_prefix"* ]]; then
+  local hit pid cwd
+  while IFS= read -r hit; do
+    if [ -n "$hit" ]; then
+      pid="${hit%% *}"
+      cwd="${hit#* }"
       echo "既存の検証/開発serverプロセスがあります: pid=$pid cwd=$cwd" >&2
       echo "server停止前にGradle/build gateを実行すると検証汚染になるため中断します" >&2
       exit 2
     fi
-  done
+  done <<< "$(understory_processes_under_prefix "$root_prefix")"
 }
 
 run_fast() {

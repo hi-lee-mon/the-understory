@@ -1278,6 +1278,9 @@
          <artifact name="lwjgl-freetype-3.3.3-natives-macos-arm64.jar">
             <sha256 value="18bd938d2abb9d0ea36a5d491790ec78e38908b459216a750f7bc1f85e3513fd" origin="Verified against maven.neoforged.net"/>
          </artifact>
+         <artifact name="lwjgl-freetype-3.3.3-natives-macos-patch.jar">
+            <sha256 value="87e9c8490ebd7bd1bf8853401a0f2046494c1762cbfec59248173740e71d6878" origin="Verified against libraries.minecraft.net"/>
+         </artifact>
          <artifact name="lwjgl-freetype-3.3.3-natives-windows.jar">
             <sha256 value="022e59514b1ecb45249413ae62ad094971d7ac88c0dce9a32c627d06a3c01a1f" origin="Verified against maven.neoforged.net"/>
          </artifact>

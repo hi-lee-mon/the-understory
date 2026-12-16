@@ -2,6 +2,7 @@
 # HG-0107f: 没腐度・長期観測計測のVS-45 fixtureを使い捨てrun dirで検証する。
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/process-utils.sh
 
 root="$PWD/mod/run-regression/vs45-molder-measurement"
 run_dir="$root/run"
@@ -39,22 +40,10 @@ while kill -0 "$runner_pid" 2>/dev/null; do
   sleep 1
 done
 sleep 3
-for proc in /proc/[0-9]*/cwd; do
-  pid="${proc#/proc/}"; pid="${pid%/cwd}"
-  cwd="$(readlink "$proc" 2>/dev/null || true)"
-  if [ "$cwd" = "$run_dir" ]; then
-    kill -TERM "$pid" 2>/dev/null || true
-  fi
-done
+understory_kill_by_cwd "$run_dir" TERM
 kill -TERM "$runner_pid" 2>/dev/null || true
 sleep 1
-for proc in /proc/[0-9]*/cwd; do
-  pid="${proc#/proc/}"; pid="${pid%/cwd}"
-  cwd="$(readlink "$proc" 2>/dev/null || true)"
-  if [ "$cwd" = "$run_dir" ]; then
-    kill -KILL "$pid" 2>/dev/null || true
-  fi
-done
+understory_kill_by_cwd "$run_dir" KILL
 kill -KILL "$runner_pid" 2>/dev/null || true
 set +e
 wait "$runner_pid"

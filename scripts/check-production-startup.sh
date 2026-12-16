@@ -3,6 +3,7 @@
 # コンテンツreloadログはserver起動の早い段階で出るため、该行を確認したら使い捨てサーバーを止める。
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/process-utils.sh
 
 run_dir="$PWD/mod/run-regression/production-startup"
 log="$PWD/mod/run-regression/production-startup.log"
@@ -13,18 +14,7 @@ printf 'level-seed=%s\n' "${UNDERSTORY_REGRESSION_SEED:-3147572265840194426}" >"
 
 kill_disposable_server() {
   local signal="${1:-TERM}"
-  local proc cwd pid
-  for proc in /proc/[0-9]*/cwd; do
-    pid="${proc#/proc/}"
-    pid="${pid%/cwd}"
-    cwd="$(readlink "$proc" 2>/dev/null || true)"
-    if [ "$cwd" = "$run_dir" ]; then
-      kill -"$signal" "$pid" 2>/dev/null || true
-    fi
-  done
-  if [ -n "${runner_pid:-}" ]; then
-    kill -"$signal" "$runner_pid" 2>/dev/null || true
-  fi
+  understory_kill_by_cwd "$run_dir" "$signal" "${runner_pid:-}"
 }
 
 (
