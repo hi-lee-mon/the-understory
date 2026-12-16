@@ -101,6 +101,8 @@ run_one_suite() {
   local run_dir="$root/$verify"
   local log="$root/$verify.log"
   local port=$((25600 + slot))
+  local started_at
+  started_at=$(date +%s)
   rm -rf "$run_dir"
   mkdir -p "$run_dir"
   rm -f "$root/$verify.result"
@@ -146,7 +148,7 @@ run_one_suite() {
     suffix='（集計後の停止遅延を切断）'
   fi
   {
-    echo "$verify: $result$suffix"
+    echo "$verify: $result$suffix wall=$(( $(date +%s) - started_at ))s"
     if ! grep -q 'fail=0' <<<"$result" && [ "$run_status" -ne 0 ]; then
       echo "$verify: server status=$run_status（$log）"
     fi

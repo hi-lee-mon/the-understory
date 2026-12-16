@@ -23,7 +23,8 @@ vm_args_file="$moddev_dir/serverRunVmArgs.txt"
 program_args_file="$moddev_dir/serverRunProgramArgs.txt"
 classpath_file="$moddev_dir/serverRunClasspath.txt"
 mod_folders_file="$moddev_dir/serverRunModFolders.txt"
-for file in "$vm_args_file" "$program_args_file" "$classpath_file" "$mod_folders_file" "$moddev_dir/serverLegacyClasspath.txt"; do
+regression_log4j2_file="$moddev_dir/serverRunRegressionLog4j2.xml"
+for file in "$vm_args_file" "$program_args_file" "$classpath_file" "$mod_folders_file" "$regression_log4j2_file" "$moddev_dir/serverLegacyClasspath.txt"; do
   if [ ! -f "$file" ]; then
     echo "server直接起動の前提ファイルがありません: $file" >&2
     echo "先に writeServerDirectLaunch を実行してください" >&2
@@ -52,6 +53,7 @@ cd "$run_dir"
 exec "$java_bin" \
   "$mod_folders_arg" \
   "@$vm_args_file" \
+  "-Dlog4j2.configurationFile=$regression_log4j2_file" \
   -Dfile.encoding=UTF-8 \
   -Duser.country \
   -Duser.language=en \

@@ -266,6 +266,8 @@ neoForge.ideSyncTask generateUnderstoryMeasurementMarker
 // 1回だけ書き出し、scripts/run-server-direct.sh が同じ起動構成をjava直接起動で再現する。
 def serverRunClasspathFile = layout.buildDirectory.file('moddev/serverRunClasspath.txt')
 def serverRunModFoldersFile = layout.buildDirectory.file('moddev/serverRunModFolders.txt')
+def serverRunRegressionLog4j2File = layout.buildDirectory.file('moddev/serverRunRegressionLog4j2.xml')
+def serverRunSourceLog4j2File = layout.buildDirectory.file('moddev/serverLog4j2.xml')
 def understoryRunServerTask = tasks.named('runServer').get()
 def understoryRunServerClasspath = understoryRunServerTask.classpathProvider
 def understoryRunServerModFoldersProvider = understoryRunServerTask.jvmArgumentProviders.find {
@@ -278,9 +280,9 @@ understoryRunServerModFoldersEntries.add("${mod_id}%%${sourceSets.main.output.re
 def understoryRunServerModFoldersFallback = '-Dfml.modFolders=' + understoryRunServerModFoldersEntries.join(File.pathSeparator)
 tasks.register('writeServerDirectLaunch') {
     dependsOn 'writeServerLegacyClasspath', 'prepareServerRun'
-    inputs.files(understoryRunServerClasspath)
+    inputs.files(understoryRunServerClasspath, serverRunSourceLog4j2File)
     inputs.property('fml.modFolders', understoryRunServerModFoldersFallback)
-    outputs.files(serverRunClasspathFile, serverRunModFoldersFile)
+    outputs.files(serverRunClasspathFile, serverRunModFoldersFile, serverRunRegressionLog4j2File)
     outputs.upToDateWhen { false }
     doLast {
         File classpathFile = serverRunClasspathFile.get().asFile
@@ -294,6 +296,13 @@ tasks.register('writeServerDirectLaunch') {
             resolvedModFolders = understoryRunServerModFoldersFallback
         }
         modFoldersFile.text = resolvedModFolders + '\n'
+
+        // 開発用serverLog4j2.xmlはRoot DEBUGで、検証ログの9割がmodloading/netty DEBUGになる。
+        // 回帰ではINFO以上へ絞った複製を使い、並列workerのstdout/file出力競合と整形費を下げる。
+        File sourceLog4j2 = serverRunSourceLog4j2File.get().asFile
+        File regressionLog4j2 = serverRunRegressionLog4j2File.get().asFile
+        regressionLog4j2.parentFile.mkdirs()
+        regressionLog4j2.text = sourceLog4j2.text.replace('<Root level="DEBUG">', '<Root level="INFO">')
     }
 }
 
