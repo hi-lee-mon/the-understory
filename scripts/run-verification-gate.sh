@@ -10,6 +10,7 @@ cd "$(dirname "$0")/.."
 
 . scripts/verification-sets.sh
 . scripts/process-utils.sh
+. scripts/parallel-scheduler.sh
 
 usage() {
   sed -n '2,7p' "$0"
@@ -310,7 +311,8 @@ selftest() {
       exit 1
     }
   done
-  echo "verification gate selftest passed: fast/standard/full definitions and runner mappings are consistent"
+  understory_parallel_scheduler_selftest
+  echo "verification gate selftest passed: fast/standard/full definitions, runner mappings, and parallel scheduler behavior are consistent"
 }
 
 if [ "$#" -lt 1 ]; then

@@ -65,3 +65,44 @@ understory_run_parallel() {
   done
   return 0
 }
+
+understory_parallel_selftest_worker() {
+  printf '%s:%s\n' "$1" "$2" >>"$UNDERSTORY_PARALLEL_SELFTEST_OUT"
+  sleep 0.05
+  if [ "$1" = "x-fail" ]; then
+    return 1
+  fi
+  return 0
+}
+
+# worker失敗でスケジューラが畳まれないこと、全itemへslotが払い出されることをfast gateで確認する。
+understory_parallel_scheduler_selftest() {
+  local tmpdir
+  tmpdir=$(mktemp -d /tmp/understory-parallel-selftest.XXXXXX 2>/dev/null || mktemp -d -t understory-parallel-selftest) || return 1
+  local output="$tmpdir/out"
+  : >"$output"
+  export UNDERSTORY_PARALLEL_SELFTEST_OUT="$output"
+  understory_run_parallel 3 understory_parallel_selftest_worker a b c x-fail d e f
+  local status=$?
+  unset UNDERSTORY_PARALLEL_SELFTEST_OUT
+
+  local ok=true
+  local item
+  if [ "$status" -ne 0 ]; then
+    echo "parallel scheduler selftest: worker失敗時にscheduler全体が非ゼロです: $status" >&2
+    ok=false
+  fi
+  for item in a b c x-fail d e f; do
+    if [ "$(grep -c "^${item}:" "$output" 2>/dev/null || true)" != "1" ]; then
+      echo "parallel scheduler selftest: itemの実行記録が1件ではありません: $item" >&2
+      ok=false
+    fi
+  done
+  if ! awk -F: 'NF == 2 && $2 ~ /^[012]$/ { count++ } END { exit(count == 7 ? 0 : 1) }' "$output"; then
+    echo "parallel scheduler selftest: slot払い出しがworkers=3の範囲を外れています" >&2
+    cat "$output" >&2
+    ok=false
+  fi
+  rm -rf "$tmpdir"
+  [ "$ok" = true ]
+}

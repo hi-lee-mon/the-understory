@@ -200,7 +200,7 @@ for verify in "${verifications[@]}"; do
     failed+=("$verify/worker")
     continue
   fi
-  result_lines=$(wc -l <"$root/$verify.result")
+  result_lines=$(awk 'END { print NR }' "$root/$verify.result")
   if [ "$result_lines" -ne 2 ]; then
     echo "$verify: first/restart両phaseの結果が揃っていません（${result_lines}行）——ワーカー異常" >&2
     failed+=("$verify/incomplete")
