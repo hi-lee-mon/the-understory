@@ -21,7 +21,8 @@ public final class VillageNpcService {
     public static final String PLACEMENT_TAG = "understory_npc_placement";
     public static final String ROLE_TAG = "understory_npc_role";
 
-    private static final Set<String> BODY_POSITION_ROLES = Set.of("village_elder", "scrap_child", "moon_viewing_elder");
+    private static final Set<String> BODY_POSITION_ROLES = Set.of(
+            "village_elder", "scrap_child", "moon_viewing_elder", EdgeResidentVisitService.ROLE);
     private static final Map<net.minecraft.server.MinecraftServer, Map<String, Villager>> RECENTLY_SEATED = new java.util.WeakHashMap<>();
 
     private VillageNpcService() {
@@ -73,7 +74,7 @@ public final class VillageNpcService {
 
     /** 固定NPCの活動域。mobileな村NPCは村区域、月見翁と気配級住人は月の林へ限定する。 */
     public static PersistentEntityLifecycleService.SearchArea searchAreaFor(String role, BlockPos pos) {
-        if ("village_elder".equals(role) || "scrap_child".equals(role)) {
+        if ("village_elder".equals(role) || "scrap_child".equals(role) || EdgeResidentVisitService.ROLE.equals(role)) {
             return villageLifecycleArea();
         }
         if ("moon_viewing_elder".equals(role)) {
@@ -156,6 +157,9 @@ public final class VillageNpcService {
                 () -> new Villager(EntityType.VILLAGER, level),
                 villager -> {
                     applyIdentity(villager, placementId, role, displayName);
+                    if (EdgeResidentVisitService.ROLE.equals(role)) {
+                        EdgeResidentVisitService.markVisitCycle(villager, level.getGameTime());
+                    }
                     villager.setPos(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D);
                     if (bodyPositionAuthoritative) {
                         villager.addTag("understory_npc_manual_position");

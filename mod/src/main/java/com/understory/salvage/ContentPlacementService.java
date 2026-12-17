@@ -122,6 +122,11 @@ public final class ContentPlacementService {
                     continue;
                 }
                 Position pos = resolved.get();
+                if (com.understory.village.EdgeResidentVisitService.isVisitorPlacement(placement)) {
+                    // 訪問客だけはchunk読込の冪等化でも出現遮断（眼前pop-in回避）を通す。
+                    com.understory.village.EdgeResidentVisitService.ensureVisitor(level);
+                    continue;
+                }
                 materialize(level, placementId, placement, pos);
             }
         }
@@ -154,6 +159,10 @@ public final class ContentPlacementService {
             return false;
         }
         if (!TestPlacementActivation.isActive(placement)) {
+            return false;
+        }
+        if (com.understory.village.EdgeResidentVisitService.isVisitorPlacement(placement)
+                && !com.understory.village.EdgeResidentVisitService.isVisiting(level)) {
             return false;
         }
         return placement.dimension().equals(level.dimension().location().toString());
@@ -565,6 +574,16 @@ public final class ContentPlacementService {
         if (!usable || currentPos.isEmpty()) {
             return;
         }
+        if (com.understory.village.EdgeResidentVisitService.isVisitorPlacement(current)) {
+            if (com.understory.village.EdgeResidentVisitService.hasKnownCurrentVisitor(level)) {
+                // 既存身体があるretryは新規出現ではないので、そのままhidden重複監査まで進める。
+                materialize(level, placementId, current, currentPos.get(), salvageSearchArea(currentPos.get()), legacyPos);
+            } else {
+                // 新規出現になりうるretryだけは、眼前pop-in遮断つきの入口へ戻す。
+                com.understory.village.EdgeResidentVisitService.ensureVisitor(level);
+            }
+            return;
+        }
         materialize(level, placementId, current, currentPos.get(), salvageSearchArea(currentPos.get()), legacyPos);
     }
 
@@ -573,6 +592,7 @@ public final class ContentPlacementService {
             case "village_elder" -> java.util.Optional.of("拾い人の翁");
             case "scrap_child" -> java.util.Optional.of("拾い子");
             case "moon_viewing_elder" -> java.util.Optional.of("月見翁");
+            case com.understory.village.EdgeResidentVisitService.ROLE -> java.util.Optional.of("縁の民");
             case "reef_resident_flee" -> java.util.Optional.of("逃げる住人");
             case "reef_resident_watch" -> java.util.Optional.of("眺める住人");
             case "reef_resident_pick" -> java.util.Optional.of("拾う住人");

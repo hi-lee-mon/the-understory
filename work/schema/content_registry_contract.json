@@ -158,6 +158,11 @@
           "scope": "production"
         },
         {
+          "id": "edge_resident_visitor",
+          "status": "active",
+          "scope": "production"
+        },
+        {
           "id": "reef_resident_flee",
           "status": "active",
           "scope": "production"

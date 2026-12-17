@@ -30,15 +30,29 @@ final class VerificationWorld {
     private VerificationWorld() {
     }
 
-    record MaterializeResult(int total, int materialized, List<String> failed) {
+    record MaterializeResult(int total, int materialized, List<String> failed, int skippedConditional) {
     }
 
     static MaterializeResult materializePlacements(ServerLevel level, String pathPrefix) {
+        return materializePlacements(level, pathPrefix, false);
+    }
+
+    /** 静的配置の一括検証では、時間帯制御の配置を成否に関係なく対象外として数える。 */
+    static MaterializeResult materializeStaticPlacements(ServerLevel level, String pathPrefix) {
+        return materializePlacements(level, pathPrefix, true);
+    }
+
+    private static MaterializeResult materializePlacements(ServerLevel level, String pathPrefix, boolean skipConditional) {
         int total = 0;
         int materialized = 0;
+        int skippedConditional = 0;
         List<String> failed = new ArrayList<>();
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
             if (!entry.getKey().getPath().startsWith(pathPrefix)) {
+                continue;
+            }
+            if (skipConditional && com.understory.village.EdgeResidentVisitService.isVisitorPlacement(entry.getValue())) {
+                skippedConditional++;
                 continue;
             }
             total++;
@@ -55,7 +69,7 @@ final class VerificationWorld {
                 failed.add(entry.getKey().getPath());
             }
         }
-        return new MaterializeResult(total, materialized, List.copyOf(failed));
+        return new MaterializeResult(total, materialized, List.copyOf(failed), skippedConditional);
     }
 
     static SalvageObjectEntity findSalvageObject(ServerLevel level, String placementId, AABB searchBox) {
