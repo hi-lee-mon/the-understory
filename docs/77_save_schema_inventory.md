@@ -5,7 +5,7 @@
 正本は `work/schema/save_schema_inventory.json`。このMarkdownは生成ビューなので直接編集しない。
 schema_versionは保存データ容器ごとの版であり、プロジェクト全体で同じ番号へ揃えるものではない。追加フィールドは旧データで既定値へ読み替え、破壊的変更は同版の移行手続きを用意する（ADR-0007）。
 
-最終更新: 2026-12-15
+最終更新: 2026-12-17
 
 ## SavedData
 
@@ -24,6 +24,7 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 | `SharedWorldStateData` | `understory_shared_world_state` | shared | 1 | versioned | 捨て場・共同区画など共有worldの割当と開通状態 |
 | `SmallEncounterData` | `understory_small_encounter` | shared | 2 | versioned | 小遭遇の共有側実体状態と中断時体力 |
 | `TwiceDiscardedData` | `understory_twice_discarded` | shared | 2 | versioned | 二度棄て・特大物の座行き記録。canonical individual memoryはdedupしたfull snapshot、普通のガラクタはowner×item種類×量集計 |
+| `VillageCommonDiscardData` | `understory_village_common_discard` | shared | 1 | versioned | 共同の捨て場へ預けられた物の所有者別貢献量。通常ガラクタの集約分類別累積と実物配送量を保持し、集約後も由来を残す |
 | `VillageOperationData` | `understory_village_operation` | shared | 1 | versioned | 村運用ループの施設利用回数と日次状態 |
 | `VillageProgressData` | `understory_village_progress` | shared | 2 | versioned | 村から見たcanonical章IDごとの完了者と完了時刻の共有台帳 |
 | `VillageReportData` | `understory_village_reports` | shared | 1 | versioned | 村報号数・種別・章ID・triggerと発行時title/headline/body snapshotを保持する共有ledger |
@@ -54,5 +55,5 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 
 ## 静的スキャン結果
 
-- SavedData検出数: 16
+- SavedData検出数: 17
 - attachment検出数: 10
