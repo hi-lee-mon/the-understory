@@ -3,13 +3,18 @@
   "id": "HG-0111",
   "title": "クライアント性能と描画検証",
   "type": "verification",
-  "status": "pending",
+  "status": "blocked",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-16",
-  "summary": "FPS/frame time/VRAM/実体数とshader 3系統+Distant Horizonsの検証行列を作る",
+  "updated": "2026-12-17",
+  "summary": "手動計測packは整備済み。必須24行の実client計測はユーザー実施待ち",
   "priority": 110,
+  "issues": [364],
+  "prs": [365],
+  "external_blocker": "ユーザーによる実client手動計測",
   "refs": [
+    "docs/78_client_performance_measurement.md",
+    "work/shader_matrix/matrix.csv",
     "docs/30_adr/0009_performance_policy.md",
     "docs/75_vertical_slice_implementation_design.md",
     "work/audits/2026-12-13_problem_inventory.md"
@@ -34,14 +39,15 @@
 # クライアント性能と描画検証
 
 ## 現在有効な前提
-- サーバー側性能計測はあるが、配信者clientのFPS/frame time/VRAM/描画実体数とshader行列は未整備である。
+- client性能計測packはdocs/78・matrix・集計script・GPU samplerへ整備済みで、必須24行はすべて未測定である。
 
 ## 残リスク
 - direct server検証だけでは、実client描画や物理的な重さを証明できない。
+- Windows GPU samplerとLinux `nvidia-smi` 経路はfixture検証済みだが、実機end-to-endは未確認である。取得不能時はdocs/78の手動fallbackを使う。
 - 計測中はmeasurement側のper-tick走査（isle visit・foreign discoveryが全サイト対象・20Hz）がserver tickへ乗る。本番では無効化されるため計測値は悲観側へずれうる（2026-12-16レビューで確認）。
 
 ## 次の行動
-- ユーザーが都合のよい時に手動で回せる計測手順書+補助スクリプトを用意する（自律実行しない——2026-12-16 ユーザー確定）。
+- ユーザーがdocs/78に従って実clientを手動計測し、`work/shader_matrix/matrix.csv` と証跡CSV/画面証跡を更新する。エージェントは自律実行しない。
 
 ## 自律自動化の検証記録（2026-12-16——結論:自律実行は行わない）
 
@@ -61,6 +67,16 @@
 - 配信者の主戦場はWindowsであり、M-series Macの計測値は対象体験を代表しない
 - 計測はゲーム画面の反復起動とGPU/CPU占有を伴い、ユーザーの作業環境を消費する
 - 得られるのは参考値であり、合否の証拠にはなりにくい
+
+
+## 計測pack整備（Issue #364 / PR #365——2026-12-17完了）
+
+- `docs/78_client_performance_measurement.md` が手動計測の正本。固定条件、scene定義、world backup、shader/DH導入、CSV配置、VRAM fallback、閾値を勝手に決めない運用を書いた
+- `work/shader_matrix/matrix.csv` はT-6核心16行・A-7遠望8行をrequired、T-6 DH on 16行をoptionalとする。現時点では必須24行はすべて未測定
+- `scripts/client_perf_matrix.py check|selftest|generate-summary|scenes` がmatrix lint、summary生成、scene teleport例を担当する
+- `scripts/watch_gpu_memory.py` はWindows `GPU Process Memory` とLinux `nvidia-smi` の補助sampler。localized counterや `[N/A]` は0として扱わず失敗させ、手動fallbackへ退ける
+- `analyze_perf_log.py` と共通parser `client_perf_common.py` はF8 CSVからfps/frame ms/entitiesを集計する
+- fast/standard gate PASS。実client計測は方針どおり未実施
 
 ## 要点
 

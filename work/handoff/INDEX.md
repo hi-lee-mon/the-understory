@@ -20,7 +20,6 @@
 
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
-| [HG-0111](nodes/HG-0111-client-performance-verification.md) | verification | 110 | FPS/frame time/VRAM/実体数とshader 3系統+Distant Horizonsの検証行列を作る |  | part_of→HG-0100 depends_on→HG-0110 next→HG-0112 |
 | [HG-0112](nodes/HG-0112-release-security-package.md) | release | 120 | 公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える |  | part_of→HG-0100 depends_on→HG-0111 next→HG-0113 |
 | [HG-0113](nodes/HG-0113-asset-pipeline-integrity.md) | verification | 130 | 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる |  | part_of→HG-0100 depends_on→HG-0112 |
 | [HG-0200](nodes/HG-0200-chapter2-gate.md) | workstream | 140 | 章量産基盤は完了。Issue #140の第2章設計は#317の第1章感情線精査後に再開判断する | Issue #140/#317 | part_of→HG-0100 depends_on→HG-0108 depends_on→HG-0114 |
@@ -34,6 +33,7 @@
 
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
+| [HG-0111](nodes/HG-0111-client-performance-verification.md) | verification | 110 | 手動計測packは整備済み。必須24行の実client計測はユーザー実施待ち | Issue #364、PR #365 | part_of→HG-0100 depends_on→HG-0110 next→HG-0112 |
 | [HG-0207](nodes/HG-0207-github-security-settings.md) | release | 150 | dependency alerts・Dependabot security updates・private vulnerability reporting・main branch protectionは所有者がGitHub設定で有効化する必要がある |  | part_of→HG-0112 |
 | [HG-0202](nodes/HG-0202-approval-waiting-designs.md) | decision | 160 | Issue #39の没mob/没構造設計は要承認27件が残り、#289の予告頁マルチ選択もユーザー判断待ち。承認なしに正典確定や実装方針の確定へ進めない | Issue #39/#289 | part_of→HG-0002 references→HG-0109 |
 | [HG-0206](nodes/HG-0206-environment-approval-waiting.md) | decision | 160 | 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない |  | part_of→HG-0002 references→HG-0004 |
