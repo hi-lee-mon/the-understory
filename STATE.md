@@ -25,16 +25,15 @@
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
 
 ## 次に進める順序
-1. [HG-0114](work/handoff/nodes/HG-0114-chapter1-experience-gap.md) #317の語り/台詞精査、必要な核心台詞実装、#315/#316の修正をHG-0111より先に進める（Issue #315/#316/#317）
-2. [HG-0111](work/handoff/nodes/HG-0111-client-performance-verification.md) FPS/frame time/VRAM/実体数とshader 3系統+Distant Horizonsの検証行列を作る
-3. [HG-0112](work/handoff/nodes/HG-0112-release-security-package.md) 公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える
-4. [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる
-5. [HG-0200](work/handoff/nodes/HG-0200-chapter2-gate.md) 章量産基盤は完了。Issue #140の第2章設計は#317の第1章感情線精査後に再開判断する（Issue #140/#317）
-6. [HG-0201](work/handoff/nodes/HG-0201-s207-suspended-design.md) S2-07設計はブランチ保存済み。監査フォロー後に、checklist以外の設計本体を安全に分解して戻る（Issue #137/#173/#174/#175）
-7. [HG-0205](work/handoff/nodes/HG-0205-s2-remaining-followups.md) S2-08/09/13とN-DEV-301/N-ECO-301は監査フォロー後に順序再評価する。S2-07とは分けて追跡する（Issue #138/#139/#157/#160/#171）
-8. [HG-0203](work/handoff/nodes/HG-0203-future-workstreams.md) 音楽生成アプリ連携と宣伝Webサイトは将来ワークストリーム。公開・音制作フェーズまで優先しない（Issue #26/#27）
-9. [HG-0204](work/handoff/nodes/HG-0204-txlf-lore-residual.md) Issue #37から分離したTX-LF系実文はIssue #179で追跡し、次領域ロア実装前にdocs/52へ着地させる（Issue #179）
-10. [HG-0208](work/handoff/nodes/HG-0208-legacy-state-approval-cleanup.md) 旧STATEに残る再設計方向の承認待ち表記や旧Issueクローズ判断を、現在有効な未決事項と陳腐化した記録へ分ける
+1. [HG-0111](work/handoff/nodes/HG-0111-client-performance-verification.md) FPS/frame time/VRAM/実体数とshader 3系統+Distant Horizonsの検証行列を作る
+2. [HG-0112](work/handoff/nodes/HG-0112-release-security-package.md) 公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える
+3. [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる
+4. [HG-0200](work/handoff/nodes/HG-0200-chapter2-gate.md) 章量産基盤は完了。Issue #140の第2章設計は#317の第1章感情線精査後に再開判断する（Issue #140/#317）
+5. [HG-0201](work/handoff/nodes/HG-0201-s207-suspended-design.md) S2-07設計はブランチ保存済み。監査フォロー後に、checklist以外の設計本体を安全に分解して戻る（Issue #137/#173/#174/#175）
+6. [HG-0205](work/handoff/nodes/HG-0205-s2-remaining-followups.md) S2-08/09/13とN-DEV-301/N-ECO-301は監査フォロー後に順序再評価する。S2-07とは分けて追跡する（Issue #138/#139/#157/#160/#171）
+7. [HG-0203](work/handoff/nodes/HG-0203-future-workstreams.md) 音楽生成アプリ連携と宣伝Webサイトは将来ワークストリーム。公開・音制作フェーズまで優先しない（Issue #26/#27）
+8. [HG-0204](work/handoff/nodes/HG-0204-txlf-lore-residual.md) Issue #37から分離したTX-LF系実文はIssue #179で追跡し、次領域ロア実装前にdocs/52へ着地させる（Issue #179）
+9. [HG-0208](work/handoff/nodes/HG-0208-legacy-state-approval-cleanup.md) 旧STATEに残る再設計方向の承認待ち表記や旧Issueクローズ判断を、現在有効な未決事項と陳腐化した記録へ分ける
 
 ## 未決事項・ブロック中
 - [HG-0207](work/handoff/nodes/HG-0207-github-security-settings.md) dependency alerts・Dependabot security updates・private vulnerability reporting・main branch protectionは所有者がGitHub設定で有効化する必要がある
@@ -45,13 +44,13 @@
 - [HG-0310](work/handoff/nodes/HG-0310-common-discard-routing.md) 共同箱投入を共同の捨て場へ届ける。LET04の48h村宛配達はIssue #362へ分離（Issue #354/#360/#362、PR #363）
 - [HG-0309](work/handoff/nodes/HG-0309-ser10-villager-reactions.md) 村内L1/L2投入へのSER10反応はPR #361で完了。共同箱側はHG-0310/PR #363（Issue #354/#359/#360、PR #361）
 - [HG-0308](work/handoff/nodes/HG-0308-parallel-vs-regression.md) VS回帰並列化とjava直接起動は完了。startup CPU半減はIssue #358の別設計（Issue #339/#356/#358、PR #357）
+- [HG-0114](work/handoff/nodes/HG-0114-chapter1-experience-gap.md) #317/#315/#316は完了。第1章語りの修正列は閉じ、性能検証はHG-0111へ進める（Issue #315/#316/#317）
 - [HG-0307](work/handoff/nodes/HG-0307-process-improvement-v2.md) macOSで検証が動かなかった4層を修復しローカル回帰を実証。実装全体レビューと振り返りv2を記録（Issue #341）
 - [HG-0306](work/handoff/nodes/HG-0306-process-improvement-v1.md) merge readiness・CI分類・handoff鮮度・closeout統合で運用負荷とレビュー証跡欠落を減らす（Issue #337）
 - [HG-0303](work/handoff/nodes/HG-0303-verification-gates.md) 検証をfast/standard/fullへ分け、CIは変更分類に応じてfast-onlyまたはstandardを実行する。fullは明示選択した長時間回帰とする（Issue #272、PR #273）
 - [HG-0110](work/handoff/nodes/HG-0110-multiplayer-owner-privacy-pattern.md) 所有者限定データ・容器・UIを追加するたびに穴が出ないよう、同期/操作/描画の雛形とlintを作る
 - [HG-0109](work/handoff/nodes/HG-0109-traceability-accessibility-ux.md) 正典IDトレーサビリティ、docs/63コンフィグ、UI/UX事前レビューとshader検証を量産前に整える
 - [HG-0108](work/handoff/nodes/HG-0108-chapter-production-base.md) 章schema v2・共通章状態・結末adapter/effect・村書物/予告・宝箱lootが完了し、第2章をデータ追加中心で作れる基盤がある（Issue #281/#282/#283/#284/#285/#286/#287/#288/#289/#140、PR #290/#291/#292/#293/#294/#295/#296/#297/#298/#299/#300/#301/#302/#303）
-- [HG-0305](work/handoff/nodes/HG-0305-handoff-node-quickread.md) schema v2とbrief/selftestを導入し、全node先頭から前提・残リスク・次行動だけを読めるようにした（Issue #278、PR #279）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
