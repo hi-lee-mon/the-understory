@@ -2,14 +2,22 @@ package com.understory.verify;
 
 import com.mojang.authlib.GameProfile;
 import com.understory.TheUnderstory;
+import com.understory.attachment.PlayerDiscards;
+import com.understory.attachment.UnderstoryAttachments;
 import com.understory.block.UnderstoryBlocks;
 import com.understory.content.ReefLayoutDefinitions.Position;
+import com.understory.discard.DiscardHeapService;
+import com.understory.discard.DiscardSiteService;
+import com.understory.discard.OriginDeliveryData;
+import com.understory.discard.OriginDeliveryService;
 import com.understory.trashbin.L1TrashBinBlockEntity;
 import com.understory.trashbin.L1TrashBinService;
 import com.understory.trashbin.L2TrashBinBlockEntity;
 import com.understory.village.VillagerReactionEvent;
 import com.understory.village.VillagerReactionService;
+import com.understory.village.TwiceDiscardedData;
 import com.understory.village.VillageNpcService;
+import com.understory.world.SharedWorldStateData;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -104,12 +112,28 @@ public final class Vs50VillagerReactionVerification {
             blockEntitiesBefore.put(pos, saveEntity(level, pos));
         }
 
+        // 実機ワールドで起動しても投棄副作用を残さない。検証用ownerの区画は確定位置だけ先に求め、
+        // 共有台帳・配達台帳・座の保管台帳・区画ブロックを検証後へ復元する。
+        SharedWorldStateData sharedData = DiscardSiteService.sharedData(server);
+        OriginDeliveryData deliveryData = OriginDeliveryService.deliveryData(server);
+        TwiceDiscardedData twiceDiscardedData = TwiceDiscardedData.get(server);
+        CompoundTag sharedBefore = sharedData.save(new CompoundTag(), level.registryAccess());
+        CompoundTag deliveryBefore = deliveryData.save(new CompoundTag(), level.registryAccess());
+        CompoundTag twiceDiscardedBefore = twiceDiscardedData.save(new CompoundTag(), level.registryAccess());
+        sharedData.clearPlayerDiscardAssignments(PLAYER_UUID);
+        BlockPos communalCenter = DiscardHeapService.assignCommunalPlot(server, PLAYER_UUID);
+        Map<BlockPos, VerificationWorld.BlockSnapshot> communalBlocksBefore =
+                VerificationWorld.snapshotArea(level, communalCenter, 4, -2, 4);
+        sharedData.restoreFrom(sharedBefore, level.registryAccess());
+
+        ServerPlayer player = FakePlayerFactory.get(level, new GameProfile(PLAYER_UUID, "vs50_player"));
+        player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), PlayerDiscards.EMPTY);
+
         try {
             VillagerReactionService.clearRuntimeState();
             EVENTS.clear();
             verifyClassification(check);
             boolean elderReady = ensureVillageElder(check, level);
-            ServerPlayer player = FakePlayerFactory.get(level, new GameProfile(PLAYER_UUID, "vs50_player"));
             player.setPos(-79.5D, 66.0D, 8.5D);
 
             if (elderReady) {
@@ -149,9 +173,20 @@ public final class Vs50VillagerReactionVerification {
             check.expect(false, "検証が例外なく完了する");
             TheUnderstory.LOGGER.error("[VS-50] 検証で例外", e);
         } finally {
+            player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), PlayerDiscards.EMPTY);
+            VerificationWorld.restoreBlocks(level, communalBlocksBefore);
+            sharedData.restoreFrom(sharedBefore, level.registryAccess());
+            deliveryData.restoreFrom(deliveryBefore, level.registryAccess());
+            twiceDiscardedData.restoreFrom(twiceDiscardedBefore, level.registryAccess());
             for (BlockPos pos : List.of(INSIDE_BIN_POS, FAR_BIN_POS, OUTSIDE_BIN_POS)) {
                 restore(level, pos, blockStatesBefore.get(pos), blockEntitiesBefore.get(pos));
             }
+            check.expect(sharedData.save(new CompoundTag(), level.registryAccess()).equals(sharedBefore),
+                    "検証後に共有台帳を復元する");
+            check.expect(deliveryData.save(new CompoundTag(), level.registryAccess()).equals(deliveryBefore),
+                    "検証後に由来物配達台帳を復元する");
+            check.expect(twiceDiscardedData.save(new CompoundTag(), level.registryAccess()).equals(twiceDiscardedBefore),
+                    "検証後に座の保管台帳を復元する");
         }
         check.finish("vs50");
     }

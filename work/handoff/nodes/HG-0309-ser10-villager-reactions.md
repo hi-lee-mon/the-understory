@@ -32,7 +32,7 @@
 - Issue #359は#354のSER10第1段。村内のL1/L2投入だけを対象にし、共同箱配達と共同の捨て場ルーティングはIssue #360へ分離した。
 - 反応は対話ローテーションではなく村イベント。正典5行を改変せず、近傍の村役割NPCの名前付きで近傍プレイヤーへ表示する。
 - 分類は既存のDiscardObjectKindと章アフィニティを使い、大きな物＞怖い物＞宝物＞まとめて＞ガラクタ山の順で判定する。まとめて閾値は実装チューニング値8個。
-- VS-50はpass=17 fail=0。vs50/vs15/vs02/vs03のworkers=4並列、vs15/vs02/vs22/vs28の個別回帰、fast/standard gateでfail=0を確認済み。
+- VS-50はpass=20 fail=0。vs50/vs15/vs02/vs03のworkers=4並列、vs15/vs02/vs22/vs28の個別回帰、fast/standard gateでfail=0を確認済み。
 
 ## 残リスク
 - 村の共同箱は帰還口のままで投棄受付がなく、TX-VIL-LET04も未実装。SER10の着弾側はIssue #360未完。
