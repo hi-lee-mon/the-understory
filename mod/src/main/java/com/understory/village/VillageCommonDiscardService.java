@@ -23,7 +23,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,6 +37,8 @@ import java.util.UUID;
  * 現実→国への新規投棄ではないため、個人投棄履歴・招待状・返礼へは接続しない。
  */
 public final class VillageCommonDiscardService {
+    /** 同tick連続投入ではentity sectionへまだ載らないことがあるため、直近実体だけを弱参照で橋渡しする。 */
+    private static final List<WeakReference<SalvageObjectEntity>> RECENT_PHYSICAL_OBJECTS = new ArrayList<>();
     private static final ResourceLocation DRIFT_BEACH = ResourceLocation.fromNamespaceAndPath("understory", "drift_beach");
     private static final String COMMON_DISCARD_ANCHOR = "village_common_discard_plot";
     private static final int[][] PILE_OFFSETS = {
@@ -191,6 +197,15 @@ public final class VillageCommonDiscardService {
                     "共同箱から共同の捨て場へ届いた物"));
         }
 
+        Optional<SalvageObjectEntity> mergeable = findMergeablePhysicalObject(level, center, display);
+        if (mergeable.isPresent()) {
+            SalvageObjectEntity entity = mergeable.orElseThrow();
+            ItemStack carried = entity.carriedItem();
+            carried.grow(display.getCount());
+            entity.configure(entity.placementId(), entity.layer(), entity.lorePageId(), entity.targetUuid(), carried);
+            return Optional.of(new SpawnedObject(entity.placementId(), entity));
+        }
+
         String placementId = ContentPlacementIds.COMMON_DISCARD_OBJECT_PREFIX + UUID.randomUUID();
         double[] position = objectPosition(level, center, placementId);
         SalvageObjectEntity entity = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
@@ -200,7 +215,52 @@ public final class VillageCommonDiscardService {
             entity.discard();
             return Optional.empty();
         }
+        RECENT_PHYSICAL_OBJECTS.add(new WeakReference<>(entity));
         return Optional.of(new SpawnedObject(placementId, entity));
+    }
+
+    /** 同じ表示内容の実物を無限に並べない。完全一致だけを1束へ畳み、名や由来が違う物は個別のまま残す。 */
+    private static Optional<SalvageObjectEntity> findMergeablePhysicalObject(ServerLevel level, BlockPos center, ItemStack display) {
+        Iterator<WeakReference<SalvageObjectEntity>> recent = RECENT_PHYSICAL_OBJECTS.iterator();
+        while (recent.hasNext()) {
+            SalvageObjectEntity entity = recent.next().get();
+            if (entity == null || entity.isRemoved() || entity.level() != level) {
+                recent.remove();
+                continue;
+            }
+            ItemStack carried = entity.carriedItem();
+            int mergedCount = carried.getCount() + display.getCount();
+            if (!carried.isEmpty()
+                    && sameDisplayContent(carried, display)
+                    && mergedCount <= carried.getMaxStackSize()) {
+                return Optional.of(entity);
+            }
+        }
+        for (SalvageObjectEntity entity : level.getEntitiesOfClass(
+                SalvageObjectEntity.class,
+                new net.minecraft.world.phys.AABB(center).inflate(4.0D, 3.0D, 4.0D),
+                candidate -> ContentPlacementIds.isCommonDiscardObject(candidate.placementId()) && !candidate.isRemoved())) {
+            ItemStack carried = entity.carriedItem();
+            int mergedCount = carried.getCount() + display.getCount();
+            if (!carried.isEmpty()
+                    && sameDisplayContent(carried, display)
+                    && mergedCount <= carried.getMaxStackSize()) {
+                return Optional.of(entity);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** 配置実体の識別子だけを除き、名・由来・その他の物品内容が同じかを見る。 */
+    private static boolean sameDisplayContent(ItemStack left, ItemStack right) {
+        if (!ItemStack.isSameItem(left, right)) {
+            return false;
+        }
+        ItemStack leftContent = left.copy();
+        ItemStack rightContent = right.copy();
+        leftContent.remove(UnderstoryDataComponents.SALVAGE_OBJECT.get());
+        rightContent.remove(UnderstoryDataComponents.SALVAGE_OBJECT.get());
+        return ItemStack.isSameItemSameComponents(leftContent, rightContent);
     }
 
     private static double[] objectPosition(ServerLevel level, BlockPos center, String placementId) {

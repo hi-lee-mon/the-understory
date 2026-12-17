@@ -231,8 +231,11 @@ public final class Vs51CommonBinDiscardVerification {
         ItemStack namedPaper = new ItemStack(Items.PAPER, 1);
         namedPaper.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("vs51の名付き紙"));
         useCommonBin(level, player, binPos, namedPaper);
+        ItemStack identicalPaper = new ItemStack(Items.PAPER, 1);
+        identicalPaper.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("vs51の名付き紙"));
+        useCommonBin(level, player, binPos, identicalPaper);
         List<SalvageObjectEntity> created = newCommonObjects(level, center, before);
-        check.expect(namedPaper.isEmpty() && created.size() == 1,
+        check.expect(namedPaper.isEmpty() && identicalPaper.isEmpty() && created.size() == 1,
                 "名付きの個別物は集約されず共同の捨て場へ実物で届く");
         if (created.size() == 1) {
             SalvageObjectEntity entity = created.getFirst();
@@ -243,6 +246,8 @@ public final class Vs51CommonBinDiscardVerification {
                             && origin.ownerUuid().map(PLAYER_UUID::equals).orElse(false)
                             && "vs51_player".equals(origin.ownerName()),
                     "由来の無い個別物には投入者の由来が付く");
+            check.expect(carried.getCount() == 2,
+                    "同一内容の実物は表示実体を増やさず1束へ収束する");
 
             boolean picked = SalvagePickupService.tryPickup(player, entity);
             boolean originKept = picked && player.getInventory().items.stream()
@@ -269,7 +274,7 @@ public final class Vs51CommonBinDiscardVerification {
                         .ownerUuid().map(OTHER_OWNER_UUID::equals).orElse(false);
         check.expect(preserved, "既存の由来は共同箱へ入れても投入者で上書きしない");
         createdEntities.addAll(foreignCreated);
-        check.expect(data.contribution(PLAYER_UUID).physicalCount() == 2,
+        check.expect(data.contribution(PLAYER_UUID).physicalCount() == 3,
                 "実物配送量は所有者別の共有台帳へ記録される");
     }
 
