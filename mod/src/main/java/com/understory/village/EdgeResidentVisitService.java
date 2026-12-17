@@ -99,6 +99,9 @@ public final class EdgeResidentVisitService {
         }
         Position pos = resolved.orElseThrow();
         BlockPos anchor = new BlockPos(pos.x(), pos.y(), pos.z());
+        if (VillageNpcService.recentlySeated(level.getServer(), PLACEMENT_ID).isPresent()) {
+            return true;
+        }
         if (visitorsInVillage(level).isEmpty() && playerNear(level, Vec3.atCenterOf(anchor), APPEAR_DISTANCE)) {
             return false;
         }
@@ -118,7 +121,8 @@ public final class EdgeResidentVisitService {
     }
 
     public static List<Villager> visitorsInVillage(ServerLevel level) {
-        return level.getEntitiesOfClass(Villager.class, VillageDailyLifeService.villageBox(),
+        // 押し出しで村区域の縁を少し跨いだ身体も退去対象へ含め、lifecycle監査域と同じ8mの余白を見る。
+        return level.getEntitiesOfClass(Villager.class, VillageDailyLifeService.villageBox().inflate(8.0D, 0.0D, 8.0D),
                 villager -> ROLE.equals(VillageNpcService.roleOf(villager)) && !villager.isRemoved());
     }
 

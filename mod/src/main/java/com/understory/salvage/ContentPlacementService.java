@@ -122,6 +122,13 @@ public final class ContentPlacementService {
                     continue;
                 }
                 Position pos = resolved.get();
+                if ("npc".equals(placement.type())
+                        && placement.subject().isPresent()
+                        && com.understory.village.EdgeResidentVisitService.ROLE.equals(placement.subject().orElseThrow())) {
+                    // 訪問客だけはchunk読込の冪等化でも出現遮断（眼前pop-in回避）を通す。
+                    com.understory.village.EdgeResidentVisitService.ensureVisitor(level);
+                    continue;
+                }
                 materialize(level, placementId, placement, pos);
             }
         }
