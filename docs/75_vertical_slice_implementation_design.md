@@ -708,6 +708,18 @@ S2-01の実機確認では、片道フォールバックで使う村共同箱の
 
 **検証結果（2026-12-15）**：`python3 scripts/handoff_graph.py validate` PASS（36 nodes/0 warnings）、`check` PASS、`selftest` PASS（stale next検出を含む）。`brief HG-0108` が詳細節を出さず、章量産基盤の前提・残リスク・次行動だけを返すことを確認。`brief actionable` がstanding参照を除く作業nodeだけを返し、archive briefも巨大な旧STATE本文を出さないことを確認。fast gate PASS、Gradle build PASS。
 
+### 3.41 TX-VIL-SER08 縁の民訪問客の稀滞在
+
+**設計判断（スクラム内推奨）**：TX-VIL-SER08の縁の民は、環礁の `reef_resident_*`（会話なしの気配級住人）の昇格ではなく、別roleの `edge_resident_visitor` として実装する。51-U3-Q3の「縁の民住処・訪問客滞在場は器のみ常設。実体は0〜1の稀滞在。常駐住人は置かない」を正本にし、訪問客は `village_visitor_plot` を初期post、`village_visitor_plot` と `village_resident_home_plot` の2点だけを巡回する。村中心の常設住人へ混ぜず、現実側との薄い接続が外縁でだけ見える形にする。
+
+**滞在window**：初版はdayTimeで5日周期を計算する案だったが、チケットレビューで国次元が fixedTime（時刻進行させない方針）だと分かったため不採用とした。保存schemaを増やさず、overworld正本のgameTimeを5日相当周期（120000tick）で見て、2日目相当の1000〜11000tickだけ滞在できる。実時間では100分に1回・最大10分で、垂直スライスでは確実な日程表を見せない範囲の「稀」を維持する。window中でも滞在場の近くにプレイヤーがいる間は突然出現を避けて生成を待ち、window外では新規生成しない。既にいる个体は見られていないときに去るが、観測し続けることで無期限滞留すると常駐化へ逆戻りするため、window終了後の猶予は30秒までとする。
+
+**対話と状態**：SER08の2行は正典どおり `VillagerDialogueService` の本番表へ置く。初回は「縁の地は、あんたの世界の側にある場所だよ。」を返し、以後は2行ローテーションにする。初回判定は個人save schemaへ足さず、その滞在个体のNBTへ閉じ込める——同じ滞在で誰かが一度挨拶を聞いた後はローテーションになり、次の稀滞在では新しい个体としてまた挨拶しうる。個人ごとの既読化はSER12側の拡張で必要になったときに設計する。
+
+**境界**：`reef_resident_*` の気配級仕様、没腐度敵対化、村の安全地帯ルールには触れない。SER12の捨て場の番人・現実側の縁の地は実装しないが、role分離と稀滞在の制御点は再利用できる。配置の活性条件は一般schemaへ増やさず、`edge_resident_visitor` だけを `EdgeResidentVisitService` で制御する最小形とした。
+
+**検証結果（2026-12-17）**：VS-22 `pass=90 fail=0`（配置13件、初回/ローテーション対話、window内外、観測中退去猶予、window外の再生成否定）、VS-35 `pass=92 fail=0`（訪問客の巡回網を含む村構造・日常巡回）、`check_content_definitions.py check` PASS、canon traceability lint PASS（TX-VIL-SER08のknown gap解消）。content registry contract変更のため、全件通常回帰・全件再起動回帰の結果はPR本文へ記録する。
+
 ## 4. 面白さの照準（チケットレビューの視点）
 
 チケットレビューは正典適合だけでなく「面白いゲームになるか」を見る（スクラムルール3）。照準：
