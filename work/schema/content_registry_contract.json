@@ -168,6 +168,11 @@
           "scope": "production"
         },
         {
+          "id": "edge_dump_keeper",
+          "status": "active",
+          "scope": "production"
+        },
+        {
           "id": "reef_resident_flee",
           "status": "active",
           "scope": "production"

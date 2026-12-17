@@ -112,6 +112,11 @@ public final class ForeignChunkService {
                 .computeIfAbsent(ForeignWorldData.factory(), ForeignWorldData.DATA_NAME);
     }
 
+    /** スポーン圏内に保証された共有縁の地。番人などの現実側接続NPCが同じ正本位置を引く。 */
+    public static Optional<ForeignWorldData.ForeignSite> sharedEdgeLand(MinecraftServer server) {
+        return data(server).site(SHARED_EDGE_ID);
+    }
+
     public static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.level().isClientSide()) {
             return;

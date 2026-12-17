@@ -27,7 +27,9 @@ public final class VillagerDialogueService {
         /** 月狼救出後——村へ人が戻り始めたことへの反応。 */
         RESCUED,
         /** 拾得の登録経験あり——あんたの物が流れ着く感触を拾い子が持つ条件。 */
-        REGISTERED_SALVAGE
+        REGISTERED_SALVAGE,
+        /** そのプレイヤーの捨て場生成済み——残ったものの往路を番人が個人経験として語れる条件。 */
+        DISCARD_SITE_GENERATED
     }
 
     private record GatedLine(String line, Gate gate) {
@@ -100,7 +102,20 @@ public final class VillagerDialogueService {
                             // TX-VIL-SER08・日常——2行だけの訪問客語り。初回行も日常ローテーションへ残す。
                             "縁の地は、あんたの世界の側にある場所だよ。",
                             "うちの捨て場も、ここと同じ匂いがするね。"),
-                    List.of()));
+                    List.of()),
+            EdgeDumpKeeperService.ROLE, new SpeakerLines(
+                    "捨て場の番人",
+                    // TX-VIL-SER12・日常——現実側の縁の地と往復の安心感を最初に示す確定口癖。
+                    "あんたの世界の捨て場を守ってるよ。——うちも、守ってもらったからね。",
+                    List.of(
+                            // TX-VIL-SER12・日常——2行だけの最小台詞量。初回行も日常ローテーションへ残す。
+                            "あんたの世界の捨て場を守ってるよ。——うちも、守ってもらったからね。",
+                            "こっち側の捨て場は、お婆さんが見てる。安心してお行き。"),
+                    List.of(
+                            // TX-VIL-SER12・物語反応——本人の捨て場ができた後に、戻る秩序を確かめる。
+                            new GatedLine("捨て場に残ったものは、いつか持ち主のところへ戻るんだよ。", Gate.DISCARD_SITE_GENERATED)),
+                    // 現実側で独立して出る番人を、村の投棄イベント定型反応へは混ぜない。
+                    false));
 
     /** 初回の挨拶——行を持たない役割（救出後のみの月見翁等）では empty。 */
     public static Optional<String> firstLine(String role) {
@@ -148,6 +163,8 @@ public final class VillagerDialogueService {
                     && MoonWolfService.data(player.getServer()).state() == MoonWolfData.CombatState.COMPLETED;
             case REGISTERED_SALVAGE -> !player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get())
                     .registeredSalvageKeys().isEmpty();
+            case DISCARD_SITE_GENERATED -> player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get())
+                    .discardSiteGenerated();
         };
     }
 }

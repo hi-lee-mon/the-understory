@@ -22,7 +22,8 @@ public final class VillageNpcService {
     public static final String ROLE_TAG = "understory_npc_role";
 
     private static final Set<String> BODY_POSITION_ROLES = Set.of(
-            "village_elder", "scrap_child", "moon_viewing_elder", EdgeResidentVisitService.ROLE, "nameless_resident");
+            "village_elder", "scrap_child", "moon_viewing_elder", EdgeResidentVisitService.ROLE, "nameless_resident",
+            EdgeDumpKeeperService.ROLE);
     private static final Map<net.minecraft.server.MinecraftServer, Map<String, Villager>> RECENTLY_SEATED = new java.util.WeakHashMap<>();
 
     private VillageNpcService() {
@@ -129,7 +130,7 @@ public final class VillageNpcService {
     }
 
     private static String canonicalIdentityKey(String placementId, String role) {
-        if ("moon_viewing_elder".equals(role)) {
+        if ("moon_viewing_elder".equals(role) || EdgeDumpKeeperService.ROLE.equals(role)) {
             return "role:" + role;
         }
         return "placement:" + canonicalPlacementId(placementId);
@@ -258,11 +259,14 @@ public final class VillageNpcService {
             // hidden一致があるうちはlast-seenを後着bodyへ上書きしない。join前後の両位置を抱えた
             // bounded監査で1体へ畳み、残した正本の位置だけを台帳へ進める。
             placementIdForJoin(level, joining, role).ifPresent(placementId -> {
-                java.util.function.Consumer<Villager> ledgerPreferred = preferred ->
+                java.util.function.Consumer<Villager> ledgerPreferred = preferred -> {
+                    if (tracksPlacementLedger(role)) {
                         com.understory.salvage.ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
                                 placementId,
                                 com.understory.salvage.ContentPlacementService.PLACEMENT_SCHEMA_VERSION,
                                 preferred.blockPosition().asLong());
+                    }
+                };
                 Map<java.util.UUID, Long> knownCandidateChunks = scan.matches().stream()
                         .collect(java.util.stream.Collectors.toMap(
                                 match -> match.entity().getUUID(),
@@ -279,10 +283,12 @@ public final class VillageNpcService {
                             knownCandidateChunks,
                             ledgerPreferred);
                 } else {
-                    com.understory.salvage.ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
-                            placementId,
-                            com.understory.salvage.ContentPlacementService.PLACEMENT_SCHEMA_VERSION,
-                            joining.blockPosition().asLong());
+                    if (tracksPlacementLedger(role)) {
+                        com.understory.salvage.ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
+                                placementId,
+                                com.understory.salvage.ContentPlacementService.PLACEMENT_SCHEMA_VERSION,
+                                joining.blockPosition().asLong());
+                    }
                     if (!scan.sectionsLoaded()) {
                         PersistentEntityLifecycleService.deferDuplicateResolution(
                                 level,
@@ -446,10 +452,10 @@ public final class VillageNpcService {
         villager.discard();
     }
 
-    /** 固定NPCの一意性を表すキー。月見翁は救出前後で配置IDを跨ぐため役割自体を正本にする。 */
+    /** 固定NPCの一意性を表すキー。月見翁は配置IDを跨ぎ、番人は擬似配置IDを台帳へ足さず役割自体を正本にする。 */
     public static String uniqueKeyOf(Villager villager) {
         String role = roleOf(villager);
-        if ("moon_viewing_elder".equals(role)) {
+        if ("moon_viewing_elder".equals(role) || EdgeDumpKeeperService.ROLE.equals(role)) {
             return "role:" + role;
         }
         String placement = canonicalPlacementId(villager.getPersistentData().getString(PLACEMENT_TAG));
@@ -473,6 +479,11 @@ public final class VillageNpcService {
             return "role:" + role;
         }
         return "";
+    }
+
+    /** 番人の擬似配置IDはjoin畳み込みの探索鍵としてだけ使い、静的配置の台帳へは書かない。 */
+    private static boolean tracksPlacementLedger(String role) {
+        return !EdgeDumpKeeperService.ROLE.equals(role);
     }
 
     private static boolean matchesPlacement(Villager villager, String placementId) {

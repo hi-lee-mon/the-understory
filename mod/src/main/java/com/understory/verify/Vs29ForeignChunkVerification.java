@@ -15,6 +15,8 @@ import com.understory.salvage.SalvagePickupService;
 import com.understory.transfer.TransferService;
 import com.understory.transfer.VillageCommonBinService;
 import com.understory.trashbin.InvitationRewardService;
+import com.understory.village.EdgeDumpKeeperService;
+import com.understory.village.VillageNpcService;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -22,6 +24,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -63,6 +66,7 @@ public final class Vs29ForeignChunkVerification {
                 .save(new CompoundTag(), server.registryAccess());
         CompoundTag foreignSnapshot = ForeignChunkService.data(server)
                 .save(new CompoundTag(), server.registryAccess());
+        long dayTimeSnapshot = overworld.getDayTime();
         UUID playerId = UUID.randomUUID();
         UUID observerId = UUID.randomUUID();
         ServerPlayer player = null;
@@ -93,6 +97,7 @@ public final class Vs29ForeignChunkVerification {
                             && distanceXZ(sharedForeign.centerPos(), overworld.getSharedSpawnPos()) <= 160.0,
                     "縁の地と共有異物が初期圏内へ保証生成される");
             verifyEdgeLandPhysicality(check, overworld, edge.centerPos());
+            verifyEdgeDumpKeeper(check, server, overworld, player, edge);
 
             ForeignWorldData.ForeignSite personal = ForeignChunkService.ensurePersonalForeign(server, player);
             for (Map.Entry<BlockPos, ForeignWorldData.OverlayBlock> entry : personal.overlayBlocks.entrySet()) {
@@ -163,6 +168,8 @@ public final class Vs29ForeignChunkVerification {
                     VerificationWorld.restoreBlocks(overworld, edgeBlocks);
                 }
                 restoreOverlayBases(overworld, overlayOriginals);
+                discardEdgeDumpKeepers(overworld);
+                setDayTime(overworld, dayTimeSnapshot);
                 ContentPlacementService.placementData(server).restoreFrom(placementSnapshot, server.registryAccess());
                 ForeignChunkService.data(server).restoreFrom(foreignSnapshot, server.registryAccess());
                 if (player != null) {
@@ -205,6 +212,164 @@ public final class Vs29ForeignChunkVerification {
         check.expect(chest, "縁の地へ初期資材の小さな箱が実ブロックとして置かれる");
         check.expect(ruinFloor >= 12 && ruinWall >= 3 && paleFragments >= 4,
                 "縁の地は色抜けした外周の気配から小さな廃墟の実地形として読める floor=" + ruinFloor + " wall=" + ruinWall + " pale=" + paleFragments);
+    }
+
+    // TX-VIL-SER12——番人は村の訪問客とは別に、現実側の縁の地で0〜1の稀滞在をする。
+    private static void verifyEdgeDumpKeeper(
+            VerificationChecker check,
+            MinecraftServer server,
+            ServerLevel overworld,
+            ServerPlayer player,
+            ForeignWorldData.ForeignSite edge) {
+        BlockPos center = edge.centerPos();
+        loadEntityChunksAround(overworld, center, 1);
+        check.expect(!EdgeDumpKeeperService.isPresentAt(500L)
+                        && EdgeDumpKeeperService.isPresentAt(1_000L)
+                        && EdgeDumpKeeperService.isPresentAt(10_999L)
+                        && !EdgeDumpKeeperService.isPresentAt(11_000L)
+                        && !EdgeDumpKeeperService.isPresentAt(24_000L + 6_000L)
+                        && EdgeDumpKeeperService.isPresentAt(3L * 24_000L + 6_000L)
+                        && !EdgeDumpKeeperService.isDepartureOverdueAt(11_599L)
+                        && EdgeDumpKeeperService.isDepartureOverdueAt(11_600L),
+                "捨て場の番人は3日相当周期の初日の朝だけ出て、退去猶予は短い");
+
+        setDayTime(overworld, 500L);
+        check.expect(!EdgeDumpKeeperService.ensureKeeper(overworld) && keepersNear(overworld, center).isEmpty(),
+                "window外では捨て場の番人を新規生成しない");
+
+        setDayTime(overworld, 1_000L);
+        overworld.players().add(player);
+        try {
+            player.setPos(center.getX() + 2.0D, center.getY() + 1.0D, center.getZ() + 0.5D);
+            check.expect(!EdgeDumpKeeperService.ensureKeeper(overworld) && keepersNear(overworld, center).isEmpty(),
+                    "縁の地を見ている最中の突然出現は抑制される");
+        } finally {
+            overworld.players().remove(player);
+        }
+
+        check.expect(EdgeDumpKeeperService.ensureKeeper(overworld), "window内では捨て場の番人が実体化される");
+        List<Villager> keepers = keepersNear(overworld, center);
+        check.expect(keepers.size() == 1, "捨て場の番人は1人だけ実体化される actual=" + keepers.size());
+        if (keepers.isEmpty()) {
+            return;
+        }
+        Villager keeper = keepers.getFirst();
+        double dx = keeper.getX() - (center.getX() + 0.5D);
+        double dz = keeper.getZ() - (center.getZ() + 0.5D);
+        check.expect("捨て場の番人".equals(keeper.getCustomName() == null ? "" : keeper.getCustomName().getString())
+                        && EdgeDumpKeeperService.ROLE.equals(VillageNpcService.roleOf(keeper))
+                        && keeper.isInvulnerable()
+                        && keeper.isNoAi()
+                        && keeper.isPersistenceRequired()
+                        && ("role:" + EdgeDumpKeeperService.ROLE).equals(VillageNpcService.uniqueKeyOf(keeper))
+                        && dx * dx + dz * dz <= 4.0D,
+                "番人は初期資材の箱に近い縁の地中央へ正しい表示名とroleで立つ");
+        UUID firstUuid = keeper.getUUID();
+        check.expect(EdgeDumpKeeperService.ensureKeeper(overworld)
+                        && keepersNear(overworld, center).size() == 1
+                        && keepersNear(overworld, center).getFirst().getUUID().equals(firstUuid),
+                "同じ滞在windowでは既存の番人を再利用し重複させない");
+
+        VerificationPlayers.CapturingPackets packets = packets(player);
+        var firstInteraction = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
+                player, net.minecraft.world.InteractionHand.MAIN_HAND, keeper);
+        EdgeDumpKeeperService.onEntityInteract(firstInteraction);
+        check.expect(firstInteraction.isCanceled(), "捨て場の番人の右クリックはバニラ取引UIへ流さない");
+        check.expect("捨て場の番人「あんたの世界の捨て場を守ってるよ。——うちも、守ってもらったからね。」"
+                        .equals(packets.lastSystemChatContent()),
+                "初回の対話でTX-VIL-SER12の縁の地説明行が返る actual=" + packets.lastSystemChatContent());
+        EdgeDumpKeeperService.onEntityInteract(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
+                player, net.minecraft.world.InteractionHand.MAIN_HAND, keeper));
+        String second = packets.lastSystemChatContent();
+        java.util.Set<String> dailyPool = java.util.Set.of(
+                "捨て場の番人「あんたの世界の捨て場を守ってるよ。——うちも、守ってもらったからね。」",
+                "捨て場の番人「こっち側の捨て場は、お婆さんが見てる。安心してお行き。」");
+        check.expect(second != null && dailyPool.contains(second),
+                "二度目はTX-VIL-SER12の日常2行ローテーションから返る actual=" + second);
+
+        var discardsBefore = player.getData(com.understory.attachment.UnderstoryAttachments.PLAYER_DISCARDS.get());
+        check.expect(!com.understory.village.VillagerDialogueService.unlocked(
+                        com.understory.village.VillagerDialogueService.Gate.DISCARD_SITE_GENERATED, player),
+                "捨て場未生成では番人の物語反応行は解禁されない");
+        player.setData(com.understory.attachment.UnderstoryAttachments.PLAYER_DISCARDS.get(),
+                discardsBefore.withDiscardSiteGenerated(true));
+        String gated = null;
+        for (int i = 0; i < 40 && gated == null; i++) {
+            EdgeDumpKeeperService.onEntityInteract(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
+                    player, net.minecraft.world.InteractionHand.MAIN_HAND, keeper));
+            String line = packets.lastSystemChatContent();
+            if ("捨て場の番人「捨て場に残ったものは、いつか持ち主のところへ戻るんだよ。」".equals(line)) {
+                gated = line;
+            }
+        }
+        check.expect(gated != null, "本人の捨て場生成後はTX-VIL-SER12の物語反応行がローテーションへ入る");
+        player.setData(com.understory.attachment.UnderstoryAttachments.PLAYER_DISCARDS.get(), discardsBefore);
+
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.NAME_TAG));
+        var nameTagInteraction = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
+                player, net.minecraft.world.InteractionHand.MAIN_HAND, keeper);
+        EdgeDumpKeeperService.onEntityInteract(nameTagInteraction);
+        check.expect(nameTagInteraction.isCanceled()
+                        && keeper.getCustomName() != null
+                        && "捨て場の番人".equals(keeper.getCustomName().getString()),
+                "番人はバニラ名札で即時改名できない");
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+        setDayTime(overworld, 11_100L);
+        overworld.players().add(player);
+        try {
+            player.setPos(keeper.getX(), keeper.getY(), keeper.getZ() + 1.0D);
+            EdgeDumpKeeperService.departUnwatchedKeepers(overworld, center);
+            check.expect(!keeper.isRemoved(), "近くで見られている番人は眼前で消えない");
+        } finally {
+            overworld.players().remove(player);
+        }
+        setDayTime(overworld, 11_600L);
+        EdgeDumpKeeperService.departUnwatchedKeepers(overworld, center);
+        check.expect(keeper.isRemoved(), "30秒の退去猶予を過ぎた番人は観測中でも常駐化させず去る");
+
+        setDayTime(overworld, 2_000L);
+        check.expect(EdgeDumpKeeperService.ensureKeeper(overworld), "退去後でも同じ周期の朝には番人へ戻れる");
+        Villager firstCycle = keepersNear(overworld, center).isEmpty() ? null : keepersNear(overworld, center).getFirst();
+        setDayTime(overworld, 3L * 24_000L + 1_000L);
+        boolean rematerializedNextCycle = EdgeDumpKeeperService.ensureKeeper(overworld);
+        List<Villager> nextCycleKeepers = keepersNear(overworld, center);
+        check.expect(rematerializedNextCycle && firstCycle != null && firstCycle.isRemoved()
+                        && nextCycleKeepers.size() == 1
+                        && !nextCycleKeepers.getFirst().getUUID().equals(firstCycle.getUUID()),
+                "前周期の番人の身体が残っていても再利用せず新しい稀滞在へ畳み替える");
+        Villager nextCycle = nextCycleKeepers.isEmpty() ? null : nextCycleKeepers.getFirst();
+        setDayTime(overworld, 3L * 24_000L + 11_100L);
+        EdgeDumpKeeperService.departUnwatchedKeepers(overworld, center);
+        check.expect(nextCycle != null && nextCycle.isRemoved() && keepersNear(overworld, center).isEmpty(),
+                "滞在window外では見られていない番人が去る");
+    }
+
+    private static List<Villager> keepersNear(ServerLevel level, BlockPos center) {
+        return PersistentEntityLifecycleService.scan(
+                        level,
+                        Villager.class,
+                        PersistentEntityLifecycleService.SearchArea.aroundBlock(center, 12),
+                        villager -> EdgeDumpKeeperService.ROLE.equals(VillageNpcService.roleOf(villager)))
+                .matches().stream()
+                .map(PersistentEntityLifecycleService.EntityMatch::entity)
+                .toList();
+    }
+
+    private static void discardEdgeDumpKeepers(ServerLevel level) {
+        for (Villager keeper : level.getEntitiesOfClass(
+                Villager.class,
+                new AABB(level.getSharedSpawnPos()).inflate(320.0, 80.0, 320.0),
+                villager -> EdgeDumpKeeperService.ROLE.equals(VillageNpcService.roleOf(villager)))) {
+            keeper.discard();
+        }
+    }
+
+    private static void setDayTime(ServerLevel level, long dayTime) {
+        if (!(level.getServer().overworld().getLevelData() instanceof net.minecraft.world.level.storage.ServerLevelData levelData)) {
+            throw new IllegalStateException("overworld dayTimeを検証用に設定できません");
+        }
+        levelData.setDayTime(dayTime);
     }
 
     private static void verifyRealBlockFollowAndSuppression(
