@@ -89,6 +89,14 @@ public final class EdgeResidentVisitService {
                 && visitor.getPersistentData().getLong(VISIT_CYCLE_KEY) == visitCycleAt(gameTime);
     }
 
+    /** 現在周期の身体が直近着座cacheまたはvisible検索で分かるか。deferred監査が新規生成と再利用を分けるために使う。 */
+    public static boolean hasKnownCurrentVisitor(ServerLevel level) {
+        long gameTime = level.getGameTime();
+        Optional<Villager> recentlySeated = VillageNpcService.recentlySeated(level.getServer(), PLACEMENT_ID);
+        return recentlySeated.isPresent() && isCurrentVisit(recentlySeated.orElseThrow(), gameTime)
+                || !activeVisitorsInVillage(level, gameTime).isEmpty();
+    }
+
     public static void onServerTick(ServerTickEvent.Post event) {
         if (event.getServer().getTickCount() % 20 != 0) {
             return;
@@ -127,8 +135,7 @@ public final class EdgeResidentVisitService {
         Position pos = resolved.orElseThrow();
         BlockPos anchor = new BlockPos(pos.x(), pos.y(), pos.z());
         long gameTime = level.getGameTime();
-        Optional<Villager> recentlySeated = VillageNpcService.recentlySeated(level.getServer(), PLACEMENT_ID);
-        if (recentlySeated.isPresent() && isCurrentVisit(recentlySeated.orElseThrow(), gameTime)) {
+        if (hasKnownCurrentVisitor(level)) {
             return true;
         }
         retireStaleVisitors(level, anchor, gameTime);

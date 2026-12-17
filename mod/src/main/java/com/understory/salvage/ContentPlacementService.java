@@ -575,8 +575,13 @@ public final class ContentPlacementService {
             return;
         }
         if (com.understory.village.EdgeResidentVisitService.isVisitorPlacement(current)) {
-            // 初回のdeferred受付後も、訪問客の出現は眼前pop-in遮断つきの入口へ戻す。
-            com.understory.village.EdgeResidentVisitService.ensureVisitor(level);
+            if (com.understory.village.EdgeResidentVisitService.hasKnownCurrentVisitor(level)) {
+                // 既存身体があるretryは新規出現ではないので、そのままhidden重複監査まで進める。
+                materialize(level, placementId, current, currentPos.get(), salvageSearchArea(currentPos.get()), legacyPos);
+            } else {
+                // 新規出現になりうるretryだけは、眼前pop-in遮断つきの入口へ戻す。
+                com.understory.village.EdgeResidentVisitService.ensureVisitor(level);
+            }
             return;
         }
         materialize(level, placementId, current, currentPos.get(), salvageSearchArea(currentPos.get()), legacyPos);
