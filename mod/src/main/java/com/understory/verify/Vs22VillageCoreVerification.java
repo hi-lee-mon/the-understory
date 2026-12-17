@@ -179,7 +179,7 @@ public final class Vs22VillageCoreVerification {
                     "VS-22配置が村区画内にある: " + path));
         }
         check.expect(structures == 10, "村の中核棟10件が配置定義される");
-        check.expect(npcs == 3, "村の長・雑貨屋・縁の民訪問客が別人として配置定義される");
+        check.expect(npcs == 4, "村の長・雑貨屋・縁の民訪問客・名を持たない住人が別人として配置定義される");
     }
 
     private static void materializeVillage(VerificationChecker check, ServerLevel level) {
@@ -202,7 +202,7 @@ public final class Vs22VillageCoreVerification {
                 handled++;
             }
         }
-        check.expect(total == 13 && handled == total, "構造物/NPC配置が冪等に実体化または再着座できる");
+        check.expect(total == 14 && handled == total, "構造物/NPC配置が冪等に実体化または再着座できる");
     }
 
     private static void verifyStructures(VerificationChecker check, ServerLevel level) {
@@ -270,16 +270,22 @@ public final class Vs22VillageCoreVerification {
         checkNpc(check, level, "village_elder_post", "village_elder", "拾い人の翁");
         checkNpc(check, level, "village_scrap_child_post", "scrap_child", "拾い子");
         checkNpc(check, level, "village_visitor_plot", EdgeResidentVisitService.ROLE, "縁の民");
+        checkNpc(check, level, "village_listening_plot", "nameless_resident", "名を持たない住人");
     }
 
     // TX-VIL-SER01/02——初回は挨拶行、以後はローテーション。物語反応は解禁状態で発火が分かれる。
     private static void verifyVillagerDialogue(VerificationChecker check, ServerLevel level, List<ServerPlayer> players) {
         Villager elder = findNpc(level, "village_elder_post", "village_elder");
         Villager child = findNpc(level, "village_scrap_child_post", "scrap_child");
-        check.expect(elder != null && child != null, "対話検証のために翁と拾い子が実体化されている");
-        if (elder == null || child == null) {
+        Villager nameless = findNpc(level, "village_listening_plot", "nameless_resident");
+        check.expect(elder != null && child != null && nameless != null,
+                "対話検証のために翁・拾い子・名を持たない住人が実体化されている");
+        if (elder == null || child == null || nameless == null) {
             return;
         }
+        check.expect(java.util.List.of("village_listening_plot", "village_archive_plot")
+                        .equals(com.understory.village.VillageDailyLifeService.roleRoutes().get("nameless_resident")),
+                "名を持たない住人は聞き役の場と図鑑部屋の2点だけを巡回する");
         ServerPlayer talker = VerificationPlayers.realPlayer(level, "vs22_dialogue");
         players.add(talker);
         level.addNewPlayer(talker);
@@ -349,6 +355,45 @@ public final class Vs22VillageCoreVerification {
         }
         check.expect(unlockedSamples.stream().anyMatch(line -> line.contains("届くかなあ")),
                 "登録後のローテーションに物語反応が合流する samples=" + unlockedSamples.size());
+
+        // TX-VIL-SER09——初回は名を持たない役割であること自体を示す行。
+        var namelessFirstInteraction = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
+                talker, net.minecraft.world.InteractionHand.MAIN_HAND, nameless);
+        VillageContentService.onEntityInteract(namelessFirstInteraction);
+        check.expect(namelessFirstInteraction.isCanceled(), "名を持たない住人の右クリックはバニラ取引UIへ流さない");
+        check.expect("名を持たない住人「物を置く仕事をしています。……名は、まだないです。」".equals(packets.lastSystemChatContent()),
+                "初回の対話でTX-VIL-SER09の名なし明示行が返る actual=" + packets.lastSystemChatContent());
+        VillageContentService.onEntityInteract(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
+                talker, net.minecraft.world.InteractionHand.MAIN_HAND, nameless));
+        String namelessSecond = packets.lastSystemChatContent();
+        java.util.Set<String> namelessPool = java.util.Set.of(
+                "名を持たない住人「物を置く仕事をしています。……名は、まだないです。」",
+                "名を持たない住人「この棚は、わたしが並べています。」");
+        check.expect(namelessSecond != null && namelessPool.contains(namelessSecond),
+                "二度目はTX-VIL-SER09の2行ローテーションから返る actual=" + namelessSecond);
+
+        ServerPlayer secondTalker = VerificationPlayers.realPlayer(level, "vs22_nameless_second");
+        players.add(secondTalker);
+        level.addNewPlayer(secondTalker);
+        VerificationPlayers.CapturingPackets secondPackets = VerificationPlayers.CapturingPackets.install(level.getServer(), secondTalker);
+        VillageContentService.onEntityInteract(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
+                secondTalker, net.minecraft.world.InteractionHand.MAIN_HAND, nameless));
+        check.expect("名を持たない住人「物を置く仕事をしています。……名は、まだないです。」".equals(secondPackets.lastSystemChatContent()),
+                "名を持たない住人との初回面識はプレイヤーごとに保存される actual=" + secondPackets.lastSystemChatContent());
+        secondTalker.discard();
+        players.remove(secondTalker);
+
+        ItemStack nameTag = new ItemStack(Items.NAME_TAG);
+        nameTag.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("検証用の名"));
+        talker.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, nameTag);
+        var nameTagInteraction = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
+                talker, net.minecraft.world.InteractionHand.MAIN_HAND, nameless);
+        VillageContentService.onEntityInteract(nameTagInteraction);
+        check.expect(nameTagInteraction.isCanceled()
+                        && nameless.getCustomName() != null
+                        && "名を持たない住人".equals(nameless.getCustomName().getString()),
+                "名付け後個性の実装前にバニラ名札で即時命名しない");
+        talker.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
     // TX-VIL-SER08——縁の民は環礁の気配級住人ではなく、0〜1の稀滞在をする訪問客として扱う。

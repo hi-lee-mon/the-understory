@@ -194,12 +194,12 @@
       "key": "player_village",
       "type": "PlayerVillageState",
       "layer": "personal",
-      "schema_version": 1,
+      "schema_version": 2,
       "schema_storage": "typed_nbt_serializer",
       "sync": "none",
       "copy_on_death": true,
-      "migration_status": "stable",
-      "responsibility": "村初到達、手記受取、固定NPC対話の個人進行"
+      "migration_status": "versioned",
+      "responsibility": "村初到達、手記受取、固定NPC対話・名を持たない住人との面識の個人進行"
     },
     {
       "key": "player_chapter01",

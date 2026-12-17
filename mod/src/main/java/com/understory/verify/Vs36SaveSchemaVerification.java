@@ -87,10 +87,15 @@ public final class Vs36SaveSchemaVerification {
         legacy.putString("future_note", "mutated-after-read");
         nested.putString("inner", "mutated-nested");
         CompoundTag saved = state.toTag();
-        check.expect(state.schemaVersion() == 1 && saved.getInt("schema_version") == 1,
-                "player_village: 未版legacyを初版1として読みschema_version=1を書く");
+        check.expect(state.schemaVersion() == 2 && saved.getInt("schema_version") == 2,
+                "player_village: 未版legacyをv2へ移行してschema_version=2を書く");
         check.expect(saved.getBoolean("journal_received") && saved.getBoolean("elder_met") && !saved.getBoolean("scrap_child_met"),
                 "player_village: 既存booleanが往復する");
+        check.expect(!state.namelessResidentMet() && !saved.getBoolean("nameless_resident_met"),
+                "player_village: v1にない名を持たない住人との面識はfalseへ補完する");
+        CompoundTag named = state.withNamelessResidentMet().toTag();
+        check.expect(named.getBoolean("nameless_resident_met") && PlayerVillageState.fromTag(named).namelessResidentMet(),
+                "player_village: 名を持たない住人との面識が往復する");
         check.expect("keep-me".equals(saved.getString("future_note"))
                         && "nested-value".equals(saved.getCompound("future_packet").getString("inner")),
                 "player_village: 未知キーは入れ子ごと defensive copy で残る");
@@ -1887,13 +1892,13 @@ public final class Vs36SaveSchemaVerification {
 
     private static void verifySchemaRules(VerificationChecker check) {
         CompoundTag future = new CompoundTag();
-        future.putInt("schema_version", 2);
+        future.putInt("schema_version", 3);
         future.putBoolean("journal_received", true);
-        future.putString("future_v2_field", "future-value");
+        future.putString("future_v3_field", "future-value");
         PlayerVillageState futureState = PlayerVillageState.fromTag(future);
         CompoundTag futureSaved = futureState.toTag();
-        check.expect(futureState.schemaVersion() == 2 && futureSaved.getInt("schema_version") == 2
-                        && "future-value".equals(futureSaved.getString("future_v2_field")),
+        check.expect(futureState.schemaVersion() == 3 && futureSaved.getInt("schema_version") == 3
+                        && "future-value".equals(futureSaved.getString("future_v3_field")),
                 "schema: 未来版は現在版へ押し戻さず版と未知フィールドを保持する");
 
         CompoundTag malformed = new CompoundTag();
@@ -1901,11 +1906,11 @@ public final class Vs36SaveSchemaVerification {
         malformed.putBoolean("elder_met", true);
         PlayerVillageState malformedState = PlayerVillageState.fromTag(malformed);
         CompoundTag repaired = malformedState.toTag();
-        check.expect(malformedState.schemaVersion() == 1
+        check.expect(malformedState.schemaVersion() == 2
                         && repaired.getTagType("schema_version") == Tag.TAG_INT
-                        && repaired.getInt("schema_version") == 1
+                        && repaired.getInt("schema_version") == 2
                         && repaired.getBoolean("elder_met"),
-                "schema: int以外はv1として読み次回保存でintへ修復する");
+                "schema: int以外はv1として読み現行v2のintへ修復する");
 
         PlayerChapter01State updated = PlayerChapter01State.EMPTY
                 .withRegistry("bound", Map.of("chapter02_unread_harbor", 12), "chapter02_unread_harbor")

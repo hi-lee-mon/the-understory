@@ -94,7 +94,7 @@ public final class VillageContentService {
             line.ifPresent(value -> player.sendSystemMessage(Component.literal(value)));
             return;
         }
-        if (!"village_elder".equals(role) && !"scrap_child".equals(role)) {
+        if (!"village_elder".equals(role) && !"scrap_child".equals(role) && !"nameless_resident".equals(role)) {
             return;
         }
         event.setCanceled(true);
@@ -103,9 +103,12 @@ public final class VillageContentService {
         if ("village_elder".equals(role)) {
             first = !state.elderMet();
             player.setData(UnderstoryAttachments.PLAYER_VILLAGE.get(), state.withElderMet());
-        } else {
+        } else if ("scrap_child".equals(role)) {
             first = !state.scrapChildMet();
             player.setData(UnderstoryAttachments.PLAYER_VILLAGE.get(), state.withScrapChildMet());
+        } else {
+            first = !state.namelessResidentMet();
+            player.setData(UnderstoryAttachments.PLAYER_VILLAGE.get(), state.withNamelessResidentMet());
         }
         Optional<String> line = first
                 ? VillagerDialogueService.firstLine(role)

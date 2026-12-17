@@ -73,6 +73,15 @@ public final class VillagerDialogueService {
                     List.of(
                             // TX-VIL-SER03・物語反応——救出された者だから言える転位。
                             new GatedLine("待つのは得意でねえ。……ああ、得意です。", Gate.RESCUED))),
+            "nameless_resident", new SpeakerLines(
+                    "名を持たない住人",
+                    // TX-VIL-SER09・日常——個人名を持たないことを最初に示す役割の言葉。
+                    "物を置く仕事をしています。……名は、まだないです。",
+                    List.of(
+                            // TX-VIL-SER09・日常——2行だけの平坦な語り。初回行もローテーションへ残す。
+                            "物を置く仕事をしています。……名は、まだないです。",
+                            "この棚は、わたしが並べています。"),
+                    List.of()),
             EdgeResidentVisitService.ROLE, new SpeakerLines(
                     "縁の民",
                     // TX-VIL-SER08・日常——縁の地と現実側の接続を最初に示す向き合わせ行。
