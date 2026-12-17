@@ -10,6 +10,7 @@
 |---|---|---:|---:|---|---|
 | [HG-0001](nodes/HG-0001-project-overview.md) | orientation | 1 | The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱 |  | next→HG-0002 |
 | [HG-0002](nodes/HG-0002-current-phase.md) | phase | 2 | Phase 1の垂直スライス実装中。章量産・追跡/UI品質・owner privacyまで完了し、現在はプロセス改善v1と第1章体験欠落の精査を優先する |  | references→HG-0001 next→HG-0100 |
+| [HG-0309](nodes/HG-0309-ser10-villager-reactions.md) | implementation | 2 | 村内のL1/L2投入へ近傍住人が正典5定型で反応する第1段。共同箱配達はIssue #360へ分離 | Issue #354/#359/#360 | references→HG-0109 |
 | [HG-0003](nodes/HG-0003-operating-rules.md) | workflow | 3 | AGENTS.mdのスクラム運用、レビューchecklist、改善メモ、リスク受入を使う。設計判断は推奨案つきで行う |  | references→HG-0001 |
 | [HG-0004](nodes/HG-0004-verification-commands.md) | verification | 4 | 共通検証は scripts/run-verification-gate.sh fast/standard/full。VS回帰はjava直接起動が既定。ローカル要件はbash 5+とJava 21 |  | references→HG-0003 |
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
