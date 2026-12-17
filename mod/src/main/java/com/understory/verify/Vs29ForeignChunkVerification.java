@@ -97,7 +97,7 @@ public final class Vs29ForeignChunkVerification {
                             && distanceXZ(sharedForeign.centerPos(), overworld.getSharedSpawnPos()) <= 160.0,
                     "縁の地と共有異物が初期圏内へ保証生成される");
             verifyEdgeLandPhysicality(check, overworld, edge.centerPos());
-            verifyEdgeDumpKeeper(check, server, overworld, player, edge);
+            verifyEdgeDumpKeeper(check, overworld, player, edge);
 
             ForeignWorldData.ForeignSite personal = ForeignChunkService.ensurePersonalForeign(server, player);
             for (Map.Entry<BlockPos, ForeignWorldData.OverlayBlock> entry : personal.overlayBlocks.entrySet()) {
@@ -168,7 +168,10 @@ public final class Vs29ForeignChunkVerification {
                     VerificationWorld.restoreBlocks(overworld, edgeBlocks);
                 }
                 restoreOverlayBases(overworld, overlayOriginals);
-                discardEdgeDumpKeepers(overworld);
+                BlockPos keeperCleanupCenter = ForeignChunkService.data(server).site("edge_spawn_guarantee")
+                        .map(ForeignWorldData.ForeignSite::centerPos)
+                        .orElse(overworld.getSharedSpawnPos());
+                discardEdgeDumpKeepers(overworld, keeperCleanupCenter);
                 setDayTime(overworld, dayTimeSnapshot);
                 ContentPlacementService.placementData(server).restoreFrom(placementSnapshot, server.registryAccess());
                 ForeignChunkService.data(server).restoreFrom(foreignSnapshot, server.registryAccess());
@@ -217,12 +220,14 @@ public final class Vs29ForeignChunkVerification {
     // TX-VIL-SER12——番人は村の訪問客とは別に、現実側の縁の地で0〜1の稀滞在をする。
     private static void verifyEdgeDumpKeeper(
             VerificationChecker check,
-            MinecraftServer server,
             ServerLevel overworld,
             ServerPlayer player,
             ForeignWorldData.ForeignSite edge) {
         BlockPos center = edge.centerPos();
         loadEntityChunksAround(overworld, center, 1);
+        check.expect(com.understory.content.ContentRegistries.NPC_ROLES.contains(EdgeDumpKeeperService.ROLE)
+                        && !com.understory.village.VillagerDialogueService.speaksEventReactions(EdgeDumpKeeperService.ROLE),
+                "番人はactive production roleだが村の投棄イベント定型反応へは混ぜない");
         check.expect(!EdgeDumpKeeperService.isPresentAt(500L)
                         && EdgeDumpKeeperService.isPresentAt(1_000L)
                         && EdgeDumpKeeperService.isPresentAt(10_999L)
@@ -248,6 +253,8 @@ public final class Vs29ForeignChunkVerification {
         }
 
         check.expect(EdgeDumpKeeperService.ensureKeeper(overworld), "window内では捨て場の番人が実体化される");
+        check.expect(!ContentPlacementService.placementData(overworld.getServer()).isMaterialized(EdgeDumpKeeperService.PLACEMENT_ID),
+                "番人の内部postは静的配置台帳を汚染しない");
         List<Villager> keepers = keepersNear(overworld, center);
         check.expect(keepers.size() == 1, "捨て場の番人は1人だけ実体化される actual=" + keepers.size());
         if (keepers.isEmpty()) {
@@ -331,13 +338,25 @@ public final class Vs29ForeignChunkVerification {
         setDayTime(overworld, 2_000L);
         check.expect(EdgeDumpKeeperService.ensureKeeper(overworld), "退去後でも同じ周期の朝には番人へ戻れる");
         Villager firstCycle = keepersNear(overworld, center).isEmpty() ? null : keepersNear(overworld, center).getFirst();
+        net.minecraft.world.level.ChunkPos firstCycleChunk = firstCycle == null
+                ? null
+                : new net.minecraft.world.level.ChunkPos(firstCycle.blockPosition());
+        if (firstCycleChunk != null) {
+            // chunk未読へ見えるhidden section側に前周期bodyが残る形が常駐化の事故筋だった。
+            // 新周期へ進める前に、この身体をhidden扱いへ落としておく。
+            overworld.entityManager.updateChunkStatus(firstCycleChunk, net.minecraft.world.level.entity.Visibility.HIDDEN);
+        }
         setDayTime(overworld, 3L * 24_000L + 1_000L);
         boolean rematerializedNextCycle = EdgeDumpKeeperService.ensureKeeper(overworld);
         List<Villager> nextCycleKeepers = keepersNear(overworld, center);
         check.expect(rematerializedNextCycle && firstCycle != null && firstCycle.isRemoved()
                         && nextCycleKeepers.size() == 1
                         && !nextCycleKeepers.getFirst().getUUID().equals(firstCycle.getUUID()),
-                "前周期の番人の身体が残っていても再利用せず新しい稀滞在へ畳み替える");
+                "前周期の番人の身体がhiddenに残っていても再利用せず新しい稀滞在へ畳み替える");
+        if (firstCycleChunk != null) {
+            overworld.entityManager.updateChunkStatus(firstCycleChunk, net.minecraft.world.level.entity.Visibility.TICKING);
+            markChunkEntitiesLoaded(overworld, firstCycleChunk.toLong());
+        }
         Villager nextCycle = nextCycleKeepers.isEmpty() ? null : nextCycleKeepers.getFirst();
         setDayTime(overworld, 3L * 24_000L + 11_100L);
         EdgeDumpKeeperService.departUnwatchedKeepers(overworld, center);
@@ -356,12 +375,14 @@ public final class Vs29ForeignChunkVerification {
                 .toList();
     }
 
-    private static void discardEdgeDumpKeepers(ServerLevel level) {
-        for (Villager keeper : level.getEntitiesOfClass(
+    private static void discardEdgeDumpKeepers(ServerLevel level, BlockPos center) {
+        PersistentEntityLifecycleService.ScanResult<Villager> scan = PersistentEntityLifecycleService.scan(
+                level,
                 Villager.class,
-                new AABB(level.getSharedSpawnPos()).inflate(320.0, 80.0, 320.0),
-                villager -> EdgeDumpKeeperService.ROLE.equals(VillageNpcService.roleOf(villager)))) {
-            keeper.discard();
+                PersistentEntityLifecycleService.SearchArea.aroundBlock(center, 12),
+                villager -> EdgeDumpKeeperService.ROLE.equals(VillageNpcService.roleOf(villager)));
+        for (PersistentEntityLifecycleService.EntityMatch<Villager> match : scan.matches()) {
+            match.entity().discard();
         }
     }
 

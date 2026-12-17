@@ -22,8 +22,7 @@ public final class VillageNpcService {
     public static final String ROLE_TAG = "understory_npc_role";
 
     private static final Set<String> BODY_POSITION_ROLES = Set.of(
-            "village_elder", "scrap_child", "moon_viewing_elder", EdgeResidentVisitService.ROLE, "nameless_resident",
-            EdgeDumpKeeperService.ROLE);
+            "village_elder", "scrap_child", "moon_viewing_elder", EdgeResidentVisitService.ROLE, "nameless_resident");
     private static final Map<net.minecraft.server.MinecraftServer, Map<String, Villager>> RECENTLY_SEATED = new java.util.WeakHashMap<>();
 
     private VillageNpcService() {
@@ -130,10 +129,15 @@ public final class VillageNpcService {
     }
 
     private static String canonicalIdentityKey(String placementId, String role) {
-        if ("moon_viewing_elder".equals(role) || EdgeDumpKeeperService.ROLE.equals(role)) {
+        if (usesRoleIdentity(role)) {
             return "role:" + role;
         }
         return "placement:" + canonicalPlacementId(placementId);
+    }
+
+    /** 配置IDを跨ぐ役割、または共有縁の地へ1人だけ出る内部roleは、配置ではなくrole自体を一意性の正本にする。 */
+    private static boolean usesRoleIdentity(String role) {
+        return "moon_viewing_elder".equals(role) || EdgeDumpKeeperService.ROLE.equals(role);
     }
 
     /**
@@ -452,10 +456,10 @@ public final class VillageNpcService {
         villager.discard();
     }
 
-    /** 固定NPCの一意性を表すキー。月見翁は配置IDを跨ぎ、番人は擬似配置IDを台帳へ足さず役割自体を正本にする。 */
+    /** 固定NPCの一意性を表すキー。role正本の役割は配置IDや内部postの違いで分身させない。 */
     public static String uniqueKeyOf(Villager villager) {
         String role = roleOf(villager);
-        if ("moon_viewing_elder".equals(role) || EdgeDumpKeeperService.ROLE.equals(role)) {
+        if (usesRoleIdentity(role)) {
             return "role:" + role;
         }
         String placement = canonicalPlacementId(villager.getPersistentData().getString(PLACEMENT_TAG));
