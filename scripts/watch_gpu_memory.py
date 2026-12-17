@@ -82,6 +82,8 @@ def parse_nvidia_smi_csv(text, pid):
                 used_mib += int(parts[1])
     if not matched:
         raise ValueError(f"nvidia-smiにpid {pid}の行がありません")
+    if used_mib == 0:
+        raise ValueError(f"nvidia-smiでpid {pid}のVRAM数値を読めません（[N/A]の可能性）")
     bytes_used = used_mib * 1024 * 1024
     return bytes_used, bytes_used
 
@@ -109,7 +111,7 @@ def write_csv(path, pid, interval_ms, duration_sec):
     rows = max(1, round(duration_sec * 1000 / interval_ms))
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
+        writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(["wall_ms", "local_usage_bytes", "dedicated_usage_bytes", "source"])
         for _ in range(rows):
             (local, dedicated), source = sample(pid)

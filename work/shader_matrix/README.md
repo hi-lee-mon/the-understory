@@ -28,7 +28,7 @@ python3 scripts/client_perf_matrix.py selftest
 | FPS/frame time/描画実体数 | `ClientPerfSampler`——dev環境限定（`!FMLEnvironment.production` または `-Dunderstory.debugCommands=true`）。F8キーで開始/停止 | `run-client-*/perf_logs/perf_<timestamp>.csv`（wall_ms, frame_nanos, fps, entities） |
 | VRAM | `scripts/watch_gpu_memory.py`——Windows性能カウンターまたはLinux nvidia-smi。対象外環境では手動fallback | `work/shader_matrix/runs/<run_id>_gpu.csv` |
 | 単発CSV分析 | `python3 scripts/analyze_perf_log.py <csv> --label <シナリオ名> [--skip-head-ms 2000]` | frame ms mean/p95/p99/max・fps mean/min・実体数max |
-| matrix集計 | `python3 scripts/client_perf_matrix.py generate-summary` | `summary.md`へfps/frame/entities/VRAMの表を生成 |
+| matrix集計 | `python3 scripts/client_perf_matrix.py generate-summary` | `summary.md`へfps/frame/entities/VRAM/visual状態の表を生成 |
 | 音の発火/到達照合 | server: `se.server_fired` / client到達: `se.fired` | measurement JSONLへwall時刻つきで入る |
 | 音照合分析 | `python3 scripts/align_sound_events.py <measurement.jsonl>` | sound種別ごとのペア数・遅延統計 |
 | spark（任意の深掘り） | dev-onlyのdrop-in jarとして導入可能。常設しない | sparkのレポート |
@@ -38,7 +38,7 @@ python3 scripts/client_perf_matrix.py selftest
 必須24行：
 
 - T-6核心：boss・curtain・transfer・village × off/Complementary/BSL/Sildur × DH off（16行）
-- A-7遠望：vista × off/Complementary/BSL/Sildur × DH off/on（8行）
+- A-7遠望：vista × off/Complementary/BSL/Sildur × DH off/on（8行）。この8行は性能値だけでなく画面証跡も必須
 
 `t6dh` はDH on時の常時負荷を深掘りする任意行。未確認マスを埋めたことにせず、`unmeasured`/`measured`/`blocked` を正確に保つ。
 sceneの操作・設定・CSVの置き方は docs/78 を正本とする。

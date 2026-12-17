@@ -26,9 +26,10 @@ SHADERS = {"off", "complementary", "bsl", "sildur"}
 DH_VALUES = {"off", "on"}
 REQUIREMENTS = {"required", "optional", "supplemental"}
 STATUSES = {"unmeasured", "measured", "blocked", "not_applicable"}
+VISUAL_STATUSES = {"out_of_scope", "unmeasured", "measured", "blocked", "not_applicable"}
 COLUMNS = [
     "run_id", "gate", "scene", "shader", "dh", "requirement", "status",
-    "measured_on", "perf_csv", "gpu_csv", "machine", "notes",
+    "measured_on", "perf_csv", "gpu_csv", "visual_status", "visual_evidence", "machine", "notes",
 ]
 
 SCENE_ANCHORS = {
@@ -68,12 +69,17 @@ def scene_commands(layouts_dir=REEF_LAYOUTS):
 def validate_rows(rows, root=ROOT):
     errors = []
     seen = set()
+    seen_run_ids = set()
     required_keys = set()
     for index, row in enumerate(rows, start=2):
         label = row.get("run_id") or f"line{index}"
         for column in COLUMNS:
             if column not in row:
                 errors.append(f"{label}: column不足 {column}")
+        run_id = row.get("run_id", "")
+        if run_id in seen_run_ids:
+            errors.append(f"{label}: run_idが重複しています")
+        seen_run_ids.add(run_id)
         key = (row.get("gate"), row.get("scene"), row.get("shader"), row.get("dh"), row.get("requirement"))
         if key in seen:
             errors.append(f"{label}: gate/scene/shader/dh/requirementが重複しています")
@@ -88,15 +94,39 @@ def validate_rows(rows, root=ROOT):
             errors.append(f"{label}: unknown requirement {row.get('requirement')}")
         if row.get("status") not in STATUSES:
             errors.append(f"{label}: unknown status {row.get('status')}")
-        if row.get("requirement") == "required":
-            required_keys.add((row.get("gate"), row.get("scene"), row.get("shader"), row.get("dh")))
+        if row.get("visual_status") not in VISUAL_STATUSES:
+            errors.append(f"{label}: unknown visual_status {row.get('visual_status')}")
         perf_csv = row.get("perf_csv", "").strip()
         gpu_csv = row.get("gpu_csv", "").strip()
+        visual_evidence = row.get("visual_evidence", "").strip()
+        if row.get("gate") == "a7" and row.get("requirement") == "required" and row.get("visual_status") == "out_of_scope":
+            errors.append(f"{label}: A-7必須行のvisual_statusをout_of_scopeにできません")
+        if row.get("visual_status") == "measured":
+            if not visual_evidence:
+                errors.append(f"{label}: visual measuredなのにvisual_evidenceがありません")
+            elif not (root / visual_evidence).is_file():
+                errors.append(f"{label}: visual_evidenceが存在しません: {visual_evidence}")
+        elif visual_evidence:
+            errors.append(f"{label}: visual measured以外の行にvisual_evidenceが書かれています")
+        if row.get("status") in {"blocked", "not_applicable"} or row.get("visual_status") in {"blocked", "not_applicable"}:
+            if not row.get("notes", "").strip():
+                errors.append(f"{label}: blocked/not_applicableにはnotesの理由が必要です")
+        if row.get("status") == "measured" and perf_csv:
+            if Path(perf_csv).name != f"{run_id}_perf.csv":
+                errors.append(f"{label}: perf_csv名は {run_id}_perf.csv にしてください")
+        if gpu_csv and Path(gpu_csv).name != f"{run_id}_gpu.csv":
+            errors.append(f"{label}: gpu_csv名は {run_id}_gpu.csv にしてください")
+        if visual_evidence and not Path(visual_evidence).name.startswith(run_id):
+            errors.append(f"{label}: visual_evidence名はrun_idで始めてください")
+        if row.get("requirement") == "required":
+            required_keys.add((row.get("gate"), row.get("scene"), row.get("shader"), row.get("dh")))
         if row.get("status") == "measured":
             if not row.get("measured_on", "").strip():
                 errors.append(f"{label}: measuredなのにmeasured_onがありません")
             if not perf_csv:
                 errors.append(f"{label}: measuredなのにperf_csvがありません")
+            if not row.get("machine", "").strip():
+                errors.append(f"{label}: measuredなのにmachineがありません")
             for kind, value in (("perf_csv", perf_csv), ("gpu_csv", gpu_csv)):
                 if value and not (root / value).is_file():
                     errors.append(f"{label}: {kind}が存在しません: {value}")
@@ -128,26 +158,29 @@ def markdown_summary(rows, root=ROOT):
         "",
         "<!-- GENERATED FILE: edit work/shader_matrix/matrix.csv and run python3 scripts/client_perf_matrix.py generate-summary -->",
         "",
-        "frame CSVは先頭2秒を過渡として除外して集計する。VRAMはGPU memory CSVの `Local Usage` max。空欄は未測定。",
+        "frame CSVは計測開始から全行を集計する。転移・幕の立ち上がりを逃さないため、shader切替後は待ってからF8を開始する。VRAMはGPU memory CSVの `Local Usage` max。空欄は未測定。",
         "",
-        "| run_id | gate | scene | shader | DH | status | fps mean/min | frame ms mean/p95/max | entities max | VRAM MiB max | measured_on |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| run_id | gate | scene | shader | DH | perf status | fps mean/min | frame ms mean/p95/max | entities max | VRAM MiB max | visual | measured_on |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for row in rows:
         fps = frame = entities = vram = ""
         if row.get("status") == "measured" and row.get("perf_csv"):
-            stats = client_perf_common.analyze_frame_csv(root / row["perf_csv"], skip_head_ms=2000)
+            stats = client_perf_common.analyze_frame_csv(root / row["perf_csv"], skip_head_ms=0)
             fps = f"{stats['fps_mean']:.0f}/{stats['fps_min']}"
             frame = f"{stats['frame_mean_ms']:.1f}/{stats['frame_p95_ms']:.1f}/{stats['frame_max_ms']:.1f}"
             entities = str(stats["entities_max"])
         if row.get("status") == "measured" and row.get("gpu_csv"):
             gpu = client_perf_common.analyze_gpu_csv(root / row["gpu_csv"])
             vram = f"{gpu['local_max_mib']:.0f}"
+        visual = row.get("visual_status", "")
+        if row.get("visual_status") == "measured" and row.get("visual_evidence"):
+            visual += f" ({row['visual_evidence']})"
         lines.append(
-            "| {run_id} | {gate} | {scene} | {shader} | {dh} | {status} | {fps} | {frame} | {entities} | {vram} | {measured_on} |".format(
+            "| {run_id} | {gate} | {scene} | {shader} | {dh} | {status} | {fps} | {frame} | {entities} | {vram} | {visual} | {measured_on} |".format(
                 run_id=row.get("run_id", ""), gate=row.get("gate", ""), scene=row.get("scene", ""),
                 shader=row.get("shader", ""), dh=row.get("dh", ""), status=row.get("status", ""),
-                fps=fps, frame=frame, entities=entities, vram=vram,
+                fps=fps, frame=frame, entities=entities, vram=vram, visual=visual,
                 measured_on=row.get("measured_on", ""),
             )
         )
@@ -218,18 +251,19 @@ def selftest():
             raise AssertionError(f"clean matrix should pass: {errors}")
 
         rows = read_matrix(matrix)
-        frame_path = root / "work/shader_matrix/runs/sample_perf.csv"
-        gpu_path = root / "work/shader_matrix/runs/sample_gpu.csv"
+        frame_path = root / "work/shader_matrix/runs/t6_boss_off_dh-off_perf.csv"
+        gpu_path = root / "work/shader_matrix/runs/t6_boss_off_dh-off_gpu.csv"
         fixture_frame_csv(frame_path)
         fixture_gpu_csv(gpu_path)
         rows[0].update({
             "status": "measured",
             "measured_on": "2026-12-17",
-            "perf_csv": "work/shader_matrix/runs/sample_perf.csv",
-            "gpu_csv": "work/shader_matrix/runs/sample_gpu.csv",
+            "perf_csv": "work/shader_matrix/runs/t6_boss_off_dh-off_perf.csv",
+            "gpu_csv": "work/shader_matrix/runs/t6_boss_off_dh-off_gpu.csv",
+            "machine": "selftest-machine",
         })
         with open(matrix, "w", encoding="utf-8", newline="") as handle:
-            writer = csv.DictWriter(handle, fieldnames=COLUMNS)
+            writer = csv.DictWriter(handle, fieldnames=COLUMNS, lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
         errors = validate_rows(read_matrix(matrix), root)
@@ -255,6 +289,26 @@ def selftest():
         errors = validate_rows(bad, root)
         if not any("measuredなのにperf_csv" in error for error in errors):
             raise AssertionError("measured without evidence should fail")
+        bad = read_matrix(matrix)
+        del bad[0]
+        errors = validate_rows(bad, root)
+        if not any("必須行不足" in error for error in errors):
+            raise AssertionError("missing required row should fail")
+        bad = read_matrix(matrix)
+        bad[1]["status"] = "blocked"
+        errors = validate_rows(bad, root)
+        if not any("notesの理由" in error for error in errors):
+            raise AssertionError("blocked without notes should fail")
+        bad = read_matrix(matrix)
+        a7_index = next(i for i, row in enumerate(bad) if row["gate"] == "a7")
+        evidence = root / "work/shader_matrix/visual/a7_vista_off_dh-off.png"
+        evidence.parent.mkdir(parents=True, exist_ok=True)
+        evidence.write_bytes(b"png")
+        bad[a7_index]["visual_status"] = "measured"
+        bad[a7_index]["visual_evidence"] = "work/shader_matrix/visual/a7_vista_off_dh-off.png"
+        errors = validate_rows(bad, root)
+        if errors:
+            raise AssertionError(f"visual measured row should pass: {errors}")
 
         result = subprocess.run(
             [sys.executable, str(ROOT / "scripts/watch_gpu_memory.py"), "selftest"],

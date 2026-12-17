@@ -11,6 +11,9 @@
 | FPS/frame time/描画実体数 | client内でF8を押し、`ClientPerfSampler` を動かす | `mod/run-client-a/perf_logs/perf_<timestamp>.csv` |
 | VRAM | `scripts/watch_gpu_memory.py` が対象JavaプロセスのGPU memoryを読む。取れない環境ではOS/GPU工具で手動記録 | `work/shader_matrix/runs/<run_id>_gpu.csv` または空欄 |
 | scene×shader×DHの網羅状況 | `work/shader_matrix/matrix.csv` | `work/shader_matrix/summary.md` |
+| A-7遠望の画面証跡 | screenshotまたは短い録画 | `work/shader_matrix/visual/` |
+
+server側のMSPTは既存measurement JSONLの `perf.mspt` が担う。本書はclient側の証跡を作る手順であり、T-6判定では両方を突合する。
 
 `matrix.csv` の必須行は次の24行。
 
@@ -30,7 +33,13 @@ cd <repo>\mod
 .\gradlew.bat runClientA
 ```
 
-最初の起動で `run-client-a` ができる。Iris/Sodium/Distant Horizonsを測るときは、Minecraft 1.21.1・NeoForge対応のjarを `mod/run-client-a/mods` へ置く。shader zipは `mod/run-client-a/shaderpacks` へ置く。配布元と実際のファイル名・versionは `matrix.csv` のnotesへ書く。
+client起動後のscript実行はrepo rootへ戻って行う。
+
+```powershell
+cd <repo>
+```
+
+最初の起動で `run-client-a` ができる。Iris/Sodium/Distant Horizonsを測るときは、Minecraft 1.21.1・NeoForge対応のjarを `mod/run-client-a/mods` へ置く。shader zipは `mod/run-client-a/shaderpacks` へ置く。フォルダが無ければ作る。配布元と実際のファイル名・versionは `matrix.csv` のnotesへ書く。
 
 対象：
 
@@ -84,6 +93,10 @@ python3 scripts/client_perf_matrix.py scenes
 
 座標はanchorから自動で読む。手で写さず、helperの出力を使う。
 
+### curtain行のworld backup
+
+幕/救出シーケンスは不可逆なので、shader 4系統分を1回の進行へ無理に詰めない。boss直前の状態で `run-client-a/saves/<world>` を別名コピーし、shaderごとにコピーworldへ戻して同じ場面を再生する。client終了中にコピーし、測定用world名とshader条件をnotesへ残す。不可逆演出をスキップしたり、後付けUIで代用したりしない。
+
 ## 4. 1行分の測り方
 
 例：`t6_village_complementary_dh-off`
@@ -104,7 +117,7 @@ py scripts\watch_gpu_memory.py --pid <PID> --out work/shader_matrix/runs/t6_vill
 ```
 
 6. clientへ戻り、F8を押して計測開始。低FPS環境ではF8を2〜3秒長押しする
-7. sceneどおりに動く。終わったらF8で停止する
+7. sceneどおりに動く。終わったらF8で停止する。A-7 vista行では、同じ構図のscreenshotまたは短い録画も `work/shader_matrix/visual/<run_id>.png` などへ保存する
 8. `mod/run-client-a/perf_logs/` にできた新しいCSVを、次の名前で `work/shader_matrix/runs/` へコピーする
 
 ```text
@@ -119,17 +132,19 @@ work/shader_matrix/runs/<run_id>_perf.csv
 | measured_on | `YYYY-MM-DD` |
 | perf_csv | `work/shader_matrix/runs/<run_id>_perf.csv` |
 | gpu_csv | 取れたら `work/shader_matrix/runs/<run_id>_gpu.csv`。取れなければ空欄 |
+| visual_status | A-7行は画面証跡があれば `measured`、未実施は `unmeasured`、理由があるなら `blocked`。T-6行は `out_of_scope` |
+| visual_evidence | A-7で `measured` のときだけ `work/shader_matrix/visual/<run_id>.png` など |
 | machine | 例：`Windows11 RTX4070 32GB 1920x1080` |
 | notes | shader/DH/mod version、解像度変更、異常な背景負荷 |
 
-10. 集計とlintを回す
+10. 集計とlintを回す。frame CSVは計測開始から全行を集計する。shader切替の過渡は、F8開始前の5秒待機で除外する
 
 ```bash
 python3 scripts/client_perf_matrix.py generate-summary
 python3 scripts/client_perf_matrix.py check
 ```
 
-`matrix.csv`・`summary.md`・`runs/*.csv` を一緒にcommitする。matrixだけ更新してCSVを置かない状態はlintで失敗する。
+`matrix.csv`・`summary.md`・`runs/*.csv`・A-7の `visual/` 証跡を一緒にcommitする。screenshotや録画にアカウント名・chat・個人情報が写る場合は、commit前に写らない構図へ撮り直す。matrixだけ更新してCSVを置かない状態はlintで失敗する。
 
 ## 5. VRAMが取れないとき
 
@@ -140,7 +155,7 @@ python3 scripts/client_perf_matrix.py check
 - 権限やdriverの都合でカウンターが読めない
 - macOSで自動取得できない
 
-失敗した値を推測で埋めない。`gpu_csv` は空欄にし、notesへ「VRAM取得不可」と書く。手動で測る場合は、scene中の最大値をOS/GPU工具で見て `gpu_manual_mib` としてnotesへ残す。summaryのVRAM列はCSVがある行だけを機械集計する。
+失敗した値を推測で埋めない。`gpu_csv` は空欄にし、notesへ「VRAM取得不可」と書く。Windows表示言語によって性能カウンター名が解決できない場合も同じfallbackにする。手動で測る場合は、scene中の最大値をOS/GPU工具で見て `gpu_manual_mib` としてnotesへ残す。summaryのVRAM列はCSVがある行だけを機械集計する。
 
 ## 6. 結果の見方
 
