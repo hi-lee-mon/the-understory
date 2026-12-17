@@ -42,7 +42,7 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 | `player_nomi` | PlayerNomiState | 2 | typed_nbt_serializer | none | true | stable | ノミの出会い、命名、正典zone迷子判定/trigger/発火回数/回復via、嗅ぎ分け、salvage記録、異物片道の個人進行 |
 | `player_prologue` | PlayerPrologueState | 1 | typed_nbt_serializer | none | true | stable | 序章の小選択、命名機会、初回帰還の個人進行 |
 | `player_small_encounter` | PlayerSmallEncounterState | 2 | typed_nbt_serializer | none | true | stable | 没腐の塊・月下の小試練など小遭遇の個人結果と窪地別記録 |
-| `player_village` | PlayerVillageState | 1 | typed_nbt_serializer | none | true | stable | 村初到達、手記受取、固定NPC対話の個人進行 |
+| `player_village` | PlayerVillageState | 2 | typed_nbt_serializer | none | true | stable | 村初到達、手記受取、固定NPC対話・名を持たない住人との面識の個人進行 |
 
 ## raw attachment例外の扱い
 

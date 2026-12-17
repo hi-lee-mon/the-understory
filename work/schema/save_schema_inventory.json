@@ -198,7 +198,7 @@
       "schema_storage": "typed_nbt_serializer",
       "sync": "none",
       "copy_on_death": true,
-      "migration_status": "versioned",
+      "migration_status": "stable",
       "responsibility": "村初到達、手記受取、固定NPC対話・名を持たない住人との面識の個人進行"
     },
     {

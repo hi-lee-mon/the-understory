@@ -286,6 +286,15 @@ public final class Vs22VillageCoreVerification {
         check.expect(java.util.List.of("village_listening_plot", "village_archive_plot")
                         .equals(com.understory.village.VillageDailyLifeService.roleRoutes().get("nameless_resident")),
                 "名を持たない住人は聞き役の場と図鑑部屋の2点だけを巡回する");
+        check.expect(!com.understory.village.VillagerDialogueService.speaksEventReactions("nameless_resident")
+                        && com.understory.village.VillagerDialogueService.speaksEventReactions("village_elder"),
+                "名付け前の住人は役割の言葉だけを話しSER10定型反応へ混ざらない");
+        Position listening = anchor("village_listening_plot");
+        check.expect(listening != null && com.understory.village.VillagerReactionService.fire(
+                        level,
+                        new BlockPos(listening.x(), listening.y(), listening.z()),
+                        com.understory.village.VillagerReactionService.ReactionKind.GARBAGE_PILE).isEmpty(),
+                "聞き役の場にいる名を持たない住人だけでは投棄反応が発火しない");
         ServerPlayer talker = VerificationPlayers.realPlayer(level, "vs22_dialogue");
         players.add(talker);
         level.addNewPlayer(talker);

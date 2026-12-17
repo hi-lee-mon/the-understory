@@ -33,7 +33,15 @@ public final class VillagerDialogueService {
     private record GatedLine(String line, Gate gate) {
     }
 
-    private record SpeakerLines(String speaker, String firstLine, List<String> rotation, List<GatedLine> gated) {
+    private record SpeakerLines(
+            String speaker,
+            String firstLine,
+            List<String> rotation,
+            List<GatedLine> gated,
+            boolean eventReactions) {
+        private SpeakerLines(String speaker, String firstLine, List<String> rotation, List<GatedLine> gated) {
+            this(speaker, firstLine, rotation, gated, true);
+        }
     }
 
     private static final Map<String, SpeakerLines> TABLES = Map.of(
@@ -81,7 +89,9 @@ public final class VillagerDialogueService {
                             // TX-VIL-SER09・日常——2行だけの平坦な語り。初回行もローテーションへ残す。
                             "物を置く仕事をしています。……名は、まだないです。",
                             "この棚は、わたしが並べています。"),
-                    List.of()),
+                    List.of(),
+                    // 名付け前は役割の言葉だけ——SER10の定型リアクションへは混ぜない。
+                    false),
             EdgeResidentVisitService.ROLE, new SpeakerLines(
                     "縁の民",
                     // TX-VIL-SER08・日常——縁の地と現実側の接続を最初に示す向き合わせ行。
@@ -105,6 +115,12 @@ public final class VillagerDialogueService {
     public static Optional<String> speakerName(String role) {
         SpeakerLines table = TABLES.get(role);
         return table == null ? Optional.empty() : Optional.of(table.speaker());
+    }
+
+    /** 投棄イベント等の定型反応をこの役割へ割り当ててよいか。 */
+    public static boolean speaksEventReactions(String role) {
+        SpeakerLines table = TABLES.get(role);
+        return table != null && table.eventReactions();
     }
 
     /** ローテーションの1行——解禁された物語反応を常時構成員へ合流させたプールから選ぶ。 */
