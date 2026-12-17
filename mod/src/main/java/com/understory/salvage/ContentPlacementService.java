@@ -122,9 +122,7 @@ public final class ContentPlacementService {
                     continue;
                 }
                 Position pos = resolved.get();
-                if ("npc".equals(placement.type())
-                        && placement.subject().isPresent()
-                        && com.understory.village.EdgeResidentVisitService.ROLE.equals(placement.subject().orElseThrow())) {
+                if (com.understory.village.EdgeResidentVisitService.isVisitorPlacement(placement)) {
                     // 訪問客だけはchunk読込の冪等化でも出現遮断（眼前pop-in回避）を通す。
                     com.understory.village.EdgeResidentVisitService.ensureVisitor(level);
                     continue;
@@ -163,9 +161,7 @@ public final class ContentPlacementService {
         if (!TestPlacementActivation.isActive(placement)) {
             return false;
         }
-        if ("npc".equals(placement.type())
-                && placement.subject().isPresent()
-                && com.understory.village.EdgeResidentVisitService.ROLE.equals(placement.subject().orElseThrow())
+        if (com.understory.village.EdgeResidentVisitService.isVisitorPlacement(placement)
                 && !com.understory.village.EdgeResidentVisitService.isVisiting(level)) {
             return false;
         }
@@ -576,6 +572,11 @@ public final class ContentPlacementService {
             PersistentEntityLifecycleService.clearDeferred(level, fallbackLifecycleKey);
         }
         if (!usable || currentPos.isEmpty()) {
+            return;
+        }
+        if (com.understory.village.EdgeResidentVisitService.isVisitorPlacement(current)) {
+            // 初回のdeferred受付後も、訪問客の出現は眼前pop-in遮断つきの入口へ戻す。
+            com.understory.village.EdgeResidentVisitService.ensureVisitor(level);
             return;
         }
         materialize(level, placementId, current, currentPos.get(), salvageSearchArea(currentPos.get()), legacyPos);

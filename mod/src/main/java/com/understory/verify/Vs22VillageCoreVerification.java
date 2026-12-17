@@ -361,6 +361,9 @@ public final class Vs22VillageCoreVerification {
                         && !EdgeResidentVisitService.isDepartureOverdueAt(24_000L + 11_100L)
                         && EdgeResidentVisitService.isDepartureOverdueAt(24_000L + 11_600L),
                 "縁の民訪問客は5日相当周期の限られた時間だけ滞在し、退去猶予は短い");
+        check.expect(java.util.List.of("village_visitor_plot", "village_resident_home_plot")
+                        .equals(com.understory.village.VillageDailyLifeService.roleRoutes().get(EdgeResidentVisitService.ROLE)),
+                "縁の民訪問客は滞在場と縁の民の住処の2点だけを巡回する");
 
         Villager visitor = findNpc(level, "village_visitor_plot", EdgeResidentVisitService.ROLE);
         check.expect(visitor != null, "滞在window内では縁の民訪問客が1体実体化される");
@@ -372,8 +375,10 @@ public final class Vs22VillageCoreVerification {
         level.addNewPlayer(talker);
         VerificationPlayers.CapturingPackets packets = VerificationPlayers.CapturingPackets.install(level.getServer(), talker);
 
-        VillageContentService.onEntityInteract(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
-                talker, net.minecraft.world.InteractionHand.MAIN_HAND, visitor));
+        var firstInteraction = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
+                talker, net.minecraft.world.InteractionHand.MAIN_HAND, visitor);
+        VillageContentService.onEntityInteract(firstInteraction);
+        check.expect(firstInteraction.isCanceled(), "縁の民訪問客の右クリックはバニラ取引UIへ流さない");
         check.expect("縁の民「縁の地は、あんたの世界の側にある場所だよ。」".equals(packets.lastSystemChatContent()),
                 "初回の対話でTX-VIL-SER08の縁の地説明行が返る actual=" + packets.lastSystemChatContent());
         VillageContentService.onEntityInteract(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
@@ -394,7 +399,13 @@ public final class Vs22VillageCoreVerification {
         check.expect(visitor.isRemoved() && EdgeResidentVisitService.visitorsInVillage(level).isEmpty(),
                 "滞在window外では見られていない訪問客が去る");
 
-        setGameTime(level, 2L * 24_000L + 6_000L);
+        setGameTime(level, 6L * 24_000L + 6_000L);
+        check.expect(EdgeResidentVisitService.ensureVisitor(level)
+                        && EdgeResidentVisitService.visitorsInVillage(level).size() == 1,
+                "一度去った後も次の滞在周期では0〜1体の訪問客へ戻れる");
+
+        setGameTime(level, 6L * 24_000L + 11_100L);
+        EdgeResidentVisitService.departUnwatchedVisitors(level);
         PlacementDefinition placement = UnderstoryContentManager.placements()
                 .get(ResourceLocation.parse(EdgeResidentVisitService.PLACEMENT_ID));
         Optional<Position> position = placement == null ? Optional.empty() : ContentPlacementService.resolvePosition(placement);

@@ -718,7 +718,7 @@ S2-01の実機確認では、片道フォールバックで使う村共同箱の
 
 **境界**：`reef_resident_*` の気配級仕様、没腐度敵対化、村の安全地帯ルールには触れない。SER12の捨て場の番人・現実側の縁の地は実装しないが、role分離と稀滞在の制御点は再利用できる。配置の活性条件は一般schemaへ増やさず、`edge_resident_visitor` だけを `EdgeResidentVisitService` で制御する最小形とした。
 
-**検証結果（2026-12-17）**：VS-22 `pass=90 fail=0`（配置13件、初回/ローテーション対話、window内外、観測中退去猶予、window外の再生成否定）、VS-35 `pass=92 fail=0`（訪問客の巡回網を含む村構造・日常巡回）、`check_content_definitions.py check` PASS、canon traceability lint PASS（TX-VIL-SER08のknown gap解消）。content registry contract変更のため、全件通常回帰・全件再起動回帰の結果はPR本文へ記録する。
+**検証結果（2026-12-17）**：VS-22 `pass=93 fail=0`（配置13件、初回/ローテーション対話、取引UI遮断、2点巡回、window内外、観測中退去猶予、次周期の再訪、window外の再生成否定）、VS-28 `pass=69 fail=0`（時間帯制御の訪問客を静的配置sweepの対象外1件として扱う）、VS-35 `pass=92 fail=0`（訪問客の巡回網を含む村構造・日常巡回）、`check_content_definitions.py check` PASS、canon traceability lint PASS（TX-VIL-SER08のknown gap解消）。content registry contract変更のため、全件通常回帰・全件再起動回帰の結果はPR本文へ記録する。
 
 ## 4. 面白さの照準（チケットレビューの視点）
 

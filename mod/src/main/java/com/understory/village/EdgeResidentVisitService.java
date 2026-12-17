@@ -65,6 +65,14 @@ public final class EdgeResidentVisitService {
         return isVisitingAt(level.getGameTime());
     }
 
+    /** 縁の民訪問客として時間帯制御する配置か。 */
+    public static boolean isVisitorPlacement(PlacementDefinition placement) {
+        return placement != null
+                && "npc".equals(placement.type())
+                && placement.subject().isPresent()
+                && ROLE.equals(placement.subject().orElseThrow());
+    }
+
     public static void onServerTick(ServerTickEvent.Post event) {
         if (event.getServer().getTickCount() % 20 != 0) {
             return;
@@ -88,6 +96,9 @@ public final class EdgeResidentVisitService {
 
     /** window内に訪問客を1体まで実体化する。近くで見ている最中の突然出現は避け、次tickへ待つ。 */
     public static boolean ensureVisitor(ServerLevel level) {
+        if (!isVisiting(level)) {
+            return false;
+        }
         ResourceLocation placementKey = ResourceLocation.tryParse(PLACEMENT_ID);
         PlacementDefinition placement = placementKey == null ? null : UnderstoryContentManager.placements().get(placementKey);
         if (placement == null) {

@@ -168,16 +168,19 @@ public final class Vs28EndToEndVerification {
             prepareDeterministicState(server, placements, deliveries, small, wolfData, cycle, chapters);
             int totalPlacements = 0;
             int materializedPlacements = 0;
+            int conditionalPlacements = 0;
             List<String> failedPlacements = new java.util.ArrayList<>();
             for (String prefix : List.of("chapter01/drift_beach/", "chapter01/village/", "chapter01/moon_forest/")) {
-                VerificationWorld.MaterializeResult result = VerificationWorld.materializePlacements(country, prefix);
+                VerificationWorld.MaterializeResult result = VerificationWorld.materializeStaticPlacements(country, prefix);
                 totalPlacements += result.total();
                 materializedPlacements += result.materialized();
+                conditionalPlacements += result.skippedConditional();
                 failedPlacements.addAll(result.failed());
             }
-            check.expect(totalPlacements > 40 && materializedPlacements == totalPlacements,
-                    "序章・村・林・月光の静的配置を同じ配置サービスで実体化できる total=" + totalPlacements
+            check.expect(totalPlacements > 40 && materializedPlacements == totalPlacements && conditionalPlacements == 1,
+                    "序章・村・林・月光の静的配置を同じ配置サービスで実体化し、条件付き配置だけを除外できる total=" + totalPlacements
                             + " materialized=" + materializedPlacements
+                            + " conditional=" + conditionalPlacements
                             + " failed=" + String.join(",", failedPlacements));
             VillageCommonBinService.ensurePlaced(country);
             BlockPos commonBinPos = VillageCommonBinService.anchorPos();
