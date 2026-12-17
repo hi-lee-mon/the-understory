@@ -42,7 +42,8 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
-- [HG-0309](work/handoff/nodes/HG-0309-ser10-villager-reactions.md) 村内L1/L2投入へのSER10反応はPR #361で完了。共同箱配達はIssue #360（Issue #354/#359/#360、PR #361）
+- [HG-0310](work/handoff/nodes/HG-0310-common-discard-routing.md) 共同箱投入を共同の捨て場へ届ける。LET04の48h村宛配達はIssue #362へ分離（Issue #354/#360/#362、PR #363）
+- [HG-0309](work/handoff/nodes/HG-0309-ser10-villager-reactions.md) 村内L1/L2投入へのSER10反応はPR #361で完了。共同箱側はHG-0310/PR #363（Issue #354/#359/#360、PR #361）
 - [HG-0308](work/handoff/nodes/HG-0308-parallel-vs-regression.md) VS回帰並列化とjava直接起動は完了。startup CPU半減はIssue #358の別設計（Issue #339/#356/#358、PR #357）
 - [HG-0307](work/handoff/nodes/HG-0307-process-improvement-v2.md) macOSで検証が動かなかった4層を修復しローカル回帰を実証。実装全体レビューと振り返りv2を記録（Issue #341）
 - [HG-0306](work/handoff/nodes/HG-0306-process-improvement-v1.md) merge readiness・CI分類・handoff鮮度・closeout統合で運用負荷とレビュー証跡欠落を減らす（Issue #337）
@@ -51,7 +52,6 @@
 - [HG-0109](work/handoff/nodes/HG-0109-traceability-accessibility-ux.md) 正典IDトレーサビリティ、docs/63コンフィグ、UI/UX事前レビューとshader検証を量産前に整える
 - [HG-0108](work/handoff/nodes/HG-0108-chapter-production-base.md) 章schema v2・共通章状態・結末adapter/effect・村書物/予告・宝箱lootが完了し、第2章をデータ追加中心で作れる基盤がある（Issue #281/#282/#283/#284/#285/#286/#287/#288/#289/#140、PR #290/#291/#292/#293/#294/#295/#296/#297/#298/#299/#300/#301/#302/#303）
 - [HG-0305](work/handoff/nodes/HG-0305-handoff-node-quickread.md) schema v2とbrief/selftestを導入し、全node先頭から前提・残リスク・次行動だけを読めるようにした（Issue #278、PR #279）
-- [HG-0304](work/handoff/nodes/HG-0304-measurement-event-contract.md) 48 eventのdata field契約を機械可読化し、fast gate・measurement runtime fixture・posthoc appendで実装語彙と集計consumerのずれを止める（Issue #275、PR #276）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ

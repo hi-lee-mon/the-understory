@@ -199,6 +199,8 @@
 - [ ] **D137 外部APIのfield存在やページ上限を想像で使っていないか**：GitHub API/GraphQL/RESTで必要なfieldが実レスポンスに含まれるか、`first`上限を超えるsampleをpaginationで処理するか。実APIかfixtureで確認するか（既出事例：HG-0306実装レビューで、`gh pr view`のrollupへdescriptionがなくskipレビューを実施済みと誤認しうる型と、merged PR 120件要求がGraphQL `first`上限100で落ちる型を検出）
 - [ ] **D138 rename/copyの旧pathを差分分類から落としていないか**：renameやcopyを `git diff --name-only` やPR filesの新しいpathだけで分類し、runtime/schema/workflow側の旧path削除をfast-onlyへ誤判定していないか。rename/copyでは旧pathと新pathの両方を分類入力へ入れるか（既出事例：HG-0306実装レビューで、runtimeファイルをdocsへrenameするとstandard変更をfast-onlyへ誤分類しうる型を検出）
 
+- [ ] **D139 自動生成blockは実体占有を避けるか**：スクリプトやserviceがblockを後置きするとき、空気block判定だけでなく、blockを占有しない表示実体・住人・プレイヤー・落下物と重ならないか。表示実体の視覚重なりとliving entityの押し出し/窒息を両方防ぐか（既出事例：#360実装レビューで共同の捨て場の集約blockが実物表示実体へ重なりうる型を検出）
+
 ## E. 受入れ条件の質
 
 - [ ] **E1 空振り合格しないか**：受入れ条件が空の入力でも合格しうる形になっていないか（既出事例：孤立した松明1本で「村の灯り」合格／空の地平で「方向が見通せる」合格）。実在・配置・構図を具体的に要求しているか
@@ -437,3 +439,4 @@
 | D134 skip緑statusのレビュー混同、D135 closeout PR量産、D136 quick-read長文化 | HG-0306プロセス振り返りで検出した、Devin Review skipをSUCCESSと読み違える型・記録更新だけのPRがCIを倍増させる型・固定3項目へ完了ログを置く型。merge readinessとcloseout統合・行長lintで止める | 2026-12-16 |
 | D137 外部API field/paginationの想像利用 | HG-0306実装レビューで検出した、gh出力に無いdescriptionを前提にする型とGraphQL `first`上限超過型。実レスポンスかfixtureで確認し、100件超はpaginationする | 2026-12-16 |
 | D138 rename/copyの旧path欠落 | HG-0306実装レビューで検出した、rename/copyの新しいpathだけを見てruntime削除をfast-onlyへ誤分類する型。git/PR file一覧では旧pathと新pathの両方を分類入力へ入れる | 2026-12-16 |
+| D139 自動生成blockの実体占有回避 | #360実装レビューで検出した、共同の捨て場の集約blockがblockを占有しない実物表示実体へ重なりうる型。block空気判定へ加えて表示実体・住人・プレイヤー・落下物の占有を見る | 2026-12-17 |
