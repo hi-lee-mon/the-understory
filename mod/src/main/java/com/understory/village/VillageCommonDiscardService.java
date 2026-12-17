@@ -196,7 +196,13 @@ public final class VillageCommonDiscardService {
 
 
     private static boolean aggregatePositionOccupied(ServerLevel level, BlockPos center, BlockPos pos) {
-        return objectPositionOccupied(level, center, pos.getX() + 0.5D, pos.getY() + 0.18D, pos.getZ() + 0.5D);
+        return entityOccupiesBlockSpace(level, pos)
+                || objectPositionOccupied(level, center, pos.getX() + 0.5D, pos.getY() + 0.18D, pos.getZ() + 0.5D);
+    }
+
+    /** 住人・プレイヤー・落下物はblockを占有しないため、自動生成blockが割り込む前に実体の占有を見る。 */
+    private static boolean entityOccupiesBlockSpace(ServerLevel level, BlockPos pos) {
+        return !level.getEntities(null, new net.minecraft.world.phys.AABB(pos)).isEmpty();
     }
 
     private static boolean canPlaceAggregate(ServerLevel level, BlockPos pos) {
@@ -300,7 +306,9 @@ public final class VillageCommonDiscardService {
                 double x = pos.getX() + 0.5D;
                 double y = pos.getY() + 0.18D;
                 double z = pos.getZ() + 0.5D;
-                if (level.isEmptyBlock(pos) && level.isEmptyBlock(pos.above()) && !objectPositionOccupied(level, center, x, y, z)) {
+                if (level.isEmptyBlock(pos) && level.isEmptyBlock(pos.above())
+                        && !entityOccupiesBlockSpace(level, pos)
+                        && !objectPositionOccupied(level, center, x, y, z)) {
                     return new double[]{x, y, z};
                 }
             }
