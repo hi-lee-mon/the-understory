@@ -394,18 +394,32 @@ public final class Vs22VillageCoreVerification {
         talker.setPos(visitor.getX(), visitor.getY(), visitor.getZ() + 1.0D);
         EdgeResidentVisitService.departUnwatchedVisitors(level);
         check.expect(!visitor.isRemoved(), "近くで見られている訪問客は眼前で消えない");
-        talker.setPos(0.5D, 80.0D, 0.5D);
+        setGameTime(level, 24_000L + 11_600L);
         EdgeResidentVisitService.departUnwatchedVisitors(level);
-        check.expect(visitor.isRemoved() && EdgeResidentVisitService.visitorsInVillage(level).isEmpty(),
-                "滞在window外では見られていない訪問客が去る");
+        check.expect(visitor.isRemoved(), "30秒の退去猶予を過ぎた訪問客は観測中でも常駐化させず去る");
 
+        talker.setPos(0.5D, 80.0D, 0.5D);
         setGameTime(level, 6L * 24_000L + 6_000L);
         check.expect(EdgeResidentVisitService.ensureVisitor(level)
                         && EdgeResidentVisitService.visitorsInVillage(level).size() == 1,
                 "一度去った後も次の滞在周期では0〜1体の訪問客へ戻れる");
+        Villager secondVisit = EdgeResidentVisitService.visitorsInVillage(level).isEmpty()
+                ? null
+                : EdgeResidentVisitService.visitorsInVillage(level).getFirst();
 
-        setGameTime(level, 6L * 24_000L + 11_100L);
+        setGameTime(level, 11L * 24_000L + 6_000L);
+        boolean rematerializedNextCycle = EdgeResidentVisitService.ensureVisitor(level);
+        List<Villager> nextCycleVisitors = EdgeResidentVisitService.visitorsInVillage(level);
+        check.expect(rematerializedNextCycle && secondVisit != null && secondVisit.isRemoved()
+                        && nextCycleVisitors.size() == 1
+                        && !nextCycleVisitors.getFirst().getUUID().equals(secondVisit.getUUID()),
+                "前周期の身体が残っていても再利用せず新しい稀滞在へ畳み替える");
+        Villager thirdVisit = nextCycleVisitors.isEmpty() ? null : nextCycleVisitors.getFirst();
+
+        setGameTime(level, 11L * 24_000L + 11_100L);
         EdgeResidentVisitService.departUnwatchedVisitors(level);
+        check.expect(thirdVisit != null && thirdVisit.isRemoved() && EdgeResidentVisitService.visitorsInVillage(level).isEmpty(),
+                "滞在window外では見られていない訪問客が去る");
         PlacementDefinition placement = UnderstoryContentManager.placements()
                 .get(ResourceLocation.parse(EdgeResidentVisitService.PLACEMENT_ID));
         Optional<Position> position = placement == null ? Optional.empty() : ContentPlacementService.resolvePosition(placement);
@@ -413,6 +427,8 @@ public final class Vs22VillageCoreVerification {
                 && ContentPlacementService.materialize(level, EdgeResidentVisitService.PLACEMENT_ID, placement, position.orElseThrow());
         check.expect(!rematerialized && EdgeResidentVisitService.visitorsInVillage(level).isEmpty(),
                 "滞在window外では配置冪等化でも訪問客を再生成しない");
+        talker.discard();
+        players.remove(talker);
     }
 
     private static void setGameTime(ServerLevel level, long gameTime) {

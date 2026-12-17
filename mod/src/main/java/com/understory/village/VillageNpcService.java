@@ -157,6 +157,9 @@ public final class VillageNpcService {
                 () -> new Villager(EntityType.VILLAGER, level),
                 villager -> {
                     applyIdentity(villager, placementId, role, displayName);
+                    if (EdgeResidentVisitService.ROLE.equals(role)) {
+                        EdgeResidentVisitService.markVisitCycle(villager, level.getGameTime());
+                    }
                     villager.setPos(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D);
                     if (bodyPositionAuthoritative) {
                         villager.addTag("understory_npc_manual_position");

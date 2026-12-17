@@ -3,6 +3,7 @@ package com.understory.village;
 import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.UnderstoryContentManager;
+import com.understory.persistence.PersistentEntityLifecycleService;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
@@ -35,6 +36,7 @@ public final class EdgeResidentVisitService {
     private static final double APPEAR_DISTANCE = 10.0D;
     private static final double DEPARTURE_WATCH_DISTANCE = 16.0D;
     private static final String FIRST_GREETING_KEY = "understory_edge_visitor_greeted";
+    private static final String VISIT_CYCLE_KEY = "understory_edge_visit_cycle";
 
     private EdgeResidentVisitService() {
     }
@@ -71,6 +73,20 @@ public final class EdgeResidentVisitService {
                 && "npc".equals(placement.type())
                 && placement.subject().isPresent()
                 && ROLE.equals(placement.subject().orElseThrow());
+    }
+
+    /** 新しく出る个体へ滞在周期を持たせ、前周期の保存体を後の訪問へ混ぜない。 */
+    static void markVisitCycle(Villager visitor, long gameTime) {
+        visitor.getPersistentData().putLong(VISIT_CYCLE_KEY, visitCycleAt(gameTime));
+    }
+
+    private static long visitCycleAt(long gameTime) {
+        return Math.floorDiv(gameTime, VISIT_CYCLE_TICKS);
+    }
+
+    private static boolean isCurrentVisit(Villager visitor, long gameTime) {
+        return visitor.getPersistentData().contains(VISIT_CYCLE_KEY)
+                && visitor.getPersistentData().getLong(VISIT_CYCLE_KEY) == visitCycleAt(gameTime);
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {
@@ -110,13 +126,38 @@ public final class EdgeResidentVisitService {
         }
         Position pos = resolved.orElseThrow();
         BlockPos anchor = new BlockPos(pos.x(), pos.y(), pos.z());
-        if (VillageNpcService.recentlySeated(level.getServer(), PLACEMENT_ID).isPresent()) {
+        long gameTime = level.getGameTime();
+        Optional<Villager> recentlySeated = VillageNpcService.recentlySeated(level.getServer(), PLACEMENT_ID);
+        if (recentlySeated.isPresent() && isCurrentVisit(recentlySeated.orElseThrow(), gameTime)) {
             return true;
         }
-        if (visitorsInVillage(level).isEmpty() && playerNear(level, Vec3.atCenterOf(anchor), APPEAR_DISTANCE)) {
+        retireStaleVisitors(level, anchor, gameTime);
+        if (activeVisitorsInVillage(level, gameTime).isEmpty() && playerNear(level, Vec3.atCenterOf(anchor), APPEAR_DISTANCE)) {
             return false;
         }
         return ContentPlacementService.materialize(level, PLACEMENT_ID, placement, pos);
+    }
+
+    /**
+     * 前周期の身体がchunk未読のまま残っていても、後の訪問windowで常駐化させない。
+     * visibleな身体だけでなく、メモリへあるhidden sectionまで同じ村の監査域で畳む。
+     */
+    private static int retireStaleVisitors(ServerLevel level, BlockPos anchor, long gameTime) {
+        PersistentEntityLifecycleService.ScanResult<Villager> stale = PersistentEntityLifecycleService.scan(
+                level,
+                Villager.class,
+                VillageNpcService.searchAreaFor(ROLE, anchor),
+                villager -> ROLE.equals(VillageNpcService.roleOf(villager)) && !isCurrentVisit(villager, gameTime));
+        for (PersistentEntityLifecycleService.EntityMatch<Villager> match : stale.matches()) {
+            VillageDailyLifeService.clearPath(match.entity().getUUID());
+        }
+        return PersistentEntityLifecycleService.discardAll(stale);
+    }
+
+    private static List<Villager> activeVisitorsInVillage(ServerLevel level, long gameTime) {
+        return visitorsInVillage(level).stream()
+                .filter(visitor -> isCurrentVisit(visitor, gameTime))
+                .toList();
     }
 
     /** window外では新規生成せず、未観測の个体は静かに退去させ、猶予を超えた滞留は観測中でも畳む。 */
