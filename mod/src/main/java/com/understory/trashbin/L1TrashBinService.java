@@ -66,12 +66,29 @@ public final class L1TrashBinService {
 
     /** 手持ちスタック全体を投入として消費し、個別層へ記録する。 */
     public static DiscardResult discard(ServerPlayer player, L1TrashBinBlockEntity bin, ItemStack stack) {
-        return discardCore(player, bin, bin.getBlockPos(), "l1", bin.namedDevice(), stack);
+        DiscardResult result = discardCore(player, bin, bin.getBlockPos(), "l1", bin.namedDevice(), stack);
+        fireVillageReaction(bin, result);
+        return result;
     }
 
     /** デカいゴミ箱でも、由来物の個別記憶だけは L1 と同じ配達骨格へ入れる。 */
     public static DiscardResult discard(ServerPlayer player, L2TrashBinBlockEntity bin, ItemStack stack) {
-        return discardCore(player, bin, bin.getBlockPos(), "l2", bin.namedDevice(), stack);
+        DiscardResult result = discardCore(player, bin, bin.getBlockPos(), "l2", bin.namedDevice(), stack);
+        fireVillageReaction(bin, result);
+        return result;
+    }
+
+    private static void fireVillageReaction(
+            net.minecraft.world.level.block.entity.BlockEntity bin,
+            DiscardResult result) {
+        if (result.acceptedCount() > 0 && bin.getLevel() instanceof ServerLevel deviceLevel) {
+            com.understory.village.VillagerReactionService.onPlayerDiscard(
+                    deviceLevel,
+                    bin.getBlockPos(),
+                    result.kind(),
+                    result.chapterAffinity(),
+                    result.acceptedCount());
+        }
     }
 
     private static DiscardResult discardCore(

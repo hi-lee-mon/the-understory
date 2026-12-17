@@ -83,6 +83,12 @@ public final class VillagerDialogueService {
         return Optional.of(table.speaker() + "「" + table.firstLine() + "」");
     }
 
+    /** 村イベント等で発話者名だけ必要な系のための表示名。 */
+    public static Optional<String> speakerName(String role) {
+        SpeakerLines table = TABLES.get(role);
+        return table == null ? Optional.empty() : Optional.of(table.speaker());
+    }
+
     /** ローテーションの1行——解禁された物語反応を常時構成員へ合流させたプールから選ぶ。 */
     public static Optional<String> rotationLine(String role, ServerPlayer player, RandomSource random) {
         SpeakerLines table = TABLES.get(role);
