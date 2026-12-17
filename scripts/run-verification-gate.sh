@@ -188,6 +188,8 @@ run_fast() {
   run_check "payload privacy registry" python3 scripts/check_payload_privacy.py check
   run_check "payload privacy selftest" python3 scripts/check_payload_privacy.py selftest
   run_check "measurement aggregation fixture" python3 scripts/analyze_measurement_log.py selftest
+  run_check "client perf matrix" python3 scripts/client_perf_matrix.py check
+  run_check "client perf matrix selftest" python3 scripts/client_perf_matrix.py selftest
 
   if [ "${#failures[@]}" -gt 0 ]; then
     echo "fast gate FAILED: ${failures[*]}" >&2

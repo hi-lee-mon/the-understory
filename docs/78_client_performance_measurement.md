@@ -1,0 +1,155 @@
+# docs/78 client性能計測の手動手順
+
+本書は HG-0111 / Issue #364 の手動計測手順。目的は、配信者のclientで FPS・frame time・描画実体数・VRAMを同じ条件で記録し、shader 3系統と Distant Horizons（DH）の未確認組合せを残さないこと。
+
+**重要**：client実測はユーザーが都合のよい時に手動で行う。エージェントは自律実行しない（2026-12-16確定）。本書とscriptは計測を助けるだけで、自動で合否を決めない。
+
+## 1. 何を測るか
+
+| 値 | 取り方 | 出力 |
+|---|---|---|
+| FPS/frame time/描画実体数 | client内でF8を押し、`ClientPerfSampler` を動かす | `mod/run-client-a/perf_logs/perf_<timestamp>.csv` |
+| VRAM | `scripts/watch_gpu_memory.py` が対象JavaプロセスのGPU memoryを読む。取れない環境ではOS/GPU工具で手動記録 | `work/shader_matrix/runs/<run_id>_gpu.csv` または空欄 |
+| scene×shader×DHの網羅状況 | `work/shader_matrix/matrix.csv` | `work/shader_matrix/summary.md` |
+
+`matrix.csv` の必須行は次の24行。
+
+- T-6核心：boss・curtain・transfer・village × off/Complementary/BSL/Sildur × DH off = 16行
+- A-7遠望：vista × off/Complementary/BSL/Sildur × DH off/on = 8行
+
+DH onでのT-6常時負荷は `t6dh` の任意行として分ける。必須行を終える前に任意行へ時間を使わない。
+
+## 2. 事前準備
+
+### 2.1 clientを用意する
+
+Windows例。macOS/Linuxでは `py` を `python3`、`\` を `/` に読み替える。
+
+```powershell
+cd <repo>\mod
+.\gradlew.bat runClientA
+```
+
+最初の起動で `run-client-a` ができる。Iris/Sodium/Distant Horizonsを測るときは、Minecraft 1.21.1・NeoForge対応のjarを `mod/run-client-a/mods` へ置く。shader zipは `mod/run-client-a/shaderpacks` へ置く。配布元と実際のファイル名・versionは `matrix.csv` のnotesへ書く。
+
+対象：
+
+- Iris + Sodium
+- Complementary-Reimagined
+- BSL
+- Sildur's Vibrant
+- Distant Horizons
+
+shader/DHの有無でclientが落ちる場合は、その組合せを測ったことにせず `blocked` として理由を残す。
+
+### 2.2 測定条件を固定する
+
+1回目の計測で決めた値を、以後すべての行で変えない。推奨の初期値：
+
+- 解像度：1920x1080
+- GUI scale：2
+- render distance：12 chunks
+- simulation distance：12 chunks
+- graphics：Fancy
+- VSync：off
+- max framerate：unlimited
+- 測定中は他のゲーム・動画編集・大きなブラウザ画面を閉じる
+
+これは体験の正典値ではなく、比較のための固定条件。PCで無理な値なら変えてよいが、全行で同じにし、machine/notesへ書く。
+
+### 2.3 ワールド状態を固定する
+
+```text
+/gamemode creative
+/time set noon
+```
+
+村・遠望・転移では `/difficulty peaceful` でよい。boss行だけは `/difficulty normal` にする。測定はrender負荷の比較が目的なので、bossの勝敗や進行そのものはここでは扱わない。
+
+## 3. scene定義
+
+scene teleport例は次で出る。
+
+```bash
+python3 scripts/client_perf_matrix.py scenes
+```
+
+| scene | やること | 時間 |
+|---|---|---|
+| boss | `boss_arena` 付近へ移動し、`/summon understory:moon_wolf` した獣と戦闘動作を入れる。演出負荷の比較用で、正規の撃破検証ではない | 30秒 |
+| curtain | 実際のボス後の幕/救出シーケンスを通す。開始直前にF8を押し、暗転・色回帰をまたいで止める。代替UIで偽装しない。まだ進行を用意できなければ `blocked` | 20〜30秒 |
+| transfer | 共同箱またはL1/L2箱へ入る操作の2秒前にF8を開始し、転移後20秒まで記録する | 約22秒 |
+| village | `village` へtpし、村の中央でゆっくり見回し、共同箱・掲示場・共同の捨て場が画面へ入るよう30秒歩く | 30秒 |
+| vista | `vista`（見晴らしの岬）へtpし、環礁群の方向を向いて30秒静止する。A-7では「遠望が内容を見せすぎないか」の画面証跡も残す | 30秒 |
+
+座標はanchorから自動で読む。手で写さず、helperの出力を使う。
+
+## 4. 1行分の測り方
+
+例：`t6_village_complementary_dh-off`
+
+1. matrixの行を1つ選び、shader・DHをその条件へ切り替える
+2. shader切替直後は負荷が跳ねるので、5秒待つ
+3. sceneへ移動し、画面構図を決める
+4. VRAMを測る場合は、Java PIDを調べる
+
+```powershell
+Get-Process java,javaw -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,MainWindowTitle
+```
+
+5. 別terminalでGPU watcherを始める。`duration-sec` はscene時間より少し長くする
+
+```powershell
+py scripts\watch_gpu_memory.py --pid <PID> --out work/shader_matrix/runs/t6_village_complementary_dh-off_gpu.csv --duration-sec 40
+```
+
+6. clientへ戻り、F8を押して計測開始。低FPS環境ではF8を2〜3秒長押しする
+7. sceneどおりに動く。終わったらF8で停止する
+8. `mod/run-client-a/perf_logs/` にできた新しいCSVを、次の名前で `work/shader_matrix/runs/` へコピーする
+
+```text
+work/shader_matrix/runs/<run_id>_perf.csv
+```
+
+9. `work/shader_matrix/matrix.csv` の該当行へ記入する
+
+| column | 書き方 |
+|---|---|
+| status | `measured`。失敗・導入不可は `blocked` |
+| measured_on | `YYYY-MM-DD` |
+| perf_csv | `work/shader_matrix/runs/<run_id>_perf.csv` |
+| gpu_csv | 取れたら `work/shader_matrix/runs/<run_id>_gpu.csv`。取れなければ空欄 |
+| machine | 例：`Windows11 RTX4070 32GB 1920x1080` |
+| notes | shader/DH/mod version、解像度変更、異常な背景負荷 |
+
+10. 集計とlintを回す
+
+```bash
+python3 scripts/client_perf_matrix.py generate-summary
+python3 scripts/client_perf_matrix.py check
+```
+
+`matrix.csv`・`summary.md`・`runs/*.csv` を一緒にcommitする。matrixだけ更新してCSVを置かない状態はlintで失敗する。
+
+## 5. VRAMが取れないとき
+
+`watch_gpu_memory.py` はWindowsでは性能カウンター `GPU Process Memory` の `Local Usage`/`Dedicated Usage`、Linuxでは `nvidia-smi` を使う。次の場合は失敗してよい。
+
+- GPU vendor/OSが対応しない
+- Java PIDの行が出ない
+- 権限やdriverの都合でカウンターが読めない
+- macOSで自動取得できない
+
+失敗した値を推測で埋めない。`gpu_csv` は空欄にし、notesへ「VRAM取得不可」と書く。手動で測る場合は、scene中の最大値をOS/GPU工具で見て `gpu_manual_mib` としてnotesへ残す。summaryのVRAM列はCSVがある行だけを機械集計する。
+
+## 6. 結果の見方
+
+- `frame ms mean/p95/max` は小さいほどよい。16.7msは60fps相当、33.3msは30fps相当の目安
+- ただしclient側の合格線はまだ確定していない。初回実測は比較基準を作るための値であり、ここで勝手に合格/不合格へしない
+- 閾値を新設・変更する場合はユーザー承認が必要（41-U4-Q3系の着地規則）
+- 1行だけ悪い場合はscene固有、shaderだけ悪い場合はshader互換、DH onだけ悪い場合は遠距離描画の負荷として切り分ける
+- 開発VMのソフトウェア描画の値は実機を代表しない。実機証跡と混ぜない
+
+## 7. 未測定の扱い
+
+`unmeasured` は失敗ではない。ただし公開前ゲートでは必須24行を未測定のまま完了扱いにしない。測れない組合せは、理由つきの `blocked` として残し、代替確認（shader off一次チャネルやDH off確認）を別途記録する。
