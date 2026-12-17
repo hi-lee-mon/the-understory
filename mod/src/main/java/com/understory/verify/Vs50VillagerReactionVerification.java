@@ -52,6 +52,7 @@ public final class Vs50VillagerReactionVerification {
     private static final BlockPos FAR_BIN_POS = new BlockPos(-102, 70, 36);
     private static final BlockPos OUTSIDE_BIN_POS = new BlockPos(0, 70, -20);
     private static final List<VillagerReactionService.Reaction> EVENTS = new ArrayList<>();
+    private static final Map<Long, Boolean> VILLAGE_CHUNKS_FORCED_BEFORE = new HashMap<>();
     private static boolean tickStarted = false;
     private static boolean listenerRegistered = false;
 
@@ -71,6 +72,7 @@ public final class Vs50VillagerReactionVerification {
         for (long chunkKey : VillageNpcService.searchAreaFor("village_elder", BlockPos.ZERO).chunkKeys()) {
             int chunkX = net.minecraft.world.level.ChunkPos.getX(chunkKey);
             int chunkZ = net.minecraft.world.level.ChunkPos.getZ(chunkKey);
+            VILLAGE_CHUNKS_FORCED_BEFORE.put(chunkKey, level.getForcedChunks().contains(chunkKey));
             level.setChunkForced(chunkX, chunkZ, true);
             level.getChunkSource().getChunk(chunkX, chunkZ, true);
         }
@@ -187,6 +189,7 @@ public final class Vs50VillagerReactionVerification {
                     "検証後に由来物配達台帳を復元する");
             check.expect(twiceDiscardedData.save(new CompoundTag(), level.registryAccess()).equals(twiceDiscardedBefore),
                     "検証後に座の保管台帳を復元する");
+            restoreVillageChunks(level);
         }
         check.finish("vs50");
     }
@@ -265,6 +268,14 @@ public final class Vs50VillagerReactionVerification {
 
     private static boolean sawLine(String line) {
         return EVENTS.stream().anyMatch(reaction -> line.equals(reaction.line()));
+    }
+
+    private static void restoreVillageChunks(ServerLevel level) {
+        for (Map.Entry<Long, Boolean> forced : VILLAGE_CHUNKS_FORCED_BEFORE.entrySet()) {
+            level.setChunkForced(net.minecraft.world.level.ChunkPos.getX(forced.getKey()),
+                    net.minecraft.world.level.ChunkPos.getZ(forced.getKey()), forced.getValue());
+        }
+        VILLAGE_CHUNKS_FORCED_BEFORE.clear();
     }
 
     private static CompoundTag saveEntity(ServerLevel level, BlockPos pos) {
