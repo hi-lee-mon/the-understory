@@ -8,6 +8,7 @@
 Windowsでは `GPU Process Memory` 性能カウンターの `Local Usage`/`Dedicated Usage` を対象PID単位で読む。
 Linuxでは `nvidia-smi --query-compute-apps` を試す。取れない環境では明確に失敗し、値を推測しない。
 """
+import argparse
 import csv
 import json
 import os
@@ -27,6 +28,7 @@ def parse_windows_counter_json(text, pid):
     local = 0
     dedicated = 0
     matched = False
+    recognized_counter = False
     prefix = f"pid_{pid}_"
     for row in rows:
         instance = str(row.get("InstanceName", ""))
@@ -36,11 +38,15 @@ def parse_windows_counter_json(text, pid):
         matched = True
         value = int(float(row.get("CookedValue", 0)))
         if "local usage" in path:
+            recognized_counter = True
             local += value
         elif "dedicated usage" in path:
+            recognized_counter = True
             dedicated += value
     if not matched:
         raise ValueError(f"GPU Process Memoryにpid {pid}の行がありません")
+    if not recognized_counter:
+        raise ValueError("GPU Process Memoryカウンター名を解釈できません（OS表示言語の可能性）")
     return local, dedicated
 
 
@@ -110,14 +116,19 @@ def sample(pid):
 def write_csv(path, pid, interval_ms, duration_sec):
     rows = max(1, round(duration_sec * 1000 / interval_ms))
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle, lineterminator="\n")
-        writer.writerow(["wall_ms", "local_usage_bytes", "dedicated_usage_bytes", "source"])
-        for _ in range(rows):
-            (local, dedicated), source = sample(pid)
-            writer.writerow([int(time.time() * 1000), local, dedicated, source])
-            handle.flush()
-            time.sleep(interval_ms / 1000.0)
+    temp_path = path.with_name(path.name + ".tmp")
+    try:
+        with open(temp_path, "w", encoding="utf-8", newline="") as handle:
+            writer = csv.writer(handle, lineterminator="\n")
+            writer.writerow(["wall_ms", "local_usage_bytes", "dedicated_usage_bytes", "source"])
+            for _ in range(rows):
+                (local, dedicated), source = sample(pid)
+                writer.writerow([int(time.time() * 1000), local, dedicated, source])
+                handle.flush()
+                time.sleep(interval_ms / 1000.0)
+        temp_path.replace(path)
+    finally:
+        temp_path.unlink(missing_ok=True)
 
 
 def selftest():
@@ -133,12 +144,27 @@ def selftest():
     local, dedicated = parse_nvidia_smi_csv(nvidia, 123)
     if local != 200 * 1024 * 1024 or dedicated != local:
         raise AssertionError((local, dedicated))
+    localized = json.dumps([
+        {"Path": r"\pc\gpu process memory(pid_123_luid_0)\ローカル usage", "InstanceName": "pid_123_luid_0", "CookedValue": 1},
+    ])
     try:
         parse_windows_counter_json(sample_json, 555)
     except ValueError:
         pass
     else:
         raise AssertionError("missing pid should fail")
+    try:
+        parse_windows_counter_json(localized, 123)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("localized counter should fail explicitly")
+    try:
+        parse_nvidia_smi_csv("123, [N/A]\n", 123)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("nvidia-smi [N/A] should fail explicitly")
     print("gpu memory watcher selftest passed: Windows counter JSON and nvidia-smi parsing are verified")
     return 0
 
@@ -147,37 +173,25 @@ def main():
     args = sys.argv[1:]
     if args == ["selftest"]:
         return selftest()
-    pid = None
-    out = None
-    interval_ms = 1000
-    duration_sec = 40
-    index = 0
-    while index < len(args):
-        if args[index] == "--pid":
-            pid = int(args[index + 1])
-            index += 2
-        elif args[index] == "--out":
-            out = Path(args[index + 1])
-            index += 2
-        elif args[index] == "--interval-ms":
-            interval_ms = int(args[index + 1])
-            index += 2
-        elif args[index] == "--duration-sec":
-            duration_sec = float(args[index + 1])
-            index += 2
-        else:
-            print(f"unknown argument: {args[index]}", file=sys.stderr)
-            return 2
-    if pid is None or out is None:
-        print(__doc__)
+    parser = argparse.ArgumentParser(description="JavaプロセスのGPU memoryをCSVへ記録する")
+    parser.add_argument("--pid", type=int, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--interval-ms", type=int, default=1000)
+    parser.add_argument("--duration-sec", type=float, default=40)
+    try:
+        options = parser.parse_args(args)
+    except SystemExit as exc:
+        return int(exc.code)
+    if options.pid <= 0 or options.interval_ms <= 0 or options.duration_sec <= 0:
+        print("--pid/--interval-ms/--duration-secは正の値にしてください", file=sys.stderr)
         return 2
     try:
-        write_csv(out, pid, interval_ms, duration_sec)
+        write_csv(options.out, options.pid, options.interval_ms, options.duration_sec)
     except Exception as exc:
         print(f"GPU memory取得に失敗しました: {exc}", file=sys.stderr)
         print("VRAM欄は推測で埋めず、手順書の手動fallbackを使ってください", file=sys.stderr)
         return 1
-    print(f"GPU memory CSVを書きました: {out}")
+    print(f"GPU memory CSVを書きました: {options.out}")
     return 0
 
 

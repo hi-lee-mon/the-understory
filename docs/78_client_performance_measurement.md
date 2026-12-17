@@ -73,7 +73,7 @@ shader/DHの有無でclientが落ちる場合は、その組合せを測った�
 /time set noon
 ```
 
-村・遠望・転移では `/difficulty peaceful` でよい。boss行だけは `/difficulty normal` にする。測定はrender負荷の比較が目的なので、bossの勝敗や進行そのものはここでは扱わない。
+村・遠望・転移では `/difficulty peaceful` でよい。boss行だけは `/difficulty normal` にする。測定はrender負荷の比較が目的なので、bossの勝敗や進行そのものはここでは扱わない。転移行で開発用 `/understory transfer` を使う場合は、cheatsありのworldか権限2の状態で開く。このコマンドはrunClientAのdev環境でのみ有効で、本番配布jarの前提操作ではない。
 
 ## 3. scene定義
 
@@ -85,17 +85,27 @@ python3 scripts/client_perf_matrix.py scenes
 
 | scene | やること | 時間 |
 |---|---|---|
-| boss | `boss_arena` 付近へ移動し、`/summon understory:moon_wolf` した獣と戦闘動作を入れる。演出負荷の比較用で、正規の撃破検証ではない | 30秒 |
+| boss | `/give @s understory:picking_basket` で対峙条件を持ち、`boss` の座標へ移動して自動生成される月欠狼へ近づき、実際の戦闘状態を開始する。`/summon` の複製は代用にしない。戦闘状態を作れなければ `blocked` | 30秒 |
 | curtain | 実際のボス後の幕/救出シーケンスを通す。開始直前にF8を押し、暗転・色回帰をまたいで止める。代替UIで偽装しない。まだ進行を用意できなければ `blocked` | 20〜30秒 |
-| transfer | 共同箱またはL1/L2箱へ入る操作の2秒前にF8を開始し、転移後20秒まで記録する | 約22秒 |
+| transfer | 現実側で `/understory transfer` を実行するか、実物のデカいゴミ箱へ入る。次元転移の2秒前にF8を開始し、転移FXと国側着弾後20秒まで記録する。アイテムを共同箱へ入れる操作は次元転移ではないので代用にしない | 約22秒 |
 | village | `village` へtpし、村の中央でゆっくり見回し、共同箱・掲示場・共同の捨て場が画面へ入るよう30秒歩く | 30秒 |
 | vista | `vista`（見晴らしの岬）へtpし、環礁群の方向を向いて30秒静止する。A-7では「遠望が内容を見せすぎないか」の画面証跡も残す | 30秒 |
 
-座標はanchorから自動で読む。手で写さず、helperの出力を使う。
+座標はanchorから自動で読む。手で写さず、helperの出力を使う。`transfer` のhelper座標は漂着浜の着弾点の目安であり、測定開始位置ではない。測定は現実側から実際の転移処理を通す。
 
-### curtain行のworld backup
+### 測定worldのbackupと使い分け
 
-幕/救出シーケンスは不可逆なので、shader 4系統分を1回の進行へ無理に詰めない。boss直前の状態で `run-client-a/saves/<world>` を別名コピーし、shaderごとにコピーworldへ戻して同じ場面を再生する。client終了中にコピーし、測定用world名とshader条件をnotesへ残す。不可逆演出をスキップしたり、後付けUIで代用したりしない。
+計測は進行で変わるので、大切なworldでは行わない。client終了中に `run-client-a/saves/<world>` を丸ごとコピーし、masterへ直接戻り込まず、コピー側で測る。少なくとも次のtemplateを用意する。
+
+| template | 使うscene | 状態 |
+|---|---|---|
+| pre-transfer | transfer | まだ国次元へ入っていないworld。初回転移と再転移は負荷が違うので、shaderごとに同じbackupからやり直す。再転移を測る場合はnotesへ `repeat transfer` と書き、初回行と混ぜない |
+| pre-boss | boss | 月欠狼の戦闘開始前。戦闘状態・月齢・HPを揃えるため、shaderごとに同じbackupから始める |
+| pre-curtain | curtain | 撃破確定直前またはboss戦開始前。幕/救出シーケンスは不可逆なので、shaderごとにbackupへ戻して実際の撃破後演出を再生する |
+| post-rescue | village | 幕/救出後の村。住人や共同施設が無い空の村を測定済みにしない |
+| generated vista | vista | 見晴らしの岬と環礁群のchunkが生成済みのworld。A-7画面証跡も同じ構図で撮る |
+
+backup作成が難しいsceneは、推測や空状態で埋めず `blocked` にする。不可逆演出をスキップしたり、後付けUIで代用したりしない。
 
 ## 4. 1行分の測り方
 

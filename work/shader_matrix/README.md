@@ -11,6 +11,7 @@ shader構成×sceneの確認状況と、FPS/frame time/描画実体数/VRAMの�
 | 検証matrix | `work/shader_matrix/matrix.csv` | scene×shader×DHの必須/任意行、証跡CSV参照、測定状態 |
 | 集計ビュー | `work/shader_matrix/summary.md` | matrixとCSVから生成する。直接編集しない |
 | 証跡CSV | `work/shader_matrix/runs/` | F8 samplerのframe CSVとGPU memory CSV |
+| 画面証跡 | `work/shader_matrix/visual/` | A-7遠望のscreenshot/短い録画 |
 
 基本コマンド：
 

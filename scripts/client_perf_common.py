@@ -5,6 +5,7 @@ F8 samplerのframe CSVと、GPU memory watcherのCSVを読む。
 測定値の意味付けや合否判断は行わず、集計可能な値だけを返す。
 """
 import csv
+from math import ceil
 from statistics import mean
 
 
@@ -39,8 +40,8 @@ def analyze_frame_csv(path, skip_head_ms=0):
         raise ValueError(f"有効なframe行がありません: {path}")
 
     frames_sorted = sorted(frames)
-    p95 = frames_sorted[min(len(frames_sorted) - 1, int(len(frames_sorted) * 0.95))]
-    p99 = frames_sorted[min(len(frames_sorted) - 1, int(len(frames_sorted) * 0.99))]
+    p95 = frames_sorted[max(0, ceil(len(frames_sorted) * 0.95) - 1)]
+    p99 = frames_sorted[max(0, ceil(len(frames_sorted) * 0.99) - 1)]
     seconds = (int(rows[-1]["wall_ms"]) - start_wall) / 1000.0
     return {
         "frames": len(frames),

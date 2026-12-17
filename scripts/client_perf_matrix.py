@@ -13,12 +13,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MATRIX = ROOT / "work/shader_matrix/matrix.csv"
 SUMMARY = ROOT / "work/shader_matrix/summary.md"
-RUNS_DIR = ROOT / "work/shader_matrix/runs"
 REEF_LAYOUTS = ROOT / "mod/src/main/resources/data/understory/understory_content/reef_layouts"
 
 SCENES = {"boss", "curtain", "transfer", "village", "vista", "explore", "book", "ending", "combat"}
@@ -33,17 +33,16 @@ COLUMNS = [
 ]
 
 SCENE_ANCHORS = {
+    "boss": ("moon_forest", "picking_hill"),
+    "curtain": ("moon_forest", "picking_hill"),
+    "transfer": ("drift_beach", "landing_point"),
     "village": ("drift_beach", "village_center"),
-    "common_bin": ("drift_beach", "village_common_bin"),
     "vista": ("drift_beach", "scenic_cape"),
-    "boss_arena": ("moon_forest", "picking_hill"),
-    "moonlit_trial": ("moonlit_islet", "moonlit_trial_hollow"),
-    "moonlit_vista": ("moonlit_islet", "moonlit_vista_rim"),
 }
 
 
 def read_matrix(path=MATRIX):
-    with open(path, encoding="utf-8", newline="") as handle:
+    with open(path, encoding="utf-8-sig", newline="") as handle:
         return list(csv.DictReader(handle))
 
 
@@ -66,6 +65,13 @@ def scene_commands(layouts_dir=REEF_LAYOUTS):
     return lines
 
 
+def valid_repo_evidence_path(value):
+    if not value or "\\" in value or Path(value).is_absolute():
+        return False
+    parts = Path(value).parts
+    return ".." not in parts and value.startswith("work/shader_matrix/")
+
+
 def validate_rows(rows, root=ROOT):
     errors = []
     seen = set()
@@ -73,10 +79,17 @@ def validate_rows(rows, root=ROOT):
     required_keys = set()
     for index, row in enumerate(rows, start=2):
         label = row.get("run_id") or f"line{index}"
+        if None in row:
+            errors.append(f"{label}: column数が多すぎます")
         for column in COLUMNS:
             if column not in row:
                 errors.append(f"{label}: column不足 {column}")
+            elif row[column] is None:
+                errors.append(f"{label}: {column}の値が不足しています")
+                row[column] = ""
         run_id = row.get("run_id", "")
+        if not run_id:
+            errors.append(f"line{index}: run_idがありません")
         if run_id in seen_run_ids:
             errors.append(f"{label}: run_idが重複しています")
         seen_run_ids.add(run_id)
@@ -99,6 +112,9 @@ def validate_rows(rows, root=ROOT):
         perf_csv = row.get("perf_csv", "").strip()
         gpu_csv = row.get("gpu_csv", "").strip()
         visual_evidence = row.get("visual_evidence", "").strip()
+        for kind, value in (("perf_csv", perf_csv), ("gpu_csv", gpu_csv), ("visual_evidence", visual_evidence)):
+            if value and not valid_repo_evidence_path(value):
+                errors.append(f"{label}: {kind}はwork/shader_matrix以下のrepo相対path（/区切り）にしてください: {value}")
         if row.get("gate") == "a7" and row.get("requirement") == "required" and row.get("visual_status") == "out_of_scope":
             errors.append(f"{label}: A-7必須行のvisual_statusをout_of_scopeにできません")
         if row.get("visual_status") == "measured":
@@ -119,10 +135,18 @@ def validate_rows(rows, root=ROOT):
         if visual_evidence and not Path(visual_evidence).name.startswith(run_id):
             errors.append(f"{label}: visual_evidence名はrun_idで始めてください")
         if row.get("requirement") == "required":
+            if row.get("status") == "not_applicable":
+                errors.append(f"{label}: required行をnot_applicableにできません。測れない場合はblockedと理由を使います")
             required_keys.add((row.get("gate"), row.get("scene"), row.get("shader"), row.get("dh")))
         if row.get("status") == "measured":
-            if not row.get("measured_on", "").strip():
+            measured_on = row.get("measured_on", "").strip()
+            if not measured_on:
                 errors.append(f"{label}: measuredなのにmeasured_onがありません")
+            else:
+                try:
+                    date.fromisoformat(measured_on)
+                except ValueError:
+                    errors.append(f"{label}: measured_onはYYYY-MM-DDにしてください: {measured_on}")
             if not perf_csv:
                 errors.append(f"{label}: measuredなのにperf_csvがありません")
             if not row.get("machine", "").strip():
@@ -300,6 +324,22 @@ def selftest():
         if not any("notesの理由" in error for error in errors):
             raise AssertionError("blocked without notes should fail")
         bad = read_matrix(matrix)
+        bad[1]["status"] = "not_applicable"
+        bad[1]["notes"] = "test"
+        errors = validate_rows(bad, root)
+        if not any("required行をnot_applicable" in error for error in errors):
+            raise AssertionError("required not_applicable should fail")
+        bad = read_matrix(matrix)
+        bad[0]["perf_csv"] = "work\\shader_matrix\\runs\\bad.csv"
+        errors = validate_rows(bad, root)
+        if not any("repo相対path" in error for error in errors):
+            raise AssertionError("backslash evidence path should fail")
+        bad = read_matrix(matrix)
+        bad[0]["notes"] = None
+        errors = validate_rows(bad, root)
+        if not any("notesの値が不足" in error for error in errors):
+            raise AssertionError("missing trailing cell should fail explicitly")
+        bad = read_matrix(matrix)
         a7_index = next(i for i, row in enumerate(bad) if row["gate"] == "a7")
         evidence = root / "work/shader_matrix/visual/a7_vista_off_dh-off.png"
         evidence.parent.mkdir(parents=True, exist_ok=True)
@@ -326,7 +366,7 @@ def main():
         return 2
     command = sys.argv[1]
     if command == "scenes":
-        print("scene teleport例（creativeで実行。yはanchor+1）:")
+        print("scene teleport例（creativeで実行。yはanchor+1。curtain/transferの座標は演出・着弾の確認目安で、実sceneは進行・次元転移を使う）:")
         for line in scene_commands():
             print(line)
         return 0
