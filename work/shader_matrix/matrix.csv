@@ -1,0 +1,41 @@
+run_id,gate,scene,shader,dh,requirement,status,measured_on,perf_csv,gpu_csv,visual_status,visual_evidence,machine,notes
+t6_boss_off_dh-off,t6,boss,off,off,required,unmeasured,,,,out_of_scope,,,
+t6_boss_complementary_dh-off,t6,boss,complementary,off,required,unmeasured,,,,out_of_scope,,,
+t6_boss_bsl_dh-off,t6,boss,bsl,off,required,unmeasured,,,,out_of_scope,,,
+t6_boss_sildur_dh-off,t6,boss,sildur,off,required,unmeasured,,,,out_of_scope,,,
+t6_curtain_off_dh-off,t6,curtain,off,off,required,unmeasured,,,,out_of_scope,,,
+t6_curtain_complementary_dh-off,t6,curtain,complementary,off,required,unmeasured,,,,out_of_scope,,,
+t6_curtain_bsl_dh-off,t6,curtain,bsl,off,required,unmeasured,,,,out_of_scope,,,
+t6_curtain_sildur_dh-off,t6,curtain,sildur,off,required,unmeasured,,,,out_of_scope,,,
+t6_transfer_off_dh-off,t6,transfer,off,off,required,unmeasured,,,,out_of_scope,,,
+t6_transfer_complementary_dh-off,t6,transfer,complementary,off,required,unmeasured,,,,out_of_scope,,,
+t6_transfer_bsl_dh-off,t6,transfer,bsl,off,required,unmeasured,,,,out_of_scope,,,
+t6_transfer_sildur_dh-off,t6,transfer,sildur,off,required,unmeasured,,,,out_of_scope,,,
+t6_village_off_dh-off,t6,village,off,off,required,unmeasured,,,,out_of_scope,,,
+t6_village_complementary_dh-off,t6,village,complementary,off,required,unmeasured,,,,out_of_scope,,,
+t6_village_bsl_dh-off,t6,village,bsl,off,required,unmeasured,,,,out_of_scope,,,
+t6_village_sildur_dh-off,t6,village,sildur,off,required,unmeasured,,,,out_of_scope,,,
+a7_vista_off_dh-off,a7,vista,off,off,required,unmeasured,,,,unmeasured,,,
+a7_vista_off_dh-on,a7,vista,off,on,required,unmeasured,,,,unmeasured,,,
+a7_vista_complementary_dh-off,a7,vista,complementary,off,required,unmeasured,,,,unmeasured,,,
+a7_vista_complementary_dh-on,a7,vista,complementary,on,required,unmeasured,,,,unmeasured,,,
+a7_vista_bsl_dh-off,a7,vista,bsl,off,required,unmeasured,,,,unmeasured,,,
+a7_vista_bsl_dh-on,a7,vista,bsl,on,required,unmeasured,,,,unmeasured,,,
+a7_vista_sildur_dh-off,a7,vista,sildur,off,required,unmeasured,,,,unmeasured,,,
+a7_vista_sildur_dh-on,a7,vista,sildur,on,required,unmeasured,,,,unmeasured,,,
+t6dh_boss_off_dh-on,t6dh,boss,off,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
+t6dh_boss_complementary_dh-on,t6dh,boss,complementary,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
+t6dh_boss_bsl_dh-on,t6dh,boss,bsl,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
+t6dh_boss_sildur_dh-on,t6dh,boss,sildur,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
+t6dh_curtain_off_dh-on,t6dh,curtain,off,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
+t6dh_curtain_complementary_dh-on,t6dh,curtain,complementary,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
+t6dh_curtain_bsl_dh-on,t6dh,curtain,bsl,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
+t6dh_curtain_sildur_dh-on,t6dh,curtain,sildur,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
+t6dh_transfer_off_dh-on,t6dh,transfer,off,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
+t6dh_transfer_complementary_dh-on,t6dh,transfer,complementary,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
+t6dh_transfer_bsl_dh-on,t6dh,transfer,bsl,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
+t6dh_transfer_sildur_dh-on,t6dh,transfer,sildur,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
+t6dh_village_off_dh-on,t6dh,village,off,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
+t6dh_village_complementary_dh-on,t6dh,village,complementary,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
+t6dh_village_bsl_dh-on,t6dh,village,bsl,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
+t6dh_village_sildur_dh-on,t6dh,village,sildur,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
