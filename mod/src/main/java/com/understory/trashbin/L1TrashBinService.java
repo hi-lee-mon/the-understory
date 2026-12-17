@@ -320,7 +320,7 @@ public final class L1TrashBinService {
         return contents != null && contents.size() > 0;
     }
 
-    private static String originType(DiscardSiteService.DiscardObjectKind kind) {
+    public static String originType(DiscardSiteService.DiscardObjectKind kind) {
         return switch (kind) {
             case ORIGIN_OBJECT -> "origin_object";
             case GARBAGE -> "garbage";

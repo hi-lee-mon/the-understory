@@ -460,7 +460,25 @@ public final class DiscardHeapService {
         return null;
     }
 
-    private static int aggregateBlockCount(int count) {
+    /** 共同の捨て場など、個人heap以外でも同じ集約景観の写し方を使うための読み出し。 */
+    public static java.util.Optional<String> aggregateCategoryOfBlock(BlockState state) {
+        HeapCategory category = heapCategoryOfBlock(state);
+        return category == null
+                ? java.util.Optional.empty()
+                : java.util.Optional.of(category.name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /** 集約分類名から表示ブロックを引く。未知分類は空にし、呼び出し側で配置を省略する。 */
+    public static java.util.Optional<net.minecraft.world.level.block.Block> aggregateBlockForCategory(String category) {
+        for (HeapCategory heapCategory : HeapCategory.values()) {
+            if (heapCategory.name().equalsIgnoreCase(category)) {
+                return java.util.Optional.of(heapCategory.block);
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
+    public static int aggregateBlockCount(int count) {
         if (count <= 0) {
             return 0;
         }

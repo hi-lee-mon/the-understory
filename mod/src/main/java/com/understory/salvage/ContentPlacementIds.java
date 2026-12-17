@@ -13,6 +13,7 @@ public final class ContentPlacementIds {
     public static final String JOURNAL_COPY_PREFIX = "journal_copy:";
     public static final String SPIRIT_MATERIAL_PREFIX = "spirit_material:";
     public static final String RESIDENT_STILLED_PREFIX = "resident_stilled:";
+    public static final String COMMON_DISCARD_OBJECT_PREFIX = "common_discard_object:";
 
     private ContentPlacementIds() {
     }
@@ -79,6 +80,10 @@ public final class ContentPlacementIds {
     /** generationを除く `discard_object:<owner>:<originType>:<namespace>:<path>` 部分の形だけを確かめる。 */
     public static boolean isDiscardObjectBase(String baseId) {
         return baseId != null && parseDiscardObjectGeneration(baseId + ":0").isPresent();
+    }
+
+    public static boolean isCommonDiscardObject(String placementId) {
+        return placementId != null && placementId.startsWith(COMMON_DISCARD_OBJECT_PREFIX);
     }
 
     public static boolean isOriginDelivery(String placementId) {
