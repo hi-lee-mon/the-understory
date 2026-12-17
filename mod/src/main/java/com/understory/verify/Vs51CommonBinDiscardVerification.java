@@ -298,6 +298,23 @@ public final class Vs51CommonBinDiscardVerification {
                         .ownerUuid().map(OTHER_OWNER_UUID::equals).orElse(false);
         check.expect(preserved, "既存の由来は共同箱へ入れても投入者で上書きしない");
         createdEntities.addAll(foreignCreated);
+
+        BlockPos crowdedPilePos = center.offset(-1, 0, 1);
+        SalvageObjectEntity activeObject = createdEntities.stream()
+                .filter(entity -> !entity.isRemoved())
+                .findFirst()
+                .orElse(null);
+        if (activeObject != null) {
+            activeObject.setPos(crowdedPilePos.getX() + 0.5D, crowdedPilePos.getY() + 0.18D, crowdedPilePos.getZ() + 0.5D);
+        }
+        ItemStack expansion = new ItemStack(Items.DIRT, 24);
+        useCommonBin(level, player, binPos, expansion);
+        check.expect(expansion.isEmpty()
+                        && data.contribution(PLAYER_UUID).aggregateCount("soil") == 32
+                        && countAggregateBlocks(level, data, "soil") == 3,
+                "累積32個で共同の捨て場の景観が3ブロックへ育つ");
+        check.expect(activeObject != null && !level.getBlockState(crowdedPilePos).is(Blocks.COARSE_DIRT),
+                "集約景観は置かれた実物を飲み込まない");
         check.expect(data.contribution(PLAYER_UUID).physicalCount() == 4,
                 "実物配送量は所有者別の共有台帳へ記録される");
     }

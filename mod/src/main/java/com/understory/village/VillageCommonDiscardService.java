@@ -155,7 +155,7 @@ public final class VillageCommonDiscardService {
             }
             Optional<Block> block = DiscardHeapService.aggregateBlockForCategory(category);
             BlockPos pos = BlockPos.of(placement.getKey());
-            if (block.isEmpty() || !canPlaceAggregate(level, pos)) {
+            if (block.isEmpty() || !canPlaceAggregate(level, pos) || aggregatePositionOccupied(level, center, pos)) {
                 continue;
             }
             if (level.setBlock(pos, block.orElseThrow().defaultBlockState(), 3)) {
@@ -179,7 +179,7 @@ public final class VillageCommonDiscardService {
                     break;
                 }
                 BlockPos pos = center.offset(offset[0], 0, offset[1]);
-                if (placements.containsKey(pos.asLong()) || !canPlaceAggregate(level, pos)) {
+                if (placements.containsKey(pos.asLong()) || !canPlaceAggregate(level, pos) || aggregatePositionOccupied(level, center, pos)) {
                     continue;
                 }
                 if (level.setBlock(pos, block.orElseThrow().defaultBlockState(), 3)) {
@@ -192,6 +192,11 @@ public final class VillageCommonDiscardService {
             }
         }
         return placed;
+    }
+
+
+    private static boolean aggregatePositionOccupied(ServerLevel level, BlockPos center, BlockPos pos) {
+        return objectPositionOccupied(level, center, pos.getX() + 0.5D, pos.getY() + 0.18D, pos.getZ() + 0.5D);
     }
 
     private static boolean canPlaceAggregate(ServerLevel level, BlockPos pos) {
