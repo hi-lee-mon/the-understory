@@ -93,12 +93,9 @@ public final class EdgeDumpKeeperService {
         BlockPos post = keeperPost(level, center);
         long dayTime = level.getDayTime();
         PersistentEntityLifecycleService.SearchArea area = searchArea(center);
-        if (hasKnownCurrentKeeper(level, center, dayTime)) {
-            PersistentEntityLifecycleService.clearDeferred(level, LIFECYCLE_KEY);
-            return true;
-        }
+        PersistentEntityLifecycleService.ScanResult<Villager> currentScan = scanCurrentKeepers(level, center, dayTime);
         retireStaleKeepers(level, center, dayTime);
-        if (!scanCurrentKeepers(level, center, dayTime).hasMatches()
+        if (!currentScan.hasMatches()
                 && playerNear(level, Vec3.atCenterOf(post), APPEAR_DISTANCE)) {
             return false;
         }
@@ -164,18 +161,6 @@ public final class EdgeDumpKeeperService {
                 ? VillagerDialogueService.firstLine(ROLE)
                 : VillagerDialogueService.rotationLine(ROLE, player, keeper.getRandom());
         line.ifPresent(value -> player.sendSystemMessage(Component.literal(value)));
-    }
-
-    private static boolean hasKnownCurrentKeeper(ServerLevel level, BlockPos center, long dayTime) {
-        PersistentEntityLifecycleService.ScanResult<Villager> scan = scanCurrentKeepers(level, center, dayTime);
-        if (!scan.sectionsLoaded()) {
-            // 既存bodyが見えても、未読sectionの前周期bodyを畳み切れないうちは既知扱いで終わらせない。
-            // materialize側で採用し、読み切り後の重複監査だけdeferredへ残す。
-            return false;
-        }
-        Optional<Villager> recentlySeated = VillageNpcService.recentlySeated(level.getServer(), PLACEMENT_ID);
-        return recentlySeated.isPresent() && isCurrentPresence(recentlySeated.orElseThrow(), dayTime)
-                || scan.hasMatches();
     }
 
     private static PersistentEntityLifecycleService.ScanResult<Villager> scanCurrentKeepers(

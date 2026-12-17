@@ -225,6 +225,7 @@ public final class Vs29ForeignChunkVerification {
             ForeignWorldData.ForeignSite edge) {
         BlockPos center = edge.centerPos();
         loadEntityChunksAround(overworld, center, 1);
+        discardEdgeDumpKeepers(overworld, center);
         check.expect(com.understory.content.ContentRegistries.NPC_ROLES.contains(EdgeDumpKeeperService.ROLE)
                         && !com.understory.village.VillagerDialogueService.speaksEventReactions(EdgeDumpKeeperService.ROLE),
                 "番人はactive production roleだが村の投棄イベント定型反応へは混ぜない");
@@ -276,6 +277,11 @@ public final class Vs29ForeignChunkVerification {
                         && keepersNear(overworld, center).size() == 1
                         && keepersNear(overworld, center).getFirst().getUUID().equals(firstUuid),
                 "同じ滞在windowでは既存の番人を再利用し重複させない");
+        keeper.setPos(center.getX() + 2.5D, keeper.getY(), center.getZ() + 0.5D);
+        check.expect(EdgeDumpKeeperService.ensureKeeper(overworld)
+                        && Math.abs(keeper.getX() - (center.getX() + 0.5D)) < 0.01D
+                        && Math.abs(keeper.getZ() - (center.getZ() + 0.5D)) < 0.01D,
+                "固定postの番人は押し出されても縁の地中央へ戻る");
 
         VerificationPlayers.CapturingPackets packets = packets(player);
         var firstInteraction = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
