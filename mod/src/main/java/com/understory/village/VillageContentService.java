@@ -85,6 +85,15 @@ public final class VillageContentService {
             return;
         }
         String role = VillageNpcService.roleOf(villager);
+        if (EdgeResidentVisitService.ROLE.equals(role)) {
+            event.setCanceled(true);
+            boolean first = EdgeResidentVisitService.consumeFirstGreeting(villager);
+            Optional<String> line = first
+                    ? VillagerDialogueService.firstLine(role)
+                    : VillagerDialogueService.rotationLine(role, player, villager.getRandom());
+            line.ifPresent(value -> player.sendSystemMessage(Component.literal(value)));
+            return;
+        }
         if (!"village_elder".equals(role) && !"scrap_child".equals(role)) {
             return;
         }

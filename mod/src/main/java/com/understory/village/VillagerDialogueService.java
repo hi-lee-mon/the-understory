@@ -72,7 +72,16 @@ public final class VillagerDialogueService {
                             "この実は、あんたが届けてくれた種でできました。"),
                     List.of(
                             // TX-VIL-SER03・物語反応——救出された者だから言える転位。
-                            new GatedLine("待つのは得意でねえ。……ああ、得意です。", Gate.RESCUED))));
+                            new GatedLine("待つのは得意でねえ。……ああ、得意です。", Gate.RESCUED))),
+            EdgeResidentVisitService.ROLE, new SpeakerLines(
+                    "縁の民",
+                    // TX-VIL-SER08・日常——縁の地と現実側の接続を最初に示す向き合わせ行。
+                    "縁の地は、あんたの世界の側にある場所だよ。",
+                    List.of(
+                            // TX-VIL-SER08・日常——2行だけの訪問客語り。初回行も日常ローテーションへ残す。
+                            "縁の地は、あんたの世界の側にある場所だよ。",
+                            "うちの捨て場も、ここと同じ匂いがするね。"),
+                    List.of()));
 
     /** 初回の挨拶——行を持たない役割（救出後のみの月見翁等）では empty。 */
     public static Optional<String> firstLine(String role) {

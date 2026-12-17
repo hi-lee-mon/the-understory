@@ -156,6 +156,12 @@ public final class ContentPlacementService {
         if (!TestPlacementActivation.isActive(placement)) {
             return false;
         }
+        if ("npc".equals(placement.type())
+                && placement.subject().isPresent()
+                && com.understory.village.EdgeResidentVisitService.ROLE.equals(placement.subject().orElseThrow())
+                && !com.understory.village.EdgeResidentVisitService.isVisiting(level)) {
+            return false;
+        }
         return placement.dimension().equals(level.dimension().location().toString());
     }
 
@@ -573,6 +579,7 @@ public final class ContentPlacementService {
             case "village_elder" -> java.util.Optional.of("拾い人の翁");
             case "scrap_child" -> java.util.Optional.of("拾い子");
             case "moon_viewing_elder" -> java.util.Optional.of("月見翁");
+            case com.understory.village.EdgeResidentVisitService.ROLE -> java.util.Optional.of("縁の民");
             case "reef_resident_flee" -> java.util.Optional.of("逃げる住人");
             case "reef_resident_watch" -> java.util.Optional.of("眺める住人");
             case "reef_resident_pick" -> java.util.Optional.of("拾う住人");

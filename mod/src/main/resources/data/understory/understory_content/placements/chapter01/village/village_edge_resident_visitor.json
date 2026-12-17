@@ -1,0 +1,14 @@
+{
+  "type": "npc",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "village_visitor_plot",
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 1
+    }
+  },
+  "subject": "edge_resident_visitor",
+  "content_owner": "shared"
+}
