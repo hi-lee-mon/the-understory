@@ -6,6 +6,7 @@ import com.understory.block.UnderstoryBlocks;
 import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.trashbin.L1TrashBinBlockEntity;
 import com.understory.trashbin.L1TrashBinService;
+import com.understory.trashbin.L2TrashBinBlockEntity;
 import com.understory.village.VillagerReactionEvent;
 import com.understory.village.VillagerReactionService;
 import com.understory.village.VillageNpcService;
@@ -139,6 +140,10 @@ public final class Vs50VillagerReactionVerification {
 
                 discardAt(level, player, INSIDE_BIN_POS, new ItemStack(Items.DIRT, 8));
                 check.expect(sawLine("山が届いたぞ"), "8個以上のまとめて投入へ正典文「山が届いたぞ」で反応する");
+
+                VillagerReactionService.clearRuntimeState();
+                discardL2At(level, player, INSIDE_BIN_POS, new ItemStack(Items.DIRT, 1));
+                check.expect(sawLine("物持ちだねぇ"), "村内のL2投入でも住人反応が発火する");
             }
         } catch (Exception e) {
             check.expect(false, "検証が例外なく完了する");
@@ -208,6 +213,16 @@ public final class Vs50VillagerReactionVerification {
         level.setBlock(pos, UnderstoryBlocks.L1_TRASH_BIN.get().defaultBlockState(), 3);
         if (!(level.getBlockEntity(pos) instanceof L1TrashBinBlockEntity bin)) {
             throw new IllegalStateException("L1 block entity not created at " + pos);
+        }
+        bin.setOwner(PLAYER_UUID, "vs50_player");
+        return L1TrashBinService.discard(player, bin, stack);
+    }
+
+    private static L1TrashBinService.DiscardResult discardL2At(ServerLevel level, ServerPlayer player, BlockPos pos, ItemStack stack) {
+        EVENTS.clear();
+        level.setBlock(pos, UnderstoryBlocks.L2_TRASH_BIN.get().defaultBlockState(), 3);
+        if (!(level.getBlockEntity(pos) instanceof L2TrashBinBlockEntity bin)) {
+            throw new IllegalStateException("L2 block entity not created at " + pos);
         }
         bin.setOwner(PLAYER_UUID, "vs50_player");
         return L1TrashBinService.discard(player, bin, stack);
