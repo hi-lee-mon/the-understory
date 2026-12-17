@@ -41,6 +41,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0313](work/handoff/nodes/HG-0313-ser12-edge-dump-keeper.md) edge_dump_keeperを現実側の共有縁の地へ実装。3日周期の稀滞在・SER12対話・退去/畳み替えまで完了（Issue #354/#370、PR #371）
 - [HG-0312](work/handoff/nodes/HG-0312-ser09-nameless-resident.md) nameless_residentを聞き役の場の受付として実装。SER09対話・2点巡回・個人面識schema v2まで完了（Issue #354/#368、PR #369）
 - [HG-0311](work/handoff/nodes/HG-0311-ser08-edge-resident-visitor.md) edge_resident_visitorを0〜1の稀滞在として実装。SER08対話・退去・周期またぎ防止まで完了（Issue #354/#366、PR #367）
 - [HG-0310](work/handoff/nodes/HG-0310-common-discard-routing.md) 共同箱投入を共同の捨て場へ届ける。LET04の48h村宛配達はIssue #362へ分離（Issue #354/#360/#362、PR #363）
@@ -50,7 +51,6 @@
 - [HG-0307](work/handoff/nodes/HG-0307-process-improvement-v2.md) macOSで検証が動かなかった4層を修復しローカル回帰を実証。実装全体レビューと振り返りv2を記録（Issue #341）
 - [HG-0306](work/handoff/nodes/HG-0306-process-improvement-v1.md) merge readiness・CI分類・handoff鮮度・closeout統合で運用負荷とレビュー証跡欠落を減らす（Issue #337）
 - [HG-0303](work/handoff/nodes/HG-0303-verification-gates.md) 検証をfast/standard/fullへ分け、CIは変更分類に応じてfast-onlyまたはstandardを実行する。fullは明示選択した長時間回帰とする（Issue #272、PR #273）
-- [HG-0110](work/handoff/nodes/HG-0110-multiplayer-owner-privacy-pattern.md) 所有者限定データ・容器・UIを追加するたびに穴が出ないよう、同期/操作/描画の雛形とlintを作る
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
