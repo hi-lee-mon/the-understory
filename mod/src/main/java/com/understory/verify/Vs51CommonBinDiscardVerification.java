@@ -72,86 +72,141 @@ public final class Vs51CommonBinDiscardVerification {
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {
-        if (!Boolean.parseBoolean(System.getProperty("understory.vs51verify", "false")) || tickStarted) {
+        if (!Boolean.parseBoolean(System.getProperty("understory.vs51verify", "false"))) {
             return;
         }
-        if (event.getServer().getTickCount() < 20) {
+        if (pendingRun != null) {
+            finishVerification(pendingRun, event.getServer());
+            return;
+        }
+        if (tickStarted || event.getServer().getTickCount() < 20) {
             return;
         }
         tickStarted = true;
-        runVerification(event.getServer());
+        pendingRun = startVerification(event.getServer());
     }
 
-    private static void runVerification(MinecraftServer server) {
-        VerificationChecker check = new VerificationChecker("VS-51", VerificationChecker.Style.LABEL_THEN_STATUS_ERROR);
+    private static PendingVerification pendingRun;
+
+    private record PhysicalFixture(Set<UUID> before) {
+    }
+
+    private static final class PendingVerification {
+        private final VerificationChecker check;
+        private final ServerLevel level;
+        private final BlockPos binPos;
+        private final BlockPos center;
+        private final VillageCommonDiscardData commonData;
+        private final ContentPlacementData placementData;
+        private final CompoundTag commonBefore;
+        private final CompoundTag placementsBefore;
+        private final Map<BlockPos, VerificationWorld.BlockSnapshot> blocksBefore;
+        private final Map<Long, Boolean> forcedBefore = new HashMap<>();
+        private final List<SalvageObjectEntity> createdEntities = new ArrayList<>();
+        private final ServerPlayer player;
+        private final PlayerDiscards discardsBefore;
+        private final PlayerNomiState nomiBefore;
+        private final PlayerPrologueState prologueBefore;
+        private ElderFixture elderFixture = new ElderFixture(false, Optional.empty());
+        private PhysicalFixture physicalFixture;
+
+        private PendingVerification(MinecraftServer server, ServerLevel level) {
+            this.check = new VerificationChecker("VS-51", VerificationChecker.Style.LABEL_THEN_STATUS_ERROR);
+            this.level = level;
+            VillageCommonBinService.ensurePlaced(level);
+            this.binPos = VillageCommonBinService.anchorPos();
+            this.center = VillageCommonDiscardService.commonDiscardCenter();
+            level.getChunkSource().getChunk(center.getX() >> 4, center.getZ() >> 4, true);
+            this.commonData = VillageCommonDiscardData.get(server);
+            this.placementData = ContentPlacementService.placementData(server);
+            this.commonBefore = commonData.save(new CompoundTag(), level.registryAccess());
+            this.placementsBefore = placementData.save(new CompoundTag(), level.registryAccess());
+            this.blocksBefore = VerificationWorld.snapshotArea(level, center, 3, -2, 4);
+            this.player = VerificationPlayers.realPlayer(level, PLAYER_UUID, "vs51_player");
+            this.discardsBefore = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
+            this.nomiBefore = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+            this.prologueBefore = player.getData(UnderstoryAttachments.PLAYER_PROLOGUE.get());
+        }
+    }
+
+    /** 初回tickで世界操作を行い、次tickでentity sectionへ載った実体を評価する。 */
+    private static PendingVerification startVerification(MinecraftServer server) {
         ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         if (level == null) {
+            VerificationChecker check = new VerificationChecker("VS-51", VerificationChecker.Style.LABEL_THEN_STATUS_ERROR);
             check.expect(false, "国次元が存在する");
             check.finish("vs51");
-            return;
+            return null;
         }
 
-        VillageCommonBinService.ensurePlaced(level);
-        BlockPos binPos = VillageCommonBinService.anchorPos();
-        BlockPos center = VillageCommonDiscardService.commonDiscardCenter();
-        level.getChunkSource().getChunk(center.getX() >> 4, center.getZ() >> 4, true);
-
-        VillageCommonDiscardData commonData = VillageCommonDiscardData.get(server);
-        ContentPlacementData placementData = ContentPlacementService.placementData(server);
-        CompoundTag commonBefore = commonData.save(new CompoundTag(), level.registryAccess());
-        CompoundTag placementsBefore = placementData.save(new CompoundTag(), level.registryAccess());
-        Map<BlockPos, VerificationWorld.BlockSnapshot> blocksBefore =
-                VerificationWorld.snapshotArea(level, center, 3, -2, 4);
-        Map<Long, Boolean> forcedBefore = new HashMap<>();
-        List<SalvageObjectEntity> createdEntities = new ArrayList<>();
-        ElderFixture elderFixture = new ElderFixture(false, Optional.empty());
-
-        ServerPlayer player = VerificationPlayers.realPlayer(level, PLAYER_UUID, "vs51_player");
-        PlayerDiscards discardsBefore = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
-        PlayerNomiState nomiBefore = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
-        PlayerPrologueState prologueBefore = player.getData(UnderstoryAttachments.PLAYER_PROLOGUE.get());
-
+        PendingVerification pending = new PendingVerification(server, level);
         try {
-            player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), PlayerDiscards.EMPTY);
-            commonData.restoreFrom(new CompoundTag(), level.registryAccess());
-            forceVillageChunks(level, forcedBefore);
-            prepareIsolatedSite(level, center);
-            verifySavedDataRoundTrip(check, level);
-            elderFixture = ensureVillageElder(check, level);
-            player.setPos(binPos.getX() + 0.5D, binPos.getY() + 1.0D, binPos.getZ() + 2.5D);
+            pending.player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), PlayerDiscards.EMPTY);
+            pending.commonData.restoreFrom(new CompoundTag(), level.registryAccess());
+            forceVillageChunks(level, pending.forcedBefore);
+            prepareIsolatedSite(level, pending.center);
+            verifySavedDataRoundTrip(pending.check, level);
+            pending.elderFixture = ensureVillageElder(pending.check, level);
+            pending.player.setPos(pending.binPos.getX() + 0.5D, pending.binPos.getY() + 1.0D, pending.binPos.getZ() + 2.5D);
 
-            verifyInvitationRejected(check, level, player, binPos, commonData);
-            if (elderFixture.ready()) {
-                verifyGarbageRouting(check, level, player, binPos, center, commonData);
+            verifyInvitationRejected(pending.check, level, pending.player, pending.binPos, pending.commonData);
+            if (pending.elderFixture.ready()) {
+                verifyGarbageRouting(pending.check, level, pending.player, pending.binPos, pending.center, pending.commonData);
             }
-            verifyPhysicalObjectRouting(check, level, player, binPos, center, commonData, createdEntities);
+            pending.physicalFixture = preparePhysicalObjectRouting(
+                    pending.check,
+                    level,
+                    pending.player,
+                    pending.binPos,
+                    pending.center);
         } catch (Exception e) {
-            check.expect(false, "検証が例外なく完了する");
-            TheUnderstory.LOGGER.error("[VS-51] 検証で例外", e);
+            pending.check.expect(false, "検証 fixture が例外なく完了する");
+            TheUnderstory.LOGGER.error("[VS-51] 検証 fixture で例外", e);
+        }
+        return pending;
+    }
+
+    private static void finishVerification(PendingVerification pending, MinecraftServer server) {
+        pendingRun = null;
+        try {
+            if (pending.physicalFixture != null) {
+                finishPhysicalObjectRouting(
+                        pending.check,
+                        pending.level,
+                        pending.player,
+                        pending.binPos,
+                        pending.center,
+                        pending.commonData,
+                        pending.physicalFixture,
+                        pending.createdEntities);
+            }
+        } catch (Exception e) {
+            pending.check.expect(false, "検証の実体評価が例外なく完了する");
+            TheUnderstory.LOGGER.error("[VS-51] 実体評価で例外", e);
         } finally {
-            elderFixture.spawnedToRemove().ifPresent(Villager::discard);
-            for (SalvageObjectEntity entity : createdEntities) {
+            pending.elderFixture.spawnedToRemove().ifPresent(Villager::discard);
+            for (SalvageObjectEntity entity : pending.createdEntities) {
                 if (!entity.isRemoved()) {
                     entity.discard();
                 }
             }
-            player.getInventory().clearContent();
-            player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), discardsBefore);
-            player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), nomiBefore);
-            player.setData(UnderstoryAttachments.PLAYER_PROLOGUE.get(), prologueBefore);
-            VerificationWorld.restoreBlocks(level, blocksBefore);
-            commonData.restoreFrom(commonBefore, level.registryAccess());
-            placementData.restoreFrom(placementsBefore, level.registryAccess());
-            restoreVillageChunks(level, forcedBefore);
+            pending.player.getInventory().clearContent();
+            pending.player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), pending.discardsBefore);
+            pending.player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), pending.nomiBefore);
+            pending.player.setData(UnderstoryAttachments.PLAYER_PROLOGUE.get(), pending.prologueBefore);
+            VerificationWorld.restoreBlocks(pending.level, pending.blocksBefore);
+            pending.commonData.restoreFrom(pending.commonBefore, pending.level.registryAccess());
+            pending.placementData.restoreFrom(pending.placementsBefore, pending.level.registryAccess());
+            restoreVillageChunks(pending.level, pending.forcedBefore);
             VillagerReactionService.clearRuntimeState();
             EVENTS.clear();
 
-            check.expect(commonData.save(new CompoundTag(), level.registryAccess()).equals(commonBefore),
+            pending.check.expect(pending.commonData.save(new CompoundTag(), pending.level.registryAccess()).equals(pending.commonBefore),
                     "検証後に共同の捨て場台帳を復元する");
-            check.expect(placementData.save(new CompoundTag(), level.registryAccess()).equals(placementsBefore),
+            pending.check.expect(pending.placementData.save(new CompoundTag(), pending.level.registryAccess()).equals(pending.placementsBefore),
                     "検証後に配置台帳を復元する");
         }
-        check.finish("vs51");
+        pending.check.finish("vs51");
     }
 
     private static void verifySavedDataRoundTrip(VerificationChecker check, ServerLevel level) {
@@ -226,14 +281,12 @@ public final class Vs51CommonBinDiscardVerification {
                 "共同箱投入は個人投棄履歴・招待状トリガーへ記録しない");
     }
 
-    private static void verifyPhysicalObjectRouting(
+    private static PhysicalFixture preparePhysicalObjectRouting(
             VerificationChecker check,
             ServerLevel level,
             ServerPlayer player,
             BlockPos binPos,
-            BlockPos center,
-            VillageCommonDiscardData data,
-            List<SalvageObjectEntity> createdEntities) {
+            BlockPos center) {
         Set<UUID> before = commonObjectIds(level, center);
         ItemStack namedPaper = new ItemStack(Items.PAPER, 1);
         namedPaper.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("vs51の名付き紙"));
@@ -241,48 +294,14 @@ public final class Vs51CommonBinDiscardVerification {
         ItemStack identicalPaper = new ItemStack(Items.PAPER, 1);
         identicalPaper.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("vs51の名付き紙"));
         useCommonBin(level, player, binPos, identicalPaper);
-        List<SalvageObjectEntity> created = newCommonObjects(level, center, before);
-        check.expect(namedPaper.isEmpty() && identicalPaper.isEmpty() && created.size() == 1,
-                "名付きの個別物は集約されず共同の捨て場へ実物で届く");
-        if (created.size() == 1) {
-            SalvageObjectEntity entity = created.getFirst();
-            createdEntities.add(entity);
-            ItemStack carried = entity.carriedItem();
-            OriginData origin = carried.get(UnderstoryDataComponents.ORIGIN.get());
-            check.expect(origin != null
-                            && origin.ownerUuid().map(PLAYER_UUID::equals).orElse(false)
-                            && "vs51_player".equals(origin.ownerName()),
-                    "由来の無い個別物には投入者の由来が付く");
-            check.expect(carried.getCount() == 2,
-                    "同一内容の実物は表示実体を増やさず1束へ収束する");
+        check.expect(namedPaper.isEmpty() && identicalPaper.isEmpty(),
+                "名付きの個別物の投入を受け付ける");
 
-            ItemStack distinctPaper = new ItemStack(Items.PAPER, 1);
-            distinctPaper.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("vs51の別名の紙"));
-            useCommonBin(level, player, binPos, distinctPaper);
-            List<SalvageObjectEntity> afterDistinct = newCommonObjects(level, center, before);
-            SalvageObjectEntity distinct = afterDistinct.stream()
-                    .filter(candidate -> !candidate.getUUID().equals(entity.getUUID()))
-                    .findFirst()
-                    .orElse(null);
-            check.expect(distinctPaper.isEmpty() && afterDistinct.size() == 2 && distinct != null,
-                    "内容の違う実物は別の表示実体として残る");
-            if (distinct != null) {
-                createdEntities.add(distinct);
-                double horizontalDistance = Math.hypot(distinct.getX() - entity.getX(), distinct.getZ() - entity.getZ());
-                check.expect(horizontalDistance > 0.35D || Math.abs(distinct.getY() - entity.getY()) > 0.4D,
-                        "別々の実物は同じ見た目位置へ重ならない");
-            }
+        ItemStack distinctPaper = new ItemStack(Items.PAPER, 1);
+        distinctPaper.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("vs51の別名の紙"));
+        useCommonBin(level, player, binPos, distinctPaper);
+        check.expect(distinctPaper.isEmpty(), "内容の違う個別物の投入を受け付ける");
 
-            boolean picked = SalvagePickupService.tryPickup(player, entity);
-            boolean originKept = picked && player.getInventory().items.stream()
-                    .filter(stack -> stack.is(Items.PAPER))
-                    .map(stack -> stack.get(UnderstoryDataComponents.ORIGIN.get()))
-                    .anyMatch(pickedOrigin -> pickedOrigin != null
-                            && pickedOrigin.ownerUuid().map(PLAYER_UUID::equals).orElse(false));
-            check.expect(originKept, "共同の捨て場の実物は由来を保ったまま拾える");
-        }
-
-        Set<UUID> beforeExistingOrigin = commonObjectIds(level, center);
         ItemStack foreignPaper = new ItemStack(Items.PAPER, 1);
         foreignPaper.set(UnderstoryDataComponents.ORIGIN.get(), OriginData.of(
                 OTHER_OWNER_UUID,
@@ -291,19 +310,74 @@ public final class Vs51CommonBinDiscardVerification {
                 "origin_object",
                 "別所有者の検証用紙"));
         useCommonBin(level, player, binPos, foreignPaper);
-        List<SalvageObjectEntity> foreignCreated = newCommonObjects(level, center, beforeExistingOrigin);
-        boolean preserved = foreignCreated.size() == 1
-                && foreignCreated.getFirst().carriedItem().get(UnderstoryDataComponents.ORIGIN.get()) != null
-                && foreignCreated.getFirst().carriedItem().get(UnderstoryDataComponents.ORIGIN.get())
-                        .ownerUuid().map(OTHER_OWNER_UUID::equals).orElse(false);
-        check.expect(preserved, "既存の由来は共同箱へ入れても投入者で上書きしない");
-        createdEntities.addAll(foreignCreated);
+        check.expect(foreignPaper.isEmpty(), "既存の由来を持つ個別物の投入を受け付ける");
+        return new PhysicalFixture(before);
+    }
+
+    private static void finishPhysicalObjectRouting(
+            VerificationChecker check,
+            ServerLevel level,
+            ServerPlayer player,
+            BlockPos binPos,
+            BlockPos center,
+            VillageCommonDiscardData data,
+            PhysicalFixture fixture,
+            List<SalvageObjectEntity> createdEntities) {
+        List<SalvageObjectEntity> created = newCommonObjects(level, center, fixture.before());
+        createdEntities.addAll(created);
+        check.expect(created.size() == 3,
+                "投入した3系統の実物がvisible entity storageから走査できる");
+
+        SalvageObjectEntity merged = null;
+        SalvageObjectEntity distinct = null;
+        SalvageObjectEntity foreign = null;
+        for (SalvageObjectEntity entity : created) {
+            ItemStack carried = entity.carriedItem();
+            OriginData origin = carried.get(UnderstoryDataComponents.ORIGIN.get());
+            if (carried.getCount() == 2 && ownerMatches(origin, PLAYER_UUID)) {
+                merged = entity;
+            } else if (ownerMatches(origin, OTHER_OWNER_UUID)) {
+                foreign = entity;
+            } else if (carried.getCount() == 1 && ownerMatches(origin, PLAYER_UUID)) {
+                distinct = entity;
+            }
+        }
+
+        check.expect(merged != null, "名付きの個別物は集約されず共同の捨て場へ実物で届く");
+        if (merged != null) {
+            ItemStack carried = merged.carriedItem();
+            OriginData origin = carried.get(UnderstoryDataComponents.ORIGIN.get());
+            check.expect(origin != null
+                            && origin.ownerUuid().map(PLAYER_UUID::equals).orElse(false)
+                            && "vs51_player".equals(origin.ownerName()),
+                    "由来の無い個別物には投入者の由来が付く");
+            check.expect(carried.getCount() == 2,
+                    "同一内容の実物は表示実体を増やさず1束へ収束する");
+        }
+
+        check.expect(distinct != null, "内容の違う実物は別の表示実体として残る");
+        if (merged != null && distinct != null) {
+            double horizontalDistance = Math.hypot(distinct.getX() - merged.getX(), distinct.getZ() - merged.getZ());
+            check.expect(horizontalDistance > 0.35D || Math.abs(distinct.getY() - merged.getY()) > 0.4D,
+                    "別々の実物は同じ見た目位置へ重ならない");
+        }
+
+        check.expect(foreign != null
+                        && ownerMatches(foreign.carriedItem().get(UnderstoryDataComponents.ORIGIN.get()), OTHER_OWNER_UUID),
+                "既存の由来は共同箱へ入れても投入者で上書きしない");
+
+        if (merged != null) {
+            boolean picked = SalvagePickupService.tryPickup(player, merged);
+            boolean originKept = picked && player.getInventory().items.stream()
+                    .filter(stack -> stack.is(Items.PAPER))
+                    .map(stack -> stack.get(UnderstoryDataComponents.ORIGIN.get()))
+                    .anyMatch(pickedOrigin -> pickedOrigin != null
+                            && pickedOrigin.ownerUuid().map(PLAYER_UUID::equals).orElse(false));
+            check.expect(originKept, "共同の捨て場の実物は由来を保ったまま拾える");
+        }
 
         BlockPos crowdedPilePos = center.offset(-1, 0, 1);
-        SalvageObjectEntity activeObject = createdEntities.stream()
-                .filter(entity -> !entity.isRemoved())
-                .findFirst()
-                .orElse(null);
+        SalvageObjectEntity activeObject = distinct != null ? distinct : foreign;
         if (activeObject != null) {
             activeObject.setPos(crowdedPilePos.getX() + 0.5D, crowdedPilePos.getY() + 0.18D, crowdedPilePos.getZ() + 0.5D);
         }
@@ -317,6 +391,10 @@ public final class Vs51CommonBinDiscardVerification {
                 "集約景観は置かれた実物を飲み込まない");
         check.expect(data.contribution(PLAYER_UUID).physicalCount() == 4,
                 "実物配送量は所有者別の共有台帳へ記録される");
+    }
+
+    private static boolean ownerMatches(OriginData origin, UUID owner) {
+        return origin != null && origin.ownerUuid().map(owner::equals).orElse(false);
     }
 
     private static void useCommonBin(ServerLevel level, ServerPlayer player, BlockPos binPos, ItemStack held) {
