@@ -2,7 +2,7 @@
 # sourceして使うこと。直接実行しない。
 
 UNDERSTORY_STARTUP_SMOKE_VS=(vs15 vs02 vs03 vs04 vs05)
-UNDERSTORY_NORMAL_REGRESSION_VS=(vs02 vs03 vs04 vs05 vs06 vs07 vs08 vs09 vs10 vs11 vs12 vs13 vs14 vs15 vs16 vs17 vs18 vs19 vs20 vs21 vs22 vs23 vs24 vs25 vs26 vs27 vs28 vs29 vs30 vs31 vs32 vs33 vs34 vs35 vs36 vs38 vs46 vs48 vs49)
+UNDERSTORY_NORMAL_REGRESSION_VS=(vs02 vs03 vs04 vs05 vs06 vs07 vs08 vs09 vs10 vs11 vs12 vs13 vs14 vs15 vs16 vs17 vs18 vs19 vs20 vs21 vs22 vs23 vs24 vs25 vs26 vs27 vs28 vs29 vs30 vs31 vs32 vs33 vs34 vs35 vs36 vs38 vs46 vs48 vs49 vs50)
 UNDERSTORY_RESTART_REGRESSION_VS=(vs28 vs35 vs37)
 # 並列負荷で偽failすることが実証されたsuite——MSPT/tick負荷の時間計測（vs07/vs28/vs35）と、
 # チャンク読込の遅れが実体生成・アイテム移動のtick完了へ影響して偽failするもの（vs18/vs22）。
