@@ -746,7 +746,7 @@ S2-01の実機確認では、片道フォールバックで使う村共同箱の
 
 **境界**：村の縁の民住処への滞在、次元をまたぐ同一人物の移動実演、巡回アニメーション、個別音声は今回の最小形に含めない。docs/52が村でも使える汎用行とするのは将来拡張の再利用性であり、垂直スライスで村側実体を必須と読む根拠にはしない。`mob.resident.breathe` はSER12固有ではなく村の音系の横断課題として残す。縁の地の地形生成、異物チャンク、縁の羅針盤の仕様は変更しない。
 
-**検証結果（2026-12-17）**：VS-29 `pass=66 fail=0`（window内外、突然出現抑制、実体化・表示名・role、同一windowの再利用、初回/ローテーション対話、捨て場生成後の物語反応解禁、取引UI遮断、バニラ名札遮断、観測中退去猶予、猶予後の強制退去、hiddenに残った前周期bodyの畳み替え、静的配置台帳の非汚染、SER10反応speaker非選出）。`check_content_definitions.py check` PASS、canon traceability lint PASS（TX-VIL-SER12のknown gap解消）。content registry contract変更のため、全件通常回帰・全件再起動回帰の結果はPR本文へ記録する。
+**検証結果（2026-12-17）**：VS-29 `pass=67 fail=0`（window内外、突然出現抑制、実体化・表示名・role、同一windowの再利用と固定post再着座、初回/ローテーション対話、捨て場生成後の物語反応解禁、取引UI遮断、バニラ名札遮断、観測中退去猶予、猶予後の強制退去、hiddenに残った前周期bodyの畳み替え、静的配置台帳の非汚染、SER10反応speaker非選出）。`check_content_definitions.py check` PASS、canon traceability lint PASS（TX-VIL-SER12のknown gap解消）。content registry contract変更のため、全件通常回帰・全件再起動回帰の結果はPR本文へ記録する。
 
 ## 4. 面白さの照準（チケットレビューの視点）
 
