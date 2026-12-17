@@ -129,10 +129,15 @@ public final class VillageNpcService {
     }
 
     private static String canonicalIdentityKey(String placementId, String role) {
-        if ("moon_viewing_elder".equals(role)) {
+        if (usesRoleIdentity(role)) {
             return "role:" + role;
         }
         return "placement:" + canonicalPlacementId(placementId);
+    }
+
+    /** 配置IDを跨ぐ役割、または共有縁の地へ1人だけ出る内部roleは、配置ではなくrole自体を一意性の正本にする。 */
+    private static boolean usesRoleIdentity(String role) {
+        return "moon_viewing_elder".equals(role) || EdgeDumpKeeperService.ROLE.equals(role);
     }
 
     /**
@@ -258,11 +263,14 @@ public final class VillageNpcService {
             // hidden一致があるうちはlast-seenを後着bodyへ上書きしない。join前後の両位置を抱えた
             // bounded監査で1体へ畳み、残した正本の位置だけを台帳へ進める。
             placementIdForJoin(level, joining, role).ifPresent(placementId -> {
-                java.util.function.Consumer<Villager> ledgerPreferred = preferred ->
+                java.util.function.Consumer<Villager> ledgerPreferred = preferred -> {
+                    if (tracksPlacementLedger(role)) {
                         com.understory.salvage.ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
                                 placementId,
                                 com.understory.salvage.ContentPlacementService.PLACEMENT_SCHEMA_VERSION,
                                 preferred.blockPosition().asLong());
+                    }
+                };
                 Map<java.util.UUID, Long> knownCandidateChunks = scan.matches().stream()
                         .collect(java.util.stream.Collectors.toMap(
                                 match -> match.entity().getUUID(),
@@ -279,10 +287,12 @@ public final class VillageNpcService {
                             knownCandidateChunks,
                             ledgerPreferred);
                 } else {
-                    com.understory.salvage.ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
-                            placementId,
-                            com.understory.salvage.ContentPlacementService.PLACEMENT_SCHEMA_VERSION,
-                            joining.blockPosition().asLong());
+                    if (tracksPlacementLedger(role)) {
+                        com.understory.salvage.ContentPlacementService.placementData(level.getServer()).markMaterializedAt(
+                                placementId,
+                                com.understory.salvage.ContentPlacementService.PLACEMENT_SCHEMA_VERSION,
+                                joining.blockPosition().asLong());
+                    }
                     if (!scan.sectionsLoaded()) {
                         PersistentEntityLifecycleService.deferDuplicateResolution(
                                 level,
@@ -446,10 +456,10 @@ public final class VillageNpcService {
         villager.discard();
     }
 
-    /** 固定NPCの一意性を表すキー。月見翁は救出前後で配置IDを跨ぐため役割自体を正本にする。 */
+    /** 固定NPCの一意性を表すキー。role正本の役割は配置IDや内部postの違いで分身させない。 */
     public static String uniqueKeyOf(Villager villager) {
         String role = roleOf(villager);
-        if ("moon_viewing_elder".equals(role)) {
+        if (usesRoleIdentity(role)) {
             return "role:" + role;
         }
         String placement = canonicalPlacementId(villager.getPersistentData().getString(PLACEMENT_TAG));
@@ -473,6 +483,11 @@ public final class VillageNpcService {
             return "role:" + role;
         }
         return "";
+    }
+
+    /** 番人の擬似配置IDはjoin畳み込みの探索鍵としてだけ使い、静的配置の台帳へは書かない。 */
+    private static boolean tracksPlacementLedger(String role) {
+        return !EdgeDumpKeeperService.ROLE.equals(role);
     }
 
     private static boolean matchesPlacement(Villager villager, String placementId) {

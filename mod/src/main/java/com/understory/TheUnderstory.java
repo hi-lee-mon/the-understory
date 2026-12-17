@@ -170,6 +170,8 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageContentService::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageDailyLifeService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.village.EdgeResidentVisitService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.village.EdgeDumpKeeperService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.village.EdgeDumpKeeperService::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageDailyLifeService::onEntityJoinLevel);
         NeoForge.EVENT_BUS.addListener(com.understory.village.MoonForestContentService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.village.MoonForestContentService::onEntityInteract);
