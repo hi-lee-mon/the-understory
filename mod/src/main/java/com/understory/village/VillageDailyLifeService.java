@@ -42,7 +42,8 @@ public final class VillageDailyLifeService {
             "village_elder", List.of("village_listening_plot", "village_board_plot", "village_common_bin", "village_forge_plot", "village_naming_plot"),
             "scrap_child", List.of("village_archive_plot", "village_newspaper_plot", "village_visitor_plot"),
             "moon_viewing_elder", List.of("village_farm_expansion_plot", "village_resident_home_plot", "village_listening_plot"),
-            EdgeResidentVisitService.ROLE, List.of("village_visitor_plot", "village_resident_home_plot"));
+            EdgeResidentVisitService.ROLE, List.of("village_visitor_plot", "village_resident_home_plot"),
+            "nameless_resident", List.of("village_listening_plot", "village_archive_plot"));
 
     private static final Map<String, String> STRUCTURE_KIND_BY_ANCHOR = Map.of(
             "village_listening_plot", "listening_place",

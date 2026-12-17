@@ -13,16 +13,17 @@ public record PlayerVillageState(
         boolean journalReceived,
         boolean elderMet,
         boolean scrapChildMet,
+        boolean namelessResidentMet,
         UnknownTagFields unknownFields) {
-    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final int CURRENT_SCHEMA_VERSION = 2;
     public static final PlayerVillageState EMPTY = new PlayerVillageState(
-            CURRENT_SCHEMA_VERSION, false, false, false, UnknownTagFields.empty());
+            CURRENT_SCHEMA_VERSION, false, false, false, false, UnknownTagFields.empty());
     public static final NbtAttachmentSerializer<PlayerVillageState> SERIALIZER = new NbtAttachmentSerializer<>(
             (tag, provider) -> fromTag(tag),
             (value, provider) -> value.toTag());
 
     private static final Set<String> KNOWN_KEYS = Set.of(
-            "schema_version", "journal_received", "elder_met", "scrap_child_met");
+            "schema_version", "journal_received", "elder_met", "scrap_child_met", "nameless_resident_met");
 
     public PlayerVillageState {
         unknownFields = unknownFields == null ? UnknownTagFields.empty() : unknownFields;
@@ -31,10 +32,13 @@ public record PlayerVillageState(
     public static PlayerVillageState fromTag(CompoundTag tag) {
         SaveSchemaSupport.VersionRead version = SaveSchemaSupport.readVersion(tag, "player_village", CURRENT_SCHEMA_VERSION);
         return new PlayerVillageState(
-                version.storedVersion(),
+                // v2は名を持たない住人との面識を後方互換で足す追加版なので、
+                // 未版/初版は既定値falseへ補完してv2として書き直せる。未来版は押し戻さない。
+                Math.max(version.storedVersion(), CURRENT_SCHEMA_VERSION),
                 tag.getBoolean("journal_received"),
                 tag.getBoolean("elder_met"),
                 tag.getBoolean("scrap_child_met"),
+                tag.getBoolean("nameless_resident_met"),
                 UnknownTagFields.capture(tag, KNOWN_KEYS));
     }
 
@@ -50,19 +54,26 @@ public record PlayerVillageState(
         if (scrapChildMet) {
             tag.putBoolean("scrap_child_met", true);
         }
+        if (namelessResidentMet) {
+            tag.putBoolean("nameless_resident_met", true);
+        }
         unknownFields.mergeInto(tag);
         return tag;
     }
 
     public PlayerVillageState withJournalReceived() {
-        return new PlayerVillageState(schemaVersion, true, elderMet, scrapChildMet, unknownFields);
+        return new PlayerVillageState(schemaVersion, true, elderMet, scrapChildMet, namelessResidentMet, unknownFields);
     }
 
     public PlayerVillageState withElderMet() {
-        return new PlayerVillageState(schemaVersion, journalReceived, true, scrapChildMet, unknownFields);
+        return new PlayerVillageState(schemaVersion, journalReceived, true, scrapChildMet, namelessResidentMet, unknownFields);
     }
 
     public PlayerVillageState withScrapChildMet() {
-        return new PlayerVillageState(schemaVersion, journalReceived, elderMet, true, unknownFields);
+        return new PlayerVillageState(schemaVersion, journalReceived, elderMet, true, namelessResidentMet, unknownFields);
+    }
+
+    public PlayerVillageState withNamelessResidentMet() {
+        return new PlayerVillageState(schemaVersion, journalReceived, elderMet, scrapChildMet, true, unknownFields);
     }
 }

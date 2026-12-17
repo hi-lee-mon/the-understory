@@ -45,6 +45,7 @@
 | [HG-0309](nodes/HG-0309-ser10-villager-reactions.md) | implementation | 2 | 村内L1/L2投入へのSER10反応はPR #361で完了。共同箱側はHG-0310/PR #363 | Issue #354/#359/#360、PR #361 | references→HG-0109 |
 | [HG-0310](nodes/HG-0310-common-discard-routing.md) | implementation | 2 | 共同箱投入を共同の捨て場へ届ける。LET04の48h村宛配達はIssue #362へ分離 | Issue #354/#360/#362、PR #363 | references→HG-0309 |
 | [HG-0311](nodes/HG-0311-ser08-edge-resident-visitor.md) | implementation | 2 | edge_resident_visitorを0〜1の稀滞在として実装。SER08対話・退去・周期またぎ防止まで完了 | Issue #354/#366、PR #367 | references→HG-0309 |
+| [HG-0312](nodes/HG-0312-ser09-nameless-resident.md) | implementation | 2 | nameless_residentを聞き役の場の受付として実装。SER09対話・2点巡回・個人面識schema v2まで完了 | Issue #354/#368、PR #369 | references→HG-0309 references→HG-0311 |
 | [HG-0308](nodes/HG-0308-parallel-vs-regression.md) | implementation | 4 | VS回帰並列化とjava直接起動は完了。startup CPU半減はIssue #358の別設計 | Issue #339/#356/#358、PR #357 | references→HG-0307 references→HG-0004 |
 | [HG-0306](nodes/HG-0306-process-improvement-v1.md) | implementation | 5 | merge readiness・CI分類・handoff鮮度・closeout統合で運用負荷とレビュー証跡欠落を減らす | Issue #337 | references→HG-0305 references→HG-0303 |
 | [HG-0307](nodes/HG-0307-process-improvement-v2.md) | implementation | 5 | macOSで検証が動かなかった4層を修復しローカル回帰を実証。実装全体レビューと振り返りv2を記録 | Issue #341 | references→HG-0306 references→HG-0004 |

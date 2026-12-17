@@ -19,7 +19,7 @@ public final class ContentRegistries {
             "moon_density_detour", "moon_density_hill");
 
     public static final Set<String> NPC_ROLES = Set.of(
-            "village_elder", "scrap_child", "moon_viewing_elder", "edge_resident_visitor",
+            "village_elder", "scrap_child", "moon_viewing_elder", "edge_resident_visitor", "nameless_resident",
             "reef_resident_flee", "reef_resident_watch", "reef_resident_pick");
 
     public static final Set<String> RESCUER_BEHAVIORS = Set.of("move_to_village");

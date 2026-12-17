@@ -163,6 +163,11 @@
           "scope": "production"
         },
         {
+          "id": "nameless_resident",
+          "status": "active",
+          "scope": "production"
+        },
+        {
           "id": "reef_resident_flee",
           "status": "active",
           "scope": "production"

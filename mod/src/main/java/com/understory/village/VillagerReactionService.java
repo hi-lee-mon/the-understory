@@ -107,13 +107,13 @@ public final class VillagerReactionService {
         return fire(deviceLevel, devicePos, classifyReaction(kind, chapterAffinity, count));
     }
 
-    /** 発火位置の近傍にいる、名前を持つ村役割NPCから1人を選んで反応する。 */
+    /** 発火位置の近傍にいる、定型反応を話せる村役割NPCから1人を選んで反応する。 */
     public static Optional<Reaction> fire(ServerLevel level, BlockPos sourcePos, ReactionKind kind) {
         Vec3 center = Vec3.atCenterOf(sourcePos);
         AABB searchBox = new AABB(sourcePos).inflate(REACTION_HORIZONTAL_RADIUS, REACTION_VERTICAL_RADIUS, REACTION_HORIZONTAL_RADIUS);
         List<Villager> villagers = level.getEntitiesOfClass(Villager.class, searchBox, villager -> {
             String role = VillageNpcService.roleOf(villager);
-            return !role.isEmpty() && VillagerDialogueService.speakerName(role).isPresent();
+            return !role.isEmpty() && VillagerDialogueService.speaksEventReactions(role);
         });
         villagers.sort(Comparator
                 .comparingDouble((Villager villager) -> villager.distanceToSqr(center))

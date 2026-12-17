@@ -1,0 +1,14 @@
+{
+  "type": "npc",
+  "anchor": {
+    "reef": "understory:drift_beach",
+    "name": "village_listening_plot",
+    "offset": {
+      "x": 1,
+      "y": 0,
+      "z": 0
+    }
+  },
+  "subject": "nameless_resident",
+  "content_owner": "shared"
+}

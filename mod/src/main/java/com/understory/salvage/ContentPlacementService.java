@@ -593,6 +593,7 @@ public final class ContentPlacementService {
             case "scrap_child" -> java.util.Optional.of("拾い子");
             case "moon_viewing_elder" -> java.util.Optional.of("月見翁");
             case com.understory.village.EdgeResidentVisitService.ROLE -> java.util.Optional.of("縁の民");
+            case "nameless_resident" -> java.util.Optional.of("名を持たない住人");
             case "reef_resident_flee" -> java.util.Optional.of("逃げる住人");
             case "reef_resident_watch" -> java.util.Optional.of("眺める住人");
             case "reef_resident_pick" -> java.util.Optional.of("拾う住人");
