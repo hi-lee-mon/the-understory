@@ -19,16 +19,19 @@ import java.util.Optional;
 /**
  * TX-VIL-SER08：縁の民訪問客の稀滞在。
  * 51-U3-Q3の「実体は0〜1の稀滞在・常駐住人は置かない」を保存schemaへ足さず、
- * 国側の日時から決定的に再現できる訪問windowとして実装する。
+ * overworld正本のgameTimeから決定的に再現できる訪問windowとして実装する。
  */
 public final class EdgeResidentVisitService {
     public static final String ROLE = "edge_resident_visitor";
     public static final String PLACEMENT_ID = "understory:chapter01/village/village_edge_resident_visitor";
     private static final long DAY_TICKS = 24000L;
     private static final long VISIT_INTERVAL_DAYS = 5L;
-    private static final long VISIT_DAY_REMAINDER = 1L;
     private static final long VISIT_START_TICK = 1000L;
     private static final long VISIT_END_TICK = 11000L;
+    private static final long VISIT_CYCLE_TICKS = DAY_TICKS * VISIT_INTERVAL_DAYS;
+    private static final long VISIT_START_IN_CYCLE = DAY_TICKS + VISIT_START_TICK;
+    private static final long VISIT_END_IN_CYCLE = DAY_TICKS + VISIT_END_TICK;
+    private static final long WATCHED_DEPARTURE_GRACE_TICKS = 600L;
     private static final double APPEAR_DISTANCE = 10.0D;
     private static final double DEPARTURE_WATCH_DISTANCE = 16.0D;
     private static final String FIRST_GREETING_KEY = "understory_edge_visitor_greeted";
@@ -36,17 +39,30 @@ public final class EdgeResidentVisitService {
     private EdgeResidentVisitService() {
     }
 
-    /** 5日周期の2日目（day % 5 == 1）の昼間だけ滞在する。実時間では100分に1回・最大10分。 */
-    public static boolean isVisitingAt(long dayTime) {
-        long day = Math.floorDiv(dayTime, DAY_TICKS);
-        long timeOfDay = Math.floorMod(dayTime, DAY_TICKS);
-        return Math.floorMod(day, VISIT_INTERVAL_DAYS) == VISIT_DAY_REMAINDER
-                && timeOfDay >= VISIT_START_TICK
-                && timeOfDay < VISIT_END_TICK;
+    /**
+     * 5日相当周期の2日目相当の昼間相当だけ滞在する。
+     * 国次元はfixedTimeなので描画用dayTimeではなく、常に進むgameTimeを使う。
+     * 実時間では100分に1回・最大10分。
+     */
+    public static boolean isVisitingAt(long gameTime) {
+        long cycleTime = Math.floorMod(gameTime, VISIT_CYCLE_TICKS);
+        return cycleTime >= VISIT_START_IN_CYCLE && cycleTime < VISIT_END_IN_CYCLE;
+    }
+
+    /** window終了直後だけは眼前消失を避ける猶予を残し、それを過ぎた滞留は強制退去で常駐化を防ぐ。 */
+    public static boolean isDepartureOverdueAt(long gameTime) {
+        if (isVisitingAt(gameTime)) {
+            return false;
+        }
+        long cycleTime = Math.floorMod(gameTime, VISIT_CYCLE_TICKS);
+        long elapsedSinceEnd = cycleTime >= VISIT_END_IN_CYCLE
+                ? cycleTime - VISIT_END_IN_CYCLE
+                : (VISIT_CYCLE_TICKS - VISIT_END_IN_CYCLE) + cycleTime;
+        return elapsedSinceEnd >= WATCHED_DEPARTURE_GRACE_TICKS;
     }
 
     public static boolean isVisiting(ServerLevel level) {
-        return isVisitingAt(level.getDayTime());
+        return isVisitingAt(level.getGameTime());
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {
@@ -83,16 +99,17 @@ public final class EdgeResidentVisitService {
         }
         Position pos = resolved.orElseThrow();
         BlockPos anchor = new BlockPos(pos.x(), pos.y(), pos.z());
-        if (playerNear(level, Vec3.atCenterOf(anchor), APPEAR_DISTANCE)) {
+        if (visitorsInVillage(level).isEmpty() && playerNear(level, Vec3.atCenterOf(anchor), APPEAR_DISTANCE)) {
             return false;
         }
         return ContentPlacementService.materialize(level, PLACEMENT_ID, placement, pos);
     }
 
-    /** window外では新規生成せず、見られていない滞在个体だけを静かに退去させる。 */
+    /** window外では新規生成せず、未観測の个体は静かに退去させ、猶予を超えた滞留は観測中でも畳む。 */
     public static void departUnwatchedVisitors(ServerLevel level) {
+        boolean overdue = isDepartureOverdueAt(level.getGameTime());
         for (Villager visitor : visitorsInVillage(level)) {
-            if (playerNear(level, visitor.position(), DEPARTURE_WATCH_DISTANCE)) {
+            if (!overdue && playerNear(level, visitor.position(), DEPARTURE_WATCH_DISTANCE)) {
                 continue;
             }
             VillageDailyLifeService.clearPath(visitor.getUUID());

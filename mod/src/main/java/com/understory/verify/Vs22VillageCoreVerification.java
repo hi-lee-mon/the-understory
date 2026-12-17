@@ -14,6 +14,7 @@ import com.understory.salvage.SalvageObjectEntity;
 import com.understory.salvage.SalvagePickupService;
 import com.understory.transfer.CarryFilter;
 import com.understory.transfer.CarrySchema;
+import com.understory.village.EdgeResidentVisitService;
 import com.understory.village.VillageBookService;
 import com.understory.village.VillageContentService;
 import com.understory.village.VillageNpcService;
@@ -114,12 +115,15 @@ public final class Vs22VillageCoreVerification {
         CompoundTag progressBefore = progress.save(new CompoundTag(), server.overworld().registryAccess());
         List<ServerPlayer> players = new ArrayList<>();
         List<SalvageObjectEntity> testCopies = new ArrayList<>();
+        long gameTimeBefore = level.getGameTime();
         try {
+            setGameTime(level, 24_000L + 6_000L);
             verifyDefinitions(check);
             materializeVillage(check, level);
             verifyStructures(check, level);
             verifyNpcs(check, level);
-        verifyVillagerDialogue(check, level, players);
+            verifyVillagerDialogue(check, level, players);
+            verifyEdgeResidentVisitor(check, level, players);
             verifyBooksAndArrival(check, level, players);
             verifyJournalCopy(check, server, level, players, testCopies, progress);
             verifyExistingVillageFeatures(check, level);
@@ -137,6 +141,8 @@ public final class Vs22VillageCoreVerification {
                 for (ServerPlayer player : players) {
                     player.discard();
                 }
+                setGameTime(level, gameTimeBefore);
+                EdgeResidentVisitService.departUnwatchedVisitors(level);
                 progress.restoreFrom(progressBefore, server.overworld().registryAccess());
                 for (Map.Entry<Long, Boolean> forced : VILLAGE_LIFECYCLE_FORCED_BEFORE.entrySet()) {
                     level.setChunkForced(net.minecraft.world.level.ChunkPos.getX(forced.getKey()),
@@ -173,7 +179,7 @@ public final class Vs22VillageCoreVerification {
                     "VS-22配置が村区画内にある: " + path));
         }
         check.expect(structures == 10, "村の中核棟10件が配置定義される");
-        check.expect(npcs == 2, "村の長と雑貨屋が別人として配置定義される");
+        check.expect(npcs == 3, "村の長・雑貨屋・縁の民訪問客が別人として配置定義される");
     }
 
     private static void materializeVillage(VerificationChecker check, ServerLevel level) {
@@ -196,7 +202,7 @@ public final class Vs22VillageCoreVerification {
                 handled++;
             }
         }
-        check.expect(total == 12 && handled == total, "構造物/NPC配置が冪等に実体化または再着座できる");
+        check.expect(total == 13 && handled == total, "構造物/NPC配置が冪等に実体化または再着座できる");
     }
 
     private static void verifyStructures(VerificationChecker check, ServerLevel level) {
@@ -263,6 +269,7 @@ public final class Vs22VillageCoreVerification {
     private static void verifyNpcs(VerificationChecker check, ServerLevel level) {
         checkNpc(check, level, "village_elder_post", "village_elder", "拾い人の翁");
         checkNpc(check, level, "village_scrap_child_post", "scrap_child", "拾い子");
+        checkNpc(check, level, "village_visitor_plot", EdgeResidentVisitService.ROLE, "縁の民");
     }
 
     // TX-VIL-SER01/02——初回は挨拶行、以後はローテーション。物語反応は解禁状態で発火が分かれる。
@@ -342,6 +349,67 @@ public final class Vs22VillageCoreVerification {
         }
         check.expect(unlockedSamples.stream().anyMatch(line -> line.contains("届くかなあ")),
                 "登録後のローテーションに物語反応が合流する samples=" + unlockedSamples.size());
+    }
+
+    // TX-VIL-SER08——縁の民は環礁の気配級住人ではなく、0〜1の稀滞在をする訪問客として扱う。
+    private static void verifyEdgeResidentVisitor(VerificationChecker check, ServerLevel level, List<ServerPlayer> players) {
+        check.expect(!EdgeResidentVisitService.isVisitingAt(6_000L)
+                        && EdgeResidentVisitService.isVisitingAt(24_000L + 6_000L)
+                        && EdgeResidentVisitService.isVisitingAt(6L * 24_000L + 6_000L)
+                        && !EdgeResidentVisitService.isVisitingAt(24_000L + 12_000L)
+                        && !EdgeResidentVisitService.isVisitingAt(2L * 24_000L + 6_000L)
+                        && !EdgeResidentVisitService.isDepartureOverdueAt(24_000L + 11_100L)
+                        && EdgeResidentVisitService.isDepartureOverdueAt(24_000L + 11_600L),
+                "縁の民訪問客は5日相当周期の限られた時間だけ滞在し、退去猶予は短い");
+
+        Villager visitor = findNpc(level, "village_visitor_plot", EdgeResidentVisitService.ROLE);
+        check.expect(visitor != null, "滞在window内では縁の民訪問客が1体実体化される");
+        if (visitor == null) {
+            return;
+        }
+        ServerPlayer talker = VerificationPlayers.realPlayer(level, "vs22_edge_visitor");
+        players.add(talker);
+        level.addNewPlayer(talker);
+        VerificationPlayers.CapturingPackets packets = VerificationPlayers.CapturingPackets.install(level.getServer(), talker);
+
+        VillageContentService.onEntityInteract(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
+                talker, net.minecraft.world.InteractionHand.MAIN_HAND, visitor));
+        check.expect("縁の民「縁の地は、あんたの世界の側にある場所だよ。」".equals(packets.lastSystemChatContent()),
+                "初回の対話でTX-VIL-SER08の縁の地説明行が返る actual=" + packets.lastSystemChatContent());
+        VillageContentService.onEntityInteract(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(
+                talker, net.minecraft.world.InteractionHand.MAIN_HAND, visitor));
+        String second = packets.lastSystemChatContent();
+        java.util.Set<String> visitorPool = java.util.Set.of(
+                "縁の民「縁の地は、あんたの世界の側にある場所だよ。」",
+                "縁の民「うちの捨て場も、ここと同じ匂いがするね。」");
+        check.expect(second != null && visitorPool.contains(second),
+                "二度目はTX-VIL-SER08の2行ローテーションから返る actual=" + second);
+
+        setGameTime(level, 24_000L + 11_100L);
+        talker.setPos(visitor.getX(), visitor.getY(), visitor.getZ() + 1.0D);
+        EdgeResidentVisitService.departUnwatchedVisitors(level);
+        check.expect(!visitor.isRemoved(), "近くで見られている訪問客は眼前で消えない");
+        talker.setPos(0.5D, 80.0D, 0.5D);
+        EdgeResidentVisitService.departUnwatchedVisitors(level);
+        check.expect(visitor.isRemoved() && EdgeResidentVisitService.visitorsInVillage(level).isEmpty(),
+                "滞在window外では見られていない訪問客が去る");
+
+        setGameTime(level, 2L * 24_000L + 6_000L);
+        PlacementDefinition placement = UnderstoryContentManager.placements()
+                .get(ResourceLocation.parse(EdgeResidentVisitService.PLACEMENT_ID));
+        Optional<Position> position = placement == null ? Optional.empty() : ContentPlacementService.resolvePosition(placement);
+        boolean rematerialized = placement != null && position.isPresent()
+                && ContentPlacementService.materialize(level, EdgeResidentVisitService.PLACEMENT_ID, placement, position.orElseThrow());
+        check.expect(!rematerialized && EdgeResidentVisitService.visitorsInVillage(level).isEmpty(),
+                "滞在window外では配置冪等化でも訪問客を再生成しない");
+    }
+
+    private static void setGameTime(ServerLevel level, long gameTime) {
+        // 派生次元のServerLevelData#setGameTimeはno-opで、gameTimeはoverworld側の正本へ委譲される。
+        if (!(level.getServer().overworld().getLevelData() instanceof net.minecraft.world.level.storage.ServerLevelData levelData)) {
+            throw new IllegalStateException("overworld gameTimeを検証用に設定できません");
+        }
+        levelData.setGameTime(gameTime);
     }
 
     private static Villager findNpc(ServerLevel level, String anchorName, String role) {
