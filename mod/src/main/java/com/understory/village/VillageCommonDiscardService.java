@@ -292,13 +292,40 @@ public final class VillageCommonDiscardService {
             int[] offset = PILE_OFFSETS[(start + index) % PILE_OFFSETS.length];
             for (int dy = 0; dy <= 2; dy++) {
                 BlockPos pos = center.offset(offset[0], dy, offset[1]);
-                if (level.isEmptyBlock(pos) && level.isEmptyBlock(pos.above())) {
-                    return new double[]{pos.getX() + 0.5D, pos.getY() + 0.18D, pos.getZ() + 0.5D};
+                double x = pos.getX() + 0.5D;
+                double y = pos.getY() + 0.18D;
+                double z = pos.getZ() + 0.5D;
+                if (level.isEmptyBlock(pos) && level.isEmptyBlock(pos.above()) && !objectPositionOccupied(level, center, x, y, z)) {
+                    return new double[]{x, y, z};
                 }
             }
         }
         BlockPos fallback = center.above(2);
         return new double[]{fallback.getX() + 0.5D, fallback.getY() + 0.18D, fallback.getZ() + 0.5D};
+    }
+
+    /** 実体はblockを占有しないため、表示実体同士の重なりは実体位置で見る。 */
+    private static boolean objectPositionOccupied(ServerLevel level, BlockPos center, double x, double y, double z) {
+        for (SalvageObjectEntity entity : level.getEntitiesOfClass(
+                SalvageObjectEntity.class,
+                new net.minecraft.world.phys.AABB(center).inflate(4.0D, 4.0D, 4.0D),
+                candidate -> ContentPlacementIds.isCommonDiscardObject(candidate.placementId()) && !candidate.isRemoved())) {
+            if (Math.abs(entity.getX() - x) < 0.36D
+                    && Math.abs(entity.getY() - y) < 0.42D
+                    && Math.abs(entity.getZ() - z) < 0.36D) {
+                return true;
+            }
+        }
+        for (WeakReference<SalvageObjectEntity> reference : RECENT_PHYSICAL_OBJECTS) {
+            SalvageObjectEntity entity = reference.get();
+            if (entity != null && !entity.isRemoved()
+                    && Math.abs(entity.getX() - x) < 0.36D
+                    && Math.abs(entity.getY() - y) < 0.42D
+                    && Math.abs(entity.getZ() - z) < 0.36D) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static CommonDiscardResult emptyResult() {
