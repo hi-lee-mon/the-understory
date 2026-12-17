@@ -27,6 +27,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -57,6 +58,9 @@ public final class Vs50VillagerReactionVerification {
     private static boolean listenerRegistered = false;
 
     private Vs50VillagerReactionVerification() {
+    }
+
+    private record ElderFixture(boolean ready, Optional<Villager> spawnedToRemove) {
     }
 
     public static void onServerStarted(ServerStartedEvent event) {
@@ -130,15 +134,16 @@ public final class Vs50VillagerReactionVerification {
 
         ServerPlayer player = FakePlayerFactory.get(level, new GameProfile(PLAYER_UUID, "vs50_player"));
         player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), PlayerDiscards.EMPTY);
+        ElderFixture elderFixture = new ElderFixture(false, Optional.empty());
 
         try {
             VillagerReactionService.clearRuntimeState();
             EVENTS.clear();
             verifyClassification(check);
-            boolean elderReady = ensureVillageElder(check, level);
+            elderFixture = ensureVillageElder(check, level);
             player.setPos(-79.5D, 66.0D, 8.5D);
 
-            if (elderReady) {
+            if (elderFixture.ready()) {
                 // 住人の届かない村内端では発火しない。クールダウンへも乗らないことを後続の宝物発火で確認する。
                 discardAt(level, player, FAR_BIN_POS, namedPaper("vs50遠方の紙"));
                 check.expect(EVENTS.isEmpty(), "村内でも近くに住人がいなければ反応しない");
@@ -175,6 +180,7 @@ public final class Vs50VillagerReactionVerification {
             check.expect(false, "検証が例外なく完了する");
             TheUnderstory.LOGGER.error("[VS-50] 検証で例外", e);
         } finally {
+            elderFixture.spawnedToRemove().ifPresent(Villager::discard);
             player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), PlayerDiscards.EMPTY);
             VerificationWorld.restoreBlocks(level, communalBlocksBefore);
             sharedData.restoreFrom(sharedBefore, level.registryAccess());
@@ -217,11 +223,11 @@ public final class Vs50VillagerReactionVerification {
                 "分類: 7個以下の無名通常品はガラクタ山反応");
     }
 
-    private static boolean ensureVillageElder(VerificationChecker check, ServerLevel level) {
+    private static ElderFixture ensureVillageElder(VerificationChecker check, ServerLevel level) {
         Optional<Position> position = VillageNpcService.placementPosition("understory:chapter01/village/village_elder");
         check.expect(position.isPresent(), "村の長の配置位置を解決できる");
         if (position.isEmpty()) {
-            return false;
+            return new ElderFixture(false, Optional.empty());
         }
         BlockPos pos = new BlockPos(position.orElseThrow().x(), position.orElseThrow().y(), position.orElseThrow().z());
         var resolution = VillageNpcService.materialize(
@@ -233,7 +239,11 @@ public final class Vs50VillagerReactionVerification {
                 false,
                 VillageNpcService.searchAreaFor("village_elder", pos));
         check.expect(resolution.entity().isPresent(), "反応する村の長を実体化できる");
-        return resolution.entity().isPresent();
+        Optional<Villager> spawnedToRemove = resolution.action()
+                == com.understory.persistence.PersistentEntityLifecycleService.LifecycleAction.SPAWNED
+                ? resolution.entity()
+                : Optional.empty();
+        return new ElderFixture(resolution.entity().isPresent(), spawnedToRemove);
     }
 
     private static ItemStack namedPaper(String name) {
