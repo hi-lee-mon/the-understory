@@ -126,7 +126,7 @@
       "layer": "shared",
       "schema_version": 1,
       "migration_status": "versioned",
-      "responsibility": "共同の捨て場へ預けられた物の所有者別貢献量。通常ガラクタの集約分類別累積と実物配送量を保持し、集約後も由来を残す"
+      "responsibility": "共同の捨て場へ預けられた物の所有者別貢献量。通常ガラクタの集約分類別累積・実物配送量・生成済み集約景観位置を保持し、集約後も由来を残す"
     },
     {
       "class_name": "VillageOperationData",

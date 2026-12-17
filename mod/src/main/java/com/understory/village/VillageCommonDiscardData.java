@@ -1,5 +1,6 @@
 package com.understory.village;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -21,6 +22,7 @@ public class VillageCommonDiscardData extends SavedData {
 
     private int schemaVersion = CURRENT_SCHEMA_VERSION;
     private final Map<UUID, OwnerContribution> contributions = new LinkedHashMap<>();
+    private final Map<Long, String> aggregatePlacements = new LinkedHashMap<>();
 
     public static class OwnerContribution {
         private String ownerName = "";
@@ -105,6 +107,14 @@ public class VillageCommonDiscardData extends SavedData {
                 // 壊れた1行だけで共同の捨て場全体を読み落とさない。
             }
         }
+        ListTag placementRows = tag.getList("aggregate_placements", Tag.TAG_COMPOUND);
+        for (int i = 0; i < placementRows.size(); i++) {
+            CompoundTag row = placementRows.getCompound(i);
+            String category = row.getString("category");
+            if (!category.isEmpty()) {
+                data.aggregatePlacements.put(row.getLong("pos"), category);
+            }
+        }
         return data;
     }
 
@@ -129,6 +139,14 @@ public class VillageCommonDiscardData extends SavedData {
             rows.add(row);
         }
         tag.put("contributions", rows);
+        ListTag placementRows = new ListTag();
+        for (Map.Entry<Long, String> placement : aggregatePlacements.entrySet()) {
+            CompoundTag row = new CompoundTag();
+            row.putLong("pos", placement.getKey());
+            row.putString("category", placement.getValue());
+            placementRows.add(row);
+        }
+        tag.put("aggregate_placements", placementRows);
         return tag;
     }
 
@@ -138,6 +156,8 @@ public class VillageCommonDiscardData extends SavedData {
         schemaVersion = snapshot.schemaVersion;
         contributions.clear();
         contributions.putAll(snapshot.contributions);
+        aggregatePlacements.clear();
+        aggregatePlacements.putAll(snapshot.aggregatePlacements);
         setDirty();
     }
 
@@ -165,6 +185,20 @@ public class VillageCommonDiscardData extends SavedData {
 
     public OwnerContribution contribution(UUID owner) {
         return contributions.getOrDefault(owner, new OwnerContribution());
+    }
+
+
+    /** 生成済みの集約景観位置。同種blockをプレイヤーが置いても生成物と取り違えないよう位置を正本にする。 */
+    public void recordAggregatePlacement(BlockPos pos, String category) {
+        if (pos == null || category == null || category.isEmpty()) {
+            return;
+        }
+        aggregatePlacements.put(pos.asLong(), category);
+        setDirty();
+    }
+
+    public Map<Long, String> aggregatePlacements() {
+        return java.util.Collections.unmodifiableMap(aggregatePlacements);
     }
 
     /** 共同の捨て場の景観量。全員分を合算し、カテゴリごとの累積で収束させる。 */

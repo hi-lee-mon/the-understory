@@ -158,12 +158,14 @@ public final class Vs51CommonBinDiscardVerification {
         VillageCommonDiscardData probe = VillageCommonDiscardData.create();
         probe.recordGarbage(PLAYER_UUID, "vs51_player", "soil", 7);
         probe.recordPhysical(PLAYER_UUID, "vs51_player", 2);
+        probe.recordAggregatePlacement(new BlockPos(1, 2, 3), "soil");
         CompoundTag saved = probe.save(new CompoundTag(), level.registryAccess());
         VillageCommonDiscardData loaded = VillageCommonDiscardData.load(saved, level.registryAccess());
         check.expect(loaded.contribution(PLAYER_UUID).aggregateCount("soil") == 7
                         && loaded.contribution(PLAYER_UUID).physicalCount() == 2
-                        && loaded.contribution(PLAYER_UUID).totalCount() == 9,
-                "共同の捨て場台帳が所有者別の集約量と実物量を保存往復できる");
+                        && loaded.contribution(PLAYER_UUID).totalCount() == 9
+                        && "soil".equals(loaded.aggregatePlacements().get(new BlockPos(1, 2, 3).asLong())),
+                "共同の捨て場台帳が所有者別の集約量と実物量・生成位置を保存往復できる");
     }
 
     private static void verifyInvitationRejected(
@@ -188,12 +190,17 @@ public final class Vs51CommonBinDiscardVerification {
         VillagerReactionService.clearRuntimeState();
         EVENTS.clear();
 
+        BlockPos decoyPos = center.offset(-1, 0, 0);
+        level.setBlock(decoyPos, Blocks.COARSE_DIRT.defaultBlockState(), 3);
         ItemStack first = new ItemStack(Items.DIRT, 1);
         useCommonBin(level, player, binPos, first);
         boolean firstAccepted = first.isEmpty()
                 && data.contribution(PLAYER_UUID).aggregateCount("soil") == 1
-                && countAggregateBlocks(level, center, "soil") == 1;
+                && countAggregateBlocks(level, data, "soil") == 1;
         check.expect(firstAccepted, "通常ガラクタは共同の捨て場の土くれ景観へ集約される");
+        check.expect(!data.aggregatePlacements().containsKey(decoyPos.asLong())
+                        && level.getBlockState(decoyPos).is(Blocks.COARSE_DIRT),
+                "プレイヤー設置の同種blockを生成済みの山と取り違えない");
         check.expect(EVENTS.stream().anyMatch(reaction -> "物持ちだねぇ".equals(reaction.line())),
                 "共同箱投入がSER10の村イベント機構へ接続される");
 
@@ -201,14 +208,14 @@ public final class Vs51CommonBinDiscardVerification {
         useCommonBin(level, player, binPos, second);
         check.expect(second.isEmpty()
                         && data.contribution(PLAYER_UUID).aggregateCount("soil") == 2
-                        && countAggregateBlocks(level, center, "soil") == 1,
+                        && countAggregateBlocks(level, data, "soil") == 1,
                 "少量の追加投入は累積閾値まで同じ山へ収束する");
 
         ItemStack batch = new ItemStack(Items.DIRT, 6);
         useCommonBin(level, player, binPos, batch);
         check.expect(batch.isEmpty()
                         && data.contribution(PLAYER_UUID).aggregateCount("soil") == 8
-                        && countAggregateBlocks(level, center, "soil") == 2,
+                        && countAggregateBlocks(level, data, "soil") == 2,
                 "累積8個で共同の捨て場の景観が2ブロックへ育つ");
 
         PlayerDiscards discards = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
@@ -302,15 +309,16 @@ public final class Vs51CommonBinDiscardVerification {
         }
     }
 
-    private static int countAggregateBlocks(ServerLevel level, BlockPos center, String category) {
+    private static int countAggregateBlocks(ServerLevel level, VillageCommonDiscardData data, String category) {
         int count = 0;
-        for (int dx = -2; dx <= 2; dx++) {
-            for (int dz = -2; dz <= 2; dz++) {
-                if (DiscardHeapService.aggregateCategoryOfBlock(level.getBlockState(center.offset(dx, 0, dz)))
-                        .map(category::equals)
-                        .orElse(false)) {
-                    count++;
-                }
+        for (java.util.Map.Entry<Long, String> placement : data.aggregatePlacements().entrySet()) {
+            if (!category.equals(placement.getValue())) {
+                continue;
+            }
+            if (DiscardHeapService.aggregateCategoryOfBlock(level.getBlockState(BlockPos.of(placement.getKey())))
+                    .map(category::equals)
+                    .orElse(false)) {
+                count++;
             }
         }
         return count;

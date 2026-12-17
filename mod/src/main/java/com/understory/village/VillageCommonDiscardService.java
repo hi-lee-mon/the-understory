@@ -137,13 +137,33 @@ public final class VillageCommonDiscardService {
         for (String category : CATEGORY_ORDER) {
             presentCounts.put(category, 0);
         }
-        for (int[] offset : PILE_OFFSETS) {
-            BlockPos pos = center.offset(offset[0], 0, offset[1]);
-            DiscardHeapService.aggregateCategoryOfBlock(level.getBlockState(pos))
-                    .ifPresent(category -> presentCounts.put(category, presentCounts.getOrDefault(category, 0) + 1));
+        Map<Long, String> placements = new LinkedHashMap<>(data.aggregatePlacements());
+        for (Map.Entry<Long, String> placement : placements.entrySet()) {
+            BlockPos pos = BlockPos.of(placement.getKey());
+            Optional<String> present = DiscardHeapService.aggregateCategoryOfBlock(level.getBlockState(pos));
+            if (present.isPresent() && present.orElseThrow().equals(placement.getValue())) {
+                presentCounts.put(placement.getValue(), presentCounts.getOrDefault(placement.getValue(), 0) + 1);
+            }
         }
 
         int placed = 0;
+        for (Map.Entry<Long, String> placement : placements.entrySet()) {
+            String category = placement.getValue();
+            int desired = DiscardHeapService.aggregateBlockCount(totals.getOrDefault(category, 0));
+            if (presentCounts.getOrDefault(category, 0) >= desired) {
+                continue;
+            }
+            Optional<Block> block = DiscardHeapService.aggregateBlockForCategory(category);
+            BlockPos pos = BlockPos.of(placement.getKey());
+            if (block.isEmpty() || !canPlaceAggregate(level, pos)) {
+                continue;
+            }
+            if (level.setBlock(pos, block.orElseThrow().defaultBlockState(), 3)) {
+                presentCounts.put(category, presentCounts.getOrDefault(category, 0) + 1);
+                placed++;
+            }
+        }
+
         for (String category : CATEGORY_ORDER) {
             int desired = DiscardHeapService.aggregateBlockCount(totals.getOrDefault(category, 0));
             int remaining = desired - presentCounts.getOrDefault(category, 0);
@@ -159,10 +179,13 @@ public final class VillageCommonDiscardService {
                     break;
                 }
                 BlockPos pos = center.offset(offset[0], 0, offset[1]);
-                if (!canPlaceAggregate(level, pos)) {
+                if (placements.containsKey(pos.asLong()) || !canPlaceAggregate(level, pos)) {
                     continue;
                 }
                 if (level.setBlock(pos, block.orElseThrow().defaultBlockState(), 3)) {
+                    data.recordAggregatePlacement(pos, category);
+                    placements.put(pos.asLong(), category);
+                    presentCounts.put(category, presentCounts.getOrDefault(category, 0) + 1);
                     placed++;
                     remaining--;
                 }
