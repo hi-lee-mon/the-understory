@@ -318,16 +318,6 @@
     "shore_width": 24,
     "features": [
       {
-        "type": "basin",
-        "anchor": "harbor_basin_center",
-        "radius_x": 72,
-        "radius_z": 56,
-        "depth": 2.4,
-        "strength": 0.58,
-        "noise": 0.18,
-        "height_offset": 0.0
-      },
-      {
         "type": "path",
         "route": "mainline",
         "core_width": 4.4,
@@ -416,6 +406,16 @@
         "radius_z": 10,
         "strength": 0.84,
         "noise": 0.035,
+        "height_offset": 0.0
+      },
+      {
+        "type": "basin",
+        "anchor": "harbor_basin_center",
+        "radius_x": 72,
+        "radius_z": 56,
+        "depth": 2.4,
+        "strength": 0.58,
+        "noise": 0.18,
         "height_offset": 0.0
       }
     ],
