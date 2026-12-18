@@ -190,6 +190,7 @@ def placement_row(
 def legacy_content_placements() -> dict[str, Any]:
     player_a = "7e571737-0000-4000-8000-000000000101"
     player_b = "7e571737-0000-4000-8000-000000000102"
+    player_restart = "7e571737-0000-4000-8000-000000000037"
     rows = [
         placement_row(
             "understory:vs20_molder_material_1",
@@ -224,6 +225,18 @@ def legacy_content_placements() -> dict[str, Any]:
             taken_at=100,
             position=444,
             acquired_by=[player_b],
+        ),
+        # #374: personal_instanceの取得者集合と、旧world_unique行のlazy migration入力。
+        placement_row(
+            "understory:chapter01/moon_forest/end1",
+            materialized=True,
+            acquired_by=[player_restart],
+        ),
+        placement_row(
+            "understory:chapter01/moon_forest/end2",
+            materialized=True,
+            taken_by=player_restart,
+            taken_at=400,
         ),
         # HG-0106c: schema v4以前の動的世代行。verify側でceilingへ圧縮されることを見る。
         placement_row(

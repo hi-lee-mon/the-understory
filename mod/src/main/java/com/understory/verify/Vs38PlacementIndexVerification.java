@@ -78,8 +78,8 @@ public final class Vs38PlacementIndexVerification {
         boolean verificationIsTestRooted = UnderstoryContentManager.placements().entrySet().stream()
                 .filter(entry -> entry.getValue().verificationOnly())
                 .allMatch(entry -> entry.getKey().getPath().startsWith("test/"));
-        check.expect(verificationOnly == 9L && verificationIsTestRooted,
-                "検証配置index: test rootのverification_only 9件をindexへ保持し本番判定側で隔離できる");
+        check.expect(verificationOnly == 10L && verificationIsTestRooted,
+                "検証配置index: test rootのverification_only 10件をindexへ保持し本番判定側で隔離できる");
     }
 
     /** index側と同じhelperを呼ばず、配置JSON+環礁anchorから検証側で基準座標を再構成する。 */
@@ -248,8 +248,8 @@ public final class Vs38PlacementIndexVerification {
                 .filter(PlacementDefinition::verificationOnly)
                 .filter(placement -> ContentPlacementService.isPlacementActive(level, placement))
                 .count();
-        check.expect(testRootCount == 9L && activeTestCount == 0L,
-                "検証配置分離: VERIFY=vs38ではtest root 9件を読むがvs16/vs35 probeは0件active");
+        check.expect(testRootCount == 10L && activeTestCount == 0L,
+                "検証配置分離: VERIFY=vs38ではtest root 10件を読むがvs16/vs35 probeは0件active");
     }
 
     /** system propertyは起動設定なので、検証内だけ一時変更して優先順を固定し、必ず復元する。 */

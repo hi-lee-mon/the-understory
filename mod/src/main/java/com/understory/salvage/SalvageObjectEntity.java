@@ -1,8 +1,10 @@
 package com.understory.salvage;
 
 import com.understory.content.PlacementIdMigration;
+import com.understory.content.UnderstoryContentManager;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityType;
@@ -39,10 +41,9 @@ public class SalvageObjectEntity extends Display.ItemDisplay {
         this.lorePageId = lorePageId.orElse("");
         this.targetUuid = targetUuid.orElse(null);
         ItemStack stack = displayStack.copy();
-        if (!stack.has(com.understory.item.UnderstoryDataComponents.SALVAGE_OBJECT.get())) {
-            stack.set(com.understory.item.UnderstoryDataComponents.SALVAGE_OBJECT.get(),
-                    new SalvageObjectData(placementId, layer, lorePageId, targetUuid));
-        }
+        // 表示品が旧layerのcomponentを持っていても、実体へ渡された配置metadataを正本へ揃える。
+        stack.set(com.understory.item.UnderstoryDataComponents.SALVAGE_OBJECT.get(),
+                new SalvageObjectData(placementId, layer, lorePageId, targetUuid));
         getSlot(0).set(stack);
     }
 
@@ -76,12 +77,23 @@ public class SalvageObjectEntity extends Display.ItemDisplay {
         return true;
     }
 
+    /** 配置layer変更直後の既存実体が古いNBT layerを持っていても、現在のdatapack定義を正本にする。 */
+    public String authoritativeLayer() {
+        ResourceLocation placementKey = ResourceLocation.tryParse(placementId);
+        var placement = placementKey == null ? null : UnderstoryContentManager.placements().get(placementKey);
+        return placement != null && "salvage_object".equals(placement.type()) ? placement.layer() : layer;
+    }
+
     @Override
     public boolean broadcastToPlayer(ServerPlayer player) {
-        if (!SalvageObjectData.INDIVIDUAL.equals(layer)) {
-            return true;
+        String effectiveLayer = authoritativeLayer();
+        if (SalvageObjectData.INDIVIDUAL.equals(effectiveLayer)) {
+            return targetUuid != null && targetUuid.equals(player.getUUID());
         }
-        return targetUuid != null && targetUuid.equals(player.getUUID());
+        if (SalvageObjectData.PERSONAL_INSTANCE.equals(effectiveLayer)) {
+            return !ContentPlacementService.hasPersonalInstanceAcquired(player.server, placementId, player.getUUID());
+        }
+        return true;
     }
 
     @Override

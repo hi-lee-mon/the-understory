@@ -23,6 +23,7 @@ public record SalvageObjectData(
     public static final String WORLD_UNIQUE = "world_unique";
     public static final String INDIVIDUAL = "individual";
     public static final String SHARED_ORIGIN = "shared_origin";
+    public static final String PERSONAL_INSTANCE = "personal_instance";
 
     private static final Codec<SalvageObjectData> BASE_CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.fieldOf("placement_id").forGetter(SalvageObjectData::placementId),

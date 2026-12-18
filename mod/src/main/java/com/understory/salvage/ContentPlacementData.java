@@ -674,6 +674,20 @@ public class ContentPlacementData extends SavedData {
         setDirty();
     }
 
+    /** personal_instance化前のworld_unique行を、取得者集合だけが正本の状態へ正規化する。 */
+    public void migrateTakenToAcquired(String placementId, int schemaVersion) {
+        PlacementState state = placements.get(placementId);
+        if (state == null || state.takenBy == null) {
+            return;
+        }
+        state.materialized = true;
+        state.schemaVersion = schemaVersion;
+        state.acquiredBy.add(state.takenBy);
+        state.takenBy = null;
+        state.takenAt = 0L;
+        setDirty();
+    }
+
     /** 検証が既存ワールドで繰り返し立つよう、検証対象IDの正確な行だけを隔離して消す。generation ceilingは消さない。 */
     public void clearPlacement(String placementId) {
         if (removePlacement(placementId) != null) {

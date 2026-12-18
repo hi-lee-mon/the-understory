@@ -657,7 +657,7 @@ public final class UnderstoryContentManager {
                 Map<ResourceLocation, PlacementDefinition> placements,
                 Map<ResourceLocation, LorePageDefinition> lorePages,
                 Map<ResourceLocation, ReefLayoutDefinition> reefLayouts) {
-            Set<String> layers = Set.of("world_unique", "individual", "shared_origin");
+            Set<String> layers = Set.of("world_unique", "individual", "shared_origin", "personal_instance");
             for (Map.Entry<ResourceLocation, PlacementDefinition> entry : placements.entrySet()) {
                 PlacementDefinition placement = entry.getValue();
                 boolean salvageObject = "salvage_object".equals(placement.type());
@@ -729,6 +729,9 @@ public final class UnderstoryContentManager {
                     }
                     if ("individual".equals(placement.layer()) && placement.targetUuid().isEmpty()) {
                         throw new IllegalStateException("individual の salvage_object には target_uuid が必要です: " + entry.getKey());
+                    }
+                    if ("personal_instance".equals(placement.layer()) && placement.targetUuid().isPresent()) {
+                        throw new IllegalStateException("personal_instance の salvage_object に target_uuid は使えません: " + entry.getKey());
                     }
                     requireResourceLocation(entry.getKey(), "item_id", placement.itemId());
                     placement.lorePageId().ifPresent(lore -> {

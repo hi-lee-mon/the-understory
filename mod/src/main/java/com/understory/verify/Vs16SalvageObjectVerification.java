@@ -48,6 +48,7 @@ public final class Vs16SalvageObjectVerification {
     private static final String INDIVIDUAL_A = "understory:test/vs16/individual_copy_a";
     private static final String INDIVIDUAL_B = "understory:test/vs16/individual_copy_b";
     private static final String SHARED_ORIGIN = "understory:test/vs16/shared_origin";
+    private static final String PERSONAL_INSTANCE = "understory:test/vs16/personal_instance";
     private static final String LORE_ID = "understory:chapter01_fragment1";
 
     private Vs16SalvageObjectVerification() {
@@ -63,7 +64,7 @@ public final class Vs16SalvageObjectVerification {
         MinecraftServer server = event.getServer();
         ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         if (level != null) {
-            for (String id : List.of(WORLD_PAGE, INDIVIDUAL_A, INDIVIDUAL_B, SHARED_ORIGIN)) {
+            for (String id : List.of(WORLD_PAGE, INDIVIDUAL_A, INDIVIDUAL_B, SHARED_ORIGIN, PERSONAL_INSTANCE)) {
                 PlacementDefinition placement = placement(id);
                 if (placement != null) {
                     ContentPlacementService.resolvePosition(placement)
@@ -101,7 +102,7 @@ public final class Vs16SalvageObjectVerification {
 
         ContentPlacementData placements = ContentPlacementService.placementData(server);
         CompoundTag placementBefore = placements.save(new CompoundTag(), server.registryAccess());
-        for (String id : List.of(WORLD_PAGE, INDIVIDUAL_A, INDIVIDUAL_B, SHARED_ORIGIN)) {
+        for (String id : List.of(WORLD_PAGE, INDIVIDUAL_A, INDIVIDUAL_B, SHARED_ORIGIN, PERSONAL_INSTANCE)) {
             placements.clearPlacement(id);
         }
         var playerA = FakePlayerFactory.get(level, new GameProfile(PLAYER_A, "vs16_owner"));
@@ -114,6 +115,7 @@ public final class Vs16SalvageObjectVerification {
             verifySchema(check);
             verifyWorldUnique(check, server, level, playerA);
             verifyIndividualLayer(check, server, level, playerA, playerB);
+            verifyPersonalInstance(check, server, level, playerA, playerB);
             verifySharedOrigin(check, server, level, playerB);
         } catch (Exception e) {
             check.fail++;
@@ -126,7 +128,7 @@ public final class Vs16SalvageObjectVerification {
                 playerB.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), playerBBefore);
                 playerA.getInventory().clearContent();
                 playerB.getInventory().clearContent();
-                for (String id : List.of(WORLD_PAGE, INDIVIDUAL_A, INDIVIDUAL_B, SHARED_ORIGIN)) {
+                for (String id : List.of(WORLD_PAGE, INDIVIDUAL_A, INDIVIDUAL_B, SHARED_ORIGIN, PERSONAL_INSTANCE)) {
                     PlacementDefinition placement = placement(id);
                     if (placement != null) {
                         ContentPlacementService.resolvePosition(placement)
@@ -156,8 +158,9 @@ public final class Vs16SalvageObjectVerification {
         PlacementDefinition individualA = placement(INDIVIDUAL_A);
         PlacementDefinition individualB = placement(INDIVIDUAL_B);
         PlacementDefinition origin = placement(SHARED_ORIGIN);
-        check.expect(world != null && individualA != null && individualB != null && origin != null,
-                "配置スキーマ: 検証用salvage_object 4件をデータ駆動で読める");
+        PlacementDefinition personal = placement(PERSONAL_INSTANCE);
+        check.expect(world != null && individualA != null && individualB != null && origin != null && personal != null,
+                "配置スキーマ: 検証用salvage_object 5件をデータ駆動で読める");
         check.expect(world != null
                         && "salvage_object".equals(world.type())
                         && SalvageObjectData.WORLD_UNIQUE.equals(world.layer())
@@ -176,6 +179,10 @@ public final class Vs16SalvageObjectVerification {
                         && origin.ownerUuid().isPresent()
                         && !origin.ownerName().isEmpty(),
                 "配置スキーマ: 由来物は実体共有で所有者情報を保持する");
+        check.expect(personal != null
+                        && SalvageObjectData.PERSONAL_INSTANCE.equals(personal.layer())
+                        && personal.targetUuid().isEmpty(),
+                "配置スキーマ: personal_instanceは対象者固定なしの1配置として宣言できる");
         check.expect(world != null && ContentPlacementService.resolvePosition(world).isPresent(),
                 "配置スキーマ: 環礁アンカー+offsetから実座標を解決できる");
         check.expect(UnderstoryContentManager.lorePage(ResourceLocation.parse(LORE_ID)) != null,
@@ -268,6 +275,102 @@ public final class Vs16SalvageObjectVerification {
                 "個別層: 両者が自分のコピーを1個ずつ受け取れる");
     }
 
+    private static void verifyPersonalInstance(VerificationChecker check, MinecraftServer server, ServerLevel level,
+                                                net.minecraft.server.level.ServerPlayer playerA,
+                                                net.minecraft.server.level.ServerPlayer playerB) {
+        PlacementDefinition placement = placement(PERSONAL_INSTANCE);
+        Position pos = ContentPlacementService.resolvePosition(placement).orElseThrow();
+        ContentPlacementData state = ContentPlacementService.placementData(server);
+
+        state.markTaken(PERSONAL_INSTANCE, PLAYER_A, 1L, ContentPlacementService.PLACEMENT_SCHEMA_VERSION);
+        materializeThroughChunkEvent(level, pos);
+        materializeThroughChunkEvent(level, pos);
+        List<SalvageObjectEntity> entities = find(level, PERSONAL_INSTANCE, pos, 3.0D);
+        check.expect(entities.size() == 1,
+                "personal_instance: 旧world_uniqueのtaken行が残っても配置は再実体化され1体だけ");
+        if (entities.isEmpty()) {
+            return;
+        }
+        SalvageObjectEntity entity = entities.getFirst();
+        ItemStack staleCarried = entity.carriedItem();
+        staleCarried.set(UnderstoryDataComponents.SALVAGE_OBJECT.get(),
+                new SalvageObjectData(PERSONAL_INSTANCE, SalvageObjectData.WORLD_UNIQUE, Optional.empty(), Optional.empty()));
+        entity.configure(PERSONAL_INSTANCE, SalvageObjectData.WORLD_UNIQUE, Optional.empty(), Optional.empty(), staleCarried);
+        SalvageObjectData staleFixtureData = entity.carriedItem().get(UnderstoryDataComponents.SALVAGE_OBJECT.get());
+        boolean staleFixturePrepared = SalvageObjectData.WORLD_UNIQUE.equals(entity.layer())
+                && staleFixtureData != null
+                && SalvageObjectData.WORLD_UNIQUE.equals(staleFixtureData.layer());
+        boolean legacyHiddenForTaker = !entity.broadcastToPlayer(playerA);
+        boolean legacyVisibleForOthers = entity.broadcastToPlayer(playerB);
+        boolean legacyPickedByOther = SalvagePickupService.tryPickup(playerB, entity);
+        check.expect(legacyHiddenForTaker && legacyVisibleForOthers && legacyPickedByOther && entity.isAlive()
+                        && state.hasAcquired(PERSONAL_INSTANCE, PLAYER_A)
+                        && state.hasAcquired(PERSONAL_INSTANCE, PLAYER_B)
+                        && state.takenBy(PERSONAL_INSTANCE).isEmpty(),
+                "personal_instance: 旧taken_byをacquiredByへ移行し、未取得者は古いlayerの実体から拾える");
+
+        ContentPlacementService.materialize(level, PERSONAL_INSTANCE, placement, pos);
+        SalvageObjectData migratedCarried = entity.carriedItem().get(UnderstoryDataComponents.SALVAGE_OBJECT.get());
+        check.expect(staleFixturePrepared
+                        && SalvageObjectData.PERSONAL_INSTANCE.equals(entity.layer())
+                        && migratedCarried != null
+                        && SalvageObjectData.PERSONAL_INSTANCE.equals(migratedCarried.layer()),
+                "personal_instance: 旧layerで保存された既存実体と表示品をdatapack定義へ昇格する");
+
+        state.clearPlacement(PERSONAL_INSTANCE);
+        check.expect(entity.broadcastToPlayer(playerA) && entity.broadcastToPlayer(playerB),
+                "personal_instance: 未取得の全員へ同じ1実体が見える");
+        CompoundTag saved = entity.saveWithoutId(new CompoundTag());
+        SalvageObjectEntity restored = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
+        restored.load(saved);
+        check.expect(SalvageObjectData.PERSONAL_INSTANCE.equals(restored.layer())
+                        && PERSONAL_INSTANCE.equals(restored.placementId()),
+                "personal_instance: 実体NBT往復でlayerと配置IDが残る");
+
+        playerA.getInventory().clearContent();
+        playerB.getInventory().clearContent();
+        fillInventory(playerA);
+        boolean fullInventoryPickup = SalvagePickupService.tryPickup(playerA, entity);
+        boolean fullInventoryUnacquired = entity.isAlive()
+                && !state.hasAcquired(PERSONAL_INSTANCE, PLAYER_A)
+                && countStack(playerA, Items.PAPER) == 0;
+        playerA.getInventory().clearContent();
+        check.expect(!fullInventoryPickup && fullInventoryUnacquired,
+                "personal_instance: 持ち物が一杯なら取得済みへ進めず実体を残す");
+        boolean pickedByA = SalvagePickupService.tryPickup(playerA, entity);
+        boolean remainsAfterFirstPickup = entity.isAlive();
+        boolean hiddenForFirstPicker = !entity.broadcastToPlayer(playerA) && entity.broadcastToPlayer(playerB);
+        boolean repeatedPickup = SalvagePickupService.tryPickup(playerA, entity);
+        boolean pickedByB = SalvagePickupService.tryPickup(playerB, entity);
+        check.expect(pickedByA && remainsAfterFirstPickup && hiddenForFirstPicker && !repeatedPickup && pickedByB && entity.isAlive(),
+                "personal_instance: 1人目の拾得で実体が消えず、本人だけ再拾得できず2人目も拾える");
+        check.expect(countStack(playerA, Items.PAPER) == 1 && countStack(playerB, Items.PAPER) == 1
+                        && state.hasAcquired(PERSONAL_INSTANCE, PLAYER_A)
+                        && state.hasAcquired(PERSONAL_INSTANCE, PLAYER_B)
+                        && state.takenBy(PERSONAL_INSTANCE).isEmpty(),
+                "personal_instance: 両者が1個ずつ受け取り、shared terminalではなくacquiredByへ残る");
+        CompoundTag placementsSaved = state.save(new CompoundTag(), server.registryAccess());
+        ContentPlacementData placementsReread = ContentPlacementData.load(placementsSaved, server.registryAccess());
+        check.expect(placementsReread.hasAcquired(PERSONAL_INSTANCE, PLAYER_A)
+                        && placementsReread.hasAcquired(PERSONAL_INSTANCE, PLAYER_B),
+                "personal_instance: acquiredByは配置台帳NBT往復後も両者分残る");
+
+        UUID lateJoinerId = UUID.fromString("16160000-0000-4000-8000-00000000000c");
+        var lateJoiner = FakePlayerFactory.get(level, new GameProfile(lateJoinerId, "vs16_late_joiner"));
+        check.expect(entity.broadcastToPlayer(lateJoiner),
+                "personal_instance: 未取得の後参加プレイヤーには同じ実体が見える");
+
+        SalvageObjectEntity duplicate = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
+        duplicate.configure(PERSONAL_INSTANCE, SalvageObjectData.PERSONAL_INSTANCE, Optional.empty(), Optional.empty(), entity.carriedItem());
+        duplicate.setPos(entity.getX(), entity.getY(), entity.getZ());
+        level.addFreshEntity(duplicate);
+        check.expect(find(level, PERSONAL_INSTANCE, pos, 3.0D).size() == 2,
+                "personal_instance: hidden chunk相当の残余を再現するため同IDの重複表示を作れる");
+        ContentPlacementService.materialize(level, PERSONAL_INSTANCE, placement, pos);
+        check.expect(find(level, PERSONAL_INSTANCE, pos, 3.0D).size() == 1,
+                "personal_instance: 拾得後もcanonical materializeが同IDの重複表示を1体へ畳む");
+    }
+
     private static void verifySharedOrigin(VerificationChecker check, MinecraftServer server, ServerLevel level, net.minecraft.server.level.ServerPlayer picker) {
         PlacementDefinition placement = placement(SHARED_ORIGIN);
         Position pos = ContentPlacementService.resolvePosition(placement).orElseThrow();
@@ -313,7 +416,7 @@ public final class Vs16SalvageObjectVerification {
     }
 
     private static void removeVerificationEntities(ServerLevel level) {
-        for (String id : List.of(WORLD_PAGE, INDIVIDUAL_A, INDIVIDUAL_B, SHARED_ORIGIN)) {
+        for (String id : List.of(WORLD_PAGE, INDIVIDUAL_A, INDIVIDUAL_B, SHARED_ORIGIN, PERSONAL_INSTANCE)) {
             PlacementDefinition placement = placement(id);
             if (placement == null) {
                 continue;

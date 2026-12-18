@@ -11,7 +11,7 @@
     }
   },
   "item_id": "minecraft:written_book",
-  "layer": "world_unique",
+  "layer": "personal_instance",
   "lore_page_id": "understory:chapter01_end03",
   "content_owner": "chapter01_moon_forest"
 }

@@ -10,7 +10,7 @@
 - セッション終了時はノードを追加/更新し、`python3 scripts/handoff_graph.py generate` を実行してSTATEと索引を再生成し、`check`/`selftest` を通す。
 
 ## 現在のフェーズ
-- [HG-0002](work/handoff/nodes/HG-0002-current-phase.md) Phase 1の垂直スライス実装中。第2章C2-01地形基盤まで完了し、次は結末欠片の個別層bug修正と進行ゲート決定を挟んでC2-02構造生成へ進む
+- [HG-0002](work/handoff/nodes/HG-0002-current-phase.md) Phase 1の垂直スライス実装中。第2章C2-01地形基盤と結末欠片の個別層bug修正まで完了し、次は進行ゲート決定を挟んでC2-02構造生成へ進む
 
 ## プロジェクト概要
 - [HG-0001](work/handoff/nodes/HG-0001-project-overview.md) The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱
@@ -23,7 +23,7 @@
 
 ## 現在の作業
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
-- [HG-0209](work/handoff/nodes/HG-0209-chapter2-slice-implementation.md) C2-01地形基盤は全件回帰まで完了。次は#374のpersonal_instance先行修正と#373ゲート決定を経てC2-02構造生成へ進める（Issue #372/#373/#374/#140）
+- [HG-0209](work/handoff/nodes/HG-0209-chapter2-slice-implementation.md) C2-01地形基盤と#374のpersonal_instance修正は全件回帰まで完了。次は#373ゲート決定を経てC2-02構造生成へ進める（Issue #372/#373/#374/#140）
 
 ## 次に進める順序
 1. [HG-0112](work/handoff/nodes/HG-0112-release-security-package.md) 公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える
@@ -41,6 +41,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0314](work/handoff/nodes/HG-0314-ending-fragment-personal-instance.md) personal_instance layerを導入し、Chapter 1 END01〜04を未取得者全員が拾える個別取得へ修正。全件回帰まで完了（Issue #374/#140、PR #377）
 - [HG-0313](work/handoff/nodes/HG-0313-ser12-edge-dump-keeper.md) edge_dump_keeperを現実側の共有縁の地へ実装。3日周期の稀滞在・SER12対話・退去/畳み替えまで完了（Issue #354/#370、PR #371）
 - [HG-0312](work/handoff/nodes/HG-0312-ser09-nameless-resident.md) nameless_residentを聞き役の場の受付として実装。SER09対話・2点巡回・個人面識schema v2まで完了（Issue #354/#368、PR #369）
 - [HG-0311](work/handoff/nodes/HG-0311-ser08-edge-resident-visitor.md) edge_resident_visitorを0〜1の稀滞在として実装。SER08対話・退去・周期またぎ防止まで完了（Issue #354/#366、PR #367）
@@ -50,7 +51,6 @@
 - [HG-0200](work/handoff/nodes/HG-0200-chapter2-gate.md) Issue #140の第2章垂直スライス設計はdocs/79へ着地し、C2実装列はHG-0209へ移った（Issue #140/#317/#372/#373/#374）
 - [HG-0114](work/handoff/nodes/HG-0114-chapter1-experience-gap.md) #317/#315/#316は完了。第1章語りの修正列は閉じ、性能検証はHG-0111へ進める（Issue #315/#316/#317）
 - [HG-0307](work/handoff/nodes/HG-0307-process-improvement-v2.md) macOSで検証が動かなかった4層を修復しローカル回帰を実証。実装全体レビューと振り返りv2を記録（Issue #341）
-- [HG-0306](work/handoff/nodes/HG-0306-process-improvement-v1.md) merge readiness・CI分類・handoff鮮度・closeout統合で運用負荷とレビュー証跡欠落を減らす（Issue #337）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
