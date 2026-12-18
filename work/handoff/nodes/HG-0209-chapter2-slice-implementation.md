@@ -7,7 +7,7 @@
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-17",
-  "summary": "docs/79を正本にC2-01地形基盤から第2章実装へ進める。ゲートと結末欠片bugは別Issueで潰す",
+  "summary": "C2-01地形基盤は全件回帰まで完了。次は#374のpersonal_instance先行修正と#373ゲート決定を経てC2-02構造生成へ進める",
   "priority": 120,
   "issues": [
     372,
@@ -42,17 +42,25 @@
 # 第2章垂直スライス実装列
 
 ## 現在有効な前提
-- docs/79が第2章垂直スライスの設計正本で、最初の実装Issueは#372のC2-01地形/biome/導線基盤である。
-- #373の進行ゲートは地形生成と切り分け、コンテンツ活性化前に決める。
-- #374はChapter 1 END配置の既存bugで、C2-03の`personal_instance`基盤と同じ修正系に乗る。
+- C2-01は実装済みで、地形feature、港biome/地表材、navigation route、月の林→港接続、VS-52、全件回帰まで揃った。
+- #373の進行ゲートは地形生成と切り分け済みで、構造物やコンテンツ活性化へ入る前に決める。
+- #374はChapter 1 END配置の既存bugで、C2-03の`personal_instance`基盤を先に作る次の主列である。
 
 ## 残リスク
 - R-55のゲート未決、R-56の結末欠片world_unique、R-57の返信台帳保存寿命を残したまま量産すると正典と保存運用を壊す。
 - 地形・構造物・開封・ボスを1Issueへ結合するとレビュー不能になるため、docs/79のC2分割を崩さない。
 
 ## 次の行動
-- Issue #140のPRを完了させた後、#372を実装する。並行優先度は#33で更新する。
+- #374を熟考・実装し、#373の推奨案をコンテンツ活性化前に固める。C2-02はその後に起票する。
 
 ## 要点
 
 C2-01は地形・バイオーム・地表材・navigation route・環礁間接続の基盤。これがないと構造物・開封・ボス・結末の配置点を検証できない。C2-02以降はdocs/79の分割どおり、構造物、個別層/アフィニティ/配置、霧/開封/N-MOB-003、船ボス、結末/救出、返信、報酬、音/演出/マルチ/性能の順で進める。
+
+## C2-01完了記録（2026-12-17）
+
+- 地形feature `path` / `ellipse_flat` / `ellipse_rise` / `basin` を配置JSONへ追加し、Chapter 2はJavaの場所名分岐なしで生成する。
+- `unread_harbor` biome、layout biome holder codec、港の地表材、navigation route 3件、月の林→港banked接続を実装した。
+- 遠景はduplicateなdistant layoutを足さず、slice layout上の`view_landmark` anchorを正本にする。
+- VS-52 pass=50 fail=0。全件通常回帰42件ALL PASS、全件再起動回帰3件ALL PASS、fast/standard gate PASS。
+- 接続開始点はIssue例示の北東端より西へ寄せた。例示座標は摘み取りの丘の外周壁へ入り、中心線が70付近まで登って歩行不能になるため。arenaを壊さない西側土手を採用した。
