@@ -88,6 +88,7 @@ public final class Vs54Chapter2ContentDeliveryVerification {
         private final CompoundTag deliveriesBefore;
         private final Map<BlockPos, VerificationWorld.BlockSnapshot> blockSnapshots = new HashMap<>();
         private final List<ChunkPos> loadTestTickets = new ArrayList<>();
+        private SalvageObjectEntity affinityResidual;
 
         private Run(MinecraftServer server) {
             this.server = server;
@@ -257,6 +258,10 @@ public final class Vs54Chapter2ContentDeliveryVerification {
             check.expect(pickupRejected && lockedChat,
                     "locked中の残存拾得物は取得拒否と正典応答を返す residual=" + (residual != null)
                             + " rejected=" + pickupRejected + " chat=" + packets(lockedPlayer).lastSystemChatContent());
+            boolean affinityRejected = affinityResidual != null && !SalvagePickupService.tryPickup(lockedPlayer, affinityResidual);
+            check.expect(affinityRejected && LOCKED_MESSAGE.equals(packets(lockedPlayer).lastSystemChatContent()),
+                    "locked中の残存アフィニティ配達物も取得拒否と正典応答を返す residual=" + (affinityResidual != null)
+                            + " rejected=" + affinityRejected + " chat=" + packets(lockedPlayer).lastSystemChatContent());
             PlayerChapterStates beforeStates = PlayerChapterStates.get(lockedPlayer);
             LootChestService.openLootChest(lockedPlayer, CHEST);
             check.expect(!PlayerChapterStates.get(lockedPlayer).interactionOpened(CHEST)
@@ -307,6 +312,7 @@ public final class Vs54Chapter2ContentDeliveryVerification {
                     .findFirst()
                     .orElseGet(() -> VerificationWorld.findSalvageObject(
                             level, landed.placementId(), new AABB(warehouseAnchor).inflate(7.0D, 4.0D, 7.0D)));
+            affinityResidual = delivered;
             check.expect(OriginDeliveryData.STATUS_MATERIALIZED.equals(landed.status) && delivered != null,
                     "倉庫chunk読込後にcanonical materializeで配達実体が現れる status=" + landed.status
                             + " hasPosition=" + landed.hasPosition

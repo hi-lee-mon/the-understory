@@ -178,7 +178,10 @@ public final class SalvagePickupService {
 
     private static boolean isChapterGateLocked(ServerPlayer player, SalvageObjectEntity entity) {
         PlacementDefinition placement = placementDefinition(entity);
-        if (placement == null || "structure".equals(placement.type())) {
+        if (placement == null) {
+            return com.understory.discard.OriginDeliveryService.isChapterGateSuppressed(player.server, entity.placementId());
+        }
+        if ("structure".equals(placement.type())) {
             return false;
         }
         return ContentPlacementService.resolvePosition(placement)

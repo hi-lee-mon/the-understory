@@ -677,6 +677,17 @@ public final class OriginDeliveryService {
         return new BlockPos(column.x(), Math.max(level.getMinBuildHeight() + 1, surfaceY), column.z());
     }
 
+    /** 旧saveや検証操作で残った章アフィニティ配達実体が、lockedへ戻した章内で拾えないようにする。 */
+    public static boolean isChapterGateSuppressed(MinecraftServer server, String placementId) {
+        return ContentPlacementIds.originDeliveryId(placementId)
+                .flatMap(id -> deliveryData(server).recordMetadata(id))
+                .flatMap(record -> {
+                    Optional<ChapterAffinityService.DecodedDestination> decoded = ChapterAffinityService.decode(record.destination);
+                    return decoded.map(value -> isDeliverySuppressed(server, record, value));
+                })
+                .orElse(false);
+    }
+
     private static boolean isDeliverySuppressed(
             MinecraftServer server,
             OriginDeliveryData.DeliveryRecord record,
