@@ -43,6 +43,6 @@
 
 VS-28再起動回帰で、検証はpassしながら `Saving worlds` から `All dimensions are saved` へ進まないhangが再発した。thread dumpではServer threadが `ChunkMap.processUnloads` から `scheduleUnload` を繰り返し呼んでいた。原因は、停止時にgeneration claimを持つchunkをunloadしようとして `isReadyForSaving()` が永遠にfalseになり、shutdown中の `hasMoreTime=true` が再schedule loopを止められないことだった。
 
-修正は検証ハーネス側へ限定し、`VerificationChecker` からの停止要求を `VerificationShutdownService` 経由にした。claimが残っていればserver tickを通常どおり回し、全dimensionでclaimが解放されてからhaltする。VS-28 first/restartのログでは、1122 holder/8906 claimが3tickで、restart側も575 holder/1587 claimが9tickでsettleした。
+修正は検証ハーネス側へ限定し、`VerificationChecker` からの停止要求を `VerificationShutdownService` 経由にした。claimが残っていればserver tickを通常どおり回し、全dimensionでclaimが解放されてからhaltする。VS-28 first/restartのログでは、1122 holder/8906 claimが3tickで、restart側も575 holder/1587 claimが9tickでsettleした。managedBlockだけではgeneration taskが進まないことを実測で確認したため、通常tickを使う。
 
 実装レビューで、pendingUnloadsへ移動済みのchunkだけを見落とす型を検出し、updating/pending両方を走査する形へ修正した。この型はE41へ追加済み。
