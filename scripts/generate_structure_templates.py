@@ -585,8 +585,8 @@ def make_harbor_ship_piece(kind):
                 box(t, x, 6, z, x, 7, z, "minecraft:dark_oak_planks")
                 t.set(x, 8, z, "minecraft:spruce_planks")
             if av >= width - 1.0:
-                box(t, x, 6, z, x, 13, z, "minecraft:dark_oak_log")
-                t.set(x, 14, z, "minecraft:dark_oak_fence")
+                box(t, x, 0, z, x, 18, z, "minecraft:dark_oak_log")
+                t.set(x, 19, z, "minecraft:dark_oak_fence")
     # 貨物室はmidだけ。甲板下の空間と、甲板へ開く階段口を持つ。
     if kind == "harbor_ship_mid":
         cx = sx // 2
