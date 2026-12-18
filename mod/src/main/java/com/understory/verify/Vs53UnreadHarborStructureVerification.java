@@ -406,13 +406,6 @@ public final class Vs53UnreadHarborStructureVerification {
                     }
                 }
             }
-            for (int x = 0; x <= 1; x++) {
-                for (int z = 4; z <= 6; z++) {
-                    TheUnderstory.LOGGER.info("[VS-53] lighthouse door x={} z={} state={}", x, z,
-                            level.getBlockState(lighthouseOrigin.offset(x, 5, z)));
-                }
-            }
-            TheUnderstory.LOGGER.info("[VS-53] lighthouse origin={} anchor={}", lighthouseOrigin, anchorPos(KIND_ANCHORS.get("harbor_lighthouse")));
             check.expect(doorOpen, "灯台西口が開いている");
             int[][] ring = {
                     {2, 2}, {3, 2}, {4, 2}, {5, 2}, {6, 2}, {7, 2}, {8, 2}, {8, 3}, {8, 4}, {8, 5}, {8, 6}, {8, 7}, {8, 8},
