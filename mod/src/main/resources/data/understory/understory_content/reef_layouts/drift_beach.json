@@ -2,502 +2,80 @@
   "chapter_id": "prologue",
   "reef_type": "mainline",
   "generation_status": "slice_layout",
-  "center": {
-    "x": 0,
-    "y": 64,
-    "z": 0
-  },
+  "center": { "x": 0, "y": 64, "z": 0 },
   "scale_band": "L",
   "anchors": [
-    {
-      "name": "landing_point",
-      "kind": "critical_path",
-      "sequence": 1,
-      "position": {
-        "x": 25,
-        "y": 64,
-        "z": -120
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "nomi_seat_rock",
-      "kind": "critical_path",
-      "sequence": 2,
-      "position": {
-        "x": 18,
-        "y": 66,
-        "z": -90
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "tidepool_scatter",
-      "kind": "critical_path",
-      "sequence": 3,
-      "position": {
-        "x": 10,
-        "y": 64,
-        "z": -60
-      },
-      "scale_band": "M"
-    },
-    {
-      "name": "communal_heap",
-      "kind": "critical_path",
-      "sequence": 4,
-      "position": {
-        "x": 0,
-        "y": 68,
-        "z": -20
-      },
-      "scale_band": "L"
-    },
-    {
-      "name": "predecessor_shore",
-      "kind": "critical_path",
-      "sequence": 5,
-      "position": {
-        "x": -15,
-        "y": 64,
-        "z": 20
-      },
-      "scale_band": "M"
-    },
-    {
-      "name": "stagnant_hollow",
-      "kind": "critical_path",
-      "sequence": 6,
-      "position": {
-        "x": -5,
-        "y": 62,
-        "z": 55
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "scenic_cape",
-      "kind": "critical_path",
-      "sequence": 7,
-      "position": {
-        "x": 15,
-        "y": 78,
-        "z": 105
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "return_point",
-      "kind": "critical_path",
-      "sequence": 8,
-      "position": {
-        "x": 25,
-        "y": 64,
-        "z": -120
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "rocky_shadow",
-      "kind": "branch",
-      "sequence": 0,
-      "position": {
-        "x": 55,
-        "y": 63,
-        "z": -45
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "cape_foot_rune_fragment",
-      "kind": "branch",
-      "sequence": 0,
-      "position": {
-        "x": 18,
-        "y": 66,
-        "z": 112
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "forest_crossing_start",
-      "kind": "system",
-      "sequence": 0,
-      "position": {
-        "x": 42,
-        "y": 63,
-        "z": 96
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_path",
-      "kind": "system",
-      "sequence": 0,
-      "position": {
-        "x": -28,
-        "y": 65,
-        "z": 2
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_center",
-      "kind": "system",
-      "sequence": 0,
-      "position": {
-        "x": -78,
-        "y": 65,
-        "z": 8
-      },
-      "scale_band": "M"
-    },
-    {
-      "name": "village_common_bin",
-      "kind": "system",
-      "sequence": 0,
-      "position": {
-        "x": -80,
-        "y": 65,
-        "z": 12
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_archive_plot",
-      "kind": "system",
-      "sequence": 0,
-      "position": {
-        "x": -91,
-        "y": 66,
-        "z": -1
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_board_plot",
-      "kind": "system",
-      "sequence": 0,
-      "position": {
-        "x": -68,
-        "y": 66,
-        "z": -3
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_listening_plot",
-      "kind": "system",
-      "sequence": 0,
-      "position": {
-        "x": -91,
-        "y": 66,
-        "z": 20
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_forge_plot",
-      "kind": "system",
-      "sequence": 0,
-      "position": {
-        "x": -66,
-        "y": 66,
-        "z": 21
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_naming_plot",
-      "kind": "system",
-      "sequence": 0,
-      "position": {
-        "x": -79,
-        "y": 67,
-        "z": 30
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_visitor_plot",
-      "kind": "system",
-      "sequence": 0,
-      "position": {
-        "x": -57,
-        "y": 65,
-        "z": 9
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_farm_expansion_plot",
-      "kind": "system",
-      "sequence": 0,
-      "position": {
-        "x": -89,
-        "y": 64,
-        "z": 33
-      },
-      "scale_band": "M"
-    },
-    {
-      "name": "village_common_discard_plot",
-      "kind": "system",
-      "sequence": 0,
-      "position": {
-        "x": -84,
-        "y": 65,
-        "z": -6
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_newspaper_plot",
-      "kind": "system",
-      "sequence": 0,
-      "position": {
-        "x": -72,
-        "y": 66,
-        "z": -10
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_resident_home_plot",
-      "kind": "system",
-      "sequence": 0,
-      "position": {
-        "x": -99,
-        "y": 66,
-        "z": 8
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_elder_post",
-      "kind": "system",
-      "sequence": 0,
-      "position": {
-        "x": -79,
-        "y": 65,
-        "z": 6
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_scrap_child_post",
-      "kind": "system",
-      "sequence": 0,
-      "position": {
-        "x": -74,
-        "y": 66,
-        "z": 2
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_light_route_entry",
-      "kind": "detail",
-      "sequence": 0,
-      "position": {
-        "x": -31,
-        "y": 66,
-        "z": 0
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_light_route_mid",
-      "kind": "detail",
-      "sequence": 0,
-      "position": {
-        "x": -51,
-        "y": 66,
-        "z": 3
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_light_route_gate",
-      "kind": "detail",
-      "sequence": 0,
-      "position": {
-        "x": -66,
-        "y": 66,
-        "z": 5
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_light_plaza_north",
-      "kind": "detail",
-      "sequence": 0,
-      "position": {
-        "x": -78,
-        "y": 66,
-        "z": 4
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_light_plaza_south",
-      "kind": "detail",
-      "sequence": 0,
-      "position": {
-        "x": -82,
-        "y": 66,
-        "z": 16
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_light_archive",
-      "kind": "detail",
-      "sequence": 0,
-      "position": {
-        "x": -95,
-        "y": 67,
-        "z": 0
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_light_board",
-      "kind": "detail",
-      "sequence": 0,
-      "position": {
-        "x": -66,
-        "y": 67,
-        "z": -6
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_light_listening",
-      "kind": "detail",
-      "sequence": 0,
-      "position": {
-        "x": -95,
-        "y": 67,
-        "z": 21
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_light_forge",
-      "kind": "detail",
-      "sequence": 0,
-      "position": {
-        "x": -62,
-        "y": 67,
-        "z": 21
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_light_naming",
-      "kind": "detail",
-      "sequence": 0,
-      "position": {
-        "x": -75,
-        "y": 68,
-        "z": 30
-      },
-      "scale_band": "S"
-    },
-    {
-      "name": "village_light_visitor",
-      "kind": "detail",
-      "sequence": 0,
-      "position": {
-        "x": -52,
-        "y": 66,
-        "z": 9
-      },
-      "scale_band": "S"
-    }
+    { "name": "landing_point", "kind": "critical_path", "sequence": 1, "position": { "x": 25, "y": 64, "z": -120 }, "scale_band": "S" },
+    { "name": "nomi_seat_rock", "kind": "critical_path", "sequence": 2, "position": { "x": 18, "y": 66, "z": -90 }, "scale_band": "S" },
+    { "name": "tidepool_scatter", "kind": "critical_path", "sequence": 3, "position": { "x": 10, "y": 64, "z": -60 }, "scale_band": "M" },
+    { "name": "communal_heap", "kind": "critical_path", "sequence": 4, "position": { "x": 0, "y": 68, "z": -20 }, "scale_band": "L" },
+    { "name": "predecessor_shore", "kind": "critical_path", "sequence": 5, "position": { "x": -15, "y": 64, "z": 20 }, "scale_band": "M" },
+    { "name": "stagnant_hollow", "kind": "critical_path", "sequence": 6, "position": { "x": -5, "y": 62, "z": 55 }, "scale_band": "S" },
+    { "name": "scenic_cape", "kind": "critical_path", "sequence": 7, "position": { "x": 15, "y": 78, "z": 105 }, "scale_band": "S" },
+    { "name": "return_point", "kind": "critical_path", "sequence": 8, "position": { "x": 25, "y": 64, "z": -120 }, "scale_band": "S" },
+    { "name": "rocky_shadow", "kind": "branch", "sequence": 0, "position": { "x": 55, "y": 63, "z": -45 }, "scale_band": "S" },
+    { "name": "cape_foot_rune_fragment", "kind": "branch", "sequence": 0, "position": { "x": 18, "y": 66, "z": 112 }, "scale_band": "S" },
+    { "name": "forest_crossing_start", "kind": "system", "sequence": 0, "position": { "x": 42, "y": 63, "z": 96 }, "scale_band": "S" },
+    { "name": "village_path", "kind": "system", "sequence": 0, "position": { "x": -28, "y": 65, "z": 2 }, "scale_band": "S" },
+    { "name": "village_center", "kind": "system", "sequence": 0, "position": { "x": -78, "y": 65, "z": 8 }, "scale_band": "M" },
+    { "name": "village_common_bin", "kind": "system", "sequence": 0, "position": { "x": -80, "y": 65, "z": 12 }, "scale_band": "S" },
+    { "name": "village_archive_plot", "kind": "system", "sequence": 0, "position": { "x": -91, "y": 66, "z": -1 }, "scale_band": "S" },
+    { "name": "village_board_plot", "kind": "system", "sequence": 0, "position": { "x": -68, "y": 66, "z": -3 }, "scale_band": "S" },
+    { "name": "village_listening_plot", "kind": "system", "sequence": 0, "position": { "x": -91, "y": 66, "z": 20 }, "scale_band": "S" },
+    { "name": "village_forge_plot", "kind": "system", "sequence": 0, "position": { "x": -66, "y": 66, "z": 21 }, "scale_band": "S" },
+    { "name": "village_naming_plot", "kind": "system", "sequence": 0, "position": { "x": -79, "y": 67, "z": 30 }, "scale_band": "S" },
+    { "name": "village_visitor_plot", "kind": "system", "sequence": 0, "position": { "x": -57, "y": 65, "z": 9 }, "scale_band": "S" },
+    { "name": "village_farm_expansion_plot", "kind": "system", "sequence": 0, "position": { "x": -89, "y": 64, "z": 33 }, "scale_band": "M" },
+    { "name": "village_common_discard_plot", "kind": "system", "sequence": 0, "position": { "x": -84, "y": 65, "z": -6 }, "scale_band": "S" },
+    { "name": "village_newspaper_plot", "kind": "system", "sequence": 0, "position": { "x": -72, "y": 66, "z": -10 }, "scale_band": "S" },
+    { "name": "village_resident_home_plot", "kind": "system", "sequence": 0, "position": { "x": -99, "y": 66, "z": 8 }, "scale_band": "S" },
+    { "name": "village_elder_post", "kind": "system", "sequence": 0, "position": { "x": -79, "y": 65, "z": 6 }, "scale_band": "S" },
+    { "name": "village_scrap_child_post", "kind": "system", "sequence": 0, "position": { "x": -74, "y": 66, "z": 2 }, "scale_band": "S" },
+    { "name": "village_light_route_entry", "kind": "detail", "sequence": 0, "position": { "x": -31, "y": 66, "z": 0 }, "scale_band": "S" },
+    { "name": "village_light_route_mid", "kind": "detail", "sequence": 0, "position": { "x": -51, "y": 66, "z": 3 }, "scale_band": "S" },
+    { "name": "village_light_route_gate", "kind": "detail", "sequence": 0, "position": { "x": -66, "y": 66, "z": 5 }, "scale_band": "S" },
+    { "name": "village_light_plaza_north", "kind": "detail", "sequence": 0, "position": { "x": -78, "y": 66, "z": 4 }, "scale_band": "S" },
+    { "name": "village_light_plaza_south", "kind": "detail", "sequence": 0, "position": { "x": -82, "y": 66, "z": 16 }, "scale_band": "S" },
+    { "name": "village_light_archive", "kind": "detail", "sequence": 0, "position": { "x": -95, "y": 67, "z": 0 }, "scale_band": "S" },
+    { "name": "village_light_board", "kind": "detail", "sequence": 0, "position": { "x": -66, "y": 67, "z": -6 }, "scale_band": "S" },
+    { "name": "village_light_listening", "kind": "detail", "sequence": 0, "position": { "x": -95, "y": 67, "z": 21 }, "scale_band": "S" },
+    { "name": "village_light_forge", "kind": "detail", "sequence": 0, "position": { "x": -62, "y": 67, "z": 21 }, "scale_band": "S" },
+    { "name": "village_light_naming", "kind": "detail", "sequence": 0, "position": { "x": -75, "y": 68, "z": 30 }, "scale_band": "S" },
+    { "name": "village_light_visitor", "kind": "detail", "sequence": 0, "position": { "x": -52, "y": 66, "z": 9 }, "scale_band": "S" }
   ],
   "regions": [
     {
       "name": "village_district",
       "region_type": "village",
-      "origin": {
-        "x": -105,
-        "y": 62,
-        "z": -25
-      },
-      "size": {
-        "x": 55,
-        "y": 22,
-        "z": 65
-      }
+      "origin": { "x": -105, "y": 62, "z": -25 },
+      "size": { "x": 55, "y": 22, "z": 65 }
     }
   ],
   "allocation_regions": [
     {
       "name": "player_discard_site_slots",
       "purpose": "player_discard_site",
-      "origin": {
-        "x": -96,
-        "y": 63,
-        "z": -88
-      },
-      "slot_size": {
-        "x": 8,
-        "y": 8,
-        "z": 8
-      },
+      "origin": { "x": -96, "y": 63, "z": -88 },
+      "slot_size": { "x": 8, "y": 8, "z": 8 },
       "columns": 7,
       "rows": 7
     },
     {
       "name": "communal_heap_personal_plots",
       "purpose": "communal_heap_personal_plot",
-      "origin": {
-        "x": 4,
-        "y": 68,
-        "z": -14
-      },
-      "slot_size": {
-        "x": 6,
-        "y": 6,
-        "z": 6
-      },
+      "origin": { "x": 4, "y": 68, "z": -14 },
+      "slot_size": { "x": 6, "y": 6, "z": 6 },
       "columns": 8,
       "rows": 8
     }
   ],
   "relations": [
-    {
-      "target_reef": "understory:moon_forest",
-      "direction": "east",
-      "distance": 301
-    },
-    {
-      "target_reef": "understory:unread_harbor",
-      "direction": "east_northeast",
-      "distance": 509
-    },
-    {
-      "target_reef": "understory:unheld_square",
-      "direction": "east_southeast",
-      "distance": 589
-    },
-    {
-      "target_reef": "understory:unchosen_mine",
-      "direction": "east_southeast",
-      "distance": 558
-    },
-    {
-      "target_reef": "understory:unsung_tower",
-      "direction": "east",
-      "distance": 700
-    },
-    {
-      "target_reef": "understory:final_seat",
-      "direction": "east",
-      "distance": 906
-    }
+    { "target_reef": "understory:moon_forest", "direction": "east", "distance": 301 },
+    { "target_reef": "understory:unread_harbor", "direction": "east_northeast", "distance": 509 },
+    { "target_reef": "understory:unheld_square", "direction": "east_southeast", "distance": 589 },
+    { "target_reef": "understory:unchosen_mine", "direction": "east_southeast", "distance": 558 },
+    { "target_reef": "understory:unsung_tower", "direction": "east", "distance": 700 },
+    { "target_reef": "understory:final_seat", "direction": "east", "distance": 906 }
   ],
   "connections": [
     {
@@ -507,22 +85,10 @@
       "from_anchor": "forest_crossing_start",
       "to_reef": "understory:moon_forest",
       "to_anchor": "letter_path_entrance",
-      "from_position": {
-        "x": 42,
-        "y": 63,
-        "z": 96
-      },
-      "to_position": {
-        "x": 250,
-        "y": 66,
-        "z": 80
-      },
+      "from_position": { "x": 42, "y": 63, "z": 96 },
+      "to_position": { "x": 250, "y": 66, "z": 80 },
       "waypoints": [
-        {
-          "x": 140,
-          "y": 61,
-          "z": 88
-        }
+        { "x": 140, "y": 61, "z": 88 }
       ],
       "direction": "east",
       "distance": 209
@@ -532,28 +98,16 @@
     {
       "id": "sea_between_beach_and_forest",
       "space_type": "sea",
-      "center": {
-        "x": 150,
-        "y": 60,
-        "z": 70
-      },
+      "center": { "x": 150, "y": 60, "z": 70 },
       "radius": 100,
-      "connection_ids": [
-        "drift_beach_to_moon_forest"
-      ]
+      "connection_ids": [ "drift_beach_to_moon_forest" ]
     },
     {
       "id": "stagnant_approach_space",
       "space_type": "stagnation",
-      "center": {
-        "x": 80,
-        "y": 61,
-        "z": 70
-      },
+      "center": { "x": 80, "y": 61, "z": 70 },
       "radius": 55,
-      "connection_ids": [
-        "drift_beach_to_moon_forest"
-      ]
+      "connection_ids": [ "drift_beach_to_moon_forest" ]
     }
   ],
   "terrain": {
