@@ -33,6 +33,12 @@ public final class LootChestService {
         if (definition == null || !"loot_chest".equals(definition.type()) || definition.lootTable().isEmpty()) {
             return;
         }
+        if (com.understory.salvage.ContentPlacementService.resolvePosition(definition)
+                .map(pos -> com.understory.chapter.ChapterGateService.isContentSuppressed(player.server, definition.contentOwner(), pos))
+                .orElse(false)) {
+            player.sendSystemMessage(Component.literal("この港の手紙は、まだ読めない"));
+            return;
+        }
         PlayerChapterStates states = PlayerChapterStates.get(player);
         if (states.interactionOpened(chestId)) {
             player.sendSystemMessage(Component.literal("もう開けた宝箱だ"));

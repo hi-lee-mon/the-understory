@@ -28,7 +28,7 @@ LORE_DIRS = [
 ]
 PLACEMENT_DIR = ROOT / "mod/src/main/resources/data/understory/understory_content/placements"
 # 検証用override rootは正典対象外
-LINT_SCOPES = ("TX-00-", "TX-01-", "TX-VIL-SER")
+LINT_SCOPES = ("TX-00-", "TX-01-", "TX-02-", "TX-VIL-SER")
 # v1で書物lint（lore_pages）の対象とする正典種別。
 BOOK_TYPES = {"書物", "紙片", "レコード", "フレーバー"}
 # placements（配置JSON）で実装される正典種別の接頭辞。落書き=環境文字、拾得物=salvage object。
@@ -51,11 +51,20 @@ KNOWN_UNCOVERED_IDS = {
     "TX-VIL-SER06": "鍛冶師は第4章の救出対象——将来章スコープ",
     "TX-VIL-SER07": "歌姫は救出対象が将来章の存在——将来章スコープ",
     "TX-VIL-SER11": "原案の守の村出現スポーン（「拾う」結末後）が未実装（Issue #354で追跡）",
+    "TX-02-F11": "boss貨物室のP3揭示はC2-05の開封/boss実装で供給する",
+    "TX-02-SER01": "灯台守救出直後の会話はC2-05/C2-06の救出実装で供給する",
+    "TX-02-SER02": "救出後の村手紙屋はC2-06以降の村生活実装で供給する",
+    "TX-02-NOMI01": "救出後の語りはC2-06以降の救出実装で供給する",
+    "TX-02-NOMI02": "章クリア時の予告頁はC2-06の結末実装で供給する",
+    "TX-02-NOMI03": "戻り郵便区画での語りはC2-06以降の語り実装で供給する",
+    "TX-02-FLV02": "素材アイテムの代表flavor表示はC2-09の仕上げで供給する",
+    "TX-02-END00": "結末綴じ画面の項名はC2-06の結末実装で供給する",
 }
 # lore_pagesに載らない正典IDの実装場所を手動で登録する正本（自転車棚ではなく実装済みの事実の台帳）。
 # key: TX-ID, value: 実装場所の説明。ここにあるIDはcanon-missing-implの対象から外れる。
 MANUAL_IMPL_REGISTRY = {
     "TX-01-F07": "結末綴じの器——blank_final_page機構（chapter01_schemaのfinal_page/結末ライフサイクル）で実装",
+    "TX-02-LET01": "守の家の滞留便——tx02_let01_king_letter環境文字で実装",
 }
 
 # 正典の叙述を根拠に持つが正典台帳の独立行ではない実装（impl-extra）。canon_idは付けず、
@@ -68,7 +77,9 @@ IMPL_EXTRA_REGISTRY = {
 
 # 正典にあるのに実装がないことが判明している行。lintは報告するがfailにしない——
 # 未実装コンテンツの追加はlint PRのスコープ外のため、個別Issueで追跡する honesty 機構。
-KNOWN_CANON_GAPS = {}
+KNOWN_CANON_GAPS = {
+    "TX-02-F11": "boss貨物室のP3揭示はC2-05の開封/boss実装で供給する",
+}
 
 # 本文が正典と一致しないが既知として追跡するもの。lintは報告するがfailにしない。
 # 解消は個別Issueで行う——lint PRで黙ってゲーム内文章を書き換えないための honesty 機構。

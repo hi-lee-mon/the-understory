@@ -346,14 +346,9 @@ public final class L1TrashBinService {
         if (kind == DiscardSiteService.DiscardObjectKind.GARBAGE) {
             return "";
         }
-        if (stack.is(Items.PAPER)
-                || stack.is(Items.BOOK)
-                || stack.is(Items.WRITABLE_BOOK)
-                || stack.is(Items.WRITTEN_BOOK)
-                || stack.is(Items.NAME_TAG)
-                || stack.is(Items.MAP)
-                || stack.is(Items.FILLED_MAP)) {
-            return "chapter02_unread_harbor";
+        var affinityRule = com.understory.discard.ChapterAffinityService.ruleFor(stack);
+        if (affinityRule.isPresent()) {
+            return affinityRule.orElseThrow().chapter();
         }
         if (stack.is(ItemTags.SAPLINGS)
                 || stack.is(ItemTags.FLOWERS)

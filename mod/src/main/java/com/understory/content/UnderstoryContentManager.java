@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import com.understory.TheUnderstory;
+import com.understory.content.ContentDefinitions.ChapterAffinityRulesDefinition;
 import com.understory.content.ContentDefinitions.ChapterDefinition;
 import com.understory.content.ContentDefinitions.GuidanceChannelDefinition;
 import com.understory.content.ContentDefinitions.LorePageDefinition;
@@ -26,7 +27,10 @@ import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 
+import java.io.IOException;
+import java.io.Reader;
 import java.util.HashMap;
+import java.util.List;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -95,6 +99,10 @@ public final class UnderstoryContentManager {
         return data.lootTables();
     }
 
+    public static ChapterAffinityRulesDefinition affinityRules() {
+        return data.affinityRules();
+    }
+
     public static ContentDefinitions.LootTableDefinition lootTable(ResourceLocation id) {
         return data.lootTables().get(id);
     }
@@ -150,8 +158,10 @@ public final class UnderstoryContentManager {
             Map<ResourceLocation, ReefLayoutDefinition> reefLayouts,
             Map<ResourceLocation, StructureTemplateDefinition> structureTemplates,
             Map<ResourceLocation, ContentDefinitions.LootTableDefinition> lootTables,
+            ChapterAffinityRulesDefinition affinityRules,
             PlacementIndex placementIndex) {
-        private static final ContentData EMPTY = new ContentData(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), PlacementIndex.EMPTY);
+        private static final ContentData EMPTY = new ContentData(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
+                new ChapterAffinityRulesDefinition(0, List.of(), Map.of()), PlacementIndex.EMPTY);
     }
 
     private record Prepared(Map<String, Map<ResourceLocation, JsonElement>> raw) {
@@ -178,6 +188,17 @@ public final class UnderstoryContentManager {
             }
             scan(resourceManager, "reef_layouts", raw);
             scan(resourceManager, "structure_templates", raw);
+            Map<ResourceLocation, JsonElement> affinityRaw = new HashMap<>();
+            ResourceLocation affinityId = ResourceLocation.fromNamespaceAndPath("understory", "chapter_affinity_rules");
+            resourceManager.getResource(ResourceLocation.fromNamespaceAndPath("understory", ROOT + "/chapter_affinity_rules.json"))
+                    .ifPresent(resource -> {
+                        try (Reader reader = resource.openAsReader()) {
+                            affinityRaw.put(affinityId, GSON.fromJson(reader, JsonElement.class));
+                        } catch (IOException exception) {
+                            throw new IllegalStateException("chapter_affinity_rules.jsonを読めません", exception);
+                        }
+                    });
+            raw.put("chapter_affinity_rules", affinityRaw);
             return new Prepared(raw);
         }
 
@@ -261,6 +282,11 @@ public final class UnderstoryContentManager {
             Map<ResourceLocation, ContentDefinitions.LootTableDefinition> lootTables = decode(
                     prepared.raw().getOrDefault("loot_tables", Map.of()), ContentDefinitions.LootTableDefinition.CODEC);
             validateLootTables(lootTables, placements, chapters, lorePages);
+            ChapterAffinityRulesDefinition affinityRules = decode(
+                    prepared.raw().getOrDefault("chapter_affinity_rules", Map.of()), ChapterAffinityRulesDefinition.CODEC)
+                    .getOrDefault(ResourceLocation.fromNamespaceAndPath("understory", "chapter_affinity_rules"),
+                            new ChapterAffinityRulesDefinition(0, List.of(), Map.of()));
+            validateAffinityRules(affinityRules, reefLayouts, chapters);
             ContentData loaded = new ContentData(
                     chapters,
                     lorePages,
@@ -272,6 +298,7 @@ public final class UnderstoryContentManager {
                     reefLayouts,
                     structureTemplates,
                     lootTables,
+                    affinityRules,
                     PlacementIndex.build(placements, reefLayouts));
             data = loaded;
             TheUnderstory.LOGGER.info(
@@ -748,6 +775,76 @@ public final class UnderstoryContentManager {
                         throw new IllegalStateException("salvage_object の anchor が未定義です: " + entry.getKey() + " anchor=" + anchor.reef() + "/" + anchor.name());
                     }
                 });
+            }
+        }
+
+        private static void validateAffinityRules(
+                ChapterAffinityRulesDefinition definition,
+                Map<ResourceLocation, ReefLayoutDefinition> reefLayouts,
+                Map<ResourceLocation, ChapterDefinition> chapters) {
+            if (definition.rules().isEmpty() && definition.destinations().isEmpty()) {
+                return;
+            }
+            if (definition.schemaVersion() != 1) {
+                throw new IllegalStateException("chapter_affinity_rulesのschema_versionは1です: " + definition.schemaVersion());
+            }
+            Set<String> ruleIds = new HashSet<>();
+            for (ChapterAffinityRulesDefinition.AffinityRule rule : definition.rules()) {
+                if (!ruleIds.add(rule.id())) {
+                    throw new IllegalStateException("chapter_affinity_rulesのrule idが重複しています: " + rule.id());
+                }
+                if (!definition.destinations().containsKey(rule.destination())) {
+                    throw new IllegalStateException("chapter_affinity_rulesのdestinationが未定義です: " + rule.destination());
+                }
+                boolean chapterKnown = chapters.values().stream().anyMatch(chapter -> chapter.canonicalId().equals(rule.chapter()));
+                if (!chapterKnown) {
+                    throw new IllegalStateException("chapter_affinity_rulesのchapterが未定義です: " + rule.chapter());
+                }
+                for (String itemId : rule.match().itemIds()) {
+                    if (ResourceLocation.tryParse(itemId) == null) {
+                        throw new IllegalStateException("chapter_affinity_rulesのitem_idがResourceLocationではありません: " + itemId);
+                    }
+                }
+                for (String itemTag : rule.match().itemTags()) {
+                    if (ResourceLocation.tryParse(itemTag) == null) {
+                        throw new IllegalStateException("chapter_affinity_rulesのitem_tagがResourceLocationではありません: " + itemTag);
+                    }
+                }
+            }
+            for (Map.Entry<String, ChapterAffinityRulesDefinition.AffinityDestination> entry : definition.destinations().entrySet()) {
+                ChapterAffinityRulesDefinition.AffinityDestination destination = entry.getValue();
+                ReefLayoutDefinition reef = reefLayouts.get(ResourceLocation.tryParse(destination.reef()));
+                if (reef == null) {
+                    throw new IllegalStateException("chapter_affinity_rulesのreefが未定義です: " + entry.getKey() + " reef=" + destination.reef());
+                }
+                if (!Set.of("orchard", "path_corner", "stagnation").contains(destination.fallback())) {
+                    throw new IllegalStateException("chapter_affinity_rulesのfallbackが不正です: " + entry.getKey() + " fallback=" + destination.fallback());
+                }
+                Set<String> slotIds = new HashSet<>();
+                int guaranteeFirstCount = 0;
+                for (ChapterAffinityRulesDefinition.AffinitySlot slot : destination.slots()) {
+                    if (!slotIds.add(slot.id())) {
+                        throw new IllegalStateException("chapter_affinity_rulesのslot idが重複しています: " + entry.getKey() + "/" + slot.id());
+                    }
+                    if (slot.weight() <= 0) {
+                        throw new IllegalStateException("chapter_affinity_rulesのslot weightは1以上です: " + entry.getKey() + "/" + slot.id());
+                    }
+                    if (reef.anchor(slot.anchor()) == null) {
+                        throw new IllegalStateException("chapter_affinity_rulesのslot anchorが未定義です: " + entry.getKey() + "/" + slot.anchor());
+                    }
+                    if (slot.capacityPerOwner() < 0 || slot.maxPerOwner() < 0) {
+                        throw new IllegalStateException("chapter_affinity_rulesのslot容量は0以上です: " + entry.getKey() + "/" + slot.id());
+                    }
+                    if (slot.guaranteeFirst()) {
+                        guaranteeFirstCount++;
+                    }
+                }
+                if (slotIds.isEmpty()) {
+                    throw new IllegalStateException("chapter_affinity_rulesのdestinationにはslotが必要です: " + entry.getKey());
+                }
+                if (guaranteeFirstCount > 1) {
+                    throw new IllegalStateException("chapter_affinity_rulesのguarantee_firstはdestinationごとに1件までです: " + entry.getKey());
+                }
             }
         }
 

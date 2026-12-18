@@ -154,12 +154,27 @@ public final class OriginDeliveryService {
                 Optional.of(owner), ownerName, discardedLocation, originType, flavor));
 
         OriginDeliveryData data = deliveryData(player.getServer());
+        String deliveryDestination = destinationFor(snapshot, invitationBait);
+        int destinationCapacity = Integer.MAX_VALUE;
+        if (!invitationBait) {
+            var affinityRule = ChapterAffinityService.ruleFor(snapshot);
+            if (affinityRule.isPresent()) {
+                String destinationId = affinityRule.orElseThrow().destination();
+                var slot = ChapterAffinityService.selectSlot(destinationId, owner, data);
+                if (slot.isEmpty()) {
+                    TheUnderstory.LOGGER.warn("Chapter affinity delivery has no available slot: destination={} owner={}", destinationId, owner);
+                    return new EnqueueResult(false, "", OUTCOME_AGGREGATE_FALLBACK, 0, 0, snapshot.getCount());
+                }
+                deliveryDestination = ChapterAffinityService.encodeDestination(destinationId, slot.orElseThrow().id());
+                destinationCapacity = ChapterAffinityService.remainingCapacity(destinationId, slot.orElseThrow(), owner, data);
+            }
+        }
         int capacity = memoryCapacity(deviceType, namedDevice);
         int activeCount = data.countForDevice(deviceKey);
         int protectedCount = protectedActiveMemory(player.getServer(), data, deviceKey);
         // 新しい物は古い物より先に流れへ残す。保護中のmemoryだけは容量へ残したまま、
         // 残り容量へ入る個数を先に決めてから、不足分だけ古いactive memoryを個数単位でdegradeする。
-        int individualCount = Math.min(snapshot.getCount(), Math.max(0, capacity - protectedCount));
+        int individualCount = Math.min(snapshot.getCount(), Math.min(Math.max(0, capacity - protectedCount), destinationCapacity));
         if (individualCount <= 0) {
             return new EnqueueResult(false, "", OUTCOME_AGGREGATE_FALLBACK, 0, 0, snapshot.getCount());
         }
@@ -202,7 +217,7 @@ public final class OriginDeliveryService {
         record.originType = originType;
         record.flavor = flavor;
         record.invitationBait = invitationBait;
-        record.destination = destinationFor(snapshotForSave, invitationBait);
+        record.destination = deliveryDestination;
         record.deviceKey = deviceKey;
         record.deviceType = deviceType;
         record.namedDevice = namedDevice;
@@ -543,6 +558,10 @@ public final class OriginDeliveryService {
         if (level == null) {
             return false;
         }
+        var affinityDestination = ChapterAffinityService.decode(record.destination);
+        if (affinityDestination.isPresent() && isDeliverySuppressed(server, record, affinityDestination.orElseThrow())) {
+            return false;
+        }
         boolean malformed = record.ownerUuid == null || !isKnownDestination(record.destination);
         Optional<ItemStack> parsed = malformed
                 ? Optional.empty()
@@ -554,8 +573,16 @@ public final class OriginDeliveryService {
             return false;
         }
 
+        if (affinityDestination.isPresent() && affinityDestination.orElseThrow().destination().deferUntilChunkLoad()) {
+            TargetColumn column = targetColumn(record);
+            if (!level.hasChunk(column.x() >> 4, column.z() >> 4)) {
+                return false;
+            }
+        }
         BlockPos target = targetPosition(level, record);
-        level.getChunkSource().getChunk(target.getX() >> 4, target.getZ() >> 4, true);
+        if (affinityDestination.isEmpty()) {
+            level.getChunkSource().getChunk(target.getX() >> 4, target.getZ() >> 4, true);
+        }
         AABB box = new AABB(target).inflate(2.0D, 2.0D, 2.0D);
         SalvageObjectEntity entity = null;
         for (SalvageObjectEntity candidate : level.getEntitiesOfClass(SalvageObjectEntity.class, box)) {
@@ -587,7 +614,8 @@ public final class OriginDeliveryService {
     private static boolean isKnownDestination(String destination) {
         return DESTINATION_ORCHARD.equals(destination)
                 || DESTINATION_PATH_CORNER.equals(destination)
-                || DESTINATION_STAGNATION.equals(destination);
+                || DESTINATION_STAGNATION.equals(destination)
+                || ChapterAffinityService.isAffinityDestination(destination);
     }
 
     private static TargetColumn targetColumn(OriginDeliveryData.DeliveryRecord record) {
@@ -595,7 +623,11 @@ public final class OriginDeliveryService {
             BlockPos pos = BlockPos.of(record.position);
             return new TargetColumn(pos.getX(), pos.getZ());
         }
-        Position base = anchorPosition(record.destination);
+        Optional<ChapterAffinityService.DecodedDestination> affinity = ChapterAffinityService.decode(record.destination);
+        Position base = affinity.map(value -> affinityAnchorPosition(value)).orElseGet(() -> anchorPosition(record.destination));
+        if (affinity.isPresent()) {
+            return new TargetColumn(base.x(), base.z());
+        }
         int index = Math.max(0, record.sequence - 1);
         if (DESTINATION_ORCHARD.equals(record.destination)) {
             double angle = index * 2.399963D;
@@ -622,6 +654,13 @@ public final class OriginDeliveryService {
     }
 
     private static BlockPos targetPosition(ServerLevel level, OriginDeliveryData.DeliveryRecord record) {
+        Optional<ChapterAffinityService.DecodedDestination> affinity = ChapterAffinityService.decode(record.destination);
+        if (affinity.isPresent()) {
+            if (record.hasPosition) {
+                return BlockPos.of(record.position);
+            }
+            return affinityTargetPosition(level, affinity.orElseThrow(), record);
+        }
         TargetColumn column = targetColumn(record);
         level.getChunkSource().getChunk(column.x() >> 4, column.z() >> 4, true);
         int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.x(), column.z());
@@ -636,6 +675,74 @@ public final class OriginDeliveryService {
             surfaceY--;
         }
         return new BlockPos(column.x(), Math.max(level.getMinBuildHeight() + 1, surfaceY), column.z());
+    }
+
+    private static boolean isDeliverySuppressed(
+            MinecraftServer server,
+            OriginDeliveryData.DeliveryRecord record,
+            ChapterAffinityService.DecodedDestination decoded) {
+        Position probe;
+        if (record.hasPosition) {
+            BlockPos pos = BlockPos.of(record.position);
+            probe = new Position(pos.getX(), pos.getY(), pos.getZ());
+        } else {
+            probe = affinityAnchorPosition(decoded);
+        }
+        return com.understory.chapter.ChapterGateService.isContentSuppressed(server, decoded.destinationId(), probe);
+    }
+
+    private static Position affinityAnchorPosition(ChapterAffinityService.DecodedDestination decoded) {
+        ResourceLocation reefId = ResourceLocation.tryParse(decoded.destination().reef());
+        ReefLayoutDefinition reef = reefId == null ? null : UnderstoryContentManager.reefLayout(reefId);
+        if (reef == null) {
+            throw new IllegalStateException("章アフィニティ配達先の環礁配置表がありません: " + decoded.destination().reef());
+        }
+        LayoutAnchor anchor = reef.anchor(decoded.slot().anchor());
+        if (anchor == null) {
+            throw new IllegalStateException("章アフィニティ配達先のアンカーがありません: " + decoded.slot().anchor());
+        }
+        return anchor.position();
+    }
+
+    /**
+     * slot anchorを正本にし、既存実体やブロックと重なる時だけ近傍へずらす。
+     * 探索順は座標だけで決まり、ワールド乱数や時刻へ依存しない。
+     */
+    private static BlockPos affinityTargetPosition(
+            ServerLevel level,
+            ChapterAffinityService.DecodedDestination decoded,
+            OriginDeliveryData.DeliveryRecord record) {
+        Position anchor = affinityAnchorPosition(decoded);
+        int radius = 7;
+        for (int range = 0; range <= radius; range++) {
+            for (int dx = -range; dx <= range; dx++) {
+                for (int dz = -range; dz <= range; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != range) {
+                        continue;
+                    }
+                    for (int dy = 0; dy <= 2; dy++) {
+                        BlockPos candidate = new BlockPos(anchor.x() + dx, anchor.y() + dy, anchor.z() + dz);
+                        if (isAffinityPositionFree(level, candidate)) {
+                            return candidate;
+                        }
+                    }
+                    for (int dy = 1; dy <= 2; dy++) {
+                        BlockPos candidate = new BlockPos(anchor.x() + dx, anchor.y() - dy, anchor.z() + dz);
+                        if (isAffinityPositionFree(level, candidate)) {
+                            return candidate;
+                        }
+                    }
+                }
+            }
+        }
+        throw new IllegalStateException("章アフィニティ配達slotに空きがありません: " + decoded.destinationId() + "/" + decoded.slot().id());
+    }
+
+    private static boolean isAffinityPositionFree(ServerLevel level, BlockPos pos) {
+        if (!level.isEmptyBlock(pos) && !level.getBlockState(pos).canBeReplaced()) {
+            return false;
+        }
+        return level.getEntitiesOfClass(SalvageObjectEntity.class, new AABB(pos).inflate(0.35D, 0.35D, 0.35D)).isEmpty();
     }
 
     private static boolean isArtificialSupport(net.minecraft.world.level.block.state.BlockState state) {
