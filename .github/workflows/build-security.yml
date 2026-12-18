@@ -69,6 +69,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           UNDERSTORY_EVENT_NAME: ${{ github.event_name }}
           UNDERSTORY_REPOSITORY: ${{ github.repository }}
+          UNDERSTORY_COMMIT_SHA: ${{ github.sha }}
           UNDERSTORY_PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           set -euo pipefail
@@ -79,18 +80,29 @@ jobs:
           body="${UNDERSTORY_PR_BODY:-}"
           if [ "${UNDERSTORY_EVENT_NAME}" = "push" ]; then
             body="$commit_body"
-            pr_number=""
-            if [[ "$subject" =~ \(#([0-9]+)\)[[:space:]]*$ ]]; then
-              pr_number="${BASH_REMATCH[1]}"
-            elif [[ "$subject" =~ ^Merge\ pull\ request\ #([0-9]+)([[:space:]]|$) ]]; then
-              pr_number="${BASH_REMATCH[1]}"
-            fi
-            if [ -n "$pr_number" ]; then
-              if resolved="$(gh api "repos/${UNDERSTORY_REPOSITORY}/pulls/${pr_number}" --jq .body 2>/dev/null)"; then
-                body="$resolved"
-              else
-                echo "schema regression body resolver warning: PR #${pr_number} の本文取得に失敗したためcommit messageへfallbackします" >&2
+            resolved=""
+            if [ -n "${UNDERSTORY_COMMIT_SHA:-}" ]; then
+              if associated="$(gh api "repos/${UNDERSTORY_REPOSITORY}/commits/${UNDERSTORY_COMMIT_SHA}/pulls" --jq '.[0].body // empty' 2>/dev/null)" && [ -n "$associated" ]; then
+                resolved="$associated"
               fi
+            fi
+            if [ -z "$resolved" ]; then
+              pr_number=""
+              if [[ "$subject" =~ \(#([0-9]+)\)[[:space:]]*$ ]]; then
+                pr_number="${BASH_REMATCH[1]}"
+              elif [[ "$subject" =~ ^Merge\ pull\ request\ #([0-9]+)([[:space:]]|$) ]]; then
+                pr_number="${BASH_REMATCH[1]}"
+              fi
+              if [ -n "$pr_number" ]; then
+                if by_number="$(gh api "repos/${UNDERSTORY_REPOSITORY}/pulls/${pr_number}" --jq .body 2>/dev/null)"; then
+                  resolved="$by_number"
+                else
+                  echo "schema regression body resolver warning: PR #${pr_number} の本文取得に失敗したためcommit messageへfallbackします" >&2
+                fi
+              fi
+            fi
+            if [ -n "$resolved" ]; then
+              body="$resolved"
             fi
           fi
           delimiter="schema-evidence-${GITHUB_RUN_ID}-${RANDOM}-${RANDOM}"

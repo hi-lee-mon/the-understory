@@ -254,6 +254,7 @@
 - [ ] **E37 代替起動経路は実コマンドと発火を照合したか**：wrapperを外した独自起動で、devlaunch main・classpath・modFolders・VERIFY propertyのどれかを欠いていないか。実プロセスcmdlineとsuite発火の両方で確認するか（既出事例：#339 java直接起動でclasspathとVERIFY propertyの再現漏れを検出）
 - [ ] **E38 fresh entityの即時lookupを前提にしていないか**：`addFreshEntity`直後に`getEntity`/`getEntities`で見える前提を置いていないか。entity lookupで見えるまで検証開始を待つか（既出事例：#339全件回帰でVS-31のprepared dropがlookup不可視のままmissingになった）
 - [ ] **E39 並列化見積もりはCPU飽和を測っているか**：直列1processがすでに複数コアを使う処理を、worker数だけで線形に速くなると見積もっていないか。`time`のuser timeやCPU制限下の計測で総CPU時間を確認し、worker数を増やすよりCPU削減が必要かを分けるか（既出事例：#339で検証server startup自体が4コアをほぼ使い切り、workers4はworkers2より悪化した）
+- [ ] **E40 CI秘密情報をPR checkoutコードへ渡していないか**：workflowが `GH_TOKEN` 等の秘密情報をenvへ載せたまま、checkout済みのscriptやbuildコードを実行していないか。認証が必要な外部API呼び出しはworkflow inlineのtrusted部分へ留めるか、少なくともtokenを必要とするstepからPR由来コードを排除するか（既出事例：#380実装レビューで、PR本文解決scriptへGH_TOKENを渡す初案を検出）
 
 
 ## U. 画面・UI（画面系PRでは必須——HG-0109c）
@@ -464,3 +465,4 @@
 | D150 新規環礁関係値の座標照合漏れ | #372全件回帰で検出した、港→広場/鉱山のrelation距離・方位が実中心座標へ追随しない型。距離と方位は中心座標から再計算しVS-06で全件照合する | 2026-12-17 |
 | D151 状態だけで変わる実体可視性のtracking再評価漏れ | #374実装レビューで検出した、取得状態だけを変えても静止実体が既tracking clientへ残りうる型。状態変更直後に接続済みplayerのtrackingを再評価するかspawn/despawnを正本にする | 2026-12-17 |
 | D152 後方互換fixtureの旧状態再現漏れ | #374実装レビューで検出した、helperのcomponent保持仕様でstale fixtureが新状態のままになり昇格検証が恒真化する型。fixture前提値または明示構築で止める | 2026-12-17 |
+| E40 CI秘密情報のPRコード露出 | #380実装レビューで検出した、GH_TOKENを載せたstepでcheckout済みscriptを実行する型。token使用はworkflow inlineのtrusted部分へ留める | 2026-12-18 |

@@ -24,16 +24,31 @@ resolve_body() {
 
   local subject="${UNDERSTORY_SUBJECT:-}"
   local commit_body="${UNDERSTORY_COMMIT_BODY:-}"
-  local pr_number
-  pr_number="$(extract_pr_number "$subject")"
-  if [ -n "$pr_number" ] && [ -n "${GH_TOKEN:-}" ] && [ -n "${UNDERSTORY_REPOSITORY:-}" ] && command -v gh >/dev/null 2>&1; then
-    if body="$(gh api "repos/${UNDERSTORY_REPOSITORY}/pulls/${pr_number}" --jq .body 2>/dev/null)"; then
-      printf '%s' "$body"
-      return 0
+  local commit_sha="${UNDERSTORY_COMMIT_SHA:-}"
+  local resolved=""
+  if [ -n "$commit_sha" ] && [ -n "${GH_TOKEN:-}" ] && [ -n "${UNDERSTORY_REPOSITORY:-}" ] && command -v gh >/dev/null 2>&1; then
+    if associated="$(gh api "repos/${UNDERSTORY_REPOSITORY}/commits/${commit_sha}/pulls" --jq '.[0].body // empty' 2>/dev/null)" && [ -n "$associated" ]; then
+      resolved="$associated"
     fi
-    echo "schema regression body resolver warning: PR #${pr_number} の本文取得に失敗したためcommit messageへfallbackします" >&2
   fi
-  printf '%s' "$commit_body"
+
+  local pr_number=""
+  if [ -z "$resolved" ]; then
+    pr_number="$(extract_pr_number "$subject")"
+    if [ -n "$pr_number" ] && [ -n "${GH_TOKEN:-}" ] && [ -n "${UNDERSTORY_REPOSITORY:-}" ] && command -v gh >/dev/null 2>&1; then
+      if by_number="$(gh api "repos/${UNDERSTORY_REPOSITORY}/pulls/${pr_number}" --jq .body 2>/dev/null)"; then
+        resolved="$by_number"
+      else
+        echo "schema regression body resolver warning: PR #${pr_number} の本文取得に失敗したためcommit messageへfallbackします" >&2
+      fi
+    fi
+  fi
+
+  if [ -n "$resolved" ]; then
+    printf '%s' "$resolved"
+  else
+    printf '%s' "$commit_body"
+  fi
 }
 
 selftest() {
@@ -49,8 +64,19 @@ if [ "${MOCK_GH_FAIL:-}" = "1" ]; then
   exit 1
 fi
 if [ "${1:-}" = "api" ]; then
-  printf '全件回帰実施: fixture\n'
-  exit 0
+  case "${2:-}" in
+    */commits/sha-associated/pulls)
+      printf '全件回帰実施: associated fixture\n'
+      exit 0
+      ;;
+    */commits/sha-no-pr/pulls)
+      exit 0
+      ;;
+    */pulls/123)
+      printf '全件回帰実施: number fixture\n'
+      exit 0
+      ;;
+  esac
 fi
 exit 1
 EOF
@@ -91,18 +117,33 @@ EOF
 
   got="$(UNDERSTORY_EVENT_NAME=push \
     UNDERSTORY_REPOSITORY=owner/repo \
-    UNDERSTORY_SUBJECT='変更タイトル (#123)' \
+    UNDERSTORY_COMMIT_SHA=sha-associated \
+    UNDERSTORY_SUBJECT='direct-looking subject' \
     UNDERSTORY_COMMIT_BODY='fallback must not win' \
     GH_TOKEN=fixture \
     PATH="$tmpdir/bin:$PATH" \
     resolve_body)"
-  if [ "$got" != '全件回帰実施: fixture' ]; then
-    echo "selftest failed: push did not resolve associated PR body: '$got'" >&2
+  if [ "$got" != '全件回帰実施: associated fixture' ]; then
+    echo "selftest failed: push did not resolve commit-associated PR body: '$got'" >&2
     failures=$((failures + 1))
   fi
 
   got="$(UNDERSTORY_EVENT_NAME=push \
     UNDERSTORY_REPOSITORY=owner/repo \
+    UNDERSTORY_COMMIT_SHA=sha-no-pr \
+    UNDERSTORY_SUBJECT='変更タイトル (#123)' \
+    UNDERSTORY_COMMIT_BODY='fallback must not win' \
+    GH_TOKEN=fixture \
+    PATH="$tmpdir/bin:$PATH" \
+    resolve_body)"
+  if [ "$got" != '全件回帰実施: number fixture' ]; then
+    echo "selftest failed: push did not resolve PR body by subject number: '$got'" >&2
+    failures=$((failures + 1))
+  fi
+
+  got="$(UNDERSTORY_EVENT_NAME=push \
+    UNDERSTORY_REPOSITORY=owner/repo \
+    UNDERSTORY_COMMIT_SHA=sha-no-pr \
     UNDERSTORY_SUBJECT='変更タイトル (#123)' \
     UNDERSTORY_COMMIT_BODY=$'fallback\n全件回帰実施' \
     GH_TOKEN=fixture \
@@ -129,7 +170,7 @@ EOF
   if [ "$failures" -ne 0 ]; then
     return 1
   fi
-  echo "schema regression body resolver selftest passed: PR-number extraction, PR lookup, pull_request passthrough, and direct-push fallback are verified"
+  echo "schema regression body resolver selftest passed: commit-associated lookup, PR-number extraction/fallback, pull_request passthrough, and direct-push fallback are verified"
 }
 
 if [ "${1:-}" = "selftest" ]; then
