@@ -1358,8 +1358,8 @@ def validate_chapter_fog_rules(content_root: Path, chapters, reefs, registered_i
             continue
         unknown_keys(mob, FOG_MOB_KEYS, label + "/mob", errors)
         require_keys(mob, {"entity_id", "hp"}, label + "/mob", errors)
-        if not valid_resource(mob.get("entity_id", "")):
-            errors.append(f"{label}/mob: entity_idがResourceLocationではありません")
+        if mob.get("entity_id", "") != "understory:unread_character":
+            errors.append(f"{label}/mob: entity_idは現行understory:unread_characterが必要です")
         numeric_positive = ("hp", "contact_damage")
         for key in numeric_positive:
             if not isinstance(mob.get(key, 2.0), (int, float)) or mob.get(key, 2.0) <= 0:

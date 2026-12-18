@@ -953,8 +953,8 @@ public final class UnderstoryContentManager {
                     }
                 }
                 ChapterFogRulesDefinition.FogMob mob = fog.mob();
-                if (ResourceLocation.tryParse(mob.entityId()) == null) {
-                    throw new IllegalStateException("chapter_fog_rulesのmob entity_idがResourceLocationではありません: " + chapterId);
+                if (!"understory:unread_character".equals(mob.entityId())) {
+                    throw new IllegalStateException("chapter_fog_rulesのmob entity_idは現行understory:unread_characterです: " + chapterId);
                 }
                 if (mob.hp() <= 0.0D || mob.groupMin() < 1 || mob.groupMax() < mob.groupMin()
                         || mob.molderGroupBonus() < 0 || mob.contactDamage() <= 0.0D

@@ -80,8 +80,10 @@ public final class LetterOpeningService {
             playPaperSound(player, letter, 0.25F);
         }
         if (elapsed % 8 == 0) {
-            player.serverLevel().sendParticles(ParticleTypes.POOF,
-                    letter.getX(), letter.getY() + 0.12D, letter.getZ(), 1, 0.05D, 0.02D, 0.05D, 0.005D);
+            player.serverLevel().sendParticles(
+                    new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM,
+                            new ItemStack(com.understory.item.UnderstoryItems.UNREAD_LETTER.get())),
+                    letter.getX(), letter.getY() + 0.12D, letter.getZ(), 2, 0.05D, 0.02D, 0.05D, 0.005D);
         }
         if (elapsed >= REQUIRED_TICKS) {
             SESSIONS.remove(player.getUUID());

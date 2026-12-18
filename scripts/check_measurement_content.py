@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """HG-0107d measurement content lint。
 
-`measurement_triggers/*.json` が docs/40 §1.3 の26 M-IDと過不足なく一致すること、
+`measurement_triggers/*.json` が docs/40 §1.3 のcanonical 26 M-IDを必須とし、実装済み章の追加M-IDをowner規則付きで許すこと、
 `measurement_item_pickup_map.json` が本番salvage_object配置を網羅することを検査する。
 """
 
@@ -241,7 +241,7 @@ def check() -> int:
             print(f"FAIL {error}", file=sys.stderr)
         print(f"measurement content check failed errors={len(errors)}", file=sys.stderr)
         return 1
-    print("measurement content check passed: 26 M-ID triggers, pickup map, and sound catalog are consistent")
+    print("measurement content check passed: canonical 26 M-ID triggers, implemented chapter extras, pickup map, and sound catalog are consistent")
     return 0
 
 

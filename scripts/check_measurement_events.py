@@ -269,7 +269,7 @@ def check() -> int:
         "measurement event check passed: "
         f"{EXPECTED_EVENTS} events classified implemented={counts['implemented']} "
         f"manual={counts['manual']} justified_deferred={counts['justified_deferred']}; "
-        "client echo whitelist and 26 M-ID trigger table are consistent"
+        "client echo whitelist and canonical 26 M-ID plus implemented chapter trigger table are consistent"
     )
     return 0
 
