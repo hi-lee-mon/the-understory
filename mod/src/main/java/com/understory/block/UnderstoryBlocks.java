@@ -97,7 +97,8 @@ public final class UnderstoryBlocks {
             "sealed_mail_cargo",
             BlockBehaviour.Properties.of()
                     .mapColor(MapColor.SNOW)
-                    .strength(2.0F, 6.0F)
+                    .strength(-1.0F, 3600000.0F)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
                     .sound(SoundType.WOOL));
 
     /** VS-26：結末Aの農園へ植わる満月の実系作物。骨格なので成長経済は持たない。 */

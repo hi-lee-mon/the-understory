@@ -256,12 +256,18 @@ public final class Vs56UnreadShipBossVerification {
             data = UnreadShipEncounterService.data(server);
             data.addParticipant(PLAYER);
             data.state(UnreadShipEncounterData.EncounterState.P2);
-            for (int i = 0; i < 8; i++) {
+            for (int i = 0; i < 7; i++) {
                 data.addSupplyLetter(new UnreadShipEncounterData.SupplyLetter(UUID.randomUUID(),
                         deckPos().getX(), deckPos().getY(), deckPos().getZ(), 1));
             }
-            data.waveTicksRemaining(1);
-            advance(2);
+            data.waveTicksRemaining(2);
+            advance(1);
+            check.expect(data.waveTicksRemaining() == 1,
+                    "backpressure閾値は乱数3枚waveでなく最大4枚wave基準で、7/8ではwave countdownを止めない ticks="
+                            + data.waveTicksRemaining());
+            data.addSupplyLetter(new UnreadShipEncounterData.SupplyLetter(UUID.randomUUID(),
+                    deckPos().getX(), deckPos().getY(), deckPos().getZ(), 1));
+            advance(1);
             check.expect(data.waveIndex() == 0 && data.waveTicksRemaining() == 60,
                     "着地済み未開封が2波閾値へ達するとwaveを出さず3秒の安全間隔へ保持する ticks=" + data.waveTicksRemaining());
             data.clearSupplyLetters();
@@ -328,6 +334,26 @@ public final class Vs56UnreadShipBossVerification {
             removePlayer(first);
             resetEncounter();
             cleanupEncounterEntities();
+
+            data.state(UnreadShipEncounterData.EncounterState.P2);
+            advance(1);
+            while (data.p1Progress() < data.p1RequirementCache()) {
+                data.incrementProgress(UnreadShipEncounterData.EncounterState.P1);
+            }
+            first = addPlayer(PLAYER, "vs56_completed_phase_join");
+            first.setPos(deckPos().getX() + 0.5D, deckPos().getY() + 1.0D, deckPos().getZ() + 0.5D);
+            advance(2);
+            second = addPlayer(SECOND, "vs56_completed_phase_late_join");
+            second.setPos(deckPos().getX() + 0.5D, deckPos().getY() + 1.0D, deckPos().getZ() + 0.5D);
+            advance(2);
+            check.expect(data.p1RequirementCache() == 15 && data.p2RequirementCache() == 23
+                            && countEntities(ShipArmorLetterEntity.class) == 8,
+                    "完了済みP1後の途中参加ではphaseを巻き戻さず残り装甲比へだけ人数係数を効かせる armor="
+                            + countEntities(ShipArmorLetterEntity.class));
+            removePlayer(second);
+            removePlayer(first);
+            resetEncounter();
+            cleanupEncounterEntities();
             resetChapterRecords();
         }
 
@@ -377,6 +403,10 @@ public final class Vs56UnreadShipBossVerification {
                     "unlock後のarena進入でbossがENGAGEDへ起動し参加者とcoreを作る");
             check.expect(cargoBlockadeCount() > 0,
                     "P3前は物理的なsealed_mail_cargoが貨物室入口を塞ぐ count=" + cargoBlockadeCount());
+            var sealedState = com.understory.block.UnderstoryBlocks.SEALED_MAIL_CARGO.get().defaultBlockState();
+            check.expect(sealedState.getBlock().getExplosionResistance() >= 3600000.0F
+                            && sealedState.getPistonPushReaction() == net.minecraft.world.level.material.PushReaction.BLOCK,
+                    "貨物封鎖は爆発とpistonでも外れない物理blockである");
             int walkableLandings = 0;
             for (ReefLayoutDefinitions.LayoutAnchor anchor : layout().anchors()) {
                 if (!anchor.name().startsWith("ship_wave_landing_")) {

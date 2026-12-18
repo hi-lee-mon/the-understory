@@ -288,10 +288,15 @@ public final class UnreadShipEncounterService {
     }
 
     private static boolean isBackpressured(ServerLevel level, UnreadShipEncounterData data) {
-        int waveSize = scaledWaveSize(data, new Random(data.waveSeed() + (data.waveIndex() + 1L) * 7919L));
-        int threshold = Math.max(1, waveSize * 2);
+        int threshold = Math.max(1, scaledMaxWaveSize(data) * 2);
         int active = data.supplyLetters().size() + countBossProjectiles(level);
         return active >= threshold;
+    }
+
+    /** backpressureは実際に出た乱数枚数ではなく、現行倍率での最大1波4×係数を見る。 */
+    private static int scaledMaxWaveSize(UnreadShipEncounterData data) {
+        double factor = 1.0D + 0.5D * Math.max(0, data.maxParticipants() - 1);
+        return Math.max(1, (int) Math.ceil(4.0D * factor));
     }
 
     private static int countBossProjectiles(ServerLevel level) {
@@ -1004,6 +1009,36 @@ public final class UnreadShipEncounterService {
         }
     }
 
+    /** 途中参加で要求が増えても、完了済みphaseは巻き戻さず残り装甲比へ数える。 */
+    private static int effectiveArmorProgress(UnreadShipEncounterData data) {
+        EncounterState effectiveState = data.state() == EncounterState.INTERMISSION ? data.pausedState() : data.state();
+        int progress = 0;
+        progress += stateAtOrAfter(effectiveState, EncounterState.P2)
+                ? data.p1RequirementCache()
+                : Math.min(data.p1Progress(), data.p1RequirementCache());
+        progress += stateAtOrAfter(effectiveState, EncounterState.P3_OPEN)
+                ? data.p2RequirementCache()
+                : Math.min(data.p2Progress(), data.p2RequirementCache());
+        return progress;
+    }
+
+    private static boolean stateAtOrAfter(EncounterState state, EncounterState threshold) {
+        return stateOrder(state) >= stateOrder(threshold);
+    }
+
+    private static int stateOrder(EncounterState state) {
+        return switch (state) {
+            case IDLE -> 0;
+            case ENGAGED -> 1;
+            case P1 -> 2;
+            case P2 -> 3;
+            case P3_OPEN -> 4;
+            case DELIVERABLE -> 5;
+            case COMPLETED -> 6;
+            case INTERMISSION -> 0;
+        };
+    }
+
     private static void reconcileArmorVisuals(ServerLevel level, UnreadShipEncounterData data) {
         // 通常は40tick間隔だが、開始/phase遷移/再起動再構成直後は見た目の空白を作らず即時へ合わせる。
         if (level.getGameTime() % 40L != 0L && data.stateTicks() >= 40) {
@@ -1012,7 +1047,7 @@ public final class UnreadShipEncounterService {
         int desired = 0;
         if (data.state() == EncounterState.ENGAGED || data.state() == EncounterState.P1 || data.state() == EncounterState.P2) {
             int total = data.p1RequirementCache() + data.p2RequirementCache();
-            int progress = data.p1Progress() + data.p2Progress();
+            int progress = effectiveArmorProgress(data);
             double remaining = Math.max(0.0D, 1.0D - progress / (double) Math.max(1, total));
             desired = (int) Math.ceil(ARMOR_VISUAL_COUNT * remaining);
         }
@@ -1072,6 +1107,9 @@ public final class UnreadShipEncounterService {
             double x = centerX + sideX * sideSign * distance;
             double z = centerZ + sideZ * sideSign * distance;
             BlockPos pos = BlockPos.containing(x, scanY, z);
+            if (!level.isLoaded(pos) || !level.isLoaded(pos.above())) {
+                continue;
+            }
             boolean solid = level.getBlockState(pos).isSolid() || level.getBlockState(pos.above()).isSolid();
             if (solid) {
                 foundHull = true;
@@ -1114,7 +1152,7 @@ public final class UnreadShipEncounterService {
             return;
         }
         int total = data.p1RequirementCache() + data.p2RequirementCache();
-        int progress = data.p1Progress() + data.p2Progress();
+        int progress = effectiveArmorProgress(data);
         armorBar.setProgress(Math.max(0.0F, 1.0F - progress / (float) Math.max(1, total)));
         ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         List<ServerPlayer> recipients = level == null ? List.of() : audience(server, level, data);
