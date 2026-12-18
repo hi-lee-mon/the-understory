@@ -621,6 +621,14 @@ def make_harbor_ship_piece(kind):
                 width *= min(1.0, 0.35 + u / max_u * 0.9)
             elif kind == "harbor_ship_stern":
                 width *= min(1.0, 0.35 + (max_u - u) / max_u * 0.9)
+            # 物理分割の所有境界。斜めship軸uをpiece中心間の中点で切り、
+            # bboxは重なっても実blockはどちらか一方だけが置く。
+            if kind == "harbor_ship_bow" and u >= 25.75:
+                continue
+            if kind == "harbor_ship_mid" and (u < 8.75 or u >= 30.0):
+                continue
+            if kind == "harbor_ship_stern" and u < 4.5:
+                continue
             av = abs(v)
             if av > width:
                 continue
@@ -689,7 +697,8 @@ def make_harbor_ship_piece(kind):
 
 def make_harbor_ship_mast():
     t = Template(9, 40, 9)
-    box(t, 4, 0, 4, 4, 35, 4, "minecraft:dark_oak_log")
+    # 甲板へ食い込む最下端はmidpieceへ任せ、y1から立てる。piece順へ依存する重複書き込みを避ける。
+    box(t, 4, 1, 4, 4, 35, 4, "minecraft:dark_oak_log")
     box(t, 1, 25, 4, 7, 25, 4, "minecraft:dark_oak_log")
     box(t, 2, 29, 4, 6, 29, 4, "minecraft:dark_oak_log")
     # 破れて垂れた帆。白さは残し、中央を裂く。
