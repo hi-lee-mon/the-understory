@@ -129,12 +129,18 @@ public final class Vs46ChapterForecastVerification {
 
     private static void verifyMaterialSourceConsumption(VerificationChecker check, MinecraftServer server, ServerLevel level) {
         ServerPlayer player = VerificationPlayers.realPlayer(level, UUID.fromString("5f65f6bd-0000-4a00-a000-000000000467"), "ForecastMaterials");
-        check.expect(ChapterForecastService.hasAvailableMaterialSource(player, CH02, "understory:unanswered_letter"),
-                "未開封の宝箱はレア素材sourceになる");
+        check.expect(ChapterForecastService.hasAvailableMaterialSource(player, CH02, "understory:blank_name_tag"),
+                "未拾得の名札素材は定点配置から素材sourceになる");
+        ContentPlacementService.placementData(server).markAcquired(
+                "understory:chapter02/unread_harbor/blank_name_tag_1",
+                player.getUUID(),
+                ContentPlacementService.PLACEMENT_SCHEMA_VERSION);
+        check.expect(ChapterForecastService.hasAvailableMaterialSource(player, CH02, "understory:blank_name_tag"),
+                "定点を拾った後も未開封の宝箱はレア素材sourceになる");
         check.expect(ChapterForecastService.hasAvailableMaterialSource(player, CH02, "understory:unread_letter"),
                 "未拾得の定点素材は素材sourceになる");
         openChapterLootChestsForTest(player, CH02);
-        check.expect(!ChapterForecastService.hasAvailableMaterialSource(player, CH02, "understory:unanswered_letter"),
+        check.expect(!ChapterForecastService.hasAvailableMaterialSource(player, CH02, "understory:blank_name_tag"),
                 "開封済み宝箱は未出現レアを未拾得sourceへ残さない");
         check.expect(ChapterForecastService.hasAvailableMaterialSource(player, CH02, "understory:unread_letter"),
                 "宝箱を開けても定点に残る素材はsourceへ残る");

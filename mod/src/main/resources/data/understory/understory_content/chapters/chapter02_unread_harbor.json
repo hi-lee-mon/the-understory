@@ -33,8 +33,8 @@
       "understory:delivered_letter",
       "understory:unread_voyage_log",
       "understory:undelivered_mail_bundle",
-      "understory:unanswered_letter",
-      "understory:lighthouse_keeper_keepsake"
+      "understory:paper_piece",
+      "understory:blank_name_tag"
     ]
   },
   "verification": {

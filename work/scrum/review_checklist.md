@@ -213,6 +213,7 @@
 - [ ] **D152 後方互換fixtureは本当に旧状態を作れているか**：helperが既存component/fieldを保つ場合、configureへ同じ対象を渡しただけではstale状態が再現されず、昇格assertが最初から新しい値を読む恒真化へ落ちる。fixture生成後に前提値を確認するか、保存形式と同じ劣化stateを明示構築するか（既出事例：#374実装レビューで、旧layerの表示品を再現したつもりが既存personal componentを保持したままだった型を検出）
 - [ ] **D183 動的スコア/cacheへ消費状態を足し忘れていないか**：プレイヤーの探索・開封・拾得で減るはずの指標を、静的な配置/loot参照件数のまま計算していないか。cache fingerprintにも同じ消費状態を入れ、素材だけ消費した変化で再計算されることを検証するか（既出事例：#385全件回帰で、forecastが章素材sourceを常に未消費として数え、第2章loreを取り切っても港へ固定される型を検出）
 - [ ] **D184 再起動回帰登録を永続化検証と混同していないか**：suiteをrestart listへ入れただけで、検証内でSavedDataやplayer状態を毎回restoreしていれば、永続化は一度も確認できない。write/verify phaseか専用fixtureで、undelivered/materialized/picked・acquiredBy・interaction開封が実際に再起動をまたぐか（既出事例：#385実装レビューで、VS-54は再起動list入りだが状態復元型であり、永続化の正本確認はVS-37側へ補強が必要だった型を検出）
+- [ ] **D185 指標用ID集合を実装品目列から写していないか**：forecast・measurement・経済集計のID集合は「その章で実装する全品目」ではなく、正典が定義する指標の意味で選ぶ。素材指標へ宝物/記録物を混ぜたり、粗素材/書き物素材を落としたりしないか。分類根拠とsource消費の両方を検証するか（既出事例：#385実装レビューで、chapter_item_idsが宝物2件を含み粗素材と名札素材を落とし、forecastの素材消費が正典分類とずれる型を検出）
 
 ## E. 受入れ条件の質
 
@@ -498,4 +499,5 @@
 | D182 章素材の由来喪失 | #385実装レビューで検出した、章アフィニティ素材を由来componentなしで配置/宝箱生成し、拾った後の再投棄がgarbage化して章へ戻らない型。素材を供給する配置とloot tableは正典flavor付きの由来を持たせ、再分類まで検証する | 2026-12-18 |
 | D183 動的スコア/cacheへの消費状態欠落 | #385全件回帰で検出した、forecastの素材見込み数が配置/loot参照へ現れる総数のままで、拾得・宝箱開封による個人消費を引かず、cache fingerprintにも入っていない型。動的指標は正本の消費状態から計算し、素材だけ消費した入力変化でcache invalidationを検証する | 2026-12-18 |
 | D184 再起動回帰登録と永続化検証の混同 | #385実装レビューで検出した、suiteを再起動回帰へ登録しても検証内restoreでfirst/restartが同じ初期状態へ戻り、永続化受入を確認しない型。永続化はwrite/verify phaseか専用fixtureで実データをまたがせる | 2026-12-18 |
+| D185 指標用ID集合の実装品目写し | #385実装レビューで検出した、chapter_item_idsへ宝物を入れ粗素材/名札素材を落とし、forecastの素材消費が正典分類とずれる型。指標IDは正典の分類意味で選び、source消費まで検証する | 2026-12-18 |
 | E41 停止前のchunk generation未settle | #356実装レビューで検出した、検証完了直後にserver haltすると進行中generation claimが残り、shutdown unloadが保存 readinessを待てず再schedule loopへ入る型。停止要求はgeneration claim解放まで次tickへ延期する | 2026-12-18 |
