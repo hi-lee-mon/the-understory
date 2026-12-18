@@ -58,6 +58,7 @@ public final class Vs54Chapter2ContentDeliveryVerification {
     private static final UUID VISITOR = UUID.fromString("54555455-5455-4555-8555-545554555455");
     private static final UUID FIRST = UUID.fromString("54565456-5456-4556-8656-545654565456");
     private static final UUID SECOND = UUID.fromString("54575457-5457-4557-8757-545754575457");
+    private static final UUID MAIL_OWNER = UUID.fromString("54585458-5458-4558-8858-000000000008");
     private static final String END1 = "understory:chapter02/unread_harbor/tx02_end01";
     private static final String CHEST = "understory:chapter02/unread_harbor/cargo_mountain_maze_chest";
     private static final AABB HARBOR_BOX = new AABB(330.0D, 35.0D, -290.0D, 620.0D, 150.0D, -60.0D);
@@ -358,6 +359,24 @@ public final class Vs54Chapter2ContentDeliveryVerification {
                             && overflow.overflowCount() == 1
                             && data.recordsForOwner(OWNER).size() == rowsBeforeOverflow,
                     "倉庫後部がowner容量48へ達したら貨物山や郵便受けをoverflow受けにせず集約漂着へ縮退する");
+
+            ServerPlayer mailOwner = VerificationPlayers.realPlayer(level, MAIL_OWNER, "vs54_mail_owner");
+            OriginDeliveryService.EnqueueResult mailFirst = OriginDeliveryService.enqueue(
+                    mailOwner, "vs54_mail_device", "l1", false, new ItemStack(Items.WRITTEN_BOOK, 1), false, level.getGameTime() + 10);
+            OriginDeliveryService.EnqueueResult mailSecond = OriginDeliveryService.enqueue(
+                    mailOwner, "vs54_mail_device", "l1", false, new ItemStack(Items.WRITTEN_BOOK, 1), false, level.getGameTime() + 11);
+            OriginDeliveryData.DeliveryRecord mailFirstRecord = data.recordMetadata(mailFirst.deliveryId()).orElseThrow();
+            OriginDeliveryData.DeliveryRecord mailSecondRecord = data.recordMetadata(mailSecond.deliveryId()).orElseThrow();
+            check.expect((CH02 + "/warehouse_rear").equals(mailFirstRecord.destination)
+                            && (CH02 + "/town_mailbox_1").equals(mailSecondRecord.destination),
+                    "別ownerでも最初は倉庫保証で以後は同じ決定論weight巡回が郵便受けを選ぶ");
+            BlockPos mailboxAnchor = anchorPosition("town_mailbox_1");
+            simulateChunkLoad(mailboxAnchor);
+            OriginDeliveryService.syncNow(server);
+            boolean mailboxLanded = data.recordMetadata(mailSecond.deliveryId())
+                    .map(record -> OriginDeliveryData.STATUS_MATERIALIZED.equals(record.status))
+                    .orElse(false);
+            check.expect(mailboxLanded, "郵便受けslotへ選ばれた配達もchunk読込後に実体化する");
         }
 
         private void seedAffinityMemory(OriginDeliveryData data, String destination, int units) {
