@@ -73,6 +73,27 @@
       "hook": "chapter02_boss_completed",
       "layer": "shared",
       "owner": "c205"
+    },
+    {
+      "moment_id": "M-02-11",
+      "type": "domain_hook",
+      "hook": "chapter02_ending_selected",
+      "layer": "individual",
+      "owner": "c206"
+    },
+    {
+      "moment_id": "M-02-12",
+      "type": "domain_hook",
+      "hook": "chapter02_keeper_rescued",
+      "layer": "shared",
+      "owner": "c206"
+    },
+    {
+      "moment_id": "M-02-13",
+      "type": "domain_hook",
+      "hook": "chapter02_letter_office_opened",
+      "layer": "shared",
+      "owner": "c206"
     }
   ]
 }

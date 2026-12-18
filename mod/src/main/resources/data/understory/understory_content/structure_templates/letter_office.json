@@ -1,0 +1,6 @@
+{
+  "kind": "letter_office",
+  "template": "understory:village/letter_office",
+  "processor": "village_none",
+  "operation_site": "letter_office"
+}

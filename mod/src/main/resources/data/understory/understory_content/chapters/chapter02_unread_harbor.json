@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "implementation_status": "planned",
+  "implementation_status": "playable",
   "canonical_id": "chapter02_unread_harbor",
   "progression": {
     "kind": "free_order",
@@ -23,10 +23,128 @@
   "rescuer": {
     "id": "lighthouse_keeper",
     "display_name": "灯台守",
+    "role": "lighthouse_keeper",
     "behavior": "move_to_village",
-    "home_structure": ""
+    "source_placement": "",
+    "home_structure": "letter_office",
+    "destination_anchor": {
+      "reef": "understory:drift_beach",
+      "name": "village_letter_office_plot"
+    }
   },
-  "effects": [],
+  "effects": [
+    {
+      "id": "harbor_fog_clear",
+      "type": "unread_harbor_fog_clear",
+      "schema_version": 1,
+      "target_choices": [
+        "read_and_deliver",
+        "return_to_sea"
+      ],
+      "depends_on": [],
+      "config": {}
+    },
+    {
+      "id": "world_difference_read",
+      "type": "unread_harbor_world_difference",
+      "schema_version": 1,
+      "target_choices": [
+        "read_and_deliver"
+      ],
+      "depends_on": [
+        "harbor_fog_clear"
+      ],
+      "config": {
+        "variant": "read_and_deliver"
+      }
+    },
+    {
+      "id": "world_difference_sea",
+      "type": "unread_harbor_world_difference",
+      "schema_version": 1,
+      "target_choices": [
+        "return_to_sea"
+      ],
+      "depends_on": [
+        "harbor_fog_clear"
+      ],
+      "config": {
+        "variant": "return_to_sea"
+      }
+    },
+    {
+      "id": "lighthouse_keeper_move",
+      "type": "lighthouse_keeper_move",
+      "schema_version": 1,
+      "target_choices": [
+        "read_and_deliver",
+        "return_to_sea"
+      ],
+      "depends_on": [],
+      "config": {
+        "destination_anchor": "village_letter_office_plot"
+      }
+    },
+    {
+      "id": "letter_office_open",
+      "type": "letter_office_open",
+      "schema_version": 1,
+      "target_choices": [
+        "read_and_deliver",
+        "return_to_sea"
+      ],
+      "depends_on": [
+        "lighthouse_keeper_move"
+      ],
+      "config": {
+        "office_anchor": "village_letter_office_plot"
+      }
+    },
+    {
+      "id": "village_report_letter_office",
+      "type": "village_report",
+      "schema_version": 1,
+      "target_choices": [
+        "read_and_deliver",
+        "return_to_sea"
+      ],
+      "depends_on": [
+        "letter_office_open"
+      ],
+      "config": {
+        "template": "chapter02_letter_office_issue",
+        "report_type": "rescuer_arrival"
+      }
+    },
+    {
+      "id": "epilogue_read",
+      "type": "epilogue_visual",
+      "schema_version": 1,
+      "target_choices": [
+        "read_and_deliver"
+      ],
+      "depends_on": [
+        "world_difference_read"
+      ],
+      "config": {
+        "visual": "read_and_deliver_epilogue"
+      }
+    },
+    {
+      "id": "epilogue_sea",
+      "type": "epilogue_visual",
+      "schema_version": 1,
+      "target_choices": [
+        "return_to_sea"
+      ],
+      "depends_on": [
+        "world_difference_sea"
+      ],
+      "config": {
+        "visual": "return_to_sea_epilogue"
+      }
+    }
+  ],
   "content_metrics": {
     "chapter_item_ids": [
       "understory:unread_letter",
@@ -42,13 +160,14 @@
       "vs53",
       "vs54",
       "vs55",
-      "vs56"
+      "vs56",
+      "vs57"
     ],
     "fixtures": [],
     "measurement_trigger_files": [
       "mod/src/main/resources/data/understory/measurement_triggers/chapter02.json"
     ],
-    "notes": "planned shell; C2-02で構造とgate foundation、C2-03で配置/配達、C2-04で開封/霧/mob、C2-05でboss実装。結末/playable化は後続章Issueで実装"
+    "notes": "C2-02構造、C2-03配置/配達、C2-04開封/霧/mob、C2-05boss、C2-06結末/救出/村の手紙屋まで実装"
   },
   "boss": {
     "adapter": "unread_ship_chapter02",
@@ -58,5 +177,109 @@
       "name": "ship_deck_core"
     },
     "completion_event": "victory"
+  },
+  "ending": {
+    "fragment_count": 4,
+    "fragment_lore_ids": [
+      "understory:chapter02_end01",
+      "understory:chapter02_end02",
+      "understory:chapter02_end03",
+      "understory:chapter02_end04"
+    ],
+    "blackout": {
+      "duration_ticks": 200,
+      "sound_interval_ticks": 40
+    },
+    "final_page": {
+      "item_id": "understory:blank_final_page",
+      "title": "白紙の最終頁",
+      "bind_target": "understory:chapter02/end_record"
+    },
+    "choices": [
+      {
+        "id": "read_and_deliver",
+        "label": "手紙を読み・届ける",
+        "axis": "rewrite",
+        "canonical_text_id": "TX-END-REC03",
+        "record_main_line": "あんたは手紙を読み、届けた。",
+        "body_pages": [
+          "残っていた言葉は、全て読まれた。宛て先は、もういない。"
+        ],
+        "unchosen_echo": "選ばれなかった結末「海に還す」も、この頁の端に残る。",
+        "visual": {
+          "sky": "fog_cleared",
+          "ship": "delivered",
+          "palette": "warm_lantern_paper"
+        },
+        "effects": [
+          "harbor_fog_clear",
+          "world_difference_read",
+          "lighthouse_keeper_move",
+          "letter_office_open",
+          "village_report_letter_office",
+          "epilogue_read"
+        ],
+        "hint": "届け終わった船と、村に開く手紙屋"
+      },
+      {
+        "id": "return_to_sea",
+        "label": "海に還す",
+        "axis": "witness",
+        "canonical_text_id": "TX-END-REC04",
+        "record_main_line": "あんたは手紙を海に還した。",
+        "body_pages": [
+          "読まれなかった言葉は、潮に返った。港は静かなまま、美しく残っている。"
+        ],
+        "unchosen_echo": "選ばれなかった結末「手紙を読み・届ける」も、この頁の端に残る。",
+        "visual": {
+          "sky": "fog_cleared",
+          "ship": "returned_to_tide",
+          "palette": "quiet_tide_blue"
+        },
+        "effects": [
+          "harbor_fog_clear",
+          "world_difference_sea",
+          "lighthouse_keeper_move",
+          "letter_office_open",
+          "village_report_letter_office",
+          "epilogue_sea"
+        ],
+        "hint": "静かな廃墟と、村に開く手紙屋"
+      }
+    ]
+  },
+  "post_clear": {
+    "arrival_visual": {},
+    "village_report_templates": [
+      {
+        "id": "chapter02_letter_office_issue",
+        "canonical_text_id": "TX-VIL-NP02",
+        "frame_text_id": "TX-VIL-NP01",
+        "trigger": "letter_office_opened",
+        "issue_label": "",
+        "headline": "手紙屋さんが開きました——拾い人の手紙は読まれます",
+        "body_pages": [],
+        "publish_targets": [
+          "bulletin_board",
+          "guidebook"
+        ],
+        "frame": {
+          "paper_name": "むらだより",
+          "issuer": "拾い人の村・村報発行所",
+          "intro": "村にまた、新しい話が届きました。",
+          "sections": [
+            "村便り",
+            "拾い人便り",
+            "届きもの欄"
+          ],
+          "closing": "次号も、また届くはず。"
+        }
+      }
+    ],
+    "measurement_hooks": {
+      "ending_selected": "chapter02_ending_selected",
+      "epilogue_viewed": "chapter02_epilogue_viewed",
+      "forecast_delivered": "next_chapter_forecast_delivered"
+    }
   }
 }
