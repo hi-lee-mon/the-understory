@@ -250,6 +250,50 @@
         "z": -190
       },
       "scale_band": "S"
+    },
+    {
+      "name": "harbor_ship_bow_center",
+      "kind": "structure",
+      "sequence": 0,
+      "position": {
+        "x": 522,
+        "y": 64,
+        "z": -201
+      },
+      "scale_band": "L"
+    },
+    {
+      "name": "harbor_ship_mid_center",
+      "kind": "structure",
+      "sequence": 0,
+      "position": {
+        "x": 547,
+        "y": 64,
+        "z": -224
+      },
+      "scale_band": "L"
+    },
+    {
+      "name": "harbor_ship_stern_center",
+      "kind": "structure",
+      "sequence": 0,
+      "position": {
+        "x": 572,
+        "y": 64,
+        "z": -247
+      },
+      "scale_band": "L"
+    },
+    {
+      "name": "harbor_ship_mast_base",
+      "kind": "structure",
+      "sequence": 0,
+      "position": {
+        "x": 547,
+        "y": 72,
+        "z": -224
+      },
+      "scale_band": "M"
     }
   ],
   "regions": [
@@ -279,6 +323,34 @@
         "x": 70,
         "y": 20,
         "z": 48
+      }
+    },
+    {
+      "name": "harbor_gate_observation",
+      "region_type": "gate_observation",
+      "origin": {
+        "x": 376,
+        "y": 50,
+        "z": -120
+      },
+      "size": {
+        "x": 36,
+        "y": 35,
+        "z": 34
+      }
+    },
+    {
+      "name": "harbor_gate_content_suppression",
+      "region_type": "gate_content_suppression",
+      "origin": {
+        "x": 398,
+        "y": 40,
+        "z": -270
+      },
+      "size": {
+        "x": 210,
+        "y": 105,
+        "z": 180
       }
     }
   ],

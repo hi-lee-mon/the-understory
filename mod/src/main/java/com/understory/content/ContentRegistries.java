@@ -16,7 +16,10 @@ public final class ContentRegistries {
             "moon_twice_storage", "moon_predecessor_camp", "moon_reading_hill_stone", "moon_arena_pedestal",
             "moon_islet_shrine", "moon_shallows_marker", "moon_forest_shallows_driftage",
             "moon_density_main", "moon_density_orchard_edge", "moon_density_shortcut",
-            "moon_density_detour", "moon_density_hill");
+            "moon_density_detour", "moon_density_hill",
+            "harbor_fog_gate", "harbor_cargo_mountain", "harbor_sorting_office", "harbor_town",
+            "harbor_keeper_house", "harbor_lighthouse", "harbor_ship_bow", "harbor_ship_mid",
+            "harbor_ship_stern", "harbor_ship_mast", "harbor_warehouse");
 
     public static final Set<String> NPC_ROLES = Set.of(
             "village_elder", "scrap_child", "moon_viewing_elder", "edge_resident_visitor", "nameless_resident",

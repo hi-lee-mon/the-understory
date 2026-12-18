@@ -1,0 +1,6 @@
+{
+  "kind": "harbor_fog_gate",
+  "template": "understory:harbor/harbor_fog_gate",
+  "processor": "weathered",
+  "operation_site": "unread_harbor"
+}

@@ -1,0 +1,14 @@
+{
+  "type": "structure",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "pier_cargo_mountain",
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  },
+  "subject": "harbor_cargo_mountain",
+  "content_owner": "chapter02_unread_harbor"
+}
