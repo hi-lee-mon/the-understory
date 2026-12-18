@@ -197,7 +197,7 @@ public final class Vs53UnreadHarborStructureVerification {
             int maxStep = 0;
             java.util.Set<Integer> reachable = null;
             for (PathPoint point : points) {
-                List<Integer> surfaces = standingYs((int) Math.round(point.x()), (int) Math.round(point.z()));
+                List<Integer> surfaces = standingYsNear((int) Math.round(point.x()), (int) Math.round(point.z()));
                 if (!surfaces.isEmpty()) {
                     walkable++;
                 }
@@ -369,7 +369,7 @@ public final class Vs53UnreadHarborStructureVerification {
             int maxStep = 0;
             java.util.Set<Integer> reachable = null;
             for (PathPoint point : points) {
-                List<Integer> surfaces = standingYs((int) Math.round(point.x()), (int) Math.round(point.z()));
+                List<Integer> surfaces = standingYsNear((int) Math.round(point.x()), (int) Math.round(point.z()));
                 if (surfaces.isEmpty()) {
                     missing++;
                     continue;
@@ -739,6 +739,16 @@ public final class Vs53UnreadHarborStructureVerification {
 
         private boolean any(Iterable<BlockPos> box, Predicate<BlockState> predicate) {
             return count(box, predicate) > 0;
+        }
+
+        private List<Integer> standingYsNear(int x, int z) {
+            java.util.Set<Integer> surfaces = new java.util.TreeSet<>();
+            surfaces.addAll(standingYs(x, z));
+            surfaces.addAll(standingYs(x + 1, z));
+            surfaces.addAll(standingYs(x - 1, z));
+            surfaces.addAll(standingYs(x, z + 1));
+            surfaces.addAll(standingYs(x, z - 1));
+            return List.copyOf(surfaces);
         }
 
         private List<Integer> standingYs(int x, int z) {
