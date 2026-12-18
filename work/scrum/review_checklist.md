@@ -486,6 +486,4 @@
 | D170 front anchorと実入口の方向逆転 | #379実装レビューで検出した、route上のfront anchorは建物へ向かうのに生成templateの扉が反対側を向き、導線が壁へ当たる型。出入口のある構造はanchor offset適用後のworld座標で扉位置を出し、route anchorを同じ側・同じ柱列へ合わせる | 2026-12-18 |
 | D171 部品計数の衝突 | #379実装レビューで検出した、家屋内部にもあるbarrel総数を郵便受けの証拠へ使い、対象部品が無くても合格しうる型。構造部品は単独block総数ではなく、向き・上下関係・棟ごとの内装まで含む固有構図で数える | 2026-12-18 |
 | D172 実装統合後のanchor座標を設計正本へ書き戻さない | #379実装レビューで検出した、地形/構造の干渉回避でlayout anchorを動かしながら設計書の初期座標表を残し、後続配置が古い座標を正典参照する型。anchorを実装統合で動かしたら同じPRで設計正本の表と移動理由を更新する | 2026-12-18 |
-||||||| c0b5fae
-=======
 | E41 停止前のchunk generation未settle | #356実装レビューで検出した、検証完了直後にserver haltすると進行中generation claimが残り、shutdown unloadが保存 readinessを待てず再schedule loopへ入る型。停止要求はgeneration claim解放まで次tickへ延期する | 2026-12-18 |
