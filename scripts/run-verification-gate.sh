@@ -160,6 +160,8 @@ run_fast() {
   run_check "git whitespace" check_git_whitespace
   run_check "tracked run artifacts" scripts/check_tracked_run_artifacts.sh
   run_check "schema change regression" scripts/check_schema_change_regression.sh
+  run_check "schema change regression selftest" scripts/check_schema_change_regression.sh selftest
+  run_check "schema regression body resolver selftest" scripts/resolve_schema_regression_body.sh selftest
   run_check "canon traceability" python3 scripts/check_canon_traceability.py
   run_check "UI tokens" python3 scripts/check_ui_tokens.py
   run_check "handoff graph" python3 scripts/handoff_graph.py check
