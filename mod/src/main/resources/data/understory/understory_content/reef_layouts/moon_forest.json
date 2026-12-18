@@ -316,19 +316,6 @@
       "connection_ids": [
         "moon_forest_to_moonlit_islet"
       ]
-    },
-    {
-      "id": "sea_between_forest_and_harbor",
-      "space_type": "sea",
-      "center": {
-        "x": 343,
-        "y": 61,
-        "z": -62
-      },
-      "radius": 30,
-      "connection_ids": [
-        "moon_forest_to_unread_harbor"
-      ]
     }
   ],
   "terrain": {
