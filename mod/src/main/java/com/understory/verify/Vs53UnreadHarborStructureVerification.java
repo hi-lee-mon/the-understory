@@ -196,7 +196,21 @@ public final class Vs53UnreadHarborStructureVerification {
             int maxStep = 0;
             Integer previous = null;
             for (PathPoint point : points) {
-                Integer y = standingY((int) Math.round(point.x()), (int) Math.round(point.z()));
+                List<Integer> surfaces = standingYs((int) Math.round(point.x()), (int) Math.round(point.z()));
+                Integer y = null;
+                if (!surfaces.isEmpty()) {
+                    y = surfaces.get(0);
+                    if (previous != null) {
+                        int bestDistance = Integer.MAX_VALUE;
+                        for (Integer surface : surfaces) {
+                            int distance = Math.abs(surface - previous);
+                            if (distance < bestDistance) {
+                                bestDistance = distance;
+                                y = surface;
+                            }
+                        }
+                    }
+                }
                 if (y != null) {
                     walkable++;
                 }
@@ -207,10 +221,6 @@ public final class Vs53UnreadHarborStructureVerification {
                         TheUnderstory.LOGGER.info("[VS-53] {} max step {} at x={} z={} y={}", label, step,
                                 (int) Math.round(point.x()), (int) Math.round(point.z()), y);
                     }
-                }
-                if (y != null && point.x() >= 505.0D) {
-                    TheUnderstory.LOGGER.info("[VS-53] {} surface x={} z={} y={}", label,
-                            (int) Math.round(point.x()), (int) Math.round(point.z()), y);
                 }
                 if (y != null) {
                     previous = y;
@@ -225,7 +235,7 @@ public final class Vs53UnreadHarborStructureVerification {
                 widthChecks++;
                 boolean pass = true;
                 for (int[] offset : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-                    pass &= standingY((int) Math.round(point.x()) + offset[0], (int) Math.round(point.z()) + offset[1]) != null;
+                    pass &= !standingYs((int) Math.round(point.x()) + offset[0], (int) Math.round(point.z()) + offset[1]).isEmpty();
                 }
                 widthPass += pass ? 1 : 0;
             }
@@ -608,7 +618,8 @@ public final class Vs53UnreadHarborStructureVerification {
             return count(box, predicate) > 0;
         }
 
-        private Integer standingY(int x, int z) {
+        private List<Integer> standingYs(int x, int z) {
+            List<Integer> surfaces = new ArrayList<>();
             for (int y = 58; y <= 92; y++) {
                 BlockPos ground = new BlockPos(x, y, z);
                 BlockState state = level.getBlockState(ground);
@@ -616,10 +627,10 @@ public final class Vs53UnreadHarborStructureVerification {
                     continue;
                 }
                 if (level.isEmptyBlock(ground.above()) && level.isEmptyBlock(ground.above(2))) {
-                    return y;
+                    surfaces.add(y);
                 }
             }
-            return null;
+            return surfaces;
         }
 
         private List<PathPoint> routePoints(String routeId, double spacing) {
