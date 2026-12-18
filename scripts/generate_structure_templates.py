@@ -4,6 +4,7 @@ from pathlib import Path
 import gzip
 import io
 import json
+import sys
 import nbtlib
 from nbtlib.tag import Byte, Compound, Int, List, String
 
@@ -525,7 +526,7 @@ def make_harbor_keeper_house():
 
 def make_harbor_keeper_stairs():
     t = Template(33, 12, 23)
-    # 守の家の裏手からswitchbackを経て灯台西口まで、幅2Bの埋没階段を掛ける。
+    # 守の家の裏手からswitchbackを経て灯台西口まで、幅3Bの埋没階段を掛ける。
     # world座標ではなくtemplate中心anchorへ相対化したswitchback形状で、灯台複合だけが担う登り導線。
     start = (8, 19)
     turn = (3, 7)
@@ -744,6 +745,73 @@ def make_harbor_ship_mast():
     return t
 
 
+def harbor_templates():
+    templates = {
+        "harbor_fog_gate": make_harbor_fog_gate(),
+        "harbor_cargo_mountain": make_harbor_cargo_mountain(),
+        "harbor_sorting_office": make_harbor_sorting_office(),
+        "harbor_town": make_harbor_town(),
+        "harbor_keeper_house": make_harbor_keeper_house(),
+        "harbor_keeper_stairs": make_harbor_keeper_stairs(),
+        "harbor_lighthouse": make_harbor_lighthouse(),
+        "harbor_ship_mast": make_harbor_ship_mast(),
+        "harbor_warehouse": make_harbor_warehouse(),
+    }
+    for kind in ("harbor_ship_bow", "harbor_ship_mid", "harbor_ship_stern"):
+        templates[kind] = make_harbor_ship_piece(kind)
+    return templates
+
+
+def state_key(template, palette_index):
+    state = template.palette[palette_index]
+    properties = tuple(sorted((str(key), str(value)) for key, value in state.get("Properties", {}).items()))
+    return str(state["Name"]), properties
+
+
+def validate_harbor_piece_overlaps(templates):
+    """物理分割した港構造が配置順へ依存しないことを、生成前の実block集合で検査する。"""
+    content_root = ROOT / "mod/src/main/resources/data/understory/understory_content"
+    layout = json.loads((content_root / "reef_layouts/unread_harbor.json").read_text())
+    anchors = {anchor["name"]: anchor["position"] for anchor in layout["anchors"]}
+    placements = {}
+    for path in sorted((content_root / "placements/chapter02/unread_harbor").glob("harbor_*.json")):
+        placement = json.loads(path.read_text())
+        placements[placement["subject"]] = placement
+
+    worlds = {}
+    for kind, template in templates.items():
+        placement = placements.get(kind)
+        if placement is None:
+            raise ValueError(f"harbor placementがありません: {kind}")
+        anchor_ref = placement["anchor"]
+        anchor = anchors[anchor_ref["name"]]
+        offset = anchor_ref.get("offset", {})
+        center_x = anchor["x"] + offset.get("x", 0)
+        center_y = anchor["y"] + offset.get("y", 0)
+        center_z = anchor["z"] + offset.get("z", 0)
+        origin_x = center_x - template.sx // 2
+        origin_z = center_z - template.sz // 2
+        blocks = {}
+        for (x, y, z), palette_index in template.blocks.items():
+            blocks[(origin_x + x, center_y + y, origin_z + z)] = state_key(template, palette_index)
+        worlds[kind] = blocks
+
+    problems = []
+    shared_columns = 0
+    for index, (kind_a, blocks_a) in enumerate(sorted(worlds.items())):
+        for kind_b, blocks_b in sorted(worlds.items())[index + 1:]:
+            shared = set(blocks_a) & set(blocks_b)
+            shared_columns += len(shared)
+            for pos in sorted(shared):
+                if blocks_a[pos] != blocks_b[pos]:
+                    problems.append((kind_a, kind_b, pos, blocks_a[pos], blocks_b[pos]))
+    if problems:
+        for kind_a, kind_b, pos, state_a, state_b in problems[:20]:
+            print(f"overlap conflict: {kind_a} vs {kind_b} at {pos}: {state_a} != {state_b}", file=sys.stderr)
+        raise SystemExit(f"harbor template overlap conflicts: {len(problems)}")
+    return shared_columns
+
+
 def make_harbor_warehouse():
     t = Template(19, 10, 17)
     doors = {(9, 1, 0), (9, 2, 0), (10, 1, 0), (10, 2, 0)}
@@ -788,18 +856,15 @@ def main():
     make_farm_storage().save("village/farm_storage")
     for i in range(4):
         make_edge_ruin(i).save(f"edge/ruin_part_{i}")
-    make_harbor_fog_gate().save("harbor/harbor_fog_gate")
-    make_harbor_cargo_mountain().save("harbor/harbor_cargo_mountain")
-    make_harbor_sorting_office().save("harbor/harbor_sorting_office")
-    make_harbor_town().save("harbor/harbor_town")
-    make_harbor_keeper_house().save("harbor/harbor_keeper_house")
-    make_harbor_keeper_stairs().save("harbor/harbor_keeper_stairs")
-    make_harbor_lighthouse().save("harbor/harbor_lighthouse")
-    for kind in ("harbor_ship_bow", "harbor_ship_mid", "harbor_ship_stern"):
-        make_harbor_ship_piece(kind).save(f"harbor/{kind}")
-    make_harbor_ship_mast().save("harbor/harbor_ship_mast")
-    make_harbor_warehouse().save("harbor/harbor_warehouse")
+    harbors = harbor_templates()
+    validate_harbor_piece_overlaps(harbors)
+    for kind, template in harbors.items():
+        template.save(f"harbor/{kind}")
 
 
 if __name__ == "__main__":
-    main()
+    if "--check" in sys.argv:
+        shared = validate_harbor_piece_overlaps(harbor_templates())
+        print(f"harbor template overlap check PASS: shared blocks={shared}, conflicts=0")
+    else:
+        main()

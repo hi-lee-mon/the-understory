@@ -195,6 +195,7 @@ public final class Vs53UnreadHarborStructureVerification {
             check.expect(points.size() >= 20, label + "の中心線を2m間隔で検証できる");
             int walkable = 0;
             int maxStep = 0;
+            int discontinuities = 0;
             java.util.Set<Integer> reachable = null;
             for (PathPoint point : points) {
                 List<Integer> surfaces = standingYsNear((int) Math.round(point.x()), (int) Math.round(point.z()));
@@ -221,10 +222,14 @@ public final class Vs53UnreadHarborStructureVerification {
                     TheUnderstory.LOGGER.info("[VS-53] {} max step {} at x={} z={}", label, bestStep,
                             (int) Math.round(point.x()), (int) Math.round(point.z()));
                 }
+                if (next.isEmpty()) {
+                    discontinuities++;
+                }
                 reachable = next.isEmpty() ? new java.util.HashSet<>(surfaces) : next;
             }
             check.expect(walkable == points.size(), label + "は構造配置後も中心線全試料で立てる");
             check.expect(maxStep <= 1, label + "は構造配置後も連続高低差1B以内");
+            check.expect(discontinuities == 0, label + "の中心線経路が断絶なく連続する");
             int widthChecks = 0;
             int widthPass = 0;
             for (int i = 4; i < points.size() - 4; i += 10) {
