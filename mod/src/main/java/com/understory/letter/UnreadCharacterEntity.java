@@ -224,6 +224,9 @@ public class UnreadCharacterEntity extends Monster implements ItemSupplier {
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
         super.dropCustomDeathLoot(level, source, recentlyHit);
+        if (!hostileFlying()) {
+            return;
+        }
         ChapterFogRulesDefinition.FogMob mob = UnreadHarborFogService.mobRule(getServer());
         double paperChance = mob == null ? 0.8D : mob.paperPieceDropChance();
         double unansweredChance = mob == null ? 0.02D : mob.unansweredLetterDropChance();

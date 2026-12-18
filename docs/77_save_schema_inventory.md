@@ -24,7 +24,7 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 | `SharedWorldStateData` | `understory_shared_world_state` | shared | 1 | versioned | 捨て場・共同区画など共有worldの割当と開通状態 |
 | `SmallEncounterData` | `understory_small_encounter` | shared | 2 | versioned | 小遭遇の共有側実体状態と中断時体力 |
 | `TwiceDiscardedData` | `understory_twice_discarded` | shared | 2 | versioned | 二度棄て・特大物の座行き記録。canonical individual memoryはdedupしたfull snapshot、普通のガラクタはowner×item種類×量集計 |
-| `UnreadHarborFogData` | `understory_unread_harbor_fog` | shared | 1 | versioned | 第2章読まれなかった港の共有霧cell初期化・clear bit・全開放終端 |
+| `UnreadHarborFogData` | `understory_unread_harbor_fog` | shared | 1 | versioned | 第2章読まれなかった港の共有霧cell初期化・clear bit・全開放終端・mob由来静止手紙cap台帳 |
 | `VillageCommonDiscardData` | `understory_village_common_discard` | shared | 1 | versioned | 共同の捨て場へ預けられた物の所有者別貢献量。通常ガラクタの集約分類別累積・実物配送量・生成済み集約景観位置を保持し、集約後も由来を残す |
 | `VillageOperationData` | `understory_village_operation` | shared | 1 | versioned | 村運用ループの施設利用回数と日次状態 |
 | `VillageProgressData` | `understory_village_progress` | shared | 2 | versioned | 村から見たcanonical章IDごとの完了者と完了時刻の共有台帳 |

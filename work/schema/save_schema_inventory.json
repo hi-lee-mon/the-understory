@@ -162,7 +162,7 @@
       "layer": "shared",
       "schema_version": 1,
       "migration_status": "versioned",
-      "responsibility": "第2章読まれなかった港の共有霧cell初期化・clear bit・全開放終端"
+      "responsibility": "第2章読まれなかった港の共有霧cell初期化・clear bit・全開放終端・mob由来静止手紙cap台帳"
     }
   ],
   "attachments": [

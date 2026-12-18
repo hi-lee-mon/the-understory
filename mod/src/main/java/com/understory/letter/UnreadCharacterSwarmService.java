@@ -215,8 +215,7 @@ public final class UnreadCharacterSwarmService {
             return false;
         }
         ChapterFogRulesDefinition.FogSpawnZone resolvedZone = zone;
-        int letters = level.getEntitiesOfClass(SealedLetterEntity.class, zoneBox(resolvedZone, 4),
-                entity -> !entity.isRemoved() && entity.isMobShared() && resolvedZone.id().equals(entity.sourceZoneId())).size();
+        int letters = UnreadHarborFogService.data(level.getServer()).mobLetterCount(resolvedZone.id());
         if (letters >= rule.mob().maxLandedLettersPerZone()) {
             return false;
         }
@@ -227,6 +226,7 @@ public final class UnreadCharacterSwarmService {
         letter.setXRot(source.getXRot());
         boolean added = level.addFreshEntity(letter);
         if (added) {
+            UnreadHarborFogService.data(level.getServer()).incrementMobLetterCount(zone.id());
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.ASH,
                     source.getX(), source.getY() + 0.1D, source.getZ(), 8, 0.15D, 0.08D, 0.15D, 0.01D);
         }

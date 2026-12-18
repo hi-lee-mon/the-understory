@@ -8,7 +8,9 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 
 /** C2-04：読まれなかった港の共有霧cell正本。個人霧状態は作らない。 */
@@ -20,9 +22,10 @@ public class UnreadHarborFogData extends SavedData {
     private boolean initialized;
     private boolean allCleared;
     private final Set<Long> clearedCells = new HashSet<>();
+    private final Map<String, Integer> mobLetterCounts = new HashMap<>();
     private UnknownTagFields unknownFields = UnknownTagFields.empty();
 
-    private static final Set<String> ROOT_KEYS = Set.of("schema_version", "initialized", "all_cleared", "cleared_cells");
+    private static final Set<String> ROOT_KEYS = Set.of("schema_version", "initialized", "all_cleared", "cleared_cells", "mob_letter_counts");
 
     public static UnreadHarborFogData create() {
         return new UnreadHarborFogData();
@@ -43,6 +46,15 @@ public class UnreadHarborFogData extends SavedData {
             }
             data.clearedCells.add(key(row.getInt("cell_x"), row.getInt("cell_z")));
         }
+        ListTag countRows = tag.getList("mob_letter_counts", Tag.TAG_COMPOUND);
+        for (int i = 0; i < countRows.size(); i++) {
+            CompoundTag row = countRows.getCompound(i);
+            String zone = row.getString("zone");
+            int count = row.getInt("count");
+            if (!zone.isEmpty() && count > 0) {
+                data.mobLetterCounts.put(zone, Math.min(count, 1024));
+            }
+        }
         return data;
     }
 
@@ -59,6 +71,17 @@ public class UnreadHarborFogData extends SavedData {
             rows.add(row);
         }
         tag.put("cleared_cells", rows);
+        ListTag countRows = new ListTag();
+        for (Map.Entry<String, Integer> entry : mobLetterCounts.entrySet()) {
+            if (entry.getValue() <= 0) {
+                continue;
+            }
+            CompoundTag row = new CompoundTag();
+            row.putString("zone", entry.getKey());
+            row.putInt("count", entry.getValue());
+            countRows.add(row);
+        }
+        tag.put("mob_letter_counts", countRows);
         unknownFields.mergeInto(tag);
         return tag;
     }
@@ -108,6 +131,32 @@ public class UnreadHarborFogData extends SavedData {
         return added;
     }
 
+    /** mob由来の静止手紙数はchunk読込状態へ依存しない台帳で数える。 */
+    public int mobLetterCount(String zoneId) {
+        return mobLetterCounts.getOrDefault(zoneId, 0);
+    }
+
+    public void incrementMobLetterCount(String zoneId) {
+        if (zoneId == null || zoneId.isEmpty()) {
+            return;
+        }
+        mobLetterCounts.put(zoneId, Math.min(1024, mobLetterCount(zoneId) + 1));
+        setDirty();
+    }
+
+    public void decrementMobLetterCount(String zoneId) {
+        if (zoneId == null || zoneId.isEmpty()) {
+            return;
+        }
+        int next = mobLetterCount(zoneId) - 1;
+        if (next <= 0) {
+            mobLetterCounts.remove(zoneId);
+        } else {
+            mobLetterCounts.put(zoneId, next);
+        }
+        setDirty();
+    }
+
     public int schemaVersionForVerification() {
         return schemaVersion;
     }
@@ -125,6 +174,8 @@ public class UnreadHarborFogData extends SavedData {
         unknownFields = snapshot.unknownFields;
         clearedCells.clear();
         clearedCells.addAll(snapshot.clearedCells);
+        mobLetterCounts.clear();
+        mobLetterCounts.putAll(snapshot.mobLetterCounts);
         setDirty();
     }
 

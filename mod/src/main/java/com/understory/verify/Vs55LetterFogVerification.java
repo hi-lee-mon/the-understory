@@ -34,8 +34,10 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -58,6 +60,8 @@ public final class Vs55LetterFogVerification {
     private static final UUID OTHER = UUID.fromString("55555555-5555-4555-8555-555555555502");
     private static final UUID MOB_PLAYER = UUID.fromString("55555555-5555-4555-8555-555555555503");
     private static final AABB SORTING_ZONE_BOX = new AABB(440, 45, -168, 486, 100, -124);
+    private static Run pendingRestartRun;
+    private static int pendingRestartTicks;
 
     private Vs55LetterFogVerification() {
     }
@@ -67,7 +71,29 @@ public final class Vs55LetterFogVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        server.tell(new TickTask(server.getTickCount() + 1, () -> new Run(server).run()));
+        server.tell(new TickTask(server.getTickCount() + 1, () -> {
+            Run run = new Run(server);
+            if ("restart".equals(System.getProperty("understory.restartRegressionPhase", ""))) {
+                // TickTaskのtickは遅延予約ではなく実行期限なので、段階待ちはserver tick eventで数える。
+                run.preloadRestartChunks();
+                pendingRestartRun = run;
+                pendingRestartTicks = 40;
+                return;
+            }
+            run.run();
+        }));
+    }
+
+    public static void onServerTick(ServerTickEvent.Post event) {
+        Run run = pendingRestartRun;
+        if (run == null || event.getServer() != run.server) {
+            return;
+        }
+        if (--pendingRestartTicks > 0) {
+            return;
+        }
+        pendingRestartRun = null;
+        run.run();
     }
 
     private static ResourceLocation id(String path) {
@@ -84,6 +110,7 @@ public final class Vs55LetterFogVerification {
         private final long gameTimeBefore;
         private final boolean restartPhase;
         private final boolean restartFirstPhase;
+        private final List<Long> restartForcedChunks = new ArrayList<>();
 
         private Run(MinecraftServer server) {
             this.server = server;
@@ -257,6 +284,12 @@ public final class Vs55LetterFogVerification {
             opener.setHealth(opener.getMaxHealth());
             check.expect(restarted && damageInterrupted, "開封中にダメージを受けるとserver側sessionが中断される");
 
+            LetterOpeningService.tryStart(opener, cargo1);
+            var damageContainer = new net.neoforged.neoforge.common.damagesource.DamageContainer(opener.damageSources().generic(), 1.0F);
+            LetterOpeningService.onLivingDamagePre(new net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Pre(opener, damageContainer));
+            check.expect(!LetterOpeningService.hasSessionForVerification(opener, cargo1.getUUID()),
+                    "体力減少へ留まらないdamage eventでも開封が中断される");
+
             boolean firstTarget = LetterOpeningService.tryStart(opener, cargo1);
             boolean secondTarget = LetterOpeningService.tryStart(opener, cargo2);
             check.expect(firstTarget && secondTarget
@@ -295,6 +328,11 @@ public final class Vs55LetterFogVerification {
             check.expect(loadedFog.initialized() && loadedFog.isCleared(centerX, centerZ)
                             && loadedFog.schemaVersionForVerification() == UnreadHarborFogData.CURRENT_SCHEMA_VERSION,
                     "共有霧SavedData schema v1がclear bitとinitializedを保存・読み戻す");
+            savedFog.putInt("vs55_future_extension", 7);
+            CompoundTag unknownRoundTrip = UnreadHarborFogData.load(savedFog, server.registryAccess())
+                    .save(new CompoundTag(), server.registryAccess());
+            check.expect(unknownRoundTrip.getInt("vs55_future_extension") == 7,
+                    "共有霧SavedDataは将来版の未知root fieldを再保存まで落とさない");
 
             ServerPlayer otherCompleter = VerificationPlayers.realPlayer(level, UUID.randomUUID(), "vs55_second_opener");
             otherCompleter.setPos(cargo1.getX(), cargo1.getY(), cargo1.getZ());
@@ -354,6 +392,16 @@ public final class Vs55LetterFogVerification {
             }
             check.expect(paperDrop && paperOrigin,
                     "hostile killのpaper piece dropは80%確率を持ち、再投棄でガラクタ化しないORIGINを持つ");
+            UnreadCharacterEntity scatteringVictim = new UnreadCharacterEntity(com.understory.foreign.UnderstoryEntities.UNREAD_CHARACTER.get(), level);
+            scatteringVictim.configureGroup("sorting_office", "vs55_scatter_drop", false);
+            scatteringVictim.setPos(474.0D, 67.0D, -138.0D);
+            level.addFreshEntity(scatteringVictim);
+            scatteringVictim.beginScatter();
+            ServerPlayer scatterAttacker = VerificationPlayers.realPlayer(level, UUID.randomUUID(), "vs55_scatter_attacker");
+            scatteringVictim.hurt(scatterAttacker.damageSources().playerAttack(scatterAttacker), 100.0F);
+            check.expect(level.getEntitiesOfClass(ItemEntity.class, new AABB(472, 63, -140, 476, 72, -136),
+                            item -> item.getItem().is(UnderstoryItems.PAPER_PIECE.get())).isEmpty(),
+                    "clear後に散開する非敵性個体はpaper pieceをdropせず資源化しない");
             ItemStack unanswered = Chapter2LetterItems.unansweredLetter();
             check.expect(unanswered.get(UnderstoryDataComponents.ORIGIN.get()) != null
                             && com.understory.trashbin.L1TrashBinService.chapterAffinity(
@@ -365,6 +413,7 @@ public final class Vs55LetterFogVerification {
             landing.configureGroup("sorting_office", "vs55_landing", false);
             landing.setPos(463.5D, 67.0D, -145.5D);
             level.addFreshEntity(landing);
+            int mobLettersBeforeConversion = UnreadHarborFogService.data(server).mobLetterCount("sorting_office");
             boolean converted = UnreadCharacterSwarmService.convertToLetter(level, landing);
             SealedLetterEntity mobLetter = converted ? nearestMobLetter(landing.blockPosition()) : null;
             check.expect(converted && mobLetter != null && mobLetter.isMobShared()
@@ -380,14 +429,16 @@ public final class Vs55LetterFogVerification {
             LetterOpeningService.completeForVerification(mobOpener, mobLetter);
             check.expect(countItem(mobOpener, UnderstoryItems.DELIVERED_LETTER.get().asItem()) >= 1 && mobLetter.isRemoved(),
                     "静止個体の開封はdelivered letterを100%返し共有一点物を消費する");
+            check.expect(UnreadHarborFogService.data(server).mobLetterCount("sorting_office") == mobLettersBeforeConversion,
+                    "静止手紙cap台帳は変換で増え開封消費で減る");
 
-            int existingLetters = level.getEntitiesOfClass(SealedLetterEntity.class, SORTING_ZONE_BOX,
-                    entity -> !entity.isRemoved() && entity.isMobShared() && "sorting_office".equals(entity.sourceZoneId())).size();
+            int existingLetters = UnreadHarborFogService.data(server).mobLetterCount("sorting_office");
             for (int i = existingLetters; i < 8; i++) {
                 SealedLetterEntity filler = new SealedLetterEntity(com.understory.foreign.UnderstoryEntities.SEALED_LETTER.get(), level);
                 filler.configureMobShared("sorting_office");
                 filler.setPos(448.0D + i, 67.0D, -158.0D);
                 level.addFreshEntity(filler);
+                UnreadHarborFogService.data(server).incrementMobLetterCount("sorting_office");
             }
             UnreadCharacterEntity overflow = new UnreadCharacterEntity(com.understory.foreign.UnderstoryEntities.UNREAD_CHARACTER.get(), level);
             overflow.configureGroup("sorting_office", "vs55_overflow", false);
@@ -409,6 +460,38 @@ public final class Vs55LetterFogVerification {
                     "clear cell内の既存飛行個体は敵性を失い散開へ移る");
         }
 
+        private void preloadRestartChunks() {
+            preloadRestartChunk(GATE1);
+            preloadRestartChunk(CARGO1);
+        }
+
+        private void preloadRestartChunk(String placementId) {
+            Optional<Position> resolved = ContentPlacementService.resolvePosition(placement(placementId));
+            if (resolved.isEmpty()) {
+                return;
+            }
+            Position pos = resolved.orElseThrow();
+            var area = com.understory.persistence.PersistentEntityLifecycleService.SearchArea.aroundBlock(blockPos(pos), 5);
+            for (long chunkKey : area.chunkKeys()) {
+                net.minecraft.world.level.ChunkPos chunkPos = new net.minecraft.world.level.ChunkPos(chunkKey);
+                if (!level.getForcedChunks().contains(chunkKey)) {
+                    level.setChunkForced(chunkPos.x, chunkPos.z, true);
+                    restartForcedChunks.add(chunkKey);
+                }
+                level.getChunk(chunkPos.x, chunkPos.z);
+                // 実player接近時にchunk systemが行うentity visibility通知だけを再現する。
+                // block chunkを読むだけではPersistentEntitySectionManagerへ載らない。
+                level.entityManager.updateChunkStatus(chunkPos, net.minecraft.server.level.FullChunkStatus.ENTITY_TICKING);
+            }
+        }
+
+        private void releaseRestartForcedChunks() {
+            for (long chunkKey : restartForcedChunks) {
+                level.setChunkForced(net.minecraft.world.level.ChunkPos.getX(chunkKey), net.minecraft.world.level.ChunkPos.getZ(chunkKey), false);
+            }
+            restartForcedChunks.clear();
+        }
+
         private void verifyRestartPersistence() {
             UnreadHarborFogData fog = UnreadHarborFogService.data(server);
             ContentPlacementData placements = ContentPlacementService.placementData(server);
@@ -418,9 +501,23 @@ public final class Vs55LetterFogVerification {
                     "再起動後も開封でclearした中心cellがshared fog dataへ残る");
             check.expect(placements.hasAcquired(CARGO1, OPENER),
                     "再起動後もauthored sealed letterのacquiredByが残る");
+            check.expect(UnreadHarborFogService.data(server).mobLetterCount("sorting_office") == 8,
+                    "再起動後もmob由来静止手紙cap台帳がchunk読込へ依存せず残る");
             check.expect(ChapterProgressData.get(server).chapter(CH01).isBound()
                             && UnreadHarborFogService.MODE_ACTIVE.equals(UnreadHarborFogService.mode(server)),
                     "再起動後もChapter 1綴じ済みとして霧がactive modeへ復帰する");
+            ContentDefinitions.PlacementDefinition gatePlacement = placement(GATE1);
+            ContentPlacementService.resolvePosition(gatePlacement).ifPresent(this::loadChunksAround);
+            SealedLetterEntity unopened = findSealed(GATE1);
+            check.expect(unopened != null && !unopened.opened() && unopened.isAuthoredPersonal(),
+                    "再起動後も未開封のauthored sealed letter entityが位置・modeを保って残る loaded=" + entitiesLoadedDiagnostic(GATE1));
+            ContentDefinitions.PlacementDefinition cargoPlacement = placement(CARGO1);
+            ContentPlacementService.resolvePosition(cargoPlacement).ifPresent(this::loadChunksAround);
+            SealedLetterEntity cargoLetter = findSealed(CARGO1);
+            ServerPlayer openerProbe = VerificationPlayers.realPlayer(level, OPENER, "vs55_restart_opener");
+            ServerPlayer otherProbe = VerificationPlayers.realPlayer(level, OTHER, "vs55_restart_other");
+            check.expect(cargoLetter != null && !cargoLetter.broadcastToPlayer(openerProbe) && cargoLetter.broadcastToPlayer(otherProbe),
+                    "再起動後も開封者だけへauthored letterの個別非表示が効き、未開封者には残る loaded=" + entitiesLoadedDiagnostic(CARGO1));
             ServerPlayer player = VerificationPlayers.realPlayer(level, UUID.randomUUID(), "vs55_restart_probe");
             player.setPos(422.0D, 66.0D, -117.0D);
             UnreadHarborFogService.sendSync(player);
@@ -429,12 +526,32 @@ public final class Vs55LetterFogVerification {
             check.expect(payload != null && UnreadHarborFogService.MODE_ACTIVE.equals(payload.mode())
                             && center != null && center.cleared(),
                     "再起動後のclient同期も保存済みclear cellをactive modeで返す");
+            releaseRestartForcedChunks();
         }
 
         private SealedLetterEntity nearestMobLetter(BlockPos pos) {
             List<SealedLetterEntity> letters = level.getEntitiesOfClass(SealedLetterEntity.class, new AABB(pos).inflate(2.0D),
                     entity -> !entity.isRemoved() && entity.isMobShared());
             return letters.isEmpty() ? null : letters.get(0);
+        }
+
+        private String entitiesLoadedDiagnostic(String placementId) {
+            ContentDefinitions.PlacementDefinition placement = placement(placementId);
+            Optional<Position> resolved = ContentPlacementService.resolvePosition(placement);
+            if (resolved.isEmpty()) {
+                return "unresolved";
+            }
+            BlockPos center = blockPos(resolved.orElseThrow());
+            var area = com.understory.persistence.PersistentEntityLifecycleService.SearchArea.aroundBlock(center, 5);
+            StringBuilder states = new StringBuilder();
+            for (long key : area.chunkKeys()) {
+                if (!states.isEmpty()) {
+                    states.append('/');
+                }
+                states.append(net.minecraft.world.level.ChunkPos.getX(key)).append(',').append(net.minecraft.world.level.ChunkPos.getZ(key))
+                        .append('=').append(level.entityManager.areEntitiesLoaded(key));
+            }
+            return states.toString();
         }
 
         private SealedLetterEntity findSealed(String placementId) {
@@ -444,11 +561,12 @@ public final class Vs55LetterFogVerification {
                 return null;
             }
             BlockPos center = blockPos(resolved.get());
-            for (SealedLetterEntity entity : level.getEntitiesOfClass(SealedLetterEntity.class, new AABB(center).inflate(5.0D),
-                    entity -> !entity.isRemoved() && placementId.equals(entity.placementId()))) {
-                return entity;
-            }
-            return null;
+            return com.understory.persistence.PersistentEntityLifecycleService.scan(
+                    level,
+                    SealedLetterEntity.class,
+                    com.understory.persistence.PersistentEntityLifecycleService.SearchArea.aroundBlock(center, 5),
+                    entity -> !entity.isRemoved() && placementId.equals(entity.placementId()))
+                    .preferredEntity().orElse(null);
         }
 
         private FogCellSyncPayload.Entry entry(FogCellSyncPayload payload, int cellX, int cellZ) {

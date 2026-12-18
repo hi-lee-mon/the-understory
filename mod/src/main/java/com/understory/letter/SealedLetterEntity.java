@@ -10,6 +10,7 @@ import com.understory.salvage.SalvageObjectData;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -114,6 +115,14 @@ public class SealedLetterEntity extends Display.ItemDisplay {
             return !ContentPlacementService.hasPersonalInstanceAcquired(player.server, placementId, player.getUUID());
         }
         return true;
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy() && isMobShared() && level() instanceof ServerLevel serverLevel) {
+            UnreadHarborFogService.data(serverLevel.getServer()).decrementMobLetterCount(sourceZoneId);
+        }
+        super.remove(reason);
     }
 
     @Override

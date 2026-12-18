@@ -501,3 +501,5 @@
 | D184 再起動回帰登録と永続化検証の混同 | #385実装レビューで検出した、suiteを再起動回帰へ登録しても検証内restoreでfirst/restartが同じ初期状態へ戻り、永続化受入を確認しない型。永続化はwrite/verify phaseか専用fixtureで実データをまたがせる | 2026-12-18 |
 | D185 指標用ID集合の実装品目写し | #385実装レビューで検出した、chapter_item_idsへ宝物を入れ粗素材/名札素材を落とし、forecastの素材消費が正典分類とずれる型。指標IDは正典の分類意味で選び、source消費まで検証する | 2026-12-18 |
 | E41 停止前のchunk generation未settle | #356実装レビューで検出した、検証完了直後にserver haltすると進行中generation claimが残り、shutdown unloadが保存 readinessを待てず再schedule loopへ入る型。停止要求はgeneration claim解放まで次tickへ延期する | 2026-12-18 |
+| D186 実体数台帳の消費ライフサイクル欠落 | #388実装レビューで検出した、mob由来一点物capをSavedData台帳へ移しながら開封消費で減らず、capが永久に埋まる型。生成・開封・破壊・dim移動のうち永続消費だけを実体removeの意味で分けて台帳へ反映し、消費後の空きを検証する | 2026-12-18 |
+| E42 TickTask未来tickの遅延予約化 | #388実装レビューで検出した、`server.getTickCount()+N` のTickTaskがhaveTime中は即時実行され、検証の待機段階が効かない型。本当にtickをまたぐ待機はServerTickEventカウンタ等で作り、delay目的のTickTaskを棚卸しする | 2026-12-18 |

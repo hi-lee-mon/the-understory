@@ -14,6 +14,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
@@ -85,6 +86,13 @@ public final class LetterOpeningService {
         if (elapsed >= REQUIRED_TICKS) {
             SESSIONS.remove(player.getUUID());
             complete(player, letter);
+        }
+    }
+
+    /** ダメージ発生そのものを中断条件にする。absorptionや防具で体力が減らない命中でも封を切る手は止まる。 */
+    public static void onLivingDamagePre(LivingDamageEvent.Pre event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            SESSIONS.remove(player.getUUID());
         }
     }
 
