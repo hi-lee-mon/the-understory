@@ -1,7 +1,6 @@
 package com.understory.trashbin;
 
 import com.understory.TheUnderstory;
-import com.understory.attachment.DiscardClassification;
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.discard.DiscardSiteService;
@@ -122,7 +121,7 @@ public final class L1TrashBinService {
         String deliveryOutcome = "";
         int deliverySnapshotBytes = 0;
         int deliveryOverflowCount = 0;
-        if (usesOriginDelivery(stack, kind)) {
+        if (kind == DiscardSiteService.DiscardObjectKind.ORIGIN_OBJECT) {
             try {
                 String deviceKey = OriginDeliveryService.deviceKey(player.serverLevel(), devicePos, deviceType);
                 OriginDeliveryService.EnqueueResult delivery = OriginDeliveryService.enqueue(
@@ -160,7 +159,7 @@ public final class L1TrashBinService {
                 itemId,
                 count,
                 gameTime,
-                recordedOriginType(stack, kind),
+                originType(kind),
                 affinity,
                 deliveryOutcome,
                 deliveryOverflowCount,
@@ -333,17 +332,6 @@ public final class L1TrashBinService {
         };
     }
 
-    /** 章アフィニティに合う物は、素の紙・本・地図でも個別記憶の配達対象にする。 */
-    public static boolean usesOriginDelivery(ItemStack stack, DiscardSiteService.DiscardObjectKind kind) {
-        return kind == DiscardSiteService.DiscardObjectKind.ORIGIN_OBJECT
-                || com.understory.discard.ChapterAffinityService.ruleFor(stack).isPresent();
-    }
-
-    /** heap統計上も個別記憶へ入った物として扱い、浜の集約漂着と章配達へ同じ1枚を二重計上しない。 */
-    public static String recordedOriginType(ItemStack stack, DiscardSiteService.DiscardObjectKind kind) {
-        return usesOriginDelivery(stack, kind) ? DiscardClassification.ORIGIN_OBJECT : originType(kind);
-    }
-
     /** docs/23 §6 の章アフィニティ分類。記録と実配達が同じrules JSONを見るよう、分類だけをここで一本化する。 */
     public static String chapterAffinity(ItemStack stack, DiscardSiteService.DiscardObjectKind kind) {
         if (kind == DiscardSiteService.DiscardObjectKind.OVERSIZED) {
@@ -355,12 +343,12 @@ public final class L1TrashBinService {
                 || kind == DiscardSiteService.DiscardObjectKind.UNCLASSIFIABLE) {
             return "drift_beach";
         }
+        if (kind == DiscardSiteService.DiscardObjectKind.GARBAGE) {
+            return "";
+        }
         var affinityRule = com.understory.discard.ChapterAffinityService.ruleFor(stack);
         if (affinityRule.isPresent()) {
             return affinityRule.orElseThrow().chapter();
-        }
-        if (kind == DiscardSiteService.DiscardObjectKind.GARBAGE) {
-            return "";
         }
         if (stack.is(ItemTags.SAPLINGS)
                 || stack.is(ItemTags.FLOWERS)
