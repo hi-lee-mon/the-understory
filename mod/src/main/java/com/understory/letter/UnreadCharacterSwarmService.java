@@ -63,7 +63,7 @@ public final class UnreadCharacterSwarmService {
         }
         long now = level.getGameTime();
         long lastSpawn = LAST_SPAWN_BY_ZONE.computeIfAbsent(server, unused -> new HashMap<>()).getOrDefault(zone.id(), Long.MIN_VALUE);
-        if (now - lastSpawn < rule.mob().respawnTicks()) {
+        if (lastSpawn != Long.MIN_VALUE && now - lastSpawn < rule.mob().respawnTicks()) {
             return;
         }
         ServerPlayer trigger = nearestPlayer(level, zone, rule.mob().scanRadius());
@@ -91,7 +91,7 @@ public final class UnreadCharacterSwarmService {
         };
     }
 
-    /** molder degree5以上で群体+2。densityは発生率へ寄せ、個体数上限そのものは正典の5〜8を守る。 */
+    /** molder degree5以上で基準の5〜8へ+2する。densityは発生率へ寄せ、個体数へは混ぜない。 */
     public static int groupSize(ChapterFogRulesDefinition.FogMob mob, int density, int maxDegree, int randomSeed) {
         int baseRange = Math.max(1, mob.groupMax() - mob.groupMin() + 1);
         int size = mob.groupMin() + Math.floorMod(randomSeed, baseRange);
@@ -231,6 +231,46 @@ public final class UnreadCharacterSwarmService {
                     source.getX(), source.getY() + 0.1D, source.getZ(), 8, 0.15D, 0.08D, 0.15D, 0.01D);
         }
         return added;
+    }
+
+    /** VS-55用に、hidden sectionへ入ったばかりの新規群体も数える。本番cap判定には使わない。 */
+    public static java.util.List<UnreadCharacterEntity> zoneMobsIncludingHiddenForVerification(ServerLevel level, String zoneId) {
+        ChapterFogRulesDefinition.FogChapter rule = UnreadHarborFogService.rule();
+        if (rule == null) {
+            return java.util.List.of();
+        }
+        for (ChapterFogRulesDefinition.FogSpawnZone zone : rule.spawnZones()) {
+            if (!zone.id().equals(zoneId)) {
+                continue;
+            }
+            return com.understory.persistence.PersistentEntityLifecycleService.scan(
+                    level,
+                    UnreadCharacterEntity.class,
+                    com.understory.persistence.PersistentEntityLifecycleService.SearchArea.aroundBox(zoneBox(zone, 12)),
+                    entity -> !entity.isRemoved() && zone.id().equals(entity.zoneId()) && entity.hostileFlying())
+                    .matches().stream()
+                    .map(com.understory.persistence.PersistentEntityLifecycleService.EntityMatch::entity)
+                    .toList();
+        }
+        return java.util.List.of();
+    }
+
+    /** VS-55が自然湧きtick本体を少数回だけ通す入口。戻り値はこの呼び出しで新しい群体が出たか。 */
+    public static boolean tickZoneForVerification(ServerLevel level, String zoneId) {
+        ChapterFogRulesDefinition.FogChapter rule = UnreadHarborFogService.rule();
+        if (rule == null) {
+            return false;
+        }
+        for (ChapterFogRulesDefinition.FogSpawnZone zone : rule.spawnZones()) {
+            if (!zone.id().equals(zoneId)) {
+                continue;
+            }
+            int before = zoneMobsIncludingHiddenForVerification(level, zone.id()).stream().map(UnreadCharacterEntity::groupId).collect(java.util.stream.Collectors.toSet()).size();
+            tickZone(level, rule, zone);
+            int after = zoneMobsIncludingHiddenForVerification(level, zone.id()).stream().map(UnreadCharacterEntity::groupId).collect(java.util.stream.Collectors.toSet()).size();
+            return after > before;
+        }
+        return false;
     }
 
     /** VS-55/将来のboss検証用の決定的spawn入口。 */

@@ -504,3 +504,5 @@
 | D186 実体数台帳の消費ライフサイクル欠落 | #388実装レビューで検出した、mob由来一点物capをSavedData台帳へ移しながら開封消費で減らず、capが永久に埋まる型。生成・開封・破壊・dim移動のうち永続消費だけを実体removeの意味で分けて台帳へ反映し、消費後の空きを検証する | 2026-12-18 |
 | E42 TickTask未来tickの遅延予約化 | #388実装レビューで検出した、`server.getTickCount()+N` のTickTaskがhaveTime中は即時実行され、検証の待機段階が効かない型。本当にtickをまたぐ待機はServerTickEventカウンタ等で作り、delay目的のTickTaskを棚卸しする | 2026-12-18 |
 | D187 データ許容範囲のpayload容量超過 | #388実装レビューで検出した、sync radiusは12まで許す一方payload decode上限256cellを超え、将来値がclient decode failureになる型。範囲検証は送信payloadの最大値から逆算し、lintとruntimeで同じ上限にする | 2026-12-18 |
+| D188 配置追加時の派生総数の片側更新漏れ | #388全件回帰で検出した、配置表の総数は81へ更新しながらmaterialize/冪等検証の成功件数が77のまま残り、統合回帰だけが落ちる型。配置type追加時は静的集計・activate・冪等・forecastなど同じ総数を見る断言を一覧し、派生件数は配置表から動的導出する | 2026-12-18 |
+| D189 cooldown sentinelの減算overflow | #388実装レビューで検出した、未発生sentinel Long.MIN_VALUEからgameTimeを引くとoverflowして負値になり、初回cooldown判定が常に発動を阻害する型。sentinel参与の時間差は明示分岐し、負の経過時間を出さない | 2026-12-18 |

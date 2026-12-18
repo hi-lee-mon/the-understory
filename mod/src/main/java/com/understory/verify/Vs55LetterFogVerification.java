@@ -352,6 +352,32 @@ public final class Vs55LetterFogVerification {
         }
 
         private void verifyUnreadCharacterMob() {
+            java.util.Set<UUID> preexistingMobIds = new java.util.HashSet<>();
+            for (UnreadCharacterEntity entity : UnreadCharacterSwarmService.zoneMobsIncludingHiddenForVerification(level, "sorting_office")) {
+                preexistingMobIds.add(entity.getUUID());
+            }
+            ServerPlayer naturalTrigger = VerificationPlayers.realPlayer(level, UUID.randomUUID(), "vs55_natural_spawn");
+            naturalTrigger.setPos(463.5D, 67.0D, -145.5D);
+            loadEntityTickingChunksAround(naturalTrigger.blockPosition());
+            level.addNewPlayer(naturalTrigger);
+            boolean naturalSpawned = false;
+            try {
+                for (int attempt = 0; attempt < 80 && !naturalSpawned; attempt++) {
+                    naturalSpawned = UnreadCharacterSwarmService.tickZoneForVerification(level, "sorting_office");
+                }
+            } finally {
+                level.removePlayerImmediately(naturalTrigger, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            }
+            List<UnreadCharacterEntity> naturalMobs = UnreadCharacterSwarmService.zoneMobsIncludingHiddenForVerification(level, "sorting_office").stream()
+                    .filter(entity -> !preexistingMobIds.contains(entity.getUUID()))
+                    .toList();
+            check.expect(naturalSpawned && naturalMobs.size() >= 5 && naturalMobs.size() <= 8
+                            && naturalMobs.stream().map(UnreadCharacterEntity::groupId).distinct().count() == 1,
+                    "自然湧きtickは濃霧zoneで5〜8体の1群体を発生させる count=" + naturalMobs.size());
+            for (UnreadCharacterEntity entity : naturalMobs) {
+                entity.discard();
+            }
+
             int before = level.getEntitiesOfClass(UnreadCharacterEntity.class, SORTING_ZONE_BOX, entity -> !entity.isRemoved()).size();
             int spawned = UnreadCharacterSwarmService.forceSpawnZone(level, "sorting_office", 7, false);
             List<UnreadCharacterEntity> mobs = level.getEntitiesOfClass(UnreadCharacterEntity.class, SORTING_ZONE_BOX,
@@ -458,6 +484,18 @@ public final class Vs55LetterFogVerification {
             scatter.tick();
             check.expect(stopHostility && scatter.swarmState() == UnreadCharacterEntity.STATE_SCATTERING,
                     "clear cell内の既存飛行個体は敵性を失い散開へ移る");
+        }
+
+        private void loadEntityTickingChunksAround(BlockPos center) {
+            int chunkX = center.getX() >> 4;
+            int chunkZ = center.getZ() >> 4;
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    level.getChunk(chunkX + dx, chunkZ + dz);
+                    level.entityManager.updateChunkStatus(new net.minecraft.world.level.ChunkPos(chunkX + dx, chunkZ + dz),
+                            net.minecraft.server.level.FullChunkStatus.ENTITY_TICKING);
+                }
+            }
         }
 
         private void preloadRestartChunks() {
