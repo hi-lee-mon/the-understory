@@ -10,7 +10,7 @@
 - セッション終了時はノードを追加/更新し、`python3 scripts/handoff_graph.py generate` を実行してSTATEと索引を再生成し、`check`/`selftest` を通す。
 
 ## 現在のフェーズ
-- [HG-0002](work/handoff/nodes/HG-0002-current-phase.md) Phase 1の垂直スライス実装中。第2章C2-04開封・霧・読まれなかった文字まで完了し、次はC2-05船ボス
+- [HG-0002](work/handoff/nodes/HG-0002-current-phase.md) Phase 1の垂直スライス実装中。第2章C2-05船ボスまで完了し、次はC2-06結末/救出/村の手紙屋
 
 ## プロジェクト概要
 - [HG-0001](work/handoff/nodes/HG-0001-project-overview.md) The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱
@@ -23,7 +23,7 @@
 
 ## 現在の作業
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
-- [HG-0209](work/handoff/nodes/HG-0209-chapter2-slice-implementation.md) C2-01地形基盤・#373共通ゲート設計・#374 personal_instance修正・C2-02港構造生成・C2-03配置/配達・C2-04開封/霧/mobが完了。次はC2-05船ボス（Issue #372/#373/#374/#379/#385/#388/#140）
+- [HG-0209](work/handoff/nodes/HG-0209-chapter2-slice-implementation.md) C2-01地形基盤・#373共通ゲート設計・#374 personal_instance修正・C2-02港構造生成・C2-03配置/配達・C2-04開封/霧/mob・C2-05船ボスが完了。次はC2-06結末/救出/村の手紙屋（Issue #372/#373/#374/#379/#385/#388/#391/#140）
 
 ## 次に進める順序
 1. [HG-0112](work/handoff/nodes/HG-0112-release-security-package.md) 公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える
@@ -41,6 +41,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0321](work/handoff/nodes/HG-0321-chapter2-unread-ship-boss.md) C2-05の3幕boss、wave供給、boss供給手紙、貨物室封鎖、F11配送、intermission/restart、VS-56を実装。全件回帰まで完了し、次はC2-06結末/救出/手紙屋（Issue #391、PR #392）
 - [HG-0320](work/handoff/nodes/HG-0320-chapter2-letter-fog.md) C2-04の開封行為、共有霧cell、N-MOB-003、素材drop、VS-55を実装。全件回帰まで完了し、次はC2-05船ボス（Issue #388、PR #390）
 - [HG-0319](work/handoff/nodes/HG-0319-chapter2-content-delivery.md) C2-03のEND/lore/素材/宝箱配置と章アフィニティ配達を実装。VS-54/全件回帰まで完了し、C2-04はHG-0320で完了した（Issue #385、PR #386）
 - [HG-0318](work/handoff/nodes/HG-0318-chapter2-harbor-structures.md) C2-02の港・灯台・座礁船構造とgate foundationを実装。VS-53/全件回帰まで完了し、worldgen移行はR-58で監視（Issue #379/#356、PR #384）
@@ -50,7 +51,6 @@
 - [HG-0314](work/handoff/nodes/HG-0314-ending-fragment-personal-instance.md) personal_instance layerを導入し、Chapter 1 END01〜04を未取得者全員が拾える個別取得へ修正。全件回帰まで完了（Issue #374/#140、PR #377）
 - [HG-0313](work/handoff/nodes/HG-0313-ser12-edge-dump-keeper.md) edge_dump_keeperを現実側の共有縁の地へ実装。3日周期の稀滞在・SER12対話・退去/畳み替えまで完了（Issue #354/#370、PR #371）
 - [HG-0312](work/handoff/nodes/HG-0312-ser09-nameless-resident.md) nameless_residentを聞き役の場の受付として実装。SER09対話・2点巡回・個人面識schema v2まで完了（Issue #354/#368、PR #369）
-- [HG-0311](work/handoff/nodes/HG-0311-ser08-edge-resident-visitor.md) edge_resident_visitorを0〜1の稀滞在として実装。SER08対話・退去・周期またぎ防止まで完了（Issue #354/#366、PR #367）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
