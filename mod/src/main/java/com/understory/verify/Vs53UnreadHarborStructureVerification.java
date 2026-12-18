@@ -325,15 +325,62 @@ public final class Vs53UnreadHarborStructureVerification {
         }
 
         private void verifyTown() {
-            check.expect(count(templateBox("harbor_town"), state -> state.is(Blocks.WHITE_CARPET)) >= 6,
-                    "港町が5棟以上の家屋を持つ");
+            check.expect(countDistinctTownHouses() >= 5, "港町が5棟以上の家屋を持つ");
             check.expect(count(templateBox("harbor_town"), state -> state.is(Blocks.DARK_OAK_PLANKS)) >= 80,
                     "港町に酒場として読める広間がある");
             check.expect(count(templateBox("harbor_town"), state -> state.is(Blocks.BLACKSTONE)) >= 25
-                            && count(templateBox("harbor_town"), state -> state.is(Blocks.WHITE_WOOL)) >= 6,
+                            && hasPaperOnNameWall(),
                     "港町に宛名書き殴り壁がある");
-            check.expect(count(templateBox("harbor_town"), state -> state.is(Blocks.BARREL)) >= 6,
-                    "港町に郵便受けの器がある");
+            check.expect(countTownMailboxes() >= 5, "港町に郵便受けの器がある");
+        }
+
+        private boolean hasPaperOnNameWall() {
+            for (BlockPos pos : templateBox("harbor_town")) {
+                if (!level.getBlockState(pos).is(Blocks.BLACKSTONE)) {
+                    continue;
+                }
+                for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                    if (level.getBlockState(pos.relative(direction)).is(Blocks.WHITE_WOOL)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /** 家屋内のbarrelと郵便受けのbarrelを混ぜず、縦3Bの器として数える。 */
+        private int countTownMailboxes() {
+            int count = 0;
+            for (BlockPos pos : templateBox("harbor_town")) {
+                if (level.getBlockState(pos).is(Blocks.OAK_FENCE)
+                        && level.getBlockState(pos.above()).is(Blocks.BARREL)
+                        && level.getBlockState(pos.above(2)).is(Blocks.WHITE_WOOL)) {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        /** 生成moduleの位置だけでなく、床・屋根・入口・室内まで揃った棟数を数える。 */
+        private int countDistinctTownHouses() {
+            int[][] houses = {{3, 3}, {14, 2}, {29, 25}, {37, 22}, {1, 24}, {36, 3}};
+            BlockPos townOrigin = origin("harbor_town");
+            int count = 0;
+            for (int[] house : houses) {
+                int x = house[0];
+                int z = house[1];
+                int cx = x + 3;
+                int cz = z + 3;
+                boolean floor = level.getBlockState(townOrigin.offset(cx, 0, cz)).is(Blocks.SPRUCE_PLANKS);
+                boolean roof = level.getBlockState(townOrigin.offset(cx, 4, cz)).is(Blocks.SPRUCE_SLAB);
+                boolean interior = level.getBlockState(townOrigin.offset(cx, 1, cz)).is(Blocks.WHITE_CARPET);
+                boolean door = level.isEmptyBlock(townOrigin.offset(cx, 1, z + 6))
+                        && level.isEmptyBlock(townOrigin.offset(cx, 2, z + 6));
+                if (floor && roof && interior && door) {
+                    count++;
+                }
+            }
+            return count;
         }
 
         private void verifyKeeperAndLighthouse() {
