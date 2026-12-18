@@ -201,7 +201,12 @@ public final class Vs53UnreadHarborStructureVerification {
                     walkable++;
                 }
                 if (y != null && previous != null) {
-                    maxStep = Math.max(maxStep, Math.abs(y - previous));
+                    int step = Math.abs(y - previous);
+                    if (step > maxStep) {
+                        maxStep = step;
+                        TheUnderstory.LOGGER.info("[VS-53] {} max step {} at x={} z={} y={}", label, step,
+                                (int) Math.round(point.x()), (int) Math.round(point.z()), y);
+                    }
                 }
                 if (y != null) {
                     previous = y;
@@ -353,6 +358,7 @@ public final class Vs53UnreadHarborStructureVerification {
             int maxY = Integer.MIN_VALUE;
             int hullBlocks = 0;
             int deckBlocks = 0;
+            Map<Long, List<Integer>> sideColumns = new HashMap<>();
             for (String kind : List.of("harbor_ship_bow", "harbor_ship_mid", "harbor_ship_stern")) {
                 for (BlockPos pos : templateBox(kind)) {
                     BlockState state = level.getBlockState(pos);
@@ -360,12 +366,19 @@ public final class Vs53UnreadHarborStructureVerification {
                         int sum = pos.getX() - pos.getZ();
                         minSum = Math.min(minSum, sum);
                         maxSum = Math.max(maxSum, sum);
-                        minY = Math.min(minY, pos.getY());
-                        maxY = Math.max(maxY, pos.getY());
                         hullBlocks++;
+                        sideColumns.computeIfAbsent(packColumn(pos.getX(), pos.getZ()), unused -> new ArrayList<>()).add(pos.getY());
                     }
                     if (state.is(Blocks.SPRUCE_PLANKS) || state.is(Blocks.DARK_OAK_PLANKS)) {
                         deckBlocks++;
+                    }
+                }
+            }
+            for (List<Integer> ys : sideColumns.values()) {
+                if (ys.stream().distinct().count() >= 15) {
+                    for (Integer y : ys) {
+                        minY = Math.min(minY, y);
+                        maxY = Math.max(maxY, y);
                     }
                 }
             }
@@ -512,6 +525,10 @@ public final class Vs53UnreadHarborStructureVerification {
             return result.toString();
         }
 
+        private long packColumn(int x, int z) {
+            return ((long) x << 32) | (z & 0xffffffffL);
+        }
+
         private void preloadTemplateChunks(String kind, Position anchor) {
             StructureTemplateDefinition definition = UnderstoryContentManager.structureTemplateForKind(kind);
             if (definition == null) {
@@ -551,6 +568,15 @@ public final class Vs53UnreadHarborStructureVerification {
             StructureTemplateDefinition definition = UnderstoryContentManager.structureTemplateForKind(kind);
             Vec3i size = template(definition).getSize();
             Position anchor = anchorPos(KIND_ANCHORS.get(kind));
+            for (Map.Entry<ResourceLocation, PlacementDefinition> entry : structurePlacements) {
+                if (entry.getValue().subject().filter(kind::equals).isPresent()) {
+                    Optional<Position> resolved = ContentPlacementService.resolvePosition(entry.getValue());
+                    if (resolved.isPresent()) {
+                        anchor = resolved.get();
+                    }
+                    break;
+                }
+            }
             return new BlockPos(anchor.x() - size.getX() / 2, anchor.y(), anchor.z() - size.getZ() / 2);
         }
 

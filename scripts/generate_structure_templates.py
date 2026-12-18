@@ -560,9 +560,9 @@ def make_harbor_lighthouse():
 
 def make_harbor_ship_piece(kind):
     sizes = {
-        "harbor_ship_bow": (34, 20, 34),
-        "harbor_ship_mid": (42, 22, 42),
-        "harbor_ship_stern": (34, 24, 34),
+        "harbor_ship_bow": (32, 20, 32),
+        "harbor_ship_mid": (40, 22, 40),
+        "harbor_ship_stern": (32, 24, 32),
     }
     sx, sy, sz = sizes[kind]
     t = Template(sx, sy, sz)
