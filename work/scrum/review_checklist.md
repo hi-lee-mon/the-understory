@@ -466,3 +466,4 @@
 | D151 状態だけで変わる実体可視性のtracking再評価漏れ | #374実装レビューで検出した、取得状態だけを変えても静止実体が既tracking clientへ残りうる型。状態変更直後に接続済みplayerのtrackingを再評価するかspawn/despawnを正本にする | 2026-12-17 |
 | D152 後方互換fixtureの旧状態再現漏れ | #374実装レビューで検出した、helperのcomponent保持仕様でstale fixtureが新状態のままになり昇格検証が恒真化する型。fixture前提値または明示構築で止める | 2026-12-17 |
 | E40 CI秘密情報のPRコード露出 | #380実装レビューで検出した、GH_TOKENを載せたstepでcheckout済みscriptを実行する型。token使用はworkflow inlineのtrusted部分へ留める | 2026-12-18 |
+| E41 停止前のchunk generation未settle | #356実装レビューで検出した、検証完了直後にserver haltすると進行中generation claimが残り、shutdown unloadが保存 readinessを待てず再schedule loopへ入る型。停止要求はgeneration claim解放まで次tickへ延期する | 2026-12-18 |

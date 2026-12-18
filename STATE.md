@@ -41,6 +41,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0317](work/handoff/nodes/HG-0317-verification-shutdown-settle.md) 検証serverの停止要求がchunk generation claimの解放を待ち、VS-28型の保存停止hangを防ぐ（Issue #356、PR #383）
 - [HG-0316](work/handoff/nodes/HG-0316-schema-regression-evidence.md) main pushでもcommit関連PRまたはmerge件名からPR本文を解決し、schema変更の全件回帰証跡を検査する。ContentRegistries.javaも監視対象（Issue #380、PR #381）
 - [HG-0315](work/handoff/nodes/HG-0315-free-chapter-access-gate.md) Issue #373のゲート設計はdocs/13 §4へ確定。地形常時生成・共有結末record判定・未クリア時コンテンツ非活性の共通ルール（Issue #373/#140）
 - [HG-0314](work/handoff/nodes/HG-0314-ending-fragment-personal-instance.md) personal_instance layerを導入し、Chapter 1 END01〜04を未取得者全員が拾える個別取得へ修正。全件回帰まで完了（Issue #374/#140、PR #377）
@@ -50,7 +51,6 @@
 - [HG-0310](work/handoff/nodes/HG-0310-common-discard-routing.md) 共同箱投入を共同の捨て場へ届ける。LET04の48h村宛配達はIssue #362へ分離（Issue #354/#360/#362、PR #363）
 - [HG-0309](work/handoff/nodes/HG-0309-ser10-villager-reactions.md) 村内L1/L2投入へのSER10反応はPR #361で完了。共同箱側はHG-0310/PR #363（Issue #354/#359/#360、PR #361）
 - [HG-0308](work/handoff/nodes/HG-0308-parallel-vs-regression.md) VS回帰並列化とjava直接起動は完了。startup CPU半減はIssue #358の別設計（Issue #339/#356/#358、PR #357）
-- [HG-0200](work/handoff/nodes/HG-0200-chapter2-gate.md) Issue #140の第2章垂直スライス設計はdocs/79へ着地し、C2実装列はHG-0209へ移った（Issue #140/#317/#372/#373/#374）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
