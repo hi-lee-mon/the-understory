@@ -185,7 +185,7 @@
 1. `navigation_routes` を導線の唯一の正本にし、`IslandSkeleton` が Java 固定の経路リストを読まないようにする。
 2. `reef_layout.terrain` にバイオームID・地表profile・地形feature列を持たせる。
 3. 初期featureは次の6種に絞る。
-   - `path`：anchor列へ幅・強さ・高さ追従を指定
+   - `path`：navigation route IDを参照し、幅・強さ・高さ追従を指定
    - `ellipse_flat`：建物/広場の小さな着座
    - `ellipse_rise`：灯台岬などの隆起
    - `basin`：港湾部の窪み
