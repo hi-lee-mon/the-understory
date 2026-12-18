@@ -320,6 +320,21 @@ public final class Vs56UnreadShipBossVerification {
                     "貨物室へ生存playerが居る初回封鎖は閉じ込めを避けて延期し退出後に物理封鎖する occupied="
                             + sealedWhileOccupied + " after=" + cargoBlockadeCount());
 
+            clearCargoBlockadeBlocks();
+            ReefLayoutDefinitions.LayoutRegion blockade = cargoRegion("boss_cargo_blockade");
+            BlockPos obstructionPos = pos(blockade.origin());
+            SenderlessLetterEntity obstruction = new SenderlessLetterEntity(
+                    com.understory.foreign.UnderstoryEntities.SENDERLESS_LETTER.get(), level);
+            obstruction.moveTo(obstructionPos.getX() + 0.5D, obstructionPos.getY() + 0.05D, obstructionPos.getZ() + 0.5D, 0.0F, 0.0F);
+            level.addFreshEntity(obstruction);
+            advance(2);
+            int sealedWhileDisplayInside = cargoBlockadeCount();
+            obstruction.discard();
+            advance(2);
+            check.expect(sealedWhileDisplayInside == 0 && cargoBlockadeCount() > 0,
+                    "封鎖位置へdisplay実体が重なる間は配置を延期し、実体が居なくなってから物理封鎖する occupied="
+                            + sealedWhileDisplayInside + " after=" + cargoBlockadeCount());
+
             first.setPos(outsidePos().getX() + 0.5D, outsidePos().getY(), outsidePos().getZ() + 0.5D);
             advance(102);
             boolean intermissionReached = data.state() == UnreadShipEncounterData.EncounterState.INTERMISSION;
@@ -576,6 +591,12 @@ public final class Vs56UnreadShipBossVerification {
                     "P2 waveもbackpressure内で同じ供給量へ再構成される projectiles=" + p2Projectiles
                             + " wave=" + data.waveIndex());
             advance(100);
+            int wave3Swarm = (int) level.getEntitiesOfClass(
+                    com.understory.letter.UnreadCharacterEntity.class, ARENA_SEARCH,
+                    entity -> !entity.isRemoved() && entity.bossOwnedForC205() && "boss_wave_3".equals(entity.groupId()))
+                    .size();
+            check.expect(wave3Swarm >= 4 && wave3Swarm <= 6,
+                    "前の群れが残っていても奇数waveごとの文字群れを欠番させない count=" + wave3Swarm);
             MailbagProjectileEntity mailbag = findMailbag();
             check.expect(mailbag != null && data.pendingMailbagTicks() == -1,
                     "P2 letter waveの5秒後にmailbag telegraphが1件だけ出る");

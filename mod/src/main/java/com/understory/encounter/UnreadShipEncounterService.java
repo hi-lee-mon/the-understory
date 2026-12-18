@@ -351,7 +351,7 @@ public final class UnreadShipEncounterService {
         if (data.state() == EncounterState.P2) {
             data.pendingMailbagTicks(MAILBAG_DELAY_TICKS);
         }
-        if ((wave & 1) == 1 && !hasBossSwarm(level)) {
+        if ((wave & 1) == 1) {
             data.pendingSwarmTicks(SWARM_DELAY_TICKS);
         }
     }
@@ -424,15 +424,6 @@ public final class UnreadShipEncounterService {
         MeasurementGameplayService.recordBossTelegraphForAudience(level.getServer(), audience(level.getServer(), level, data), "mailbag_throw", MailbagProjectileEntity.TELEGRAPH_TICKS);
     }
 
-    private static boolean hasBossSwarm(ServerLevel level) {
-        for (UnreadCharacterEntity entity : level.getEntitiesOfClass(UnreadCharacterEntity.class, arenaBox().inflate(4.0D))) {
-            if ("ship_arena_boss".equals(entity.zoneId()) && !entity.isRemoved()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private static Optional<BlockPos> swarmCenter(UnreadShipEncounterData data) {
         List<BlockPos> anchors = waveLandingAnchors();
         if (anchors.isEmpty()) {
@@ -456,9 +447,9 @@ public final class UnreadShipEncounterService {
                     com.understory.foreign.UnderstoryEntities.UNREAD_CHARACTER.get(), level);
             character.configureGroup("ship_arena_boss", group, false);
             character.setBossOwnedForC205(true);
-            character.moveTo(center.getX() + 0.5D + random.nextGaussian() * 1.2D,
+            character.moveTo(center.getX() + 0.5D + (random.nextDouble() * 2.0D - 1.0D) * 1.4D,
                     center.getY() + 2.0D,
-                    center.getZ() + 0.5D + random.nextGaussian() * 1.2D,
+                    center.getZ() + 0.5D + (random.nextDouble() * 2.0D - 1.0D) * 1.4D,
                     random.nextFloat() * 360.0F, 0.0F);
             level.addFreshEntity(character);
         }
@@ -673,13 +664,14 @@ public final class UnreadShipEncounterService {
         }
         boolean anyPlaced = false;
         boolean playerInside = anyPlayerInsideCargoRoom(level);
+        boolean entityInsideBlockade = anyEntityInsideCargoBlockade(level, region);
         for (BlockPos pos : BlockPos.betweenClosed(region.origin().x(), region.origin().y(), region.origin().z(),
                 region.origin().x() + region.size().x() - 1,
                 region.origin().y() + region.size().y() - 1,
                 region.origin().z() + region.size().z() - 1)) {
             var state = level.getBlockState(pos);
             if (shouldSeal) {
-                if (playerInside) {
+                if (playerInside || entityInsideBlockade) {
                     continue;
                 }
                 if (state.isAir()) {
@@ -720,6 +712,15 @@ public final class UnreadShipEncounterService {
             }
         }
         return true;
+    }
+
+    /** 封鎖を実体へ重ねない。表示実体・住人・落ちている手紙が居る間はそのまま待つ。 */
+    private static boolean anyEntityInsideCargoBlockade(ServerLevel level, LayoutRegion region) {
+        return !level.getEntities(null, new AABB(
+                region.origin().x(), region.origin().y(), region.origin().z(),
+                region.origin().x() + region.size().x(),
+                region.origin().y() + region.size().y(),
+                region.origin().z() + region.size().z())).isEmpty();
     }
 
     private static boolean anyPlayerInsideCargoRoom(ServerLevel level) {
