@@ -572,7 +572,13 @@ def make_harbor_town():
     box(t, 0, 0, 15, 44, 0, 19, "minecraft:gravel")
     box(t, 18, 0, 13, 26, 0, 21, "minecraft:stone_bricks")
     # 家屋6棟。
-    houses = [(3, 3), (14, 2), (29, 25), (35, 21), (3, 24), (36, 3)]
+    houses = [(3, 3), (14, 2), (29, 25), (37, 22), (1, 24), (36, 3)]
+    building_boxes = [(f"house{i}", x, z, x + 6, z + 6) for i, (x, z) in enumerate(houses)]
+    building_boxes.append(("tavern", 9, 23, 19, 32))
+    for i, (name_a, ax1, az1, ax2, az2) in enumerate(building_boxes):
+        for name_b, bx1, bz1, bx2, bz2 in building_boxes[i + 1:]:
+            if ax1 <= bx2 and ax2 >= bx1 and az1 <= bz2 and az2 >= bz1:
+                raise ValueError(f"港町の建物bboxが重なります: {name_a} vs {name_b}")
     for i, (x, z) in enumerate(houses):
         add_house(t, x, z, 7, 7, "minecraft:spruce_slab", "minecraft:oak_planks" if i % 2 == 0 else "minecraft:mud_bricks")
         add_mailbox(t, x + 3, z + 8 if z < 15 else z - 2)
