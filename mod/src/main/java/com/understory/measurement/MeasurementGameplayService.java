@@ -764,6 +764,57 @@ public final class MeasurementGameplayService {
         service.emitShared(bossAudience(server, data), MeasurementEvents.BOSS_TELEGRAPH_SHOWN, event);
     }
 
+    /** C2-05：MoonWolf固有dataへ縛らないboss戦measurement出口。schema keyはevent_contractの既存語彙だけを使う。 */
+    public static void recordBossFightStartedForAudience(MinecraftServer server, List<ServerPlayer> recipients, int participants,
+                                                         String arenaZone, boolean resumedFromInterlude, long gameTime) {
+        MeasurementService service = measurement(server);
+        if (service == null) {
+            return;
+        }
+        JsonObject event = new JsonObject();
+        event.addProperty("participants", Math.max(1, participants));
+        event.addProperty("arena_zone", arenaZone);
+        event.addProperty("resumed_from_interlude", resumedFromInterlude);
+        event.addProperty("attempt_start_tick", gameTime);
+        service.emitShared(recipients, MeasurementEvents.BOSS_FIGHT_START, event);
+        for (ServerPlayer recipient : recipients) {
+            service.noteScene(recipient, "boss", 3 * 60_000L);
+        }
+    }
+
+    public static void recordBossFightEndedForAudience(MinecraftServer server, List<ServerPlayer> recipients, int participants,
+                                                       String result, String endState, long startedGameTime, long endGameTime) {
+        MeasurementService service = measurement(server);
+        if (service == null || !Set.of("victory", "wipe", "flee").contains(result)) {
+            return;
+        }
+        JsonObject event = new JsonObject();
+        event.addProperty("result", result);
+        event.addProperty("duration_ms", Math.max(0L, endGameTime - startedGameTime) * 50L);
+        event.addProperty("participants", Math.max(1, participants));
+        event.addProperty("attempt_start_tick", startedGameTime);
+        if (endState != null && !endState.isEmpty()) {
+            event.addProperty("end_state", endState);
+        }
+        service.emitShared(recipients, MeasurementEvents.BOSS_FIGHT_END, event);
+        for (ServerPlayer recipient : recipients) {
+            service.clearScene(recipient, "boss");
+        }
+    }
+
+    public static void recordBossTelegraphForAudience(MinecraftServer server, List<ServerPlayer> recipients,
+                                                      String attackKind, int windupTicks) {
+        MeasurementService service = measurement(server);
+        if (service == null || attackKind == null || attackKind.isEmpty()) {
+            return;
+        }
+        JsonObject event = new JsonObject();
+        event.addProperty("type", "aoe".equals(attackKind) || "mailbag_throw".equals(attackKind) ? "aoe" : "single");
+        event.addProperty("attack_kind", attackKind);
+        event.addProperty("duration_ms", Math.max(0, windupTicks) * 50L);
+        service.emitShared(recipients, MeasurementEvents.BOSS_TELEGRAPH_SHOWN, event);
+    }
+
     public static void recordBossWindowTransition(MinecraftServer server, MoonWolfData data, boolean opening, String phase) {
         MeasurementService service = measurement(server);
         if (service == null || data == null) {

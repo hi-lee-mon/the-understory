@@ -20,6 +20,7 @@ public final class GameplayAdapters {
 
     static {
         register(new MoonForestChapterAdapter());
+        register(new UnreadShipChapterAdapter());
     }
 
     private GameplayAdapters() {

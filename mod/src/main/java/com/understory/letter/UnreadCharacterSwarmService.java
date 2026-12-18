@@ -85,6 +85,7 @@ public final class UnreadCharacterSwarmService {
     public static boolean spawnPositionOpen(MinecraftServer server, BlockPos pos) {
         ChapterFogRulesDefinition.FogChapter rule = UnreadHarborFogService.rule();
         return rule != null
+                && !com.understory.encounter.UnreadShipEncounterService.insideBossArena(pos)
                 && UnreadHarborFogMath.densityAtBlock(rule, pos.getX(), pos.getZ()) > 0
                 && !UnreadHarborFogService.isPositionFogCleared(server, pos);
     }
@@ -209,7 +210,8 @@ public final class UnreadCharacterSwarmService {
     /** 着陸個体を共有一点物の開封可能手紙へ変換する。zone cap超過時は蓄積させず散開へ戻す。 */
     public static boolean convertToLetter(ServerLevel level, UnreadCharacterEntity source) {
         ChapterFogRulesDefinition.FogChapter rule = UnreadHarborFogService.rule();
-        if (rule == null || !UnreadHarborFogService.MODE_ACTIVE.equals(UnreadHarborFogService.mode(level.getServer()))) {
+        if (rule == null || !UnreadHarborFogService.MODE_ACTIVE.equals(UnreadHarborFogService.mode(level.getServer()))
+                || source.bossOwnedForC205() || com.understory.encounter.UnreadShipEncounterService.insideBossArena(source.blockPosition())) {
             return false;
         }
         ChapterFogRulesDefinition.FogSpawnZone zone = null;

@@ -110,6 +110,11 @@ public class UnderstoryClient {
         event.registerEntityRenderer(UnderstoryEntities.SEALED_LETTER.get(), SealedLetterRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.UNREAD_CHARACTER.get(),
                 context -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context, 0.78F, false));
+        event.registerEntityRenderer(UnderstoryEntities.UNREAD_SHIP_CORE.get(), SealedLetterRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.LETTER_PROJECTILE.get(), SealedLetterRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.MAILBAG_PROJECTILE.get(), SealedLetterRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.SENDERLESS_LETTER.get(), SealedLetterRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.SHIP_ARMOR_LETTER.get(), SealedLetterRenderer::new);
     }
 
     /** C2-04：静止手紙は床へ落ちた紙片として flat に見せる。mob由来変換でも同じ見た目を保つ。 */

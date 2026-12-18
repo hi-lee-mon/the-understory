@@ -113,5 +113,10 @@
   "subtitles.understory.ship_sail": "帆：張る",
   "subtitles.understory.letter_storm": "手紙：嵐になる",
   "subtitles.understory.mailbag_throw": "郵袋：投げられる",
-  "subtitles.understory.letter_final": "手紙：届く"
+  "subtitles.understory.letter_final": "手紙：届く",
+  "entity.understory.unread_ship_core": "未読の座礁船の核心",
+  "entity.understory.letter_projectile": "飛ぶ手紙",
+  "entity.understory.mailbag_projectile": "投げられた郵袋",
+  "entity.understory.senderless_letter": "差出人のない手紙",
+  "entity.understory.ship_armor_letter": "手紙装甲"
 }

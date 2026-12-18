@@ -34,6 +34,7 @@ public class UnreadCharacterEntity extends Monster implements ItemSupplier {
     private int flightTicks;
     private int stateTicks;
     private int attackCooldown;
+    private boolean bossOwnedForC205;
 
     public UnreadCharacterEntity(EntityType<? extends UnreadCharacterEntity> type, Level level) {
         super(type, level);
@@ -71,6 +72,15 @@ public class UnreadCharacterEntity extends Monster implements ItemSupplier {
 
     public boolean moldered() {
         return entityData.get(MOLDERED);
+    }
+
+    /** C2-05のboss由来個体。素材dropや霧cell資源への変換を許さないmarker。 */
+    public void setBossOwnedForC205(boolean value) {
+        bossOwnedForC205 = value;
+    }
+
+    public boolean bossOwnedForC205() {
+        return bossOwnedForC205;
     }
 
     public int swarmState() {
@@ -112,7 +122,7 @@ public class UnreadCharacterEntity extends Monster implements ItemSupplier {
         if (!(level() instanceof ServerLevel serverLevel)) {
             return;
         }
-        if (tickCount % 20 == 0 && UnreadCharacterSwarmService.shouldStopHostility(serverLevel, this)) {
+        if (!bossOwnedForC205 && tickCount % 20 == 0 && UnreadCharacterSwarmService.shouldStopHostility(serverLevel, this)) {
             beginScatter();
         }
         switch (swarmState()) {
@@ -224,7 +234,8 @@ public class UnreadCharacterEntity extends Monster implements ItemSupplier {
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
         super.dropCustomDeathLoot(level, source, recentlyHit);
-        if (!hostileFlying()) {
+        if (!hostileFlying() || bossOwnedForC205
+                || com.understory.encounter.UnreadShipEncounterService.insideBossArena(blockPosition())) {
             return;
         }
         ChapterFogRulesDefinition.FogMob mob = UnreadHarborFogService.mobRule(getServer());
@@ -267,6 +278,7 @@ public class UnreadCharacterEntity extends Monster implements ItemSupplier {
         stateTicks = tag.getInt("understory_state_ticks");
         entityData.set(STATE, tag.getInt("understory_swarm_state"));
         entityData.set(MOLDERED, tag.getBoolean("understory_moldered"));
+        bossOwnedForC205 = tag.getBoolean("understory_boss_owned_c205");
     }
 
     @Override
@@ -278,5 +290,6 @@ public class UnreadCharacterEntity extends Monster implements ItemSupplier {
         tag.putInt("understory_state_ticks", stateTicks);
         tag.putInt("understory_swarm_state", swarmState());
         tag.putBoolean("understory_moldered", moldered());
+        tag.putBoolean("understory_boss_owned_c205", bossOwnedForC205);
     }
 }

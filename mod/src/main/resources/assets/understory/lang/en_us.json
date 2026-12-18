@@ -77,5 +77,10 @@
   "subtitles.understory.ship_sail": "Sail tightens",
   "subtitles.understory.letter_storm": "Letters storm",
   "subtitles.understory.mailbag_throw": "Mailbag is thrown",
-  "subtitles.understory.letter_final": "Letter is delivered"
+  "subtitles.understory.letter_final": "Letter is delivered",
+  "entity.understory.unread_ship_core": "Unread Ship Core",
+  "entity.understory.letter_projectile": "Flying Letter",
+  "entity.understory.mailbag_projectile": "Thrown Mailbag",
+  "entity.understory.senderless_letter": "Senderless Letter",
+  "entity.understory.ship_armor_letter": "Letter Armor"
 }

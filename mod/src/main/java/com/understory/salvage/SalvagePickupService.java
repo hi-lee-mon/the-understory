@@ -51,6 +51,9 @@ public final class SalvagePickupService {
         if (com.understory.encounter.MoonWolfService.isPickupSuppressed(player, entity.blockPosition())) {
             return false;
         }
+        if (com.understory.encounter.UnreadShipEncounterService.isPickupSuppressed(player, entity.blockPosition())) {
+            return false;
+        }
         ContentPlacementData state = ContentPlacementService.placementData(player.server);
         String layer = entity.authoritativeLayer();
         boolean sharedLayer = SalvageObjectData.WORLD_UNIQUE.equals(layer) || SalvageObjectData.SHARED_ORIGIN.equals(layer);
