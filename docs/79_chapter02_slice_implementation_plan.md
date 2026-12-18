@@ -189,8 +189,7 @@
    - `ellipse_flat`：建物/広場の小さな着座
    - `ellipse_rise`：灯台岬などの隆起
    - `basin`：港湾部の窪み
-   - `crescent_ridge`：防波堤/湾口の弧
-4. 座礁船周辺の着座は `ellipse_flat` と `path` で作り、専用のarena地形型は足さない。戦闘盤の形状は構造物側が担う。
+4. 防波堤の弧は `path` のanchor列で近似し、座礁船周辺の着座は `ellipse_flat` と `path` で作る。専用のcrescent/arena地形型は足さない。戦闘盤の形状は構造物側が担う。
 5. 既存 Chapter 0/1 の専用関数は、同じプリミティブへ段階移行する。C2-01では少なくとも新規Chapter 2が Java分岐なしで生成されることを優先し、Chapter 0/1の完全移行は壊さない範囲に留める。
 6. biomeは `unread_harbor` を追加し、layout terrainへ `biome` を明示する。`ReefBiomeSource` はshape直書きでなくこの値を読む。
 7. 地表材は `surface_profile` を `beach/forest/harbor` などへ分け、港では砂利・固めた土・古い石・濡れた板材の比率をデータ指定する。水域を陸地色へ塗り替えない。
