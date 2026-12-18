@@ -397,6 +397,14 @@ public final class Vs53UnreadHarborStructureVerification {
                     previous = y;
                 }
             }
+            if (missing > 0 || maxStep > 1) {
+                previous = null;
+                for (PathPoint point : points) {
+                    List<Integer> surfaces = standingYs((int) Math.round(point.x()), (int) Math.round(point.z()));
+                    TheUnderstory.LOGGER.info("[VS-53] keeper stair sample x={} z={} surfaces={}",
+                            (int) Math.round(point.x()), (int) Math.round(point.z()), surfaces);
+                }
+            }
             check.expect(missing == 0, "守の家から灯台西口まで立てる面が連続する");
             check.expect(maxStep <= 1, "守の家から灯台西口まで高低差1B以内で登れる");
 
@@ -409,6 +417,13 @@ public final class Vs53UnreadHarborStructureVerification {
                     }
                 }
             }
+            for (int x = 0; x <= 1; x++) {
+                for (int z = 4; z <= 6; z++) {
+                    TheUnderstory.LOGGER.info("[VS-53] lighthouse door x={} z={} state={}", x, z,
+                            level.getBlockState(lighthouseOrigin.offset(x, 5, z)));
+                }
+            }
+            TheUnderstory.LOGGER.info("[VS-53] lighthouse origin={} anchor={}", lighthouseOrigin, anchorPos(KIND_ANCHORS.get("harbor_lighthouse")));
             check.expect(doorOpen, "灯台西口が開いている");
             int[][] ring = {
                     {2, 2}, {3, 2}, {4, 2}, {5, 2}, {6, 2}, {7, 2}, {8, 2}, {8, 3}, {8, 4}, {8, 5}, {8, 6}, {8, 7}, {8, 8},
@@ -418,6 +433,15 @@ public final class Vs53UnreadHarborStructureVerification {
             for (int step = 0; step < 48; step++) {
                 int[] xz = ring[step % ring.length];
                 spiral &= level.getBlockState(lighthouseOrigin.offset(xz[0], 5 + step, xz[1])).is(Blocks.STONE_BRICK_STAIRS);
+            }
+            if (!spiral) {
+                for (int step = 0; step < 48; step++) {
+                    int[] xz = ring[step % ring.length];
+                    BlockPos pos = lighthouseOrigin.offset(xz[0], 5 + step, xz[1]);
+                    if (!level.getBlockState(pos).is(Blocks.STONE_BRICK_STAIRS)) {
+                        TheUnderstory.LOGGER.info("[VS-53] spiral missing step={} pos={} state={}", step, pos, level.getBlockState(pos));
+                    }
+                }
             }
             check.expect(spiral, "灯台内部の螺旋階段が1段ずつ灯室まで連続する");
         }
