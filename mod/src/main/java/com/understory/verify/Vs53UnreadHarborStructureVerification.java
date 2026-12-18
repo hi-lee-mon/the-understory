@@ -663,11 +663,13 @@ public final class Vs53UnreadHarborStructureVerification {
                     "free_order未完了ではunlock_after_freeがlocked");
 
             ServerPlayer player = VerificationPlayers.realPlayer(level, UUID.fromString("5f65f6bd-0000-4a00-a000-000000000553"), "GateProbe");
+            PlayerChapterStates personalSnapshot = PlayerChapterStates.get(player);
             ChapterGateService.GateState beforePersonal = ChapterGateService.gateState(server, CH02);
             PlayerChapterStates.update(player, states -> states.updateChapter(CH02,
                     chapter -> chapter.withPersonalRecord("binder", "test_ending")));
             check.expect(ChapterGateService.gateState(server, CH02) == beforePersonal,
                     "個人の綴じ記録はgate判定を変えない");
+            PlayerChapterStates.update(player, states -> personalSnapshot);
 
             bindChapter(CH01);
             check.expect(ChapterGateService.gateState(server, CH02) == ChapterGateService.GateState.UNLOCKED,
