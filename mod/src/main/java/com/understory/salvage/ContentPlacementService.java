@@ -260,9 +260,8 @@ public final class ContentPlacementService {
         }
         if (resolution.presentOrDeferred()) {
             resolution.entity().ifPresent(entity -> {
-                if (SalvageObjectData.PERSONAL_INSTANCE.equals(placement.layer())
-                        && !SalvageObjectData.PERSONAL_INSTANCE.equals(entity.layer())) {
-                    // 旧world_uniqueで保存された表示実体を、layer変更後も古い先着1人制へ戻さない。
+                if (SalvageObjectData.PERSONAL_INSTANCE.equals(placement.layer())) {
+                    // 旧world_uniqueで保存された表示実体やcomponentを、layer変更後も古い先着1人制へ戻さない。
                     configureSalvageEntity(entity, placementId, placement);
                 }
             });

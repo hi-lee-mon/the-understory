@@ -63,6 +63,8 @@ public final class Vs37RestartPersistenceVerification {
     private static final UUID DELIVERY_OWNER_UUID = UUID.fromString("7e571737-0000-4000-8000-000000000040");
     private static final ResourceLocation RESTART_PLACEMENT = ResourceLocation.fromNamespaceAndPath(
             TheUnderstory.MODID, "chapter01/drift_beach/molder_material_2");
+    private static final String PERSONAL_INSTANCE_PLACEMENT = TheUnderstory.MODID + ":chapter01/moon_forest/end1";
+    private static final String PERSONAL_INSTANCE_LEGACY_PLACEMENT = TheUnderstory.MODID + ":chapter01/moon_forest/end2";
     private static final String PLAYER_NOMI_KEY = TheUnderstory.MODID + ":player_nomi";
     private static final String ATTACHMENTS_KEY = "neoforge:attachments";
     private static final long DISCARD_POS = net.minecraft.core.BlockPos.asLong(101, 64, -203);
@@ -172,6 +174,7 @@ public final class Vs37RestartPersistenceVerification {
             verifySharedState(server, check);
             verifyOriginDeliveryState(server, check);
             verifyTwiceDiscardedState(server, check);
+            verifyPersonalInstanceState(server, check);
             verifyPlayerAttachment(server, check);
             verifyLegacyPlayerAttachmentMigration(server, check);
             verifyLegacyChapterMigration(server, check);
@@ -202,6 +205,19 @@ public final class Vs37RestartPersistenceVerification {
         data.assignDiscardSite(SHARED_OWNER_UUID, DISCARD_POS);
         data.assignCommunalPlot(SHARED_OWNER_UUID, COMMUNAL_POS);
         data.setVillageState(true, 3);
+    }
+
+    private static void verifyPersonalInstanceState(MinecraftServer server, VerificationChecker check) {
+        ContentPlacementData placements = ContentPlacementService.placementData(server);
+        boolean legacyMigrated = ContentPlacementService.hasPersonalInstanceAcquired(
+                server, PERSONAL_INSTANCE_LEGACY_PLACEMENT, PLAYER_UUID);
+        check.expect(placements.hasAcquired(PERSONAL_INSTANCE_PLACEMENT, PLAYER_UUID)
+                        && placements.takenBy(PERSONAL_INSTANCE_PLACEMENT).isEmpty(),
+                "personal_instanceのacquiredByが再起動後もshared terminal化せず残る");
+        check.expect(legacyMigrated
+                        && placements.hasAcquired(PERSONAL_INSTANCE_LEGACY_PLACEMENT, PLAYER_UUID)
+                        && placements.takenBy(PERSONAL_INSTANCE_LEGACY_PLACEMENT).isEmpty(),
+                "旧world_uniqueのtaken_byが再起動後のlazy migrationでacquiredByへ正規化される");
     }
 
     private static void verifySharedState(MinecraftServer server, VerificationChecker check) {

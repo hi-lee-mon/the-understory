@@ -48,7 +48,7 @@ public final class SalvagePickupService {
             return false;
         }
         ContentPlacementData state = ContentPlacementService.placementData(player.server);
-        String layer = authoritativeLayer(entity);
+        String layer = entity.authoritativeLayer();
         boolean sharedLayer = SalvageObjectData.WORLD_UNIQUE.equals(layer) || SalvageObjectData.SHARED_ORIGIN.equals(layer);
         boolean staleDiscardGeneration = ContentPlacementIds.isDiscardObject(entity.placementId()) && state.isSuperseded(entity.placementId());
         boolean terminalOriginDelivery = ContentPlacementIds.isOriginDelivery(entity.placementId())
@@ -170,12 +170,6 @@ public final class SalvagePickupService {
                     player.serverLevel(), retireArea, retireCenter, entity.placementId(), entity.targetUuid());
         }
         return true;
-    }
-
-    /** 配置layer変更直後の既存実体が古いNBT layerを持っていても、拾得判定は現在のdatapack定義を正本にする。 */
-    private static String authoritativeLayer(SalvageObjectEntity entity) {
-        PlacementDefinition placement = placementDefinition(entity);
-        return placement != null && "salvage_object".equals(placement.type()) ? placement.layer() : entity.layer();
     }
 
     private static PlacementDefinition placementDefinition(SalvageObjectEntity entity) {
