@@ -11,6 +11,8 @@ on:
 
 permissions:
   contents: read
+  # push時にmerge元PR本文を読み、schema変更の全件回帰証跡を解決する。
+  pull-requests: read
 
 concurrency:
   group: build-security-${{ github.ref }}
@@ -60,11 +62,35 @@ jobs:
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "base=$base" >> "$GITHUB_OUTPUT"
 
+      - name: Resolve schema regression evidence body
+        id: schema-evidence-body
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UNDERSTORY_EVENT_NAME: ${{ github.event_name }}
+          UNDERSTORY_REPOSITORY: ${{ github.repository }}
+          UNDERSTORY_PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          subject="$(git log -1 --format=%s)"
+          commit_body="$(git log -1 --format=%B)"
+          body="$(
+            UNDERSTORY_SUBJECT="$subject" \
+            UNDERSTORY_COMMIT_BODY="$commit_body" \
+            scripts/resolve_schema_regression_body.sh
+          )"
+          delimiter="schema-evidence-${GITHUB_RUN_ID}-${RANDOM}-${RANDOM}"
+          {
+            echo "body<<${delimiter}"
+            printf '%s\n' "$body"
+            echo "${delimiter}"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Validate fast verification gate
         run: scripts/run-verification-gate.sh fast
         env:
           UNDERSTORY_DIFF_BASE: ${{ steps.change-risk.outputs.base }}
-          UNDERSTORY_PR_BODY: ${{ github.event.pull_request.body }}
+          UNDERSTORY_PR_BODY: ${{ steps.schema-evidence-body.outputs.body }}
 
       - name: Validate Gradle wrapper
         if: steps.change-risk.outputs.mode == 'standard'
