@@ -4,6 +4,10 @@ import com.understory.attachment.PlayerChapterStates;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.content.ContentDefinitions;
 import com.understory.content.UnderstoryContentManager;
+import com.understory.salvage.ContentPlacementData;
+import com.understory.salvage.ContentPlacementService;
+import com.understory.salvage.SalvageObjectData;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
@@ -61,22 +65,6 @@ public final class ChapterForecastService {
         return missing;
     }
 
-    /**
-     * pureな素材見込みカウント。章固有item IDのうち、章ownedな配置/loot参照へ
-     * 実際に現れるものの数。正典にない素材総数を創作しないため、schemaの`content_metrics`と
-     * 実配置参照の交差だけを数える。
-     */
-    public static int countMaterialSources(Collection<String> chapterItemIds, Collection<String> referencedItemIds) {
-        int count = 0;
-        Set<String> referenced = referencedItemIds instanceof Set<String> set ? set : Set.copyOf(referencedItemIds);
-        for (String itemId : chapterItemIds) {
-            if (referenced.contains(itemId)) {
-                count++;
-            }
-        }
-        return count;
-    }
-
     /** 本番入力からプレイヤーごとの候補スコアを計算する。fixtureからも直接呼べる。 */
     public static List<CandidateScore> scoreCandidates(ServerPlayer player) {
         ChapterProgressData progress = ChapterProgressData.get(player.server);
@@ -92,7 +80,7 @@ public final class ChapterForecastService {
             candidates.add(new CandidateScore(
                     chapter.canonicalId(),
                     missingFragmentCount(chapterLoreIds(chapter.canonicalId()), acquired),
-                    materialSources(chapter),
+                    materialSources(player, chapter),
                     chapter.progression().order()));
         }
         return candidates;
@@ -128,7 +116,7 @@ public final class ChapterForecastService {
         return chooseTarget(scoreCandidates(player), fallbackChapterId());
     }
 
-    /** fingerprintはスコア入力全体の写し——断片取得・章完了・content reloadのどれが変わっても値が変わる。 */
+    /** fingerprintはスコア入力全体の写し——断片取得・章完了・素材source消費・content reloadのどれが変わっても値が変わる。 */
     private static String currentFingerprint(ServerPlayer player) {
         Set<String> acquired = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).acquiredLoreIds();
         ChapterProgressData progress = ChapterProgressData.get(player.server);
@@ -138,7 +126,7 @@ public final class ChapterForecastService {
                 clearedHash = 31 * clearedHash + entry.getKey().hashCode();
             }
         }
-        return acquired.hashCode() + ":" + clearedHash + ":" + contentFingerprint();
+        return acquired.hashCode() + ":" + clearedHash + ":" + contentFingerprint() + ":" + materialAvailabilityFingerprint(player);
     }
 
     /** 章ownedなloreと素材参照はreloadでしか変わらない。全件の同一性hashで表す。 */
@@ -165,18 +153,82 @@ public final class ChapterForecastService {
         return loreIds;
     }
 
-    private static int materialSources(ContentDefinitions.ChapterDefinition chapter) {
-        return countMaterialSources(chapter.contentMetrics().chapterItemIds(), chapterOwnedItemReferences(chapter.canonicalId()));
-    }
-
-    /** 章ownedな配置が参照するitem IDの集合。loot table化は#287のため、現行は配置参照だけを数える。 */
-    private static List<String> chapterOwnedItemReferences(String chapterId) {
-        List<String> references = new ArrayList<>();
-        for (ContentDefinitions.PlacementDefinition placement : UnderstoryContentManager.placements().values()) {
-            if (chapterId.equals(placement.contentOwner()) && placement.itemId() != null && !placement.itemId().isEmpty()) {
-                references.add(placement.itemId());
+    private static int materialSources(ServerPlayer player, ContentDefinitions.ChapterDefinition chapter) {
+        int count = 0;
+        for (String itemId : chapter.contentMetrics().chapterItemIds()) {
+            if (hasAvailableMaterialSource(player, chapter.canonicalId(), itemId)) {
+                count++;
             }
         }
-        return references;
+        return count;
+    }
+
+    /**
+     * 章固有item 1種へまだ届くsourceが残るか。source種別ではなくitem種別を数えるのは、
+     * 同じ素材を10箇所へ置いた章が5種の章へ過剰に傾かないようにするため。
+     */
+    public static boolean hasAvailableMaterialSource(ServerPlayer player, String chapterId, String itemId) {
+        for (Map.Entry<ResourceLocation, ContentDefinitions.PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
+            ContentDefinitions.PlacementDefinition placement = entry.getValue();
+            if (!chapterId.equals(placement.contentOwner())) {
+                continue;
+            }
+            String placementId = entry.getKey().toString();
+            if (itemId.equals(placement.itemId()) && directMaterialSourceAvailable(player, placementId, placement)) {
+                return true;
+            }
+            if (lootChestSourceAvailable(player, placementId, placement, itemId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean directMaterialSourceAvailable(
+            ServerPlayer player,
+            String placementId,
+            ContentDefinitions.PlacementDefinition placement) {
+        ContentPlacementData placements = ContentPlacementService.placementData(player.server);
+        if (SalvageObjectData.PERSONAL_INSTANCE.equals(placement.layer())) {
+            return !ContentPlacementService.hasPersonalInstanceAcquired(player.server, placementId, player.getUUID());
+        }
+        if (SalvageObjectData.INDIVIDUAL.equals(placement.layer())) {
+            return placement.targetUuid().map(target -> target.equals(player.getUUID())).orElse(false)
+                    && !placements.hasAcquired(placementId, player.getUUID());
+        }
+        return !placements.isTaken(placementId) && !placements.hasAcquired(placementId, player.getUUID());
+    }
+
+    private static boolean lootChestSourceAvailable(
+            ServerPlayer player,
+            String placementId,
+            ContentDefinitions.PlacementDefinition placement,
+            String itemId) {
+        if (!"loot_chest".equals(placement.type()) || placement.lootTable().isEmpty()
+                || PlayerChapterStates.get(player).interactionOpened(placementId)) {
+            return false;
+        }
+        ContentDefinitions.LootTableDefinition table = UnderstoryContentManager.lootTable(ResourceLocation.parse(placement.lootTable().orElseThrow()));
+        return table != null && lootTableContains(table, itemId);
+    }
+
+    private static boolean lootTableContains(ContentDefinitions.LootTableDefinition table, String itemId) {
+        return table.fixedSlots().stream().anyMatch(slot -> itemId.equals(slot.item()))
+                || table.rareSlot().pool().stream().anyMatch(slot -> itemId.equals(slot.item()))
+                || table.junkPool().stream().anyMatch(slot -> itemId.equals(slot.item()));
+    }
+
+    private static int materialAvailabilityFingerprint(ServerPlayer player) {
+        int hash = 0;
+        for (ContentDefinitions.ChapterDefinition chapter : UnderstoryContentManager.chapters().values()) {
+            if (!"free_order".equals(chapter.progression().kind())) {
+                continue;
+            }
+            for (String itemId : chapter.contentMetrics().chapterItemIds()) {
+                hash = 31 * hash + (chapter.canonicalId() + "|" + itemId + "|"
+                        + hasAvailableMaterialSource(player, chapter.canonicalId(), itemId)).hashCode();
+            }
+        }
+        return hash;
     }
 }

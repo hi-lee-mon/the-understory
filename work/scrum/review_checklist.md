@@ -211,6 +211,7 @@
 - [ ] **D150 新規環礁の関係値を中心座標から再計算していないか**：relations/connectionsをテンプレートや既存章から写すとき、距離・方位を実際のcenter/from/to座標と `directionSignMatches` の基準で再計算しているか。章の追加・中心移動ではVS-06相当の全relationを機械照合するか（既出事例：#372全件回帰で、港→広場/鉱山の距離が250/310と記録され実座標361/446へ乖離した型を検出）
 - [ ] **D151 状態だけで変わる実体可視性をtracking再評価なしにしていないか**：`broadcastToPlayer` はplayer移動やentity section変更で再評価されるため、取得状態だけを変えても静止実体は既tracking clientへ残りうる。状態変更直後に接続済みplayerのtrackingを再評価するか、spawn/despawnを正本にし、未接続の検証playerを同じ経路へ入れないか（既出事例：#374実装レビューで、personal_instance拾得後も静止表示実体が本人clientへ残りうる型を検出）
 - [ ] **D152 後方互換fixtureは本当に旧状態を作れているか**：helperが既存component/fieldを保つ場合、configureへ同じ対象を渡しただけではstale状態が再現されず、昇格assertが最初から新しい値を読む恒真化へ落ちる。fixture生成後に前提値を確認するか、保存形式と同じ劣化stateを明示構築するか（既出事例：#374実装レビューで、旧layerの表示品を再現したつもりが既存personal componentを保持したままだった型を検出）
+- [ ] **D183 動的スコア/cacheへ消費状態を足し忘れていないか**：プレイヤーの探索・開封・拾得で減るはずの指標を、静的な配置/loot参照件数のまま計算していないか。cache fingerprintにも同じ消費状態を入れ、素材だけ消費した変化で再計算されることを検証するか（既出事例：#385全件回帰で、forecastが章素材sourceを常に未消費として数え、第2章loreを取り切っても港へ固定される型を検出）
 
 ## E. 受入れ条件の質
 
@@ -494,4 +495,5 @@
 | D180 独立展示をweight巡回より先へ確保する | #385実装レビューで検出した、max1の展示slotを「見せたい」理由でweight巡回へ優先させ、2件目以降もデータの重みどおりに選ばれない型。独立展示も通常巡回へ混ぜ、max1とoverflow拒否だけを特別扱いする | 2026-12-18 |
 | D181 二次修復経路の進行gate迂回 | #385実装レビューで検出した、構造物完成後の環境文字repairが通常materializeのgate判定を通らず、locked中の章contentを置きうる型。修復・再配置・補助materializeにも主経路と同じgate判定を持たせ、構造のみ生成するlocked状態で検証する | 2026-12-18 |
 | D182 章素材の由来喪失 | #385実装レビューで検出した、章アフィニティ素材を由来componentなしで配置/宝箱生成し、拾った後の再投棄がgarbage化して章へ戻らない型。素材を供給する配置とloot tableは正典flavor付きの由来を持たせ、再分類まで検証する | 2026-12-18 |
+| D183 動的スコア/cacheへの消費状態欠落 | #385全件回帰で検出した、forecastの素材見込み数が配置/loot参照へ現れる総数のままで、拾得・宝箱開封による個人消費を引かず、cache fingerprintにも入っていない型。動的指標は正本の消費状態から計算し、素材だけ消費した入力変化でcache invalidationを検証する | 2026-12-18 |
 | E41 停止前のchunk generation未settle | #356実装レビューで検出した、検証完了直後にserver haltすると進行中generation claimが残り、shutdown unloadが保存 readinessを待てず再schedule loopへ入る型。停止要求はgeneration claim解放まで次tickへ延期する | 2026-12-18 |

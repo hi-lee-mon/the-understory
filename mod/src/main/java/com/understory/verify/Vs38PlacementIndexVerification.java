@@ -105,14 +105,20 @@ public final class Vs38PlacementIndexVerification {
     }
 
     private static void verifyTextStyle(VerificationChecker check) {
-        long faded = UnderstoryContentManager.placements().values().stream()
-                .filter(placement -> "faded".equals(placement.textStyle()))
+        String addressWallId = "understory:chapter02/unread_harbor/tx02_grf01_address_wall";
+        long graffitiCount = UnderstoryContentManager.placements().entrySet().stream()
+                .filter(entry -> entry.getKey().getPath().contains("_grf"))
                 .count();
+        boolean graffitiStyleFollowsCanon = UnderstoryContentManager.placements().entrySet().stream()
+                .filter(entry -> entry.getKey().getPath().contains("_grf"))
+                .allMatch(entry -> addressWallId.equals(entry.getKey().toString())
+                        ? "normal".equals(entry.getValue().textStyle())
+                        : "faded".equals(entry.getValue().textStyle()));
         boolean fadedOnlyEnvironmentText = UnderstoryContentManager.placements().values().stream()
                 .filter(placement -> "faded".equals(placement.textStyle()))
                 .allMatch(placement -> "environment_text".equals(placement.type()));
-        check.expect(faded == 15L && fadedOnlyEnvironmentText,
-                "text_style: 15件の環境落書きだけが faded になる");
+        check.expect(graffitiCount > 0 && graffitiStyleFollowsCanon && fadedOnlyEnvironmentText,
+                "text_style: 落書きは正典例外だけnormalで他はfaded、fadedはenvironment_textだけに使う");
 
         PlacementDefinition decodedDefault = PlacementDefinition.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("""
                 {"type":"environment_text","position":{"x":0,"y":64,"z":0},"text":"本文","content_owner":"test"}
