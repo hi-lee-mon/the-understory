@@ -34,6 +34,7 @@ public class UnderstoryClient {
         NeoForge.EVENT_BUS.addListener(TransferFxClient::onComputeFov);
         NeoForge.EVENT_BUS.addListener(TransferFxClient::onRenderFog);
         NeoForge.EVENT_BUS.addListener(UnreadHarborFogClientState::onRenderFog);
+        NeoForge.EVENT_BUS.addListener(UnreadHarborFogClientState::onComputeFogColor);
         NeoForge.EVENT_BUS.addListener(TransferFxClient::onRenderGui);
         NeoForge.EVENT_BUS.addListener(BookReadingClientHooks::onScreenClosing);
         NeoForge.EVENT_BUS.addListener(MeasurementClientState::onScreenClosing);

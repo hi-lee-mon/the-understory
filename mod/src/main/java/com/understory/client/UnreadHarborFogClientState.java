@@ -48,9 +48,7 @@ public final class UnreadHarborFogClientState {
                 || !minecraft.level.dimension().location().equals(com.understory.worldgen.UnderstoryLevelStems.THE_UNDERSTORY_LEVEL.location())) {
             return;
         }
-        int cellX = UnreadHarborFogMath.cellCoord(minecraft.player.blockPosition().getX(), cellSize);
-        int cellZ = UnreadHarborFogMath.cellCoord(minecraft.player.blockPosition().getZ(), cellSize);
-        FogCellSyncPayload.Entry cell = CELLS.get(UnreadHarborFogData.key(cellX, cellZ));
+        FogCellSyncPayload.Entry cell = currentCell();
         if (cell == null || cell.cleared() || cell.density() <= 0) {
             return;
         }
@@ -58,6 +56,37 @@ public final class UnreadHarborFogClientState {
         event.scaleFarPlaneDistance(farScale);
         event.scaleNearPlaneDistance(nearScale(cell.density()));
         event.setCanceled(true);
+    }
+
+    public static void onComputeFogColor(ViewportEvent.ComputeFogColor event) {
+        if (event.getCamera().getFluidInCamera() != FogType.NONE) {
+            return;
+        }
+        FogCellSyncPayload.Entry cell = currentCell();
+        if (cell == null || cell.cleared() || cell.density() <= 0
+                || UnreadHarborFogService.MODE_CLEARED.equals(mode) || mode.isEmpty()) {
+            return;
+        }
+        // density3ほど紙の白さを失う灰色。shaderなしでも「読まれなかった港」の色が残る。
+        float brightness = switch (cell.density()) {
+            case 3 -> 0.34F;
+            case 2 -> 0.44F;
+            default -> 0.56F;
+        };
+        event.setRed(brightness);
+        event.setGreen(brightness * 1.02F);
+        event.setBlue(brightness * 1.05F);
+    }
+
+    private static FogCellSyncPayload.Entry currentCell() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null || minecraft.level == null
+                || !minecraft.level.dimension().location().equals(com.understory.worldgen.UnderstoryLevelStems.THE_UNDERSTORY_LEVEL.location())) {
+            return null;
+        }
+        int cellX = UnreadHarborFogMath.cellCoord(minecraft.player.blockPosition().getX(), cellSize);
+        int cellZ = UnreadHarborFogMath.cellCoord(minecraft.player.blockPosition().getZ(), cellSize);
+        return CELLS.get(UnreadHarborFogData.key(cellX, cellZ));
     }
 
     /** shader/postchainへ依存しないvanilla fog距離係数。VS-55がclientなしでも検証する。 */

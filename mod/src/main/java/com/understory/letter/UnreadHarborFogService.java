@@ -139,6 +139,9 @@ public final class UnreadHarborFogService {
             return 0;
         }
         UnreadHarborFogData data = data(server);
+        if (!data.initialized()) {
+            initializeInitialClearCells(server, rule);
+        }
         int centerX = UnreadHarborFogMath.cellCoord(pos.getX(), rule.cellSize());
         int centerZ = UnreadHarborFogMath.cellCoord(pos.getZ(), rule.cellSize());
         int cleared = 0;
