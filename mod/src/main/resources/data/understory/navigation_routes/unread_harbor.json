@@ -10,10 +10,13 @@
         "harbor_breakwater_start",
         "moon_midpoint_breakwater",
         "fog_gate",
+        "cargo_approach_bend",
         "pier_cargo_mountain",
         "sorting_office",
+        "town_approach_bend",
         "harbor_town_center",
         "keeper_house",
+        "lighthouse_switchback",
         "lighthouse_base",
         "ship_boarding_point"
       ]

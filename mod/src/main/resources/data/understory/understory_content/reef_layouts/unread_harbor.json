@@ -217,6 +217,39 @@
         "z": -190
       },
       "scale_band": "L"
+    },
+    {
+      "name": "cargo_approach_bend",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 414,
+        "y": 64,
+        "z": -105
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "town_approach_bend",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 474,
+        "y": 66,
+        "z": -128
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "lighthouse_switchback",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 498,
+        "y": 68,
+        "z": -190
+      },
+      "scale_band": "S"
     }
   ],
   "regions": [
