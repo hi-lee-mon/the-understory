@@ -450,16 +450,18 @@ def shell(t, x1, z1, x2, z2, height, floor_block, wall_block, roof_block, doors=
     box(t, x1, height + 1, z1, x2, height + 1, z2, roof_block, {"type": "bottom"} if roof_block.endswith("_slab") else None)
 
 
-def add_house(t, x0, z0, sx=7, sz=7, roof="minecraft:spruce_slab", wall="minecraft:oak_planks"):
+def add_house(t, x0, z0, sx=7, sz=7, roof="minecraft:spruce_slab", wall="minecraft:oak_planks", door_side="south"):
     cx = x0 + sx // 2
-    doors = {(cx, 1, z0 + sz - 1), (cx, 2, z0 + sz - 1)}
+    door_z = z0 + sz - 1 if door_side == "south" else z0
+    doors = {(cx, 1, door_z), (cx, 2, door_z)}
     shell(t, x0, z0, x0 + sx - 1, z0 + sz - 1, 3, "minecraft:spruce_planks", wall, roof, doors)
     # shellの内側airがdoorを残さないため、開口を再度明示する。
     for x, y, z in doors:
         t.set(x, y, z, "minecraft:air")
     t.set(cx, 3, z0 + sz // 2, "minecraft:lantern", {"hanging": "true"})
-    t.set(x0 + 1, 1, z0 + 1, "minecraft:barrel")
-    t.set(x0 + sx - 2, 1, z0 + 1, "minecraft:bookshelf")
+    furnish_z = z0 + 1 if door_side == "south" else z0 + sz - 2
+    t.set(x0 + 1, 1, furnish_z, "minecraft:barrel")
+    t.set(x0 + sx - 2, 1, furnish_z, "minecraft:bookshelf")
     t.set(cx, 1, z0 + sz // 2, "minecraft:white_carpet")
 
 
@@ -580,7 +582,8 @@ def make_harbor_town():
             if ax1 <= bx2 and ax2 >= bx1 and az1 <= bz2 and az2 >= bz1:
                 raise ValueError(f"港町の建物bboxが重なります: {name_a} vs {name_b}")
     for i, (x, z) in enumerate(houses):
-        add_house(t, x, z, 7, 7, "minecraft:spruce_slab", "minecraft:oak_planks" if i % 2 == 0 else "minecraft:mud_bricks")
+        door_side = "south" if z < 15 else "north"
+        add_house(t, x, z, 7, 7, "minecraft:spruce_slab", "minecraft:oak_planks" if i % 2 == 0 else "minecraft:mud_bricks", door_side)
         add_mailbox(t, x + 3, z + 8 if z < 15 else z - 2)
     # 酒場は広間とカウンターを持つ大きな棟。
     shell(t, 9, 23, 19, 32, 4, "minecraft:dark_oak_planks", "minecraft:dark_oak_planks", "minecraft:dark_oak_slab",

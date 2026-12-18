@@ -374,8 +374,9 @@ public final class Vs53UnreadHarborStructureVerification {
                 boolean floor = level.getBlockState(townOrigin.offset(cx, 0, cz)).is(Blocks.SPRUCE_PLANKS);
                 boolean roof = level.getBlockState(townOrigin.offset(cx, 4, cz)).is(Blocks.SPRUCE_SLAB);
                 boolean interior = level.getBlockState(townOrigin.offset(cx, 1, cz)).is(Blocks.WHITE_CARPET);
-                boolean door = level.isEmptyBlock(townOrigin.offset(cx, 1, z + 6))
-                        && level.isEmptyBlock(townOrigin.offset(cx, 2, z + 6));
+                int doorZ = z < 15 ? z + 6 : z;
+                boolean door = level.isEmptyBlock(townOrigin.offset(cx, 1, doorZ))
+                        && level.isEmptyBlock(townOrigin.offset(cx, 2, doorZ));
                 if (floor && roof && interior && door) {
                     count++;
                 }
