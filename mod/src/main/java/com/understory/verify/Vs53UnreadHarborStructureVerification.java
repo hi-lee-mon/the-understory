@@ -25,6 +25,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
 import java.util.ArrayList;
@@ -376,6 +377,32 @@ public final class Vs53UnreadHarborStructureVerification {
             check.expect(towerHeight >= 45 && towerHeight <= 55, "灯台塔身の高さが45〜55B帯へ入る");
             check.expect(totalHeight >= 60 && totalHeight <= 65, "灯台総高が60〜65B帯へ入る");
             check.expect(lamp && glass, "灯室に残火とガラスがある");
+            check.expect(hasVisualLine(lighthouseOrigin.offset(5, 56, 3), origin("harbor_ship_mast").offset(4, 22, 5)),
+                    "灯室から座礁船の帆方向へ視線が抜ける");
+        }
+
+        private boolean hasVisualLine(BlockPos startPos, BlockPos targetPos) {
+            Vec3 start = Vec3.atCenterOf(startPos);
+            Vec3 target = Vec3.atCenterOf(targetPos);
+            Vec3 delta = target.subtract(start);
+            double distance = delta.length();
+            if (distance <= 1.0D) {
+                return false;
+            }
+            // 目的地そのものは帆/檣なので、直前3Bは遮断とみなさない。
+            // 中間の不透過block（地形や建物）だけを遮断として扱い、ガラスや灯りは通す。
+            for (double step = 0.5D; step < distance - 3.0D; step += 0.35D) {
+                Vec3 sample = start.add(delta.scale(step / distance));
+                BlockPos pos = BlockPos.containing(sample);
+                if (pos.equals(startPos) || pos.equals(targetPos)) {
+                    continue;
+                }
+                if (level.getBlockState(pos).canOcclude()) {
+                    TheUnderstory.LOGGER.info("[VS-53] lighthouse sightline blocked at {} by {}", pos, level.getBlockState(pos));
+                    return false;
+                }
+            }
+            return true;
         }
 
         private void verifyKeeperStairPath() {
