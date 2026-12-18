@@ -1,0 +1,17 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "harbor_town_center",
+    "offset": {
+      "x": 10,
+      "y": 0,
+      "z": 8
+    }
+  },
+  "text": "返事が来ないのは宛名の書き違いだ。書き直せば届く",
+  "subject": "sign_north",
+  "text_style": "faded",
+  "content_owner": "chapter02_unread_harbor"
+}

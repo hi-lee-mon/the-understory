@@ -1,0 +1,14 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "打ち上げ手紙①",
+    "pages": [
+      "宛名面：（かすれて読めない）　様\n「拝啓。こちらは無事に着きました。仕事はまだ続いています。」\n（後は潮に滲んで読めない）"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter02/end_record",
+  "content_owner": "chapter02_unread_harbor",
+  "canon_id": "TX-02-F01"
+}

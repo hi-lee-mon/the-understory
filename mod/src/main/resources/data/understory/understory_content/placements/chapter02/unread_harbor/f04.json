@@ -1,0 +1,17 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "pier_cargo_mountain",
+    "offset": {
+      "x": -9,
+      "y": 1,
+      "z": -4
+    }
+  },
+  "item_id": "minecraft:written_book",
+  "layer": "personal_instance",
+  "content_owner": "chapter02_unread_harbor",
+  "lore_page_id": "understory:chapter02_f04"
+}

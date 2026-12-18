@@ -1,0 +1,17 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "keeper_house",
+    "offset": {
+      "x": -16,
+      "y": 0,
+      "z": -3
+    }
+  },
+  "text": "宛名「奥の王　集める者　宛」（差出人欄は、どれもかすれて読めない——一蓬、全部同じ宛名）",
+  "subject": "sign_west",
+  "text_style": "normal",
+  "content_owner": "chapter02_unread_harbor"
+}

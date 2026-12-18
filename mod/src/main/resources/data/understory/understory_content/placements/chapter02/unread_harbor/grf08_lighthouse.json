@@ -1,0 +1,17 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "lighthouse_base",
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": -4
+    }
+  },
+  "text": "灯台守は知っているのか。届けるだけが役目だと",
+  "subject": "sign_north",
+  "text_style": "faded",
+  "content_owner": "chapter02_unread_harbor"
+}

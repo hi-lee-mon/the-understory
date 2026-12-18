@@ -1,0 +1,17 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "harbor_town_center",
+    "offset": {
+      "x": -7,
+      "y": 0,
+      "z": -4
+    }
+  },
+  "text": "宛名は何度も書き直されている。届け先が、分からなくなったんだ",
+  "subject": "sign_south",
+  "text_style": "faded",
+  "content_owner": "chapter02_unread_harbor"
+}

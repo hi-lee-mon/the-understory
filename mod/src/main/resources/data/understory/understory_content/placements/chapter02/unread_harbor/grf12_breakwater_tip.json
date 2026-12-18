@@ -1,0 +1,17 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "breakwater_tip",
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  },
+  "text": "沖の船は、荷を届けられないまま止まった",
+  "subject": "sign_east",
+  "text_style": "faded",
+  "content_owner": "chapter02_unread_harbor"
+}

@@ -1,0 +1,16 @@
+{
+  "type": "loot_chest",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "sorting_office",
+    "offset": {
+      "x": -10,
+      "y": 1,
+      "z": -13
+    }
+  },
+  "content_owner": "chapter02_unread_harbor",
+  "loot_table": "understory:chapter02/standard",
+  "detour": false
+}

@@ -1,0 +1,14 @@
+{
+  "salvage_item_id": "understory:undelivered_mail_bundle",
+  "origin_flag": false,
+  "page_data": {
+    "title": "読まれなかった手紙の束②",
+    "pages": [
+      "（流れ着いた手紙の束——ここにも、あんたの捨てた物が混じっている）"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter02/end_record",
+  "content_owner": "chapter02_unread_harbor",
+  "canon_id": "TX-02-F10b"
+}

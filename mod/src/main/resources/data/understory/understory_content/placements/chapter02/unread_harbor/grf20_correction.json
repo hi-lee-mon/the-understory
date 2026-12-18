@@ -1,0 +1,17 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "sorting_office",
+    "offset": {
+      "x": -11,
+      "y": 0,
+      "z": -4
+    }
+  },
+  "text": "戻ってきた便は二度と出ない。ここは終点だ　／　（別の筆致で）違う。戻った便は、また出ている",
+  "subject": "sign_west",
+  "text_style": "faded",
+  "content_owner": "chapter02_unread_harbor"
+}

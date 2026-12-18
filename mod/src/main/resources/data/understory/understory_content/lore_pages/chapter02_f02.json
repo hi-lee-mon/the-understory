@@ -1,0 +1,14 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "打ち上げ手紙②",
+    "pages": [
+      "宛名面：（かすれて読めない）\n「母上へ。頼まれていた種を同封します。こちらの雨は、まだやみません。」"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter02/end_record",
+  "content_owner": "chapter02_unread_harbor",
+  "canon_id": "TX-02-F02"
+}

@@ -97,5 +97,11 @@
   "item.understory.letter_bundle": "手紙の束",
   "item.understory.single_shoe": "片方の靴",
   "item.understory.small_keepsake_box": "小箱",
-  "item.understory.stagnant_dregs": "淀んだ澱"
+  "item.understory.stagnant_dregs": "淀んだ澱",
+  "item.understory.unread_letter": "読まれなかった手紙",
+  "item.understory.delivered_letter": "届いた手紙",
+  "item.understory.unread_voyage_log": "読まれなかった航海日誌",
+  "item.understory.undelivered_mail_bundle": "手紙の束（未配達）",
+  "item.understory.unanswered_letter": "返信のない手紙",
+  "item.understory.lighthouse_keeper_keepsake": "灯台守の私物"
 }

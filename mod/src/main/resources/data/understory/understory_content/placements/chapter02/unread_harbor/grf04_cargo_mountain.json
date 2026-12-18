@@ -1,0 +1,17 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "pier_cargo_mountain",
+    "offset": {
+      "x": 5,
+      "y": 0,
+      "z": -3
+    }
+  },
+  "text": "届く、という字が多すぎる",
+  "subject": "sign_east",
+  "text_style": "faded",
+  "content_owner": "chapter02_unread_harbor"
+}

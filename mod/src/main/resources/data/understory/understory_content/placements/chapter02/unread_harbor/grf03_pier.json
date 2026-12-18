@@ -1,0 +1,17 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "pier_cargo_mountain",
+    "offset": {
+      "x": -2,
+      "y": 0,
+      "z": 4
+    }
+  },
+  "text": "荷は積むだけ積んで、出さない",
+  "subject": "sign_south",
+  "text_style": "faded",
+  "content_owner": "chapter02_unread_harbor"
+}

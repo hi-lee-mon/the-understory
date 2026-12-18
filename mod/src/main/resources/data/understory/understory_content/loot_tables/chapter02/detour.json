@@ -1,0 +1,71 @@
+{
+  "content_owner": "chapter02_unread_harbor",
+  "fixed_slots": [
+    {
+      "item": "understory:unread_letter",
+      "min_count": 1,
+      "max_count": 2
+    },
+    {
+      "item": "understory:paper_piece",
+      "min_count": 1,
+      "max_count": 3
+    },
+    {
+      "item": "understory:undelivered_mail_bundle",
+      "min_count": 1,
+      "max_count": 1
+    }
+  ],
+  "rare_slot": {
+    "chance": 0.3,
+    "pool": [
+      {
+        "item": "understory:blank_name_tag",
+        "count": 1,
+        "weight": 50,
+        "tier": "keepsake_tool"
+      },
+      {
+        "item": "understory:unread_voyage_log",
+        "count": 1,
+        "weight": 35,
+        "tier": "treasure_material"
+      },
+      {
+        "item": "understory:unanswered_letter",
+        "count": 1,
+        "weight": 15,
+        "tier": "rare_lore"
+      }
+    ]
+  },
+  "junk_pool": [
+    {
+      "item": "minecraft:paper",
+      "min_count": 1,
+      "max_count": 2,
+      "weight": 3
+    },
+    {
+      "item": "minecraft:stick",
+      "min_count": 1,
+      "max_count": 2,
+      "weight": 2
+    },
+    {
+      "item": "minecraft:string",
+      "min_count": 1,
+      "max_count": 1,
+      "weight": 1
+    },
+    {
+      "item": "minecraft:oak_planks",
+      "min_count": 1,
+      "max_count": 2,
+      "weight": 1
+    }
+  ],
+  "junk_slot_min": 1,
+  "junk_slot_max": 2
+}

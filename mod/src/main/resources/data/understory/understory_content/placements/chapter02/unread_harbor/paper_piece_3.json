@@ -1,0 +1,16 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "sorting_office",
+    "offset": {
+      "x": -12,
+      "y": 1,
+      "z": -9
+    }
+  },
+  "item_id": "understory:paper_piece",
+  "layer": "personal_instance",
+  "content_owner": "chapter02_unread_harbor"
+}

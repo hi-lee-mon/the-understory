@@ -1,0 +1,17 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "sorting_office",
+    "offset": {
+      "x": -13,
+      "y": 0,
+      "z": -2
+    }
+  },
+  "text": "この港は最初から届かない港だった",
+  "subject": "sign_west",
+  "text_style": "faded",
+  "content_owner": "chapter02_unread_harbor"
+}

@@ -1,0 +1,17 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "sorting_office",
+    "offset": {
+      "x": -12,
+      "y": 0,
+      "z": -11
+    }
+  },
+  "text": "（棚の中程に、差出人欄のない手紙が一蓬——宛名はある。出した人の名が、どれにもない）",
+  "subject": "sign_west",
+  "text_style": "normal",
+  "content_owner": "chapter02_unread_harbor"
+}

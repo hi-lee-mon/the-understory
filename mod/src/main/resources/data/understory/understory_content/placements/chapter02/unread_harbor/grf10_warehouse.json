@@ -1,0 +1,17 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "harbor_warehouse",
+    "offset": {
+      "x": 1,
+      "y": 0,
+      "z": -4
+    }
+  },
+  "text": "届かなかった手紙と一緒に、おれの捨てた物が届いていた。これは港だ。届く港だ",
+  "subject": "sign_north",
+  "text_style": "faded",
+  "content_owner": "chapter02_unread_harbor"
+}

@@ -1,0 +1,17 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "offshore_islet",
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  },
+  "text": "流れ着いた便は全部ここに来る。港じゃない。淀みだ",
+  "subject": "sign_south",
+  "text_style": "faded",
+  "content_owner": "chapter02_unread_harbor"
+}
