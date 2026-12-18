@@ -50,7 +50,7 @@
 | [HG-0314](nodes/HG-0314-ending-fragment-personal-instance.md) | implementation | 2 | personal_instance layerを導入し、Chapter 1 END01〜04を未取得者全員が拾える個別取得へ修正。全件回帰まで完了 | Issue #374/#140、PR #377 | part_of→HG-0209 references→HG-0108 |
 | [HG-0315](nodes/HG-0315-free-chapter-access-gate.md) | decision | 2 | Issue #373のゲート設計はdocs/13 §4へ確定。地形常時生成・共有結末record判定・未クリア時コンテンツ非活性の共通ルール | Issue #373/#140 | part_of→HG-0209 |
 | [HG-0316](nodes/HG-0316-schema-regression-evidence.md) | implementation | 3 | main pushでもcommit関連PRまたはmerge件名からPR本文を解決し、schema変更の全件回帰証跡を検査する。ContentRegistries.javaも監視対象 | Issue #380、PR #381 | references→HG-0303 |
-| [HG-0317](nodes/HG-0317-verification-shutdown-settle.md) | implementation | 3 | 検証serverの停止要求がchunk generation claimの解放を待ち、VS-28型の保存停止hangを防ぐ | Issue #356 | references→HG-0103 |
+| [HG-0317](nodes/HG-0317-verification-shutdown-settle.md) | implementation | 3 | 検証serverの停止要求がchunk generation claimの解放を待ち、VS-28型の保存停止hangを防ぐ | Issue #356、PR #383 | references→HG-0103 |
 | [HG-0308](nodes/HG-0308-parallel-vs-regression.md) | implementation | 4 | VS回帰並列化とjava直接起動は完了。startup CPU半減はIssue #358の別設計 | Issue #339/#356/#358、PR #357 | references→HG-0307 references→HG-0004 |
 | [HG-0306](nodes/HG-0306-process-improvement-v1.md) | implementation | 5 | merge readiness・CI分類・handoff鮮度・closeout統合で運用負荷とレビュー証跡欠落を減らす | Issue #337 | references→HG-0305 references→HG-0303 |
 | [HG-0307](nodes/HG-0307-process-improvement-v2.md) | implementation | 5 | macOSで検証が動かなかった4層を修復しローカル回帰を実証。実装全体レビューと振り返りv2を記録 | Issue #341 | references→HG-0306 references→HG-0004 |

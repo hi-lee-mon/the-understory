@@ -10,6 +10,7 @@
   "summary": "検証serverの停止要求がchunk generation claimの解放を待ち、VS-28型の保存停止hangを防ぐ",
   "priority": 3,
   "issues": [356],
+  "prs": [383],
   "refs": [
     "mod/src/main/java/com/understory/verify/VerificationShutdownService.java",
     "mod/src/main/java/com/understory/verify/VerificationChecker.java",
