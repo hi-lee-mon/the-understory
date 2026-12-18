@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "chapters": {
+    "chapter02_unread_harbor": {
+      "reef": "understory:unread_harbor",
+      "cell_size": 16,
+      "sync_radius_cells": 5,
+      "active_region": {
+        "x": 398,
+        "z": -270,
+        "width": 210,
+        "length": 180
+      },
+      "initial_clear_regions": [
+        {
+          "id": "gate_north_threshold",
+          "x": 398,
+          "z": -101,
+          "width": 18,
+          "length": 11
+        }
+      ],
+      "density_regions": [
+        {
+          "id": "cargo_maze",
+          "x": 408,
+          "z": -148,
+          "width": 66,
+          "length": 55,
+          "density": 2
+        },
+        {
+          "id": "warehouse",
+          "x": 430,
+          "z": -178,
+          "width": 36,
+          "length": 38,
+          "density": 2
+        },
+        {
+          "id": "sorting_office",
+          "x": 444,
+          "z": -165,
+          "width": 38,
+          "length": 40,
+          "density": 3
+        },
+        {
+          "id": "harbor_town",
+          "x": 462,
+          "z": -180,
+          "width": 58,
+          "length": 52,
+          "density": 2
+        },
+        {
+          "id": "keeper_lighthouse",
+          "x": 496,
+          "z": -205,
+          "width": 42,
+          "length": 48,
+          "density": 3
+        },
+        {
+          "id": "ship_graveyard",
+          "x": 506,
+          "z": -270,
+          "width": 92,
+          "length": 72,
+          "density": 2
+        }
+      ],
+      "spawn_zones": [
+        {
+          "id": "gate_outer",
+          "x": 398,
+          "z": -120,
+          "width": 24,
+          "length": 28,
+          "max_groups": 1
+        },
+        {
+          "id": "cargo_pier",
+          "x": 412,
+          "z": -145,
+          "width": 58,
+          "length": 40,
+          "max_groups": 1
+        },
+        {
+          "id": "sorting_office",
+          "x": 446,
+          "z": -162,
+          "width": 34,
+          "length": 34,
+          "max_groups": 1
+        },
+        {
+          "id": "town_warehouse",
+          "x": 462,
+          "z": -180,
+          "width": 56,
+          "length": 45,
+          "max_groups": 1
+        }
+      ],
+      "renewable_materials": [
+        "understory:delivered_letter",
+        "understory:paper_piece"
+      ],
+      "mob": {
+        "entity_id": "understory:unread_character",
+        "hp": 8.0,
+        "group_min": 5,
+        "group_max": 8,
+        "molder_group_bonus": 2,
+        "contact_damage": 2.0,
+        "max_landed_letters_per_zone": 8,
+        "paper_piece_drop_chance": 0.8,
+        "unanswered_letter_drop_chance": 0.02,
+        "respawn_ticks": 600,
+        "scan_radius": 96
+      }
+    }
+  }
+}
