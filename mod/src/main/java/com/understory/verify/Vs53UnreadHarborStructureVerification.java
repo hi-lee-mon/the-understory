@@ -316,7 +316,7 @@ public final class Vs53UnreadHarborStructureVerification {
             BlockPos lighthouseOrigin = origin("harbor_lighthouse");
             for (BlockPos pos : templateBox("harbor_lighthouse")) {
                 BlockState state = level.getBlockState(pos);
-                if (state.is(Blocks.STONE_BRICKS) || state.is(Blocks.MOSSY_STONE_BRICKS) || state.is(Blocks.DARK_OAK_PLANKS)) {
+                if (state.is(Blocks.STONE_BRICKS) || state.is(Blocks.MOSSY_STONE_BRICKS) || state.is(Blocks.DARK_OAK_PLANKS) || state.is(Blocks.DARK_OAK_SLAB)) {
                     minY = Math.min(minY, pos.getY());
                     maxY = Math.max(maxY, pos.getY());
                 }
@@ -437,6 +437,9 @@ public final class Vs53UnreadHarborStructureVerification {
                         gaps = 1;
                     } else {
                         gaps = 0;
+                    }
+                    if (!deck) {
+                        TheUnderstory.LOGGER.info("[VS-53] ship deck missing at x={} z={} consecutive={}", x, z, gaps);
                     }
                     maxGap = Math.max(maxGap, gaps);
                     previousMissing = !deck;
