@@ -337,6 +337,25 @@ public final class Vs52UnreadHarborTerrainVerification {
                 }
                 previous = surface;
             }
+            if (walkable != crossingPoints.size() || maxStep > 1) {
+                Surface before = null;
+                int logged = 0;
+                for (PathPoint point : crossingPoints) {
+                    int sx = (int) Math.round(point.x());
+                    int sz = (int) Math.round(point.z());
+                    Surface surface = surfaceAt(sx, sz);
+                    boolean bad = surface == null || !surface.solid() || surface.y() < level.getSeaLevel() || surface.y() > 74
+                            || (before != null && before.solid() && surface.solid() && Math.abs(surface.y() - before.y()) > 1);
+                    if (bad && logged < 10) {
+                        TheUnderstory.LOGGER.info("[VS-52] crossing bad sample x={} z={} surface={} skeleton={} block={}",
+                                sx, sz, surface == null ? "null" : surface.y(), format(IslandSkeleton.heightAt(sx, sz)),
+                                level.getBlockState(new BlockPos(sx, surface == null ? 64 : surface.y(), sz)));
+                        logged++;
+                    }
+                    before = surface;
+                }
+                TheUnderstory.LOGGER.info("[VS-52] crossing walkable={}/{} maxStep={}", walkable, crossingPoints.size(), maxStep);
+            }
             check.expect(walkable == crossingPoints.size(), "月の林から港入口までの中心線は全試料で水没しない");
             check.expect(maxStep <= 1, "月の林→港接続の連続高低差は1ブロック以内");
             PathPoint middle = crossingPoints.get(crossingPoints.size() / 2);
