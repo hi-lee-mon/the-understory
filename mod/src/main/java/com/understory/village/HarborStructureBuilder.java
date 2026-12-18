@@ -39,7 +39,7 @@ public final class HarborStructureBuilder {
         Vec3i size = template.getSize();
         BlockPos origin = anchor.offset(-size.getX() / 2, 0, -size.getZ() / 2);
         prepareIntersectingChunks(level, origin, size);
-        Map<BlockPos, BlockState> routeBlocks = kind.startsWith("harbor_ship_")
+        Map<BlockPos, BlockState> routeBlocks = ownsRouteTraversal(kind)
                 ? Map.of()
                 : snapshotNavigationCorridor(level, origin, size);
         StructurePlaceSettings settings = new StructurePlaceSettings()
@@ -52,6 +52,13 @@ public final class HarborStructureBuilder {
         }
         restoreNavigationCorridor(level, routeBlocks);
         return anchor;
+    }
+
+    /** 船乗船口と灯台階は、構造そのものが一次導線の通行面になる。地形復帰で意図した階を消さない。 */
+    private static boolean ownsRouteTraversal(String kind) {
+        return kind.startsWith("harbor_ship_")
+                || "harbor_keeper_stairs".equals(kind)
+                || "harbor_lighthouse".equals(kind);
     }
 
     private static StructureTemplateDefinition definition(String kind) {
