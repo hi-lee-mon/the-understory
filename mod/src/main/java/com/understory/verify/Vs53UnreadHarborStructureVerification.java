@@ -1,0 +1,637 @@
+package com.understory.verify;
+
+import com.understory.TheUnderstory;
+import com.understory.attachment.PlayerChapterStates;
+import com.understory.chapter.ChapterGateService;
+import com.understory.chapter.ChapterProgressData;
+import com.understory.content.ContentDefinitions.ChapterDefinition;
+import com.understory.content.ContentDefinitions.PlacementDefinition;
+import com.understory.content.ContentDefinitions.StructureTemplateDefinition;
+import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
+import com.understory.content.ReefLayoutDefinitions.Position;
+import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
+import com.understory.content.UnderstoryContentManager;
+import com.understory.navigation.NavigationRouteContent;
+import com.understory.salvage.ContentPlacementData;
+import com.understory.salvage.ContentPlacementService;
+import com.understory.worldgen.UnderstoryLevelStems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Predicate;
+
+/**
+ * VS-53：第2章「読まれなかった港」の構造生成とゲート抑制帯foundation。
+ * 実行：-Dunderstory.vs53verify=true
+ */
+public final class Vs53UnreadHarborStructureVerification {
+    private static final ResourceLocation HARBOR_REEF = id("unread_harbor");
+    private static final String CH01 = ChapterProgressData.CHAPTER01_CANONICAL;
+    private static final String CH02 = "chapter02_unread_harbor";
+    private static final String CH03 = "chapter03_unheld_square";
+    private static final String CH04 = "chapter04_unchosen_mine";
+    private static final String CH05 = "chapter05_unsung_tower";
+    private static final List<String> EXPECTED_KINDS = List.of(
+            "harbor_fog_gate", "harbor_cargo_mountain", "harbor_sorting_office", "harbor_town",
+            "harbor_keeper_house", "harbor_lighthouse", "harbor_ship_bow", "harbor_ship_mid",
+            "harbor_ship_stern", "harbor_ship_mast", "harbor_warehouse");
+    private static final Map<String, String> KIND_ANCHORS = Map.ofEntries(
+            Map.entry("harbor_fog_gate", "fog_gate"),
+            Map.entry("harbor_cargo_mountain", "pier_cargo_mountain"),
+            Map.entry("harbor_sorting_office", "sorting_office"),
+            Map.entry("harbor_town", "harbor_town_center"),
+            Map.entry("harbor_keeper_house", "keeper_house"),
+            Map.entry("harbor_lighthouse", "lighthouse_base"),
+            Map.entry("harbor_ship_bow", "harbor_ship_bow_center"),
+            Map.entry("harbor_ship_mid", "harbor_ship_mid_center"),
+            Map.entry("harbor_ship_stern", "harbor_ship_stern_center"),
+            Map.entry("harbor_ship_mast", "harbor_ship_mast_base"),
+            Map.entry("harbor_warehouse", "harbor_warehouse"));
+
+    private Vs53UnreadHarborStructureVerification() {
+    }
+
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, path);
+    }
+
+    public static void onServerStarted(ServerStartedEvent event) {
+        if (!Boolean.parseBoolean(System.getProperty("understory.vs53verify", "false"))) {
+            return;
+        }
+        MinecraftServer server = event.getServer();
+        server.tell(new TickTask(server.getTickCount() + 1, () -> new VerificationState(server).run()));
+    }
+
+    private static ReefLayoutDefinition harbor() {
+        return UnderstoryContentManager.reefLayout(HARBOR_REEF);
+    }
+
+    private static final class VerificationState {
+        private final MinecraftServer server;
+        private final ServerLevel level;
+        private final VerificationChecker check = new VerificationChecker("VS-53", VerificationChecker.Style.LABEL_THEN_STATUS_ERROR);
+        private final List<Double> materializeMillis = new ArrayList<>();
+        private final List<Map.Entry<ResourceLocation, PlacementDefinition>> structurePlacements = new ArrayList<>();
+
+        private VerificationState(MinecraftServer server) {
+            this.server = server;
+            this.level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        }
+
+        private void run() {
+            verifyStaticDefinitions();
+            materializeStructures();
+            verifyRoutesRemainWalkable();
+            verifyStructureShapes();
+            verifyShipAssembly();
+            verifyIdempotenceAndLedger();
+            verifyGateFoundation();
+            check.finish("vs53");
+        }
+
+        private void verifyStaticDefinitions() {
+            check.expect(level != null, "国次元が第2章構造検証用に登録される");
+            ReefLayoutDefinition harbor = harbor();
+            check.expect(harbor != null, "unread_harbor layoutを読める");
+            if (harbor == null) {
+                return;
+            }
+            for (String anchor : KIND_ANCHORS.values()) {
+                check.expect(harbor.anchor(anchor) != null, "構造anchorがlayoutへある: " + anchor);
+            }
+            check.expect(hasRegion(harbor, "gate_observation"), "gate_observation regionがデータ化される");
+            check.expect(hasRegion(harbor, "gate_content_suppression"), "gate_content_suppression regionがデータ化される");
+            Position sorting = anchorPos("sorting_office");
+            Position ship = anchorPos("ship_deck_core");
+            Position gate = anchorPos("fog_gate");
+            check.expect(ChapterGateService.insideRegion(harbor, "gate_observation", gate),
+                    "関門座標が観測帯へ入る");
+            check.expect(ChapterGateService.insideRegion(harbor, "gate_content_suppression", sorting)
+                            && ChapterGateService.insideRegion(harbor, "gate_content_suppression", ship),
+                    "集配所と座礁船が抑制帯へ入る");
+
+            structurePlacements.clear();
+            Set<String> foundKinds = new HashSet<>();
+            boolean onlyStructures = true;
+            for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
+                if (!entry.getKey().getPath().startsWith("chapter02/unread_harbor/")) {
+                    continue;
+                }
+                onlyStructures &= "structure".equals(entry.getValue().type());
+                if (!"structure".equals(entry.getValue().type())) {
+                    continue;
+                }
+                structurePlacements.add(entry);
+                entry.getValue().subject().ifPresent(foundKinds::add);
+            }
+            structurePlacements.sort(Comparator.comparing(entry -> entry.getKey().toString()));
+            check.expect(foundKinds.equals(Set.copyOf(EXPECTED_KINDS)), "11種の港構造placementがkind registryと一致する");
+            check.expect(onlyStructures, "C2-02配置へgameplay rewardを混ぜない");
+            for (String kind : EXPECTED_KINDS) {
+                StructureTemplateDefinition definition = UnderstoryContentManager.structureTemplateForKind(kind);
+                check.expect(definition != null, "structure template定義がある: " + kind);
+                if (definition != null) {
+                    StructureTemplate template = template(definition);
+                    check.expect(template.getSize().getX() > 0 && template.getSize().getY() > 0 && template.getSize().getZ() > 0,
+                            "生成NBTを読める: " + kind);
+                }
+            }
+            ChapterDefinition chapter = chapter(CH02);
+            check.expect(chapter != null && chapter.placeSequence().containsAll(List.of(
+                            "fog_gate", "pier_cargo_mountain", "sorting_office", "harbor_town_center", "keeper_house", "lighthouse_base", "ship_boarding_point"))
+                            && chapter.verification().suites().contains("vs53")
+                            && "planned".equals(chapter.implementationStatus()),
+                    "chapter02 JSONがplace_sequence・vs53・planned状態を持つ");
+        }
+
+        private void materializeStructures() {
+            int success = 0;
+            for (Map.Entry<ResourceLocation, PlacementDefinition> entry : structurePlacements) {
+                Optional<Position> resolved = ContentPlacementService.resolvePosition(entry.getValue());
+                if (resolved.isEmpty()) {
+                    check.expect(false, "構造配置anchorを解決できる: " + entry.getKey());
+                    continue;
+                }
+                preloadTemplateChunks(entry.getValue().subject().orElse(""), resolved.get());
+                long start = System.nanoTime();
+                boolean materialized = ContentPlacementService.materialize(level, entry.getKey().toString(), entry.getValue(), resolved.get());
+                materializeMillis.add((System.nanoTime() - start) / 1_000_000.0D);
+                success += materialized ? 1 : 0;
+            }
+            check.expect(success == structurePlacements.size() && success == EXPECTED_KINDS.size(),
+                    "11件の港構造placementを実体化できる");
+            double p95 = VerificationWorld.percentile(materializeMillis, 0.95D);
+            TheUnderstory.LOGGER.info("[VS-53] materialize millis={} p95={}", materializeMillis, String.format(java.util.Locale.ROOT, "%.2f", p95));
+            check.expect(p95 >= 0.0D && p95 <= 50.0D, "構造pieceのmaterialize p95が50ms以内");
+        }
+
+        private void verifyRoutesRemainWalkable() {
+            verifyRouteWalkable("mainline", "主軸");
+            verifyRouteWalkable("warehouse_branch", "倉庫branch");
+        }
+
+        private void verifyRouteWalkable(String routeId, String label) {
+            List<PathPoint> points = routePoints(routeId, 2.0D);
+            check.expect(points.size() >= 20, label + "の中心線を2m間隔で検証できる");
+            int walkable = 0;
+            int maxStep = 0;
+            Integer previous = null;
+            for (PathPoint point : points) {
+                Integer y = standingY((int) Math.round(point.x()), (int) Math.round(point.z()));
+                if (y != null) {
+                    walkable++;
+                }
+                if (y != null && previous != null) {
+                    maxStep = Math.max(maxStep, Math.abs(y - previous));
+                }
+                if (y != null) {
+                    previous = y;
+                }
+            }
+            check.expect(walkable == points.size(), label + "は構造配置後も中心線全試料で立てる");
+            check.expect(maxStep <= 1, label + "は構造配置後も連続高低差1B以内");
+            int widthChecks = 0;
+            int widthPass = 0;
+            for (int i = 4; i < points.size() - 4; i += 10) {
+                PathPoint point = points.get(i);
+                widthChecks++;
+                boolean pass = true;
+                for (int[] offset : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                    pass &= standingY((int) Math.round(point.x()) + offset[0], (int) Math.round(point.z()) + offset[1]) != null;
+                }
+                widthPass += pass ? 1 : 0;
+            }
+            check.expect(widthChecks > 0 && widthPass == widthChecks, label + "は横ずれ1Bを含む3B幅で立てる");
+        }
+
+        private void verifyStructureShapes() {
+            verifyFogGate();
+            verifyCargoMountain();
+            verifySortingOffice();
+            verifyTown();
+            verifyKeeperAndLighthouse();
+            verifyWarehouse();
+        }
+
+        private void verifyFogGate() {
+            BlockPos origin = origin("harbor_fog_gate");
+            check.expect(count(templateBox("harbor_fog_gate"), state -> state.is(Blocks.MOSSY_STONE_BRICKS) || state.is(Blocks.STONE_BRICKS)) >= 40,
+                    "霧の関門が石門として読める");
+            check.expect(count(templateBox("harbor_fog_gate"), state -> state.is(Blocks.WHITE_WOOL)) >= 4,
+                    "霧の関門に文字の白い欠片がある");
+            boolean open = true;
+            for (int x = 4; x <= 8; x++) {
+                for (int z = 2; z <= 6; z++) {
+                    for (int y = 1; y <= 5; y++) {
+                        open &= level.isEmptyBlock(origin.offset(x, y, z));
+                    }
+                }
+            }
+            check.expect(open, "霧の関門は通過できる開口を持つ");
+        }
+
+        private void verifyCargoMountain() {
+            Predicate<BlockState> cargo = state -> state.is(Blocks.BARREL) || state.is(Blocks.BROWN_WOOL)
+                    || state.is(Blocks.WHITE_WOOL) || state.is(Blocks.YELLOW_WOOL) || state.is(Blocks.OAK_PLANKS);
+            check.expect(count(templateBox("harbor_cargo_mountain"), cargo) >= 180,
+                    "貨物山が迷路を作る荷壁を持つ");
+            BlockPos origin = origin("harbor_cargo_mountain");
+            int craneLogs = 0;
+            for (int y = 1; y <= 13; y++) {
+                for (int x = 32; x <= 34; x++) {
+                    for (int z = 6; z <= 8; z++) {
+                        if (level.getBlockState(origin.offset(x, y, z)).is(Blocks.DARK_OAK_LOG)) {
+                            craneLogs++;
+                        }
+                    }
+                }
+            }
+            check.expect(craneLogs >= 20, "貨物山に停止クレーンがある");
+            check.expect(any(templateBox("harbor_cargo_mountain"), state -> state.is(Blocks.CARTOGRAPHY_TABLE)),
+                    "荷役建屋へ分類台がある");
+            check.expect(any(templateBox("harbor_cargo_mountain"), state -> state.is(Blocks.LANTERN)),
+                    "荷役建屋に灯りがある");
+        }
+
+        private void verifySortingOffice() {
+            check.expect(count(templateBox("harbor_sorting_office"), state -> state.is(Blocks.BOOKSHELF) || state.is(Blocks.BARREL)) >= 50,
+                    "集配所に棚迷路がある");
+            check.expect(count(templateBox("harbor_sorting_office"), state -> state.is(Blocks.CARTOGRAPHY_TABLE)) >= 2,
+                    "集配所に入口分類台と奥の分類室がある");
+            check.expect(count(templateBox("harbor_sorting_office"), state -> state.is(Blocks.RED_CARPET)) >= 8,
+                    "集配所に戻り郵便区画がある");
+            check.expect(count(templateBox("harbor_sorting_office"), state -> state.is(Blocks.BLUE_CARPET)) >= 8,
+                    "集配所奥の分類室を区画できる");
+        }
+
+        private void verifyTown() {
+            check.expect(count(templateBox("harbor_town"), state -> state.is(Blocks.WHITE_CARPET)) >= 6,
+                    "港町が5棟以上の家屋を持つ");
+            check.expect(count(templateBox("harbor_town"), state -> state.is(Blocks.DARK_OAK_PLANKS)) >= 80,
+                    "港町に酒場として読める広間がある");
+            check.expect(count(templateBox("harbor_town"), state -> state.is(Blocks.BLACKSTONE)) >= 25
+                            && count(templateBox("harbor_town"), state -> state.is(Blocks.WHITE_WOOL)) >= 6,
+                    "港町に宛名書き殴り壁がある");
+            check.expect(count(templateBox("harbor_town"), state -> state.is(Blocks.BARREL)) >= 6,
+                    "港町に郵便受けの器がある");
+        }
+
+        private void verifyKeeperAndLighthouse() {
+            check.expect(count(templateBox("harbor_keeper_house"), state -> state.is(Blocks.WHITE_WOOL)) >= 4,
+                    "守の家に宛先不明の手紙の山がある");
+            check.expect(count(templateBox("harbor_keeper_house"), state -> state.is(Blocks.STONE_BRICK_STAIRS)) >= 8,
+                    "守の家から灯台への階が連続する");
+
+            int minY = Integer.MAX_VALUE;
+            int maxY = Integer.MIN_VALUE;
+            int shaftMinY = Integer.MAX_VALUE;
+            int shaftMaxY = Integer.MIN_VALUE;
+            int stairCount = 0;
+            boolean lamp = false;
+            boolean glass = false;
+            BlockPos lighthouseOrigin = origin("harbor_lighthouse");
+            for (BlockPos pos : templateBox("harbor_lighthouse")) {
+                BlockState state = level.getBlockState(pos);
+                if (state.is(Blocks.STONE_BRICKS) || state.is(Blocks.MOSSY_STONE_BRICKS) || state.is(Blocks.DARK_OAK_PLANKS)) {
+                    minY = Math.min(minY, pos.getY());
+                    maxY = Math.max(maxY, pos.getY());
+                }
+                int localX = pos.getX() - lighthouseOrigin.getX();
+                int localZ = pos.getZ() - lighthouseOrigin.getZ();
+                boolean shaftWall = (localX == 1 || localX == 9 || localZ == 1 || localZ == 9)
+                        && pos.getY() >= lighthouseOrigin.getY() + 5
+                        && pos.getY() <= lighthouseOrigin.getY() + 52
+                        && (state.is(Blocks.STONE_BRICKS) || state.is(Blocks.MOSSY_STONE_BRICKS));
+                if (shaftWall) {
+                    shaftMinY = Math.min(shaftMinY, pos.getY());
+                    shaftMaxY = Math.max(shaftMaxY, pos.getY());
+                }
+                stairCount += state.is(Blocks.STONE_BRICK_STAIRS) ? 1 : 0;
+                lamp |= state.is(Blocks.SEA_LANTERN);
+                glass |= state.is(Blocks.GLASS);
+            }
+            int towerHeight = shaftMinY == Integer.MAX_VALUE ? 0 : shaftMaxY - shaftMinY + 1;
+            int totalHeight = maxY - minY + 1;
+            check.expect(stairCount >= 40, "灯台内部の螺旋階段が灯室まで連続する");
+            check.expect(towerHeight >= 45 && towerHeight <= 55, "灯台塔身の高さが45〜55B帯へ入る");
+            check.expect(totalHeight >= 60 && totalHeight <= 65, "灯台総高が60〜65B帯へ入る");
+            check.expect(lamp && glass, "灯室に残火とガラスがある");
+        }
+
+        private void verifyWarehouse() {
+            check.expect(count(templateBox("harbor_warehouse"), state -> state.is(Blocks.BARREL) || state.is(Blocks.BOOKSHELF)) >= 50,
+                    "倉庫に棚列がある");
+            check.expect(count(templateBox("harbor_warehouse"), state -> state.is(Blocks.BLUE_CARPET)) >= 8,
+                    "倉庫に奥の独立区画がある");
+            check.expect(any(templateBox("harbor_warehouse"), state -> state.is(Blocks.CARTOGRAPHY_TABLE)),
+                    "倉庫入口に荷受け場がある");
+        }
+
+        private void verifyShipAssembly() {
+            int minSum = Integer.MAX_VALUE;
+            int maxSum = Integer.MIN_VALUE;
+            int minY = Integer.MAX_VALUE;
+            int maxY = Integer.MIN_VALUE;
+            int hullBlocks = 0;
+            int deckBlocks = 0;
+            for (String kind : List.of("harbor_ship_bow", "harbor_ship_mid", "harbor_ship_stern")) {
+                for (BlockPos pos : templateBox(kind)) {
+                    BlockState state = level.getBlockState(pos);
+                    if (state.is(Blocks.DARK_OAK_LOG)) {
+                        int sum = pos.getX() + pos.getZ();
+                        minSum = Math.min(minSum, sum);
+                        maxSum = Math.max(maxSum, sum);
+                        minY = Math.min(minY, pos.getY());
+                        maxY = Math.max(maxY, pos.getY());
+                        hullBlocks++;
+                    }
+                    if (state.is(Blocks.SPRUCE_PLANKS) || state.is(Blocks.DARK_OAK_PLANKS)) {
+                        deckBlocks++;
+                    }
+                }
+            }
+            double length = minSum == Integer.MAX_VALUE ? 0.0D : (maxSum - minSum) / Math.sqrt(2.0D);
+            int hullHeight = maxY == Integer.MIN_VALUE ? 0 : maxY - minY + 1;
+            TheUnderstory.LOGGER.info("[VS-53] ship length={} hullHeight={} hullBlocks={} deckBlocks={}",
+                    String.format(java.util.Locale.ROOT, "%.2f", length), hullHeight, hullBlocks, deckBlocks);
+            check.expect(length >= 85.0D && length <= 100.0D, "座礁船の全長が85〜100B帯へ入る");
+            check.expect(hullHeight >= 16 && hullHeight <= 20, "座礁船の舷高が16〜20B帯へ入る");
+            check.expect(deckBlocks >= 250, "座礁船に甲板arenaがある");
+            check.expect(count(templateBox("harbor_ship_mid"), state -> state.is(Blocks.BARREL)) >= 4,
+                    "座礁船に貨物室がある");
+            check.expect(any(templateBox("harbor_ship_stern"), state -> state.is(Blocks.SEA_LANTERN)),
+                    "座礁船に船尾台座がある");
+
+            int mastMin = Integer.MAX_VALUE;
+            int mastMax = Integer.MIN_VALUE;
+            int mastLogs = 0;
+            for (BlockPos pos : templateBox("harbor_ship_mast")) {
+                if (level.getBlockState(pos).is(Blocks.DARK_OAK_LOG)) {
+                    mastMin = Math.min(mastMin, pos.getY());
+                    mastMax = Math.max(mastMax, pos.getY());
+                    mastLogs++;
+                }
+            }
+            int mastHeight = mastLogs == 0 ? 0 : mastMax - mastMin + 1;
+            check.expect(mastHeight >= 30 && mastHeight <= 40, "座礁船の檣が30〜40B帯へ入る");
+            check.expect(count(templateBox("harbor_ship_mast"), state -> state.is(Blocks.WHITE_WOOL)) >= 25,
+                    "座礁船に破れた帆がある");
+
+            int gaps = 0;
+            int maxGap = 0;
+            boolean previousMissing = false;
+            LayoutAnchor bow = harbor().anchor("ship_bow_tip");
+            LayoutAnchor stern = harbor().anchor("ship_stern_tip");
+            if (bow != null && stern != null) {
+                for (int i = 0; i <= 90; i++) {
+                    double u = i / 90.0D;
+                    int x = (int) Math.round(bow.position().x() + (stern.position().x() - bow.position().x()) * u);
+                    int z = (int) Math.round(bow.position().z() + (stern.position().z() - bow.position().z()) * u);
+                    boolean deck = false;
+                    for (int dx = -1; dx <= 1 && !deck; dx++) {
+                        for (int dz = -1; dz <= 1 && !deck; dz++) {
+                            for (int y = 71; y <= 73; y++) {
+                                BlockState state = level.getBlockState(new BlockPos(x + dx, y, z + dz));
+                                if (state.is(Blocks.SPRUCE_PLANKS) || state.is(Blocks.DARK_OAK_PLANKS)) {
+                                    deck = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    if (!deck && previousMissing) {
+                        gaps++;
+                    } else if (!deck) {
+                        gaps = 1;
+                    } else {
+                        gaps = 0;
+                    }
+                    maxGap = Math.max(maxGap, gaps);
+                    previousMissing = !deck;
+                }
+            }
+            check.expect(maxGap <= 1, "船首/中央/船尾の継ぎ目に1B超の空白がない");
+        }
+
+        private void verifyIdempotenceAndLedger() {
+            ContentPlacementData data = ContentPlacementService.placementData(server);
+            boolean ledger = true;
+            for (Map.Entry<ResourceLocation, PlacementDefinition> entry : structurePlacements) {
+                ledger &= data.isMaterialized(entry.getKey().toString());
+            }
+            check.expect(ledger, "11件の構造配置が保存台帳へ記録される");
+            String before = signature();
+            int reused = 0;
+            for (Map.Entry<ResourceLocation, PlacementDefinition> entry : structurePlacements) {
+                Optional<Position> resolved = ContentPlacementService.resolvePosition(entry.getValue());
+                reused += resolved.isPresent() && ContentPlacementService.materialize(level, entry.getKey().toString(), entry.getValue(), resolved.get()) ? 1 : 0;
+            }
+            check.expect(reused == structurePlacements.size(), "2回目のmaterializeは台帳済み配置を再利用する");
+            check.expect(before.equals(signature()), "2回目materializeで物理構造を重複生成しない");
+        }
+
+        private void verifyGateFoundation() {
+            resetChapterRecords();
+            check.expect(ChapterGateService.gateState(server, CH02) == ChapterGateService.GateState.LOCKED,
+                    "Chapter 1未綴じではChapter 2がlocked");
+            check.expect(ChapterGateService.gateState(server, CH05) == ChapterGateService.GateState.LOCKED,
+                    "free_order未完了ではunlock_after_freeがlocked");
+
+            ServerPlayer player = VerificationPlayers.realPlayer(level, UUID.fromString("5f65f6bd-0000-4a00-a000-000000000553"), "GateProbe");
+            ChapterGateService.GateState beforePersonal = ChapterGateService.gateState(server, CH02);
+            PlayerChapterStates.update(player, states -> states.updateChapter(CH02,
+                    chapter -> chapter.withPersonalRecord("binder", "test_ending")));
+            check.expect(ChapterGateService.gateState(server, CH02) == beforePersonal,
+                    "個人の綴じ記録はgate判定を変えない");
+
+            bindChapter(CH01);
+            check.expect(ChapterGateService.gateState(server, CH02) == ChapterGateService.GateState.UNLOCKED,
+                    "Chapter 1の共有結末recordでChapter 2がunlocked");
+            check.expect(ChapterGateService.gateState(server, CH05) == ChapterGateService.GateState.LOCKED,
+                    "Chapter 1だけではunlock_after_freeが開かない");
+            bindChapter(CH02);
+            bindChapter(CH03);
+            bindChapter(CH04);
+            check.expect(ChapterGateService.gateState(server, CH05) == ChapterGateService.GateState.UNLOCKED,
+                    "全free_order綴じ済みでunlock_after_freeがunlocked");
+
+            resetChapterRecords();
+            check.expect(ChapterGateService.gateState(server, CH02) == ChapterGateService.GateState.LOCKED,
+                    "ゲート検証後は共有結末recordを戻す");
+            check.expect(ContentPlacementService.placementData(server).isMaterialized(
+                    "understory:chapter02/unread_harbor/harbor_fog_gate"), "gate状態で構造物の生成可否が変わらない");
+        }
+
+        private void bindChapter(String chapterId) {
+            ChapterProgressData.ChapterRecord record = ChapterProgressData.get(server).chapter(chapterId);
+            record.ending = "vs53_test";
+            record.binderUuid = "00000000-0000-0000-0000-000000000553";
+            record.binderName = "GateProbe";
+            ChapterProgressData.get(server).markDirty();
+        }
+
+        private void resetChapterRecords() {
+            ChapterProgressData progress = ChapterProgressData.get(server);
+            for (String chapter : List.of(CH01, CH02, CH03, CH04, CH05)) {
+                ChapterProgressData.ChapterRecord record = progress.chapter(chapter);
+                record.ending = "";
+                record.binderUuid = "";
+                record.binderName = "";
+            }
+            progress.markDirty();
+        }
+
+        private String signature() {
+            StringBuilder result = new StringBuilder();
+            for (BlockPos pos : List.of(
+                    anchorBlockPos("fog_gate").above(7),
+                    anchorBlockPos("harbor_ship_mast_base").above(20),
+                    anchorBlockPos("lighthouse_base").above(54),
+                    anchorBlockPos("harbor_warehouse").above(2))) {
+                result.append(level.getBlockState(pos).getBlock().toString()).append(';');
+            }
+            return result.toString();
+        }
+
+        private void preloadTemplateChunks(String kind, Position anchor) {
+            StructureTemplateDefinition definition = UnderstoryContentManager.structureTemplateForKind(kind);
+            if (definition == null) {
+                return;
+            }
+            Vec3i size = template(definition).getSize();
+            int minX = anchor.x() - size.getX() / 2;
+            int minZ = anchor.z() - size.getZ() / 2;
+            int maxX = minX + size.getX() - 1;
+            int maxZ = minZ + size.getZ() - 1;
+            for (int chunkX = (minX >> 4) - 1; chunkX <= (maxX >> 4) + 1; chunkX++) {
+                for (int chunkZ = (minZ >> 4) - 1; chunkZ <= (maxZ >> 4) + 1; chunkZ++) {
+                    level.getChunkSource().getChunk(chunkX, chunkZ, true);
+                }
+            }
+        }
+
+        private boolean hasRegion(ReefLayoutDefinition layout, String type) {
+            return layout.regions().stream().anyMatch(region -> type.equals(region.regionType()));
+        }
+
+        private Position anchorPos(String name) {
+            LayoutAnchor anchor = harbor().anchor(name);
+            return anchor == null ? new Position(0, 0, 0) : anchor.position();
+        }
+
+        private BlockPos anchorBlockPos(String name) {
+            Position pos = anchorPos(name);
+            return new BlockPos(pos.x(), pos.y(), pos.z());
+        }
+
+        private StructureTemplate template(StructureTemplateDefinition definition) {
+            return server.getStructureManager().getOrCreate(ResourceLocation.parse(definition.template()));
+        }
+
+        private BlockPos origin(String kind) {
+            StructureTemplateDefinition definition = UnderstoryContentManager.structureTemplateForKind(kind);
+            Vec3i size = template(definition).getSize();
+            Position anchor = anchorPos(KIND_ANCHORS.get(kind));
+            return new BlockPos(anchor.x() - size.getX() / 2, anchor.y(), anchor.z() - size.getZ() / 2);
+        }
+
+        private Iterable<BlockPos> templateBox(String kind) {
+            StructureTemplateDefinition definition = UnderstoryContentManager.structureTemplateForKind(kind);
+            Vec3i size = template(definition).getSize();
+            BlockPos origin = origin(kind);
+            return BlockPos.betweenClosed(origin, origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1));
+        }
+
+        private int count(Iterable<BlockPos> box, Predicate<BlockState> predicate) {
+            int count = 0;
+            for (BlockPos pos : box) {
+                if (predicate.test(level.getBlockState(pos))) {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        private boolean any(Iterable<BlockPos> box, Predicate<BlockState> predicate) {
+            return count(box, predicate) > 0;
+        }
+
+        private Integer standingY(int x, int z) {
+            for (int y = 58; y <= 92; y++) {
+                BlockPos ground = new BlockPos(x, y, z);
+                BlockState state = level.getBlockState(ground);
+                if (state.isAir() || state.canBeReplaced() || state.is(Blocks.WATER)) {
+                    continue;
+                }
+                if (level.isEmptyBlock(ground.above()) && level.isEmptyBlock(ground.above(2))) {
+                    return y;
+                }
+            }
+            return null;
+        }
+
+        private List<PathPoint> routePoints(String routeId, double spacing) {
+            ReefLayoutDefinition harbor = harbor();
+            NavigationRouteContent.NavigationRoute navigation = NavigationRouteContent.routes().get("unread_harbor");
+            if (harbor == null || navigation == null) {
+                return List.of();
+            }
+            for (NavigationRouteContent.RoutePath path : navigation.paths()) {
+                if (!routeId.equals(path.id())) {
+                    continue;
+                }
+                List<BlockPos> anchors = new ArrayList<>();
+                for (String anchorName : path.anchors()) {
+                    LayoutAnchor anchor = harbor.anchor(anchorName);
+                    if (anchor != null) {
+                        anchors.add(new BlockPos(anchor.position().x(), anchor.position().y(), anchor.position().z()));
+                    }
+                }
+                List<PathPoint> points = new ArrayList<>();
+                for (int i = 0; i + 1 < anchors.size(); i++) {
+                    BlockPos a = anchors.get(i);
+                    BlockPos b = anchors.get(i + 1);
+                    double length = Math.hypot(b.getX() - a.getX(), b.getZ() - a.getZ());
+                    int steps = Math.max(1, (int) Math.ceil(length / spacing));
+                    for (int step = i == 0 ? 0 : 1; step <= steps; step++) {
+                        double u = step / (double) steps;
+                        points.add(new PathPoint(a.getX() + (b.getX() - a.getX()) * u, a.getZ() + (b.getZ() - a.getZ()) * u));
+                    }
+                }
+                return points;
+            }
+            return List.of();
+        }
+
+        private ChapterDefinition chapter(String chapterId) {
+            for (ChapterDefinition chapter : UnderstoryContentManager.chapters().values()) {
+                if (chapter.canonicalId().equals(chapterId)) {
+                    return chapter;
+                }
+            }
+            return null;
+        }
+    }
+
+    private record PathPoint(double x, double z) {
+    }
+}
