@@ -115,7 +115,7 @@ jobs:
       - name: Install structure template Python dependency
         # generate_structure_templates.py --check が港構造の重なりを検査する。生成物はcommit済みだが、
         # 静的検査でも同じNBT生成器を使うためバージョンを固定して入れる。
-        run: python3 -m pip install --disable-pip-version-check --no-input nbtlib==2.0.4
+        run: python3 -m pip install --disable-pip-version-check --no-input --require-hashes -r requirements-structure.txt
 
       - name: Validate fast verification gate
         run: scripts/run-verification-gate.sh fast
