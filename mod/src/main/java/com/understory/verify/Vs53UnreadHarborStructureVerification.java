@@ -413,6 +413,8 @@ public final class Vs53UnreadHarborStructureVerification {
                 }
             }
             check.expect(doorOpen, "灯台西口が開いている");
+            check.expect(canWalkInTemplate("harbor_lighthouse", new BlockPos(0, 0, 5), new BlockPos(4, 0, 5)),
+                    "灯台西口から螺旋階段を経て灯室まで到達できる");
             int[][] ring = {
                     {2, 2}, {3, 2}, {4, 2}, {5, 2}, {6, 2}, {7, 2}, {8, 2}, {8, 3}, {8, 4}, {8, 5}, {8, 6}, {8, 7}, {8, 8},
                     {7, 8}, {6, 8}, {5, 8}, {4, 8}, {3, 8}, {2, 8}, {2, 7}, {2, 6}, {2, 5}, {2, 4}, {2, 3}

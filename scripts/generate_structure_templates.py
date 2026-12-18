@@ -567,7 +567,7 @@ def make_harbor_lighthouse():
     t = Template(11, 65, 11)
     # 土台込み総高61B。塔身はy5〜52の48B帯。
     box(t, 1, 0, 1, 9, 2, 9, "minecraft:stone_bricks")
-    box(t, 2, 3, 2, 8, 4, 8, "minecraft:mossy_stone_bricks")
+    box(t, 1, 3, 1, 9, 4, 9, "minecraft:mossy_stone_bricks")
     air_box(t, 2, 5, 2, 8, 52, 8)
     for y in range(5, 53):
         for x in range(11):
