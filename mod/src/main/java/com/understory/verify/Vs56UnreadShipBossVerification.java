@@ -18,6 +18,7 @@ import com.understory.item.UnderstoryItems;
 import com.understory.letter.LetterOpeningService;
 import com.understory.letter.SealedLetterEntity;
 import com.understory.letter.UnreadHarborFogService;
+import com.understory.salvage.ContentPlacementService;
 import com.understory.sound.UnderstorySoundEvents;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
@@ -34,6 +35,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -132,6 +134,8 @@ public final class Vs56UnreadShipBossVerification {
                     writeRestartFixture();
                 } else {
                     verifyStaticDefinitions();
+                    materializeBossShip();
+                    verifyScalingAndBackpressure();
                     verifyLockedGate();
                     verifyCombatFlow();
                     restoreState();
@@ -170,8 +174,9 @@ public final class Vs56UnreadShipBossVerification {
             check.expect(UnreadShipEncounterService.insideBossArena(deckPos())
                             && UnreadShipEncounterService.insideBossArena(cargoPos())
                             && !UnreadShipEncounterService.insideBossArena(new BlockPos(480, 70, -200))
-                            && !UnreadShipEncounterService.insideBossArena(new BlockPos(410, 66, -100)),
-                    "複数boss arena boxが甲板・貨物室を含み港入口や沖を含まない");
+                            && !UnreadShipEncounterService.insideBossArena(new BlockPos(410, 66, -100))
+                            && !UnreadShipEncounterService.insideBossArena(new BlockPos(535, 63, -240)),
+                    "複数boss arena boxが甲板・貨物室を含み港入口・沖・船腹下の泳ぐ層を含まない");
             check.expect(BuiltInRegistries.ENTITY_TYPE.containsKey(id("unread_ship_core"))
                             && BuiltInRegistries.ENTITY_TYPE.containsKey(id("letter_projectile"))
                             && BuiltInRegistries.ENTITY_TYPE.containsKey(id("mailbag_projectile"))
@@ -205,8 +210,60 @@ public final class Vs56UnreadShipBossVerification {
                     "armor要求量がsolo 10+15=25・4player 25+38=63で4:6分割される solo="
                             + solo.total() + "/" + solo.p1() + "/" + solo.p2()
                             + " four=" + four.total() + "/" + four.p1() + "/" + four.p2());
-            check.expect(!"planned".isEmpty() && chapter != null && "planned".equals(chapter.implementationStatus()),
-                    "C2-05ではchapter02をplayableへ進めずboss実装へ留める");
+            check.expect(chapter != null && "planned".equals(chapter.implementationStatus())
+                            && !chapter.contentMetrics().chapterItemIds().contains("understory:senderless_letter"),
+                    "C2-05ではchapter02をplayableへ進めず、senderless_letterを素材forecastへ混ぜない");
+        }
+
+        private void materializeBossShip() {
+            for (String kind : List.of("harbor_ship_bow", "harbor_ship_mid", "harbor_ship_stern", "harbor_ship_mast")) {
+                ResourceLocation placementId = ResourceLocation.fromNamespaceAndPath("understory", "chapter02/unread_harbor/" + kind);
+                ContentDefinitions.PlacementDefinition placement = UnderstoryContentManager.placements().get(placementId);
+                ReefLayoutDefinitions.LayoutAnchor anchor = placement == null || placement.anchor().isEmpty()
+                        ? null
+                        : layout().anchor(placement.anchor().orElseThrow().name());
+                if (placement != null && anchor != null) {
+                    ContentPlacementService.materialize(level, placementId.toString(), placement, anchor.position());
+                }
+            }
+            loadArenaChunks();
+        }
+
+        private void verifyScalingAndBackpressure() {
+            resetChapterRecords();
+            resetEncounter();
+            cleanupEncounterEntities();
+            UnreadShipEncounterData data = UnreadShipEncounterService.data(server);
+            for (int i = 0; i < 4; i++) {
+                data.addParticipant(UUID.randomUUID());
+            }
+            advance(1);
+            check.expect(data.maxParticipants() == 4
+                            && data.p1RequirementCache() + data.p2RequirementCache() == 63
+                            && data.p1RequirementCache() == 25 && data.p2RequirementCache() == 38,
+                    "最大参加者4人相当で要求63・P1=25/P2=38へ再導出される req="
+                            + data.p1RequirementCache() + "/" + data.p2RequirementCache());
+
+            resetEncounter();
+            data = UnreadShipEncounterService.data(server);
+            data.addParticipant(PLAYER);
+            data.state(UnreadShipEncounterData.EncounterState.P2);
+            for (int i = 0; i < 8; i++) {
+                data.addSupplyLetter(new UnreadShipEncounterData.SupplyLetter(UUID.randomUUID(),
+                        deckPos().getX(), deckPos().getY(), deckPos().getZ(), 1));
+            }
+            data.waveTicksRemaining(1);
+            advance(2);
+            check.expect(data.waveIndex() == 0 && data.waveTicksRemaining() == 60,
+                    "着地済み未開封が2波閾値へ達するとwaveを出さず3秒の安全間隔へ保持する ticks=" + data.waveTicksRemaining());
+            data.clearSupplyLetters();
+            advance(59);
+            boolean notYet = data.waveIndex() == 0;
+            advance(1);
+            check.expect(notYet && data.waveIndex() == 1 && countEntities(LetterProjectileEntity.class) >= 3,
+                    "backpressure解除後は60tickの安全間隔を経て閾値未満のwaveを全数出す wave=" + data.waveIndex());
+            resetEncounter();
+            cleanupEncounterEntities();
         }
 
         private void verifyLockedGate() {
@@ -247,6 +304,34 @@ public final class Vs56UnreadShipBossVerification {
                     "unlock後のarena進入でbossがENGAGEDへ起動し参加者とcoreを作る");
             check.expect(cargoBlockadeCount() > 0,
                     "P3前は物理的なsealed_mail_cargoが貨物室入口を塞ぐ count=" + cargoBlockadeCount());
+            int walkableLandings = 0;
+            for (ReefLayoutDefinitions.LayoutAnchor anchor : layout().anchors()) {
+                if (!anchor.name().startsWith("ship_wave_landing_")) {
+                    continue;
+                }
+                BlockPos pos = pos(anchor.position());
+                if (level.getBlockState(pos).isAir() && level.getBlockState(pos.above()).isAir()
+                        && level.getBlockState(pos.below()).isSolid()) {
+                    walkableLandings++;
+                }
+            }
+            check.expect(walkableLandings == 10,
+                    "10箇所のwave landing anchorがすべて歩行可能な甲板位置になる walkable=" + walkableLandings);
+            ReefLayoutDefinitions.LayoutRegion blockadeRegion = cargoRegion("boss_cargo_blockade");
+            if (blockadeRegion != null) {
+                BlockPos pos = pos(blockadeRegion.origin());
+                BlockEvent.BreakEvent breakEvent = new BlockEvent.BreakEvent(level, pos, level.getBlockState(pos), player);
+                UnreadShipEncounterService.onBlockBreak(breakEvent);
+                check.expect(breakEvent.isCanceled(),
+                        "survival破壊ではP3前の貨物封鎖を壊せない");
+                var before = level.getBlockState(pos);
+                level.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
+                advance(3);
+                check.expect(level.getBlockState(pos).is(Blocks.STONE),
+                        "reconcileはplayer後置きblockを貨物封鎖で上書きしない");
+                level.setBlock(pos, before, 3);
+                advance(1);
+            }
             check.expect(countEntities(ShipArmorLetterEntity.class) > 0,
                     "装甲未剥落中は船体へ貼り付く手紙装甲の視覚がある count=" + countEntities(ShipArmorLetterEntity.class));
 
@@ -273,6 +358,26 @@ public final class Vs56UnreadShipBossVerification {
             boolean supplyInArena = data.supplyLetters().values().stream()
                     .allMatch(letter -> UnreadShipEncounterService.insideBossArena(new BlockPos(letter.x(), letter.y(), letter.z())));
             check.expect(supplyInArena, "boss供給手紙の着弾点はすべてboss arena内へ収まる");
+
+            advance(30);
+            List<com.understory.letter.UnreadCharacterEntity> swarm = level.getEntitiesOfClass(
+                    com.understory.letter.UnreadCharacterEntity.class, ARENA_SEARCH,
+                    entity -> !entity.isRemoved() && entity.bossOwnedForC205());
+            check.expect(swarm.size() >= 4 && swarm.size() <= 6
+                            && swarm.stream().allMatch(entity -> "ship_arena_boss".equals(entity.zoneId())),
+                    "奇数waveの30tick予告後にboss文字群れが1群4〜6体だけ出る count=" + swarm.size());
+            if (!swarm.isEmpty()) {
+                com.understory.letter.UnreadCharacterEntity character = swarm.get(0);
+                player.setPos(character.getX(), character.getY(), character.getZ());
+                VerificationWorld.clearInvulnerability(player);
+                float beforeHealth = player.getHealth();
+                for (int i = 0; i < 35 && player.getHealth() == beforeHealth; i++) {
+                    character.tick();
+                }
+                check.expect(player.getHealth() <= beforeHealth - 1.9F,
+                        "boss文字群れの接触2HPが飛行中に実測できる hp=" + beforeHealth + "->" + player.getHealth());
+                player.setHealth(player.getMaxHealth());
+            }
 
             SealedLetterEntity first = bossSupplyLetters().stream().min(Comparator.comparing(Entity::getUUID)).orElse(null);
             check.expect(first != null && first.isBossSupply() && first.bossWaveIndex() == 1,
@@ -423,6 +528,7 @@ public final class Vs56UnreadShipBossVerification {
             data.waveTicksRemaining(1);
             advance(2);
             int projectilesBeforeLeave = countEntities(LetterProjectileEntity.class);
+            int supplyBeforeLeave = data.supplyLetters().size();
             for (int i = 0; i < 98; i++) {
                 advance(1);
             }
@@ -431,12 +537,26 @@ public final class Vs56UnreadShipBossVerification {
             check.expect(projectilesBeforeLeave > 0 && stillActiveBefore100
                             && data.state() == UnreadShipEncounterData.EncounterState.INTERMISSION
                             && data.pausedState() == UnreadShipEncounterData.EncounterState.P2
-                            && countEntities(LetterProjectileEntity.class) == 0,
-                    "全員離脱100tickでintermissionへ入りwave投射物を止めてP2再開状態を保持する before100=" + stillActiveBefore100);
+                            && countEntities(LetterProjectileEntity.class) == 0
+                            && data.supplyLetters().size() >= supplyBeforeLeave + projectilesBeforeLeave,
+                    "全員離脱100tickでintermissionへ入り飛来手紙を安全な甲板供給へ収束してP2再開状態を保持する before100="
+                            + stillActiveBefore100 + " supply=" + supplyBeforeLeave + "->" + data.supplyLetters().size());
             player.setPos(deckPos().getX() + 0.5D, deckPos().getY() + 1.0D, deckPos().getZ() + 0.5D);
             advance(2);
             check.expect(data.state() == UnreadShipEncounterData.EncounterState.P2,
                     "再入場で同じP2状態からintermissionを再開する");
+            int consumed = 0;
+            while (data.supplyLetters().size() > 3 && consumed < 6) {
+                SealedLetterEntity supply = bossSupplyLetters().stream().findFirst().orElse(null);
+                if (supply == null) {
+                    break;
+                }
+                player.setPos(supply.getX(), supply.getY(), supply.getZ());
+                LetterOpeningService.completeForVerification(player, supply);
+                consumed++;
+            }
+            check.expect(data.supplyLetters().size() <= 3,
+                    "intermissionで増えた供給を読めばbackpressure閾値未満へ戻せる supply=" + data.supplyLetters().size());
         }
 
         private void writeRestartFixture() {
@@ -445,6 +565,7 @@ public final class Vs56UnreadShipBossVerification {
             resetEncounter();
             cleanupEncounterEntities();
             preloadRestartChunks();
+            materializeBossShip();
             UnreadShipEncounterData data = UnreadShipEncounterService.data(server);
             data.addParticipant(PLAYER);
             data.state(UnreadShipEncounterData.EncounterState.P2);

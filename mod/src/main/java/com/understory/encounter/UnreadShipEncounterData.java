@@ -317,6 +317,12 @@ public class UnreadShipEncounterData extends SavedData {
         }
     }
     public long waveSeed() { return waveSeed; }
+    public void waveSeed(long next) {
+        if (waveSeed != next) {
+            waveSeed = next;
+            setDirty();
+        }
+    }
     public int pendingMailbagTicks() { return pendingMailbagTicks; }
     public void pendingMailbagTicks(int ticks) { pendingMailbagTicks = ticks; setDirty(); }
     public int pendingSwarmTicks() { return pendingSwarmTicks; }

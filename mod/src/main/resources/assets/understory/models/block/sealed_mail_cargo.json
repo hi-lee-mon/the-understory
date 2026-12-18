@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "minecraft:block/white_wool"
+    "all": "understory:block/sealed_mail_cargo"
   }
 }

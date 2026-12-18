@@ -55,7 +55,16 @@ public class MailbagProjectileEntity extends Display.ItemDisplay {
         }
         remainingTicks--;
         if (remainingTicks % 5 == 0) {
-            serverLevel.sendParticles(WARNING_DUST, getX(), getY() + 0.05D, getZ(), 24, RADIUS * 0.55D, 0.03D, RADIUS * 0.55D, 0.01D);
+            // 範囲そのものを円で読めるようにする。中心の郵袋表示だけでは半径4Bが伝わらない。
+            for (int i = 0; i < 32; i++) {
+                double angle = i / 32.0D * Math.PI * 2.0D;
+                serverLevel.sendParticles(WARNING_DUST,
+                        getX() + Math.cos(angle) * RADIUS,
+                        getY() + 0.08D,
+                        getZ() + Math.sin(angle) * RADIUS,
+                        1, 0.0D, 0.0D, 0.0D, 0.0D);
+            }
+            serverLevel.sendParticles(WARNING_DUST, getX(), getY() + 0.08D, getZ(), 10, 0.18D, 0.02D, 0.18D, 0.0D);
         }
         if (remainingTicks == 10) {
             serverLevel.playSound(null, getX(), getY(), getZ(), UnderstorySoundEvents.MOB_MAILBAG_THROW.get(), SoundSource.HOSTILE, 0.8F, 0.86F);

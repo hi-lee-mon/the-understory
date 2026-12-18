@@ -59,6 +59,8 @@ public final class UnreadShipEncounterService {
     private static final int MAILBAG_DELAY_TICKS = 100;
     private static final int SWARM_DELAY_TICKS = 30;
     private static final int ARMOR_VISUAL_COUNT = 12;
+    private static final int CARRIER_RESTART_GRACE_TICKS = 400;
+    private static final long DEFAULT_WAVE_SEED = 20261218L;
     private static final ServerBossEvent ARMOR_BAR = new ServerBossEvent(
             Component.literal("手紙装甲"), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10);
 
@@ -87,6 +89,7 @@ public final class UnreadShipEncounterService {
         updateParticipantsAndIntermission(server, level, data);
         tickState(server, level, data);
         reconcileF11(level, data);
+        reconcileBossSupply(level, data);
         reconcileArmorVisuals(level, data);
         processPendingRewards(server, data);
         updateBossBar(server, data);
@@ -141,6 +144,8 @@ public final class UnreadShipEncounterService {
         }
         if (participantCountInArena > 0) {
             data.emptySinceGameTime(-1L);
+            // 全滅直後でなければ、生存者が戦線へ戻った時点でwipe予約は解除する。
+            data.lastIntermissionCause("");
             return;
         }
         long now = level.getGameTime();
@@ -156,6 +161,9 @@ public final class UnreadShipEncounterService {
             if (data.addParticipant(player.getUUID()) && data.markGuideShown(player.getUUID())) {
                 player.sendSystemMessage(Component.literal("動くものは敵、止まったものは読める。"));
             }
+        }
+        if (data.waveSeed() == DEFAULT_WAVE_SEED && data.waveIndex() == 0) {
+            data.waveSeed(level.getSeed() ^ 0x52C2055L);
         }
         data.state(EncounterState.ENGAGED);
         data.waveTicksRemaining(ENGAGED_TELEGRAPH_TICKS);
@@ -190,7 +198,7 @@ public final class UnreadShipEncounterService {
         data.emptySinceGameTime(-1L);
         data.pendingMailbagTicks(-1);
         data.pendingSwarmTicks(-1);
-        stopAttacks(level);
+        stopAttacks(level, true);
         String result = "wipe".equals(data.lastIntermissionCause()) ? "wipe" : "flee";
         fireSharedMoment(server, data, "chapter02_boss_intermission");
         MeasurementGameplayService.recordBossFightEndedForAudience(server, audience(server, level, data), data.maxParticipants(),
@@ -228,7 +236,7 @@ public final class UnreadShipEncounterService {
         int ticks = data.waveTicksRemaining();
         if (isBackpressured(level, data)) {
             if (ticks < 90) {
-                data.waveTicksRemaining(90);
+                data.waveTicksRemaining(60);
             }
             return;
         }
@@ -257,9 +265,14 @@ public final class UnreadShipEncounterService {
         }
         if (data.pendingSwarmTicks() >= 0) {
             if (data.pendingSwarmTicks() % 10 == 0) {
-                BlockPos center = anchorPos("harbor_ship_mast_base").orElse(new BlockPos(541, 72, -238));
-                level.sendParticles(ParticleTypes.ASH, center.getX() + 0.5D, center.getY() + 2.2D, center.getZ() + 0.5D,
-                        18, 1.4D, 0.5D, 1.4D, 0.01D);
+                Optional<BlockPos> swarmCenter = swarmCenter(data);
+                if (swarmCenter.isPresent()) {
+                    BlockPos center = swarmCenter.get();
+                    level.sendParticles(ParticleTypes.ASH, center.getX() + 0.5D, center.getY() + 2.2D, center.getZ() + 0.5D,
+                            18, 1.4D, 0.5D, 1.4D, 0.01D);
+                    level.sendParticles(ParticleTypes.END_ROD, center.getX() + 0.5D, center.getY() + 0.35D, center.getZ() + 0.5D,
+                            8, 0.7D, 0.08D, 0.7D, 0.004D);
+                }
             }
             int next = data.pendingSwarmTicks() - 1;
             data.pendingSwarmTicks(next);
@@ -289,7 +302,7 @@ public final class UnreadShipEncounterService {
 
     private static int nextWaveInterval(UnreadShipEncounterData data) {
         Random random = new Random(data.waveSeed() + data.waveIndex() * 104729L);
-        return 400 + random.nextInt(101);
+        return 400 + random.nextInt(100);
     }
 
     private static int scaledWaveSize(UnreadShipEncounterData data, Random random) {
@@ -307,7 +320,14 @@ public final class UnreadShipEncounterService {
         Random random = new Random(data.waveSeed() + wave * 7919L);
         int count = scaledWaveSize(data, random);
         List<BlockPos> targets = waveTargets(level, data, count, random);
-        BlockPos mast = anchorPos("harbor_ship_mast_base").orElse(new BlockPos(541, 72, -238));
+        if (targets.isEmpty()) {
+            return;
+        }
+        Optional<BlockPos> mastPos = anchorPos("harbor_ship_mast_base");
+        if (mastPos.isEmpty()) {
+            return;
+        }
+        BlockPos mast = mastPos.get();
         Vec3 start = Vec3.atCenterOf(mast).add(0.0D, 6.0D, 0.0D);
         for (int i = 0; i < count; i++) {
             BlockPos target = targets.get(i % targets.size());
@@ -329,7 +349,10 @@ public final class UnreadShipEncounterService {
     private static List<BlockPos> waveTargets(ServerLevel level, UnreadShipEncounterData data, int count, Random random) {
         List<BlockPos> anchors = waveLandingAnchors();
         if (anchors.isEmpty()) {
-            anchors.add(anchorPos("ship_deck_core").orElse(new BlockPos(556, 73, -246)));
+            anchorPos("ship_deck_core").ifPresent(anchors::add);
+        }
+        if (anchors.isEmpty()) {
+            return List.of();
         }
         List<ServerPlayer> participants = participantPlayers(level, data);
         List<BlockPos> result = new ArrayList<>();
@@ -376,7 +399,11 @@ public final class UnreadShipEncounterService {
         if (!participants.isEmpty()) {
             target = participants.get(random.nextInt(participants.size())).blockPosition();
         } else {
-            target = anchorPos("ship_deck_core").orElse(new BlockPos(556, 73, -246));
+            Optional<BlockPos> core = anchorPos("ship_deck_core");
+            if (core.isEmpty()) {
+                return;
+            }
+            target = core.get();
         }
         MailbagProjectileEntity marker = new MailbagProjectileEntity(
                 com.understory.foreign.UnderstoryEntities.MAILBAG_PROJECTILE.get(), level);
@@ -396,13 +423,22 @@ public final class UnreadShipEncounterService {
         return false;
     }
 
-    private static void spawnSwarm(ServerLevel level, UnreadShipEncounterData data) {
+    private static Optional<BlockPos> swarmCenter(UnreadShipEncounterData data) {
         List<BlockPos> anchors = waveLandingAnchors();
         if (anchors.isEmpty()) {
+            return Optional.empty();
+        }
+        Random random = new Random(data.waveSeed() + data.waveIndex() * 101L + 5L);
+        return Optional.of(anchors.get(random.nextInt(anchors.size())));
+    }
+
+    private static void spawnSwarm(ServerLevel level, UnreadShipEncounterData data) {
+        Optional<BlockPos> centerPos = swarmCenter(data);
+        if (centerPos.isEmpty()) {
             return;
         }
         Random random = new Random(data.waveSeed() + data.waveIndex() * 101L + 5L);
-        BlockPos center = anchors.get(random.nextInt(anchors.size()));
+        BlockPos center = centerPos.get();
         int count = 4 + random.nextInt(3);
         String group = "boss_wave_" + data.waveIndex();
         for (int i = 0; i < count; i++) {
@@ -421,23 +457,45 @@ public final class UnreadShipEncounterService {
 
     /** letter projectileは命中しても着地しても、boss供給手紙へ戻す。敵性だった飛行時間だけが危険な対象。 */
     public static void convertProjectileToSupply(ServerLevel level, LetterProjectileEntity projectile) {
+        convertProjectileToSupply(level, projectile, false);
+    }
+
+    private static void convertProjectileToSupply(ServerLevel level, LetterProjectileEntity projectile, boolean forceIntermissionConversion) {
         if (projectile.isRemoved()) {
             return;
         }
         UnreadShipEncounterData data = data(level.getServer());
         Vec3 target = projectile.target();
         projectile.discard();
-        if (!data.state().combatActive() || data.state() == EncounterState.P3_OPEN || data.state() == EncounterState.DELIVERABLE) {
+        boolean supplyOpen = data.state().combatActive()
+                && data.state() != EncounterState.P3_OPEN
+                && data.state() != EncounterState.DELIVERABLE;
+        if (!forceIntermissionConversion && !supplyOpen) {
             spawnLight(level, target);
             return;
         }
+        if (forceIntermissionConversion && data.state() != EncounterState.INTERMISSION && !supplyOpen) {
+            spawnLight(level, target);
+            return;
+        }
+        BlockPos targetPos = nearestWalkableLanding(level, BlockPos.containing(target))
+                .orElse(BlockPos.containing(target));
         SealedLetterEntity letter = new SealedLetterEntity(com.understory.foreign.UnderstoryEntities.SEALED_LETTER.get(), level);
         letter.configureBossSupply(projectile.waveIndex());
-        letter.moveTo(target.x, target.y + 0.02D, target.z, 0.0F, 0.0F);
+        letter.moveTo(targetPos.getX() + 0.5D, targetPos.getY() + 0.02D, targetPos.getZ() + 0.5D, 0.0F, 0.0F);
         if (level.addFreshEntity(letter)) {
             data.addSupplyLetter(new UnreadShipEncounterData.SupplyLetter(
                     letter.getUUID(), letter.blockPosition().getX(), letter.blockPosition().getY(), letter.blockPosition().getZ(), projectile.waveIndex()));
         }
+    }
+
+    private static Optional<BlockPos> nearestWalkableLanding(ServerLevel level, BlockPos reference) {
+        return waveLandingAnchors().stream()
+                .filter(pos -> insideBossArena(pos)
+                        && level.getBlockState(pos).isAir()
+                        && level.getBlockState(pos.above()).isAir()
+                        && level.getBlockState(pos.below()).isSolid())
+                .min(Comparator.comparingDouble(pos -> pos.distSqr(reference)));
     }
 
     public static void removeSupplyLedger(MinecraftServer server, UUID uuid) {
@@ -447,7 +505,9 @@ public final class UnreadShipEncounterService {
     /** boss供給手紙の開封完了。通常の霧cell/素材dropとは分け、共有装甲だけを進める。 */
     public static boolean completeBossSupply(ServerPlayer player, SealedLetterEntity letter) {
         UnreadShipEncounterData data = data(player.getServer());
-        if (!data.state().combatActive() || !data.isParticipant(player.getUUID()) || letter.opened()) {
+        if (!data.state().combatActive() || !data.isParticipant(player.getUUID()) || letter.opened()
+                || !player.isAlive() || player.isSpectator()
+                || !insideBossArena(player.blockPosition()) || !insideBossArena(letter.blockPosition())) {
             return false;
         }
         if (!letter.markOpened()) {
@@ -486,11 +546,15 @@ public final class UnreadShipEncounterService {
         level.sendParticles(ParticleTypes.END_ROD, pos.x, pos.y + 0.15D, pos.z, 5, 0.08D, 0.04D, 0.08D, 0.01D);
     }
 
-    private static void stopAttacks(ServerLevel level) {
+    private static void stopAttacks(ServerLevel level, boolean convertLettersToSupply) {
         for (LetterProjectileEntity projectile : level.getEntitiesOfClass(LetterProjectileEntity.class, arenaBox().inflate(8.0D))) {
             if (projectile.bossOwned()) {
-                spawnLight(level, projectile.position());
-                projectile.discard();
+                if (convertLettersToSupply) {
+                    convertProjectileToSupply(level, projectile, true);
+                } else {
+                    spawnLight(level, projectile.position());
+                    projectile.discard();
+                }
             }
         }
         for (MailbagProjectileEntity marker : level.getEntitiesOfClass(MailbagProjectileEntity.class, arenaBox().inflate(8.0D))) {
@@ -506,7 +570,7 @@ public final class UnreadShipEncounterService {
     }
 
     private static void clearCombatActors(ServerLevel level, UnreadShipEncounterData data) {
-        stopAttacks(level);
+        stopAttacks(level, false);
         for (SealedLetterEntity letter : level.getEntitiesOfClass(SealedLetterEntity.class, arenaBox().inflate(4.0D))) {
             if (letter.isBossSupply()) {
                 spawnLight(level, letter.position());
@@ -659,11 +723,24 @@ public final class UnreadShipEncounterService {
         }
         UUID carrierId = data.f11Carrier().get();
         ServerPlayer carrier = findPlayer(level.getServer(), carrierId);
-        if (carrier == null || !carrier.isAlive() || carrier.isSpectator()
+        if (carrier == null) {
+            // 正常logoutではイベント側で即座に貨物室へ戻す。ここに残るoffline carrierは
+            // crash/停止を挟んだ状態なので、再loginの猶予だけcarrier状態を保持し、
+            // 戻らない場合は他の参加者が進めないままにしない。
+            if (level.getServer().getTickCount() >= CARRIER_RESTART_GRACE_TICKS) {
+                returnF11(level, data, null);
+            }
+            return;
+        }
+        if (!carrier.isAlive() || carrier.isSpectator()
                 || !carrier.level().dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)
                 || !insideBossArena(carrier.blockPosition())) {
             returnF11(level, data, carrier);
             return;
+        }
+        if (carrier.tickCount % 10 == 0) {
+            level.sendParticles(ParticleTypes.END_ROD, carrier.getX(), carrier.getY() + 1.15D, carrier.getZ(),
+                    2, 0.18D, 0.05D, 0.18D, 0.004D);
         }
         if (carrier.tickCount % 60 == 0) {
             carrier.displayClientMessage(Component.literal("差出人のない手紙を、座礁船の核心へ届けよう"), true);
@@ -738,11 +815,9 @@ public final class UnreadShipEncounterService {
         for (ServerPlayer online : audience(server, level, data)) {
             online.playNotifySound(UnderstorySoundEvents.EVENT_LETTER_FINAL.get(), SoundSource.PLAYERS, 0.95F, 1.0F);
         }
-        level.sendParticles(ParticleTypes.END_ROD,
-                anchorPos("ship_deck_core").map(pos -> pos.getX() + 0.5D).orElse(556.5D),
-                anchorPos("ship_deck_core").map(pos -> pos.getY() + 1.0D).orElse(73.0D),
-                anchorPos("ship_deck_core").map(pos -> pos.getZ() + 0.5D).orElse(-245.5D),
-                80, 2.5D, 1.0D, 2.5D, 0.02D);
+        anchorPos("ship_deck_core").ifPresent(core -> level.sendParticles(ParticleTypes.END_ROD,
+                core.getX() + 0.5D, core.getY() + 1.0D, core.getZ() + 0.5D,
+                80, 2.5D, 1.0D, 2.5D, 0.02D));
     }
 
     private static boolean grantReward(ServerPlayer player, UnreadShipEncounterData data) {
@@ -843,6 +918,30 @@ public final class UnreadShipEncounterService {
         return !data.participants().isEmpty();
     }
 
+    private static void reconcileBossSupply(ServerLevel level, UnreadShipEncounterData data) {
+        if (data.supplyLetters().isEmpty() || level.getGameTime() % 40L != 0L) {
+            return;
+        }
+        for (UnreadShipEncounterData.SupplyLetter row : List.copyOf(data.supplyLetters().values())) {
+            Entity entity = level.getEntity(row.uuid());
+            if (!(entity instanceof SealedLetterEntity letter) || letter.isRemoved() || !letter.isBossSupply()) {
+                // chunk unload/tracking喪失を消費と混同しない。実体が居なければ台帳は残す。
+                continue;
+            }
+            if (insideBossArena(letter.blockPosition())) {
+                continue;
+            }
+            Optional<BlockPos> returned = nearestWalkableLanding(level, new BlockPos(row.x(), row.y(), row.z()));
+            if (returned.isEmpty()) {
+                continue;
+            }
+            BlockPos pos = returned.get();
+            letter.moveTo(pos.getX() + 0.5D, pos.getY() + 0.02D, pos.getZ() + 0.5D, letter.getYRot(), 0.0F);
+            data.addSupplyLetter(new UnreadShipEncounterData.SupplyLetter(
+                    letter.getUUID(), pos.getX(), pos.getY(), pos.getZ(), letter.bossWaveIndex()));
+        }
+    }
+
     private static void reconcileArmorVisuals(ServerLevel level, UnreadShipEncounterData data) {
         // 通常は40tick間隔だが、開始/phase遷移/再起動再構成直後は見た目の空白を作らず即時へ合わせる。
         if (level.getGameTime() % 40L != 0L && data.stateTicks() >= 40) {
@@ -864,23 +963,68 @@ public final class UnreadShipEncounterService {
         if (existing.size() >= desired) {
             return;
         }
-        BlockPos core = anchorPos("ship_deck_core").orElse(new BlockPos(556, 72, -246));
+        Optional<BlockPos> corePos = anchorPos("ship_deck_core");
+        List<BlockPos> hullAnchors = waveLandingAnchors();
+        if (corePos.isEmpty() || hullAnchors.size() < 2) {
+            return;
+        }
+        BlockPos core = corePos.get();
+        BlockPos bow = hullAnchors.get(0);
+        BlockPos stern = hullAnchors.get(hullAnchors.size() - 1);
+        double hullDx = stern.getX() - bow.getX();
+        double hullDz = stern.getZ() - bow.getZ();
+        double hullLength = Math.max(1.0D, Math.hypot(hullDx, hullDz));
+        double sideX = -hullDz / hullLength;
+        double sideZ = hullDx / hullLength;
         Random random = new Random(991L + data.armorVisualGeneration());
         while (existing.size() < desired) {
             int index = existing.size();
-            double angle = index / (double) ARMOR_VISUAL_COUNT * Math.PI * 2.0D;
-            double radius = 3.0D + random.nextDouble() * 5.0D;
+            double along = 0.16D + 0.68D * (index / (double) Math.max(1, ARMOR_VISUAL_COUNT - 1));
+            double sideSign = index % 2 == 0 ? 1.0D : -1.0D;
+            Vec3 position = hullArmorSurfacePosition(level, bow, core, hullDx, hullDz, sideX, sideZ,
+                    along, sideSign, index, random);
+            float hullYaw = (float) Math.toDegrees(Math.atan2(-hullDx, hullDz));
             ShipArmorLetterEntity visual = new ShipArmorLetterEntity(
                     com.understory.foreign.UnderstoryEntities.SHIP_ARMOR_LETTER.get(), level);
-            visual.moveTo(core.getX() + 0.5D + Math.cos(angle) * radius,
-                    core.getY() + 0.6D + random.nextDouble() * 2.6D,
-                    core.getZ() + 0.5D + Math.sin(angle) * radius,
-                    random.nextFloat() * 360.0F, 0.0F);
+            visual.moveTo(position.x, position.y, position.z,
+                    hullYaw + (random.nextFloat() - 0.5F) * 36.0F, 0.0F);
             if (!level.addFreshEntity(visual)) {
                 break;
             }
             existing.add(visual);
         }
+    }
+
+    /**
+     * 船腹の内側へ紙を埋めないよう、甲板中心線から横へ実blockをたどり、
+     * 最初に外気へ出る位置へ装甲片を置く。構造が変わっても座標表を増やさない。
+     */
+    private static Vec3 hullArmorSurfacePosition(ServerLevel level, BlockPos bow, BlockPos core,
+                                                 double hullDx, double hullDz, double sideX, double sideZ,
+                                                 double along, double sideSign, int index, Random random) {
+        double centerX = bow.getX() + hullDx * along + 0.5D;
+        double centerZ = bow.getZ() + hullDz * along + 0.5D;
+        int scanY = core.getY() - 1;
+        boolean foundHull = false;
+        for (double distance = 0.0D; distance <= 6.5D; distance += 0.5D) {
+            double x = centerX + sideX * sideSign * distance;
+            double z = centerZ + sideZ * sideSign * distance;
+            BlockPos pos = BlockPos.containing(x, scanY, z);
+            boolean solid = level.getBlockState(pos).isSolid() || level.getBlockState(pos.above()).isSolid();
+            if (solid) {
+                foundHull = true;
+                continue;
+            }
+            if (foundHull) {
+                double y = scanY + 0.22D + (index % 3) * 0.48D + random.nextDouble() * 0.08D;
+                return new Vec3(x + sideX * sideSign * 0.08D, y, z + sideZ * sideSign * 0.08D);
+            }
+        }
+        // 構造未読sectionでは隠すのでなく甲板上面へ寄せ、次のreconcileで実側面へは付け替えない。
+        // ここへ来るのはverificationの未構築worldか構造欠損だけなので、見える位置を優先する。
+        return new Vec3(centerX + sideX * sideSign * (1.4D + random.nextDouble() * 0.6D),
+                core.getY() + 1.04D,
+                centerZ + sideZ * sideSign * (1.4D + random.nextDouble() * 0.6D));
     }
 
     private static void updateBossBar(MinecraftServer server, UnreadShipEncounterData data) {
@@ -917,7 +1061,11 @@ public final class UnreadShipEncounterService {
     }
 
     private static void playSailTelegraph(ServerLevel level, UnreadShipEncounterData data) {
-        BlockPos mast = anchorPos("harbor_ship_mast_base").orElse(new BlockPos(541, 72, -238));
+        Optional<BlockPos> mastPos = anchorPos("harbor_ship_mast_base");
+        if (mastPos.isEmpty()) {
+            return;
+        }
+        BlockPos mast = mastPos.get();
         level.playSound(null, mast, UnderstorySoundEvents.MOB_SHIP_SAIL.get(), SoundSource.HOSTILE, 0.95F, 0.95F);
         level.sendParticles(ParticleTypes.CLOUD, mast.getX() + 0.5D, mast.getY() + 7.0D, mast.getZ() + 0.5D,
                 28, 1.8D, 2.8D, 0.35D, 0.015D);
@@ -1056,7 +1204,7 @@ public final class UnreadShipEncounterService {
     private static AABB arenaBox() {
         ReefLayoutDefinition layout = layout();
         if (layout == null) {
-            return new AABB(500, 60, -275, 582, 102, -200);
+            return new AABB(0.0D, -64.0D, 0.0D, 0.0D, -64.0D, 0.0D);
         }
         int minX = Integer.MAX_VALUE;
         int minY = Integer.MAX_VALUE;
@@ -1077,7 +1225,7 @@ public final class UnreadShipEncounterService {
             maxY = Math.max(maxY, region.origin().y() + region.size().y());
             maxZ = Math.max(maxZ, region.origin().z() + region.size().z());
         }
-        return found ? new AABB(minX, minY, minZ, maxX, maxY, maxZ) : new AABB(500, 60, -275, 582, 102, -200);
+        return found ? new AABB(minX, minY, minZ, maxX, maxY, maxZ) : new AABB(0.0D, -64.0D, 0.0D, 0.0D, -64.0D, 0.0D);
     }
 
     /** VS-56がbossの論理tickを進めるための公開入口。通常playでは使わない。 */
