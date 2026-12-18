@@ -489,4 +489,5 @@
 | D173 アフィニティ宣言と投入経路の断線 | #385実装レビューで検出した、rules JSONへ素の紙や章素材を列挙しながら、既存分類がgarbageへ落として配達自体へ進めない型。宣言したmatchは実投入経路でも同じhelperを通し、素の代表itemで統計と配達対象を検証する | 2026-12-18 |
 | D174 unlock再開時の未読chunk強制実体化 | #385実装レビューで検出した、gate待ち配置をunlock時に無条件materializeし、いったんunloadされたchunkまで即時生成しうる型。unlock時はloaded chunkだけactivateし、unload済みは次回chunk loadの通常経路へ返す | 2026-12-18 |
 | D175 配達巡回単位と物品個数の混同 | #385実装レビューで検出した、slot巡回のpriorCountへstack内の個数を足し、紙16枚1回を16回分の配達として扱う型。巡回順は配達record件数、容量だけactive memory個数で数える | 2026-12-18 |
+| D176 章配達物のheap二重計上 | #385実装レビューで検出した、アフィニティ配達へ送るgarbage由来itemをrecord上もgarbageのまま残し、個別配達と浜の集約漂着へ同じ1枚を複製する型。配達へ進む物はrecord側もorigin_objectとして統計を分ける | 2026-12-18 |
 | E41 停止前のchunk generation未settle | #356実装レビューで検出した、検証完了直後にserver haltすると進行中generation claimが残り、shutdown unloadが保存 readinessを待てず再schedule loopへ入る型。停止要求はgeneration claim解放まで次tickへ延期する | 2026-12-18 |

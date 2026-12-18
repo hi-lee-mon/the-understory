@@ -205,11 +205,24 @@ public final class Vs54Chapter2ContentDeliveryVerification {
                             && destination.slots().stream().anyMatch(slot -> "warehouse_rear".equals(slot.id()) && slot.guaranteeFirst())
                             && destination.slots().stream().anyMatch(slot -> "cargo_mountain".equals(slot.id()) && slot.maxPerOwner() == 1),
                     "章アフィニティは本/紙/手紙を第2章の8slotへデータ駆動で送る");
+            ItemStack plainPaper = new ItemStack(Items.PAPER, 1);
             check.expect(com.understory.trashbin.L1TrashBinService.usesOriginDelivery(
-                            new ItemStack(Items.PAPER, 1), com.understory.discard.DiscardSiteService.DiscardObjectKind.GARBAGE)
+                            plainPaper, com.understory.discard.DiscardSiteService.DiscardObjectKind.GARBAGE)
                             && CH02.equals(com.understory.trashbin.L1TrashBinService.chapterAffinity(
-                                    new ItemStack(Items.PAPER, 1), com.understory.discard.DiscardSiteService.DiscardObjectKind.GARBAGE)),
+                                    plainPaper, com.understory.discard.DiscardSiteService.DiscardObjectKind.GARBAGE)),
                     "素の紙も章アフィニティでは統計と配達の対象へ揃う");
+            PlayerDiscards paperDiscardStats = PlayerDiscards.EMPTY.withDiscard(new PlayerDiscards.DiscardRecord(
+                    "minecraft:paper",
+                    1,
+                    0L,
+                    com.understory.trashbin.L1TrashBinService.recordedOriginType(
+                            plainPaper, com.understory.discard.DiscardSiteService.DiscardObjectKind.GARBAGE),
+                    CH02,
+                    OriginDeliveryService.OUTCOME_QUEUED,
+                    0,
+                    "vs54_paper"));
+            check.expect(paperDiscardStats.originIndividualCount() == 1 && paperDiscardStats.heapNonOriginCount() == 0,
+                    "章配達へ入る素の紙は浜の集約漂着へ二重計上しない");
         }
 
         private void verifyLockedSuppressionAndResponses() {
