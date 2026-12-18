@@ -25,7 +25,7 @@ public class UnreadShipEncounterData extends SavedData {
             "schema_version", "state", "paused_state", "state_ticks", "p1_progress", "p2_progress",
             "p1_requirement_cache", "p2_requirement_cache", "max_participants", "participants",
             "wave_index", "wave_ticks_remaining", "wave_seed", "pending_mailbag_ticks", "pending_swarm_ticks",
-            "empty_since", "supply_letters", "p3_letter_state", "f11_carrier", "f11_entity_uuid",
+            "empty_since", "intermission_started_at", "last_rewind_phase", "supply_letters", "p3_letter_state", "f11_carrier", "f11_entity_uuid",
             "core_entity_uuid", "armor_visual_generation", "cargo_blockade_placed", "completed_at",
             "pending_rewards", "rewarded_participants", "last_intermission_cause", "guide_shown",
             "attempt_started_at", "attempt_active");
@@ -107,6 +107,8 @@ public class UnreadShipEncounterData extends SavedData {
     private int pendingMailbagTicks = -1;
     private int pendingSwarmTicks = -1;
     private long emptySinceGameTime = -1L;
+    private long intermissionStartedGameTime = -1L;
+    private String lastRewindPhase = "";
     private final LinkedHashMap<UUID, SupplyLetter> supplyLetters = new LinkedHashMap<>();
     private P3LetterState p3LetterState = P3LetterState.NOT_SPAWNED;
     private String f11Carrier = "";
@@ -150,6 +152,8 @@ public class UnreadShipEncounterData extends SavedData {
         data.pendingMailbagTicks = -1;
         data.pendingSwarmTicks = -1;
         data.emptySinceGameTime = tag.contains("empty_since") ? tag.getLong("empty_since") : -1L;
+        data.intermissionStartedGameTime = tag.contains("intermission_started_at") ? tag.getLong("intermission_started_at") : -1L;
+        data.lastRewindPhase = tag.getString("last_rewind_phase");
         ListTag supplyRows = tag.getList("supply_letters", Tag.TAG_COMPOUND);
         for (int i = 0; i < supplyRows.size(); i++) {
             SupplyLetter row = SupplyLetter.load(supplyRows.getCompound(i));
@@ -204,6 +208,8 @@ public class UnreadShipEncounterData extends SavedData {
         if (emptySinceGameTime >= 0L) {
             tag.putLong("empty_since", emptySinceGameTime);
         }
+        tag.putLong("intermission_started_at", intermissionStartedGameTime);
+        tag.putString("last_rewind_phase", lastRewindPhase);
         ListTag supplyRows = new ListTag();
         for (SupplyLetter row : supplyLetters.values()) {
             supplyRows.add(row.save());
@@ -336,6 +342,22 @@ public class UnreadShipEncounterData extends SavedData {
         }
     }
 
+    public long intermissionStartedGameTime() { return intermissionStartedGameTime; }
+    public void intermissionStartedGameTime(long value) {
+        if (intermissionStartedGameTime != value) {
+            intermissionStartedGameTime = value;
+            setDirty();
+        }
+    }
+    public String lastRewindPhase() { return lastRewindPhase; }
+    public void lastRewindPhase(String value) {
+        String normalized = value == null ? "" : value;
+        if (!lastRewindPhase.equals(normalized)) {
+            lastRewindPhase = normalized;
+            setDirty();
+        }
+    }
+
     public Map<UUID, SupplyLetter> supplyLetters() { return Collections.unmodifiableMap(supplyLetters); }
     public void addSupplyLetter(SupplyLetter letter) {
         supplyLetters.put(letter.uuid(), letter);
@@ -459,6 +481,8 @@ public class UnreadShipEncounterData extends SavedData {
         pendingMailbagTicks = loaded.pendingMailbagTicks;
         pendingSwarmTicks = loaded.pendingSwarmTicks;
         emptySinceGameTime = loaded.emptySinceGameTime;
+        intermissionStartedGameTime = loaded.intermissionStartedGameTime;
+        lastRewindPhase = loaded.lastRewindPhase;
         supplyLetters.clear();
         supplyLetters.putAll(loaded.supplyLetters);
         p3LetterState = loaded.p3LetterState;

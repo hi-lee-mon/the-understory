@@ -565,8 +565,8 @@ public final class Vs56UnreadShipBossVerification {
             player.setHealth(0.0F);
             UnreadShipEncounterService.onLivingDeath(new LivingDeathEvent(player, player.damageSources().generic()));
             player.setHealth(player.getMaxHealth());
-            check.expect(data.p1Progress() == 0,
-                    "参加者死亡で現在P1の未完了進行だけが巻き戻る");
+            check.expect(data.p1Progress() == 0 && "p1".equals(data.lastRewindPhase()),
+                    "参加者死亡で現在P1の未完了進行だけが巻き戻り、巻き戻しphaseを保存する");
 
             for (int i = 0; i < 9; i++) {
                 data.incrementProgress(UnreadShipEncounterData.EncounterState.P1);
@@ -595,8 +595,12 @@ public final class Vs56UnreadShipBossVerification {
                     com.understory.letter.UnreadCharacterEntity.class, ARENA_SEARCH,
                     entity -> !entity.isRemoved() && entity.bossOwnedForC205() && "boss_wave_3".equals(entity.groupId()))
                     .size();
-            check.expect(wave3Swarm >= 4 && wave3Swarm <= 6,
-                    "前の群れが残っていても奇数waveごとの文字群れを欠番させない count=" + wave3Swarm);
+            boolean wave1SwarmRemains = level.getEntitiesOfClass(
+                    com.understory.letter.UnreadCharacterEntity.class, ARENA_SEARCH,
+                    entity -> !entity.isRemoved() && entity.bossOwnedForC205() && "boss_wave_1".equals(entity.groupId()))
+                    .size() > 0;
+            check.expect(wave1SwarmRemains && wave3Swarm == 0,
+                    "前の群れが残る間は奇数waveでも文字群れを重ねない wave1=" + wave1SwarmRemains + " wave3=" + wave3Swarm);
             MailbagProjectileEntity mailbag = findMailbag();
             check.expect(mailbag != null && data.pendingMailbagTicks() == -1,
                     "P2 letter waveの5秒後にmailbag telegraphが1件だけ出る");
@@ -759,6 +763,7 @@ public final class Vs56UnreadShipBossVerification {
             check.expect(projectilesBeforeLeave > 0 && stillActiveBefore100
                             && data.state() == UnreadShipEncounterData.EncounterState.INTERMISSION
                             && data.pausedState() == UnreadShipEncounterData.EncounterState.P2
+                            && data.intermissionStartedGameTime() > 0L
                             && countEntities(LetterProjectileEntity.class) == 0
                             && data.supplyLetters().size() >= supplyBeforeLeave + projectilesBeforeLeave,
                     "全員離脱100tickでintermissionへ入り飛来手紙を安全な甲板供給へ収束してP2再開状態を保持する before100="

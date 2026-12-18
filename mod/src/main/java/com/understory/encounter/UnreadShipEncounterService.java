@@ -194,6 +194,7 @@ public final class UnreadShipEncounterService {
         EncounterState before = data.state();
         data.pausedState(before);
         data.state(EncounterState.INTERMISSION);
+        data.intermissionStartedGameTime(level.getGameTime());
         data.emptySinceGameTime(-1L);
         data.pendingMailbagTicks(-1);
         data.pendingSwarmTicks(-1);
@@ -213,6 +214,9 @@ public final class UnreadShipEncounterService {
         data.incrementStateTicks();
         switch (data.state()) {
             case ENGAGED -> {
+                if (data.stateTicks() < ENGAGED_TELEGRAPH_TICKS && data.stateTicks() % 5 == 0) {
+                    playSailTelegraphPulse(level);
+                }
                 if (data.stateTicks() >= ENGAGED_TELEGRAPH_TICKS) {
                     launchWave(server, level, data);
                     data.state(EncounterState.P1);
@@ -251,6 +255,8 @@ public final class UnreadShipEncounterService {
         data.waveTicksRemaining(ticks);
         if (ticks == ENGAGED_TELEGRAPH_TICKS) {
             playSailTelegraph(level, data);
+        } else if (ticks < ENGAGED_TELEGRAPH_TICKS && ticks > 0 && ticks % 5 == 0) {
+            playSailTelegraphPulse(level);
         }
         if (ticks == 0) {
             launchWave(server, level, data);
@@ -351,7 +357,7 @@ public final class UnreadShipEncounterService {
         if (data.state() == EncounterState.P2) {
             data.pendingMailbagTicks(MAILBAG_DELAY_TICKS);
         }
-        if ((wave & 1) == 1) {
+        if ((wave & 1) == 1 && !hasBossSwarm(level)) {
             data.pendingSwarmTicks(SWARM_DELAY_TICKS);
         }
     }
@@ -422,6 +428,15 @@ public final class UnreadShipEncounterService {
         level.addFreshEntity(marker);
         level.playSound(null, target, UnderstorySoundEvents.MOB_MAILBAG_THROW.get(), SoundSource.HOSTILE, 0.9F, 0.88F);
         MeasurementGameplayService.recordBossTelegraphForAudience(level.getServer(), audience(level.getServer(), level, data), "mailbag_throw", MailbagProjectileEntity.TELEGRAPH_TICKS);
+    }
+
+    private static boolean hasBossSwarm(ServerLevel level) {
+        for (UnreadCharacterEntity entity : level.getEntitiesOfClass(UnreadCharacterEntity.class, arenaBox().inflate(4.0D))) {
+            if ("ship_arena_boss".equals(entity.zoneId()) && !entity.isRemoved()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Optional<BlockPos> swarmCenter(UnreadShipEncounterData data) {
@@ -965,6 +980,7 @@ public final class UnreadShipEncounterService {
         }
         MeasurementGameplayService.fireMomentsForHook(player, "chapter02_boss_player_death");
         if (data.state() == EncounterState.P1 || data.state() == EncounterState.P2) {
+            data.lastRewindPhase(data.state().name().toLowerCase(java.util.Locale.ROOT));
             data.rewindPhase(data.state());
         }
         if (data.p3LetterState() == P3LetterState.CARRIED && data.f11Carrier().isPresent()
@@ -1198,6 +1214,34 @@ public final class UnreadShipEncounterService {
             }
         }
         MeasurementGameplayService.recordBossTelegraphForAudience(level.getServer(), audience(level.getServer(), level, data), "letter_storm", ENGAGED_TELEGRAPH_TICKS);
+    }
+
+    /** 帆の見え始めだけでなく1.5秒の読み合い中も、帆panelと帆索が甲板から見え続けるようにする。 */
+    private static void playSailTelegraphPulse(ServerLevel level) {
+        Optional<BlockPos> mastPos = anchorPos("harbor_ship_mast_base");
+        if (mastPos.isEmpty()) {
+            return;
+        }
+        BlockPos mast = mastPos.get();
+        for (int rope = -1; rope <= 1; rope++) {
+            for (int segment = 0; segment < 5; segment++) {
+                level.sendParticles(ParticleTypes.ASH,
+                        mast.getX() + 0.5D + rope * 1.25D,
+                        mast.getY() + 3.0D + segment * 0.9D,
+                        mast.getZ() + 0.5D,
+                        1, 0.0D, 0.0D, 0.0D, 0.0D);
+            }
+        }
+        for (int row = 0; row < 4; row++) {
+            double halfWidth = 1.45D - row * 0.22D;
+            for (int col = -3; col <= 3; col++) {
+                level.sendParticles(ParticleTypes.END_ROD,
+                        mast.getX() + 0.5D + halfWidth * col / 3.0D,
+                        mast.getY() + 4.35D + row * 0.62D,
+                        mast.getZ() + 0.5D,
+                        1, 0.0D, 0.0D, 0.0D, 0.0D);
+            }
+        }
     }
 
     private static void fireSharedMoment(MinecraftServer server, UnreadShipEncounterData data, String hook) {
