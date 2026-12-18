@@ -509,3 +509,4 @@
 | D190 範囲条件と局所条件の混同 | #388実装レビューで検出した、zone内に未クリアcellが残るだけで局所的に晴れたcellへもmobを出しうる型。範囲単位の活性条件と発生位置/接触位置の局所条件を分け、正典がcellや座標へ効くなら実際の発生位置で再判定する | 2026-12-18 |
 | D191 検証playerのspawn無敵残置 | #388実装レビューで検出した、new ServerPlayer直後のspawnInvulnerableTime=60を消さずdamage probeが常にfalseになる型。検証で即時ダメージを見るplayerはVerificationWorld.clearInvulnerabilityを通し、hurt=falseを実装不良と混同しない | 2026-12-18 |
 | D192 block chunk読込とentity section読込の混同 | #388全件再起動回帰で検出した、level.getChunkでblock chunkを読んでも保存entityがPersistentEntitySectionManagerへ載らず、再起動effectが運任せにdeferredし続ける型。再起動検証で永続entityを使う範囲はupdateChunkStatusでvisibilityを明示し、実tickを待ってから検証する | 2026-12-18 |
+| D193 tick reconcileによる休眠chunk読込 | #391実装レビューで検出した、周期reconcileがblock probeだけで貨物region chunkを読み、gate/配達のchunk-load条件とperfを歪める型。周期補修はhasChunkで既読を確認し、未読chunkは通常chunk load経路へ残す | 2026-12-18 |

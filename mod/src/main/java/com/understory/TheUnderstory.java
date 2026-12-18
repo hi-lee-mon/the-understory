@@ -247,6 +247,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.UnreadShipEncounterService::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.UnreadShipEncounterService::onLivingDeath);
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.UnreadShipEncounterService::onBlockBreak);
+        NeoForge.EVENT_BUS.addListener(com.understory.encounter.UnreadShipEncounterService::onServerStopping);
         // S2-02：個人没腐度経済・住人敵対化・素材の精
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerLoggedIn);

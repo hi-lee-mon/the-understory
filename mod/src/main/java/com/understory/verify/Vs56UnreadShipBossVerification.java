@@ -388,6 +388,10 @@ public final class Vs56UnreadShipBossVerification {
                 advance(3);
                 check.expect(level.getBlockState(pos).is(Blocks.STONE),
                         "reconcileはplayer後置きblockを貨物封鎖で上書きしない");
+                BlockEvent.BreakEvent stoneBreakEvent = new BlockEvent.BreakEvent(level, pos, level.getBlockState(pos), player);
+                UnreadShipEncounterService.onBlockBreak(stoneBreakEvent);
+                check.expect(!stoneBreakEvent.isCanceled(),
+                        "貨物封鎖の破壊抑止はsealed_mail_cargoだけへ効きplayer後置きblockを回収できる");
                 level.setBlock(pos, before, 3);
                 advance(1);
             }

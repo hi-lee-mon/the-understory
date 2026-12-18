@@ -61,8 +61,7 @@ public final class UnreadShipEncounterService {
     private static final int ARMOR_VISUAL_COUNT = 12;
     private static final int CARRIER_RESTART_GRACE_TICKS = 400;
     private static final long DEFAULT_WAVE_SEED = 20261218L;
-    private static final ServerBossEvent ARMOR_BAR = new ServerBossEvent(
-            Component.literal("手紙装甲"), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10);
+    private static final Map<MinecraftServer, ServerBossEvent> ARMOR_BARS = new java.util.HashMap<>();
 
     private UnreadShipEncounterService() {
     }
@@ -631,6 +630,9 @@ public final class UnreadShipEncounterService {
         if (region == null) {
             return;
         }
+        if (!regionChunksLoaded(level, region)) {
+            return;
+        }
         boolean anyPlaced = false;
         boolean playerInside = anyPlayerInsideCargoRoom(level);
         for (BlockPos pos : BlockPos.betweenClosed(region.origin().x(), region.origin().y(), region.origin().z(),
@@ -666,6 +668,22 @@ public final class UnreadShipEncounterService {
         return true;
     }
 
+    /** reconcileが未読chunkを生成して章contentの着弾判定を変えないよう、封鎖regionが既読のときだけ触る。 */
+    private static boolean regionChunksLoaded(ServerLevel level, LayoutRegion region) {
+        int minChunkX = region.origin().x() >> 4;
+        int maxChunkX = (region.origin().x() + region.size().x() - 1) >> 4;
+        int minChunkZ = region.origin().z() >> 4;
+        int maxChunkZ = (region.origin().z() + region.size().z() - 1) >> 4;
+        for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
+            for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
+                if (!level.hasChunk(chunkX, chunkZ)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     private static boolean anyPlayerInsideCargoRoom(ServerLevel level) {
         for (ServerPlayer player : level.players()) {
             if (player.isAlive() && !player.isSpectator() && insideRegionType("boss_cargo_room", player.blockPosition())) {
@@ -683,7 +701,9 @@ public final class UnreadShipEncounterService {
             return;
         }
         UnreadShipEncounterData data = data(player.getServer());
-        if (cargoShouldBeSealed(player.getServer(), data) && insideRegionType("boss_cargo_blockade", event.getPos())) {
+        if (cargoShouldBeSealed(player.getServer(), data)
+                && event.getState().is(com.understory.block.UnderstoryBlocks.SEALED_MAIL_CARGO.get())
+                && insideRegionType("boss_cargo_blockade", event.getPos())) {
             event.setCanceled(true);
         }
     }
@@ -1027,25 +1047,40 @@ public final class UnreadShipEncounterService {
                 centerZ + sideZ * sideSign * (1.4D + random.nextDouble() * 0.6D));
     }
 
+    private static ServerBossEvent armorBar(MinecraftServer server) {
+        return ARMOR_BARS.computeIfAbsent(server, key -> new ServerBossEvent(
+                Component.literal("未読の座礁船——手紙装甲"), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10));
+    }
+
+    /** integrated serverのworld閉じ直後へ旧player参照を残さない。 */
+    public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
+        ServerBossEvent armorBar = ARMOR_BARS.remove(event.getServer());
+        if (armorBar != null) {
+            armorBar.setVisible(false);
+            armorBar.removeAllPlayers();
+        }
+    }
+
     private static void updateBossBar(MinecraftServer server, UnreadShipEncounterData data) {
         boolean visible = data.state() == EncounterState.P1 || data.state() == EncounterState.P2;
-        ARMOR_BAR.setVisible(visible);
+        ServerBossEvent armorBar = armorBar(server);
+        armorBar.setVisible(visible);
         if (!visible) {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                ARMOR_BAR.removePlayer(player);
+                armorBar.removePlayer(player);
             }
             return;
         }
         int total = data.p1RequirementCache() + data.p2RequirementCache();
         int progress = data.p1Progress() + data.p2Progress();
-        ARMOR_BAR.setProgress(Math.max(0.0F, 1.0F - progress / (float) Math.max(1, total)));
+        armorBar.setProgress(Math.max(0.0F, 1.0F - progress / (float) Math.max(1, total)));
         ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         List<ServerPlayer> recipients = level == null ? List.of() : audience(server, level, data);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (recipients.contains(player)) {
-                ARMOR_BAR.addPlayer(player);
+                armorBar.addPlayer(player);
             } else {
-                ARMOR_BAR.removePlayer(player);
+                armorBar.removePlayer(player);
             }
         }
     }
