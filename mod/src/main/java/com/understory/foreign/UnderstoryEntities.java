@@ -60,12 +60,29 @@ public final class UnderstoryEntities {
                     .updateInterval(2)
                     .build("moon_wolf"));
 
+    /** C2-04：静止し、30tickの開封へ繋がる封のある手紙。 */
+    public static final Supplier<EntityType<com.understory.letter.SealedLetterEntity>> SEALED_LETTER = ENTITIES.register("sealed_letter",
+            () -> EntityType.Builder.<com.understory.letter.SealedLetterEntity>of(com.understory.letter.SealedLetterEntity::new, MobCategory.MISC)
+                    .sized(0.55F, 0.18F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build("sealed_letter"));
+
+    /** C2-04/N-MOB-003：飛んでいる間だけ敵性を持つ読まれなかった文字。 */
+    public static final Supplier<EntityType<com.understory.letter.UnreadCharacterEntity>> UNREAD_CHARACTER = ENTITIES.register("unread_character",
+            () -> EntityType.Builder.<com.understory.letter.UnreadCharacterEntity>of(com.understory.letter.UnreadCharacterEntity::new, MobCategory.MONSTER)
+                    .sized(0.48F, 0.48F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build("unread_character"));
+
     /** LivingEntity属性は実体登録と対で必要。 */
     public static void registerAttributes(net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) {
         event.put(NOMI.get(), com.understory.nomi.NomiEntity.createAttributes().build());
         event.put(MOLDER_MASS.get(), com.understory.encounter.MolderMassEntity.createAttributes().build());
         event.put(WAITING_BEAST.get(), com.understory.moonlight.WaitingBeastEntity.createAttributes().build());
         event.put(MOON_WOLF.get(), com.understory.encounter.MoonWolfEntity.createAttributes().build());
+        event.put(UNREAD_CHARACTER.get(), com.understory.letter.UnreadCharacterEntity.createAttributes().build());
     }
 
     private UnderstoryEntities() {

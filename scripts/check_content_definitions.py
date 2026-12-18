@@ -34,7 +34,7 @@ ASSET_STATES = {"planned", "ready"}
 STATIC_OWNER_BASE = {"prologue", "shared", "test"}
 PLACEMENT_TYPES = {
     "salvage_object", "environment_text", "structure", "npc", "loot_chest",
-    "moonlight_streak", "molder_root", "waiting_beast",
+    "moonlight_streak", "molder_root", "waiting_beast", "sealed_letter",
 }
 
 CHAPTER_KEYS = {
@@ -77,6 +77,18 @@ AFFINITY_RULE_KEYS = {"id", "priority", "match", "chapter", "destination"}
 AFFINITY_MATCH_KEYS = {"item_ids", "item_tags"}
 AFFINITY_DESTINATION_KEYS = {"reef", "fallback", "defer_until_chunk_load", "slots"}
 AFFINITY_SLOT_KEYS = {"id", "anchor", "weight", "capacity_per_owner", "max_per_owner", "guarantee_first"}
+FOG_RECT_KEYS = {"id", "x", "z", "width", "length"}
+FOG_DENSITY_KEYS = FOG_RECT_KEYS | {"density"}
+FOG_SPAWN_KEYS = FOG_RECT_KEYS | {"max_groups"}
+FOG_MOB_KEYS = {
+    "entity_id", "hp", "group_min", "group_max", "molder_group_bonus", "contact_damage",
+    "max_landed_letters_per_zone", "paper_piece_drop_chance", "unanswered_letter_drop_chance",
+    "respawn_ticks", "scan_radius",
+}
+FOG_CHAPTER_KEYS = {
+    "reef", "cell_size", "sync_radius_cells", "active_region", "initial_clear_regions",
+    "density_regions", "spawn_zones", "renewable_materials", "mob",
+}
 DYNAMIC_STATE_KEYS = {
     "acquired", "acquired_lore_ids", "completed", "opened", "opened_once", "report_issued",
     "rescued", "ending", "selected_choice", "player_uuid", "owner_uuid_state",
@@ -764,6 +776,14 @@ def validate_placements(placements, test_placements, lore_pages, chapters, regis
                 errors.append(f"{label}: loot_table参照を解決できません: {loot_table}")
         elif loot_table is not None:
             errors.append(f"{label}: loot_tableがResourceLocationではありません: {loot_table}")
+        if data.get("type") == "sealed_letter":
+            if data.get("layer") != "personal_instance":
+                errors.append(f"{label}: sealed_letterのlayerはpersonal_instanceが必要です")
+            if data.get("item_id") != "understory:unread_letter":
+                errors.append(f"{label}: sealed_letterのitem_idはunderstory:unread_letterが必要です")
+            for forbidden in ("lore_page_id", "target_uuid", "loot_table", "text", "subject"):
+                if forbidden in data:
+                    errors.append(f"{label}: sealed_letterへ{forbidden}を置けません")
         for key in sorted(DYNAMIC_STATE_KEYS & set(data)):
             errors.append(f"{label}: 動的取得状態をstatic definitionへ入れています: {key}")
 
@@ -1247,6 +1267,116 @@ def validate_chapter_affinity_rules(content_root: Path, chapters, reefs, registe
             errors.append(f"{label}: guarantee_firstは1件までです")
 
 
+def validate_chapter_fog_rules(content_root: Path, chapters, reefs, registered_items: set[str], errors: list[str]) -> None:
+    path = content_root / "chapter_fog_rules.json"
+    data = read_json(path, errors, "chapter_fog_rules")
+    if not isinstance(data, dict):
+        errors.append("chapter_fog_rules: JSON objectが必要です")
+        return
+    unknown_keys(data, {"schema_version", "chapters"}, "chapter_fog_rules", errors)
+    if data.get("schema_version") != 1:
+        errors.append("chapter_fog_rules: schema_versionは1が必要です")
+    chapter_rules = data.get("chapters")
+    if not isinstance(chapter_rules, dict) or not chapter_rules:
+        errors.append("chapter_fog_rules: chapters objectが必要です")
+        return
+    chapter_ids = {row.get("canonical_id") for _, row in chapters.values() if isinstance(row, dict)}
+
+    def valid_rect(row, label: str, keys=FOG_RECT_KEYS) -> bool:
+        if not isinstance(row, dict):
+            errors.append(f"{label}: objectが必要です")
+            return False
+        unknown_keys(row, keys, label, errors)
+        require_keys(row, {"x", "z", "width", "length"}, label, errors)
+        ok = True
+        for key in ("x", "z", "width", "length"):
+            if not isinstance(row.get(key), int) or isinstance(row.get(key), bool):
+                errors.append(f"{label}: {key}は整数が必要です")
+                ok = False
+        if ok and (row["width"] <= 0 or row["length"] <= 0):
+            errors.append(f"{label}: width/lengthは正数が必要です")
+            ok = False
+        return ok
+
+    def inside(outer, inner) -> bool:
+        return (
+            inner["x"] >= outer["x"] and inner["z"] >= outer["z"]
+            and inner["x"] + inner["width"] <= outer["x"] + outer["width"]
+            and inner["z"] + inner["length"] <= outer["z"] + outer["length"]
+        )
+
+    for chapter_id, rule in sorted(chapter_rules.items()):
+        label = f"chapter_fog_rules/chapters/{chapter_id}"
+        if chapter_id not in chapter_ids:
+            errors.append(f"{label}: chapterを解決できません")
+        if not isinstance(rule, dict):
+            errors.append(f"{label}: objectが必要です")
+            continue
+        unknown_keys(rule, FOG_CHAPTER_KEYS, label, errors)
+        require_keys(rule, {"reef", "active_region", "renewable_materials", "mob"}, label, errors)
+        reef_id = rule.get("reef")
+        if not valid_resource(reef_id) or reef_id not in reefs:
+            errors.append(f"{label}: reefを解決できません: {reef_id}")
+        if rule.get("cell_size", 16) != 16:
+            errors.append(f"{label}: cell_sizeは16が必要です")
+        sync_radius = rule.get("sync_radius_cells", 5)
+        if not isinstance(sync_radius, int) or sync_radius < 1 or sync_radius > 7:
+            errors.append(f"{label}: sync_radius_cellsは1〜7の整数が必要です")
+        active = rule.get("active_region")
+        active_ok = valid_rect(active, label + "/active_region")
+        if active_ok:
+            unknown_keys(active, FOG_RECT_KEYS, label + "/active_region", errors)
+        for field, keys in (("initial_clear_regions", FOG_RECT_KEYS), ("density_regions", FOG_DENSITY_KEYS), ("spawn_zones", FOG_SPAWN_KEYS)):
+            rows = rule.get(field, [])
+            if not isinstance(rows, list):
+                errors.append(f"{label}/{field}: 配列が必要です")
+                continue
+            for index, row in enumerate(rows):
+                row_label = f"{label}/{field}[{index}]"
+                if not valid_rect(row, row_label, keys):
+                    continue
+                if active_ok and not inside(active, row):
+                    errors.append(f"{row_label}: active_region外へ出ています")
+                if field == "density_regions" and row.get("density") not in {1, 2, 3}:
+                    errors.append(f"{row_label}: densityは1〜3が必要です")
+                if field == "spawn_zones" and row.get("max_groups", 1) != 1:
+                    errors.append(f"{row_label}: max_groupsは現行1が必要です")
+        spawn_rows = rule.get("spawn_zones", []) if isinstance(rule.get("spawn_zones", []), list) else []
+        total_groups = sum(row.get("max_groups", 1) for row in spawn_rows if isinstance(row, dict))
+        if total_groups < 2 or total_groups > 4:
+            errors.append(f"{label}: 同時spawn群は2〜4が必要です total={total_groups}")
+        materials = rule.get("renewable_materials")
+        if not isinstance(materials, list) or not materials:
+            errors.append(f"{label}: renewable_materials配列が必要です")
+        else:
+            for item_id in materials:
+                if not item_exists(item_id, registered_items):
+                    errors.append(f"{label}: renewable_materialsのitemを解決できません: {item_id}")
+        mob = rule.get("mob")
+        if not isinstance(mob, dict):
+            errors.append(f"{label}/mob: objectが必要です")
+            continue
+        unknown_keys(mob, FOG_MOB_KEYS, label + "/mob", errors)
+        require_keys(mob, {"entity_id", "hp"}, label + "/mob", errors)
+        if mob.get("entity_id", "") != "understory:unread_character":
+            errors.append(f"{label}/mob: entity_idは現行understory:unread_characterが必要です")
+        numeric_positive = ("hp", "contact_damage")
+        for key in numeric_positive:
+            if not isinstance(mob.get(key, 2.0), (int, float)) or mob.get(key, 2.0) <= 0:
+                errors.append(f"{label}/mob: {key}は正数が必要です")
+        int_positive = ("group_min", "group_max", "max_landed_letters_per_zone", "respawn_ticks", "scan_radius")
+        for key in int_positive:
+            default = {"group_min": 5, "group_max": 8, "max_landed_letters_per_zone": 8, "respawn_ticks": 600, "scan_radius": 96}[key]
+            if not isinstance(mob.get(key, default), int) or mob.get(key, default) < 1:
+                errors.append(f"{label}/mob: {key}は1以上の整数が必要です")
+        if mob.get("group_max", 8) < mob.get("group_min", 5):
+            errors.append(f"{label}/mob: group_maxはgroup_min以上が必要です")
+        for key in ("paper_piece_drop_chance", "unanswered_letter_drop_chance"):
+            value = mob.get(key, 0.8 if key == "paper_piece_drop_chance" else 0.02)
+            if not isinstance(value, (int, float)) or value < 0 or value > 1:
+                errors.append(f"{label}/mob: {key}は0〜1が必要です")
+
+
 def validate_content(content_root: Path, schema_root: Path, loot_root: Path = DEFAULT_LOOT_ROOT) -> tuple[list[str], int, int]:
     errors: list[str] = []
     chapters = load_tree(content_root / "chapters", errors, "章schema")
@@ -1280,6 +1410,7 @@ def validate_content(content_root: Path, schema_root: Path, loot_root: Path = DE
     validate_loot_tables(loot_tables, placements, test_placements, chapters, lore_pages, registered_items, errors)
     validate_reef_layouts(reefs, errors)
     validate_chapter_affinity_rules(content_root, chapters, reefs, registered_items, errors)
+    validate_chapter_fog_rules(content_root, chapters, reefs, registered_items, errors)
     validate_fragment_count(chapters, lore_pages, errors)
     validate_ending_fragment_loot(loot_root, errors)
     validate_preview_conditional_fixture(errors)

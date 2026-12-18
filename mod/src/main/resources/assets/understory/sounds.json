@@ -405,5 +405,25 @@
         "stream": true
       }
     ]
+  },
+  "event.letter.peel": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "understory:event/letter_peel",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.letter_peel"
+  },
+  "mob.letters.swarm": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "understory:mob/letters_swarm",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.letters_swarm"
   }
 }

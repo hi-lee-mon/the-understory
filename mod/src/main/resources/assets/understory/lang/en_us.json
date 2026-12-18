@@ -67,5 +67,9 @@
   "item.understory.unread_voyage_log": "Unread Voyage Log",
   "item.understory.undelivered_mail_bundle": "Undelivered Mail Bundle",
   "item.understory.unanswered_letter": "Unanswered Letter",
-  "item.understory.lighthouse_keeper_keepsake": "Lighthouse Keeper's Keepsake"
+  "item.understory.lighthouse_keeper_keepsake": "Lighthouse Keeper's Keepsake",
+  "entity.understory.sealed_letter": "Sealed Letter",
+  "entity.understory.unread_character": "Unread Character",
+  "subtitles.understory.letter_peel": "Letter peels open",
+  "subtitles.understory.letters_swarm": "Letters flutter"
 }

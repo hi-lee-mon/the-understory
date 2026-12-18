@@ -174,14 +174,29 @@ public final class ChapterForecastService {
                 continue;
             }
             String placementId = entry.getKey().toString();
-            if (itemId.equals(placement.itemId()) && directMaterialSourceAvailable(player, placementId, placement)) {
+            if ("sealed_letter".equals(placement.type())) {
+                if (placementYieldsMaterialSource(placement, itemId) && directMaterialSourceAvailable(player, placementId, placement)) {
+                    return true;
+                }
+                continue;
+            }
+            if (placementYieldsMaterialSource(placement, itemId) && directMaterialSourceAvailable(player, placementId, placement)) {
                 return true;
             }
             if (lootChestSourceAvailable(player, placementId, placement, itemId)) {
                 return true;
             }
         }
-        return false;
+        return com.understory.letter.UnreadHarborFogService.CHAPTER_ID.equals(chapterId)
+                && com.understory.letter.UnreadHarborFogService.renewableMaterialAvailable(player.server, itemId);
+    }
+
+    /** sealed_letterの表示itemと開封成果を分けるpure判定。VS-55がforecastの誤計上境界を直接検証する。 */
+    public static boolean placementYieldsMaterialSource(ContentDefinitions.PlacementDefinition placement, String itemId) {
+        if ("sealed_letter".equals(placement.type())) {
+            return "understory:delivered_letter".equals(itemId);
+        }
+        return itemId.equals(placement.itemId());
     }
 
     private static boolean directMaterialSourceAvailable(

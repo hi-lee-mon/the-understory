@@ -49,6 +49,8 @@ public final class PayloadPrivacyRegistry {
                     "暗転は共有層イベント"),
             new Row("MoonlightCycleSyncPayload", PrivacyClass.SHARED,
                     "月齢周期は共有層の世界状態で全員同一"),
+            new Row("FogCellSyncPayload", PrivacyClass.SHARED,
+                    "霧cellのclear状態は共有層の世界状態で個人情報を含まない"),
             new Row("PortableContainerSyncPayload", PrivacyClass.SHARED,
                     "携行品容量の正本はデータパック由来で全員同一"),
             new Row("MeasurementControlPayload", PrivacyClass.PERSONAL,

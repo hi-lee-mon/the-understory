@@ -154,6 +154,15 @@
       "schema_version": 1,
       "migration_status": "versioned",
       "responsibility": "村報号数・種別・章ID・triggerと発行時title/headline/body snapshotを保持する共有ledger"
+    },
+    {
+      "class_name": "UnreadHarborFogData",
+      "path": "mod/src/main/java/com/understory/letter/UnreadHarborFogData.java",
+      "data_name": "understory_unread_harbor_fog",
+      "layer": "shared",
+      "schema_version": 1,
+      "migration_status": "versioned",
+      "responsibility": "第2章読まれなかった港の共有霧cell初期化・clear bit・全開放終端・mob由来静止手紙cap台帳"
     }
   ],
   "attachments": [

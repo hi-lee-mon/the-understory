@@ -41,6 +41,8 @@
     "understory:music.amb.00": { "layer": "music" },
     "understory:music.theme.01": { "layer": "music" },
     "understory:music.village": { "layer": "music" },
-    "understory:music.boss.01": { "layer": "music" }
+    "understory:music.boss.01": { "layer": "music" },
+    "understory:event.letter.peel": { "layer": "event" },
+    "understory:mob.letters.swarm": { "layer": "mob" }
   }
 }

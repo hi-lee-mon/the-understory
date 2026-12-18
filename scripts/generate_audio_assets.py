@@ -608,6 +608,33 @@ def harvest_song(rng):
     return x * envelope(len(x), 1.2, 4.5)
 
 
+def letter_peel(rng):
+    dur = 0.52
+    tt = t(dur)
+    x = paper_swish(dur, rng, 900, 7200, 0.42) * 0.44
+    # 糊付けの封を剥がす短い抵抗。引き裂きではなく、粘着がゆっくり離れる擦れにする。
+    for center, width, gain in [(0.10, 0.045, 0.16), (0.24, 0.060, 0.21), (0.39, 0.055, 0.13)]:
+        shape = np.exp(-((tt - center) / width) ** 2)
+        x += hp_noise(dur, 2600, rng) * shape * gain
+    low = np.sin(2 * np.pi * 168 * tt) * np.exp(-tt / 0.30) * 0.025
+    return (x + low) * envelope(len(x), 0.006, 0.13)
+
+
+def letters_swarm(rng):
+    dur = 2.35
+    tt = t(dur)
+    x = lp_noise(dur, 1150, rng, order=3) * 0.11
+    # 紙片がばらばらに舞う。周期のそろった翼音ではなく、複数の紙擦れが短く重なる。
+    for idx in range(9):
+        center = 0.10 + idx * 0.22 + rng.uniform(-0.06, 0.06)
+        width = rng.uniform(0.045, 0.095)
+        shape = np.exp(-((tt - center) / width) ** 2)
+        x += bp_noise(dur, 900 + idx * 110, 5200, rng, order=2) * shape * rng.uniform(0.08, 0.18)
+    flutter = 0.5 + 0.5 * np.sin(2 * np.pi * 7.3 * tt + rng.uniform(0, 6.28))
+    x *= 0.75 + 0.25 * flutter
+    return x * envelope(len(x), 0.05, 0.32)
+
+
 ASSETS = [
     ("ui/page_turn.ogg", stereo_asset, page_turn),
     ("ui/page_open.ogg", stereo_asset, page_open),
@@ -650,6 +677,8 @@ ASSETS = [
     ("music/village.ogg", stereo_asset, village_music),
     ("music/boss_01.ogg", stereo_asset, boss01_music),
     ("music_disc/harvest_song.ogg", stereo_asset, harvest_song),
+    ("event/letter_peel.ogg", stereo_asset, letter_peel),
+    ("mob/letters_swarm.ogg", stereo_asset, letters_swarm),
 ]
 
 

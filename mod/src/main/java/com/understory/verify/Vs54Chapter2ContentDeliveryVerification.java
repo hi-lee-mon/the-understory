@@ -157,8 +157,9 @@ public final class Vs54Chapter2ContentDeliveryVerification {
             long environment = rows.stream().filter(row -> "environment_text".equals(row.getValue().type())).count();
             long chests = rows.stream().filter(row -> "loot_chest".equals(row.getValue().type())).count();
             long structures = rows.stream().filter(row -> "structure".equals(row.getValue().type())).count();
-            check.expect(rows.size() == 77 && salvage == 41 && environment == 17 && chests == 7 && structures == 12,
-                    "配置表: 構造12・拾得物41・環境文字17・宝箱7の計77件になる");
+            long sealedLetters = rows.stream().filter(row -> "sealed_letter".equals(row.getValue().type())).count();
+            check.expect(rows.size() == 81 && salvage == 41 && environment == 17 && chests == 7 && structures == 12 && sealedLetters == 4,
+                    "配置表: 構造12・拾得物41・環境文字17・宝箱7・開封手紙4の計81件になる");
             long personalLore = rows.stream()
                     .filter(row -> "salvage_object".equals(row.getValue().type()))
                     .filter(row -> row.getValue().lorePageId().isPresent())
@@ -449,12 +450,13 @@ public final class Vs54Chapter2ContentDeliveryVerification {
         private void verifyMaterializationAndContent() {
             bindChapter(CH01);
             VerificationWorld.MaterializeResult result = VerificationWorld.materializePlacements(level, PREFIX);
+            int expectedPlacements = chapter2Placements().size();
             check.expect(result.failed().isEmpty(),
-                    "unlock後は第2章配置77件が失敗なしでmaterializeする failed=" + result.failed());
-            check.expect(result.total() == 77 && result.materialized() == 77,
-                    "unlock後は構造・拾得物・宝箱・環境文字の全件がactivateする materialized=" + result.materialized());
+                    "unlock後は第2章配置" + expectedPlacements + "件が失敗なしでmaterializeする failed=" + result.failed());
+            check.expect(result.total() == expectedPlacements && result.materialized() == expectedPlacements,
+                    "unlock後は構造・拾得物・宝箱・環境文字・開封手紙の全件がactivateする materialized=" + result.materialized());
             VerificationWorld.MaterializeResult secondRun = VerificationWorld.materializePlacements(level, PREFIX);
-            check.expect(secondRun.failed().isEmpty() && secondRun.materialized() == 77,
+            check.expect(secondRun.failed().isEmpty() && secondRun.materialized() == expectedPlacements,
                     "canonical materializeを二度呼んでも重複や欠損なく冪等に完了する");
             verifyNoDuplicateStaticEntities();
             verifyVisibility();

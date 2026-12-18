@@ -98,6 +98,7 @@ public final class Vs28EndToEndVerification {
             "understory:chapter01/moon_forest/end1", "understory:chapter01/moon_forest/end2", "understory:chapter01/moon_forest/end3", "understory:chapter01/moon_forest/end4",
             "understory:chapter01/moon_forest/picking_basket");
     private static boolean tickStarted = false;
+    private static int restartPreloadTicks = -1;
 
     private Vs28EndToEndVerification() {
     }
@@ -106,11 +107,40 @@ public final class Vs28EndToEndVerification {
         if (!Boolean.parseBoolean(System.getProperty("understory.vs28verify", "false")) || tickStarted) {
             return;
         }
-        if (event.getServer().getTickCount() < 20) {
+        boolean restartPhase = "restart".equals(System.getProperty("understory.restartRegressionPhase", ""));
+        if (restartPhase && restartPreloadTicks < 0) {
+            // block chunkを読むだけでは保存entityがPersistentEntitySectionManagerへ載らない。
+            // 救出effectが最初のreconcileで運任せにdeferredへ落ちないよう、実tickをまたいで先に読む。
+            preloadRestartEntityChunks(event.getServer());
+            restartPreloadTicks = 40;
+            return;
+        }
+        if (restartPhase) {
+            if (--restartPreloadTicks > 0) {
+                return;
+            }
+        } else if (event.getServer().getTickCount() < 20) {
             return;
         }
         tickStarted = true;
         runVerification(event.getServer());
+    }
+
+    private static void preloadRestartEntityChunks(MinecraftServer server) {
+        ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (level == null) {
+            return;
+        }
+        BlockPos hut = moonAnchor("moon_view_hut").orElse(new BlockPos(314, 65, 16));
+        var area = VillageNpcService.moonElderRescueArea(level, hut);
+        for (long chunkKey : area.chunkKeys()) {
+            net.minecraft.world.level.ChunkPos chunkPos = new net.minecraft.world.level.ChunkPos(chunkKey);
+            // 使い捨ての再起動検証世界では、検証終了までforcedにして自然なvisibility低下で
+            // 読んだばかりのentity sectionが外れないようにする。
+            level.setChunkForced(chunkPos.x, chunkPos.z, true);
+            level.getChunk(chunkPos.x, chunkPos.z);
+            level.entityManager.updateChunkStatus(chunkPos, net.minecraft.world.level.entity.Visibility.TRACKED);
+        }
     }
 
     private static void runVerification(MinecraftServer server) {
@@ -595,11 +625,13 @@ public final class Vs28EndToEndVerification {
             ChapterEndingService.tick(server);
             effectWaitTicks++;
         }
-        check.expect(record.worldEffectsApplied
-                        && record.effectFlag("rescuer_move", "completed")
-                        && record.effectFlag("farm_full", "built")
-                        && record.effectFlag("village_report_first", "issued"),
-                "暗転の後に救出・農園・村報が共有世界へ適用される effectWait=" + effectWaitTicks);
+        boolean endingEffectsApplied = record.worldEffectsApplied
+                && record.effectFlag("rescuer_move", "completed")
+                && record.effectFlag("farm_full", "built")
+                && record.effectFlag("village_report_first", "issued");
+        check.expect(endingEffectsApplied,
+                "暗転の後に救出・農園・村報が共有世界へ適用される effectWait=" + effectWaitTicks
+                        + (endingEffectsApplied ? "" : " " + endingEffectDiagnostics(country, record)));
         MoonlightCycleData endingCycle = MoonWolfService.cycleData(server);
         check.expect(endingCycle.active() && !endingCycle.paused()
                         && endingCycle.phase() == MoonlightCycleData.Phase.WAXING,
@@ -692,6 +724,27 @@ public final class Vs28EndToEndVerification {
         if (overworld.getBlockEntity(pos) instanceof L2TrashBinBlockEntity bin) {
             bin.setOwner(owner, name);
         }
+    }
+
+    private static String endingEffectDiagnostics(ServerLevel level, ChapterProgressData.ChapterRecord record) {
+        StringBuilder states = new StringBuilder();
+        for (String effectId : List.of("moon_cycle_full", "farm_full", "rescuer_move", "letters_move", "village_report_first")) {
+            if (states.length() > 0) {
+                states.append(' ');
+            }
+            states.append(effectId).append('=').append(record.effectState(effectId));
+        }
+        BlockPos hut = moonAnchor("moon_view_hut").orElse(new BlockPos(314, 65, 16));
+        var area = VillageNpcService.moonElderRescueArea(level, hut);
+        int loaded = 0;
+        int total = 0;
+        for (long chunkKey : area.chunkKeys()) {
+            total++;
+            if (level.entityManager.areEntitiesLoaded(chunkKey)) {
+                loaded++;
+            }
+        }
+        return states.append(" elderSections=").append(loaded).append('/').append(total).toString();
     }
 
     private static void resetRecord(ChapterProgressData.ChapterRecord record) {

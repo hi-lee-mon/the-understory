@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "triggers": [
+    {
+      "moment_id": "M-02-1",
+      "type": "anchor_proximity",
+      "reef": "understory:unread_harbor",
+      "anchor": "harbor_breakwater_start",
+      "radius": 12.0,
+      "dwell_ticks": 20,
+      "layer": "individual",
+      "owner": "c204"
+    },
+    {
+      "moment_id": "M-02-2",
+      "type": "domain_hook",
+      "hook": "chapter02_letter_opened",
+      "layer": "individual",
+      "owner": "c204"
+    },
+    {
+      "moment_id": "M-02-3",
+      "type": "domain_hook",
+      "hook": "chapter02_fog_cell_cleared",
+      "layer": "individual",
+      "owner": "c204"
+    }
+  ]
+}

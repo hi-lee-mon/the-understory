@@ -7,6 +7,7 @@ import com.mojang.serialization.JsonOps;
 import com.understory.TheUnderstory;
 import com.understory.content.ContentDefinitions.ChapterAffinityRulesDefinition;
 import com.understory.content.ContentDefinitions.ChapterDefinition;
+import com.understory.content.ContentDefinitions.ChapterFogRulesDefinition;
 import com.understory.content.ContentDefinitions.GuidanceChannelDefinition;
 import com.understory.content.ContentDefinitions.LorePageDefinition;
 import com.understory.content.ContentDefinitions.MobStatsDefinition;
@@ -103,6 +104,14 @@ public final class UnderstoryContentManager {
         return data.affinityRules();
     }
 
+    public static ChapterFogRulesDefinition fogRules() {
+        return data.fogRules();
+    }
+
+    public static ChapterFogRulesDefinition.FogChapter fogRule(String chapterId) {
+        return data.fogRules().chapters().get(chapterId);
+    }
+
     public static ContentDefinitions.LootTableDefinition lootTable(ResourceLocation id) {
         return data.lootTables().get(id);
     }
@@ -159,9 +168,10 @@ public final class UnderstoryContentManager {
             Map<ResourceLocation, StructureTemplateDefinition> structureTemplates,
             Map<ResourceLocation, ContentDefinitions.LootTableDefinition> lootTables,
             ChapterAffinityRulesDefinition affinityRules,
+            ChapterFogRulesDefinition fogRules,
             PlacementIndex placementIndex) {
         private static final ContentData EMPTY = new ContentData(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(),
-                new ChapterAffinityRulesDefinition(0, List.of(), Map.of()), PlacementIndex.EMPTY);
+                new ChapterAffinityRulesDefinition(0, List.of(), Map.of()), new ChapterFogRulesDefinition(0, Map.of()), PlacementIndex.EMPTY);
     }
 
     private record Prepared(Map<String, Map<ResourceLocation, JsonElement>> raw) {
@@ -199,6 +209,17 @@ public final class UnderstoryContentManager {
                         }
                     });
             raw.put("chapter_affinity_rules", affinityRaw);
+            Map<ResourceLocation, JsonElement> fogRaw = new HashMap<>();
+            ResourceLocation fogId = ResourceLocation.fromNamespaceAndPath("understory", "chapter_fog_rules");
+            resourceManager.getResource(ResourceLocation.fromNamespaceAndPath("understory", ROOT + "/chapter_fog_rules.json"))
+                    .ifPresent(resource -> {
+                        try (Reader reader = resource.openAsReader()) {
+                            fogRaw.put(fogId, GSON.fromJson(reader, JsonElement.class));
+                        } catch (IOException exception) {
+                            throw new IllegalStateException("chapter_fog_rules.jsonを読めません", exception);
+                        }
+                    });
+            raw.put("chapter_fog_rules", fogRaw);
             return new Prepared(raw);
         }
 
@@ -287,6 +308,11 @@ public final class UnderstoryContentManager {
                     .getOrDefault(ResourceLocation.fromNamespaceAndPath("understory", "chapter_affinity_rules"),
                             new ChapterAffinityRulesDefinition(0, List.of(), Map.of()));
             validateAffinityRules(affinityRules, reefLayouts, chapters);
+            ChapterFogRulesDefinition fogRules = decode(
+                    prepared.raw().getOrDefault("chapter_fog_rules", Map.of()), ChapterFogRulesDefinition.CODEC)
+                    .getOrDefault(ResourceLocation.fromNamespaceAndPath("understory", "chapter_fog_rules"),
+                            new ChapterFogRulesDefinition(0, Map.of()));
+            validateFogRules(fogRules, reefLayouts, chapters);
             ContentData loaded = new ContentData(
                     chapters,
                     lorePages,
@@ -299,6 +325,7 @@ public final class UnderstoryContentManager {
                     structureTemplates,
                     lootTables,
                     affinityRules,
+                    fogRules,
                     PlacementIndex.build(placements, reefLayouts));
             data = loaded;
             TheUnderstory.LOGGER.info(
@@ -695,8 +722,9 @@ public final class UnderstoryContentManager {
                 boolean moonlightStreak = "moonlight_streak".equals(placement.type());
                 boolean molderRoot = "molder_root".equals(placement.type());
                 boolean waitingBeast = "waiting_beast".equals(placement.type());
+                boolean sealedLetter = "sealed_letter".equals(placement.type());
                 if (!salvageObject && !environmentText && !structure && !npc && !lootChest
-                        && !moonlightStreak && !molderRoot && !waitingBeast) {
+                        && !moonlightStreak && !molderRoot && !waitingBeast && !sealedLetter) {
                     throw new IllegalStateException("配置 type が不正です: " + entry.getKey() + " type=" + placement.type());
                 }
                 if (!isKnownContentOwner(placement.contentOwner())) {
@@ -748,6 +776,18 @@ public final class UnderstoryContentManager {
                 if (npc) {
                     if (placement.subject().isEmpty() || !ContentRegistries.NPC_ROLES.contains(placement.subject().orElseThrow())) {
                         throw new IllegalStateException("npc の subject が未定義の役割です: " + entry.getKey());
+                    }
+                }
+                if (sealedLetter) {
+                    if (!"personal_instance".equals(placement.layer())) {
+                        throw new IllegalStateException("sealed_letter の layer は personal_instance です: " + entry.getKey() + " layer=" + placement.layer());
+                    }
+                    if (!"understory:unread_letter".equals(placement.itemId())) {
+                        throw new IllegalStateException("sealed_letter の item_id は understory:unread_letter です: " + entry.getKey());
+                    }
+                    if (placement.lorePageId().isPresent() || placement.targetUuid().isPresent() || placement.lootTable().isPresent()
+                            || placement.text().isPresent() || placement.subject().isPresent()) {
+                        throw new IllegalStateException("sealed_letter へ lore/target/loot/text/subject は置けません: " + entry.getKey());
                     }
                 }
                 if (salvageObject) {
@@ -845,6 +885,105 @@ public final class UnderstoryContentManager {
                 if (guaranteeFirstCount > 1) {
                     throw new IllegalStateException("chapter_affinity_rulesのguarantee_firstはdestinationごとに1件までです: " + entry.getKey());
                 }
+            }
+        }
+
+        private static void validateFogRules(
+                ChapterFogRulesDefinition definition,
+                Map<ResourceLocation, ReefLayoutDefinition> reefLayouts,
+                Map<ResourceLocation, ChapterDefinition> chapters) {
+            if (definition.chapters().isEmpty()) {
+                return;
+            }
+            if (definition.schemaVersion() != 1) {
+                throw new IllegalStateException("chapter_fog_rulesのschema_versionは1です: " + definition.schemaVersion());
+            }
+            for (Map.Entry<String, ChapterFogRulesDefinition.FogChapter> entry : definition.chapters().entrySet()) {
+                String chapterId = entry.getKey();
+                ChapterFogRulesDefinition.FogChapter fog = entry.getValue();
+                boolean chapterKnown = chapters.values().stream().anyMatch(chapter -> chapter.canonicalId().equals(chapterId));
+                if (!chapterKnown) {
+                    throw new IllegalStateException("chapter_fog_rulesのchapterが未定義です: " + chapterId);
+                }
+                ResourceLocation reefId = ResourceLocation.tryParse(fog.reef());
+                if (reefId == null || !reefLayouts.containsKey(reefId)) {
+                    throw new IllegalStateException("chapter_fog_rulesのreefが未定義です: " + chapterId + " reef=" + fog.reef());
+                }
+                if (fog.cellSize() != 16) {
+                    throw new IllegalStateException("chapter_fog_rulesのcell_sizeは16です: " + chapterId);
+                }
+                // FogCellSyncPayloadは256cellまで。(2r+1)^2 <= 256 を満たす最大は7。
+                if (fog.syncRadiusCells() < 1 || fog.syncRadiusCells() > 7) {
+                    throw new IllegalStateException("chapter_fog_rulesのsync_radius_cellsは1〜7です: " + chapterId);
+                }
+                validateFogRect(chapterId, "active_region", fog.activeRegion());
+                for (ChapterFogRulesDefinition.FogRect rect : fog.initialClearRegions()) {
+                    validateFogRect(chapterId, "initial_clear_regions", rect);
+                    requireInsideFogRect(chapterId, fog.activeRegion(), rect, "initial_clear_regions");
+                }
+                for (ChapterFogRulesDefinition.FogDensityRegion region : fog.densityRegions()) {
+                    validateFogRect(chapterId, "density_regions", new ChapterFogRulesDefinition.FogRect(region.id(), region.x(), region.z(), region.width(), region.length()));
+                    requireInsideFogRect(chapterId, fog.activeRegion(), new ChapterFogRulesDefinition.FogRect(region.id(), region.x(), region.z(), region.width(), region.length()), "density_regions");
+                    if (region.density() < 1 || region.density() > 3) {
+                        throw new IllegalStateException("chapter_fog_rulesのdensityは1〜3です: " + chapterId + "/" + region.id());
+                    }
+                }
+                int totalMaxGroups = 0;
+                Set<String> spawnIds = new HashSet<>();
+                for (ChapterFogRulesDefinition.FogSpawnZone zone : fog.spawnZones()) {
+                    if (!spawnIds.add(zone.id())) {
+                        throw new IllegalStateException("chapter_fog_rulesのspawn zone idが重複しています: " + chapterId + "/" + zone.id());
+                    }
+                    validateFogRect(chapterId, "spawn_zones", new ChapterFogRulesDefinition.FogRect(zone.id(), zone.x(), zone.z(), zone.width(), zone.length()));
+                    requireInsideFogRect(chapterId, fog.activeRegion(), new ChapterFogRulesDefinition.FogRect(zone.id(), zone.x(), zone.z(), zone.width(), zone.length()), "spawn_zones");
+                    if (zone.maxGroups() != 1) {
+                        throw new IllegalStateException("chapter_fog_rulesのspawn zone max_groupsは現行1です: " + chapterId + "/" + zone.id());
+                    }
+                    totalMaxGroups += zone.maxGroups();
+                }
+                if (totalMaxGroups < 2 || totalMaxGroups > 4) {
+                    throw new IllegalStateException("chapter_fog_rulesの同時spawn群は2〜4です: " + chapterId + " total=" + totalMaxGroups);
+                }
+                if (fog.renewableMaterials().isEmpty()) {
+                    throw new IllegalStateException("chapter_fog_rulesのrenewable_materialsが空です: " + chapterId);
+                }
+                for (String itemId : fog.renewableMaterials()) {
+                    if (ResourceLocation.tryParse(itemId) == null) {
+                        throw new IllegalStateException("chapter_fog_rulesのrenewable materialがResourceLocationではありません: " + chapterId + " item=" + itemId);
+                    }
+                }
+                ChapterFogRulesDefinition.FogMob mob = fog.mob();
+                if (!"understory:unread_character".equals(mob.entityId())) {
+                    throw new IllegalStateException("chapter_fog_rulesのmob entity_idは現行understory:unread_characterです: " + chapterId);
+                }
+                if (mob.hp() <= 0.0D || mob.groupMin() < 1 || mob.groupMax() < mob.groupMin()
+                        || mob.molderGroupBonus() < 0 || mob.contactDamage() <= 0.0D
+                        || mob.maxLandedLettersPerZone() < 1 || mob.respawnTicks() < 1 || mob.scanRadius() < 8) {
+                    throw new IllegalStateException("chapter_fog_rulesのmob数値が不正です: " + chapterId);
+                }
+                if (mob.paperPieceDropChance() < 0.0D || mob.paperPieceDropChance() > 1.0D
+                        || mob.unansweredLetterDropChance() < 0.0D || mob.unansweredLetterDropChance() > 1.0D) {
+                    throw new IllegalStateException("chapter_fog_rulesのdrop率は0〜1です: " + chapterId);
+                }
+            }
+        }
+
+        private static void validateFogRect(String chapterId, String field, ChapterFogRulesDefinition.FogRect rect) {
+            if (rect.width() <= 0 || rect.length() <= 0) {
+                throw new IllegalStateException("chapter_fog_rulesの矩形サイズは正数です: " + chapterId + " " + field + "/" + rect.id());
+            }
+        }
+
+        private static void requireInsideFogRect(
+                String chapterId,
+                ChapterFogRulesDefinition.FogRect outer,
+                ChapterFogRulesDefinition.FogRect inner,
+                String field) {
+            boolean inside = inner.x() >= outer.x() && inner.z() >= outer.z()
+                    && inner.x() + inner.width() <= outer.x() + outer.width()
+                    && inner.z() + inner.length() <= outer.z() + outer.length();
+            if (!inside) {
+                throw new IllegalStateException("chapter_fog_rulesの矩形がactive_region外へ出ています: " + chapterId + " " + field + "/" + inner.id());
             }
         }
 

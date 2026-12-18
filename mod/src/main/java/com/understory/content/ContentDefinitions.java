@@ -596,4 +596,112 @@ public final class ContentDefinitions {
                 Codec.unboundedMap(Codec.STRING, AffinityDestination.CODEC).fieldOf("destinations").forGetter(ChapterAffinityRulesDefinition::destinations)
         ).apply(instance, ChapterAffinityRulesDefinition::new));
     }
+
+    /**
+     * C2-04：章霧cellと読まれなかった文字の静的ルール。
+     * x/z矩形だけを扱い、yはcell分割へ使わない。霧の見せ場は構造layoutではなくこの定義を正本にする。
+     */
+    public record ChapterFogRulesDefinition(
+            int schemaVersion,
+            Map<String, FogChapter> chapters) {
+        public record FogRect(String id, int x, int z, int width, int length) {
+            public static final Codec<FogRect> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.STRING.optionalFieldOf("id", "").forGetter(FogRect::id),
+                    Codec.INT.fieldOf("x").forGetter(FogRect::x),
+                    Codec.INT.fieldOf("z").forGetter(FogRect::z),
+                    Codec.INT.fieldOf("width").forGetter(FogRect::width),
+                    Codec.INT.fieldOf("length").forGetter(FogRect::length)
+            ).apply(instance, FogRect::new));
+
+            public boolean containsXZ(int x, int z) {
+                return x >= this.x && x < this.x + width && z >= this.z && z < this.z + length;
+            }
+        }
+
+        public record FogDensityRegion(String id, int x, int z, int width, int length, int density) {
+            public static final Codec<FogDensityRegion> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.STRING.optionalFieldOf("id", "").forGetter(FogDensityRegion::id),
+                    Codec.INT.fieldOf("x").forGetter(FogDensityRegion::x),
+                    Codec.INT.fieldOf("z").forGetter(FogDensityRegion::z),
+                    Codec.INT.fieldOf("width").forGetter(FogDensityRegion::width),
+                    Codec.INT.fieldOf("length").forGetter(FogDensityRegion::length),
+                    Codec.INT.fieldOf("density").forGetter(FogDensityRegion::density)
+            ).apply(instance, FogDensityRegion::new));
+
+            public boolean containsXZ(int x, int z) {
+                return x >= this.x && x < this.x + width && z >= this.z && z < this.z + length;
+            }
+        }
+
+        public record FogSpawnZone(String id, int x, int z, int width, int length, int maxGroups) {
+            public static final Codec<FogSpawnZone> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.STRING.fieldOf("id").forGetter(FogSpawnZone::id),
+                    Codec.INT.fieldOf("x").forGetter(FogSpawnZone::x),
+                    Codec.INT.fieldOf("z").forGetter(FogSpawnZone::z),
+                    Codec.INT.fieldOf("width").forGetter(FogSpawnZone::width),
+                    Codec.INT.fieldOf("length").forGetter(FogSpawnZone::length),
+                    Codec.INT.optionalFieldOf("max_groups", 1).forGetter(FogSpawnZone::maxGroups)
+            ).apply(instance, FogSpawnZone::new));
+
+            public boolean containsXZ(int x, int z) {
+                return x >= this.x && x < this.x + width && z >= this.z && z < this.z + length;
+            }
+        }
+
+        public record FogMob(
+                String entityId,
+                double hp,
+                int groupMin,
+                int groupMax,
+                int molderGroupBonus,
+                double contactDamage,
+                int maxLandedLettersPerZone,
+                double paperPieceDropChance,
+                double unansweredLetterDropChance,
+                int respawnTicks,
+                int scanRadius) {
+            public static final Codec<FogMob> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.STRING.fieldOf("entity_id").forGetter(FogMob::entityId),
+                    Codec.DOUBLE.fieldOf("hp").forGetter(FogMob::hp),
+                    Codec.INT.optionalFieldOf("group_min", 5).forGetter(FogMob::groupMin),
+                    Codec.INT.optionalFieldOf("group_max", 8).forGetter(FogMob::groupMax),
+                    Codec.INT.optionalFieldOf("molder_group_bonus", 2).forGetter(FogMob::molderGroupBonus),
+                    Codec.DOUBLE.optionalFieldOf("contact_damage", 2.0D).forGetter(FogMob::contactDamage),
+                    Codec.INT.optionalFieldOf("max_landed_letters_per_zone", 8).forGetter(FogMob::maxLandedLettersPerZone),
+                    Codec.DOUBLE.optionalFieldOf("paper_piece_drop_chance", 0.8D).forGetter(FogMob::paperPieceDropChance),
+                    Codec.DOUBLE.optionalFieldOf("unanswered_letter_drop_chance", 0.02D).forGetter(FogMob::unansweredLetterDropChance),
+                    Codec.INT.optionalFieldOf("respawn_ticks", 600).forGetter(FogMob::respawnTicks),
+                    Codec.INT.optionalFieldOf("scan_radius", 96).forGetter(FogMob::scanRadius)
+            ).apply(instance, FogMob::new));
+        }
+
+        public record FogChapter(
+                String reef,
+                int cellSize,
+                int syncRadiusCells,
+                FogRect activeRegion,
+                List<FogRect> initialClearRegions,
+                List<FogDensityRegion> densityRegions,
+                List<FogSpawnZone> spawnZones,
+                List<String> renewableMaterials,
+                FogMob mob) {
+            public static final Codec<FogChapter> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.STRING.fieldOf("reef").forGetter(FogChapter::reef),
+                    Codec.INT.optionalFieldOf("cell_size", 16).forGetter(FogChapter::cellSize),
+                    Codec.INT.optionalFieldOf("sync_radius_cells", 5).forGetter(FogChapter::syncRadiusCells),
+                    FogRect.CODEC.fieldOf("active_region").forGetter(FogChapter::activeRegion),
+                    FogRect.CODEC.listOf().optionalFieldOf("initial_clear_regions", List.of()).forGetter(FogChapter::initialClearRegions),
+                    FogDensityRegion.CODEC.listOf().optionalFieldOf("density_regions", List.of()).forGetter(FogChapter::densityRegions),
+                    FogSpawnZone.CODEC.listOf().optionalFieldOf("spawn_zones", List.of()).forGetter(FogChapter::spawnZones),
+                    Codec.STRING.listOf().optionalFieldOf("renewable_materials", List.of()).forGetter(FogChapter::renewableMaterials),
+                    FogMob.CODEC.fieldOf("mob").forGetter(FogChapter::mob)
+            ).apply(instance, FogChapter::new));
+        }
+
+        public static final Codec<ChapterFogRulesDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.INT.fieldOf("schema_version").forGetter(ChapterFogRulesDefinition::schemaVersion),
+                Codec.unboundedMap(Codec.STRING, FogChapter.CODEC).fieldOf("chapters").forGetter(ChapterFogRulesDefinition::chapters)
+        ).apply(instance, ChapterFogRulesDefinition::new));
+    }
+
 }

@@ -501,3 +501,11 @@
 | D184 再起動回帰登録と永続化検証の混同 | #385実装レビューで検出した、suiteを再起動回帰へ登録しても検証内restoreでfirst/restartが同じ初期状態へ戻り、永続化受入を確認しない型。永続化はwrite/verify phaseか専用fixtureで実データをまたがせる | 2026-12-18 |
 | D185 指標用ID集合の実装品目写し | #385実装レビューで検出した、chapter_item_idsへ宝物を入れ粗素材/名札素材を落とし、forecastの素材消費が正典分類とずれる型。指標IDは正典の分類意味で選び、source消費まで検証する | 2026-12-18 |
 | E41 停止前のchunk generation未settle | #356実装レビューで検出した、検証完了直後にserver haltすると進行中generation claimが残り、shutdown unloadが保存 readinessを待てず再schedule loopへ入る型。停止要求はgeneration claim解放まで次tickへ延期する | 2026-12-18 |
+| D186 実体数台帳の消費ライフサイクル欠落 | #388実装レビューで検出した、mob由来一点物capをSavedData台帳へ移しながら開封消費で減らず、capが永久に埋まる型。生成・開封・破壊・dim移動のうち永続消費だけを実体removeの意味で分けて台帳へ反映し、消費後の空きを検証する | 2026-12-18 |
+| E42 TickTask未来tickの遅延予約化 | #388実装レビューで検出した、`server.getTickCount()+N` のTickTaskがhaveTime中は即時実行され、検証の待機段階が効かない型。本当にtickをまたぐ待機はServerTickEventカウンタ等で作り、delay目的のTickTaskを棚卸しする | 2026-12-18 |
+| D187 データ許容範囲のpayload容量超過 | #388実装レビューで検出した、sync radiusは12まで許す一方payload decode上限256cellを超え、将来値がclient decode failureになる型。範囲検証は送信payloadの最大値から逆算し、lintとruntimeで同じ上限にする | 2026-12-18 |
+| D188 配置追加時の派生総数の片側更新漏れ | #388全件回帰で検出した、配置表の総数は81へ更新しながらmaterialize/冪等検証の成功件数が77のまま残り、統合回帰だけが落ちる型。配置type追加時は静的集計・activate・冪等・forecastなど同じ総数を見る断言を一覧し、派生件数は配置表から動的導出する | 2026-12-18 |
+| D189 cooldown sentinelの減算overflow | #388実装レビューで検出した、未発生sentinel Long.MIN_VALUEからgameTimeを引くとoverflowして負値になり、初回cooldown判定が常に発動を阻害する型。sentinel参与の時間差は明示分岐し、負の経過時間を出さない | 2026-12-18 |
+| D190 範囲条件と局所条件の混同 | #388実装レビューで検出した、zone内に未クリアcellが残るだけで局所的に晴れたcellへもmobを出しうる型。範囲単位の活性条件と発生位置/接触位置の局所条件を分け、正典がcellや座標へ効くなら実際の発生位置で再判定する | 2026-12-18 |
+| D191 検証playerのspawn無敵残置 | #388実装レビューで検出した、new ServerPlayer直後のspawnInvulnerableTime=60を消さずdamage probeが常にfalseになる型。検証で即時ダメージを見るplayerはVerificationWorld.clearInvulnerabilityを通し、hurt=falseを実装不良と混同しない | 2026-12-18 |
+| D192 block chunk読込とentity section読込の混同 | #388全件再起動回帰で検出した、level.getChunkでblock chunkを読んでも保存entityがPersistentEntitySectionManagerへ載らず、再起動effectが運任せにdeferredし続ける型。再起動検証で永続entityを使う範囲はupdateChunkStatusでvisibilityを明示し、実tickを待ってから検証する | 2026-12-18 |
