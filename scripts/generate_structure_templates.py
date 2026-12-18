@@ -619,24 +619,15 @@ def make_harbor_ship_piece(kind):
                 axis_z = (sz - 1) - z
                 u = (x + axis_z) / 2.0
                 v = (x - axis_z) / 2.0
-                if -0.5 <= u <= 7.5 and abs(v) <= 2.5:
+                if -0.5 <= u <= 5.5 and abs(v) <= 2.5:
                     air_box(t, x, 3, z, x, 11, z)
-        for step in range(6):
-            target_u = step + 0.5
-            for target_v in (-2, -1, 0, 1, 2):
-                best = None
-                best_score = 999.0
-                for x in range(sx):
-                    for z in range(sz):
-                        axis_z = (sz - 1) - z
-                        u = (x + axis_z) / 2.0
-                        v = (x - axis_z) / 2.0
-                        score = abs(u - target_u) + abs(v - target_v) * 2.0
-                        if score < best_score:
-                            best = (x, z)
-                            best_score = score
-                if best is not None:
-                    x, z = best
+        for x in range(sx):
+            for z in range(sz):
+                axis_z = (sz - 1) - z
+                u = (x + axis_z) / 2.0
+                v = (x - axis_z) / 2.0
+                if 0.0 <= u < 6.0 and abs(v) <= 2.5:
+                    step = int(u)
                     y = 3 + step
                     t.set(x, y, z, "minecraft:dark_oak_stairs", {"facing": "east"})
                     air_box(t, x, y + 1, z, x, y + 3, z)
