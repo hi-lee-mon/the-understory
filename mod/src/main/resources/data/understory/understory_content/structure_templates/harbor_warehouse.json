@@ -1,0 +1,6 @@
+{
+  "kind": "harbor_warehouse",
+  "template": "understory:harbor/harbor_warehouse",
+  "processor": "none",
+  "operation_site": "unread_harbor"
+}

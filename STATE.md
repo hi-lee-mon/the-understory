@@ -10,7 +10,7 @@
 - セッション終了時はノードを追加/更新し、`python3 scripts/handoff_graph.py generate` を実行してSTATEと索引を再生成し、`check`/`selftest` を通す。
 
 ## 現在のフェーズ
-- [HG-0002](work/handoff/nodes/HG-0002-current-phase.md) Phase 1の垂直スライス実装中。第2章C2-02はIssue #379へ起票済みで、#380のCI証跡修正は完了した
+- [HG-0002](work/handoff/nodes/HG-0002-current-phase.md) Phase 1の垂直スライス実装中。第2章C2-02港構造生成まで完了し、次はC2-03個別層配置と章アフィニティ配達
 
 ## プロジェクト概要
 - [HG-0001](work/handoff/nodes/HG-0001-project-overview.md) The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱
@@ -23,7 +23,7 @@
 
 ## 現在の作業
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
-- [HG-0209](work/handoff/nodes/HG-0209-chapter2-slice-implementation.md) C2-01地形基盤・#373共通ゲート設計・#374 personal_instance修正が完了。C2-02はIssue #379へ起票済みで、#380のCI修正は完了した（Issue #372/#373/#374/#379/#140）
+- [HG-0209](work/handoff/nodes/HG-0209-chapter2-slice-implementation.md) C2-01地形基盤・#373共通ゲート設計・#374 personal_instance修正・C2-02港構造生成が完了。次はC2-03個別層配置と章アフィニティ配達（Issue #372/#373/#374/#379/#140）
 
 ## 次に進める順序
 1. [HG-0112](work/handoff/nodes/HG-0112-release-security-package.md) 公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える
@@ -41,6 +41,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0318](work/handoff/nodes/HG-0318-chapter2-harbor-structures.md) C2-02の港・灯台・座礁船構造とgate foundationを実装。VS-53/全件回帰まで完了し、worldgen移行はR-58で監視（Issue #379/#356、PR #384）
 - [HG-0317](work/handoff/nodes/HG-0317-verification-shutdown-settle.md) 検証serverの停止要求がchunk generation claimの解放を待ち、VS-28型の保存停止hangを防ぐ（Issue #356、PR #383）
 - [HG-0316](work/handoff/nodes/HG-0316-schema-regression-evidence.md) main pushでもcommit関連PRまたはmerge件名からPR本文を解決し、schema変更の全件回帰証跡を検査する。ContentRegistries.javaも監視対象（Issue #380、PR #381）
 - [HG-0315](work/handoff/nodes/HG-0315-free-chapter-access-gate.md) Issue #373のゲート設計はdocs/13 §4へ確定。地形常時生成・共有結末record判定・未クリア時コンテンツ非活性の共通ルール（Issue #373/#140）
@@ -50,7 +51,6 @@
 - [HG-0311](work/handoff/nodes/HG-0311-ser08-edge-resident-visitor.md) edge_resident_visitorを0〜1の稀滞在として実装。SER08対話・退去・周期またぎ防止まで完了（Issue #354/#366、PR #367）
 - [HG-0310](work/handoff/nodes/HG-0310-common-discard-routing.md) 共同箱投入を共同の捨て場へ届ける。LET04の48h村宛配達はIssue #362へ分離（Issue #354/#360/#362、PR #363）
 - [HG-0309](work/handoff/nodes/HG-0309-ser10-villager-reactions.md) 村内L1/L2投入へのSER10反応はPR #361で完了。共同箱側はHG-0310/PR #363（Issue #354/#359/#360、PR #361）
-- [HG-0308](work/handoff/nodes/HG-0308-parallel-vs-regression.md) VS回帰並列化とjava直接起動は完了。startup CPU半減はIssue #358の別設計（Issue #339/#356/#358、PR #357）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ

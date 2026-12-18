@@ -1,0 +1,14 @@
+{
+  "type": "structure",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "sorting_office",
+    "offset": {
+      "x": -8,
+      "y": 0,
+      "z": -8
+    }
+  },
+  "subject": "harbor_sorting_office",
+  "content_owner": "chapter02_unread_harbor"
+}

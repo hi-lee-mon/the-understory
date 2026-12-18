@@ -1290,6 +1290,38 @@ Issue #7 の完了条件は「docs/42_risk_register.md 作成」。Issue 熟考�
 
 ---
 
+#### R-58 chunk-load時materializeへ寄せた大型構造が初到達pop-inとtick負荷を招く（追加・技術——Issue #379受入）
+
+- **分類**：技術・リスク
+- **リスク記述**：**if** 港・灯台・座礁船のような大型構造をworldgen構造でなくchunk-load時の配置台帳materializeへ寄せたまま量産すると、**then** 初到達時に構造が遅れて現れ、遠望→遮蔽→開示の構図が崩れたり、複数pieceのsetBlockが同じtickへ集中してサーバー負荷を作ったりする。構造は第2章の主役なので、生成タイミングの揺れは技術上の棘に留まらず体験の見え方へ直接出る。
+- **深刻度**：S3（工数 S2——worldgen移行や事前生成を後から入れると配置台帳との整合が必要・面白さ S3——灯台/座礁船の初見と配信映えを損なう）
+- **発生確率**：P2
+- **現在スコア**：6・黄
+- **早期警戒指標**：① VS-53の構造piece materialize p95が50msを超える ② 初到達chunkで構造の一部だけが見えるpop-inが実clientで観測される ③ 新規構造piece追加でchunk-load時の同tick materializeが3件以上へ増える ④ watchdog/tick超過ログへmaterialize処理が混ざる。観測源＝VS-53ログ・server log・実client確認記録、観測契機＝C2系構造追加Issueと実client計測。
+- **緩和設計**：予防＝C2-02で大型構造を意味単位のpieceへ分割し、交差chunkを配置前に明示生成して、VS-53でp95・冪等性・再起動を測る規格を導入済み。新規構造は巨大1pieceを避け、港と同じsplit/pregenerate規格を使う。発火時＝初到達route周辺の事前生成範囲を広げるか、対象構造だけworldgen structure/jigsawへ移す refactor Issueへ分ける。実施主体＝実装担当、記録先＝本行＋該当Issue。
+- **発生時対処**：pop-inまたはtick負荷が確認された構造について、piece分割・chunk事前生成・配置間引きのいずれが最小かを切り分け、台帳済みworldで二重生成しないmigrationを添えて修正する。実施主体＝実装担当、記録先＝本行＋該当PR。
+- **残存リスク**：S2×P1＝2——分割/pregenerate規格を守れば、将来のworldgen移行判断と実clientの最終確認だけが残る
+- **状態**：watching
+- **接続先**：Issue #379・HG-0209・HG-0318・docs/79_chapter02_slice_implementation_plan.md §12・mod/src/main/java/com/understory/village/HarborStructureBuilder.java・Vs53UnreadHarborStructureVerification
+- **出典**：Issue #379 完了時走査（docs/42 §3.2 経路①/②——C2-02でworldgen移行を見送り、chunk-load materializeを採用した際の残存）
+
+---
+
+#### R-59 VS-28再起動回帰の保存停止hangがセーブ整合の最終防線を塞ぐ（追加・技術——Issue #379受入）
+
+- **分類**：技術・リスク
+- **リスク記述**：**if** VS-28が検証完了後に `Saving worlds` から進まず `All dimensions are saved` へ到達しない状態が残ると、**then** 再起動回帰がworld save/load整合を証明できず、保存schemaや個別層の退行を見逃す。同じ停止経路が本番サーバーで起きるなら、配信中のワールドクローズが固まり、最悪セーブ喪失へ繋がる。
+- **深刻度**：S3（工数 S2——保存直列化やthread停滞の切り分けが必要・面白さ S4——公開プレイで停止/保存が固まると配信事故になるが、現時点の再現は検証serverに限られるため総合S3）
+- **発生確率**：P2
+- **現在スコア**：6・黄
+- **早期警戒指標**：① restart regressionで `Saving worlds` 後60秒以内に次元別 `Saving chunks` が出ない ② `verification end` 後300秒timeoutでexit=143になる ③ 通常終了した本番/検証serverで同じ停止位置が再現する。観測源＝restart regressionログ・jstack・server log、観測契機＝全件再起動回帰とIssue #356の調査。
+- **緩和設計**：予防＝再起動回帰を全件回帰へ必須化し、timeout前にcwd一致serverのthread dumpを採取して保存停滞の原因を切り分ける。発火時＝Issue #356でgeneration claim残存のままhaltしていたことをthread dumpとclaim数ログから確定し、`VerificationShutdownService`でclaim解放までhaltを最大1200tick遅らせる修正をPR #383でmainへ入れた。回帰を緑にするためだけに保存確認を削らない。実施主体＝実装担当、記録先＝本行＋Issue #356。
+- **発生時対処**：検証passと保存失敗を分けて記録し、hangログとthread dumpをIssue #356へ残す。修正後はvs28 first/restartの連続成功と全件再起動回帰で確認する。実施主体＝実装担当、記録先＝Issue #356＋本行。
+- **残存リスク**：S1×P1＝1——検証serverのgeneration settleは修正済み。generation claim 0で同型停止が出た場合だけ、saveSync/lighting側の別原因として再開する
+- **状態**：closed（2026-12-18——PR #383で修正。vs28 first/restartともpass=69 fail=0、全件再起動回帰3件ALL PASS、全dimension保存ログあり。票 RV-2026-12-18-02）
+- **接続先**：Issue #356・PR #383・scripts/run-vs-restart-regression.sh・HG-0103・HG-0112・HG-0317
+- **出典**：Issue #379 完了時走査（docs/42 §3.2 経路②——Issue #356と同型のvs28保存停止が全件再起動回帰で再発）
+
 
 ## 3. 監視運用
 
@@ -1646,6 +1678,8 @@ P-RR-06（終了条件の設計）と §1.10 の運用面：
 | RV-2026-12-18-01 | Issue 受入票 | Devin セッション（Issue #380/schema全件回帰証跡修正工程） | R-54（監視継続） | Issue #380（schema変更PRの全件回帰証跡をmain pushでも検査する）の完了時走査——P1：Issue #380、対象workflow/script/checklist/handoff node、HG-0303/HG-0306/HG-0002の「Issue #7」「リスク台帳」「docs/42」参照を走査し、未処理の手渡しはなかった。P2：新規リスク・前提・依存・課題の行化なし。P3：R-54はmain pushでもcommit関連PR APIまたはmerge/squash件名fallbackからPR本文の`全件回帰実施`を読み、`ContentRegistries.java`を監視対象へ追加したことで緩和が強化されたが、main branch protection未導入と自己レビュー代替の残存があるため mitigating のまま据置。P4：行化しない判断4件——(a) PR本文はmutableでmerge後に証跡行を消せるが、運用はmerge時点のPR本文を正とし、証跡削除や悪用が観測された場合だけcommit trailerまたはrepo内evidence fileへ移す。(b) commit関連PR APIと件名の両方でPRを特定できない特殊pushはcommit messageの証跡だけを読む。direct pushをroutine運用へ戻す場合だけbranch protectionまたはevidence fileを再検討し、現状はHG-0207の既存課題で追う。(c) workflow inlineとlocal scriptの解決ロジックは重複するが、checkout済みPRコードへGH_TOKENを渡さないための意図的な分離である。ロジックが育ってdivergenceが実害化した場合だけtrusted workflow lintを追加する。(d) commit関連PR APIは複数PR候補で`.[0]`を選ぶ。個人repoのmerge履歴では一意性が高く、誤関連が観測された場合だけmerge件名やtimeline照合を追加する。P5：本票を追加。 | Issue #380完了コメントへ摘要・HG-0316追加・R-54状態/接続先更新・review_checklist E40追加 | 本票 |
 
 | RV-2026-12-18-02 | Issue 受入票 | Devin セッション（Issue #356/再起動回帰保存停止修正工程） | —（新規行 0 件） | Issue #356（vs28再起動回帰の保存停止hang）の完了時走査——P1：Issue #356、対象Java/checklist/HG-0103/HG-0317、branch差分内の「Issue #7」「リスク台帳」「docs/42」参照を走査し、生成INDEX/STATEの既存参照以外に未処理の手渡しはなかった。P2：新規リスク・前提・依存・課題の行化なし。P3：既存行の更新なし。P4：行化しない判断5件——(a) vanilla ChunkMapやmixinを直接改修しない。再現は検証serverがgeneration claim残存のまま即時haltした形で、本番同型がgeneration claim 0で確認された場合だけ製品側修正を検討する。(b) 本番server停止の独立リスク行は追加しない。現時点の再現は検証ハーネスで、全件再起動回帰が監視本体である。修正後も同型hangが出た場合だけ行化する。(c) updatingChunkMap/pendingUnloadsのreflectionはversion依存だが検証停止専用で、version upgrade時に明示failになる。汎用化が必要になった場合だけ公開API/mixin設計を検討する。(d) 1200tickでsettleしなければhaltしてfailになるのは意図的なfail-closedであり、真の生成停滞を緑化しない。(e) 専用VSは追加しない。vs28 first/restartの全dimension保存ログとwait/settleログが直接証跡であり、証跡が出ない形へ実装を変える場合だけ再検討する。P5：本票を追加。 | Issue #356完了コメントへ摘要・HG-0317追加・review_checklist E41追加 | 本票 |
+
+| RV-2026-12-18-03 | Issue 受入票 | Devin セッション（Issue #379/C2-02港構造生成実装工程） | R-58（新規）・R-59（新規→closed）・R-16（監視継続） | Issue #379（第2章の構造生成とゲート抑制帯基盤）の完了時走査——P1：Issue #379本文・コメント、docs/79 §17、対象Java/JSON/script/schema/checklist/handoff node、branch差分内の「Issue #7」「リスク台帳」「docs/42」参照を走査。docs/79 §17の台帳宛てはR-55〜R-57として処理済みで、未処理の手渡しはなかった。P2：chunk-load materializeへ寄せた大型構造のpop-in/tick負荷をR-58、VS-28保存停止hangをR-59として行化。追加の前提・依存・課題行はなし。P3：R-59はPR #383のgeneration claim settle修正、vs28 first/restart `pass=69 fail=0`、全件再起動回帰ALL PASSを確認してclosed。R-58はpiece分割・chunk事前生成・VS-53計測規格が入ったが、実client pop-inとworldgen移行判断が残るため 6・黄 watching のまま。R-16は構造生成基盤が1章分拡張されたが、個別層・開封・ボスが未実装なので 6・黄 watching のまま。P4：行化しない判断5件——(a) 正式worldgen structureへ今回は全面移行しない。worldgenスレッド制約・既生成chunk migration・検証刷新でC2-02のscopeが破裂するためで、VS-53 p95超過または実client pop-in観測時にR-58経由で再検討する。(b) 構造物をgate未クリアで消さない。構造は静的地理で、抑止するのはC2-03以降のlore/loot/END/開封/mob/boss activationであり、未クリア探索が空すぎると実機判明した場合だけ環境抑制の強度を再設計する。(c) 構造台帳へ専用save schema migrationを追加しない。既存placement ledgerと物理構造の再起動検証で足り、piece anchorや向きを将来変更する場合だけmigrationを設ける。(d) VS-22の村NPC deferred実体化flakeは本Issueの構造生成ではなく検証待ち問題としてIssue #382へ分離し、独立リスク行は作らない。最終全件通常回帰では`pass=107 fail=0`で、修正後も再発する場合だけ再評価する。(e) 空のbarrel/bookshelfを貨物や棚の造形へ使うことはgameplay reward配置とみなさない。中身のloot・開封実体・ENDを置いた時点でC2-03の配置検証へ移す。P5：本票を追加。検証：VS-53 `pass=116 fail=0`、piece materialize p95 11.01ms、全件通常回帰43件ALL PASS、全件再起動回帰4件ALL PASS、fast/standard gate PASS。 | Issue #379完了コメントへ摘要・HG-0318追加・HG-0209/HG-0002更新・review_checklist D153〜D172追加・R-58追加・R-59 closed | 本票 |
 
 
 ### 3.9 台帳自体の保守と改訂権限

@@ -137,6 +137,66 @@
           "id": "moon_density_hill",
           "status": "active",
           "scope": "production"
+        },
+        {
+          "id": "harbor_fog_gate",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "harbor_cargo_mountain",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "harbor_sorting_office",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "harbor_town",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "harbor_keeper_house",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "harbor_keeper_stairs",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "harbor_lighthouse",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "harbor_ship_bow",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "harbor_ship_mid",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "harbor_ship_stern",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "harbor_ship_mast",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "harbor_warehouse",
+          "status": "active",
+          "scope": "production"
         }
       ]
     },

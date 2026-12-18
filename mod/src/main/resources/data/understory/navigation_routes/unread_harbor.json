@@ -9,15 +9,20 @@
       "anchors": [
         "harbor_breakwater_start",
         "moon_midpoint_breakwater",
+        "fog_gate_north",
         "fog_gate",
+        "fog_gate_south",
         "cargo_approach_bend",
         "pier_cargo_mountain",
-        "sorting_office",
+        "sorting_office_front",
         "town_approach_bend",
+        "harbor_town_north_gate",
         "harbor_town_center",
+        "harbor_town_east_gate",
         "keeper_house",
         "lighthouse_switchback",
         "lighthouse_base",
+        "ship_bow_tip",
         "ship_boarding_point"
       ]
     },
@@ -25,7 +30,9 @@
       "id": "warehouse_branch",
       "anchors": [
         "pier_cargo_mountain",
-        "harbor_warehouse",
+        "harbor_warehouse_front",
+        "warehouse_branch_alley_east",
+        "harbor_town_west_gate",
         "harbor_town_center"
       ]
     },
@@ -35,7 +42,7 @@
         "moon_midpoint_breakwater",
         "breakwater_tip",
         "offshore_islet",
-        "fog_gate"
+        "fog_gate_south"
       ]
     }
   ]

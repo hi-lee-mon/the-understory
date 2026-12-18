@@ -1,0 +1,14 @@
+{
+  "type": "structure",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "keeper_house",
+    "offset": {
+      "x": -12,
+      "y": 0,
+      "z": 4
+    }
+  },
+  "subject": "harbor_keeper_house",
+  "content_owner": "chapter02_unread_harbor"
+}

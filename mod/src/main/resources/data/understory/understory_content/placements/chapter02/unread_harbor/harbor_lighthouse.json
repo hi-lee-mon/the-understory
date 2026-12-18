@@ -1,0 +1,14 @@
+{
+  "type": "structure",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "lighthouse_base",
+    "offset": {
+      "x": 5,
+      "y": 0,
+      "z": -5
+    }
+  },
+  "subject": "harbor_lighthouse",
+  "content_owner": "chapter02_unread_harbor"
+}

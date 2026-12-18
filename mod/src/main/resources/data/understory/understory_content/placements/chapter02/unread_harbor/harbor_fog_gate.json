@@ -1,0 +1,14 @@
+{
+  "type": "structure",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "fog_gate",
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  },
+  "subject": "harbor_fog_gate",
+  "content_owner": "chapter02_unread_harbor"
+}

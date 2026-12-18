@@ -1,0 +1,6 @@
+{
+  "kind": "harbor_cargo_mountain",
+  "template": "understory:harbor/harbor_cargo_mountain",
+  "processor": "none",
+  "operation_site": "unread_harbor"
+}

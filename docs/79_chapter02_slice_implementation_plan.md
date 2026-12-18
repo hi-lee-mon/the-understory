@@ -173,12 +173,14 @@
 | harbor_town_center | `(486,66,-154)` | 民家/酒場/宛名壁 |
 | keeper_house | `(510,68,-176)` | 守の家・F08・王宛滞留便 |
 | lighthouse_base | `(524,70,-190)` | 灯台複合構造・END03への階 |
-| ship_boarding_point | `(538,67,-207)` | 乗船点/死亡後の近場respawn |
-| ship_bow_tip | `(512,67,-192)` | 船首端。灯台麓へ突き上げる構図の先端 |
-| ship_stern_tip | `(582,68,-255)` | 船尾端。全長85〜100Bの反対端 |
-| ship_deck_core | `(562,72,-232)` | ボス核心/最後の届け先 |
-| ship_cargo_room | `(552,68,-226)` | P3で開く貨物室・F11 |
-| ship_ending_stern | `(576,73,-250)` | 結末綴じの器 |
+| ship_boarding_point | `(510,68,-210)` | 乗船点/死亡後の近場respawn |
+| ship_bow_tip | `(506,67,-206)` | 船首端。灯台麓へ突き上げる構図の先端 |
+| ship_stern_tip | `(576,68,-269)` | 船尾端。全長85〜100Bの反対端 |
+| ship_deck_core | `(556,72,-246)` | ボス核心/最後の届け先 |
+| ship_cargo_room | `(539,68,-238)` | P3で開く貨物室・F11 |
+| ship_ending_stern | `(564,73,-263)` | 結末綴じの器 |
+
+C2-02の構造統合では、物語上のanchorとは別に、門の通過方向・町内の既存路・倉庫と集配所の間の細い路地へnavigation routeを合わせるdetail anchorを使う。`fog_gate_north/south`、`sorting_office_front`、`harbor_warehouse_front`、`warehouse_branch_alley_east`、`harbor_town_north/west/east_gate` は新しい観光地点ではなく、構造物を主軸で切断しないための経路補正点である。構造物とコンテンツ配置は従来の物語anchorを正本にし、routeだけをこれらの通過点へ通す。座礁船は灯台導線との干渉を避けて初期表より南東へ寄せたため、ship系anchorは地形・構造統合後の実座標を正とする。
 
 ### 5.2 環礁間接続とゲート境界
 

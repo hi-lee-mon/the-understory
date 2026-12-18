@@ -102,9 +102,9 @@
       "kind": "critical_path",
       "sequence": 9,
       "position": {
-        "x": 538,
-        "y": 67,
-        "z": -207
+        "x": 510,
+        "y": 68,
+        "z": -210
       },
       "scale_band": "S"
     },
@@ -157,9 +157,9 @@
       "kind": "structure",
       "sequence": 0,
       "position": {
-        "x": 512,
+        "x": 506,
         "y": 67,
-        "z": -192
+        "z": -206
       },
       "scale_band": "L"
     },
@@ -168,9 +168,9 @@
       "kind": "structure",
       "sequence": 0,
       "position": {
-        "x": 582,
+        "x": 576,
         "y": 68,
-        "z": -255
+        "z": -269
       },
       "scale_band": "L"
     },
@@ -179,9 +179,9 @@
       "kind": "structure",
       "sequence": 0,
       "position": {
-        "x": 562,
+        "x": 556,
         "y": 72,
-        "z": -232
+        "z": -246
       },
       "scale_band": "L"
     },
@@ -190,9 +190,9 @@
       "kind": "structure",
       "sequence": 0,
       "position": {
-        "x": 552,
+        "x": 539,
         "y": 68,
-        "z": -226
+        "z": -238
       },
       "scale_band": "M"
     },
@@ -201,9 +201,9 @@
       "kind": "structure",
       "sequence": 0,
       "position": {
-        "x": 576,
+        "x": 564,
         "y": 73,
-        "z": -250
+        "z": -263
       },
       "scale_band": "S"
     },
@@ -250,6 +250,171 @@
         "z": -190
       },
       "scale_band": "S"
+    },
+    {
+      "name": "harbor_ship_bow_center",
+      "kind": "structure",
+      "sequence": 0,
+      "position": {
+        "x": 518,
+        "y": 64,
+        "z": -218
+      },
+      "scale_band": "L"
+    },
+    {
+      "name": "harbor_ship_mid_center",
+      "kind": "structure",
+      "sequence": 0,
+      "position": {
+        "x": 541,
+        "y": 64,
+        "z": -238
+      },
+      "scale_band": "L"
+    },
+    {
+      "name": "harbor_ship_stern_center",
+      "kind": "structure",
+      "sequence": 0,
+      "position": {
+        "x": 564,
+        "y": 64,
+        "z": -257
+      },
+      "scale_band": "L"
+    },
+    {
+      "name": "harbor_ship_mast_base",
+      "kind": "structure",
+      "sequence": 0,
+      "position": {
+        "x": 541,
+        "y": 72,
+        "z": -238
+      },
+      "scale_band": "M"
+    },
+    {
+      "name": "keeper_lighthouse_stairs",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 511,
+        "y": 68,
+        "z": -186
+      },
+      "scale_band": "M"
+    },
+    {
+      "name": "keeper_stairs_start",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 503,
+        "y": 68,
+        "z": -178
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "keeper_stairs_end",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 524,
+        "y": 74,
+        "z": -195
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "fog_gate_north",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 398,
+        "y": 64,
+        "z": -91
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "fog_gate_south",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 398,
+        "y": 64,
+        "z": -105
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "harbor_town_north_gate",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 486,
+        "y": 66,
+        "z": -136
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "harbor_town_west_gate",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 463,
+        "y": 66,
+        "z": -154
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "harbor_town_east_gate",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 509,
+        "y": 67,
+        "z": -154
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "sorting_office_front",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 450,
+        "y": 66,
+        "z": -136
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "harbor_warehouse_front",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 438,
+        "y": 65,
+        "z": -156
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "warehouse_branch_alley_east",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 463,
+        "y": 66,
+        "z": -156
+      },
+      "scale_band": "S"
     }
   ],
   "regions": [
@@ -279,6 +444,34 @@
         "x": 70,
         "y": 20,
         "z": 48
+      }
+    },
+    {
+      "name": "harbor_gate_observation",
+      "region_type": "gate_observation",
+      "origin": {
+        "x": 376,
+        "y": 50,
+        "z": -120
+      },
+      "size": {
+        "x": 36,
+        "y": 35,
+        "z": 34
+      }
+    },
+    {
+      "name": "harbor_gate_content_suppression",
+      "region_type": "gate_content_suppression",
+      "origin": {
+        "x": 398,
+        "y": 40,
+        "z": -270
+      },
+      "size": {
+        "x": 210,
+        "y": 105,
+        "z": 180
       }
     }
   ],

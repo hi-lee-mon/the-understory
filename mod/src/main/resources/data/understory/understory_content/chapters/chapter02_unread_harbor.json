@@ -11,7 +11,15 @@
   "reefs": [
     "understory:unread_harbor"
   ],
-  "place_sequence": [],
+  "place_sequence": [
+    "fog_gate",
+    "pier_cargo_mountain",
+    "sorting_office",
+    "harbor_town_center",
+    "keeper_house",
+    "lighthouse_base",
+    "ship_boarding_point"
+  ],
   "rescuer": {
     "id": "lighthouse_keeper",
     "display_name": "灯台守",
@@ -23,9 +31,11 @@
     "chapter_item_ids": []
   },
   "verification": {
-    "suites": [],
+    "suites": [
+      "vs53"
+    ],
     "fixtures": [],
     "measurement_trigger_files": [],
-    "notes": "planned shell; gameplay/contentは後続章Issueで実装"
+    "notes": "planned shell; C2-02で構造とgate foundationのみを実装。gameplay/contentは後続章Issueで実装"
   }
 }
