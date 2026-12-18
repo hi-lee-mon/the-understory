@@ -496,7 +496,7 @@ def make_harbor_cargo_mountain():
     # 中央の波止場へ南西・東・北の3本が実際のnavigation routeへ合わせて開く。
     corridors = [
         ((5, 32), (21, 16)),   # cargo_approach_bend側
-        ((21, 16), (42, 9)),   # sorting_office_front側
+        ((21, 16), (42, 2)),   # sorting_office_front側
         ((21, 16), (25, 0)),   # warehouse_branch側
     ]
     # 迷路状の荷壁。三叉路だけは幅3以上で空け、側面へ崩れた迂回路を残す。
