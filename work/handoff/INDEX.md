@@ -49,7 +49,7 @@
 | [HG-0313](nodes/HG-0313-ser12-edge-dump-keeper.md) | implementation | 2 | edge_dump_keeperを現実側の共有縁の地へ実装。3日周期の稀滞在・SER12対話・退去/畳み替えまで完了 | Issue #354/#370、PR #371 | references→HG-0311 references→HG-0312 |
 | [HG-0314](nodes/HG-0314-ending-fragment-personal-instance.md) | implementation | 2 | personal_instance layerを導入し、Chapter 1 END01〜04を未取得者全員が拾える個別取得へ修正。全件回帰まで完了 | Issue #374/#140、PR #377 | part_of→HG-0209 references→HG-0108 |
 | [HG-0315](nodes/HG-0315-free-chapter-access-gate.md) | decision | 2 | Issue #373のゲート設計はdocs/13 §4へ確定。地形常時生成・共有結末record判定・未クリア時コンテンツ非活性の共通ルール | Issue #373/#140 | part_of→HG-0209 |
-| [HG-0318](nodes/HG-0318-chapter2-harbor-structures.md) | implementation | 2 | C2-02の港・灯台・座礁船構造とgate foundationを実装。VS-53/全件回帰まで完了し、worldgen移行はR-58で監視 | Issue #379/#356 | part_of→HG-0209 implements→HG-0315 references→HG-0317 |
+| [HG-0318](nodes/HG-0318-chapter2-harbor-structures.md) | implementation | 2 | C2-02の港・灯台・座礁船構造とgate foundationを実装。VS-53/全件回帰まで完了し、worldgen移行はR-58で監視 | Issue #379/#356、PR #384 | part_of→HG-0209 implements→HG-0315 references→HG-0317 |
 | [HG-0316](nodes/HG-0316-schema-regression-evidence.md) | implementation | 3 | main pushでもcommit関連PRまたはmerge件名からPR本文を解決し、schema変更の全件回帰証跡を検査する。ContentRegistries.javaも監視対象 | Issue #380、PR #381 | references→HG-0303 |
 | [HG-0317](nodes/HG-0317-verification-shutdown-settle.md) | implementation | 3 | 検証serverの停止要求がchunk generation claimの解放を待ち、VS-28型の保存停止hangを防ぐ | Issue #356、PR #383 | references→HG-0103 |
 | [HG-0308](nodes/HG-0308-parallel-vs-regression.md) | implementation | 4 | VS回帰並列化とjava直接起動は完了。startup CPU半減はIssue #358の別設計 | Issue #339/#356/#358、PR #357 | references→HG-0307 references→HG-0004 |

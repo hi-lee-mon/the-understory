@@ -10,7 +10,7 @@
   "summary": "C2-02の港・灯台・座礁船構造とgate foundationを実装。VS-53/全件回帰まで完了し、worldgen移行はR-58で監視",
   "priority": 2,
   "issues": [379, 356],
-  "prs": [],
+  "prs": [384],
   "refs": [
     "mod/src/main/java/com/understory/village/HarborStructureBuilder.java",
     "mod/src/main/java/com/understory/chapter/ChapterGateService.java",
