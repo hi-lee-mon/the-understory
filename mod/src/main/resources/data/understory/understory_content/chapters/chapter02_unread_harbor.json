@@ -124,7 +124,8 @@
         "read_and_deliver"
       ],
       "depends_on": [
-        "world_difference_read"
+        "world_difference_read",
+        "village_report_letter_office"
       ],
       "config": {
         "visual": "read_and_deliver_epilogue"
@@ -138,7 +139,8 @@
         "return_to_sea"
       ],
       "depends_on": [
-        "world_difference_sea"
+        "world_difference_sea",
+        "village_report_letter_office"
       ],
       "config": {
         "visual": "return_to_sea_epilogue"

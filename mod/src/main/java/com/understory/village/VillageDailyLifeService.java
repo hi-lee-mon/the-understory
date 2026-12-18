@@ -211,6 +211,8 @@ public final class VillageDailyLifeService {
                     "village_resident_home_plot", "village_forge_plot", "village_naming_plot" -> anchor.offset(0, 1, 1);
             case "village_listening_plot" -> anchor.offset(1, 1, 0);
             case "village_farm_expansion_plot" -> anchor.offset(0, 1, -1);
+            // 手紙屋の中央には書見台がある。店主は台へ重ならず、カウンター内側へ立つ。
+            case "village_letter_office_plot" -> anchor.offset(0, 1, -1);
             default -> anchor.above();
         };
     }

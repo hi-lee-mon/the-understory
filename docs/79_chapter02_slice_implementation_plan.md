@@ -178,7 +178,7 @@
 | ship_stern_tip | `(576,68,-269)` | 船尾端。全長85〜100Bの反対端 |
 | ship_deck_core | `(556,72,-246)` | ボス核心/最後の届け先 |
 | ship_cargo_room | `(539,68,-238)` | P3で開く貨物室・F11 |
-| ship_ending_stern | `(564,73,-263)` | 結末綴じの器 |
+| ship_ending_stern | `(568,72,-261)` | 結末綴じの器（船尾甲板の歩行面） |
 
 C2-02の構造統合では、物語上のanchorとは別に、門の通過方向・町内の既存路・倉庫と集配所の間の細い路地へnavigation routeを合わせるdetail anchorを使う。`fog_gate_north/south`、`sorting_office_front`、`harbor_warehouse_front`、`warehouse_branch_alley_east`、`harbor_town_north/west/east_gate` は新しい観光地点ではなく、構造物を主軸で切断しないための経路補正点である。構造物とコンテンツ配置は従来の物語anchorを正本にし、routeだけをこれらの通過点へ通す。座礁船は灯台導線との干渉を避けて初期表より南東へ寄せたため、ship系anchorは地形・構造統合後の実座標を正とする。
 

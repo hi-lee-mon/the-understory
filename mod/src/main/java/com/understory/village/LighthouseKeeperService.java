@@ -5,7 +5,6 @@ import com.understory.chapter.ChapterProgressData;
 import com.understory.chapter.effect.EndingEffectWorld;
 import com.understory.encounter.UnreadShipEncounterData;
 import com.understory.encounter.UnreadShipEncounterService;
-import com.understory.measurement.MeasurementGameplayService;
 import com.understory.persistence.PersistentEntityLifecycleService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -40,11 +39,6 @@ public final class LighthouseKeeperService {
         }
         BlockPos stern = shipSternAnchor();
         PersistentEntityLifecycleService.Resolution<Villager> resolution = reconcileAt(level, stern, deferWhenUnloaded);
-        if (resolution.action() == PersistentEntityLifecycleService.LifecycleAction.SPAWNED) {
-            for (ServerPlayer player : EndingEffectWorld.playersInUnderstory(server)) {
-                MeasurementGameplayService.fireMomentsForHook(player, "chapter02_keeper_rescued");
-            }
-        }
         return resolution.entity();
     }
 
@@ -57,7 +51,11 @@ public final class LighthouseKeeperService {
             return false;
         }
         Villager keeper = resolution.entity().orElseThrow();
-        keeper.setPos(office.getX() + 0.5D, office.getY() + 1.0D, office.getZ() + 0.5D);
+        // 中央の書見台へ重ねず、カウンター内側の立ち位置へ置く。南入口の歩行線も塞がない。
+        keeper.teleportTo(office.getX() + 0.5D, office.getY() + 1.0D, office.getZ() - 0.5D);
+        // 南入口へ向けて、店へ入った人と自然に目が合う向きへする。
+        keeper.setYRot(0.0F);
+        keeper.setYHeadRot(0.0F);
         return true;
     }
 
@@ -78,7 +76,7 @@ public final class LighthouseKeeperService {
     }
 
     public static BlockPos shipSternAnchor() {
-        return EndingEffectWorld.anchor(UNREAD_HARBOR, "ship_ending_stern").orElse(new BlockPos(564, 73, -263));
+        return EndingEffectWorld.anchor(UNREAD_HARBOR, "ship_ending_stern").orElse(new BlockPos(568, 72, -261));
     }
 
     public static BlockPos officeAnchor() {

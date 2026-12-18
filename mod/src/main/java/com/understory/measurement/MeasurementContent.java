@@ -28,6 +28,9 @@ public final class MeasurementContent {
     private static final Set<String> MOMENT_TYPES = Set.of("domain_hook", "anchor_proximity");
     private static final Set<String> LAYERS = Set.of("individual", "shared");
     private static final Set<String> SOUND_LAYERS = Set.of("ui", "world", "event", "ambient", "mob", "music");
+    // triggerデータだけ先行しても発火しないよう、実装済みfeature ownerだけを有効化する。
+    // scripts/check_measurement_content.py がこの集合とlint側owner集合の同期を検査する。
+    private static final Set<String> IMPLEMENTED_OWNERS = Set.of("hg0107d", "hg0107e", "c204", "c205", "c206");
 
     private static volatile Data data = Data.empty();
 
@@ -163,7 +166,7 @@ public final class MeasurementContent {
 
             List<MomentTrigger> implemented = new ArrayList<>();
             for (MomentTrigger trigger : triggers.values()) {
-                if ("hg0107d".equals(trigger.owner()) || "hg0107e".equals(trigger.owner()) || "c204".equals(trigger.owner()) || "c205".equals(trigger.owner())) {
+                if (IMPLEMENTED_OWNERS.contains(trigger.owner())) {
                     implemented.add(trigger);
                 }
             }

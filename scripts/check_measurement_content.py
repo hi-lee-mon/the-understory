@@ -24,6 +24,7 @@ TRIGGER_ROOT = DATA_ROOT / "measurement_triggers"
 PICKUP_MAP = DATA_ROOT / "measurement_item_pickup_map.json"
 SOUND_CATALOG = DATA_ROOT / "measurement_sound_catalog.json"
 SOUNDS_JSON = REPO_ROOT / "mod/src/main/resources/assets/understory/sounds.json"
+MEASUREMENT_CONTENT_JAVA = REPO_ROOT / "mod/src/main/java/com/understory/measurement/MeasurementContent.java"
 
 MOMENT_ID = re.compile(r"^\|\s*(M-(?:OP\d+|\d{2}-\d+|V-\d+))\s*\|")
 CATEGORIES = {"fragment", "graffiti", "kehan_cp", "kehan_side", "material", "treasure"}
@@ -140,6 +141,23 @@ def validate_triggers(errors: list[str]) -> tuple[dict[str, dict], list[str]]:
     return rows, canonical
 
 
+def validate_implemented_owner_parity(errors: list[str]) -> None:
+    if not MEASUREMENT_CONTENT_JAVA.exists():
+        errors.append(f"MeasurementContent.javaがありません: {MEASUREMENT_CONTENT_JAVA}")
+        return
+    text = MEASUREMENT_CONTENT_JAVA.read_text(encoding="utf-8")
+    match = re.search(r"IMPLEMENTED_OWNERS\s*=\s*Set\.of\(([^)]*)\)", text)
+    if not match:
+        errors.append("MeasurementContent.javaにIMPLEMENTED_OWNERSがありません")
+        return
+    java_owners = set(re.findall(r'"([^"]+)"', match.group(1)))
+    if java_owners != OWNERS:
+        errors.append(
+            "measurement trigger ownerのlint集合とruntime implemented集合が一致しません: "
+            f"lint={sorted(OWNERS)} java={sorted(java_owners)}"
+        )
+
+
 def production_salvage_ids(errors: list[str]) -> list[str]:
     ids: list[str] = []
     if not PLACEMENT_ROOT.exists():
@@ -236,6 +254,7 @@ def check() -> int:
     validate_pickup_map(errors)
     validate_sound_catalog(errors)
     validate_trigger_references(rows, errors)
+    validate_implemented_owner_parity(errors)
     if errors:
         for error in errors:
             print(f"FAIL {error}", file=sys.stderr)
@@ -311,7 +330,16 @@ def selftest() -> int:
             print("selftest failed: missing sound catalog entry was not detected", file=sys.stderr)
             return 1
 
-    print("measurement content lint selftest passed: missing/unknown trigger, missing pickup mapping, broken anchor reference, and missing sound fail")
+        java_file = copied / "mod/src/main/java/com/understory/measurement/MeasurementContent.java"
+        java_text = java_file.read_text(encoding="utf-8")
+        java_text = re.sub(r'"c205",\s*"c206"', '"c205"', java_text)
+        java_file.write_text(java_text, encoding="utf-8")
+        owner_result = run()
+        if owner_result.returncode == 0 or "ownerのlint集合とruntime implemented集合" not in owner_result.stdout:
+            print("selftest failed: implemented owner mismatch was not detected", file=sys.stderr)
+            return 1
+
+    print("measurement content lint selftest passed: missing/unknown trigger, missing pickup mapping, broken anchor reference, missing sound, and implemented-owner mismatch fail")
     return 0
 
 

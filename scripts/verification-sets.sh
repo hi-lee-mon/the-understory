@@ -12,7 +12,7 @@ UNDERSTORY_RESTART_REGRESSION_VS=(vs28 vs35 vs37 vs53 vs54 vs55 vs56 vs57)
 # （直列ではいずれも安定PASS）。vs31はhook drop準備をentity lookup待ちへ修正後、加重並列で安定PASSしたため対象外。
 # 並列負荷下で新たな偽failが出たsuiteはここへ追加する。
 UNDERSTORY_LOAD_SENSITIVE_VS=(vs07 vs18 vs22 vs28 vs35 vs53)
-UNDERSTORY_MEASUREMENT_VS=(vs39 vs40 vs41 vs42 vs43 vs44 vs45 vs47)
+UNDERSTORY_MEASUREMENT_VS=(vs39 vs40 vs41 vs42 vs43 vs44 vs45 vs47 vs57)
 UNDERSTORY_MEASUREMENT_RESTART_VS=(vs40 vs41)
 UNDERSTORY_STANDARD_RESTART_VS=(vs37)
 

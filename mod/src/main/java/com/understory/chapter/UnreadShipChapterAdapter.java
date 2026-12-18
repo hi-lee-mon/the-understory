@@ -14,6 +14,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 import com.understory.attachment.PlayerNomiState;
 import com.understory.attachment.UnderstoryAttachments;
+import com.understory.chapter.effect.EndingEffectWorld;
+import com.understory.measurement.MeasurementGameplayService;
 import com.understory.village.LighthouseKeeperService;
 import com.understory.worldgen.UnderstoryLevelStems;
 
@@ -80,6 +82,11 @@ public class UnreadShipChapterAdapter implements GameplayAdapter {
         }
         if (LighthouseKeeperService.ensureRescuedAtShip(level, rescueMayAlreadyExist).isPresent()) {
             record.setEffectFlag(LighthouseKeeperService.MOVE_EFFECT_ID, "ship_spawned", true);
+            // crashでbodyだけ先へ保存された再開経路でも、flagへ初めて収束した瞬間へ共有measurementを畳む。
+            // spawn直後だけを見ると、再読込で既存bodyを採用した救出がmeasurementへ落ちない。
+            for (ServerPlayer player : EndingEffectWorld.playersInUnderstory(server)) {
+                MeasurementGameplayService.fireMomentsForHook(player, "chapter02_keeper_rescued");
+            }
             progress.markDirty();
         }
     }
@@ -102,7 +109,17 @@ public class UnreadShipChapterAdapter implements GameplayAdapter {
         if (rescueIntroPending) {
             return;
         }
-        player.sendSystemMessage(Component.literal("灯台守「届けるのが役目でした。……読む方も、やってみます」"));
+        // 開放は共有の一度きり。同じ場へ居合わせたwitnessにも台詞を届け、trigger playerだけの独白にしない。
+        java.util.LinkedHashSet<ServerPlayer> audience = new java.util.LinkedHashSet<>();
+        audience.add(player);
+        for (ServerPlayer online : EndingEffectWorld.playersInUnderstory(player.getServer())) {
+            if (online.distanceToSqr(Vec3.atCenterOf(office)) <= 12.0D * 12.0D) {
+                audience.add(online);
+            }
+        }
+        for (ServerPlayer recipient : audience) {
+            recipient.sendSystemMessage(Component.literal("灯台守「届けるのが役目でした。……読む方も、やってみます」"));
+        }
         LighthouseKeeperService.markOpeningCeremonyDone(player.getServer());
     }
 }

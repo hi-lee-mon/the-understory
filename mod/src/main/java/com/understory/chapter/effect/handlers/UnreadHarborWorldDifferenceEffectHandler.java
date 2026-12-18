@@ -53,9 +53,14 @@ public class UnreadHarborWorldDifferenceEffectHandler implements EndingEffectHan
         ServerLevel level = context.level();
         String effectId = context.effect().id();
         if (!context.record().effectFlag(effectId, "lights_placed")) {
-            placeLight(context, "ship_deck_core", 0, 3, 0);
-            placeLight(context, "ship_cargo_room", 0, 3, 0);
-            placeLight(context, "lighthouse_base", 0, 4, 0);
+            boolean anchorsResolved = placeLight(context, "ship_deck_core", 0, 3, 0)
+                    & placeLight(context, "ship_cargo_room", 0, 3, 0)
+                    & placeLight(context, "lighthouse_base", 0, 4, 0);
+            if (!anchorsResolved) {
+                // layout破損を「灯りなしの完了」へ隠さない。プレイヤー改変で置けない場合は、
+                // placeIfReplaceable側で既存物を壊さずに見送る。
+                return false;
+            }
             EndingEffectWorld.anchor(UNREAD_HARBOR, "ship_deck_core").ifPresent(core -> {
                 ItemStack delivered = new ItemStack(UnderstoryItems.DELIVERED_LETTER.get());
                 EndingEffectWorld.spawnDisplayItem(level, "decor:chapter02_delivered_light_trace", core.above(1), delivered);
@@ -65,14 +70,15 @@ public class UnreadHarborWorldDifferenceEffectHandler implements EndingEffectHan
         return true;
     }
 
-    private static void placeLight(Context context, String anchorName, int dx, int dy, int dz) {
+    private static boolean placeLight(Context context, String anchorName, int dx, int dy, int dz) {
         Optional<BlockPos> anchor = EndingEffectWorld.anchor(UNREAD_HARBOR, anchorName);
         if (anchor.isEmpty()) {
-            return;
+            return false;
         }
         BlockPos pos = anchor.orElseThrow().offset(dx, dy, dz);
         context.level().getChunk(pos.getX() >> 4, pos.getZ() >> 4);
         EndingEffectWorld.placeIfReplaceable(context.level(), pos, Blocks.END_ROD.defaultBlockState());
+        return true;
     }
 
     private static boolean reconcileReturnToSea(Context context) {
@@ -90,6 +96,10 @@ public class UnreadHarborWorldDifferenceEffectHandler implements EndingEffectHan
                         removed++;
                     }
                 }
+            }
+            if (templateWhiteWool == 0) {
+                // 正典上の帆/手紙層がtemplateから解決できない場合は、無変化のまま完了へ進めない。
+                return false;
             }
             context.record().setEffectInt(effectId, "template_white_wool", templateWhiteWool);
             context.record().setEffectInt(effectId, "returned_white_wool", removed);
