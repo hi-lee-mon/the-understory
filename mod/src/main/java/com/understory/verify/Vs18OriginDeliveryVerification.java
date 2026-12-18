@@ -298,7 +298,7 @@ public final class Vs18OriginDeliveryVerification {
 
                 memoryDeviceKey = OriginDeliveryService.deviceKey(overworld, MEMORY_BIN_POS, "l1");
                 String seedId = seedMemory(memoryDeviceKey, "l1", 64, false);
-                useBin(MEMORY_BIN_POS, named(Items.PAPER, 1, "新しい紙"));
+                useBin(MEMORY_BIN_POS, named(Items.STONE, 1, "新しい石"));
                 PlayerDiscards.DiscardRecord partial = lastDiscard();
                 OriginDeliveryData.DeliveryRecord seeded = deliveries.record(seedId).orElse(null);
                 OriginDeliveryData.DeliveryRecord firstNew = latestMemoryRow(memoryDeviceKey, seedId);
@@ -313,7 +313,7 @@ public final class Vs18OriginDeliveryVerification {
                         && deliveries.countForDevice(memoryDeviceKey) == 64;
                 check.expect(unitDegrade, "64個入りrecordは新しい1個のために全個消えず必要な1個だけdegradeする");
 
-                useBin(MEMORY_BIN_POS, named(Items.PAPER, 64, "さらに新しい紙"));
+                useBin(MEMORY_BIN_POS, named(Items.STONE, 64, "さらに新しい石"));
                 OriginDeliveryData.DeliveryRecord seededAfterCascade = deliveries.record(seedId).orElse(null);
                 OriginDeliveryData.DeliveryRecord firstNewAfterCascade = firstNew == null ? null : deliveries.record(firstNew.id).orElse(null);
                 OriginDeliveryData.DeliveryRecord newest = latestMemoryRow(memoryDeviceKey, seedId);
@@ -336,7 +336,7 @@ public final class Vs18OriginDeliveryVerification {
 
                 String protectedSeedId = seedMemory(memoryDeviceKey, "l1", 64, true);
                 int rowsBeforeProtected = ownerRows().size();
-                useBin(MEMORY_BIN_POS, named(Items.PAPER, 1, "保護で溢れる紙"));
+                useBin(MEMORY_BIN_POS, named(Items.STONE, 1, "保護で溢れる石"));
                 boolean protectedBait = lastDiscard().deliveryOverflowCount() == 1
                         && ownerRows().size() == rowsBeforeProtected
                         && deliveries.countForDevice(memoryDeviceKey) == 64
@@ -346,14 +346,14 @@ public final class Vs18OriginDeliveryVerification {
                 if (overworld.getBlockEntity(MEMORY_BIN_POS) instanceof L1TrashBinBlockEntity memoryBin) {
                     memoryBin.setNamedDevice(true);
                 }
-                useBin(MEMORY_BIN_POS, named(Items.PAPER, 64, "名づけ装置へ入る紙"));
+                useBin(MEMORY_BIN_POS, named(Items.STONE, 64, "名づけ装置へ入る石"));
                 boolean namedCapacityDoubled = lastDiscard().deliveryOverflowCount() == 0
                         && latestMemoryRow(memoryDeviceKey, protectedSeedId) != null
                         && deliveries.countForDevice(memoryDeviceKey) == 128;
                 check.expect(namedCapacityDoubled, "名づけ版L1は保護中64個を残したまま128個まで個別記憶へ入る");
 
                 writeOwnerPrologueCompleted();
-                useBin(MEMORY_BIN_POS, named(Items.PAPER, 1, "序章完了後の紙"));
+                useBin(MEMORY_BIN_POS, named(Items.STONE, 1, "序章完了後の石"));
                 OriginDeliveryData.DeliveryRecord unprotectedBait = deliveries.record(protectedSeedId).orElse(null);
                 boolean completedBaitCanDegrade = unprotectedBait != null
                         && unprotectedBait.activeMemoryCount == 63
@@ -377,10 +377,10 @@ public final class Vs18OriginDeliveryVerification {
                     encounter.selectDeliveryCore(coreSeedId);
                     encounter.transition(EncounterStateMachine.Phase.WAITING);
                     coreProtectedResult = OriginDeliveryService.enqueue(
-                            owner, encounterDeviceKey, "l1", false, new ItemStack(Items.PAPER, 1), false, server.overworld().getGameTime());
+                            owner, encounterDeviceKey, "l1", false, new ItemStack(Items.STONE, 1), false, server.overworld().getGameTime());
                     encounter.resetForTest();
                     pickupLockedResult = OriginDeliveryService.enqueue(
-                            owner, encounterDeviceKey, "l1", false, new ItemStack(Items.PAPER, 1), false, server.overworld().getGameTime());
+                            owner, encounterDeviceKey, "l1", false, new ItemStack(Items.STONE, 1), false, server.overworld().getGameTime());
                 } finally {
                     encounter.restoreFrom(encounterBefore, server.registryAccess());
                 }
@@ -405,13 +405,13 @@ public final class Vs18OriginDeliveryVerification {
                 MoonWolfData.CombatState wolfStateBefore = wolfData.state();
                 wolfData.state(MoonWolfData.CombatState.ENGAGED);
                 OriginDeliveryService.EnqueueResult arenaProtectedResult = OriginDeliveryService.enqueue(
-                        owner, arenaDeviceKey, "l1", false, new ItemStack(Items.PAPER, 1), false, server.overworld().getGameTime());
+                        owner, arenaDeviceKey, "l1", false, new ItemStack(Items.STONE, 1), false, server.overworld().getGameTime());
                 boolean arenaProtected = arenaProtectedResult.overflowCount() == 1
                         && arenaProtectedResult.individualCount() == 0
                         && deliveries.record(arenaSeedId).map(row -> row.activeMemoryCount == 64 && row.degradedCount == 0).orElse(false);
                 wolfData.state(wolfStateBefore);
                 OriginDeliveryService.EnqueueResult arenaUnprotectedResult = OriginDeliveryService.enqueue(
-                        owner, arenaDeviceKey, "l1", false, new ItemStack(Items.PAPER, 1), false, server.overworld().getGameTime());
+                        owner, arenaDeviceKey, "l1", false, new ItemStack(Items.STONE, 1), false, server.overworld().getGameTime());
                 boolean arenaUnprotectedAfterCombat = arenaUnprotectedResult.individualCount() == 1
                         && deliveries.record(arenaSeedId).map(row -> row.activeMemoryCount == 63 && row.degradedCount == 1).orElse(false);
                 check.expect(arenaProtected && arenaUnprotectedAfterCombat,
@@ -454,7 +454,7 @@ public final class Vs18OriginDeliveryVerification {
         private void verifyMaterializedDegradation() {
             oversizeDeviceKey = OriginDeliveryService.deviceKey(overworld, OVERSIZE_BIN_POS, "l1");
             int rowsBefore = ownerRows().size();
-            useBin(OVERSIZE_BIN_POS, named(Items.PAPER, 64, "実体化される紙"));
+            useBin(OVERSIZE_BIN_POS, named(Items.STONE, 64, "実体化される石"));
             OriginDeliveryData.DeliveryRecord materializedRow = latestMemoryRow(oversizeDeviceKey, "");
             check.expect(materializedRow != null && ownerRows().size() == rowsBefore + 1,
                     "degrade実体検証の64個recordを作れる");
@@ -467,7 +467,7 @@ public final class Vs18OriginDeliveryVerification {
                     && materialized.carriedItem().getCount() == 64;
             check.expect(initiallyMaterialized, "degrade前の実体化stack countは64になる");
 
-            useBin(OVERSIZE_BIN_POS, named(Items.PAPER, 1, "押し出す紙"));
+            useBin(OVERSIZE_BIN_POS, named(Items.STONE, 1, "押し出す石"));
             OriginDeliveryService.syncNow(server);
             OriginDeliveryData.DeliveryRecord partially = deliveries.record(materializedRow.id).orElse(null);
             boolean stackReduced = partially != null
@@ -497,7 +497,7 @@ public final class Vs18OriginDeliveryVerification {
                     .orElse(null);
             OriginDeliveryService.syncNow(server);
             SalvageObjectEntity pusherEntity = pusherRow == null ? null : entityFor(pusherRow);
-            useBin(OVERSIZE_BIN_POS, named(Items.PAPER, 64, "押し切る紙"));
+            useBin(OVERSIZE_BIN_POS, named(Items.STONE, 64, "押し切る石"));
             OriginDeliveryData.DeliveryRecord closed = pusherRow == null ? null : deliveries.record(pusherRow.id).orElse(null);
             boolean zeroRemoved = closed != null
                     && OriginDeliveryData.STATUS_DEGRADED.equals(closed.status)
@@ -525,7 +525,7 @@ public final class Vs18OriginDeliveryVerification {
             check.expect(hiddenCountReconciled && hiddenTerminalRemoved,
                     "hidden chunkから戻った実体はjoin/reconcile時にactive量へ合わせ全量degrade済みなら残らない");
 
-            useBin(OVERSIZE_BIN_POS, named(Items.PAPER, 64, "custody済みの紙"));
+            useBin(OVERSIZE_BIN_POS, named(Items.STONE, 64, "custody済みの石"));
             OriginDeliveryData.DeliveryRecord custodyRow = latestMemoryRow(oversizeDeviceKey, "");
             OriginDeliveryService.syncNow(server);
             SalvageObjectEntity custodyEntity = custodyRow == null ? null : entityFor(custodyRow);
