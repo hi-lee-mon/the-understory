@@ -1,0 +1,14 @@
+{
+  "salvage_item_id": "understory:senderless_letter",
+  "origin_flag": false,
+  "page_data": {
+    "title": "差出人のない手紙",
+    "pages": [
+      "宛名面：（差出人欄は空白）　あて先：次の読み手へ"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter02/end_record",
+  "content_owner": "chapter02_unread_harbor",
+  "canon_id": "TX-02-F11"
+}

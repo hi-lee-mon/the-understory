@@ -24,6 +24,55 @@
       "hook": "chapter02_fog_cell_cleared",
       "layer": "individual",
       "owner": "c204"
+    },
+    {
+      "moment_id": "M-02-4",
+      "type": "domain_hook",
+      "hook": "chapter02_boss_started",
+      "layer": "shared",
+      "owner": "c205"
+    },
+    {
+      "moment_id": "M-02-5",
+      "type": "domain_hook",
+      "hook": "chapter02_boss_phase2_reached",
+      "layer": "shared",
+      "owner": "c205"
+    },
+    {
+      "moment_id": "M-02-6",
+      "type": "domain_hook",
+      "hook": "chapter02_boss_player_death",
+      "layer": "individual",
+      "owner": "c205"
+    },
+    {
+      "moment_id": "M-02-7",
+      "type": "domain_hook",
+      "hook": "chapter02_boss_intermission",
+      "layer": "shared",
+      "owner": "c205"
+    },
+    {
+      "moment_id": "M-02-8",
+      "type": "domain_hook",
+      "hook": "chapter02_boss_resumed",
+      "layer": "shared",
+      "owner": "c205"
+    },
+    {
+      "moment_id": "M-02-9",
+      "type": "domain_hook",
+      "hook": "chapter02_boss_phase3_reached",
+      "layer": "shared",
+      "owner": "c205"
+    },
+    {
+      "moment_id": "M-02-10",
+      "type": "domain_hook",
+      "hook": "chapter02_boss_completed",
+      "layer": "shared",
+      "owner": "c205"
     }
   ]
 }

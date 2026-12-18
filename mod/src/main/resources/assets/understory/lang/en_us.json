@@ -71,5 +71,11 @@
   "entity.understory.sealed_letter": "Sealed Letter",
   "entity.understory.unread_character": "Unread Character",
   "subtitles.understory.letter_peel": "Letter peels open",
-  "subtitles.understory.letters_swarm": "Letters flutter"
+  "subtitles.understory.letters_swarm": "Letters flutter",
+  "block.understory.sealed_mail_cargo": "Sealed Mail Cargo",
+  "item.understory.senderless_letter": "Senderless Letter",
+  "subtitles.understory.ship_sail": "Sail tightens",
+  "subtitles.understory.letter_storm": "Letters storm",
+  "subtitles.understory.mailbag_throw": "Mailbag is thrown",
+  "subtitles.understory.letter_final": "Letter is delivered"
 }

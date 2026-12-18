@@ -266,6 +266,11 @@
           "scope": "production"
         },
         {
+          "id": "unread_ship_chapter02",
+          "status": "active",
+          "scope": "production"
+        },
+        {
           "id": "chapter02_test",
           "status": "active",
           "scope": "test"

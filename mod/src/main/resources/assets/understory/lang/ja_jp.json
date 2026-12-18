@@ -107,5 +107,11 @@
   "entity.understory.sealed_letter": "封のある手紙",
   "entity.understory.unread_character": "読まれなかった文字",
   "subtitles.understory.letter_peel": "手紙：剥がれる",
-  "subtitles.understory.letters_swarm": "文字：舞う"
+  "subtitles.understory.letters_swarm": "文字：舞う",
+  "block.understory.sealed_mail_cargo": "封じられた郵便貨物",
+  "item.understory.senderless_letter": "差出人のない手紙",
+  "subtitles.understory.ship_sail": "帆：張る",
+  "subtitles.understory.letter_storm": "手紙：嵐になる",
+  "subtitles.understory.mailbag_throw": "郵袋：投げられる",
+  "subtitles.understory.letter_final": "手紙：届く"
 }

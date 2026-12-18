@@ -1,0 +1,9 @@
+{
+  "entity_id": "understory:unread_ship_core",
+  "hp": 260.0,
+  "multiplayer_coefficient": 0.5,
+  "phase_thresholds": [0.6, 1.0],
+  "rewards": [
+    "understory:delivered_letter"
+  ]
+}

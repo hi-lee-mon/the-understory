@@ -91,6 +91,15 @@ public final class UnderstoryBlocks {
                     .sound(SoundType.MANGROVE_ROOTS)
                     .noOcclusion());
 
+
+    /** C2-05：座礁船の貨物室をP3まで封じる、相互作用を持たない郵便貨物の山。 */
+    public static final DeferredBlock<Block> SEALED_MAIL_CARGO = BLOCKS.registerSimpleBlock(
+            "sealed_mail_cargo",
+            BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SNOW)
+                    .strength(2.0F, 6.0F)
+                    .sound(SoundType.WOOL));
+
     /** VS-26：結末Aの農園へ植わる満月の実系作物。骨格なので成長経済は持たない。 */
     public static final DeferredBlock<ChapterCropBlock> FULL_MOON_CROP = BLOCKS.register(
             "full_moon_crop",

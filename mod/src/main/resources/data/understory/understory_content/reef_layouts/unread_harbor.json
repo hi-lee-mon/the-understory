@@ -503,6 +503,127 @@
       "kind": "detail",
       "sequence": 0,
       "scale_band": "S"
+    },
+    {
+      "name": "ship_wave_landing_01",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 512,
+        "y": 73,
+        "z": -212
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "ship_wave_landing_02",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 518,
+        "y": 73,
+        "z": -216
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "ship_wave_landing_03",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 522,
+        "y": 73,
+        "z": -226
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "ship_wave_landing_04",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 530,
+        "y": 73,
+        "z": -228
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "ship_wave_landing_05",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 535,
+        "y": 73,
+        "z": -232
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "ship_wave_landing_06",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 545,
+        "y": 73,
+        "z": -246
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "ship_wave_landing_07",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 552,
+        "y": 73,
+        "z": -252
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "ship_wave_landing_08",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 555,
+        "y": 73,
+        "z": -249
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "ship_wave_landing_09",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 561,
+        "y": 73,
+        "z": -256
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "ship_wave_landing_10",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 567,
+        "y": 73,
+        "z": -260
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "ship_f11_spawn",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 539,
+        "y": 70,
+        "z": -238
+      },
+      "scale_band": "S"
     }
   ],
   "regions": [
@@ -560,6 +681,76 @@
         "x": 210,
         "y": 105,
         "z": 180
+      }
+    },
+    {
+      "name": "ship_arena_bow",
+      "region_type": "boss_arena",
+      "origin": {
+        "x": 503,
+        "y": 62,
+        "z": -233
+      },
+      "size": {
+        "x": 31,
+        "y": 38,
+        "z": 31
+      }
+    },
+    {
+      "name": "ship_arena_mid",
+      "region_type": "boss_arena",
+      "origin": {
+        "x": 521,
+        "y": 62,
+        "z": -258
+      },
+      "size": {
+        "x": 40,
+        "y": 38,
+        "z": 40
+      }
+    },
+    {
+      "name": "ship_arena_stern",
+      "region_type": "boss_arena",
+      "origin": {
+        "x": 549,
+        "y": 62,
+        "z": -272
+      },
+      "size": {
+        "x": 31,
+        "y": 38,
+        "z": 31
+      }
+    },
+    {
+      "name": "ship_cargo_room",
+      "region_type": "boss_cargo_room",
+      "origin": {
+        "x": 536,
+        "y": 70,
+        "z": -242
+      },
+      "size": {
+        "x": 10,
+        "y": 2,
+        "z": 9
+      }
+    },
+    {
+      "name": "ship_cargo_blockade",
+      "region_type": "boss_cargo_blockade",
+      "origin": {
+        "x": 541,
+        "y": 72,
+        "z": -239
+      },
+      "size": {
+        "x": 3,
+        "y": 1,
+        "z": 3
       }
     }
   ],

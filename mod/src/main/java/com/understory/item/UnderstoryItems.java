@@ -257,6 +257,11 @@ public final class UnderstoryItems {
     public static final DeferredItem<Item> LIGHTHOUSE_KEEPER_KEEPSAKE = ITEMS.registerItem(
             "lighthouse_keeper_keepsake", Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 
+
+    /** C2-05：P3の課題品「差出人のない手紙」の視覚モデル。通常inventoryへは配らない。 */
+    public static final DeferredItem<Item> SENDERLESS_LETTER = ITEMS.registerItem(
+            "senderless_letter", Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+
     /** S2-01：N-GEAR-011。現実側で縁の地・異物を指す序盤の案内器。 */
     public static final DeferredItem<EdgeCompassItem> EDGE_COMPASS = ITEMS.registerItem(
             "edge_compass",

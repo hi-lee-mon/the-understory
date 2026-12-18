@@ -43,6 +43,10 @@
     "understory:music.village": { "layer": "music" },
     "understory:music.boss.01": { "layer": "music" },
     "understory:event.letter.peel": { "layer": "event" },
-    "understory:mob.letters.swarm": { "layer": "mob" }
+    "understory:mob.letters.swarm": { "layer": "mob" },
+    "understory:mob.ship.sail": { "layer": "mob" },
+    "understory:mob.letter.storm": { "layer": "mob" },
+    "understory:mob.mailbag.throw": { "layer": "mob" },
+    "understory:event.letter.final": { "layer": "event" }
   }
 }
