@@ -693,14 +693,17 @@ def make_harbor_lighthouse():
         air_box(t, x, y + 1, z, x, y + 3, z)
     # 灯室：ガラス越しに船方向へ抜ける残火。
     box(t, 2, 53, 2, 8, 53, 8, "minecraft:stone_bricks")
-    # 螺旋階段の最終段が出る床穴。塞ぐと灯室へ上がれない。
-    t.set(2, 53, 3, "minecraft:air")
+    # 螺旋階段の最終3段が出る床穴。塞ぐと灯室へ上がれない。
+    for z in (3, 4, 5):
+        t.set(2, 53, z, "minecraft:air")
     air_box(t, 3, 54, 3, 7, 57, 7)
     for y in (54, 55, 56, 57):
         for x in range(2, 9):
             for z in range(2, 9):
                 if x in (2, 8) or z in (2, 8):
-                    t.set(x, y, z, "minecraft:glass")
+                    # 螺旋階段の最終段が出る床穴の上は、ガラスで頭上を塞がない。
+                    if (x, z) != (2, 3):
+                        t.set(x, y, z, "minecraft:glass")
     t.set(5, 54, 5, "minecraft:sea_lantern")
     t.set(5, 55, 5, "minecraft:lantern", {"hanging": "true"})
     box(t, 1, 58, 1, 9, 58, 9, "minecraft:dark_oak_planks")
@@ -802,9 +805,9 @@ def make_harbor_ship_piece(kind):
         cz = sz // 2
         # 船尾台座。結末器は置かず、後続Issueが使う台形だけを残す。
         # 船軸でstern側（local zが小さい側）へ寄せる。cz+側へ置くとbow側へ逆転する。
-        box(t, cx - 2, 9, cz - 8, cx + 2, 9, cz - 4, "minecraft:stone_bricks")
-        box(t, cx - 1, 10, cz - 7, cx + 1, 10, cz - 5, "minecraft:mossy_stone_bricks")
-        t.set(cx, 11, cz - 6, "minecraft:sea_lantern")
+        box(t, cx - 2, 9, cz - 5, cx + 2, 9, cz - 1, "minecraft:stone_bricks")
+        box(t, cx - 1, 10, cz - 4, cx + 1, 10, cz - 2, "minecraft:mossy_stone_bricks")
+        t.set(cx, 11, cz - 3, "minecraft:sea_lantern")
     if kind == "harbor_ship_bow":
         # 灯台側から船腹へ入る乗船口。斜め船軸へ沿って1段ずつ甲板へ上がる。
         for x in range(sx):

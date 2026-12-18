@@ -458,7 +458,7 @@ public final class Vs53UnreadHarborStructureVerification {
                 }
             }
             check.expect(doorOpen, "灯台西口が開いている");
-            check.expect(canWalkInTemplate("harbor_lighthouse", new BlockPos(0, 0, 5), new BlockPos(4, 0, 5)),
+            check.expect(canWalkInTemplate("harbor_lighthouse", new BlockPos(0, 0, 5), new BlockPos(4, 53, 5)),
                     "灯台西口から螺旋階段を経て灯室まで到達できる");
             int[][] ring = {
                     {2, 2}, {3, 2}, {4, 2}, {5, 2}, {6, 2}, {7, 2}, {8, 2}, {8, 3}, {8, 4}, {8, 5}, {8, 6}, {8, 7}, {8, 8},
@@ -529,7 +529,7 @@ public final class Vs53UnreadHarborStructureVerification {
             long targetColumn = packColumn(target.getX(), target.getZ());
             while (!queue.isEmpty()) {
                 WalkNode node = queue.removeFirst();
-                if (packColumn(node.x(), node.z()) == targetColumn) {
+                if (packColumn(node.x(), node.z()) == targetColumn && Math.abs(node.y() - target.getY()) <= 1) {
                     return true;
                 }
                 for (int dx = -1; dx <= 1; dx++) {
@@ -677,7 +677,7 @@ public final class Vs53UnreadHarborStructureVerification {
                     "座礁船の甲板arenaへ乗船口から到達できる");
             check.expect(canWalkAcrossShip(anchorBlockPos("ship_boarding_point"), anchorBlockPos("ship_cargo_room")),
                     "座礁船の貨物室へ乗船口から到達できる");
-            check.expect(canWalkAcrossShip(anchorBlockPos("ship_boarding_point"), origin("harbor_ship_stern").offset(14, 0, 9)),
+            check.expect(canWalkAcrossShip(anchorBlockPos("ship_boarding_point"), origin("harbor_ship_stern").offset(14, 9, 12)),
                     "座礁船の船尾台座へ乗船口から到達できる");
         }
 
