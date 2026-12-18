@@ -290,6 +290,13 @@ public final class Vs55LetterFogVerification {
             check.expect(!LetterOpeningService.hasSessionForVerification(opener, cargo1.getUUID()),
                     "体力減少へ留まらないdamage eventでも開封が中断される");
 
+            boolean deathStarted = LetterOpeningService.tryStart(opener, cargo1);
+            opener.setHealth(0.0F);
+            LetterOpeningService.onPlayerTick(new PlayerTickEvent.Post(opener));
+            boolean deathInterrupted = !LetterOpeningService.hasSessionForVerification(opener, cargo1.getUUID());
+            opener.setHealth(opener.getMaxHealth());
+            check.expect(deathStarted && deathInterrupted, "開封中に死亡するとserver側sessionが中断される");
+
             boolean firstTarget = LetterOpeningService.tryStart(opener, cargo1);
             boolean secondTarget = LetterOpeningService.tryStart(opener, cargo2);
             check.expect(firstTarget && secondTarget
@@ -408,6 +415,25 @@ public final class Vs55LetterFogVerification {
             check.expect(mob instanceof net.minecraft.world.entity.monster.Enemy
                             && mobRule != null && mobRule.contactDamage() == 2.0D,
                     "飛行個体はEnemyとして既存の没腐戦闘補正へ乗り接触2HPをデータへ持つ");
+            double contactDamage = -1.0D;
+            if (mob != null) {
+                ServerPlayer contactVictim = VerificationPlayers.realPlayer(level, UUID.randomUUID(), "vs55_contact_victim");
+                contactVictim.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                contactVictim.getAbilities().invulnerable = false;
+                contactVictim.setHealth(contactVictim.getMaxHealth());
+                VerificationWorld.clearInvulnerability(contactVictim);
+                contactVictim.setPos(mob.getX(), mob.getY(), mob.getZ());
+                level.addNewPlayer(contactVictim);
+                float contactHealthBefore = contactVictim.getHealth();
+                try {
+                    mob.tick();
+                    contactDamage = contactHealthBefore - contactVictim.getHealth();
+                } finally {
+                    level.removePlayerImmediately(contactVictim, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+                }
+            }
+            check.expect(contactDamage >= 1.99D && contactDamage <= 2.01D,
+                    "飛行個体の接触は没腐度0の生存playerへ実効2HPを与える damage=" + contactDamage);
             boolean paperDrop = false;
             boolean paperOrigin = false;
             for (int attempt = 0; attempt < 12 && !paperDrop; attempt++) {
