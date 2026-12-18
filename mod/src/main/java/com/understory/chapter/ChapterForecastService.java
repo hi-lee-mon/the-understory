@@ -174,6 +174,14 @@ public final class ChapterForecastService {
                 continue;
             }
             String placementId = entry.getKey().toString();
+            if ("sealed_letter".equals(placement.type())) {
+                // sealed_letterの表示itemはunread_letterだが、開封して得る有限sourceはdelivered_letter。
+                // 素直なitem一致へ流すとunread_letterを誤計上するため、ここで成果itemへ写す。
+                if ("understory:delivered_letter".equals(itemId) && directMaterialSourceAvailable(player, placementId, placement)) {
+                    return true;
+                }
+                continue;
+            }
             if (itemId.equals(placement.itemId()) && directMaterialSourceAvailable(player, placementId, placement)) {
                 return true;
             }
@@ -181,7 +189,8 @@ public final class ChapterForecastService {
                 return true;
             }
         }
-        return false;
+        return com.understory.letter.UnreadHarborFogService.CHAPTER_ID.equals(chapterId)
+                && com.understory.letter.UnreadHarborFogService.renewableMaterialAvailable(player.server, itemId);
     }
 
     private static boolean directMaterialSourceAvailable(

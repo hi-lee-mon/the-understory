@@ -59,6 +59,10 @@ public final class UnderstoryNetwork {
                 EdgeCompassTargetPayload.TYPE,
                 EdgeCompassTargetPayload.STREAM_CODEC,
                 (payload, context) -> com.understory.client.EdgeCompassClientState.handlePayload(payload));
+        registrar.playToClient(
+                FogCellSyncPayload.TYPE,
+                FogCellSyncPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> com.understory.client.UnreadHarborFogClientState.handlePayload(payload)));
         registrar.playToServer(
                 SelectEndingPayload.TYPE,
                 SelectEndingPayload.STREAM_CODEC,

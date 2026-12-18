@@ -174,7 +174,7 @@ public final class TransferFxClient {
                 : Level.OVERWORLD;
     }
 
-    private static boolean active() {
+    public static boolean active() {
         return activeUntil >= 0L && clientTick <= activeUntil;
     }
 

@@ -1,0 +1,112 @@
+package com.understory.letter;
+
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+
+/** C2-04：読まれなかった港の共有霧cell正本。個人霧状態は作らない。 */
+public class UnreadHarborFogData extends SavedData {
+    public static final int CURRENT_SCHEMA_VERSION = 1;
+    public static final String DATA_NAME = "understory_unread_harbor_fog";
+
+    private int schemaVersion = CURRENT_SCHEMA_VERSION;
+    private boolean initialized;
+    private boolean allCleared;
+    private final Set<Long> clearedCells = new HashSet<>();
+
+    public static UnreadHarborFogData create() {
+        return new UnreadHarborFogData();
+    }
+
+    public static UnreadHarborFogData load(CompoundTag tag, HolderLookup.Provider registries) {
+        UnreadHarborFogData data = new UnreadHarborFogData();
+        int loadedVersion = tag.contains("schema_version") ? tag.getInt("schema_version") : 1;
+        data.schemaVersion = Math.max(loadedVersion, CURRENT_SCHEMA_VERSION);
+        data.initialized = tag.getBoolean("initialized");
+        data.allCleared = tag.getBoolean("all_cleared");
+        ListTag rows = tag.getList("cleared_cells", Tag.TAG_COMPOUND);
+        for (int i = 0; i < rows.size(); i++) {
+            CompoundTag row = rows.getCompound(i);
+            if (!row.contains("cell_x") || !row.contains("cell_z")) {
+                continue;
+            }
+            data.clearedCells.add(key(row.getInt("cell_x"), row.getInt("cell_z")));
+        }
+        return data;
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.putInt("schema_version", schemaVersion);
+        tag.putBoolean("initialized", initialized);
+        tag.putBoolean("all_cleared", allCleared);
+        ListTag rows = new ListTag();
+        for (long cellKey : clearedCells) {
+            CompoundTag row = new CompoundTag();
+            row.putInt("cell_x", cellX(cellKey));
+            row.putInt("cell_z", cellZ(cellKey));
+            rows.add(row);
+        }
+        tag.put("cleared_cells", rows);
+        return tag;
+    }
+
+    public static long key(int cellX, int cellZ) {
+        return ((long) cellX << 32) | (cellZ & 0xFFFFFFFFL);
+    }
+
+    public static int cellX(long key) {
+        return (int) (key >> 32);
+    }
+
+    public static int cellZ(long key) {
+        return (int) key;
+    }
+
+    public boolean initialized() {
+        return initialized;
+    }
+
+    public void setInitialized(boolean initialized) {
+        this.initialized = initialized;
+        setDirty();
+    }
+
+    public boolean allCleared() {
+        return allCleared;
+    }
+
+    public void setAllCleared(boolean allCleared) {
+        this.allCleared = allCleared;
+        setDirty();
+    }
+
+    public boolean isCleared(int cellX, int cellZ) {
+        return allCleared || clearedCells.contains(key(cellX, cellZ));
+    }
+
+    public boolean markCleared(int cellX, int cellZ) {
+        if (allCleared) {
+            return false;
+        }
+        boolean added = clearedCells.add(key(cellX, cellZ));
+        if (added) {
+            setDirty();
+        }
+        return added;
+    }
+
+    public Set<Long> clearedCellsView() {
+        return Collections.unmodifiableSet(clearedCells);
+    }
+
+    public static Factory<UnreadHarborFogData> factory() {
+        return new Factory<>(UnreadHarborFogData::create, UnreadHarborFogData::load);
+    }
+}

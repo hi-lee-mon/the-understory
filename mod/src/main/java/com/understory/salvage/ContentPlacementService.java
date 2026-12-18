@@ -162,6 +162,7 @@ public final class ContentPlacementService {
             case "loot_chest", "npc" -> 1;
             case "moonlight_streak", "molder_root", "waiting_beast" -> 2;
             case "environment_text" -> 3;
+            case "sealed_letter" -> 4;
             case "salvage_object" -> 4;
             default -> 9;
         };
@@ -173,7 +174,7 @@ public final class ContentPlacementService {
     }
 
     private static boolean shouldHandle(ServerLevel level, PlacementDefinition placement) {
-        if (!Set.of("salvage_object", "environment_text", "structure", "npc", "loot_chest",
+        if (!Set.of("salvage_object", "sealed_letter", "environment_text", "structure", "npc", "loot_chest",
                 "moonlight_streak", "molder_root", "waiting_beast").contains(placement.type())) {
             return false;
         }
@@ -285,6 +286,9 @@ public final class ContentPlacementService {
         if ("waiting_beast".equals(placement.type())) {
             return com.understory.moonlight.MoonlightEnvironmentService.materializeBeast(level, placementId, pos, state, legacyPos);
         }
+        if ("sealed_letter".equals(placement.type())) {
+            return materializeSealedLetter(level, placementId, pos, searchArea, legacyPos, state);
+        }
         boolean sharedTerminal = (SalvageObjectData.WORLD_UNIQUE.equals(placement.layer()) || SalvageObjectData.SHARED_ORIGIN.equals(placement.layer()))
                 && state.isTaken(placementId);
         boolean individualTerminal = false;
@@ -345,6 +349,70 @@ public final class ContentPlacementService {
         PersistentEntityLifecycleService.defer(level, lifecycleKey, searchArea, blockPos(pos),
                 () -> materializeCurrentSalvageObject(level, placementId, legacyPos));
         return true;
+    }
+
+    /** C2-04：authored探索手紙はpersonal_instanceのまま永続表示し、取得者だけclient trackingから外す。 */
+    private static boolean materializeSealedLetter(
+            ServerLevel level,
+            String placementId,
+            Position pos,
+            PersistentEntityLifecycleService.SearchArea searchArea,
+            Position legacyPos,
+            ContentPlacementData state) {
+        String lifecycleKey = sealedLetterLifecycleKey(placementId);
+        PersistentEntityLifecycleService.Resolution<com.understory.letter.SealedLetterEntity> resolution = PersistentEntityLifecycleService.reconcile(
+                level,
+                com.understory.letter.SealedLetterEntity.class,
+                searchArea,
+                entity -> placementId.equals(entity.placementId()) && entity.isAuthoredPersonal(),
+                true,
+                state.isMaterialized(placementId),
+                () -> new com.understory.letter.SealedLetterEntity(com.understory.foreign.UnderstoryEntities.SEALED_LETTER.get(), level),
+                entity -> {
+                    entity.configureAuthored(placementId);
+                    BlockPos seated = seatSalvageObjectPosition(level, blockPos(pos));
+                    entity.setPos(seated.getX() + 0.5D, seated.getY(), seated.getZ() + 0.5D);
+                });
+        if (resolution.action() == PersistentEntityLifecycleService.LifecycleAction.DEFERRED_UNLOADED) {
+            PersistentEntityLifecycleService.defer(level, lifecycleKey, searchArea, blockPos(pos),
+                    () -> materializeCurrentSealedLetter(level, placementId, legacyPos));
+            return true;
+        }
+        if (resolution.presentOrDeferred()) {
+            state.markMaterialized(placementId, PLACEMENT_SCHEMA_VERSION);
+            if (!resolution.scan().sectionsLoaded()) {
+                PersistentEntityLifecycleService.defer(level, lifecycleKey, searchArea, blockPos(pos),
+                        () -> materializeCurrentSealedLetter(level, placementId, legacyPos));
+            } else {
+                PersistentEntityLifecycleService.clearDeferred(level, lifecycleKey);
+            }
+            return true;
+        }
+        PersistentEntityLifecycleService.defer(level, lifecycleKey, searchArea, blockPos(pos),
+                () -> materializeCurrentSealedLetter(level, placementId, legacyPos));
+        return true;
+    }
+
+    private static void materializeCurrentSealedLetter(ServerLevel level, String placementId, Position legacyPos) {
+        ResourceLocation placementKey = ResourceLocation.tryParse(placementId);
+        PlacementDefinition current = placementKey == null ? null : UnderstoryContentManager.placements().get(placementKey);
+        boolean usable = current != null
+                && "sealed_letter".equals(current.type())
+                && shouldHandle(level, current);
+        Optional<Position> currentPos = usable ? resolvePosition(current) : Optional.empty();
+        if (!usable || currentPos.isEmpty()) {
+            PersistentEntityLifecycleService.clearDeferred(level, sealedLetterLifecycleKey(placementId));
+            return;
+        }
+        PersistentEntityLifecycleService.SearchArea auditArea = salvageSearchArea(currentPos.get());
+        if (!currentPos.get().equals(legacyPos)) {
+            auditArea = PersistentEntityLifecycleService.SearchArea.union(auditArea, salvageSearchArea(legacyPos));
+        }
+        materialize(level, placementId, current, currentPos.get(), auditArea, legacyPos);
+    }
+
+    private static String sealedLetterLifecycleKey(String placementId) {
+        return "sealed_letter:" + placementId;
     }
 
     private static void configureSalvageEntity(SalvageObjectEntity entity, String placementId, PlacementDefinition placement) {

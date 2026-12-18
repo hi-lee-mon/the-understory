@@ -33,6 +33,7 @@ public class UnderstoryClient {
         NeoForge.EVENT_BUS.addListener(TransferFxClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(TransferFxClient::onComputeFov);
         NeoForge.EVENT_BUS.addListener(TransferFxClient::onRenderFog);
+        NeoForge.EVENT_BUS.addListener(UnreadHarborFogClientState::onRenderFog);
         NeoForge.EVENT_BUS.addListener(TransferFxClient::onRenderGui);
         NeoForge.EVENT_BUS.addListener(BookReadingClientHooks::onScreenClosing);
         NeoForge.EVENT_BUS.addListener(MeasurementClientState::onScreenClosing);
@@ -42,6 +43,7 @@ public class UnderstoryClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.understory.transfer.PortableContainerCapacitySync.clearClient());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> EdgeCompassClientState.clear());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientPerfSampler.clear());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> UnreadHarborFogClientState.reset());
         NeoForge.EVENT_BUS.addListener(ClientPerfSampler::onClientTick);
         NeoForge.EVENT_BUS.addListener(ClientPerfSampler::onRenderFrame);
         modEventBus.addListener(UnderstoryClient::onClientSetup);
@@ -104,6 +106,28 @@ public class UnderstoryClient {
         event.registerEntityRenderer(UnderstoryEntities.MOLDER_MASS.get(), MolderMassRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.WAITING_BEAST.get(), WaitingBeastRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.MOON_WOLF.get(), MoonWolfGeoRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.SEALED_LETTER.get(), SealedLetterRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.UNREAD_CHARACTER.get(),
+                context -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context, 0.78F, false));
+    }
+
+    /** C2-04：静止手紙は床へ落ちた紙片として flat に見せる。mob由来変換でも同じ見た目を保つ。 */
+    public static class SealedLetterRenderer extends DisplayRenderer.ItemDisplayRenderer {
+        public SealedLetterRenderer(EntityRendererProvider.Context context) {
+            super(context);
+        }
+
+        @Override
+        public void render(net.minecraft.world.entity.Display.ItemDisplay entity, float entityYaw, float partialTicks,
+                           com.mojang.blaze3d.vertex.PoseStack poseStack,
+                           net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight) {
+            poseStack.pushPose();
+            poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0F - entityYaw));
+            poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90.0F));
+            poseStack.translate(0.0, -0.08, 0.0);
+            super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+            poseStack.popPose();
+        }
     }
 
     /** VS-16：拾得物はバニラ ItemDisplayRenderer を使い、個別層の可視性はサーバー側 broadcast 制御で絞る。 */

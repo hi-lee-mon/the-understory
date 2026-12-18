@@ -30,7 +30,7 @@ CATEGORIES = {"fragment", "graffiti", "kehan_cp", "kehan_side", "material", "tre
 TRIGGER_TYPES = {"domain_hook", "anchor_proximity"}
 LAYERS = {"individual", "shared"}
 SOUND_LAYERS = {"ui", "world", "event", "ambient", "mob", "music"}
-OWNERS = {"hg0107d", "hg0107e"}
+OWNERS = {"hg0107d", "hg0107e", "c204"}
 HG0107D_IDS = {
     "M-OP1", "M-OP2",
     *(f"M-00-{i}" for i in range(1, 9)),
@@ -129,10 +129,14 @@ def validate_triggers(errors: list[str]) -> tuple[dict[str, dict], list[str]]:
     unknown = sorted(set(rows) - set(canonical))
     if missing:
         errors.append(f"trigger tableにdocs/40 §1.3のM-IDが不足しています: {missing}")
-    if unknown:
-        errors.append(f"trigger tableにdocs/40 §1.3へない未知M-IDがあります: {unknown}")
-    if canonical and len(rows) != 26:
-        errors.append(f"trigger tableは26件である必要があります count={len(rows)}")
+    disallowed_unknown = sorted(
+        moment_id for moment_id in unknown
+        if not (re.fullmatch(r"M-\d{2}-\d+", moment_id) and rows[moment_id].get("owner") == "c204")
+    )
+    if disallowed_unknown:
+        errors.append(f"trigger tableにdocs/40 §1.3へない未知M-IDがあります: {disallowed_unknown}")
+    if canonical and len(rows) < 26:
+        errors.append(f"trigger tableは少なくとも26件である必要があります count={len(rows)}")
     return rows, canonical
 
 

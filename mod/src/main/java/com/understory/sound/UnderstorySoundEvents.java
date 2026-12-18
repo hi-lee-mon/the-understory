@@ -51,6 +51,7 @@ public final class UnderstorySoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_FORGE_FINAL = register("event.forge.final");
     public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_RESCUE_RETURN = register("event.rescue.return");
     public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_SILENCE_DOME = register("event.silence.dome");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_LETTER_PEEL = register("event.letter.peel");
 
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WAVE_RASPY_BED = register("ambient.wave_raspy.bed");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_FOREST_MOON_BED = register("ambient.forest_moon.bed");
@@ -61,6 +62,7 @@ public final class UnderstorySoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> MOB_BEAST_GROWL = register("mob.beast.growl");
     public static final DeferredHolder<SoundEvent, SoundEvent> MOB_WOLF_HOWL = register("mob.wolf.howl");
     public static final DeferredHolder<SoundEvent, SoundEvent> MOB_SONGSTRESS_ATTACK = register("mob.songstress.attack");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MOB_LETTERS_SWARM = register("mob.letters.swarm");
 
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_AMB_00 = register("music.amb.00");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_THEME_01 = register("music.theme.01");

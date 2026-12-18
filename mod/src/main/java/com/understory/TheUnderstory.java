@@ -226,6 +226,14 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs52UnreadHarborTerrainVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs53UnreadHarborStructureVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs54Chapter2ContentDeliveryVerification::onServerStarted);
+        // C2-04：開封・共有霧cell・読まれなかった文字
+        NeoForge.EVENT_BUS.addListener(com.understory.letter.LetterOpeningService::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.letter.LetterOpeningService::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(com.understory.letter.UnreadHarborFogService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.letter.UnreadHarborFogService::onPlayerLoggedIn);
+        NeoForge.EVENT_BUS.addListener(com.understory.letter.UnreadHarborFogService::onPlayerChangedDimension);
+        NeoForge.EVENT_BUS.addListener(com.understory.letter.UnreadCharacterSwarmService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.letter.UnreadCharacterSwarmService::onServerStopping);
         // S2-02：個人没腐度経済・住人敵対化・素材の精
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerLoggedIn);

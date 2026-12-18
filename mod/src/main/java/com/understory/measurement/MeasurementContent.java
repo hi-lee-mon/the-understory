@@ -163,7 +163,7 @@ public final class MeasurementContent {
 
             List<MomentTrigger> implemented = new ArrayList<>();
             for (MomentTrigger trigger : triggers.values()) {
-                if ("hg0107d".equals(trigger.owner()) || "hg0107e".equals(trigger.owner())) {
+                if ("hg0107d".equals(trigger.owner()) || "hg0107e".equals(trigger.owner()) || "c204".equals(trigger.owner())) {
                     implemented.add(trigger);
                 }
             }
