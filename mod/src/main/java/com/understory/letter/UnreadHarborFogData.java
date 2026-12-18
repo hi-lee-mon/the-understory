@@ -1,5 +1,6 @@
 package com.understory.letter;
 
+import com.understory.save.UnknownTagFields;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -19,6 +20,9 @@ public class UnreadHarborFogData extends SavedData {
     private boolean initialized;
     private boolean allCleared;
     private final Set<Long> clearedCells = new HashSet<>();
+    private UnknownTagFields unknownFields = UnknownTagFields.empty();
+
+    private static final Set<String> ROOT_KEYS = Set.of("schema_version", "initialized", "all_cleared", "cleared_cells");
 
     public static UnreadHarborFogData create() {
         return new UnreadHarborFogData();
@@ -26,6 +30,7 @@ public class UnreadHarborFogData extends SavedData {
 
     public static UnreadHarborFogData load(CompoundTag tag, HolderLookup.Provider registries) {
         UnreadHarborFogData data = new UnreadHarborFogData();
+        data.unknownFields = UnknownTagFields.capture(tag, ROOT_KEYS);
         int loadedVersion = tag.contains("schema_version") ? tag.getInt("schema_version") : 1;
         data.schemaVersion = Math.max(loadedVersion, CURRENT_SCHEMA_VERSION);
         data.initialized = tag.getBoolean("initialized");
@@ -54,6 +59,7 @@ public class UnreadHarborFogData extends SavedData {
             rows.add(row);
         }
         tag.put("cleared_cells", rows);
+        unknownFields.mergeInto(tag);
         return tag;
     }
 
@@ -102,8 +108,24 @@ public class UnreadHarborFogData extends SavedData {
         return added;
     }
 
+    public int schemaVersionForVerification() {
+        return schemaVersion;
+    }
+
     public Set<Long> clearedCellsView() {
         return Collections.unmodifiableSet(clearedCells);
+    }
+
+    /** 検証worldを検査前の状態へ戻すためのrestore。本番schema migrationではloadだけを使う。 */
+    public void restoreFrom(CompoundTag tag, HolderLookup.Provider registries) {
+        UnreadHarborFogData snapshot = load(tag, registries);
+        schemaVersion = snapshot.schemaVersion;
+        initialized = snapshot.initialized;
+        allCleared = snapshot.allCleared;
+        unknownFields = snapshot.unknownFields;
+        clearedCells.clear();
+        clearedCells.addAll(snapshot.clearedCells);
+        setDirty();
     }
 
     public static Factory<UnreadHarborFogData> factory() {

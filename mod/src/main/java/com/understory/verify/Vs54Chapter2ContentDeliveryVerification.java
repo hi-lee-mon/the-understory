@@ -157,8 +157,9 @@ public final class Vs54Chapter2ContentDeliveryVerification {
             long environment = rows.stream().filter(row -> "environment_text".equals(row.getValue().type())).count();
             long chests = rows.stream().filter(row -> "loot_chest".equals(row.getValue().type())).count();
             long structures = rows.stream().filter(row -> "structure".equals(row.getValue().type())).count();
-            check.expect(rows.size() == 77 && salvage == 41 && environment == 17 && chests == 7 && structures == 12,
-                    "配置表: 構造12・拾得物41・環境文字17・宝箱7の計77件になる");
+            long sealedLetters = rows.stream().filter(row -> "sealed_letter".equals(row.getValue().type())).count();
+            check.expect(rows.size() == 81 && salvage == 41 && environment == 17 && chests == 7 && structures == 12 && sealedLetters == 4,
+                    "配置表: 構造12・拾得物41・環境文字17・宝箱7・開封手紙4の計81件になる");
             long personalLore = rows.stream()
                     .filter(row -> "salvage_object".equals(row.getValue().type()))
                     .filter(row -> row.getValue().lorePageId().isPresent())

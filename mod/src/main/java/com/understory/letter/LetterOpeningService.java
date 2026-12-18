@@ -118,9 +118,11 @@ public final class LetterOpeningService {
         }
 
         giveOrDrop(player, Chapter2LetterItems.deliveredLetter());
-        double unansweredChance = unansweredChance(player);
-        if (player.getRandom().nextDouble() < unansweredChance) {
-            giveOrDrop(player, Chapter2LetterItems.unansweredLetter());
+        if (letter.isMobShared()) {
+            double unansweredChance = unansweredChance(player);
+            if (player.getRandom().nextDouble() < unansweredChance) {
+                giveOrDrop(player, Chapter2LetterItems.unansweredLetter());
+            }
         }
         UnreadHarborFogService.clearAround(player, letter.blockPosition());
         MeasurementGameplayService.fireMomentsForHook(player, "chapter02_letter_opened");

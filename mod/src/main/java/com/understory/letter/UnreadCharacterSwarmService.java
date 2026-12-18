@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -22,6 +23,12 @@ public final class UnreadCharacterSwarmService {
     private static final Map<MinecraftServer, Map<String, Long>> LAST_SPAWN_BY_ZONE = new HashMap<>();
 
     private UnreadCharacterSwarmService() {
+    }
+
+    /** 群体湧きの gate 条件。VS-55がtickを待たず locked/unlocked 境界を確認する。 */
+    public static boolean spawningAllowed(MinecraftServer server) {
+        return UnreadHarborFogService.rule() != null
+                && UnreadHarborFogService.MODE_ACTIVE.equals(UnreadHarborFogService.mode(server));
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {
@@ -70,7 +77,7 @@ public final class UnreadCharacterSwarmService {
         }
         int degree = maxNearbyDegree(level, center, rule.mob().scanRadius());
         int size = groupSize(rule.mob(), density, degree, level.random.nextInt(Integer.MAX_VALUE));
-        spawnGroup(level, zone, center, size, degree >= 5);
+        spawnGroup(level, zone, center, size, degree >= 5, rule.mob());
         LAST_SPAWN_BY_ZONE.get(server).put(zone.id(), now);
     }
 
@@ -94,7 +101,7 @@ public final class UnreadCharacterSwarmService {
         return Math.max(mob.groupMin(), size);
     }
 
-    private static void spawnGroup(ServerLevel level, ChapterFogRulesDefinition.FogSpawnZone zone, BlockPos center, int size, boolean moldered) {
+    private static void spawnGroup(ServerLevel level, ChapterFogRulesDefinition.FogSpawnZone zone, BlockPos center, int size, boolean moldered, ChapterFogRulesDefinition.FogMob mobRule) {
         String groupId = zone.id() + ":" + level.getGameTime();
         for (int i = 0; i < size; i++) {
             UnreadCharacterEntity entity = new UnreadCharacterEntity(UnderstoryEntities.UNREAD_CHARACTER.get(), level);
@@ -102,6 +109,10 @@ public final class UnreadCharacterSwarmService {
             double oy = level.random.nextDouble() * 1.4D;
             double oz = (level.random.nextDouble() - 0.5D) * 4.0D;
             entity.setPos(center.getX() + 0.5D + ox, center.getY() + oy, center.getZ() + 0.5D + oz);
+            if (entity.getAttribute(Attributes.MAX_HEALTH) != null) {
+                entity.getAttribute(Attributes.MAX_HEALTH).setBaseValue(mobRule.hp());
+                entity.setHealth((float) mobRule.hp());
+            }
             entity.configureGroup(zone.id(), groupId, moldered);
             level.addFreshEntity(entity);
         }
@@ -234,7 +245,7 @@ public final class UnreadCharacterSwarmService {
             }
             BlockPos center = zoneCenter(zone, 67);
             int count = Math.max(1, size);
-            spawnGroup(level, zone, center, count, moldered);
+            spawnGroup(level, zone, center, count, moldered, rule.mob());
             return count;
         }
         return 0;

@@ -175,14 +175,12 @@ public final class ChapterForecastService {
             }
             String placementId = entry.getKey().toString();
             if ("sealed_letter".equals(placement.type())) {
-                // sealed_letterの表示itemはunread_letterだが、開封して得る有限sourceはdelivered_letter。
-                // 素直なitem一致へ流すとunread_letterを誤計上するため、ここで成果itemへ写す。
-                if ("understory:delivered_letter".equals(itemId) && directMaterialSourceAvailable(player, placementId, placement)) {
+                if (placementYieldsMaterialSource(placement, itemId) && directMaterialSourceAvailable(player, placementId, placement)) {
                     return true;
                 }
                 continue;
             }
-            if (itemId.equals(placement.itemId()) && directMaterialSourceAvailable(player, placementId, placement)) {
+            if (placementYieldsMaterialSource(placement, itemId) && directMaterialSourceAvailable(player, placementId, placement)) {
                 return true;
             }
             if (lootChestSourceAvailable(player, placementId, placement, itemId)) {
@@ -191,6 +189,14 @@ public final class ChapterForecastService {
         }
         return com.understory.letter.UnreadHarborFogService.CHAPTER_ID.equals(chapterId)
                 && com.understory.letter.UnreadHarborFogService.renewableMaterialAvailable(player.server, itemId);
+    }
+
+    /** sealed_letterの表示itemと開封成果を分けるpure判定。VS-55がforecastの誤計上境界を直接検証する。 */
+    public static boolean placementYieldsMaterialSource(ContentDefinitions.PlacementDefinition placement, String itemId) {
+        if ("sealed_letter".equals(placement.type())) {
+            return "understory:delivered_letter".equals(itemId);
+        }
+        return itemId.equals(placement.itemId());
     }
 
     private static boolean directMaterialSourceAvailable(

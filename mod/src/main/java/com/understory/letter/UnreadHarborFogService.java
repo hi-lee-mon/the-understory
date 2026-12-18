@@ -15,7 +15,10 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /** C2-04：第2章霧cellの共有状態・同期・開封連動。 */
 public final class UnreadHarborFogService {
@@ -23,6 +26,7 @@ public final class UnreadHarborFogService {
     public static final String MODE_LOCKED = "locked";
     public static final String MODE_ACTIVE = "active";
     public static final String MODE_CLEARED = "cleared";
+    private static final Map<MinecraftServer, Map<UUID, Long>> LAST_SYNCED_CELL = new HashMap<>();
 
     private UnreadHarborFogService() {
     }
@@ -62,13 +66,40 @@ public final class UnreadHarborFogService {
             initializeInitialClearCells(server, rule);
             syncAll(server, rule);
         }
+        syncCellCrossings(server, rule);
         if (event.getServer().getTickCount() % 40 == 0) {
             syncAll(server, rule);
         }
     }
 
+    public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
+        LAST_SYNCED_CELL.remove(event.getServer());
+    }
+
+    /** cell境界を跨いだ瞬間の見え切替を最大20tick遅延へ抑える。定期同期はそのfallback。 */
+    private static void syncCellCrossings(MinecraftServer server, ChapterFogRulesDefinition.FogChapter rule) {
+        ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (level == null) {
+            return;
+        }
+        Map<UUID, Long> lastCells = LAST_SYNCED_CELL.computeIfAbsent(server, unused -> new HashMap<>());
+        for (ServerPlayer player : level.players()) {
+            long cellKey = UnreadHarborFogData.key(
+                    UnreadHarborFogMath.cellCoord(player.blockPosition().getX(), rule.cellSize()),
+                    UnreadHarborFogMath.cellCoord(player.blockPosition().getZ(), rule.cellSize()));
+            Long previous = lastCells.get(player.getUUID());
+            if (previous != null && previous != cellKey) {
+                sendSync(player, rule);
+            }
+        }
+    }
+
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            Map<UUID, Long> lastCells = LAST_SYNCED_CELL.get(player.server);
+            if (lastCells != null) {
+                lastCells.remove(player.getUUID());
+            }
             sendSync(player);
         }
     }
@@ -224,6 +255,8 @@ public final class UnreadHarborFogService {
                 mode(player.server),
                 rule.cellSize(),
                 cells));
+        LAST_SYNCED_CELL.computeIfAbsent(player.server, unused -> new HashMap<>())
+                .put(player.getUUID(), UnreadHarborFogData.key(centerX, centerZ));
     }
 
     /** VS-55からtick待ちなしで初期化経路を測る入口。 */
