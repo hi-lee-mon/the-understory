@@ -153,7 +153,9 @@ public final class ChapterAffinityService {
         String prefix = destinationId + SLOT_SEPARATOR;
         for (OriginDeliveryData.DeliveryRecord record : data.recordsForOwner(owner)) {
             if (record.destination != null && record.destination.startsWith(prefix) && (!activeOnly || isActive(record))) {
-                count += Math.max(1, record.activeMemoryCount);
+                // slot巡回は「配達record何件目か」で決める。物品stackの個数まで数えると、
+                // 同じ重み付けが紙16枚の1回へ過剰に傾く。
+                count++;
             }
         }
         return count;

@@ -739,6 +739,9 @@ public final class OriginDeliveryService {
     }
 
     private static boolean isAffinityPositionFree(ServerLevel level, BlockPos pos) {
+        if (!level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
+            return false;
+        }
         if (!level.isEmptyBlock(pos) && !level.getBlockState(pos).canBeReplaced()) {
             return false;
         }

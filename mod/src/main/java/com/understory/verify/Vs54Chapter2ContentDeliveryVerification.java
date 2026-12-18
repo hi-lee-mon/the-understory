@@ -204,6 +204,11 @@ public final class Vs54Chapter2ContentDeliveryVerification {
                             && destination.slots().stream().anyMatch(slot -> "warehouse_rear".equals(slot.id()) && slot.guaranteeFirst())
                             && destination.slots().stream().anyMatch(slot -> "cargo_mountain".equals(slot.id()) && slot.maxPerOwner() == 1),
                     "章アフィニティは本/紙/手紙を第2章の8slotへデータ駆動で送る");
+            check.expect(com.understory.trashbin.L1TrashBinService.usesOriginDelivery(
+                            new ItemStack(Items.PAPER, 1), com.understory.discard.DiscardSiteService.DiscardObjectKind.GARBAGE)
+                            && CH02.equals(com.understory.trashbin.L1TrashBinService.chapterAffinity(
+                                    new ItemStack(Items.PAPER, 1), com.understory.discard.DiscardSiteService.DiscardObjectKind.GARBAGE)),
+                    "素の紙も章アフィニティでは統計と配達の対象へ揃う");
         }
 
         private void verifyLockedSuppressionAndResponses() {
@@ -224,7 +229,23 @@ public final class Vs54Chapter2ContentDeliveryVerification {
             check.expect(!ContentPlacementService.materialize(level, CHEST, chestPlacement, chestPos),
                     "locked中は宝箱をmaterializeしない");
 
+            String autoId = "understory:chapter02/unread_harbor/tx02_f02";
+            ContentDefinitions.PlacementDefinition autoPlacement = placement(autoId);
+            Position autoPos = ContentPlacementService.resolvePosition(autoPlacement).orElseThrow();
+            loadChunksAround(autoPos);
+            ContentPlacementService.processPending(server);
+            boolean absentWhileLocked = VerificationWorld.findSalvageObject(
+                    level, autoId, new AABB(blockPos(autoPos)).inflate(4.0D, 4.0D, 4.0D)) == null;
+            bindChapter(CH01);
+            ContentPlacementService.processGateWaitingForVerification(server);
+            ContentPlacementService.processPending(server);
+            SalvageObjectEntity autoActivated = VerificationWorld.findSalvageObject(
+                    level, autoId, new AABB(blockPos(autoPos)).inflate(4.0D, 4.0D, 4.0D));
+            check.expect(absentWhileLocked && autoActivated != null,
+                    "unlock時に読込済chunkのgate待ちcontentが再入場なしでactivateする");
+
             // 旧saveや検証操作で残った実体/宝箱への応答だけを再現する。materialize自体は上で拒否済み。
+            resetChapterRecords();
             bindChapter(CH01);
             ContentPlacementService.materialize(level, END1, endPlacement, endPos);
             ContentPlacementService.materialize(level, CHEST, chestPlacement, chestPos);

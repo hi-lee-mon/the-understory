@@ -214,6 +214,11 @@ public final class ContentPlacementService {
     }
 
     /** locked中に読込済だった配置を、共有結末recordのunlock後に再入場なしでactivateする。 */
+    /** VS-54がtick待ちなしで同じunlock経路を検証するための入口。 */
+    public static void processGateWaitingForVerification(MinecraftServer server) {
+        processGateWaiting(server);
+    }
+
     private static void processGateWaiting(MinecraftServer server) {
         Set<String> waiting = GATE_WAITING.get(server);
         if (waiting == null || waiting.isEmpty()) {
@@ -238,7 +243,11 @@ public final class ContentPlacementService {
             }
             Position pos = resolved.get();
             if (!isGateSuppressed(level, placement, pos)) {
-                queueMaterialization(level, placementId, new ChunkPos(pos.x() >> 4, pos.z() >> 4));
+                // unlock時点で読めているchunkだけ即時activateする。いったんunloadされた配置は、
+                // 次回chunk load時に通常経路が同じ判定を通すので、ここで強制生成しない。
+                if (level.hasChunk(pos.x() >> 4, pos.z() >> 4)) {
+                    queueMaterialization(level, placementId, new ChunkPos(pos.x() >> 4, pos.z() >> 4));
+                }
                 waiting.remove(placementId);
             }
         }

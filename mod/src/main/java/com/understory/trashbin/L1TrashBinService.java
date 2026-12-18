@@ -121,7 +121,7 @@ public final class L1TrashBinService {
         String deliveryOutcome = "";
         int deliverySnapshotBytes = 0;
         int deliveryOverflowCount = 0;
-        if (kind == DiscardSiteService.DiscardObjectKind.ORIGIN_OBJECT) {
+        if (usesOriginDelivery(stack, kind)) {
             try {
                 String deviceKey = OriginDeliveryService.deviceKey(player.serverLevel(), devicePos, deviceType);
                 OriginDeliveryService.EnqueueResult delivery = OriginDeliveryService.enqueue(
@@ -332,7 +332,13 @@ public final class L1TrashBinService {
         };
     }
 
-    /** docs/23 §6 の章アフィニティの最小分類。実配置は後続スコープなので、記録用の届き先だけを安定して付ける。 */
+    /** 章アフィニティに合う物は、素の紙・本・地図でも個別記憶の配達対象にする。 */
+    public static boolean usesOriginDelivery(ItemStack stack, DiscardSiteService.DiscardObjectKind kind) {
+        return kind == DiscardSiteService.DiscardObjectKind.ORIGIN_OBJECT
+                || com.understory.discard.ChapterAffinityService.ruleFor(stack).isPresent();
+    }
+
+    /** docs/23 §6 の章アフィニティ分類。記録と実配達が同じrules JSONを見るよう、分類だけをここで一本化する。 */
     public static String chapterAffinity(ItemStack stack, DiscardSiteService.DiscardObjectKind kind) {
         if (kind == DiscardSiteService.DiscardObjectKind.OVERSIZED) {
             return "draft_seat";
@@ -343,12 +349,12 @@ public final class L1TrashBinService {
                 || kind == DiscardSiteService.DiscardObjectKind.UNCLASSIFIABLE) {
             return "drift_beach";
         }
-        if (kind == DiscardSiteService.DiscardObjectKind.GARBAGE) {
-            return "";
-        }
         var affinityRule = com.understory.discard.ChapterAffinityService.ruleFor(stack);
         if (affinityRule.isPresent()) {
             return affinityRule.orElseThrow().chapter();
+        }
+        if (kind == DiscardSiteService.DiscardObjectKind.GARBAGE) {
+            return "";
         }
         if (stack.is(ItemTags.SAPLINGS)
                 || stack.is(ItemTags.FLOWERS)
