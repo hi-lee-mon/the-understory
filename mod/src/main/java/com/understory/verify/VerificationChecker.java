@@ -59,7 +59,7 @@ final class VerificationChecker {
     /** 検証サーバーを止める。対話確認や高速回帰では -Dunderstory.verificationHalt=false で無効化する。 */
     static void haltServerIfGloballyEnabled(MinecraftServer server) {
         if (Boolean.parseBoolean(System.getProperty("understory.verificationHalt", "true"))) {
-            server.halt(false);
+            VerificationShutdownService.requestHalt(server);
         }
     }
 }
