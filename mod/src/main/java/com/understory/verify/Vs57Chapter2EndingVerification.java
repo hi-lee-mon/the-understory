@@ -360,6 +360,16 @@ public final class Vs57Chapter2EndingVerification {
                             + " removed=" + seaRecord.effectInt("world_difference_sea", "returned_white_wool") + "）");
             check.expect(level.getBlockState(nonTemplateWool).is(Blocks.WHITE_WOOL),
                     "海に還すは非template位置へ置かれた同種ブロックを残す");
+            int tideLettersAtSurface = 0;
+            for (int i = 1; i <= 3; i++) {
+                SalvageObjectEntity tideLetter = findDisplay("decor:chapter02_returned_tide_letter_" + i);
+                if (tideLetter != null && tideLetter.getY() >= 63.0D && tideLetter.getY() < 64.0D) {
+                    tideLettersAtSurface++;
+                }
+            }
+            check.expect(tideLettersAtSurface == 3
+                            && seaRecord.effectInt("world_difference_sea", "tide_gleams") == 3,
+                    "海に還すは手紙の痕を甲板や空中へ浮かべず船尾の実水面へ置く");
             check.expect(findDisplay("understory:chapter02/unread_harbor/tx02_end01") != null,
                     "結末effectはpersonal layerの探索配置を消さない");
             check.expect(packets.lastEndingVisual() != null

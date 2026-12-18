@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -103,21 +104,73 @@ public class UnreadHarborWorldDifferenceEffectHandler implements EndingEffectHan
             }
             context.record().setEffectInt(effectId, "template_white_wool", templateWhiteWool);
             context.record().setEffectInt(effectId, "returned_white_wool", removed);
-            placeTideGleam(context, "ship_boarding_point", 1, 1, 1);
-            placeTideGleam(context, "ship_stern_tip", -1, 1, 1);
+            int tideGleams = placeTideGleams(context);
+            if (tideGleams == 0) {
+                // 潮へ返す演出が実水面へ置けない場合は、無演出の完了へ進めない。
+                return false;
+            }
+            context.record().setEffectInt(effectId, "tide_gleams", tideGleams);
             context.record().setEffectFlag(effectId, "letters_returned", true);
         }
         return true;
     }
 
-    private static void placeTideGleam(Context context, String anchorName, int dx, int dy, int dz) {
-        Optional<BlockPos> anchor = EndingEffectWorld.anchor(UNREAD_HARBOR, anchorName);
+    /**
+     * 船尾側の実水面へ、拾えない光る手紙の痕を浮かべる。
+     * anchorのyは甲板・岸側の構造基準なので、そのまま置かず必ず水柱へ下ろす。
+     */
+    private static int placeTideGleams(Context context) {
+        Optional<BlockPos> anchor = EndingEffectWorld.anchor(UNREAD_HARBOR, "ship_stern_tip");
         if (anchor.isEmpty()) {
-            return;
+            return 0;
         }
-        BlockPos pos = anchor.orElseThrow().offset(dx, dy, dz);
-        context.level().getChunk(pos.getX() >> 4, pos.getZ() >> 4);
-        EndingEffectWorld.placeIfReplaceable(context.level(), pos, Blocks.SEA_LANTERN.defaultBlockState());
+        ServerLevel level = context.level();
+        BlockPos center = anchor.orElseThrow();
+        List<BlockPos> columns = new ArrayList<>();
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                columns.add(center.offset(dx, 0, dz));
+            }
+        }
+        columns.sort((left, right) -> {
+            int leftDx = left.getX() - center.getX();
+            int leftDz = left.getZ() - center.getZ();
+            int rightDx = right.getX() - center.getX();
+            int rightDz = right.getZ() - center.getZ();
+            int byDistance = Integer.compare(leftDx * leftDx + leftDz * leftDz,
+                    rightDx * rightDx + rightDz * rightDz);
+            if (byDistance != 0) {
+                return byDistance;
+            }
+            int byX = Integer.compare(left.getX(), right.getX());
+            return byX != 0 ? byX : Integer.compare(left.getZ(), right.getZ());
+        });
+        int gleams = 0;
+        for (BlockPos column : columns) {
+            BlockPos waterTop = topWater(level, column);
+            if (waterTop == null || !level.isEmptyBlock(waterTop.above())) {
+                continue;
+            }
+            gleams++;
+            EndingEffectWorld.spawnDisplayItem(level,
+                    "decor:chapter02_returned_tide_letter_" + gleams,
+                    waterTop.above(), new ItemStack(UnderstoryItems.DELIVERED_LETTER.get()));
+            if (gleams >= 3) {
+                break;
+            }
+        }
+        return gleams;
+    }
+
+    private static BlockPos topWater(ServerLevel level, BlockPos column) {
+        level.getChunk(column.getX() >> 4, column.getZ() >> 4);
+        for (int y = column.getY() + 2; y >= column.getY() - 16; y--) {
+            BlockPos pos = new BlockPos(column.getX(), y, column.getZ());
+            if (level.getBlockState(pos).is(Blocks.WATER)) {
+                return pos;
+            }
+        }
+        return null;
     }
 
     /** template内の対象ブロックを、builderと同じcenter anchor原点計算でworld座標へ写す。 */
