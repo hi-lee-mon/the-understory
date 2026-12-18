@@ -1298,7 +1298,7 @@ Issue #7 の完了条件は「docs/42_risk_register.md 作成」。Issue 熟考�
 - **発生確率**：P2
 - **現在スコア**：6・黄
 - **早期警戒指標**：① VS-53の構造piece materialize p95が50msを超える ② 初到達chunkで構造の一部だけが見えるpop-inが実clientで観測される ③ 新規構造piece追加でchunk-load時の同tick materializeが3件以上へ増える ④ watchdog/tick超過ログへmaterialize処理が混ざる。観測源＝VS-53ログ・server log・実client確認記録、観測契機＝C2系構造追加Issueと実client計測。
-- **緩和設計**：予防＝大型構造を意味単位のpieceへ分割し、交差chunkを配置前に明示生成して、VS-53でp95・冪等性・再起動を測る。新規構造は巨大1pieceを避け、港と同じsplit/pregenerate規格を使う。発火時＝初到達route周辺の事前生成範囲を広げるか、対象構造だけworldgen structure/jigsawへ移す refactor Issueへ分ける。実施主体＝実装担当、記録先＝本行＋該当Issue。
+- **緩和設計**：予防＝C2-02で大型構造を意味単位のpieceへ分割し、交差chunkを配置前に明示生成して、VS-53でp95・冪等性・再起動を測る規格を導入済み。新規構造は巨大1pieceを避け、港と同じsplit/pregenerate規格を使う。発火時＝初到達route周辺の事前生成範囲を広げるか、対象構造だけworldgen structure/jigsawへ移す refactor Issueへ分ける。実施主体＝実装担当、記録先＝本行＋該当Issue。
 - **発生時対処**：pop-inまたはtick負荷が確認された構造について、piece分割・chunk事前生成・配置間引きのいずれが最小かを切り分け、台帳済みworldで二重生成しないmigrationを添えて修正する。実施主体＝実装担当、記録先＝本行＋該当PR。
 - **残存リスク**：S2×P1＝2——分割/pregenerate規格を守れば、将来のworldgen移行判断と実clientの最終確認だけが残る
 - **状態**：watching
@@ -1306,6 +1306,21 @@ Issue #7 の完了条件は「docs/42_risk_register.md 作成」。Issue 熟考�
 - **出典**：Issue #379 完了時走査（docs/42 §3.2 経路①/②——C2-02でworldgen移行を見送り、chunk-load materializeを採用した際の残存）
 
 ---
+
+#### R-59 VS-28再起動回帰の保存停止hangがセーブ整合の最終防線を塞ぐ（追加・技術——Issue #379受入）
+
+- **分類**：技術・リスク
+- **リスク記述**：**if** VS-28が検証完了後に `Saving worlds` から進まず `All dimensions are saved` へ到達しない状態が残ると、**then** 再起動回帰がworld save/load整合を証明できず、保存schemaや個別層の退行を見逃す。同じ停止経路が本番サーバーで起きるなら、配信中のワールドクローズが固まり、最悪セーブ喪失へ繋がる。
+- **深刻度**：S3（工数 S2——保存直列化やthread停滞の切り分けが必要・面白さ S4——公開プレイで停止/保存が固まると配信事故になるが、現時点の再現は検証serverに限られるため総合S3）
+- **発生確率**：P2
+- **現在スコア**：6・黄
+- **早期警戒指標**：① restart regressionで `Saving worlds` 後60秒以内に次元別 `Saving chunks` が出ない ② `verification end` 後300秒timeoutでexit=143になる ③ 通常終了した本番/検証serverで同じ停止位置が再現する。観測源＝restart regressionログ・jstack・server log、観測契機＝全件再起動回帰とIssue #356の調査。
+- **緩和設計**：予防＝再起動回帰を全件回帰へ必須化し、timeout前にcwd一致serverのthread dumpを採取して保存停滞の原因を切り分ける。発火時＝Issue #356でentity/chunk/SavedData別に保存コストを分解し、原因となった保存処理を直す。回帰を緑にするためだけに保存確認を削らない。実施主体＝実装担当、記録先＝本行＋Issue #356。
+- **発生時対処**：検証passと保存失敗を分けて記録し、hangログとthread dumpをIssue #356へ残す。修正後はvs28 first/restartの連続成功と全件再起動回帰で確認する。実施主体＝実装担当、記録先＝Issue #356＋本行。
+- **残存リスク**：S2×P1＝2——原因修正と連続成功が済めば、本番運用時の監視だけが残る
+- **状態**：watching
+- **接続先**：Issue #356・scripts/run-vs-restart-regression.sh・HG-0103・HG-0112
+- **出典**：Issue #379 完了時走査（docs/42 §3.2 経路②——Issue #356と同型のvs28保存停止が全件再起動回帰で再発）
 
 
 ## 3. 監視運用
