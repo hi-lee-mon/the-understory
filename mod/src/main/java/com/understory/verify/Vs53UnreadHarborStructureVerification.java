@@ -551,18 +551,19 @@ public final class Vs53UnreadHarborStructureVerification {
                 ledger &= data.isMaterialized(entry.getKey().toString());
             }
             check.expect(ledger, "12件の構造配置が保存台帳へ記録される");
-            String before = signature();
+            long before = signature();
             int reused = 0;
             for (Map.Entry<ResourceLocation, PlacementDefinition> entry : structurePlacements) {
                 Optional<Position> resolved = ContentPlacementService.resolvePosition(entry.getValue());
                 reused += resolved.isPresent() && ContentPlacementService.materialize(level, entry.getKey().toString(), entry.getValue(), resolved.get()) ? 1 : 0;
             }
             check.expect(reused == structurePlacements.size(), "2回目のmaterializeは台帳済み配置を再利用する");
-            check.expect(before.equals(signature()), "2回目materializeで物理構造を重複生成しない");
+            check.expect(before == signature(), "2回目materializeで物理構造を重複生成しない");
         }
 
         private void verifyGateFoundation() {
             Map<String, ChapterRecordSnapshot> snapshots = snapshotChapterRecords();
+            ChapterGateService.GateState initialChapter02 = ChapterGateService.gateState(server, CH02);
             resetChapterRecords();
             check.expect(ChapterGateService.gateState(server, CH02) == ChapterGateService.GateState.LOCKED,
                     "Chapter 1未綴じではChapter 2がlocked");
@@ -588,11 +589,10 @@ public final class Vs53UnreadHarborStructureVerification {
                     "全free_order綴じ済みでunlock_after_freeがunlocked");
 
             restoreChapterRecords(snapshots);
-            ChapterGateService.GateState expectedAfterRestore = snapshots.get(CH02) != null && snapshots.get(CH02).bound()
-                    ? ChapterGateService.GateState.UNLOCKED
-                    : ChapterGateService.GateState.LOCKED;
-            check.expect(ChapterGateService.gateState(server, CH02) == expectedAfterRestore,
+            check.expect(ChapterGateService.gateState(server, CH02) == initialChapter02,
                     "ゲート検証後は共有結末recordを戻す");
+            check.expect(ChapterGateService.gateState(server, "final_seat") == ChapterGateService.GateState.UNSUPPORTED,
+                    "final章の進行判定はC2-02の対象外");
             check.expect(ContentPlacementService.placementData(server).isMaterialized(
                     "understory:chapter02/unread_harbor/harbor_fog_gate"), "gate状態で構造物の生成可否が変わらない");
         }
@@ -640,16 +640,14 @@ public final class Vs53UnreadHarborStructureVerification {
             progress.markDirty();
         }
 
-        private String signature() {
-            StringBuilder result = new StringBuilder();
-            for (BlockPos pos : List.of(
-                    anchorBlockPos("fog_gate").above(7),
-                    anchorBlockPos("harbor_ship_mast_base").above(20),
-                    anchorBlockPos("lighthouse_base").above(54),
-                    anchorBlockPos("harbor_warehouse").above(2))) {
-                result.append(level.getBlockState(pos).getBlock().toString()).append(';');
+        private long signature() {
+            long result = 1125899906842597L;
+            for (String kind : EXPECTED_KINDS) {
+                for (BlockPos pos : templateBox(kind)) {
+                    result = 31L * result + level.getBlockState(pos).toString().hashCode();
+                }
             }
-            return result.toString();
+            return result;
         }
 
         private record ChapterRecordSnapshot(String ending, String binderUuid, String binderName) {
