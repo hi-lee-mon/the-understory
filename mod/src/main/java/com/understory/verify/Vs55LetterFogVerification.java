@@ -299,6 +299,13 @@ public final class Vs55LetterFogVerification {
             opener.setPos(cargo2.getX() + 2.0D, cargo2.getY(), cargo2.getZ());
             LetterOpeningService.onPlayerTick(new PlayerTickEvent.Post(opener));
 
+            ServerPlayer farCompleter = VerificationPlayers.realPlayer(level, UUID.randomUUID(), "vs55_far_completer");
+            farCompleter.setPos(cargo1.getX() + 8.0D, cargo1.getY(), cargo1.getZ());
+            LetterOpeningService.completeForVerification(farCompleter, cargo1);
+            check.expect(countItem(farCompleter, UnderstoryItems.DELIVERED_LETTER.get().asItem()) == 0
+                            && !ContentPlacementService.placementData(server).hasAcquired(CARGO1, farCompleter.getUUID()),
+                    "完了時の距離再検証を通らない開封は報酬と取得記録を作らない");
+
             opener.setPos(cargo1.getX(), cargo1.getY(), cargo1.getZ());
             boolean completionStarted = LetterOpeningService.tryStart(opener, cargo1);
             for (int i = 0; i < 30; i++) {
@@ -352,6 +359,9 @@ public final class Vs55LetterFogVerification {
         }
 
         private void verifyUnreadCharacterMob() {
+            check.expect(!UnreadCharacterSwarmService.spawnPositionOpen(server, new BlockPos(422, 66, -117))
+                            && UnreadCharacterSwarmService.spawnPositionOpen(server, new BlockPos(463, 67, -145)),
+                    "晴れたcellでは新規群体が出ず、未クリアcellでは発生位置が開いている");
             java.util.Set<UUID> preexistingMobIds = new java.util.HashSet<>();
             for (UnreadCharacterEntity entity : UnreadCharacterSwarmService.zoneMobsIncludingHiddenForVerification(level, "sorting_office")) {
                 preexistingMobIds.add(entity.getUUID());
@@ -398,7 +408,6 @@ public final class Vs55LetterFogVerification {
             check.expect(mob instanceof net.minecraft.world.entity.monster.Enemy
                             && mobRule != null && mobRule.contactDamage() == 2.0D,
                     "飛行個体はEnemyとして既存の没腐戦闘補正へ乗り接触2HPをデータへ持つ");
-
             boolean paperDrop = false;
             boolean paperOrigin = false;
             for (int attempt = 0; attempt < 12 && !paperDrop; attempt++) {

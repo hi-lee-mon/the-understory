@@ -72,13 +72,21 @@ public final class UnreadCharacterSwarmService {
         }
         BlockPos center = findSpawnPos(level, zone, trigger);
         int density = UnreadHarborFogMath.densityAtBlock(rule, center.getX(), center.getZ());
-        if (density <= 0 || level.random.nextDouble() >= spawnWeightForDensity(density)) {
+        if (!spawnPositionOpen(server, center) || level.random.nextDouble() >= spawnWeightForDensity(density)) {
             return;
         }
         int degree = maxNearbyDegree(level, center, rule.mob().scanRadius());
         int size = groupSize(rule.mob(), density, degree, level.random.nextInt(Integer.MAX_VALUE));
         spawnGroup(level, zone, center, size, degree >= 5, rule.mob());
         LAST_SPAWN_BY_ZONE.get(server).put(zone.id(), now);
+    }
+
+    /** 局所cellが晴れた場所には新しい群体を出さない。zone全体ではなく発生位置そのものを見る。 */
+    public static boolean spawnPositionOpen(MinecraftServer server, BlockPos pos) {
+        ChapterFogRulesDefinition.FogChapter rule = UnreadHarborFogService.rule();
+        return rule != null
+                && UnreadHarborFogMath.densityAtBlock(rule, pos.getX(), pos.getZ()) > 0
+                && !UnreadHarborFogService.isPositionFogCleared(server, pos);
     }
 
     /** 霧密度を群体発生率へ写すpure関数。density3ほど湧きやすい。 */
