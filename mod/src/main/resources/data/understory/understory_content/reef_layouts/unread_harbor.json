@@ -1,10 +1,471 @@
 {
   "chapter_id": "chapter02_unread_harbor",
   "reef_type": "mainline",
-  "generation_status": "distant_silhouette",
-  "center": { "x": 480, "y": 64, "z": -170 },
+  "generation_status": "slice_layout",
+  "center": {
+    "x": 480,
+    "y": 64,
+    "z": -170
+  },
   "scale_band": "L",
   "anchors": [
-    { "name": "harbor_lights_silhouette", "kind": "view_landmark", "sequence": 0, "position": { "x": 480, "y": 70, "z": -170 }, "scale_band": "L" }
-  ]
+    {
+      "name": "harbor_breakwater_start",
+      "kind": "critical_path",
+      "sequence": 1,
+      "position": {
+        "x": 376,
+        "y": 64,
+        "z": -80
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "moon_midpoint_breakwater",
+      "kind": "critical_path",
+      "sequence": 2,
+      "position": {
+        "x": 388,
+        "y": 64,
+        "z": -88
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "fog_gate",
+      "kind": "critical_path",
+      "sequence": 3,
+      "position": {
+        "x": 398,
+        "y": 64,
+        "z": -98
+      },
+      "scale_band": "M"
+    },
+    {
+      "name": "pier_cargo_mountain",
+      "kind": "critical_path",
+      "sequence": 4,
+      "position": {
+        "x": 430,
+        "y": 65,
+        "z": -122
+      },
+      "scale_band": "L"
+    },
+    {
+      "name": "sorting_office",
+      "kind": "critical_path",
+      "sequence": 5,
+      "position": {
+        "x": 458,
+        "y": 66,
+        "z": -138
+      },
+      "scale_band": "M"
+    },
+    {
+      "name": "harbor_town_center",
+      "kind": "critical_path",
+      "sequence": 6,
+      "position": {
+        "x": 486,
+        "y": 66,
+        "z": -154
+      },
+      "scale_band": "L"
+    },
+    {
+      "name": "keeper_house",
+      "kind": "critical_path",
+      "sequence": 7,
+      "position": {
+        "x": 510,
+        "y": 68,
+        "z": -176
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "lighthouse_base",
+      "kind": "critical_path",
+      "sequence": 8,
+      "position": {
+        "x": 524,
+        "y": 70,
+        "z": -190
+      },
+      "scale_band": "M"
+    },
+    {
+      "name": "ship_boarding_point",
+      "kind": "critical_path",
+      "sequence": 9,
+      "position": {
+        "x": 538,
+        "y": 67,
+        "z": -207
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "breakwater_tip",
+      "kind": "branch",
+      "sequence": 0,
+      "position": {
+        "x": 350,
+        "y": 64,
+        "z": -116
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "offshore_islet",
+      "kind": "branch",
+      "sequence": 0,
+      "position": {
+        "x": 382,
+        "y": 63,
+        "z": -132
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "harbor_warehouse",
+      "kind": "branch",
+      "sequence": 0,
+      "position": {
+        "x": 438,
+        "y": 65,
+        "z": -158
+      },
+      "scale_band": "M"
+    },
+    {
+      "name": "harbor_basin_center",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 452,
+        "y": 63,
+        "z": -142
+      },
+      "scale_band": "L"
+    },
+    {
+      "name": "ship_bow_tip",
+      "kind": "structure",
+      "sequence": 0,
+      "position": {
+        "x": 512,
+        "y": 67,
+        "z": -192
+      },
+      "scale_band": "L"
+    },
+    {
+      "name": "ship_stern_tip",
+      "kind": "structure",
+      "sequence": 0,
+      "position": {
+        "x": 582,
+        "y": 68,
+        "z": -255
+      },
+      "scale_band": "L"
+    },
+    {
+      "name": "ship_deck_core",
+      "kind": "structure",
+      "sequence": 0,
+      "position": {
+        "x": 562,
+        "y": 72,
+        "z": -232
+      },
+      "scale_band": "L"
+    },
+    {
+      "name": "ship_cargo_room",
+      "kind": "structure",
+      "sequence": 0,
+      "position": {
+        "x": 552,
+        "y": 68,
+        "z": -226
+      },
+      "scale_band": "M"
+    },
+    {
+      "name": "ship_ending_stern",
+      "kind": "structure",
+      "sequence": 0,
+      "position": {
+        "x": 576,
+        "y": 73,
+        "z": -250
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "harbor_lights_silhouette",
+      "kind": "view_landmark",
+      "sequence": 0,
+      "position": {
+        "x": 524,
+        "y": 70,
+        "z": -190
+      },
+      "scale_band": "L"
+    }
+  ],
+  "regions": [
+    {
+      "name": "harbor_town_district",
+      "region_type": "harbor_town",
+      "origin": {
+        "x": 462,
+        "y": 62,
+        "z": -176
+      },
+      "size": {
+        "x": 58,
+        "y": 22,
+        "z": 48
+      }
+    },
+    {
+      "name": "pier_and_cargo_district",
+      "region_type": "harbor_pier",
+      "origin": {
+        "x": 408,
+        "y": 60,
+        "z": -142
+      },
+      "size": {
+        "x": 70,
+        "y": 20,
+        "z": 48
+      }
+    }
+  ],
+  "relations": [
+    {
+      "target_reef": "understory:moon_forest",
+      "direction": "southwest",
+      "distance": 262
+    },
+    {
+      "target_reef": "understory:drift_beach",
+      "direction": "west_southwest",
+      "distance": 509
+    },
+    {
+      "target_reef": "understory:unheld_square",
+      "direction": "southeast",
+      "distance": 250
+    },
+    {
+      "target_reef": "understory:unchosen_mine",
+      "direction": "south",
+      "distance": 310
+    }
+  ],
+  "connections": [],
+  "spaces": [],
+  "terrain": {
+    "shape": "unread_harbor",
+    "biome": "understory:unread_harbor",
+    "navigation_reef": "unread_harbor",
+    "radius_x": 155,
+    "radius_z": 120,
+    "base_height": 64,
+    "relief": 0.95,
+    "edge_noise": 0.13,
+    "shore_width": 24,
+    "features": [
+      {
+        "type": "basin",
+        "anchor": "harbor_basin_center",
+        "radius_x": 72,
+        "radius_z": 56,
+        "depth": 2.4,
+        "strength": 0.58,
+        "noise": 0.18,
+        "height_offset": 0.0
+      },
+      {
+        "type": "path",
+        "route": "mainline",
+        "core_width": 4.4,
+        "edge_width": 10.5,
+        "strength": 0.94,
+        "noise": 0.025,
+        "height_offset": 0.45
+      },
+      {
+        "type": "path",
+        "route": "warehouse_branch",
+        "core_width": 3.1,
+        "edge_width": 7.2,
+        "strength": 0.84,
+        "noise": 0.035,
+        "height_offset": 0.45
+      },
+      {
+        "type": "path",
+        "route": "breakwater_branch",
+        "core_width": 3.4,
+        "edge_width": 8.0,
+        "strength": 0.88,
+        "noise": 0.03,
+        "height_offset": 0.45
+      },
+      {
+        "type": "ellipse_flat",
+        "anchor": "pier_cargo_mountain",
+        "radius_x": 26,
+        "radius_z": 21,
+        "strength": 0.78,
+        "noise": 0.07,
+        "height_offset": 0.0
+      },
+      {
+        "type": "ellipse_flat",
+        "anchor": "harbor_warehouse",
+        "radius_x": 18,
+        "radius_z": 15,
+        "strength": 0.82,
+        "noise": 0.04,
+        "height_offset": 0.0
+      },
+      {
+        "type": "ellipse_flat",
+        "anchor": "sorting_office",
+        "radius_x": 17,
+        "radius_z": 14,
+        "strength": 0.82,
+        "noise": 0.04,
+        "height_offset": 0.0
+      },
+      {
+        "type": "ellipse_flat",
+        "anchor": "harbor_town_center",
+        "radius_x": 28,
+        "radius_z": 23,
+        "strength": 0.76,
+        "noise": 0.06,
+        "height_offset": 0.0
+      },
+      {
+        "type": "ellipse_flat",
+        "anchor": "keeper_house",
+        "radius_x": 12,
+        "radius_z": 10,
+        "strength": 0.84,
+        "noise": 0.035,
+        "height_offset": 0.0
+      },
+      {
+        "type": "ellipse_rise",
+        "anchor": "lighthouse_base",
+        "radius_x": 34,
+        "radius_z": 29,
+        "height_delta": 1.6,
+        "strength": 0.78,
+        "noise": 0.1,
+        "height_offset": 0.0
+      },
+      {
+        "type": "ellipse_flat",
+        "anchor": "ship_boarding_point",
+        "radius_x": 13,
+        "radius_z": 10,
+        "strength": 0.84,
+        "noise": 0.035,
+        "height_offset": 0.0
+      }
+    ],
+    "surface": {
+      "profile": "harbor",
+      "materials": {
+        "land": [
+          {
+            "block": "minecraft:gravel",
+            "weight": 40
+          },
+          {
+            "block": "minecraft:coarse_dirt",
+            "weight": 25
+          },
+          {
+            "block": "minecraft:packed_mud",
+            "weight": 20
+          },
+          {
+            "block": "minecraft:stone",
+            "weight": 15
+          }
+        ],
+        "path": [
+          {
+            "block": "minecraft:gravel",
+            "weight": 70
+          },
+          {
+            "block": "minecraft:coarse_dirt",
+            "weight": 20
+          },
+          {
+            "block": "minecraft:packed_mud",
+            "weight": 10
+          }
+        ],
+        "underwater": [
+          {
+            "block": "minecraft:sand",
+            "weight": 65
+          },
+          {
+            "block": "minecraft:gravel",
+            "weight": 35
+          }
+        ],
+        "subsurface_land": [
+          {
+            "block": "minecraft:dirt",
+            "weight": 70
+          },
+          {
+            "block": "minecraft:gravel",
+            "weight": 30
+          }
+        ],
+        "subsurface_underwater": [
+          {
+            "block": "minecraft:sand",
+            "weight": 1
+          }
+        ],
+        "swim_shallows": [
+          {
+            "block": "minecraft:sand",
+            "weight": 70
+          },
+          {
+            "block": "minecraft:gravel",
+            "weight": 30
+          }
+        ],
+        "subsurface_swim_shallows": [
+          {
+            "block": "minecraft:sand",
+            "weight": 1
+          }
+        ]
+      },
+      "subsurface_land": "subsurface_land",
+      "subsurface_underwater": "subsurface_underwater"
+    }
+  }
 }

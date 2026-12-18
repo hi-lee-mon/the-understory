@@ -217,6 +217,17 @@
         "z": -4
       },
       "scale_band": "S"
+    },
+    {
+      "name": "harbor_crossing_start",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 365,
+        "y": 64,
+        "z": -45
+      },
+      "scale_band": "S"
     }
   ],
   "relations": [
@@ -263,6 +274,33 @@
       ],
       "direction": "southeast",
       "distance": 59
+    },
+    {
+      "id": "moon_forest_to_unread_harbor",
+      "connection_type": "banked_bridge_flow",
+      "from_reef": "understory:moon_forest",
+      "from_anchor": "harbor_crossing_start",
+      "to_reef": "understory:unread_harbor",
+      "to_anchor": "harbor_breakwater_start",
+      "from_position": {
+        "x": 365,
+        "y": 64,
+        "z": -45
+      },
+      "to_position": {
+        "x": 376,
+        "y": 64,
+        "z": -80
+      },
+      "waypoints": [
+        {
+          "x": 371,
+          "y": 62,
+          "z": -62
+        }
+      ],
+      "direction": "north_northeast",
+      "distance": 38
     }
   ],
   "spaces": [
@@ -278,6 +316,19 @@
       "connection_ids": [
         "moon_forest_to_moonlit_islet"
       ]
+    },
+    {
+      "id": "sea_between_forest_and_harbor",
+      "space_type": "sea",
+      "center": {
+        "x": 371,
+        "y": 61,
+        "z": -62
+      },
+      "radius": 28,
+      "connection_ids": [
+        "moon_forest_to_unread_harbor"
+      ]
     }
   ],
   "terrain": {
@@ -287,6 +338,94 @@
     "base_height": 66,
     "relief": 1.25,
     "edge_noise": 0.12,
-    "shore_width": 26
+    "shore_width": 26,
+    "biome": "understory:moon_forest",
+    "surface": {
+      "profile": "moon_forest",
+      "materials": {
+        "forest_land": [
+          {
+            "block": "minecraft:grass_block",
+            "weight": 65
+          },
+          {
+            "block": "minecraft:podzol",
+            "weight": 35
+          }
+        ],
+        "forest_shortcut": [
+          {
+            "block": "minecraft:rooted_dirt",
+            "weight": 1
+          }
+        ],
+        "forest_detour": [
+          {
+            "block": "minecraft:podzol",
+            "weight": 60
+          },
+          {
+            "block": "minecraft:gravel",
+            "weight": 40
+          }
+        ],
+        "forest_main_path": [
+          {
+            "block": "minecraft:coarse_dirt",
+            "weight": 1
+          }
+        ],
+        "land": [
+          {
+            "block": "minecraft:grass_block",
+            "weight": 65
+          },
+          {
+            "block": "minecraft:podzol",
+            "weight": 35
+          }
+        ],
+        "underwater": [
+          {
+            "block": "minecraft:sand",
+            "weight": 70
+          },
+          {
+            "block": "minecraft:gravel",
+            "weight": 30
+          }
+        ],
+        "subsurface_land": [
+          {
+            "block": "minecraft:dirt",
+            "weight": 1
+          }
+        ],
+        "subsurface_underwater": [
+          {
+            "block": "minecraft:sand",
+            "weight": 1
+          }
+        ],
+        "swim_shallows": [
+          {
+            "block": "minecraft:sand",
+            "weight": 70
+          },
+          {
+            "block": "minecraft:gravel",
+            "weight": 30
+          }
+        ],
+        "subsurface_swim_shallows": [
+          {
+            "block": "minecraft:sand",
+            "weight": 1
+          }
+        ]
+      },
+      "subsurface_land": "subsurface_land",
+      "subsurface_underwater": "subsurface_underwater"
+    }
   }
 }

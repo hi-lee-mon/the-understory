@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "reef": "unread_harbor",
+  "corridor_radius": 15.0,
+  "silt_encounters": [],
+  "routes": [
+    {
+      "id": "mainline",
+      "anchors": [
+        "harbor_breakwater_start",
+        "moon_midpoint_breakwater",
+        "fog_gate",
+        "pier_cargo_mountain",
+        "sorting_office",
+        "harbor_town_center",
+        "keeper_house",
+        "lighthouse_base",
+        "ship_boarding_point"
+      ]
+    },
+    {
+      "id": "warehouse_branch",
+      "anchors": [
+        "pier_cargo_mountain",
+        "harbor_warehouse",
+        "harbor_town_center"
+      ]
+    },
+    {
+      "id": "breakwater_branch",
+      "anchors": [
+        "moon_midpoint_breakwater",
+        "breakwater_tip",
+        "offshore_islet",
+        "fog_gate"
+      ]
+    }
+  ]
+}
