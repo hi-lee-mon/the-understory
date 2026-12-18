@@ -92,12 +92,20 @@ public final class UnreadShipEncounterService {
         updateBossBar(server, data);
     }
 
-    private static void refreshRequirementCache(UnreadShipEncounterData data) {
-        int participants = data.maxParticipants();
-        int total = (int) Math.ceil(25.0D * (1.0D + 0.5D * Math.max(0, participants - 1)));
+    public record ArmorRequirements(int total, int p1, int p2) {
+    }
+
+    /** docs/79 §8.3：先に総量を倍率付きでceilし、4:6へ分ける。端数はP2へ寄る。 */
+    public static ArmorRequirements armorRequirements(int participantCount) {
+        int participants = Math.max(1, participantCount);
+        int total = (int) Math.ceil(25.0D * (1.0D + 0.5D * (participants - 1)));
         int p1 = (int) Math.floor(total * 0.4D);
-        int p2 = total - p1;
-        data.requirementCache(p1, p2);
+        return new ArmorRequirements(total, p1, total - p1);
+    }
+
+    private static void refreshRequirementCache(UnreadShipEncounterData data) {
+        ArmorRequirements requirements = armorRequirements(data.maxParticipants());
+        data.requirementCache(requirements.p1(), requirements.p2());
     }
 
     private static void updateParticipantsAndIntermission(MinecraftServer server, ServerLevel level, UnreadShipEncounterData data) {
@@ -664,7 +672,8 @@ public final class UnreadShipEncounterService {
 
     public static boolean interactSenderlessLetter(ServerPlayer player, SenderlessLetterEntity letter) {
         UnreadShipEncounterData data = data(player.getServer());
-        if (data.state() != EncounterState.P3_OPEN && data.state() != EncounterState.DELIVERABLE) {
+        // P3_OPENの40tickは開場演出として読み取り・持出しを止め、DELIVERABLEで操作可能にする。
+        if (data.state() != EncounterState.DELIVERABLE) {
             return false;
         }
         if (!data.isParticipant(player.getUUID())) {
@@ -835,7 +844,8 @@ public final class UnreadShipEncounterService {
     }
 
     private static void reconcileArmorVisuals(ServerLevel level, UnreadShipEncounterData data) {
-        if (level.getGameTime() % 40L != 0L) {
+        // 通常は40tick間隔だが、開始/phase遷移/再起動再構成直後は見た目の空白を作らず即時へ合わせる。
+        if (level.getGameTime() % 40L != 0L && data.stateTicks() >= 40) {
             return;
         }
         int desired = 0;
