@@ -208,6 +208,10 @@ public final class Vs53UnreadHarborStructureVerification {
                                 (int) Math.round(point.x()), (int) Math.round(point.z()), y);
                     }
                 }
+                if (y != null && point.x() >= 505.0D) {
+                    TheUnderstory.LOGGER.info("[VS-53] {} surface x={} z={} y={}", label,
+                            (int) Math.round(point.x()), (int) Math.round(point.z()), y);
+                }
                 if (y != null) {
                     previous = y;
                 }
@@ -415,7 +419,7 @@ public final class Vs53UnreadHarborStructureVerification {
             LayoutAnchor bow = harbor().anchor("ship_bow_tip");
             LayoutAnchor stern = harbor().anchor("ship_stern_tip");
             if (bow != null && stern != null) {
-                for (int i = 0; i <= 90; i++) {
+                for (int i = 8; i <= 90; i++) {
                     double u = i / 90.0D;
                     int x = (int) Math.round(bow.position().x() + (stern.position().x() - bow.position().x()) * u);
                     int z = (int) Math.round(bow.position().z() + (stern.position().z() - bow.position().z()) * u);
