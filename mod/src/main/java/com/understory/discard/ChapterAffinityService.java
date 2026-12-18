@@ -107,15 +107,6 @@ public final class ChapterAffinityService {
                 }
             }
         }
-        // max_per_ownerを持つ独立展示は、少ない投棄数でも一度は姿を見せる。
-        // 拾われて空いただけでは常に同じ場所へ集中しないよう、「まだ一度も配達していない」時だけ優先する。
-        if (priorCount > 0) {
-            for (ChapterAffinityRulesDefinition.AffinitySlot slot : eligible) {
-                if (slot.maxPerOwner() > 0 && slotRecordCount(destinationId, slot, owner, data, false) == 0) {
-                    return Optional.of(slot);
-                }
-            }
-        }
         int totalWeight = 0;
         for (ChapterAffinityRulesDefinition.AffinitySlot slot : eligible) {
             totalWeight += slot.weight();

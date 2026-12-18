@@ -324,20 +324,35 @@ public final class Vs54Chapter2ContentDeliveryVerification {
             OriginDeliveryService.EnqueueResult second = OriginDeliveryService.enqueue(
                     owner, "vs54_device", "l1", false, new ItemStack(Items.WRITTEN_BOOK, 1), false, level.getGameTime() + 1);
             OriginDeliveryData.DeliveryRecord secondRecord = data.recordMetadata(second.deliveryId()).orElseThrow();
-            check.expect((CH02 + "/cargo_mountain").equals(secondRecord.destination),
-                    "貨物山の独立展示はownerごとに最大1点へ選ばれる");
+            check.expect((CH02 + "/warehouse_rear").equals(secondRecord.destination),
+                    "2件目はowner決定論のweight巡回どおり倉庫へ入る");
+            OriginDeliveryService.EnqueueResult third = OriginDeliveryService.enqueue(
+                    owner, "vs54_device", "l1", false, new ItemStack(Items.WRITTEN_BOOK, 1), false, level.getGameTime() + 2);
+            OriginDeliveryData.DeliveryRecord thirdRecord = data.recordMetadata(third.deliveryId()).orElseThrow();
+            check.expect((CH02 + "/cargo_mountain").equals(thirdRecord.destination),
+                    "貨物山の独立展示はweight巡回で選ばれownerごとに最大1点になる");
+            OriginDeliveryService.EnqueueResult fourth = OriginDeliveryService.enqueue(
+                    owner, "vs54_device", "l1", false, new ItemStack(Items.WRITTEN_BOOK, 1), false, level.getGameTime() + 3);
+            OriginDeliveryData.DeliveryRecord fourthRecord = data.recordMetadata(fourth.deliveryId()).orElseThrow();
+            check.expect(fourthRecord.destination.startsWith(CH02 + "/")
+                            && !(CH02 + "/cargo_mountain").equals(fourthRecord.destination),
+                    "貨物山はmax1以後の巡回対象から外れ、同じowner決定論系列は別slotへ進む");
             BlockPos cargoAnchor = anchorPosition("cargo_personal_display");
             simulateChunkLoad(cargoAnchor);
             OriginDeliveryService.syncNow(server);
-            boolean cargoLanded = data.recordMetadata(second.deliveryId())
+            boolean cargoLanded = data.recordMetadata(third.deliveryId())
                     .map(record -> OriginDeliveryData.STATUS_MATERIALIZED.equals(record.status))
                     .orElse(false);
-            check.expect(cargoLanded, "2件目の配達もchunk読込後に貨物山displayへ実体化する");
+            check.expect(cargoLanded, "貨物山へ選ばれた配達もchunk読込後にdisplayへ実体化する");
 
-            seedAffinityMemory(data, CH02 + "/warehouse_rear", 47);
+            var warehouseSlot = ChapterAffinityService.decode(CH02 + "/warehouse_rear").orElseThrow().slot();
+            int warehouseRemaining = ChapterAffinityService.remainingCapacity(CH02, warehouseSlot, OWNER, data);
+            check.expect(warehouseRemaining > 0 && warehouseRemaining < 48,
+                    "overflow検証前に倉庫のactive memory残量をowner状態から計算できる");
+            seedAffinityMemory(data, CH02 + "/warehouse_rear", warehouseRemaining);
             int rowsBeforeOverflow = (int) data.recordsForOwner(OWNER).size();
             OriginDeliveryService.EnqueueResult overflow = OriginDeliveryService.enqueue(
-                    owner, "vs54_device", "l1", false, new ItemStack(Items.WRITTEN_BOOK, 1), false, level.getGameTime() + 2);
+                    owner, "vs54_device", "l1", false, new ItemStack(Items.WRITTEN_BOOK, 1), false, level.getGameTime() + 4);
             check.expect(!overflow.queued()
                             && OriginDeliveryService.OUTCOME_AGGREGATE_FALLBACK.equals(overflow.outcome())
                             && overflow.overflowCount() == 1
