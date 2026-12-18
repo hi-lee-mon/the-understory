@@ -6,13 +6,14 @@
   "status": "active",
   "canonicality": "operational",
   "truth": "github",
-  "updated": "2026-12-17",
-  "summary": "C2-01地形基盤・#373共通ゲート設計・#374 personal_instance修正が完了。次はC2-02構造生成の実装Issueを起票する",
+  "updated": "2026-12-18",
+  "summary": "C2-01地形基盤・#373共通ゲート設計・#374 personal_instance修正が完了。C2-02はIssue #379へ起票済みで、#380のCI修正後に実装する",
   "priority": 120,
   "issues": [
     372,
     373,
     374,
+    379,
     140
   ],
   "refs": [
@@ -51,7 +52,7 @@
 - 地形・構造物・開封・ボスを1Issueへ結合するとレビュー不能になるため、docs/79のC2分割を崩さない。
 
 ## 次の行動
-- C2-02構造生成の実装Issueを起票する。受入条件へHG-0315のゲート、C2-03ではHG-0314の`personal_instance`を使う。
+- #380でschema全件回帰証跡のCI穴を先に塞ぎ、その後Issue #379のC2-02構造生成を実装する。
 
 ## 要点
 
@@ -77,3 +78,9 @@ C2-01は地形・バイオーム・地表材・navigation route・環礁間接�
 - 取得の正本は`ContentPlacementData.acquiredBy`で、旧`taken_by`はlazy migrationし、既存entity/componentもcanonical configureで昇格する。
 - VS-16 pass=36 fail=0、VS-37 verify pass=48 fail=0、全件通常回帰42件・再起動回帰3件ALL PASS、fast/standard gate PASS。
 - 詳細はHG-0314とPR #377を参照する。
+
+## C2-02起票記録（2026-12-18）
+
+- C2-02はIssue #379として起票済み。既存materialize基盤＋大型構造の物理分割＋deterministic NBTを推奨案とし、正式worldgen移行は将来refactorへ分けた。
+- gate抑制帯のデータ境界と共有結末record判定だけをC2-02へ入れ、開封・拾得・mob・bossのactivation抑制はC2-03以降へ接続する。
+- #380を先に直す理由は、C2-02が構造kind追加でcontent registry contractを触り、現行CIでは`ContentRegistries.java`の監視漏れとmain push証跡欠落があるため。
