@@ -7,7 +7,7 @@
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-18",
-  "summary": "C2-03のEND/lore/素材/宝箱配置と章アフィニティ配達を実装。VS-54/全件回帰まで完了し、開封・霧・mobはC2-04へ進める",
+  "summary": "C2-03のEND/lore/素材/宝箱配置と章アフィニティ配達を実装。VS-54/全件回帰まで完了し、C2-04はHG-0320で完了した",
   "priority": 2,
   "issues": [385],
   "prs": [386],
@@ -51,10 +51,10 @@
 ## 残リスク
 - R-58の実client pop-in/tick負荷は残る。配置実体が増えた実見た目は未確認。
 - R-60の章アフィニティ展示集積はwatching。容量規則を緩めず、実clientで負荷と可読性を見る。
-- 未来のmob dropはforecast sourceへ未接続。C2-04でN-MOB-003供給と一緒に設計する。
+- mob/霧由来のrenewable sourceはC2-04でforecast接続済み。実clientでの負荷と可読性は引き続き未確認。
 
 ## 次の行動
-- 完了済み。C2-04で開封・霧cell・読まれなかった文字を実装し、静止手紙のsourceをforecastへ接続する。
+- 完了済み。C2-04はHG-0320を参照し、次の主列はC2-05。
 
 ## 要点
 
