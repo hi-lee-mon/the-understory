@@ -45,10 +45,10 @@ public final class HarborStructureBuilder {
                 .setKnownShape(true)
                 .setRandom(level.getRandom());
         template.placeInWorld(level, origin, origin, settings, level.getRandom(), 3);
-        restoreNavigationCorridor(level, routeBlocks);
         if (!"harbor_ship_mast".equals(kind)) {
             seatContactSupports(level, origin, size);
         }
+        restoreNavigationCorridor(level, routeBlocks);
         return anchor;
     }
 
