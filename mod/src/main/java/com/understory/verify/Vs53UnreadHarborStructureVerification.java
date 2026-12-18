@@ -195,37 +195,33 @@ public final class Vs53UnreadHarborStructureVerification {
             check.expect(points.size() >= 20, label + "の中心線を2m間隔で検証できる");
             int walkable = 0;
             int maxStep = 0;
-            Integer previous = null;
+            java.util.Set<Integer> reachable = null;
             for (PathPoint point : points) {
                 List<Integer> surfaces = standingYs((int) Math.round(point.x()), (int) Math.round(point.z()));
-                Integer y = null;
                 if (!surfaces.isEmpty()) {
-                    y = surfaces.get(0);
-                    if (previous != null) {
-                        int bestDistance = Integer.MAX_VALUE;
-                        for (Integer surface : surfaces) {
-                            int distance = Math.abs(surface - previous);
-                            if (distance < bestDistance) {
-                                bestDistance = distance;
-                                y = surface;
-                            }
+                    walkable++;
+                }
+                if (reachable == null) {
+                    reachable = new java.util.HashSet<>(surfaces);
+                    continue;
+                }
+                java.util.Set<Integer> next = new java.util.HashSet<>();
+                int bestStep = Integer.MAX_VALUE;
+                for (Integer surface : surfaces) {
+                    for (Integer before : reachable) {
+                        int step = Math.abs(surface - before);
+                        bestStep = Math.min(bestStep, step);
+                        if (step <= 1) {
+                            next.add(surface);
                         }
                     }
                 }
-                if (y != null) {
-                    walkable++;
+                if (bestStep != Integer.MAX_VALUE && bestStep > maxStep) {
+                    maxStep = bestStep;
+                    TheUnderstory.LOGGER.info("[VS-53] {} max step {} at x={} z={}", label, bestStep,
+                            (int) Math.round(point.x()), (int) Math.round(point.z()));
                 }
-                if (y != null && previous != null) {
-                    int step = Math.abs(y - previous);
-                    if (step > maxStep) {
-                        maxStep = step;
-                        TheUnderstory.LOGGER.info("[VS-53] {} max step {} at x={} z={} y={}", label, step,
-                                (int) Math.round(point.x()), (int) Math.round(point.z()), y);
-                    }
-                }
-                if (y != null) {
-                    previous = y;
-                }
+                reachable = next.isEmpty() ? new java.util.HashSet<>(surfaces) : next;
             }
             check.expect(walkable == points.size(), label + "は構造配置後も中心線全試料で立てる");
             check.expect(maxStep <= 1, label + "は構造配置後も連続高低差1B以内");
@@ -371,39 +367,32 @@ public final class Vs53UnreadHarborStructureVerification {
             appendInterpolated(points, turn.position(), end.position());
             int missing = 0;
             int maxStep = 0;
-            Integer previous = null;
+            java.util.Set<Integer> reachable = null;
             for (PathPoint point : points) {
                 List<Integer> surfaces = standingYs((int) Math.round(point.x()), (int) Math.round(point.z()));
-                Integer y = null;
-                if (!surfaces.isEmpty()) {
-                    y = surfaces.get(0);
-                    if (previous != null) {
-                        int best = Integer.MAX_VALUE;
-                        for (Integer surface : surfaces) {
-                            int distance = Math.abs(surface - previous);
-                            if (distance < best) {
-                                best = distance;
-                                y = surface;
-                            }
+                if (surfaces.isEmpty()) {
+                    missing++;
+                    continue;
+                }
+                if (reachable == null) {
+                    reachable = new java.util.HashSet<>(surfaces);
+                    continue;
+                }
+                java.util.Set<Integer> next = new java.util.HashSet<>();
+                int bestStep = Integer.MAX_VALUE;
+                for (Integer surface : surfaces) {
+                    for (Integer before : reachable) {
+                        int step = Math.abs(surface - before);
+                        bestStep = Math.min(bestStep, step);
+                        if (step <= 1) {
+                            next.add(surface);
                         }
                     }
                 }
-                if (y == null) {
-                    missing++;
-                } else {
-                    if (previous != null) {
-                        maxStep = Math.max(maxStep, Math.abs(y - previous));
-                    }
-                    previous = y;
+                if (bestStep != Integer.MAX_VALUE) {
+                    maxStep = Math.max(maxStep, bestStep);
                 }
-            }
-            if (missing > 0 || maxStep > 1) {
-                previous = null;
-                for (PathPoint point : points) {
-                    List<Integer> surfaces = standingYs((int) Math.round(point.x()), (int) Math.round(point.z()));
-                    TheUnderstory.LOGGER.info("[VS-53] keeper stair sample x={} z={} surfaces={}",
-                            (int) Math.round(point.x()), (int) Math.round(point.z()), surfaces);
-                }
+                reachable = next.isEmpty() ? new java.util.HashSet<>(surfaces) : next;
             }
             check.expect(missing == 0, "守の家から灯台西口まで立てる面が連続する");
             check.expect(maxStep <= 1, "守の家から灯台西口まで高低差1B以内で登れる");
