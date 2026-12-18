@@ -59,6 +59,7 @@ public final class Vs54Chapter2ContentDeliveryVerification {
     private static final UUID FIRST = UUID.fromString("54565456-5456-4556-8656-545654565456");
     private static final UUID SECOND = UUID.fromString("54575457-5457-4557-8757-545754575457");
     private static final UUID MAIL_OWNER = UUID.fromString("54585458-5458-4558-8858-000000000008");
+    private static final UUID FALLBACK_OWNER = UUID.fromString("54595459-5459-4559-8959-545954595459");
     private static final String END1 = "understory:chapter02/unread_harbor/tx02_end01";
     private static final String CHEST = "understory:chapter02/unread_harbor/cargo_mountain_maze_chest";
     private static final AABB HARBOR_BOX = new AABB(330.0D, 35.0D, -290.0D, 620.0D, 150.0D, -60.0D);
@@ -377,6 +378,32 @@ public final class Vs54Chapter2ContentDeliveryVerification {
                     .map(record -> OriginDeliveryData.STATUS_MATERIALIZED.equals(record.status))
                     .orElse(false);
             check.expect(mailboxLanded, "郵便受けslotへ選ばれた配達もchunk読込後に実体化する");
+
+            ServerPlayer fallbackOwner = VerificationPlayers.realPlayer(level, FALLBACK_OWNER, "vs54_fallback_owner");
+            Map<BlockPos, VerificationWorld.BlockSnapshot> warehouseBlocks =
+                    VerificationWorld.snapshotArea(level, warehouseAnchor, 7, -2, 2);
+            try {
+                for (BlockPos pos : warehouseBlocks.keySet()) {
+                    level.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
+                }
+                OriginDeliveryService.EnqueueResult blocked = OriginDeliveryService.enqueue(
+                        fallbackOwner, "vs54_fallback_device", "l1", false, new ItemStack(Items.WRITTEN_BOOK, 1), false, level.getGameTime() + 20);
+                check.expect(blocked.queued() && (CH02 + "/warehouse_rear").equals(
+                                data.recordMetadata(blocked.deliveryId()).orElseThrow().destination),
+                        "配置欠損検証用の初回配達は倉庫slotへ入る");
+                OriginDeliveryService.syncNow(server);
+                OriginDeliveryData.DeliveryRecord rerouted = data.recordMetadata(blocked.deliveryId()).orElseThrow();
+                check.expect(OriginDeliveryService.DESTINATION_STAGNATION.equals(rerouted.destination)
+                                && OriginDeliveryData.STATUS_UNDELIVERED.equals(rerouted.status),
+                        "倉庫slotを物理的に置けない配置欠損ではrecordを失わず宣言fallbackへ付け替える");
+                OriginDeliveryService.syncNow(server);
+                boolean fallbackLanded = data.recordMetadata(blocked.deliveryId())
+                        .map(record -> OriginDeliveryData.STATUS_MATERIALIZED.equals(record.status))
+                        .orElse(false);
+                check.expect(fallbackLanded, "fallbackへ付け替えた配達は従来の淀み着弾へ続行できる");
+            } finally {
+                VerificationWorld.restoreBlocks(level, warehouseBlocks);
+            }
         }
 
         private void seedAffinityMemory(OriginDeliveryData data, String destination, int units) {
@@ -545,6 +572,11 @@ public final class Vs54Chapter2ContentDeliveryVerification {
             for (SalvageObjectEntity entity : level.getEntitiesOfClass(SalvageObjectEntity.class, HARBOR_BOX,
                     entity -> entity.placementId().startsWith("origin_delivery:") && !entity.isRemoved())) {
                 entity.discard();
+            }
+            for (UUID owner : List.of(OWNER, MAIL_OWNER, FALLBACK_OWNER)) {
+                for (SalvageObjectEntity entity : OriginDeliveryService.materializedForTest(owner)) {
+                    entity.discard();
+                }
             }
         }
 
