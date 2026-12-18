@@ -1322,6 +1322,23 @@ Issue #7 の完了条件は「docs/42_risk_register.md 作成」。Issue 熟考�
 - **接続先**：Issue #356・PR #383・scripts/run-vs-restart-regression.sh・HG-0103・HG-0112・HG-0317
 - **出典**：Issue #379 完了時走査（docs/42 §3.2 経路②——Issue #356と同型のvs28保存停止が全件再起動回帰で再発）
 
+---
+
+#### R-60 章アフィニティ展示が人数・長期投棄で増えると倉庫/港のentity負荷と可読性を圧迫する（追加・技術——Issue #385受入）
+
+- **分類**：技術・リスク
+- **リスク記述**：**if** 各プレイヤーの手紙・書物を倉庫後部・貨物山・郵便受けへ物理1件の`shared_origin`展示として置き続けると、**then** 複数人・長期投棄では少数chunkへ永続display entityが集まり、client描画・server同期・entity検索の負荷と視覚的な混雑が増える。第2章の核心は「自分の物が届いていた」と読めることなので、数が増えすぎて個別の物が埋もれること自体も体験を削る。
+- **深刻度**：S2（工数 S2——表示間引き・集約表示・migrationが後付けで必要になりうる・面白さ S2——港探索のfpsと個別展示の可読性を落とすが、主題装置そのものは失われない）
+- **発生確率**：P2
+- **現在スコア**：4・緑
+- **早期警戒指標**：① 倉庫後部・貨物山・郵便受けのactiveな章アフィニティ展示が1ownerあたり48件の主展示上限を超えて増える実装変更が入る ② 倉庫/港町の近傍chunkで`SalvageObjectEntity`が100件を超える ③ 複数ownerの配達を置いた実clientで港のframe時間またはentity描画負荷が悪化する ④ watchdog/tick超過ログへentity section・display entity同期が混ざる。観測源＝VS-54/VS-60系ログ・server entity count・client性能計測pack・実client確認記録、観測契機＝C2-04以降のmob/開封追加・C2-09性能統合・複数人検証。
+- **緩和設計**：予防＝倉庫主展示のownerごと48件上限、貨物山active最大1件、overflowの集約漂着を緩めない。開封・mob・返信を足してもこの容量規則を黙って外さない。発火時＝まず表示側で間引く（距離culling・owner本人優先・同owner同itemの束表示）か、記憶recordを消さず物理展示だけを集約する。台帳や拾得済み履歴を消して軽量化しない。実施主体＝実装担当、記録先＝本行＋該当Issue。
+- **発生時対処**：entity数・描画負荷・視覚混雑のどれが先に効いているかを切り分け、表示batching/間引き/集約展示の最小修正を行う。個別記憶そのものを消す場合は正典の記憶縮退として別レビューへ通す。実施主体＝実装担当、記録先＝本行＋該当PR。
+- **残存リスク**：S1×P1＝1——容量規則を保ち表示層だけ調整できれば、実clientでの最終 tuning だけが残る
+- **状態**：watching
+- **接続先**：Issue #385・PR #386・HG-0209・HG-0319・docs/79_chapter02_slice_implementation_plan.md §6.2・mod/src/main/java/com/understory/discard/ChapterAffinityService.java・Vs54Chapter2ContentDeliveryVerification
+- **出典**：Issue #385 完了時走査（docs/42 §3.2 経路①/②——C2-03で章アフィニティ配達を物理1件の永続展示として実装した際の残存）
+
 
 ## 3. 監視運用
 
@@ -1680,6 +1697,8 @@ P-RR-06（終了条件の設計）と §1.10 の運用面：
 | RV-2026-12-18-02 | Issue 受入票 | Devin セッション（Issue #356/再起動回帰保存停止修正工程） | —（新規行 0 件） | Issue #356（vs28再起動回帰の保存停止hang）の完了時走査——P1：Issue #356、対象Java/checklist/HG-0103/HG-0317、branch差分内の「Issue #7」「リスク台帳」「docs/42」参照を走査し、生成INDEX/STATEの既存参照以外に未処理の手渡しはなかった。P2：新規リスク・前提・依存・課題の行化なし。P3：既存行の更新なし。P4：行化しない判断5件——(a) vanilla ChunkMapやmixinを直接改修しない。再現は検証serverがgeneration claim残存のまま即時haltした形で、本番同型がgeneration claim 0で確認された場合だけ製品側修正を検討する。(b) 本番server停止の独立リスク行は追加しない。現時点の再現は検証ハーネスで、全件再起動回帰が監視本体である。修正後も同型hangが出た場合だけ行化する。(c) updatingChunkMap/pendingUnloadsのreflectionはversion依存だが検証停止専用で、version upgrade時に明示failになる。汎用化が必要になった場合だけ公開API/mixin設計を検討する。(d) 1200tickでsettleしなければhaltしてfailになるのは意図的なfail-closedであり、真の生成停滞を緑化しない。(e) 専用VSは追加しない。vs28 first/restartの全dimension保存ログとwait/settleログが直接証跡であり、証跡が出ない形へ実装を変える場合だけ再検討する。P5：本票を追加。 | Issue #356完了コメントへ摘要・HG-0317追加・review_checklist E41追加 | 本票 |
 
 | RV-2026-12-18-03 | Issue 受入票 | Devin セッション（Issue #379/C2-02港構造生成実装工程） | R-58（新規）・R-59（新規→closed）・R-16（監視継続） | Issue #379（第2章の構造生成とゲート抑制帯基盤）の完了時走査——P1：Issue #379本文・コメント、docs/79 §17、対象Java/JSON/script/schema/checklist/handoff node、branch差分内の「Issue #7」「リスク台帳」「docs/42」参照を走査。docs/79 §17の台帳宛てはR-55〜R-57として処理済みで、未処理の手渡しはなかった。P2：chunk-load materializeへ寄せた大型構造のpop-in/tick負荷をR-58、VS-28保存停止hangをR-59として行化。追加の前提・依存・課題行はなし。P3：R-59はPR #383のgeneration claim settle修正、vs28 first/restart `pass=69 fail=0`、全件再起動回帰ALL PASSを確認してclosed。R-58はpiece分割・chunk事前生成・VS-53計測規格が入ったが、実client pop-inとworldgen移行判断が残るため 6・黄 watching のまま。R-16は構造生成基盤が1章分拡張されたが、個別層・開封・ボスが未実装なので 6・黄 watching のまま。P4：行化しない判断5件——(a) 正式worldgen structureへ今回は全面移行しない。worldgenスレッド制約・既生成chunk migration・検証刷新でC2-02のscopeが破裂するためで、VS-53 p95超過または実client pop-in観測時にR-58経由で再検討する。(b) 構造物をgate未クリアで消さない。構造は静的地理で、抑止するのはC2-03以降のlore/loot/END/開封/mob/boss activationであり、未クリア探索が空すぎると実機判明した場合だけ環境抑制の強度を再設計する。(c) 構造台帳へ専用save schema migrationを追加しない。既存placement ledgerと物理構造の再起動検証で足り、piece anchorや向きを将来変更する場合だけmigrationを設ける。(d) VS-22の村NPC deferred実体化flakeは本Issueの構造生成ではなく検証待ち問題としてIssue #382へ分離し、独立リスク行は作らない。最終全件通常回帰では`pass=107 fail=0`で、修正後も再発する場合だけ再評価する。(e) 空のbarrel/bookshelfを貨物や棚の造形へ使うことはgameplay reward配置とみなさない。中身のloot・開封実体・ENDを置いた時点でC2-03の配置検証へ移す。P5：本票を追加。検証：VS-53 `pass=116 fail=0`、piece materialize p95 11.01ms、全件通常回帰43件ALL PASS、全件再起動回帰4件ALL PASS、fast/standard gate PASS。 | Issue #379完了コメントへ摘要・HG-0318追加・HG-0209/HG-0002更新・review_checklist D153〜D172追加・R-58追加・R-59 closed | 本票 |
+
+| RV-2026-12-18-04 | Issue 受入票 | Devin セッション（Issue #385/C2-03配置・章アフィニティ配達実装工程） | R-60（新規）・R-57/R-58/R-16（監視継続） | Issue #385（第2章の個別層配置と章アフィニティ配達）の完了時走査——P1：Issue #385本文、docs/79 §17、対象Java/JSON/script/schema/checklist/handoff node、branch差分内の「Issue #7」「リスク台帳」「docs/42」参照を走査。docs/79 §17の台帳宛てはR-55〜R-57として処理済みで、未処理の手渡しはなかった。P2：章アフィニティ展示の人数・長期投棄によるentity負荷/可読性をR-60として行化。追加の前提・依存・課題行はなし。P3：R-58は構造piece規格に加えて配置実体が増えたが、実client pop-inとworldgen移行判断が残るため 6・黄 watching のまま。R-57は返信・住人便が未実装なので watching のまま。R-16は個別層/配置が進んだが、開封・mob・bossが未実装なので 6・黄 watching のまま。P4：行化しない判断5件——(a) affinity destination keyとchapter idが現行では同じ`chapter02_unread_harbor`であることを独立リスクへしない。将来、物理destinationと章idを分けるschemaへ変える場合は、その実装Issueでencoded recordのchapter解決を明示する。(b) `cargo_mountain`のmax1と倉庫48件はactive memory基準のままにする。拾われた展示の再補充は正しい物流で、永久に1回だけへ変える正典要求が出た場合だけ再検討する。(c) C2-04のmob drop/静止手紙をforecast sourceへ接続する作業は独立リスクではなく次Issueの受入れ条件にする。C2-04起票で外れた場合だけ行化する。(d) 倉庫chunkを配達時に強制生成しない。未生成/未読込でrecordを失わないことは正典要件で、初訪の見え方に問題が出た場合だけ事前生成範囲を調整する。(e) `personal_instance`の実client 2人描画確認をこのIssueへ追加しない。server権威の`acquiredBy`/broadcast判定と再起動永続化は自動検証済みで、client表示差異はR-60とは別に実client検証時の問題として扱う。P5：本票を追加。検証：VS-54 `pass=49 fail=0`、VS-37 write `pass=4 fail=0` / verify `pass=50 fail=0`、全件通常回帰44件ALL PASS、全件再起動回帰5件ALL PASS、fast/standard gate PASS。 | Issue #385完了コメントへ摘要・HG-0319追加・HG-0209/HG-0002更新・review_checklist D174〜D185追加・R-60追加 | 本票 |
 
 
 ### 3.9 台帳自体の保守と改訂権限
