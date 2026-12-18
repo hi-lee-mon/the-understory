@@ -219,9 +219,9 @@ public final class Vs56UnreadShipBossVerification {
                     "armor要求量がsolo 10+15=25・4player 25+38=63で4:6分割される solo="
                             + solo.total() + "/" + solo.p1() + "/" + solo.p2()
                             + " four=" + four.total() + "/" + four.p1() + "/" + four.p2());
-            check.expect(chapter != null && "planned".equals(chapter.implementationStatus())
+            check.expect(chapter != null && "playable".equals(chapter.implementationStatus())
                             && !chapter.contentMetrics().chapterItemIds().contains("understory:senderless_letter"),
-                    "C2-05ではchapter02をplayableへ進めず、senderless_letterを素材forecastへ混ぜない");
+                    "C2-06後もchapter02 playableのままsenderless_letterを素材forecastへ混ぜない");
         }
 
         private void materializeBossShip() {
@@ -1005,6 +1005,14 @@ public final class Vs56UnreadShipBossVerification {
                     com.understory.letter.UnreadCharacterEntity.class, ARENA_SEARCH,
                     entity -> entity.bossOwnedForC205())) {
                 character.discard();
+            }
+            // chapter02がplayableになると、boss完了fixtureへ結末前の救出身体が乗る。
+            // VS-56はboss専用fixtureなので、snapshot復元時に船尾の灯台守だけを残さない。
+            for (net.minecraft.world.entity.npc.Villager keeper : level.getEntitiesOfClass(
+                    net.minecraft.world.entity.npc.Villager.class, ARENA_SEARCH,
+                    entity -> com.understory.village.LighthouseKeeperService.ROLE.equals(
+                            com.understory.village.VillageNpcService.roleOf(entity)))) {
+                keeper.discard();
             }
         }
 
