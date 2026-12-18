@@ -221,6 +221,11 @@ public final class UnreadShipEncounterService {
             }
             case P1, P2 -> tickWaveState(server, level, data);
             case P3_OPEN -> {
+                if (data.stateTicks() % 10 == 0) {
+                    cargoRoomCenter().ifPresent(center -> level.sendParticles(ParticleTypes.END_ROD,
+                            center.getX() + 0.5D, center.getY() + 0.55D, center.getZ() + 0.5D,
+                            8, 0.65D, 0.16D, 0.65D, 0.008D));
+                }
                 if (data.stateTicks() >= P3_OPEN_TICKS) {
                     data.state(EncounterState.DELIVERABLE);
                 }
@@ -539,7 +544,34 @@ public final class UnreadShipEncounterService {
         clearCombatActors(level, data);
         reconcileCargoBlockade(level, data);
         spawnF11(level, data);
+        playCargoOpening(level);
         fireSharedMoment(server, data, "chapter02_boss_phase3_reached");
+    }
+
+    /** P3_OPENの40tickを、封鎖が崩れてF11へ視線が落ちる短い幕転換として読めるようにする。 */
+    private static void playCargoOpening(ServerLevel level) {
+        Optional<BlockPos> center = cargoRoomCenter().or(() -> anchorPos("ship_f11_spawn"));
+        if (center.isEmpty()) {
+            return;
+        }
+        BlockPos pos = center.get();
+        level.playSound(null, pos, UnderstorySoundEvents.EVENT_LETTER_PEEL.get(), SoundSource.BLOCKS, 0.9F, 0.72F);
+        level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM,
+                new ItemStack(UnderstoryItems.UNREAD_LETTER.get())), pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D,
+                36, 1.0D, 0.35D, 1.0D, 0.025D);
+        level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D,
+                24, 0.8D, 0.3D, 0.8D, 0.012D);
+    }
+
+    private static Optional<BlockPos> cargoRoomCenter() {
+        LayoutRegion region = region("boss_cargo_room");
+        if (region == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new BlockPos(
+                region.origin().x() + region.size().x() / 2,
+                region.origin().y() + Math.max(1, region.size().y() / 2),
+                region.origin().z() + region.size().z() / 2));
     }
 
     private static void spawnLight(ServerLevel level, Vec3 pos) {

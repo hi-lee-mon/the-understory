@@ -31,6 +31,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -57,6 +58,7 @@ public final class Vs56UnreadShipBossVerification {
     private static final String REEF = "understory:unread_harbor";
     private static final UUID PLAYER = UUID.fromString("56565656-5656-4565-8656-565656565601");
     private static final UUID SECOND = UUID.fromString("56565656-5656-4565-8656-565656565602");
+    private static final UUID THIRD = UUID.fromString("56565656-5656-4565-8656-565656565603");
     private static final AABB ARENA_SEARCH = new AABB(492, 50, -286, 592, 112, -192);
     private static Run pendingRestartRun;
     private static int pendingRestartTicks;
@@ -311,6 +313,18 @@ public final class Vs56UnreadShipBossVerification {
             check.expect(sealedWhileOccupied == 0 && cargoBlockadeCount() > 0,
                     "貨物室へ生存playerが居る初回封鎖は閉じ込めを避けて延期し退出後に物理封鎖する occupied="
                             + sealedWhileOccupied + " after=" + cargoBlockadeCount());
+
+            first.setPos(outsidePos().getX() + 0.5D, outsidePos().getY(), outsidePos().getZ() + 0.5D);
+            advance(102);
+            boolean intermissionReached = data.state() == UnreadShipEncounterData.EncounterState.INTERMISSION;
+            ServerPlayer third = addPlayer(THIRD, "vs56_intermission_join");
+            third.setPos(deckPos().getX() + 0.5D, deckPos().getY() + 1.0D, deckPos().getZ() + 0.5D);
+            advance(2);
+            check.expect(intermissionReached
+                            && data.state().combatActive()
+                            && data.participants().contains(THIRD),
+                    "intermission中の新規入場者もparticipantへ追加して元参加者を待たず再開する");
+            removePlayer(third);
             removePlayer(first);
             resetEncounter();
             cleanupEncounterEntities();
@@ -663,6 +677,11 @@ public final class Vs56UnreadShipBossVerification {
             check.expect(data.pendingRewards().contains(SECOND) && !data.isRewarded(SECOND),
                     "offline participantはdropせずpending rewardへ入る");
             ServerPlayer rewardedSecond = addPlayer(SECOND, "vs56_rewarded_second");
+            fillInventory(rewardedSecond);
+            advance(2);
+            check.expect(countItem(rewardedSecond, UnderstoryItems.DELIVERED_LETTER.get().asItem()) == 0
+                            && data.pendingRewards().contains(SECOND),
+                    "inventory fullでは報酬をdropせずpending rewardへ残す");
             rewardedSecond.getInventory().clearContent();
             advance(2);
             int secondReward = countItem(rewardedSecond, UnderstoryItems.DELIVERED_LETTER.get().asItem());
@@ -897,6 +916,11 @@ public final class Vs56UnreadShipBossVerification {
                     entity -> entity.isBossSupply())) {
                 letter.discard();
             }
+            for (com.understory.letter.UnreadCharacterEntity character : level.getEntitiesOfClass(
+                    com.understory.letter.UnreadCharacterEntity.class, ARENA_SEARCH,
+                    entity -> entity.bossOwnedForC205())) {
+                character.discard();
+            }
         }
 
         private ServerPlayer addPlayer(UUID uuid, String name) {
@@ -906,6 +930,13 @@ public final class Vs56UnreadShipBossVerification {
             registerInPlayerList(server, player);
             player.getInventory().clearContent();
             return player;
+        }
+
+        private void fillInventory(ServerPlayer player) {
+            player.getInventory().clearContent();
+            for (int i = 0; i < player.getInventory().items.size(); i++) {
+                player.getInventory().items.set(i, new ItemStack(Blocks.STONE, 64));
+            }
         }
 
         private void removePlayer(ServerPlayer player) {
