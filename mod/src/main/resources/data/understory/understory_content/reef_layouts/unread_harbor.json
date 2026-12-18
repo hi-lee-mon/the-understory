@@ -146,9 +146,9 @@
       "kind": "detail",
       "sequence": 0,
       "position": {
-        "x": 452,
+        "x": 410,
         "y": 63,
-        "z": -142
+        "z": -145
       },
       "scale_band": "L"
     },
@@ -411,8 +411,8 @@
       {
         "type": "basin",
         "anchor": "harbor_basin_center",
-        "radius_x": 72,
-        "radius_z": 56,
+        "radius_x": 45,
+        "radius_z": 35,
         "depth": 2.4,
         "strength": 0.58,
         "noise": 0.18,
