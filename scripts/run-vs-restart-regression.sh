@@ -183,6 +183,13 @@ run_one_restart_suite() {
     echo "== $verify $restart_phase =="
     if ! run_once "$verify" "$restart_phase" "$run_dir" "$root/$verify.restart.log"; then
       echo "$verify/$restart_phase" >"$root/$verify.failed"
+    elif [ "$verify" = "vs56" ]; then
+      # C2-05: 第2phaseでP2永続化を読み、終了前にDELIVERABLE carrier状態を書く。
+      # 2phaseだけでは正典上到達不能な混合fixtureへ歪めずにF11 restartを検証できない。
+      echo "== $verify restart_f11 =="
+      if ! run_once "$verify" restart_f11 "$run_dir" "$root/$verify.restart_f11.log"; then
+        echo "$verify/restart_f11" >"$root/$verify.failed"
+      fi
     fi
   else
     echo "$verify/$first_phase" >"$root/$verify.failed"
@@ -214,8 +221,12 @@ for verify in "${verifications[@]}"; do
     continue
   fi
   result_lines=$(awk 'END { print NR }' "$root/$verify.result")
-  if [ "$result_lines" -ne 2 ]; then
-    echo "$verify: first/restart両phaseの結果が揃っていません（${result_lines}行）——ワーカー異常" >&2
+  expected_lines=2
+  if [ "$verify" = "vs56" ]; then
+    expected_lines=3
+  fi
+  if [ "$result_lines" -ne "$expected_lines" ]; then
+    echo "$verify: restart phaseの結果が揃っていません（${result_lines}/${expected_lines}行）——ワーカー異常" >&2
     failed+=("$verify/incomplete")
   fi
 done
