@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# schema変更の全件回帰証跡を読む本文を解決する。
+# schema変更の全件回帰証跡を読む本文を解決するlocal検証用実装。
 # pull_requestではPR本文、pushではmerge元PR本文をGitHub APIから引き、
 # 取れないdirect pushではHEAD commit messageをfallbackにする。
+# CIではGH_TOKENをcheckout済みPRコードへ渡さないため、同じロジックをworkflowへinlineしている。
 set -euo pipefail
 
 extract_pr_number() {

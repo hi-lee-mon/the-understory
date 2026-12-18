@@ -72,13 +72,27 @@ jobs:
           UNDERSTORY_PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           set -euo pipefail
+          # GH_TOKENをcheckout済みのPRコードへ渡さないため、解決ロジックはworkflowへ置く。
+          # scripts/resolve_schema_regression_body.sh はlocal検証用の同型実装。
           subject="$(git log -1 --format=%s)"
           commit_body="$(git log -1 --format=%B)"
-          body="$(
-            UNDERSTORY_SUBJECT="$subject" \
-            UNDERSTORY_COMMIT_BODY="$commit_body" \
-            scripts/resolve_schema_regression_body.sh
-          )"
+          body="${UNDERSTORY_PR_BODY:-}"
+          if [ "${UNDERSTORY_EVENT_NAME}" = "push" ]; then
+            body="$commit_body"
+            pr_number=""
+            if [[ "$subject" =~ \(#([0-9]+)\)[[:space:]]*$ ]]; then
+              pr_number="${BASH_REMATCH[1]}"
+            elif [[ "$subject" =~ ^Merge\ pull\ request\ #([0-9]+)([[:space:]]|$) ]]; then
+              pr_number="${BASH_REMATCH[1]}"
+            fi
+            if [ -n "$pr_number" ]; then
+              if resolved="$(gh api "repos/${UNDERSTORY_REPOSITORY}/pulls/${pr_number}" --jq .body 2>/dev/null)"; then
+                body="$resolved"
+              else
+                echo "schema regression body resolver warning: PR #${pr_number} の本文取得に失敗したためcommit messageへfallbackします" >&2
+              fi
+            fi
+          fi
           delimiter="schema-evidence-${GITHUB_RUN_ID}-${RANDOM}-${RANDOM}"
           {
             echo "body<<${delimiter}"
