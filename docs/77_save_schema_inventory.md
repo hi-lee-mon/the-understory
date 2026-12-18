@@ -25,7 +25,7 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 | `SmallEncounterData` | `understory_small_encounter` | shared | 2 | versioned | 小遭遇の共有側実体状態と中断時体力 |
 | `TwiceDiscardedData` | `understory_twice_discarded` | shared | 2 | versioned | 二度棄て・特大物の座行き記録。canonical individual memoryはdedupしたfull snapshot、普通のガラクタはowner×item種類×量集計 |
 | `UnreadHarborFogData` | `understory_unread_harbor_fog` | shared | 1 | versioned | 第2章読まれなかった港の共有霧cell初期化・clear bit・全開放終端・mob由来静止手紙cap台帳 |
-| `UnreadShipEncounterData` | `understory_unread_ship_encounter` | shared | 1 | versioned | 第2章座礁船bossのstate/paused state、装甲進行とrequirement cache、参加者、wave timing/seed、boss供給手紙ledger、F11 carriage、報酬pendingを保持。再起動後は絶対tickへ依存せずstateから再構成する |
+| `UnreadShipEncounterData` | `understory_unread_ship_encounter` | shared | 1 | versioned | 第2章座礁船bossのstate/paused state、装甲進行とrequirement cache、参加者、wave timing/seed、intermission開始・最後の巻き戻しphase、boss供給手紙ledger、F11 carriage、報酬pendingを保持。再起動後は絶対tickへ依存せずstateから再構成する |
 | `VillageCommonDiscardData` | `understory_village_common_discard` | shared | 1 | versioned | 共同の捨て場へ預けられた物の所有者別貢献量。通常ガラクタの集約分類別累積・実物配送量・生成済み集約景観位置を保持し、集約後も由来を残す |
 | `VillageOperationData` | `understory_village_operation` | shared | 1 | versioned | 村運用ループの施設利用回数と日次状態 |
 | `VillageProgressData` | `understory_village_progress` | shared | 2 | versioned | 村から見たcanonical章IDごとの完了者と完了時刻の共有台帳 |

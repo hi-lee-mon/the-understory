@@ -126,7 +126,7 @@
       "layer": "shared",
       "schema_version": 1,
       "migration_status": "versioned",
-      "responsibility": "第2章座礁船bossのstate/paused state、装甲進行とrequirement cache、参加者、wave timing/seed、boss供給手紙ledger、F11 carriage、報酬pendingを保持。再起動後は絶対tickへ依存せずstateから再構成する"
+      "responsibility": "第2章座礁船bossのstate/paused state、装甲進行とrequirement cache、参加者、wave timing/seed、intermission開始・最後の巻き戻しphase、boss供給手紙ledger、F11 carriage、報酬pendingを保持。再起動後は絶対tickへ依存せずstateから再構成する"
     },
     {
       "class_name": "VillageCommonDiscardData",
