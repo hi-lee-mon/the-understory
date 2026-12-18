@@ -7,13 +7,14 @@
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-18",
-  "summary": "C2-01地形基盤・#373共通ゲート設計・#374 personal_instance修正・C2-02港構造生成が完了。次はC2-03個別層配置と章アフィニティ配達",
+  "summary": "C2-01地形基盤・#373共通ゲート設計・#374 personal_instance修正・C2-02港構造生成・C2-03配置/配達が完了。次はC2-04開封・霧・読まれなかった文字",
   "priority": 120,
   "issues": [
     372,
     373,
     374,
     379,
+    385,
     140
   ],
   "refs": [
@@ -45,16 +46,18 @@
 ## 現在有効な前提
 - C2-01は実装済みで、地形feature、港biome/地表材、navigation route、月の林→港接続、VS-52、全件回帰まで揃った。
 - C2-02は実装済みで、港構造・座礁船piece・gate foundation・VS-53・全件回帰まで揃った。詳細はHG-0318。
+- C2-03は実装済みで、END/lore/素材/宝箱、章アフィニティ配達、gate連携、VS-54まで揃った。詳細はHG-0319。
 - #373は完了し、地形常時生成・共有結末record判定・未クリア時コンテンツ非活性の共通ゲートがdocs/13 §4へ確定した。
 - #374は完了し、`personal_instance`・`acquiredBy`正本・旧`taken_by` migrationがC2-03へ使える状態になった。
 
 ## 残リスク
 - R-57の返信台帳保存寿命を残したまま量産すると保存運用を壊す。R-55は#373、R-56は#374、R-59は#356で解消済み。
 - R-58の初到達pop-in/tick負荷はwatching。実clientの見え方とworldgen移行判断は未完了。
+- R-60の章アフィニティ展示集積はwatching。容量規則を緩めず、開封・mob追加後もentity負荷と可読性を見る。
 - 地形・構造物・開封・ボスを1Issueへ結合するとレビュー不能になるため、docs/79のC2分割を崩さない。
 
 ## 次の行動
-- C2-03の個別層配置と章アフィニティ配達を設計し、実装Issueを起票する。
+- C2-04の開封・霧cell・読まれなかった文字を設計し、実装Issueを起票する。
 
 ## 要点
 
@@ -86,6 +89,13 @@ C2-01は地形・バイオーム・地表材・navigation route・環礁間接�
 - 港構造12件、座礁船4piece、deterministic NBT、`HarborStructureBuilder`、`ChapterGateService`、VS-53を実装した。
 - VS-53 `pass=116 fail=0`、piece materialize p95 11.01ms。全件通常回帰43件・全件再起動回帰4件ALL PASS。
 - #356の保存停止hangはPR #383で解消して統合した。詳細はHG-0317とHG-0318を参照する。
+
+## C2-03完了記録（2026-12-18）
+
+- END/lore/素材/宝箱/environment_textを配置し、章アフィニティ配達を倉庫・貨物山・郵便受けへ実装した。
+- VS-54 `pass=49 fail=0`、全件通常回帰44件・全件再起動回帰5件ALL PASS、fast/standard gate PASS。
+- forecastの素材source消費と正典分類を修正し、再起動永続化はVS-37でundelivered/materialized/picked・`acquiredBy`・loot開封・delivery recordまで確認した。
+- 詳細はHG-0319とPR #386を参照する。
 
 ## C2-02起票記録（2026-12-18）
 
