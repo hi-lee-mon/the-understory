@@ -547,7 +547,7 @@ def make_harbor_keeper_stairs():
     for index, (x, z) in enumerate(path):
         y = min(6, int((index * 6 + len(path) - 2) // max(1, len(path) - 1)))
         facing = "south" if index < len(path) // 3 else "east"
-        for wz in (0, 1):
+        for wz in (-1, 0, 1):
             t.set(x, y, z + wz, "minecraft:stone_brick_stairs", {"facing": facing})
             air_box(t, x, y + 1, z + wz, x, y + 3, z + wz)
             if y > 0:

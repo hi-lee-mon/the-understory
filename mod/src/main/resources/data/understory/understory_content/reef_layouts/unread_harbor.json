@@ -102,9 +102,9 @@
       "kind": "critical_path",
       "sequence": 9,
       "position": {
-        "x": 520,
+        "x": 510,
         "y": 68,
-        "z": -200
+        "z": -210
       },
       "scale_band": "S"
     },
@@ -157,9 +157,9 @@
       "kind": "structure",
       "sequence": 0,
       "position": {
-        "x": 516,
+        "x": 506,
         "y": 67,
-        "z": -196
+        "z": -206
       },
       "scale_band": "L"
     },
@@ -168,9 +168,9 @@
       "kind": "structure",
       "sequence": 0,
       "position": {
-        "x": 586,
+        "x": 576,
         "y": 68,
-        "z": -259
+        "z": -269
       },
       "scale_band": "L"
     },
@@ -179,9 +179,9 @@
       "kind": "structure",
       "sequence": 0,
       "position": {
-        "x": 566,
+        "x": 556,
         "y": 72,
-        "z": -236
+        "z": -246
       },
       "scale_band": "L"
     },
@@ -190,9 +190,9 @@
       "kind": "structure",
       "sequence": 0,
       "position": {
-        "x": 556,
+        "x": 546,
         "y": 68,
-        "z": -230
+        "z": -240
       },
       "scale_band": "M"
     },
@@ -201,9 +201,9 @@
       "kind": "structure",
       "sequence": 0,
       "position": {
-        "x": 580,
+        "x": 570,
         "y": 73,
-        "z": -254
+        "z": -264
       },
       "scale_band": "S"
     },
@@ -256,9 +256,9 @@
       "kind": "structure",
       "sequence": 0,
       "position": {
-        "x": 528,
+        "x": 518,
         "y": 64,
-        "z": -208
+        "z": -218
       },
       "scale_band": "L"
     },
@@ -267,9 +267,9 @@
       "kind": "structure",
       "sequence": 0,
       "position": {
-        "x": 551,
+        "x": 541,
         "y": 64,
-        "z": -228
+        "z": -238
       },
       "scale_band": "L"
     },
@@ -278,9 +278,9 @@
       "kind": "structure",
       "sequence": 0,
       "position": {
-        "x": 574,
+        "x": 564,
         "y": 64,
-        "z": -247
+        "z": -257
       },
       "scale_band": "L"
     },
@@ -289,9 +289,9 @@
       "kind": "structure",
       "sequence": 0,
       "position": {
-        "x": 551,
+        "x": 541,
         "y": 72,
-        "z": -228
+        "z": -238
       },
       "scale_band": "M"
     },
