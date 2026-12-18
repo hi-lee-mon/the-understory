@@ -1315,11 +1315,11 @@ Issue #7 の完了条件は「docs/42_risk_register.md 作成」。Issue 熟考�
 - **発生確率**：P2
 - **現在スコア**：6・黄
 - **早期警戒指標**：① restart regressionで `Saving worlds` 後60秒以内に次元別 `Saving chunks` が出ない ② `verification end` 後300秒timeoutでexit=143になる ③ 通常終了した本番/検証serverで同じ停止位置が再現する。観測源＝restart regressionログ・jstack・server log、観測契機＝全件再起動回帰とIssue #356の調査。
-- **緩和設計**：予防＝再起動回帰を全件回帰へ必須化し、timeout前にcwd一致serverのthread dumpを採取して保存停滞の原因を切り分ける。発火時＝Issue #356でentity/chunk/SavedData別に保存コストを分解し、原因となった保存処理を直す。回帰を緑にするためだけに保存確認を削らない。実施主体＝実装担当、記録先＝本行＋Issue #356。
+- **緩和設計**：予防＝再起動回帰を全件回帰へ必須化し、timeout前にcwd一致serverのthread dumpを採取して保存停滞の原因を切り分ける。発火時＝Issue #356でgeneration claim残存のままhaltしていたことをthread dumpとclaim数ログから確定し、`VerificationShutdownService`でclaim解放までhaltを最大1200tick遅らせる修正をPR #383でmainへ入れた。回帰を緑にするためだけに保存確認を削らない。実施主体＝実装担当、記録先＝本行＋Issue #356。
 - **発生時対処**：検証passと保存失敗を分けて記録し、hangログとthread dumpをIssue #356へ残す。修正後はvs28 first/restartの連続成功と全件再起動回帰で確認する。実施主体＝実装担当、記録先＝Issue #356＋本行。
-- **残存リスク**：S2×P1＝2——原因修正と連続成功が済めば、本番運用時の監視だけが残る
-- **状態**：watching
-- **接続先**：Issue #356・scripts/run-vs-restart-regression.sh・HG-0103・HG-0112
+- **残存リスク**：S1×P1＝1——検証serverのgeneration settleは修正済み。generation claim 0で同型停止が出た場合だけ、saveSync/lighting側の別原因として再開する
+- **状態**：closed（2026-12-18——PR #383で修正。vs28 first/restartともpass=69 fail=0、全件再起動回帰3件ALL PASS、全dimension保存ログあり。票 RV-2026-12-18-02）
+- **接続先**：Issue #356・PR #383・scripts/run-vs-restart-regression.sh・HG-0103・HG-0112・HG-0317
 - **出典**：Issue #379 完了時走査（docs/42 §3.2 経路②——Issue #356と同型のvs28保存停止が全件再起動回帰で再発）
 
 
