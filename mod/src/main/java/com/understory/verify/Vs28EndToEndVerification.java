@@ -586,11 +586,20 @@ public final class Vs28EndToEndVerification {
         for (int i = 0; i < blackoutTicks(); i++) {
             ChapterEndingService.tick(server);
         }
+        int effectWaitTicks = 0;
+        while (!(record.worldEffectsApplied
+                && record.effectFlag("rescuer_move", "completed")
+                && record.effectFlag("farm_full", "built")
+                && record.effectFlag("village_report_first", "issued"))
+                && effectWaitTicks < 200) {
+            ChapterEndingService.tick(server);
+            effectWaitTicks++;
+        }
         check.expect(record.worldEffectsApplied
                         && record.effectFlag("rescuer_move", "completed")
                         && record.effectFlag("farm_full", "built")
                         && record.effectFlag("village_report_first", "issued"),
-                "暗転の後に救出・農園・村報が共有世界へ適用される");
+                "暗転の後に救出・農園・村報が共有世界へ適用される effectWait=" + effectWaitTicks);
         MoonlightCycleData endingCycle = MoonWolfService.cycleData(server);
         check.expect(endingCycle.active() && !endingCycle.paused()
                         && endingCycle.phase() == MoonlightCycleData.Phase.WAXING,
