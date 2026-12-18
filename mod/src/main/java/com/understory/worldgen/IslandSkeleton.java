@@ -276,22 +276,25 @@ public final class IslandSkeleton {
     public static ReefLayoutDefinition nearestSliceLayout(int x, int z, double maxNormalizedDistance) {
         ReefLayoutDefinition best = null;
         double bestDistance = Double.MAX_VALUE;
-        ReefLayoutDefinition bestFeatureLayout = null;
-        double bestFeatureInfluence = 0.0;
-        for (ReefLayoutDefinition layout : sliceLayouts()) {
+        List<ReefLayoutDefinition> layouts = sliceLayouts();
+        for (ReefLayoutDefinition layout : layouts) {
             double distance = normalizedIslandDistance(layout, x, z);
             if (distance < bestDistance) {
                 best = layout;
                 bestDistance = distance;
             }
+        }
+        if (bestDistance <= maxNormalizedDistance) {
+            return best;
+        }
+        ReefLayoutDefinition bestFeatureLayout = null;
+        double bestFeatureInfluence = 0.0;
+        for (ReefLayoutDefinition layout : layouts) {
             double featureInfluence = terrainFeatureInfluence(layout, x, z);
             if (featureInfluence > bestFeatureInfluence) {
                 bestFeatureLayout = layout;
                 bestFeatureInfluence = featureInfluence;
             }
-        }
-        if (bestDistance <= maxNormalizedDistance) {
-            return best;
         }
         // path/ellipse featureは島体falloffの外へ細い張り出しを作れる。
         // その張り出しを無所属の海床として扱うと、layoutが指定したbiome/地表材へ乗らない。
