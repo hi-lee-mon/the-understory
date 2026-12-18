@@ -180,6 +180,8 @@
 | ship_cargo_room | `(552,68,-226)` | P3で開く貨物室・F11 |
 | ship_ending_stern | `(576,73,-250)` | 結末綴じの器 |
 
+C2-02の構造統合では、物語上のanchorとは別に、門の通過方向・町内の既存路・倉庫と集配所の間の細い路地へnavigation routeを合わせるdetail anchorを使う。`fog_gate_north/south`、`sorting_office_front`、`harbor_warehouse_front`、`warehouse_branch_alley_east`、`harbor_town_north/west/east_gate` は新しい観光地点ではなく、構造物を主軸で切断しないための経路補正点である。構造物とコンテンツ配置は従来の物語anchorを正本にし、routeだけをこれらの通過点へ通す。
+
 ### 5.2 環礁間接続とゲート境界
 
 初期接続は `moon_forest_to_unread_harbor` とし、月の林北東端 `(365,64,-45)` から `harbor_breakwater_start` へ `banked_bridge_flow` を引く。正典の「漂着浜から延びる」は世界規模では浜→月の林→港へ続く場所系列として読み、Chapter 1クリア後の自然な前方へ港の防波堤を接続する。接続路そのものは既存の配置表connection機構で持ち上げ、港島の半径へ無理に収めない。

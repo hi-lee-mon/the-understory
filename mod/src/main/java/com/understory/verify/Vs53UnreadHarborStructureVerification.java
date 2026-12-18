@@ -276,22 +276,35 @@ public final class Vs53UnreadHarborStructureVerification {
             check.expect(count(templateBox("harbor_cargo_mountain"), cargo) >= 180,
                     "貨物山が迷路を作る荷壁を持つ");
             BlockPos origin = origin("harbor_cargo_mountain");
-            int craneLogs = 0;
-            for (int y = 1; y <= 13; y++) {
+            int cranePillarLogs = 0;
+            for (int y = 1; y <= 12; y++) {
                 for (int x = 32; x <= 34; x++) {
-                    for (int z = 6; z <= 8; z++) {
+                    for (int z = 18; z <= 20; z++) {
                         if (level.getBlockState(origin.offset(x, y, z)).is(Blocks.DARK_OAK_LOG)) {
-                            craneLogs++;
+                            cranePillarLogs++;
                         }
                     }
                 }
             }
-            check.expect(craneLogs >= 20, "貨物山に停止クレーンがある");
+            check.expect(cranePillarLogs >= 80, "貨物山の停止クレーンは主軸へ切断されず脚を保つ");
+            int craneArmLogs = 0;
+            for (int x = 27; x <= 38; x++) {
+                if (level.getBlockState(origin.offset(x, 12, 19)).is(Blocks.DARK_OAK_LOG)) {
+                    craneArmLogs++;
+                }
+            }
+            check.expect(craneArmLogs >= 10, "貨物山の停止クレーンは腕を保つ");
+            boolean hangingLoad = true;
+            for (int y = 9; y <= 11; y++) {
+                hangingLoad &= level.getBlockState(origin.offset(28, y, 19)).is(Blocks.CHAIN);
+            }
+            hangingLoad &= level.getBlockState(origin.offset(28, 8, 19)).is(Blocks.BARREL);
+            check.expect(hangingLoad, "貨物山の停止クレーンに吊り荷がある");
             check.expect(any(templateBox("harbor_cargo_mountain"), state -> state.is(Blocks.CARTOGRAPHY_TABLE)),
                     "荷役建屋へ分類台がある");
             check.expect(any(templateBox("harbor_cargo_mountain"), state -> state.is(Blocks.LANTERN)),
                     "荷役建屋に灯りがある");
-            check.expect(canWalkInTemplate("harbor_cargo_mountain", new BlockPos(8, 0, 20), new BlockPos(8, 0, 23)),
+            check.expect(canWalkInTemplate("harbor_cargo_mountain", new BlockPos(5, 0, 23), new BlockPos(5, 0, 20)),
                     "荷役建屋へ入口から到達できる");
         }
 

@@ -1,16 +1,103 @@
 #!/usr/bin/env python3
-"""S2-06の村/縁の地NBTテンプレートを決定論的に生成する。"""
+"""村/縁の地と港の構造NBTテンプレートを決定論的に生成する。"""
 from pathlib import Path
 import gzip
 import io
 import json
+import math
+import struct
 import sys
-import nbtlib
-from nbtlib.tag import Byte, Compound, Int, List, String
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "mod/src/main/resources/data/understory/structure"
 DATA_VERSION = 3955  # Minecraft 1.21.1
+
+
+# 構造NBTはbyte/int/string/list/compoundだけを使う。外部NBT依存をCIと開発VMへ持ち込まず、
+# 必要なprimitive/container tagだけをここでdeterministicに書く。
+class Byte(int):
+    pass
+
+
+class Int(int):
+    pass
+
+
+class String(str):
+    pass
+
+
+class Compound(dict):
+    pass
+
+
+class List(list):
+    def __init__(self, values=(), item_type=None):
+        super().__init__(values)
+        self.item_type = item_type
+
+    @classmethod
+    def __class_getitem__(cls, item_type):
+        def typed(values=()):
+            return cls(values, item_type)
+        return typed
+
+
+def tag_id(value):
+    if isinstance(value, Byte):
+        return 1
+    if isinstance(value, Int):
+        return 3
+    if isinstance(value, String):
+        return 8
+    if isinstance(value, List):
+        return 9
+    if isinstance(value, Compound):
+        return 10
+    raise TypeError(f"unsupported NBT value: {type(value)!r}")
+
+
+def write_utf(out, value):
+    encoded = value.encode("utf-8")
+    out.write(struct.pack(">H", len(encoded)))
+    out.write(encoded)
+
+
+def write_payload(out, value):
+    if isinstance(value, Byte):
+        out.write(struct.pack(">b", int(value)))
+    elif isinstance(value, Int):
+        out.write(struct.pack(">i", int(value)))
+    elif isinstance(value, String):
+        write_utf(out, str(value))
+    elif isinstance(value, List):
+        item_type = value.item_type
+        item_ids = {tag_id(item) for item in value}
+        if len(item_ids) > 1:
+            raise ValueError("mixed NBT list item types")
+        inferred = next(iter(item_ids), 0)
+        if item_type is not None and inferred not in (0, tag_id(item_type())):
+            raise ValueError("NBT list item type mismatch")
+        out.write(bytes([tag_id(item_type()) if item_type is not None else inferred]))
+        out.write(struct.pack(">i", len(value)))
+        for item in value:
+            write_payload(out, item)
+    elif isinstance(value, Compound):
+        for key, child in value.items():
+            out.write(bytes([tag_id(child)]))
+            write_utf(out, str(key))
+            write_payload(out, child)
+        out.write(b"\x00")
+    else:
+        raise TypeError(f"unsupported NBT value: {type(value)!r}")
+
+
+def write_root_compound(root):
+    out = io.BytesIO()
+    out.write(bytes([10]))
+    write_utf(out, "")
+    write_payload(out, root)
+    return out.getvalue()
 
 
 def props(**entries):
@@ -78,7 +165,7 @@ class Template:
                     if not (z == self.sz - 1 and x == cx and y <= 2):
                         self.set(x, y, z, "minecraft:air")
 
-    def save(self, namespace_path):
+    def root_compound(self):
         blocks = List[Compound]()
         for (x, y, z), state in sorted(self.blocks.items(), key=lambda item: (item[0][1], item[0][2], item[0][0])):
             entry = Compound({
@@ -88,19 +175,22 @@ class Template:
             if (x, y, z) in self.block_nbt:
                 entry["nbt"] = self.block_nbt[(x, y, z)]
             blocks.append(entry)
-        root = nbtlib.File({
+        return Compound({
             "size": List[Int]([Int(self.sx), Int(self.sy), Int(self.sz)]),
             "entities": List[Compound](),
             "blocks": blocks,
             "palette": List[Compound](self.palette),
             "DataVersion": Int(DATA_VERSION),
         })
+
+    def serialized(self):
+        return gzip.compress(write_root_compound(self.root_compound()), mtime=0)
+
+    def save(self, namespace_path):
         path = OUT / f"{namespace_path}.nbt"
         path.parent.mkdir(parents=True, exist_ok=True)
-        buffer = io.BytesIO()
-        root.write(buffer)
-        path.write_bytes(gzip.compress(buffer.getvalue(), mtime=0))
-        print(path.relative_to(ROOT), len(blocks), "blocks")
+        path.write_bytes(self.serialized())
+        print(path.relative_to(ROOT), len(self.blocks), "blocks")
 
 
 def jigsaw(name, target, final_state="minecraft:air"):
@@ -402,12 +492,18 @@ def make_harbor_fog_gate():
 
 def make_harbor_cargo_mountain():
     t = Template(43, 18, 33)
-    ax, az, bx, bz = 3, 3, 39, 29
-    # 迷路状の荷壁。主軸だけは幅3以上で空け、側面へ崩れた迂回路を残す。
+    # 貨物山は主軸・倉庫枝・集配所側の三叉路。単なる斜線ではなく、
+    # 中央の波止場へ南西・東・北の3本が実際のnavigation routeへ合わせて開く。
+    corridors = [
+        ((5, 32), (21, 16)),   # cargo_approach_bend側
+        ((21, 16), (42, 9)),   # sorting_office_front側
+        ((21, 16), (25, 0)),   # warehouse_branch側
+    ]
+    # 迷路状の荷壁。三叉路だけは幅3以上で空け、側面へ崩れた迂回路を残す。
     for x in range(4, 39):
         for z in range(3, 30):
-            d = distance_to_segment(x, z, ax, az, bx, bz)
-            if d <= 2.0:
+            d = min(distance_to_segment(x, z, a[0], a[1], b[0], b[1]) for a, b in corridors)
+            if d <= 2.5:
                 t.set(x, 0, z, "minecraft:gravel")
                 continue
             lattice = (x * 31 + z * 17) % 19
@@ -420,24 +516,24 @@ def make_harbor_cargo_mountain():
         air_box(t, x, 1, z, x, 3, z)
         t.set(x, 0, z, "minecraft:coarse_dirt")
     # 荷役建屋。
-    shell(t, 5, 21, 12, 28, 3, "minecraft:spruce_planks", "minecraft:oak_planks", "minecraft:spruce_slab",
-          {(8, 1, 21), (8, 2, 21), (9, 1, 21), (9, 2, 21)})
-    for pos in [(8, 1, 21), (8, 2, 21), (9, 1, 21), (9, 2, 21)]:
+    shell(t, 2, 15, 9, 22, 3, "minecraft:spruce_planks", "minecraft:oak_planks", "minecraft:spruce_slab",
+          {(5, 1, 22), (5, 2, 22), (6, 1, 22), (6, 2, 22)})
+    for pos in [(5, 1, 22), (5, 2, 22), (6, 1, 22), (6, 2, 22)]:
         t.set(*pos, "minecraft:air")
-    t.set(7, 1, 24, "minecraft:cartography_table")
-    t.set(10, 1, 24, "minecraft:barrel")
-    t.set(8, 3, 25, "minecraft:lantern", {"hanging": "true"})
+    t.set(4, 1, 18, "minecraft:cartography_table")
+    t.set(7, 1, 18, "minecraft:barrel")
+    t.set(5, 3, 19, "minecraft:lantern", {"hanging": "true"})
     # 停止クレーン。柱・腕・吊り鎖だけを高空へ立てる。
-    box(t, 32, 1, 6, 34, 12, 8, "minecraft:dark_oak_log")
-    air_box(t, 33, 2, 7, 33, 11, 7)
-    box(t, 27, 12, 7, 38, 12, 7, "minecraft:dark_oak_log")
-    box(t, 28, 13, 7, 37, 13, 7, "minecraft:dark_oak_fence")
-    box(t, 28, 9, 7, 28, 11, 7, "minecraft:chain")
-    t.set(28, 8, 7, "minecraft:barrel")
+    box(t, 32, 1, 18, 34, 12, 20, "minecraft:dark_oak_log")
+    air_box(t, 33, 2, 19, 33, 11, 19)
+    box(t, 27, 12, 19, 38, 12, 19, "minecraft:dark_oak_log")
+    box(t, 28, 13, 19, 37, 13, 19, "minecraft:dark_oak_fence")
+    box(t, 28, 9, 19, 28, 11, 19, "minecraft:chain")
+    t.set(28, 8, 19, "minecraft:barrel")
     # 見晴らし用の小さな足場。
-    box(t, 35, 5, 10, 38, 5, 13, "minecraft:spruce_planks")
+    box(t, 35, 5, 22, 38, 5, 25, "minecraft:spruce_planks")
     for x in (35, 38):
-        for z in (10, 13):
+        for z in (22, 25):
             box(t, x, 1, z, x, 4, z, "minecraft:spruce_fence")
     return t
 
@@ -476,24 +572,24 @@ def make_harbor_town():
     box(t, 0, 0, 15, 44, 0, 19, "minecraft:gravel")
     box(t, 18, 0, 13, 26, 0, 21, "minecraft:stone_bricks")
     # 家屋6棟。
-    houses = [(3, 3), (14, 2), (29, 25), (35, 21), (4, 10), (36, 10)]
+    houses = [(3, 3), (14, 2), (29, 25), (35, 21), (3, 24), (36, 3)]
     for i, (x, z) in enumerate(houses):
         add_house(t, x, z, 7, 7, "minecraft:spruce_slab", "minecraft:oak_planks" if i % 2 == 0 else "minecraft:mud_bricks")
         add_mailbox(t, x + 3, z + 8 if z < 15 else z - 2)
     # 酒場は広間とカウンターを持つ大きな棟。
-    shell(t, 12, 23, 22, 32, 4, "minecraft:dark_oak_planks", "minecraft:dark_oak_planks", "minecraft:dark_oak_slab",
-          {(17, 1, 23), (17, 2, 23), (18, 1, 23), (18, 2, 23)})
-    for pos in [(17, 1, 23), (17, 2, 23), (18, 1, 23), (18, 2, 23)]:
+    shell(t, 9, 23, 19, 32, 4, "minecraft:dark_oak_planks", "minecraft:dark_oak_planks", "minecraft:dark_oak_slab",
+          {(14, 1, 23), (14, 2, 23), (15, 1, 23), (15, 2, 23)})
+    for pos in [(14, 1, 23), (14, 2, 23), (15, 1, 23), (15, 2, 23)]:
         t.set(*pos, "minecraft:air")
-    box(t, 14, 1, 28, 20, 1, 28, "minecraft:oak_slab")
-    for x, z in [(15, 25), (19, 25), (15, 30), (19, 30)]:
+    box(t, 11, 1, 28, 17, 1, 28, "minecraft:oak_slab")
+    for x, z in [(12, 25), (16, 25), (12, 30), (16, 30)]:
         t.set(x, 1, z, "minecraft:oak_stairs", {"facing": "north"})
-    t.set(17, 4, 28, "minecraft:lantern", {"hanging": "true"})
-    # 中心の宛名書き殴り壁。黒い壁へ白い宛名が乱れる一意の固定部品。
-    box(t, 18, 1, 12, 26, 4, 12, "minecraft:blackstone")
-    for x, y in [(19, 2), (21, 3), (23, 2), (25, 3), (20, 1), (24, 1)]:
+    t.set(14, 4, 28, "minecraft:lantern", {"hanging": "true"})
+    # 宛名書き殴り壁。広場へ面するが、南北の主路は塞がない。
+    box(t, 10, 1, 12, 18, 4, 12, "minecraft:blackstone")
+    for x, y in [(11, 2), (13, 3), (15, 2), (17, 3), (12, 1), (16, 1)]:
         t.set(x, y, 11, "minecraft:white_wool")
-    t.set(22, 5, 12, "minecraft:lantern", {"hanging": "false"})
+    t.set(14, 5, 12, "minecraft:lantern", {"hanging": "false"})
     return t
 
 
@@ -768,6 +864,59 @@ def state_key(template, palette_index):
     return str(state["Name"]), properties
 
 
+def validate_harbor_route_clearance(templates):
+    """路を持たない構造がnavigation routeの歩行帯を食わないことを検査する。"""
+    content_root = ROOT / "mod/src/main/resources/data/understory/understory_content"
+    layout = json.loads((content_root / "reef_layouts/unread_harbor.json").read_text())
+    navigation = json.loads((ROOT / "mod/src/main/resources/data/understory/navigation_routes/unread_harbor.json").read_text())
+    anchors = {anchor["name"]: anchor["position"] for anchor in layout["anchors"]}
+    columns = set()
+    for route in navigation["routes"]:
+        points = [anchors[name] for name in route["anchors"]]
+        for index in range(len(points) - 1):
+            a, b = points[index], points[index + 1]
+            steps = max(1, math.ceil(max(abs(b["x"] - a["x"]), abs(b["z"] - a["z"])) * 2))
+            for step in range(steps + 1):
+                u = step / steps
+                x = round(a["x"] + (b["x"] - a["x"]) * u)
+                z = round(a["z"] + (b["z"] - a["z"]) * u)
+                for dx in (-1, 0, 1):
+                    for dz in (-1, 0, 1):
+                        columns.add((x + dx, z + dz))
+
+    placements = {}
+    for path in sorted((content_root / "placements/chapter02/unread_harbor").glob("harbor_*.json")):
+        placement = json.loads(path.read_text())
+        placements[placement["subject"]] = placement
+
+    problems = []
+    for kind, template in sorted(templates.items()):
+        route_owned = kind.startswith("harbor_ship_") or kind in ("harbor_keeper_stairs", "harbor_lighthouse")
+        if route_owned:
+            continue
+        placement = placements[kind]
+        anchor_ref = placement["anchor"]
+        anchor = anchors[anchor_ref["name"]]
+        offset = anchor_ref.get("offset", {})
+        center_x = anchor["x"] + offset.get("x", 0)
+        center_z = anchor["z"] + offset.get("z", 0)
+        origin_x = center_x - template.sx // 2
+        origin_z = center_z - template.sz // 2
+        for (x, y, z), palette_index in sorted(template.blocks.items()):
+            if not 1 <= y <= 6:
+                continue
+            state = state_key(template, palette_index)
+            if state[0] == "minecraft:air":
+                continue
+            column = (origin_x + x, origin_z + z)
+            if column in columns:
+                problems.append((kind, column, y, state[0]))
+    if problems:
+        for kind, column, y, state in problems[:20]:
+            print(f"route clearance conflict: {kind} at {column} y={y}: {state}", file=sys.stderr)
+        raise SystemExit(f"harbor route clearance conflicts: {len(problems)}")
+
+
 def validate_harbor_piece_overlaps(templates):
     """物理分割した港構造が配置順へ依存しないことを、生成前の実block集合で検査する。"""
     content_root = ROOT / "mod/src/main/resources/data/understory/understory_content"
@@ -858,13 +1007,23 @@ def main():
         make_edge_ruin(i).save(f"edge/ruin_part_{i}")
     harbors = harbor_templates()
     validate_harbor_piece_overlaps(harbors)
+    validate_harbor_route_clearance(harbors)
     for kind, template in harbors.items():
         template.save(f"harbor/{kind}")
 
 
 if __name__ == "__main__":
     if "--check" in sys.argv:
-        shared = validate_harbor_piece_overlaps(harbor_templates())
-        print(f"harbor template overlap check PASS: shared blocks={shared}, conflicts=0")
+        templates = harbor_templates()
+        shared = validate_harbor_piece_overlaps(templates)
+        validate_harbor_route_clearance(templates)
+        mismatches = []
+        for kind, template in templates.items():
+            path = OUT / f"harbor/{kind}.nbt"
+            if not path.exists() or path.read_bytes() != template.serialized():
+                mismatches.append(kind)
+        if mismatches:
+            raise SystemExit("生成scriptとcommit済み港NBTが不一致です: " + ",".join(mismatches))
+        print(f"harbor template check PASS: shared blocks={shared}, conflicts=0, route clearance=0, deterministic artifacts={len(templates)}")
     else:
         main()

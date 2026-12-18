@@ -171,6 +171,11 @@ public final class ContentPlacementService {
         if (!TestPlacementActivation.isActive(placement)) {
             return false;
         }
+        // VS-52は地形・biome・骨格導線だけを測るbase-layer検証。構造込みの導線はVS-53が見るので、
+        // ここで構造を外さないと門の梁や階段が地形surface判定を汚す。
+        if ("structure".equals(placement.type()) && Boolean.parseBoolean(System.getProperty("understory.vs52verify", "false"))) {
+            return false;
+        }
         if (com.understory.village.EdgeResidentVisitService.isVisitorPlacement(placement)
                 && !com.understory.village.EdgeResidentVisitService.isVisiting(level)) {
             return false;
