@@ -93,7 +93,7 @@
       "position": {
         "x": 524,
         "y": 70,
-        "z": -190
+        "z": -195
       },
       "scale_band": "M"
     },
@@ -294,6 +294,39 @@
         "z": -228
       },
       "scale_band": "M"
+    },
+    {
+      "name": "keeper_lighthouse_stairs",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 511,
+        "y": 68,
+        "z": -186
+      },
+      "scale_band": "M"
+    },
+    {
+      "name": "keeper_stairs_start",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 503,
+        "y": 68,
+        "z": -178
+      },
+      "scale_band": "S"
+    },
+    {
+      "name": "keeper_stairs_end",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 524,
+        "y": 74,
+        "z": -195
+      },
+      "scale_band": "S"
     }
   ],
   "regions": [

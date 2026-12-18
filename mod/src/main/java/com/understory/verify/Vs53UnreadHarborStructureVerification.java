@@ -51,7 +51,7 @@ public final class Vs53UnreadHarborStructureVerification {
     private static final String CH05 = "chapter05_unsung_tower";
     private static final List<String> EXPECTED_KINDS = List.of(
             "harbor_fog_gate", "harbor_cargo_mountain", "harbor_sorting_office", "harbor_town",
-            "harbor_keeper_house", "harbor_lighthouse", "harbor_ship_bow", "harbor_ship_mid",
+            "harbor_keeper_house", "harbor_keeper_stairs", "harbor_lighthouse", "harbor_ship_bow", "harbor_ship_mid",
             "harbor_ship_stern", "harbor_ship_mast", "harbor_warehouse");
     private static final Map<String, String> KIND_ANCHORS = Map.ofEntries(
             Map.entry("harbor_fog_gate", "fog_gate"),
@@ -59,6 +59,7 @@ public final class Vs53UnreadHarborStructureVerification {
             Map.entry("harbor_sorting_office", "sorting_office"),
             Map.entry("harbor_town", "harbor_town_center"),
             Map.entry("harbor_keeper_house", "keeper_house"),
+            Map.entry("harbor_keeper_stairs", "keeper_lighthouse_stairs"),
             Map.entry("harbor_lighthouse", "lighthouse_base"),
             Map.entry("harbor_ship_bow", "harbor_ship_bow_center"),
             Map.entry("harbor_ship_mid", "harbor_ship_mid_center"),
@@ -144,7 +145,7 @@ public final class Vs53UnreadHarborStructureVerification {
                 entry.getValue().subject().ifPresent(foundKinds::add);
             }
             structurePlacements.sort(Comparator.comparing(entry -> entry.getKey().toString()));
-            check.expect(foundKinds.equals(Set.copyOf(EXPECTED_KINDS)), "11種の港構造placementがkind registryと一致する");
+            check.expect(foundKinds.equals(Set.copyOf(EXPECTED_KINDS)), "12種の港構造placementがkind registryと一致する");
             check.expect(onlyStructures, "C2-02配置へgameplay rewardを混ぜない");
             for (String kind : EXPECTED_KINDS) {
                 StructureTemplateDefinition definition = UnderstoryContentManager.structureTemplateForKind(kind);
@@ -178,7 +179,7 @@ public final class Vs53UnreadHarborStructureVerification {
                 success += materialized ? 1 : 0;
             }
             check.expect(success == structurePlacements.size() && success == EXPECTED_KINDS.size(),
-                    "11件の港構造placementを実体化できる");
+                    "12件の港構造placementを実体化できる");
             double p95 = VerificationWorld.percentile(materializeMillis, 0.95D);
             TheUnderstory.LOGGER.info("[VS-53] materialize millis={} p95={}", materializeMillis, String.format(java.util.Locale.ROOT, "%.2f", p95));
             check.expect(p95 >= 0.0D && p95 <= 50.0D, "構造pieceのmaterialize p95が50ms以内");
@@ -317,8 +318,9 @@ public final class Vs53UnreadHarborStructureVerification {
         private void verifyKeeperAndLighthouse() {
             check.expect(count(templateBox("harbor_keeper_house"), state -> state.is(Blocks.WHITE_WOOL)) >= 4,
                     "守の家に宛先不明の手紙の山がある");
-            check.expect(count(templateBox("harbor_keeper_house"), state -> state.is(Blocks.STONE_BRICK_STAIRS)) >= 8,
-                    "守の家から灯台への階が連続する");
+            check.expect(count(templateBox("harbor_keeper_stairs"), state -> state.is(Blocks.STONE_BRICK_STAIRS)) >= 40,
+                    "守の家から灯台への幅2B階がある");
+            verifyKeeperStairPath();
 
             int minY = Integer.MAX_VALUE;
             int maxY = Integer.MIN_VALUE;
@@ -354,6 +356,80 @@ public final class Vs53UnreadHarborStructureVerification {
             check.expect(towerHeight >= 45 && towerHeight <= 55, "灯台塔身の高さが45〜55B帯へ入る");
             check.expect(totalHeight >= 60 && totalHeight <= 65, "灯台総高が60〜65B帯へ入る");
             check.expect(lamp && glass, "灯室に残火とガラスがある");
+        }
+
+        private void verifyKeeperStairPath() {
+            LayoutAnchor start = harbor().anchor("keeper_stairs_start");
+            LayoutAnchor turn = harbor().anchor("lighthouse_switchback");
+            LayoutAnchor end = harbor().anchor("keeper_stairs_end");
+            check.expect(start != null && turn != null && end != null, "守の家から灯台への階anchorがある");
+            if (start == null || turn == null || end == null) {
+                return;
+            }
+            List<PathPoint> points = new ArrayList<>();
+            appendInterpolated(points, start.position(), turn.position());
+            appendInterpolated(points, turn.position(), end.position());
+            int missing = 0;
+            int maxStep = 0;
+            Integer previous = null;
+            for (PathPoint point : points) {
+                List<Integer> surfaces = standingYs((int) Math.round(point.x()), (int) Math.round(point.z()));
+                Integer y = null;
+                if (!surfaces.isEmpty()) {
+                    y = surfaces.get(0);
+                    if (previous != null) {
+                        int best = Integer.MAX_VALUE;
+                        for (Integer surface : surfaces) {
+                            int distance = Math.abs(surface - previous);
+                            if (distance < best) {
+                                best = distance;
+                                y = surface;
+                            }
+                        }
+                    }
+                }
+                if (y == null) {
+                    missing++;
+                } else {
+                    if (previous != null) {
+                        maxStep = Math.max(maxStep, Math.abs(y - previous));
+                    }
+                    previous = y;
+                }
+            }
+            check.expect(missing == 0, "守の家から灯台西口まで立てる面が連続する");
+            check.expect(maxStep <= 1, "守の家から灯台西口まで高低差1B以内で登れる");
+
+            BlockPos lighthouseOrigin = origin("harbor_lighthouse");
+            boolean doorOpen = true;
+            for (int x = 0; x <= 1; x++) {
+                for (int y = 5; y <= 7; y++) {
+                    for (int z = 4; z <= 6; z++) {
+                        doorOpen &= level.isEmptyBlock(lighthouseOrigin.offset(x, y, z));
+                    }
+                }
+            }
+            check.expect(doorOpen, "灯台西口が開いている");
+            int[][] ring = {
+                    {2, 2}, {3, 2}, {4, 2}, {5, 2}, {6, 2}, {7, 2}, {8, 2}, {8, 3}, {8, 4}, {8, 5}, {8, 6}, {8, 7}, {8, 8},
+                    {7, 8}, {6, 8}, {5, 8}, {4, 8}, {3, 8}, {2, 8}, {2, 7}, {2, 6}, {2, 5}, {2, 4}, {2, 3}
+            };
+            boolean spiral = true;
+            for (int step = 0; step < 48; step++) {
+                int[] xz = ring[step % ring.length];
+                spiral &= level.getBlockState(lighthouseOrigin.offset(xz[0], 5 + step, xz[1])).is(Blocks.STONE_BRICK_STAIRS);
+            }
+            check.expect(spiral, "灯台内部の螺旋階段が1段ずつ灯室まで連続する");
+        }
+
+        private void appendInterpolated(List<PathPoint> points, Position from, Position to) {
+            double length = Math.hypot(to.x() - from.x(), to.z() - from.z());
+            int steps = Math.max(1, (int) Math.ceil(length));
+            int first = points.isEmpty() ? 0 : 1;
+            for (int i = first; i <= steps; i++) {
+                double u = i / (double) steps;
+                points.add(new PathPoint(from.x() + (to.x() - from.x()) * u, from.z() + (to.z() - from.z()) * u));
+            }
         }
 
         private void verifyWarehouse() {
@@ -468,7 +544,7 @@ public final class Vs53UnreadHarborStructureVerification {
             for (Map.Entry<ResourceLocation, PlacementDefinition> entry : structurePlacements) {
                 ledger &= data.isMaterialized(entry.getKey().toString());
             }
-            check.expect(ledger, "11件の構造配置が保存台帳へ記録される");
+            check.expect(ledger, "12件の構造配置が保存台帳へ記録される");
             String before = signature();
             int reused = 0;
             for (Map.Entry<ResourceLocation, PlacementDefinition> entry : structurePlacements) {

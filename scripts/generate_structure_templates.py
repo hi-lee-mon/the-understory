@@ -522,12 +522,52 @@ def make_harbor_keeper_house():
     return t
 
 
+def make_harbor_keeper_stairs():
+    t = Template(33, 12, 23)
+    # 守の家の裏手からswitchbackを経て灯台西口まで、幅2Bの埋没階段を掛ける。
+    # world座標ではなくtemplate中心anchorへ相対化したswitchback形状で、灯台複合だけが担う登り導線。
+    start = (8, 19)
+    turn = (3, 7)
+    end = (29, 2)
+
+    def interpolate(a, b):
+        ax, az = a
+        bx, bz = b
+        steps = max(abs(bx - ax), abs(bz - az)) * 2
+        points = []
+        for i in range(steps + 1):
+            u = i / steps
+            x = round(ax + (bx - ax) * u)
+            z = round(az + (bz - az) * u)
+            if not points or points[-1] != (x, z):
+                points.append((x, z))
+        return points
+
+    path = interpolate(start, turn)[:-1] + interpolate(turn, end)
+    for index, (x, z) in enumerate(path):
+        y = min(6, int((index * 6 + len(path) - 2) // max(1, len(path) - 1)))
+        facing = "south" if index < len(path) // 3 else "east"
+        for wz in (0, 1):
+            t.set(x, y, z + wz, "minecraft:stone_brick_stairs", {"facing": facing})
+            air_box(t, x, y + 1, z + wz, x, y + 3, z + wz)
+            if y > 0:
+                t.set(x, y - 1, z + wz, "minecraft:mossy_stone_bricks")
+        if index % 5 == 0:
+            t.set(x, y + 1, z - 1, "minecraft:stone_brick_wall")
+        if index % 7 == 3:
+            t.set(x, y + 1, z + 2, "minecraft:stone_brick_wall")
+    # switchbackの蹴込みが崩れていることを示す欠けと苔。通行本体は残す。
+    for x, y, z in [(4, 0, 8), (6, 0, 10), (13, 2, 6), (19, 3, 5), (24, 5, 3)]:
+        t.set(x, y, z, "minecraft:mossy_stone_bricks")
+    return t
+
+
 def make_harbor_lighthouse():
     t = Template(11, 65, 11)
     # 土台込み総高61B。塔身はy5〜52の48B帯。
     box(t, 1, 0, 1, 9, 2, 9, "minecraft:stone_bricks")
     box(t, 2, 3, 2, 8, 4, 8, "minecraft:mossy_stone_bricks")
-    air_box(t, 3, 1, 3, 7, 52, 7)
+    air_box(t, 2, 5, 2, 8, 52, 8)
     for y in range(5, 53):
         for x in range(11):
             for z in range(11):
@@ -536,6 +576,8 @@ def make_harbor_lighthouse():
                 if ring:
                     block = "minecraft:stone_bricks" if (y // 4) % 2 == 0 else "minecraft:mossy_stone_bricks"
                     t.set(x, y, z, block)
+    # 守の家側（西）の入口。土台天端から塔身の螺旋階段へ入れる。
+    air_box(t, 0, 5, 4, 1, 7, 6)
     # 螺旋階段。1段ずつ連続し、灯室まで到達できる。
     ring = [(2, 2), (3, 2), (4, 2), (5, 2), (6, 2), (7, 2), (8, 2), (8, 3), (8, 4), (8, 5), (8, 6), (8, 7), (8, 8),
             (7, 8), (6, 8), (5, 8), (4, 8), (3, 8), (2, 8), (2, 7), (2, 6), (2, 5), (2, 4), (2, 3)]
@@ -698,6 +740,7 @@ def main():
     make_harbor_sorting_office().save("harbor/harbor_sorting_office")
     make_harbor_town().save("harbor/harbor_town")
     make_harbor_keeper_house().save("harbor/harbor_keeper_house")
+    make_harbor_keeper_stairs().save("harbor/harbor_keeper_stairs")
     make_harbor_lighthouse().save("harbor/harbor_lighthouse")
     for kind in ("harbor_ship_bow", "harbor_ship_mid", "harbor_ship_stern"):
         make_harbor_ship_piece(kind).save(f"harbor/{kind}")

@@ -18,7 +18,7 @@ public final class ContentRegistries {
             "moon_density_main", "moon_density_orchard_edge", "moon_density_shortcut",
             "moon_density_detour", "moon_density_hill",
             "harbor_fog_gate", "harbor_cargo_mountain", "harbor_sorting_office", "harbor_town",
-            "harbor_keeper_house", "harbor_lighthouse", "harbor_ship_bow", "harbor_ship_mid",
+            "harbor_keeper_house", "harbor_keeper_stairs", "harbor_lighthouse", "harbor_ship_bow", "harbor_ship_mid",
             "harbor_ship_stern", "harbor_ship_mast", "harbor_warehouse");
 
     public static final Set<String> NPC_ROLES = Set.of(

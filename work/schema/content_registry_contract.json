@@ -164,6 +164,11 @@
           "scope": "production"
         },
         {
+          "id": "harbor_keeper_stairs",
+          "status": "active",
+          "scope": "production"
+        },
+        {
           "id": "harbor_lighthouse",
           "status": "active",
           "scope": "production"
