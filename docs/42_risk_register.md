@@ -1290,6 +1290,23 @@ Issue #7 の完了条件は「docs/42_risk_register.md 作成」。Issue 熟考�
 
 ---
 
+#### R-58 chunk-load時materializeへ寄せた大型構造が初到達pop-inとtick負荷を招く（追加・技術——Issue #379受入）
+
+- **分類**：技術・リスク
+- **リスク記述**：**if** 港・灯台・座礁船のような大型構造をworldgen構造でなくchunk-load時の配置台帳materializeへ寄せたまま量産すると、**then** 初到達時に構造が遅れて現れ、遠望→遮蔽→開示の構図が崩れたり、複数pieceのsetBlockが同じtickへ集中してサーバー負荷を作ったりする。構造は第2章の主役なので、生成タイミングの揺れは技術上の棘に留まらず体験の見え方へ直接出る。
+- **深刻度**：S3（工数 S2——worldgen移行や事前生成を後から入れると配置台帳との整合が必要・面白さ S3——灯台/座礁船の初見と配信映えを損なう）
+- **発生確率**：P2
+- **現在スコア**：6・黄
+- **早期警戒指標**：① VS-53の構造piece materialize p95が50msを超える ② 初到達chunkで構造の一部だけが見えるpop-inが実clientで観測される ③ 新規構造piece追加でchunk-load時の同tick materializeが3件以上へ増える ④ watchdog/tick超過ログへmaterialize処理が混ざる。観測源＝VS-53ログ・server log・実client確認記録、観測契機＝C2系構造追加Issueと実client計測。
+- **緩和設計**：予防＝大型構造を意味単位のpieceへ分割し、交差chunkを配置前に明示生成して、VS-53でp95・冪等性・再起動を測る。新規構造は巨大1pieceを避け、港と同じsplit/pregenerate規格を使う。発火時＝初到達route周辺の事前生成範囲を広げるか、対象構造だけworldgen structure/jigsawへ移す refactor Issueへ分ける。実施主体＝実装担当、記録先＝本行＋該当Issue。
+- **発生時対処**：pop-inまたはtick負荷が確認された構造について、piece分割・chunk事前生成・配置間引きのいずれが最小かを切り分け、台帳済みworldで二重生成しないmigrationを添えて修正する。実施主体＝実装担当、記録先＝本行＋該当PR。
+- **残存リスク**：S2×P1＝2——分割/pregenerate規格を守れば、将来のworldgen移行判断と実clientの最終確認だけが残る
+- **状態**：watching
+- **接続先**：Issue #379・HG-0209・docs/79_chapter02_slice_implementation_plan.md §12・mod/src/main/java/com/understory/village/HarborStructureBuilder.java・Vs53UnreadHarborStructureVerification
+- **出典**：Issue #379 完了時走査（docs/42 §3.2 経路①/②——C2-02でworldgen移行を見送り、chunk-load materializeを採用した際の残存）
+
+---
+
 
 ## 3. 監視運用
 

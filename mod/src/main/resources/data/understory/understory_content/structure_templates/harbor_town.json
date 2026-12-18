@@ -1,6 +1,6 @@
 {
   "kind": "harbor_town",
   "template": "understory:harbor/harbor_town",
-  "processor": "weathered",
+  "processor": "none",
   "operation_site": "unread_harbor"
 }

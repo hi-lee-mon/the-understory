@@ -1,6 +1,6 @@
 {
   "kind": "harbor_ship_mid",
   "template": "understory:harbor/harbor_ship_mid",
-  "processor": "weathered",
+  "processor": "none",
   "operation_site": "unread_harbor"
 }

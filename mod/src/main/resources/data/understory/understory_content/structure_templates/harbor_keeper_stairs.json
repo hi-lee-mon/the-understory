@@ -1,6 +1,6 @@
 {
   "kind": "harbor_keeper_stairs",
   "template": "understory:harbor/harbor_keeper_stairs",
-  "processor": "weathered",
+  "processor": "none",
   "operation_site": "unread_harbor"
 }

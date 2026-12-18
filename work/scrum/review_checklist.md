@@ -480,3 +480,4 @@
 | D164 静的生成器の外部依存導入 | #379実装レビューで検出した、小さなNBT生成器へ外部依存を足し、CI/開発VMのinstall差異やtransitive dependency hash固定で静的gateを壊す型。生成scriptは標準ライブラリで閉じるか、依存・hash・install手段まで同時に固定する | 2026-12-18 |
 | D165 template内建物bboxの暗黙重なり | #379実装レビューで検出した、密集町の家屋/酒場をずらすとき占有矩形が1列重なり、後に書く建物が前の壁を黙って上書きする型。密集は許しても建物bboxはgeneratorで衝突検査する | 2026-12-18 |
 | D166 目的地anchorの経路中心化 | #379実装レビューで検出した、集配所・倉庫・門の中心anchorをそのまま歩行routeへ使い、建物や門柱を斜めに切断する型。物語anchorとは別にfront/gate/alleyのdetail anchorを引き、routeは実際の開口・道路・路地へ通す | 2026-12-18 |
+| D167 processor宣言とbuilder実態の乖離 | #379実装レビューで検出した、構造template JSONへweathered processorを宣言しながら専用builderがprocessorを適用しない型。構造の意味要件がdeterministicならprocessorはnoneへ落とし、適用するならbuilderと検証を同じ宣言へ揃える | 2026-12-18 |
