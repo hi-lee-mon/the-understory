@@ -108,20 +108,16 @@ final class VerificationWorld {
     }
 
     static void clearInvulnerability(LivingEntity entity) {
-        try {
-            java.lang.reflect.Field invulnerable = net.minecraft.world.entity.Entity.class.getDeclaredField("invulnerableTime");
-            invulnerable.setAccessible(true);
-            invulnerable.setInt(entity, 0);
-            java.lang.reflect.Field hurtTime = LivingEntity.class.getDeclaredField("hurtTime");
-            hurtTime.setAccessible(true);
-            hurtTime.setInt(entity, 0);
-            if (entity instanceof ServerPlayer player) {
+        entity.invulnerableTime = 0;
+        entity.hurtTime = 0;
+        if (entity instanceof ServerPlayer player) {
+            try {
                 java.lang.reflect.Field spawnInvulnerable = ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
                 spawnInvulnerable.setAccessible(true);
                 spawnInvulnerable.setInt(player, 0);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("検証playerのspawn無敵を解除できません", e);
             }
-        } catch (ReflectiveOperationException ignored) {
-            // 実時間を進める検証では自然解除される。解除できない場合だけ個別検証が落ちる。
         }
     }
 

@@ -7,7 +7,7 @@
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-18",
-  "summary": "C2-01地形基盤・#373共通ゲート設計・#374 personal_instance修正・C2-02港構造生成・C2-03配置/配達・C2-04開封/霧/mobが完了。次はC2-05船ボス",
+  "summary": "C2-01地形基盤・#373共通ゲート設計・#374 personal_instance修正・C2-02港構造生成・C2-03配置/配達・C2-04開封/霧/mob・C2-05船ボスが完了。次はC2-06結末/救出/村の手紙屋",
   "priority": 120,
   "issues": [
     372,
@@ -16,6 +16,7 @@
     379,
     385,
     388,
+    391,
     140
   ],
   "refs": [
@@ -49,21 +50,22 @@
 - C2-02は実装済みで、港構造・座礁船piece・gate foundation・VS-53・全件回帰まで揃った。詳細はHG-0318。
 - C2-03は実装済みで、END/lore/素材/宝箱、章アフィニティ配達、gate連携、VS-54まで揃った。詳細はHG-0319。
 - C2-04は実装済みで、開封・共有霧cell・N-MOB-003・素材drop・VS-55まで揃った。詳細はHG-0320。
+- C2-05は実装済みで、3幕boss、wave供給、boss供給手紙、貨物室封鎖、F11配送、intermission/restart、VS-56まで揃った。詳細はHG-0321。
 - #373は完了し、地形常時生成・共有結末record判定・未クリア時コンテンツ非活性の共通ゲートがdocs/13 §4へ確定した。
 - #374は完了し、`personal_instance`・`acquiredBy`正本・旧`taken_by` migrationがC2-03へ使える状態になった。
 
 ## 残リスク
 - R-57の返信台帳保存寿命を残したまま量産すると保存運用を壊す。R-55は#373、R-56は#374、R-59は#356で解消済み。
 - R-58の初到達pop-in/tick負荷はwatching。実clientの見え方とworldgen移行判断は未完了。
-- R-60の章アフィニティ展示集積はwatching。容量規則を緩めず、開封・mobを追加した実clientのentity負荷と可読性を見る。
+- R-60の章アフィニティ展示集積はwatching。容量規則を緩めず、開封・mob・boss報酬を追加した実clientのentity負荷と可読性を見る。
 - 地形・構造物・開封・ボスを1Issueへ結合するとレビュー不能になるため、docs/79のC2分割を崩さない。
 
 ## 次の行動
-- C2-05の船ボス・boss供給手紙・貨物室開放を熟考し、実装Issueを起票する。
+- C2-06の結末・灯台守救出・村の手紙屋を熟考し、実装Issueを起票する。
 
 ## 要点
 
-C2-01は地形・バイオーム・地表材・navigation route・環礁間接続の基盤。これがないと構造物・開封・ボス・結末の配置点を検証できない。C2-02以降はdocs/79の分割どおり、構造物、個別層/アフィニティ/配置、霧/開封/N-MOB-003、船ボス、結末/救出、返信、報酬、音/演出/マルチ/性能の順で進める。
+C2-01は地形・バイオーム・地表材・navigation route・環礁間接続の基盤。これがないと構造物・開封・ボス・結末の配置点を検証できない。C2-02以降はdocs/79の分割どおり、構造物、個別層/アフィニティ/配置、霧/開封/N-MOB-003、船ボス、結末/救出、返信、報酬、音/演出/マルチ/性能の順で進める。C2-05まで完了したので、次はchapter02をplayableへ進めるC2-06が主線。
 
 ## C2-01完了記録（2026-12-17）
 
@@ -105,6 +107,12 @@ C2-01は地形・バイオーム・地表材・navigation route・環礁間接�
 - VS-55 `pass=42 fail=0`、VS-55 restart `pass=7 fail=0`。全件通常回帰45件・全件再起動回帰6件ALL PASS、fast/standard gate PASS。
 - authored手紙は`personal_instance`、mob由来静止手紙は共有の一点物。boss供給手紙はC2-05で別modeへ分ける。
 - VS-28の再起動entity preload flakeも検証ハーネス側で修正し、D192へ記録した。詳細はHG-0320とPR #390を参照する。
+
+## C2-05完了記録（2026-12-18）
+
+- 3幕boss、wave供給、boss供給手紙、貨物室封鎖、F11配送、intermission/restart、measurement、VS-56を実装した。
+- VS-56 `pass=71 fail=0`、restart `pass=6 fail=0`、restart_f11 `pass=2 fail=0`。全件通常回帰46件・全件再起動回帰7件ALL PASS、fast/standard gate PASS。
+- 実装レビューでD193〜D200を追加した。詳細はHG-0321とPR #392を参照する。
 
 ## C2-02起票記録（2026-12-18）
 

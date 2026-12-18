@@ -25,12 +25,14 @@ import org.joml.Vector3f;
 public class SealedLetterEntity extends Display.ItemDisplay {
     public static final String MODE_AUTHORED_PERSONAL = "authored_personal";
     public static final String MODE_MOB_SHARED = "mob_shared";
+    public static final String MODE_BOSS_SUPPLY = "boss_supply";
     private static final DustParticleOptions AMBER_DUST = new DustParticleOptions(new Vector3f(0.95F, 0.66F, 0.25F), 0.55F);
 
     private String mode = MODE_AUTHORED_PERSONAL;
     private String placementId = "";
     private String sourceZoneId = "";
     private boolean opened;
+    private int bossWaveIndex;
 
     public SealedLetterEntity(EntityType<? extends SealedLetterEntity> type, Level level) {
         super(type, level);
@@ -52,6 +54,17 @@ public class SealedLetterEntity extends Display.ItemDisplay {
         this.placementId = "";
         this.sourceZoneId = sourceZoneId;
         this.opened = false;
+        setDisplayStack(createDisplayStack());
+    }
+
+
+    /** C2-05：boss波から着地した開封資源。霧cellや通常素材dropへ混ぜない。 */
+    public void configureBossSupply(int waveIndex) {
+        this.mode = MODE_BOSS_SUPPLY;
+        this.placementId = "";
+        this.sourceZoneId = "";
+        this.opened = false;
+        this.bossWaveIndex = waveIndex;
         setDisplayStack(createDisplayStack());
     }
 
@@ -88,6 +101,14 @@ public class SealedLetterEntity extends Display.ItemDisplay {
         return MODE_MOB_SHARED.equals(mode);
     }
 
+    public boolean isBossSupply() {
+        return MODE_BOSS_SUPPLY.equals(mode);
+    }
+
+    public int bossWaveIndex() {
+        return bossWaveIndex;
+    }
+
     public boolean markOpened() {
         if (opened) {
             return false;
@@ -121,6 +142,9 @@ public class SealedLetterEntity extends Display.ItemDisplay {
     public void remove(RemovalReason reason) {
         if (reason.shouldDestroy() && isMobShared() && level() instanceof ServerLevel serverLevel) {
             UnreadHarborFogService.data(serverLevel.getServer()).decrementMobLetterCount(sourceZoneId);
+        }
+        if (reason.shouldDestroy() && isBossSupply() && level() instanceof ServerLevel serverLevel) {
+            com.understory.encounter.UnreadShipEncounterService.removeSupplyLedger(serverLevel.getServer(), getUUID());
         }
         super.remove(reason);
     }
@@ -167,6 +191,7 @@ public class SealedLetterEntity extends Display.ItemDisplay {
         placementId = tag.getString("understory_placement_id");
         sourceZoneId = tag.getString("understory_source_zone");
         opened = tag.getBoolean("understory_opened");
+        bossWaveIndex = tag.getInt("understory_boss_wave");
     }
 
     @Override
@@ -176,5 +201,6 @@ public class SealedLetterEntity extends Display.ItemDisplay {
         tag.putString("understory_placement_id", placementId);
         tag.putString("understory_source_zone", sourceZoneId);
         tag.putBoolean("understory_opened", opened);
+        tag.putInt("understory_boss_wave", bossWaveIndex);
     }
 }

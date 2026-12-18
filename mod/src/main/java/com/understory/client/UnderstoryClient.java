@@ -110,6 +110,57 @@ public class UnderstoryClient {
         event.registerEntityRenderer(UnderstoryEntities.SEALED_LETTER.get(), SealedLetterRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.UNREAD_CHARACTER.get(),
                 context -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(context, 0.78F, false));
+        event.registerEntityRenderer(UnderstoryEntities.UNREAD_SHIP_CORE.get(), UnreadShipCoreRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.LETTER_PROJECTILE.get(), UprightItemDisplayRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.MAILBAG_PROJECTILE.get(), UprightItemDisplayRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.SENDERLESS_LETTER.get(), SealedLetterRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.SHIP_ARMOR_LETTER.get(), UprightItemDisplayRenderer::new);
+    }
+
+    /** C2-05：核心・飛来物・装甲片は床置きでなく、item本来の向きで見せる。 */
+    public static class UprightItemDisplayRenderer extends DisplayRenderer.ItemDisplayRenderer {
+        public UprightItemDisplayRenderer(EntityRendererProvider.Context context) {
+            super(context);
+        }
+
+        protected float displayScale() {
+            return 1.0F;
+        }
+
+        @Override
+        public void render(net.minecraft.world.entity.Display.ItemDisplay entity, float entityYaw, float partialTicks,
+                           com.mojang.blaze3d.vertex.PoseStack poseStack,
+                           net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight) {
+            poseStack.pushPose();
+            float scale = displayScale();
+            poseStack.scale(scale, scale, scale);
+            super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+            poseStack.popPose();
+        }
+    }
+
+    /** C2-05：boss核心は小物でなく船の心臓として読める大きさへ揃え、静止道具に見えないよう緩く脈動させる。 */
+    public static class UnreadShipCoreRenderer extends UprightItemDisplayRenderer {
+        public UnreadShipCoreRenderer(EntityRendererProvider.Context context) {
+            super(context);
+        }
+
+        @Override
+        protected float displayScale() {
+            return 1.75F;
+        }
+
+        @Override
+        public void render(net.minecraft.world.entity.Display.ItemDisplay entity, float entityYaw, float partialTicks,
+                           com.mojang.blaze3d.vertex.PoseStack poseStack,
+                           net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight) {
+            poseStack.pushPose();
+            float age = entity.tickCount + partialTicks;
+            poseStack.translate(0.0D, 0.12D + Math.sin(age * 0.07D) * 0.045D, 0.0D);
+            poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees((age * 2.4F) % 360.0F));
+            super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+            poseStack.popPose();
+        }
     }
 
     /** C2-04：静止手紙は床へ落ちた紙片として flat に見せる。mob由来変換でも同じ見た目を保つ。 */

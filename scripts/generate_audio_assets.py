@@ -635,6 +635,56 @@ def letters_swarm(rng):
     return x * envelope(len(x), 0.05, 0.32)
 
 
+def ship_sail(rng):
+    dur = 1.25
+    tt = t(dur)
+    # 帆布が張る。布の擦れを主にし、船檣の軋みを低く重ねる。
+    cloth = bp_noise(dur, 350, 3100, rng, order=3) * (tt / dur) ** 1.6 * 0.34
+    snap = hp_noise(0.16, 2100, rng) * envelope(int(0.16 * SR), 0.004, 0.08) * 0.16
+    out = cloth + wood_creak(dur, rng, 108, 0.30) * 0.20
+    i = int(0.72 * SR)
+    out[i : i + len(snap)] += snap[: len(out) - i]
+    return out * envelope(len(out), 0.025, 0.26)
+
+
+def letter_storm(rng):
+    dur = 1.75
+    tt = t(dur)
+    x = lp_noise(dur, 1500, rng, order=3) * 0.10
+    # 多数の手紙が同時に飛ぶ。群れ音より密で、着弾方向へ向かう一陣の紙嵐にする。
+    for idx in range(15):
+        center = 0.08 + idx * 0.095 + rng.uniform(-0.025, 0.035)
+        width = rng.uniform(0.028, 0.070)
+        shape = np.exp(-((tt - center) / width) ** 2)
+        x += bp_noise(dur, 1200 + idx * 90, 7600, rng, order=2) * shape * rng.uniform(0.09, 0.18)
+    rush = hp_noise(dur, 2600, rng) * (tt / dur) ** 2.0 * 0.055
+    return (x + rush) * envelope(len(x), 0.015, 0.25)
+
+
+def mailbag_throw(rng):
+    dur = 1.35
+    tt = t(dur)
+    # 重い袋が空中へ投げられる。金属音は置かず、帆布と荷の低いうねりで重量を出す。
+    cloth = lp_noise(dur, 760, rng, order=4) * np.sin(np.pi * np.clip(tt / dur, 0, 1)) * 0.30
+    weight = np.sin(2 * np.pi * (82 - 24 * tt / dur) * tt) * np.exp(-tt / 0.75) * 0.12
+    paper = paper_swish(dur, rng, 500, 3600, 0.25) * 0.16
+    return (cloth + weight + paper) * envelope(len(cloth), 0.025, 0.28)
+
+
+def letter_final(rng):
+    dur = 2.2
+    tt = t(dur)
+    # 「届いた」の終止。鐘を主音にし、紙が光へ散る高域を後半へ薄く重ねる。
+    x = bell(392.0, dur, 0.10, rng) * 0.52
+    harmony = bell(587.33, dur, 0.06, rng)
+    x += harmony[: len(x)] * 0.18
+    shimmer = hp_noise(dur, 3600, rng) * np.exp(-((tt - 1.35) / 0.42) ** 2) * 0.045
+    paper = paper_swish(0.45, rng, 1500, 7800, 0.18) * 0.10
+    i = int(1.18 * SR)
+    x[i : i + len(paper)] += paper[: len(x) - i]
+    return (x + shimmer) * envelope(len(x), 0.012, 0.65)
+
+
 ASSETS = [
     ("ui/page_turn.ogg", stereo_asset, page_turn),
     ("ui/page_open.ogg", stereo_asset, page_open),
@@ -679,6 +729,10 @@ ASSETS = [
     ("music_disc/harvest_song.ogg", stereo_asset, harvest_song),
     ("event/letter_peel.ogg", stereo_asset, letter_peel),
     ("mob/letters_swarm.ogg", stereo_asset, letters_swarm),
+    ("event/letter_final.ogg", stereo_asset, letter_final),
+    ("mob/mailbag_throw.ogg", stereo_asset, mailbag_throw),
+    ("mob/letter_storm.ogg", stereo_asset, letter_storm),
+    ("mob/ship_sail.ogg", stereo_asset, ship_sail),
 ]
 
 

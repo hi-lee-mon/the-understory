@@ -41,12 +41,22 @@
     "suites": [
       "vs53",
       "vs54",
-      "vs55"
+      "vs55",
+      "vs56"
     ],
     "fixtures": [],
     "measurement_trigger_files": [
       "mod/src/main/resources/data/understory/measurement_triggers/chapter02.json"
     ],
-    "notes": "planned shell; C2-02で構造とgate foundation、C2-03で配置/配達、C2-04で開封/霧/mobを実装。boss/結末は後続章Issueで実装"
+    "notes": "planned shell; C2-02で構造とgate foundation、C2-03で配置/配達、C2-04で開封/霧/mob、C2-05でboss実装。結末/playable化は後続章Issueで実装"
+  },
+  "boss": {
+    "adapter": "unread_ship_chapter02",
+    "entity_id": "understory:unread_ship_core",
+    "arena_anchor": {
+      "reef": "understory:unread_harbor",
+      "name": "ship_deck_core"
+    },
+    "completion_event": "victory"
   }
 }

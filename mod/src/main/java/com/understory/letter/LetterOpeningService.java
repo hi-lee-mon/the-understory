@@ -27,6 +27,7 @@ public final class LetterOpeningService {
     private static final int REQUIRED_TICKS = 30;
     private static final double COMPLETION_DISTANCE = 3.5D;
     private static final Map<UUID, OpeningSession> SESSIONS = new HashMap<>();
+    private static final Map<UUID, UUID> TARGET_OPENERS = new HashMap<>();
 
     private record OpeningSession(UUID targetId, Vec3 startPos, float startHealth, long startTick) {
     }
@@ -46,11 +47,20 @@ public final class LetterOpeningService {
                 && ContentPlacementService.hasPersonalInstanceAcquired(player.server, letter.placementId(), player.getUUID())) {
             return false;
         }
+        if (com.understory.encounter.UnreadShipEncounterService.shouldSuppressNaturalLetter(letter)) {
+            return false;
+        }
+        UUID activeOpener = TARGET_OPENERS.get(letter.getUUID());
+        if (activeOpener != null && !activeOpener.equals(player.getUUID())) {
+            return false;
+        }
         OpeningSession current = SESSIONS.get(player.getUUID());
         if (current != null && current.targetId().equals(letter.getUUID())) {
             return true;
         }
+        endSession(player);
         SESSIONS.put(player.getUUID(), new OpeningSession(letter.getUUID(), player.position(), player.getHealth(), player.serverLevel().getGameTime()));
+        TARGET_OPENERS.put(letter.getUUID(), player.getUUID());
         playPaperSound(player, letter, 0.38F);
         return true;
     }
@@ -67,12 +77,12 @@ public final class LetterOpeningService {
                 || !player.serverLevel().dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)
                 || player.position().distanceToSqr(session.startPos()) > 1.0D
                 || player.getHealth() < session.startHealth()) {
-            SESSIONS.remove(player.getUUID());
+            endSession(player);
             return;
         }
         SealedLetterEntity letter = findLetter(player.serverLevel(), session.targetId());
         if (letter == null || letter.isRemoved() || player.distanceTo(letter) > COMPLETION_DISTANCE) {
-            SESSIONS.remove(player.getUUID());
+            endSession(player);
             return;
         }
         long elapsed = player.serverLevel().getGameTime() - session.startTick();
@@ -86,7 +96,7 @@ public final class LetterOpeningService {
                     letter.getX(), letter.getY() + 0.12D, letter.getZ(), 2, 0.05D, 0.02D, 0.05D, 0.005D);
         }
         if (elapsed >= REQUIRED_TICKS) {
-            SESSIONS.remove(player.getUUID());
+            endSession(player);
             complete(player, letter);
         }
     }
@@ -94,13 +104,26 @@ public final class LetterOpeningService {
     /** ダメージ発生そのものを中断条件にする。absorptionや防具で体力が減らない命中でも封を切る手は止まる。 */
     public static void onLivingDamagePre(LivingDamageEvent.Pre event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            SESSIONS.remove(player.getUUID());
+            endSession(player);
         }
     }
 
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            SESSIONS.remove(player.getUUID());
+            endSession(player);
+        }
+    }
+
+    /** integrated serverのworld再入室で、旧worldのletter UUIDが開封独占を残さないようにする。 */
+    public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
+        SESSIONS.clear();
+        TARGET_OPENERS.clear();
+    }
+
+    private static void endSession(ServerPlayer player) {
+        OpeningSession removed = SESSIONS.remove(player.getUUID());
+        if (removed != null && player.getUUID().equals(TARGET_OPENERS.get(removed.targetId()))) {
+            TARGET_OPENERS.remove(removed.targetId());
         }
     }
 
@@ -111,6 +134,16 @@ public final class LetterOpeningService {
 
     private static void complete(ServerPlayer player, SealedLetterEntity letter) {
         if (!player.isAlive() || player.distanceTo(letter) > COMPLETION_DISTANCE || isLocked(player, letter)) {
+            return;
+        }
+        if (letter.isBossSupply()) {
+            if (!com.understory.encounter.UnreadShipEncounterService.completeBossSupply(player, letter)) {
+                return;
+            }
+            player.serverLevel().playSound(null, letter.getX(), letter.getY(), letter.getZ(),
+                    UnderstorySoundEvents.EVENT_LETTER_PEEL.get(), SoundSource.PLAYERS, 0.72F, 0.92F + player.getRandom().nextFloat() * 0.12F);
+            player.serverLevel().sendParticles(ParticleTypes.END_ROD,
+                    letter.getX(), letter.getY() + 0.18D, letter.getZ(), 8, 0.10D, 0.06D, 0.10D, 0.012D);
             return;
         }
         boolean firstCompletion = false;

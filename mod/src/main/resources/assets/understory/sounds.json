@@ -425,5 +425,45 @@
       }
     ],
     "subtitle": "subtitles.understory.letters_swarm"
+  },
+  "mob.ship.sail": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "understory:mob/ship_sail",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.ship_sail"
+  },
+  "mob.letter.storm": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "understory:mob/letter_storm",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.letter_storm"
+  },
+  "mob.mailbag.throw": {
+    "category": "hostile",
+    "sounds": [
+      {
+        "name": "understory:mob/mailbag_throw",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.mailbag_throw"
+  },
+  "event.letter.final": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "understory:event/letter_final",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.letter_final"
   }
 }

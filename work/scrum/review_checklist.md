@@ -509,3 +509,11 @@
 | D190 範囲条件と局所条件の混同 | #388実装レビューで検出した、zone内に未クリアcellが残るだけで局所的に晴れたcellへもmobを出しうる型。範囲単位の活性条件と発生位置/接触位置の局所条件を分け、正典がcellや座標へ効くなら実際の発生位置で再判定する | 2026-12-18 |
 | D191 検証playerのspawn無敵残置 | #388実装レビューで検出した、new ServerPlayer直後のspawnInvulnerableTime=60を消さずdamage probeが常にfalseになる型。検証で即時ダメージを見るplayerはVerificationWorld.clearInvulnerabilityを通し、hurt=falseを実装不良と混同しない | 2026-12-18 |
 | D192 block chunk読込とentity section読込の混同 | #388全件再起動回帰で検出した、level.getChunkでblock chunkを読んでも保存entityがPersistentEntitySectionManagerへ載らず、再起動effectが運任せにdeferredし続ける型。再起動検証で永続entityを使う範囲はupdateChunkStatusでvisibilityを明示し、実tickを待ってから検証する | 2026-12-18 |
+| D193 tick reconcileによる休眠chunk読込 | #391実装レビューで検出した、周期reconcileがblock probeだけで貨物region chunkを読み、gate/配達のchunk-load条件とperfを歪める型。周期補修はhasChunkで既読を確認し、未読chunkは通常chunk load経路へ残す | 2026-12-18 |
+| D194 reflection helperの宣言class取り違え | #391実装レビューで検出した、`Entity`へ無い`invulnerableTime`をreflectし例外握り潰しで検証helperがno-op化する型。reflection対象は実在classへ直接照合し、検証前提を壊す失敗はfail-fastにする | 2026-12-18 |
+| D195 保護blockの爆発/piston迂回 | #391実装レビューで検出した、破壊eventを止めてもexplosionやpistonで保護blockを外せる型。進行保護blockはevent抑止だけでなく爆破耐性・PushReactionまで実物性を確認する | 2026-12-18 |
+| D196 正典上限を乱数実値へすり替え | #391実装レビューで検出した、「最大1波」など正典が上限を意味する値へ、そのwaveの乱数結果を使い閾値が低く揺れる型。cap/backpressureは正典の最大値と乱数供給量を分けて検証する | 2026-12-18 |
+| D197 再導出値と不可逆状態の矛盾 | #391実装レビューで検出した、参加者scalingで要求cacheが増えたとき完了済みphaseの進行値だけが旧要求へ残り、表示上永遠に埋まらないarmor差分が出る型。derived requirementが変わっても完了状態を巻き戻さず、残量計算はphase完了を優先する | 2026-12-18 |
+| D198 telegraphを瞬時particleだけで済ませる | #391実装レビューで検出した、1.5秒の帆telegraphを開始瞬間のparticleだけにし、警告時間の大半で視覚根拠が消える型。予備時間がある攻撃は持続中の再描画・範囲・音を正典秒数へ合わせる | 2026-12-18 |
+| D199 物理封鎖と実体占有の競合 | #391実装レビューで検出した、playerだけを見てdisplay実体や住人の居るcellへ物理blockを置き、表示実体をblock内へ埋める型。block配置は占有AABBを確認し、実体が抜けるまで延期する | 2026-12-18 |
+| D200 hit/intermission変換の基準位置取り違え | #391実装レビューで検出した、命中・中断した投射物を「現在位置の最寄り着弾点」でなく予定targetへ瞬間移動させ、供給位置の因果を壊す型。projectile変換は発生位置を基準にし、自然着弾だけがtargetと一致することを確認する | 2026-12-18 |

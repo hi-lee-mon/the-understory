@@ -120,6 +120,15 @@
       "responsibility": "二度棄て・特大物の座行き記録。canonical individual memoryはdedupしたfull snapshot、普通のガラクタはowner×item種類×量集計"
     },
     {
+      "class_name": "UnreadShipEncounterData",
+      "path": "mod/src/main/java/com/understory/encounter/UnreadShipEncounterData.java",
+      "data_name": "understory_unread_ship_encounter",
+      "layer": "shared",
+      "schema_version": 1,
+      "migration_status": "versioned",
+      "responsibility": "第2章座礁船bossのstate/paused state、装甲進行とrequirement cache、参加者、wave timing/seed、intermission開始・最後の巻き戻しphase、boss供給手紙ledger、F11 carriage、報酬pendingを保持。再起動後は絶対tickへ依存せずstateから再構成する"
+    },
+    {
       "class_name": "VillageCommonDiscardData",
       "path": "mod/src/main/java/com/understory/village/VillageCommonDiscardData.java",
       "data_name": "understory_village_common_discard",

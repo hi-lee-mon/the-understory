@@ -76,6 +76,47 @@ public final class UnderstoryEntities {
                     .updateInterval(2)
                     .build("unread_character"));
 
+
+    /** C2-05：座礁船の核心。移動しない表示実体で、HPではなく手紙装甲進行を正本にする。 */
+    public static final Supplier<EntityType<com.understory.encounter.UnreadShipCoreEntity>> UNREAD_SHIP_CORE = ENTITIES.register("unread_ship_core",
+            () -> EntityType.Builder.<com.understory.encounter.UnreadShipCoreEntity>of(com.understory.encounter.UnreadShipCoreEntity::new, MobCategory.MISC)
+                    .sized(1.25F, 1.25F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build("unread_ship_core"));
+
+    /** C2-05：飛来中だけ敵性の手紙投射物。 */
+    public static final Supplier<EntityType<com.understory.encounter.LetterProjectileEntity>> LETTER_PROJECTILE = ENTITIES.register("letter_projectile",
+            () -> EntityType.Builder.<com.understory.encounter.LetterProjectileEntity>of(com.understory.encounter.LetterProjectileEntity::new, MobCategory.MISC)
+                    .sized(0.55F, 0.55F)
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .build("letter_projectile"));
+
+    /** C2-05：郵袋投擲のtelegraph/AoE marker。 */
+    public static final Supplier<EntityType<com.understory.encounter.MailbagProjectileEntity>> MAILBAG_PROJECTILE = ENTITIES.register("mailbag_projectile",
+            () -> EntityType.Builder.<com.understory.encounter.MailbagProjectileEntity>of(com.understory.encounter.MailbagProjectileEntity::new, MobCategory.MISC)
+                    .sized(0.8F, 0.35F)
+                    .clientTrackingRange(10)
+                    .updateInterval(1)
+                    .build("mailbag_projectile"));
+
+    /** C2-05：差出人のない手紙のworld表示。 */
+    public static final Supplier<EntityType<com.understory.encounter.SenderlessLetterEntity>> SENDERLESS_LETTER = ENTITIES.register("senderless_letter",
+            () -> EntityType.Builder.<com.understory.encounter.SenderlessLetterEntity>of(com.understory.encounter.SenderlessLetterEntity::new, MobCategory.MISC)
+                    .sized(0.55F, 0.18F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build("senderless_letter"));
+
+    /** C2-05：船体へ貼りつく手紙装甲の表示。 */
+    public static final Supplier<EntityType<com.understory.encounter.ShipArmorLetterEntity>> SHIP_ARMOR_LETTER = ENTITIES.register("ship_armor_letter",
+            () -> EntityType.Builder.<com.understory.encounter.ShipArmorLetterEntity>of(com.understory.encounter.ShipArmorLetterEntity::new, MobCategory.MISC)
+                    .sized(0.45F, 0.45F)
+                    .clientTrackingRange(10)
+                    .updateInterval(4)
+                    .build("ship_armor_letter"));
+
     /** LivingEntity属性は実体登録と対で必要。 */
     public static void registerAttributes(net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) {
         event.put(NOMI.get(), com.understory.nomi.NomiEntity.createAttributes().build());
