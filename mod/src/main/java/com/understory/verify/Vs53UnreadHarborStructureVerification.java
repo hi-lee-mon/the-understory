@@ -480,6 +480,7 @@ public final class Vs53UnreadHarborStructureVerification {
         }
 
         private void verifyGateFoundation() {
+            Map<String, ChapterRecordSnapshot> snapshots = snapshotChapterRecords();
             resetChapterRecords();
             check.expect(ChapterGateService.gateState(server, CH02) == ChapterGateService.GateState.LOCKED,
                     "Chapter 1未綴じではChapter 2がlocked");
@@ -504,8 +505,11 @@ public final class Vs53UnreadHarborStructureVerification {
             check.expect(ChapterGateService.gateState(server, CH05) == ChapterGateService.GateState.UNLOCKED,
                     "全free_order綴じ済みでunlock_after_freeがunlocked");
 
-            resetChapterRecords();
-            check.expect(ChapterGateService.gateState(server, CH02) == ChapterGateService.GateState.LOCKED,
+            restoreChapterRecords(snapshots);
+            ChapterGateService.GateState expectedAfterRestore = snapshots.get(CH02) != null && snapshots.get(CH02).bound()
+                    ? ChapterGateService.GateState.UNLOCKED
+                    : ChapterGateService.GateState.LOCKED;
+            check.expect(ChapterGateService.gateState(server, CH02) == expectedAfterRestore,
                     "ゲート検証後は共有結末recordを戻す");
             check.expect(ContentPlacementService.placementData(server).isMaterialized(
                     "understory:chapter02/unread_harbor/harbor_fog_gate"), "gate状態で構造物の生成可否が変わらない");
@@ -519,6 +523,18 @@ public final class Vs53UnreadHarborStructureVerification {
             ChapterProgressData.get(server).markDirty();
         }
 
+        private Map<String, ChapterRecordSnapshot> snapshotChapterRecords() {
+            ChapterProgressData progress = ChapterProgressData.get(server);
+            Map<String, ChapterRecordSnapshot> snapshots = new HashMap<>();
+            for (String chapter : List.of(CH01, CH02, CH03, CH04, CH05)) {
+                ChapterProgressData.ChapterRecord record = progress.existingChapter(chapter);
+                if (record != null) {
+                    snapshots.put(chapter, new ChapterRecordSnapshot(record.ending, record.binderUuid, record.binderName));
+                }
+            }
+            return snapshots;
+        }
+
         private void resetChapterRecords() {
             ChapterProgressData progress = ChapterProgressData.get(server);
             for (String chapter : List.of(CH01, CH02, CH03, CH04, CH05)) {
@@ -526,6 +542,18 @@ public final class Vs53UnreadHarborStructureVerification {
                 record.ending = "";
                 record.binderUuid = "";
                 record.binderName = "";
+            }
+            progress.markDirty();
+        }
+
+        private void restoreChapterRecords(Map<String, ChapterRecordSnapshot> snapshots) {
+            ChapterProgressData progress = ChapterProgressData.get(server);
+            for (String chapter : List.of(CH01, CH02, CH03, CH04, CH05)) {
+                ChapterProgressData.ChapterRecord record = progress.chapter(chapter);
+                ChapterRecordSnapshot snapshot = snapshots.get(chapter);
+                record.ending = snapshot == null ? "" : snapshot.ending();
+                record.binderUuid = snapshot == null ? "" : snapshot.binderUuid();
+                record.binderName = snapshot == null ? "" : snapshot.binderName();
             }
             progress.markDirty();
         }
@@ -540,6 +568,12 @@ public final class Vs53UnreadHarborStructureVerification {
                 result.append(level.getBlockState(pos).getBlock().toString()).append(';');
             }
             return result.toString();
+        }
+
+        private record ChapterRecordSnapshot(String ending, String binderUuid, String binderName) {
+            private boolean bound() {
+                return !ending.isEmpty();
+            }
         }
 
         private long packColumn(int x, int z) {
