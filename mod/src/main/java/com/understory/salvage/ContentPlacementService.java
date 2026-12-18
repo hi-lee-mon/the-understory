@@ -524,10 +524,11 @@ public final class ContentPlacementService {
         for (PlacementIndex.IndexedPlacement indexed : UnderstoryContentManager.placementIndex()
                 .nearHorizontally(dimension, center.getX(), center.getZ(), horizontalRadius)) {
             PlacementDefinition candidate = indexed.definition();
-            if (!"environment_text".equals(candidate.type()) || !shouldHandle(level, candidate)) {
+            Position pos = indexed.position();
+            if (!"environment_text".equals(candidate.type()) || !shouldHandle(level, candidate)
+                    || isGateSuppressed(level, candidate, pos)) {
                 continue;
             }
-            Position pos = indexed.position();
             if (Math.abs(pos.x() - center.getX()) <= horizontalRadius
                     && Math.abs(pos.z() - center.getZ()) <= horizontalRadius
                     && Math.abs(pos.y() - center.getY()) <= horizontalRadius + 4) {

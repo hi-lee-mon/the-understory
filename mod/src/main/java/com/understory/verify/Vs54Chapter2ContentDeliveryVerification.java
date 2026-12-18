@@ -217,6 +217,23 @@ public final class Vs54Chapter2ContentDeliveryVerification {
             loadChunksAround(endPos);
             check.expect(ChapterGateService.gateState(server, CH02) == ChapterGateService.GateState.LOCKED,
                     "Chapter 1未綴じではChapter 2がlocked");
+            for (Map.Entry<ResourceLocation, ContentDefinitions.PlacementDefinition> row : chapter2Placements()) {
+                if (!"structure".equals(row.getValue().type())) {
+                    continue;
+                }
+                ContentPlacementService.resolvePosition(row.getValue())
+                        .ifPresent(pos -> ContentPlacementService.materialize(level, row.getKey().toString(), row.getValue(), pos));
+            }
+            List<String> environmentLeaks = chapter2Placements().stream()
+                    .filter(row -> "environment_text".equals(row.getValue().type()))
+                    .filter(row -> ContentPlacementService.resolvePosition(row.getValue())
+                            .map(pos -> ChapterGateService.isContentSuppressed(server, row.getValue().contentOwner(), pos))
+                            .orElse(false))
+                    .filter(row -> ContentPlacementService.placementData(server).isMaterialized(row.getKey().toString()))
+                    .map(row -> row.getKey().toString())
+                    .toList();
+            check.expect(environmentLeaks.isEmpty(),
+                    "locked中に構造物だけ生成してもrepair経路から環境文字がactivateしない leaked=" + environmentLeaks);
             check.expect(!ContentPlacementService.materialize(level, END1, endPlacement, endPos),
                     "locked中はEND拾得物をmaterializeしない");
             check.expect(VerificationWorld.findSalvageObject(level, END1, new AABB(blockPos(endPos)).inflate(3.0D, 3.0D, 3.0D)) == null,
