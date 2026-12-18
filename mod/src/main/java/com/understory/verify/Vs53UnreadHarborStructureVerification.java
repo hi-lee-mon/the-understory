@@ -654,7 +654,7 @@ public final class Vs53UnreadHarborStructureVerification {
         }
 
         private void verifyGateFoundation() {
-            Map<String, ChapterRecordSnapshot> snapshots = snapshotChapterRecords();
+            net.minecraft.nbt.CompoundTag snapshot = snapshotChapterRecords();
             ChapterGateService.GateState initialChapter02 = ChapterGateService.gateState(server, CH02);
             resetChapterRecords();
             check.expect(ChapterGateService.gateState(server, CH02) == ChapterGateService.GateState.LOCKED,
@@ -680,7 +680,7 @@ public final class Vs53UnreadHarborStructureVerification {
             check.expect(ChapterGateService.gateState(server, CH05) == ChapterGateService.GateState.UNLOCKED,
                     "全free_order綴じ済みでunlock_after_freeがunlocked");
 
-            restoreChapterRecords(snapshots);
+            restoreChapterRecords(snapshot);
             check.expect(ChapterGateService.gateState(server, CH02) == initialChapter02,
                     "ゲート検証後は共有結末recordを戻す");
             check.expect(ChapterGateService.gateState(server, "final_seat") == ChapterGateService.GateState.UNSUPPORTED,
@@ -697,16 +697,8 @@ public final class Vs53UnreadHarborStructureVerification {
             ChapterProgressData.get(server).markDirty();
         }
 
-        private Map<String, ChapterRecordSnapshot> snapshotChapterRecords() {
-            ChapterProgressData progress = ChapterProgressData.get(server);
-            Map<String, ChapterRecordSnapshot> snapshots = new HashMap<>();
-            for (String chapter : List.of(CH01, CH02, CH03, CH04, CH05)) {
-                ChapterProgressData.ChapterRecord record = progress.existingChapter(chapter);
-                if (record != null) {
-                    snapshots.put(chapter, new ChapterRecordSnapshot(record.ending, record.binderUuid, record.binderName));
-                }
-            }
-            return snapshots;
+        private net.minecraft.nbt.CompoundTag snapshotChapterRecords() {
+            return ChapterProgressData.get(server).save(new net.minecraft.nbt.CompoundTag(), server.registryAccess());
         }
 
         private void resetChapterRecords() {
@@ -720,16 +712,8 @@ public final class Vs53UnreadHarborStructureVerification {
             progress.markDirty();
         }
 
-        private void restoreChapterRecords(Map<String, ChapterRecordSnapshot> snapshots) {
-            ChapterProgressData progress = ChapterProgressData.get(server);
-            for (String chapter : List.of(CH01, CH02, CH03, CH04, CH05)) {
-                ChapterProgressData.ChapterRecord record = progress.chapter(chapter);
-                ChapterRecordSnapshot snapshot = snapshots.get(chapter);
-                record.ending = snapshot == null ? "" : snapshot.ending();
-                record.binderUuid = snapshot == null ? "" : snapshot.binderUuid();
-                record.binderName = snapshot == null ? "" : snapshot.binderName();
-            }
-            progress.markDirty();
+        private void restoreChapterRecords(net.minecraft.nbt.CompoundTag snapshot) {
+            ChapterProgressData.get(server).restoreFrom(snapshot, server.registryAccess());
         }
 
         private long signature() {
@@ -740,12 +724,6 @@ public final class Vs53UnreadHarborStructureVerification {
                 }
             }
             return result;
-        }
-
-        private record ChapterRecordSnapshot(String ending, String binderUuid, String binderName) {
-            private boolean bound() {
-                return !ending.isEmpty();
-            }
         }
 
         private long packColumn(int x, int z) {
