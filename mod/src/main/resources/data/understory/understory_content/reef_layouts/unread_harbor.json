@@ -295,13 +295,13 @@
     },
     {
       "target_reef": "understory:unheld_square",
-      "direction": "southeast",
-      "distance": 250
+      "direction": "south",
+      "distance": 361
     },
     {
       "target_reef": "understory:unchosen_mine",
       "direction": "south",
-      "distance": 310
+      "distance": 446
     }
   ],
   "connections": [],

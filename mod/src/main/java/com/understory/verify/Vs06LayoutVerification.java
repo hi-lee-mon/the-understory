@@ -298,10 +298,13 @@ public final class Vs06LayoutVerification {
                 "見通し構図: 原案の座が最遠の白い気配として配置");
         ReefLayoutDefinition harbor = UnderstoryContentManager.reefLayout(UNREAD_HARBOR);
         ReefLayoutDefinition finalSeat = UnderstoryContentManager.reefLayout(FINAL_SEAT);
+        boolean harborHasViewLandmark = harbor != null && harbor.anchors().stream()
+                .anyMatch(anchor -> anchor.kind().equals("view_landmark"));
         check.expect(harbor != null && finalSeat != null
-                        && harbor.generationStatus().equals("distant_silhouette")
+                        && harbor.generationStatus().equals("slice_layout")
+                        && harborHasViewLandmark
                         && finalSeat.generationStatus().equals("distant_silhouette"),
-                "見通し構図: 未訪問環礁は遠望シルエットとして区別");
+                "見通し構図: 港はslice layoutへ昇格後も遠景anchorを残し、以降の未訪問環礁は遠望シルエットとして区別");
     }
 
     private static void verifyRelationsAndConnectionMeasurements(VerificationChecker check) {
