@@ -287,10 +287,15 @@ public final class Vs52UnreadHarborTerrainVerification {
 
         private void verifyBiomesAndSurface() {
             ReefLayoutDefinition harbor = harbor();
+            check.expect(biomeAt(376, -80).is(UnderstoryBiomes.UNREAD_HARBOR), "島体falloff外の防波堤入口もunread_harbor biomeへ属する");
             check.expect(biomeAt(486, -154).is(UnderstoryBiomes.UNREAD_HARBOR), "港町がunread_harbor biomeになる");
             check.expect(biomeAt(524, -190).is(UnderstoryBiomes.UNREAD_HARBOR), "灯台岬がunread_harbor biomeになる");
             check.expect(biomeAt(700, -170).is(UnderstoryBiomes.UNDERSTORY_SEA), "港の外側海域はunderstory_sea biomeになる");
 
+            BlockState breakwaterSurface = surfaceBlock(376, -80);
+            check.expect(breakwaterSurface.is(Blocks.GRAVEL) || breakwaterSurface.is(Blocks.COARSE_DIRT)
+                            || breakwaterSurface.is(Blocks.PACKED_MUD),
+                    "防波堤入口の地表が港path材になる");
             BlockState townSurface = surfaceBlock(486, -154);
             check.expect(townSurface.is(Blocks.GRAVEL) || townSurface.is(Blocks.COARSE_DIRT)
                             || townSurface.is(Blocks.PACKED_MUD) || townSurface.is(Blocks.STONE),

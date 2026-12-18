@@ -276,14 +276,26 @@ public final class IslandSkeleton {
     public static ReefLayoutDefinition nearestSliceLayout(int x, int z, double maxNormalizedDistance) {
         ReefLayoutDefinition best = null;
         double bestDistance = Double.MAX_VALUE;
+        ReefLayoutDefinition bestFeatureLayout = null;
+        double bestFeatureInfluence = 0.0;
         for (ReefLayoutDefinition layout : sliceLayouts()) {
             double distance = normalizedIslandDistance(layout, x, z);
             if (distance < bestDistance) {
                 best = layout;
                 bestDistance = distance;
             }
+            double featureInfluence = terrainFeatureInfluence(layout, x, z);
+            if (featureInfluence > bestFeatureInfluence) {
+                bestFeatureLayout = layout;
+                bestFeatureInfluence = featureInfluence;
+            }
         }
-        return bestDistance <= maxNormalizedDistance ? best : null;
+        if (bestDistance <= maxNormalizedDistance) {
+            return best;
+        }
+        // path/ellipse featureは島体falloffの外へ細い張り出しを作れる。
+        // その張り出しを無所属の海床として扱うと、layoutが指定したbiome/地表材へ乗らない。
+        return bestFeatureInfluence > 0.08 ? bestFeatureLayout : null;
     }
 
     private static double islandHeight(ReefLayoutDefinition layout, int x, int z, double seaFloor) {
@@ -398,6 +410,38 @@ public final class IslandSkeleton {
         double target = anchor.position().y() - feature.depth()
                 + fbm(x, z, 10.0, saltFor(layout) + 761 + feature.anchor().hashCode(), 2) * feature.noise();
         return lerp(height, Math.min(height, target), influence * feature.strength());
+    }
+
+    /** biome/地表材の所属判定用の地形feature影響度。実地形と同じcore/edge/半径を使う。 */
+    public static double terrainFeatureInfluence(ReefLayoutDefinition layout, int x, int z) {
+        double best = 0.0;
+        if (layout == null) {
+            return 0.0;
+        }
+        for (TerrainFeature feature : layout.terrain().features()) {
+            double influence = switch (feature.type()) {
+                case "path" -> {
+                    PathSample sample = sampleNavigationFeaturePath(layout, feature, x, z);
+                    yield sample == null ? 0.0 : 1.0 - smoothstep(feature.coreWidth(), feature.edgeWidth(), sample.horizontalDistance());
+                }
+                case "ellipse_flat", "ellipse_rise", "basin" -> {
+                    LayoutAnchor anchor = layout.anchor(feature.anchor());
+                    if (anchor == null) {
+                        yield 0.0;
+                    }
+                    double normalized = ellipseDistance(x, z, anchor.position(), feature.radiusX(), feature.radiusZ());
+                    double inner = switch (feature.type()) {
+                        case "ellipse_flat" -> 0.42;
+                        case "ellipse_rise" -> 0.34;
+                        default -> 0.28;
+                    };
+                    yield 1.0 - smoothstep(inner, 1.0, normalized);
+                }
+                default -> 0.0;
+            };
+            best = Math.max(best, influence);
+        }
+        return best;
     }
 
     /** 地表材判定用の地形path影響度。featureのcore/edge幅をそのまま使う。 */
