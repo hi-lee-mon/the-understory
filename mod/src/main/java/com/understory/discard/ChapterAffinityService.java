@@ -83,6 +83,13 @@ public final class ChapterAffinityService {
         if (destination == null || destination.slots().isEmpty()) {
             return Optional.empty();
         }
+        // guarantee_firstの主展示が容量へ達したら、別slotをoverflow受けへしない。
+        // 独立展示や郵便受けは主展示に空きがある間だけの通常配布先で、溢れた分は呼び出し側の集約漂着へ落ちる。
+        for (ChapterAffinityRulesDefinition.AffinitySlot slot : destination.slots()) {
+            if (slot.guaranteeFirst() && slot.capacityPerOwner() > 0 && isFull(destinationId, slot, owner, data)) {
+                return Optional.empty();
+            }
+        }
         List<ChapterAffinityRulesDefinition.AffinitySlot> eligible = new ArrayList<>();
         for (ChapterAffinityRulesDefinition.AffinitySlot slot : destination.slots()) {
             if (!isFull(destinationId, slot, owner, data)) {

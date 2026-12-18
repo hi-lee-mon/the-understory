@@ -333,6 +333,29 @@ public final class Vs54Chapter2ContentDeliveryVerification {
                     .map(record -> OriginDeliveryData.STATUS_MATERIALIZED.equals(record.status))
                     .orElse(false);
             check.expect(cargoLanded, "2件目の配達もchunk読込後に貨物山displayへ実体化する");
+
+            seedAffinityMemory(data, CH02 + "/warehouse_rear", 47);
+            int rowsBeforeOverflow = (int) data.recordsForOwner(OWNER).size();
+            OriginDeliveryService.EnqueueResult overflow = OriginDeliveryService.enqueue(
+                    owner, "vs54_device", "l1", false, new ItemStack(Items.WRITTEN_BOOK, 1), false, level.getGameTime() + 2);
+            check.expect(!overflow.queued()
+                            && OriginDeliveryService.OUTCOME_AGGREGATE_FALLBACK.equals(overflow.outcome())
+                            && overflow.overflowCount() == 1
+                            && data.recordsForOwner(OWNER).size() == rowsBeforeOverflow,
+                    "倉庫後部がowner容量48へ達したら貨物山や郵便受けをoverflow受けにせず集約漂着へ縮退する");
+        }
+
+        private void seedAffinityMemory(OriginDeliveryData data, String destination, int units) {
+            OriginDeliveryData.DeliveryRecord seed = data.createRecord("vs54_capacity_seed");
+            seed.ownerUuid = OWNER;
+            seed.ownerName = "vs54_owner";
+            seed.destination = destination;
+            seed.status = OriginDeliveryData.STATUS_MATERIALIZED;
+            seed.deviceKey = "vs54_capacity_seed_device";
+            seed.deviceType = "l1";
+            seed.memoryCount = units;
+            seed.activeMemoryCount = units;
+            data.put(seed);
         }
 
         private void verifyMaterializationAndContent() {

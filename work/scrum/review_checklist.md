@@ -490,4 +490,5 @@
 | D175 配達巡回単位と物品個数の混同 | #385実装レビューで検出した、slot巡回のpriorCountへstack内の個数を足し、紙16枚1回を16回分の配達として扱う型。巡回順は配達record件数、容量だけactive memory個数で数える | 2026-12-18 |
 | D177 宣言したfallbackの未配線 | #385実装レビューで検出した、rules JSONへfallbackを宣言しながら配置欠損時はinvalid集約へ落とし、宣言どおり物品を従来目的地へ逃がさない型。fallbackをschemaへ置くなら配達serviceの異常経路で実際に付け替え、検証でも値を固定する | 2026-12-18 |
 | D178 検証fixture物品の意味変化 | #385実装レビューで検出した、章アフィニティ追加後も容量・degrade検証へ名付き紙を使い、汎用配達のつもりが第2章配達へ変わる型。機構検証はアフィニティを持たない中立itemを選び、章別配送は専用suiteへ分ける | 2026-12-18 |
+| D179 主展示overflowを別slotで吸収する | #385実装レビューで検出した、容量付きの主slotが満杯でも独立展示や郵便受けを巡回対象へ残し、overflowを集約漂着へ落とす正典をすり抜ける型。主slotのfull判定を他slot選択より先に行い、capacity到達後の新規投入がrecordを作らないことを検証する | 2026-12-18 |
 | E41 停止前のchunk generation未settle | #356実装レビューで検出した、検証完了直後にserver haltすると進行中generation claimが残り、shutdown unloadが保存 readinessを待てず再schedule loopへ入る型。停止要求はgeneration claim解放まで次tickへ延期する | 2026-12-18 |
