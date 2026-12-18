@@ -3,6 +3,7 @@
 from pathlib import Path
 import gzip
 import io
+import json
 import nbtlib
 from nbtlib.tag import Byte, Compound, Int, List, String
 
@@ -602,6 +603,37 @@ def make_harbor_lighthouse():
     return t
 
 
+def ship_piece_u_bounds(kind, sx, sz):
+    """layout上のpiece中心から、ship軸s=x-zの所有境界をlocal uへ換算する。"""
+    layout = json.loads((ROOT / "mod/src/main/resources/data/understory/understory_content/reef_layouts/unread_harbor.json").read_text())
+    anchors = {anchor["name"]: anchor["position"] for anchor in layout["anchors"]}
+    centers = {
+        "harbor_ship_bow": anchors["harbor_ship_bow_center"],
+        "harbor_ship_mid": anchors["harbor_ship_mid_center"],
+        "harbor_ship_stern": anchors["harbor_ship_stern_center"],
+    }
+    axis = {name: pos["x"] - pos["z"] for name, pos in centers.items()}
+    seam_bow_mid = (axis["harbor_ship_bow"] + axis["harbor_ship_mid"]) / 2.0
+    seam_mid_stern = (axis["harbor_ship_mid"] + axis["harbor_ship_stern"]) / 2.0
+    center = centers[kind]
+    origin_axis = (center["x"] - sx // 2) - (center["z"] - sz // 2)
+
+    def local_u(seam):
+        return (seam - origin_axis + (sz - 1)) / 2.0
+
+    lower = {
+        "harbor_ship_bow": None,
+        "harbor_ship_mid": local_u(seam_bow_mid),
+        "harbor_ship_stern": local_u(seam_mid_stern),
+    }[kind]
+    upper = {
+        "harbor_ship_bow": local_u(seam_bow_mid),
+        "harbor_ship_mid": local_u(seam_mid_stern),
+        "harbor_ship_stern": None,
+    }[kind]
+    return lower, upper
+
+
 def make_harbor_ship_piece(kind):
     sizes = {
         "harbor_ship_bow": (31, 20, 31),
@@ -610,6 +642,7 @@ def make_harbor_ship_piece(kind):
     }
     sx, sy, sz = sizes[kind]
     t = Template(sx, sy, sz)
+    lower_u, upper_u = ship_piece_u_bounds(kind, sx, sz)
     max_u = (sx - 1 + sz - 1) / 2.0
     for x in range(sx):
         for z in range(sz):
@@ -623,11 +656,9 @@ def make_harbor_ship_piece(kind):
                 width *= min(1.0, 0.35 + (max_u - u) / max_u * 0.9)
             # 物理分割の所有境界。斜めship軸uをpiece中心間の中点で切り、
             # bboxは重なっても実blockはどちらか一方だけが置く。
-            if kind == "harbor_ship_bow" and u >= 25.75:
+            if lower_u is not None and u < lower_u:
                 continue
-            if kind == "harbor_ship_mid" and (u < 8.75 or u >= 30.0):
-                continue
-            if kind == "harbor_ship_stern" and u < 4.5:
+            if upper_u is not None and u >= upper_u:
                 continue
             av = abs(v)
             if av > width:
