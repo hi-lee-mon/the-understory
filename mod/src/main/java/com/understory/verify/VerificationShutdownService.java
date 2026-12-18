@@ -16,6 +16,7 @@ import java.util.List;
 public final class VerificationShutdownService {
     private static final int MAX_SETTLE_TICKS = 1200;
     private static Field updatingChunkMapField;
+    private static Field pendingUnloadsField;
     private static PendingHalt pending;
 
     private VerificationShutdownService() {
@@ -62,20 +63,29 @@ public final class VerificationShutdownService {
         int totalClaims = 0;
         List<String> samples = new ArrayList<>();
         for (ServerLevel level : server.getAllLevels()) {
-            Long2ObjectMap<ChunkHolder> chunks = updatingChunks(level.getChunkSource().chunkMap);
-            for (ChunkHolder holder : chunks.values()) {
-                int claims = holder.getGenerationRefCount();
-                if (claims == 0) {
-                    continue;
-                }
-                holders++;
-                totalClaims += claims;
-                if (samples.size() < 8) {
-                    samples.add(level.dimension().location() + " [" + holder.getPos().x + "," + holder.getPos().z + "]x" + claims);
-                }
-            }
+            int[] updating = countClaims(level, updatingChunks(level.getChunkSource().chunkMap), samples);
+            int[] pendingUnloads = countClaims(level, pendingUnloadChunks(level.getChunkSource().chunkMap), samples);
+            holders += updating[0] + pendingUnloads[0];
+            totalClaims += updating[1] + pendingUnloads[1];
         }
         return new GenerationClaims(holders, totalClaims, samples);
+    }
+
+    private static int[] countClaims(ServerLevel level, Long2ObjectMap<ChunkHolder> chunks, List<String> samples) {
+        int holders = 0;
+        int totalClaims = 0;
+        for (ChunkHolder holder : chunks.values()) {
+            int claims = holder.getGenerationRefCount();
+            if (claims == 0) {
+                continue;
+            }
+            holders++;
+            totalClaims += claims;
+            if (samples.size() < 8) {
+                samples.add(level.dimension().location() + " [" + holder.getPos().x + "," + holder.getPos().z + "]x" + claims);
+            }
+        }
+        return new int[]{holders, totalClaims};
     }
 
     @SuppressWarnings("unchecked")
@@ -86,6 +96,19 @@ public final class VerificationShutdownService {
                 updatingChunkMapField.setAccessible(true);
             }
             return (Long2ObjectMap<ChunkHolder>) updatingChunkMapField.get(chunkMap);
+        } catch (ReflectiveOperationException | ClassCastException e) {
+            throw new IllegalStateException("検証shutdownのchunk generation settle判定を作れません", e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Long2ObjectMap<ChunkHolder> pendingUnloadChunks(ChunkMap chunkMap) {
+        try {
+            if (pendingUnloadsField == null) {
+                pendingUnloadsField = ChunkMap.class.getDeclaredField("pendingUnloads");
+                pendingUnloadsField.setAccessible(true);
+            }
+            return (Long2ObjectMap<ChunkHolder>) pendingUnloadsField.get(chunkMap);
         } catch (ReflectiveOperationException | ClassCastException e) {
             throw new IllegalStateException("検証shutdownのchunk generation settle判定を作れません", e);
         }
