@@ -389,6 +389,8 @@ def make_harbor_fog_gate():
     # 文字の貼りついた白い欠片と、灯台方向へ目を引く残火。
     for x, y in [(2, 4), (3, 5), (9, 4), (10, 5), (6, 7)]:
         t.set(x, y, 2, "minecraft:white_wool")
+    for x, y, z in [(1, 5, 3), (1, 4, 5), (11, 5, 3), (11, 4, 5)]:
+        t.set(x, y, z, "minecraft:white_wool")
     t.set(2, 7, 2, "minecraft:lantern", {"hanging": "true"})
     t.set(10, 7, 2, "minecraft:lantern", {"hanging": "true"})
     # 門の内側3x3は完全な通過空間。
@@ -507,15 +509,15 @@ def make_harbor_keeper_house():
     t.set(6, 3, 6, "minecraft:lantern", {"hanging": "true"})
     # 裏手から灯台への埋没階段。斜めに上がる足場と手すりを残す。
     steps = [
-        (12, 1, 10), (13, 2, 11), (14, 3, 12), (15, 4, 13),
-        (16, 5, 14), (17, 6, 15), (18, 7, 16), (18, 8, 18),
+        (12, 1, 10), (13, 2, 9), (14, 3, 8), (15, 4, 7),
+        (16, 5, 6), (17, 6, 5), (18, 7, 4), (18, 8, 3),
     ]
     for i, (x, y, z) in enumerate(steps):
         t.set(x, y, z, "minecraft:stone_brick_stairs", {"facing": "east" if i % 2 == 0 else "south"})
         air_box(t, x, y + 1, z, x, y + 3, z)
         t.set(x + 1, y, z, "minecraft:stone_brick_wall")
     # 埋没部の斜め足場を示す崩れた石材。
-    for x, y, z in [(12, 0, 10), (13, 1, 11), (14, 2, 12), (15, 3, 13), (16, 4, 14), (17, 5, 15)]:
+    for x, y, z in [(12, 0, 10), (13, 1, 9), (14, 2, 8), (15, 3, 7), (16, 4, 6), (17, 5, 5)]:
         t.set(x, y, z, "minecraft:mossy_stone_bricks")
     return t
 
@@ -560,9 +562,9 @@ def make_harbor_lighthouse():
 
 def make_harbor_ship_piece(kind):
     sizes = {
-        "harbor_ship_bow": (32, 20, 32),
+        "harbor_ship_bow": (31, 20, 31),
         "harbor_ship_mid": (40, 22, 40),
-        "harbor_ship_stern": (32, 24, 32),
+        "harbor_ship_stern": (31, 24, 31),
     }
     sx, sy, sz = sizes[kind]
     t = Template(sx, sy, sz)
@@ -610,6 +612,34 @@ def make_harbor_ship_piece(kind):
         box(t, cx - 2, 9, cz + 4, cx + 2, 9, cz + 8, "minecraft:stone_bricks")
         box(t, cx - 1, 10, cz + 5, cx + 1, 10, cz + 7, "minecraft:mossy_stone_bricks")
         t.set(cx, 11, cz + 6, "minecraft:sea_lantern")
+    if kind == "harbor_ship_bow":
+        # 灯台側から船腹へ入る乗船口。斜め船軸へ沿って1段ずつ甲板へ上がる。
+        for x in range(sx):
+            for z in range(sz):
+                axis_z = (sz - 1) - z
+                u = (x + axis_z) / 2.0
+                v = (x - axis_z) / 2.0
+                if -0.5 <= u <= 7.5 and abs(v) <= 1.5:
+                    air_box(t, x, 3, z, x, 11, z)
+        for step in range(6):
+            target_u = step + 0.5
+            best = None
+            best_score = 999.0
+            for x in range(sx):
+                for z in range(sz):
+                    axis_z = (sz - 1) - z
+                    u = (x + axis_z) / 2.0
+                    v = (x - axis_z) / 2.0
+                    if abs(v) <= 0.8:
+                        score = abs(u - target_u) + abs(v) * 2.0
+                        if score < best_score:
+                            best = (x, z)
+                            best_score = score
+            if best is not None:
+                x, z = best
+                y = 3 + step
+                t.set(x, y, z, "minecraft:dark_oak_stairs", {"facing": "east"})
+                air_box(t, x, y + 1, z, x, y + 3, z)
     return t
 
 

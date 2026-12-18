@@ -335,7 +335,7 @@ public final class Vs53UnreadHarborStructureVerification {
                 glass |= state.is(Blocks.GLASS);
             }
             int towerHeight = shaftMinY == Integer.MAX_VALUE ? 0 : shaftMaxY - shaftMinY + 1;
-            int totalHeight = maxY - minY + 1;
+            int totalHeight = maxY == Integer.MIN_VALUE ? 0 : maxY - lighthouseOrigin.getY() + 1;
             check.expect(stairCount >= 40, "灯台内部の螺旋階段が灯室まで連続する");
             check.expect(towerHeight >= 45 && towerHeight <= 55, "灯台塔身の高さが45〜55B帯へ入る");
             check.expect(totalHeight >= 60 && totalHeight <= 65, "灯台総高が60〜65B帯へ入る");

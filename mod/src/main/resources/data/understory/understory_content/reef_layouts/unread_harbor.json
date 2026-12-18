@@ -102,9 +102,9 @@
       "kind": "critical_path",
       "sequence": 9,
       "position": {
-        "x": 538,
-        "y": 67,
-        "z": -207
+        "x": 516,
+        "y": 68,
+        "z": -196
       },
       "scale_band": "S"
     },

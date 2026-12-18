@@ -39,7 +39,9 @@ public final class HarborStructureBuilder {
         Vec3i size = template.getSize();
         BlockPos origin = anchor.offset(-size.getX() / 2, 0, -size.getZ() / 2);
         prepareIntersectingChunks(level, origin, size);
-        Map<BlockPos, BlockState> routeBlocks = snapshotNavigationCorridor(level, origin, size);
+        Map<BlockPos, BlockState> routeBlocks = kind.startsWith("harbor_ship_")
+                ? Map.of()
+                : snapshotNavigationCorridor(level, origin, size);
         StructurePlaceSettings settings = new StructurePlaceSettings()
                 .setIgnoreEntities(true)
                 .setKnownShape(true)
@@ -145,6 +147,10 @@ public final class HarborStructureBuilder {
 
     private static void restoreNavigationCorridor(ServerLevel level, Map<BlockPos, BlockState> snapshot) {
         for (Map.Entry<BlockPos, BlockState> entry : snapshot.entrySet()) {
+            BlockState placed = level.getBlockState(entry.getKey());
+            if (placed.getBlock() instanceof net.minecraft.world.level.block.StairBlock) {
+                continue;
+            }
             level.setBlock(entry.getKey(), entry.getValue(), 3);
         }
     }
