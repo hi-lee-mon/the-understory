@@ -13,6 +13,8 @@
   "item_id": "understory:lighthouse_keeper_keepsake",
   "layer": "world_unique",
   "content_owner": "chapter02_unread_harbor",
-  "flavor": "灯台守が使っていた私物",
-  "owner_name": "灯台守"
+  "flavor": "灯台で暮らした者の品々。手紙の代わりに、物が毎日を語っている。",
+  "owner_name": "灯台守",
+  "origin_type": "origin_object",
+  "discarded_location": "現実"
 }

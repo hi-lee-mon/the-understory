@@ -503,21 +503,23 @@ public final class ContentDefinitions {
             List<LootSlot> junkPool,
             int junkSlotMin,
             int junkSlotMax) {
-        public record LootSlot(String item, int minCount, int maxCount, int weight) {
+        public record LootSlot(String item, int minCount, int maxCount, int weight, String flavor) {
             public static final Codec<LootSlot> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     Codec.STRING.fieldOf("item").forGetter(LootSlot::item),
                     Codec.INT.optionalFieldOf("min_count", 1).forGetter(LootSlot::minCount),
                     Codec.INT.optionalFieldOf("max_count", 1).forGetter(LootSlot::maxCount),
-                    Codec.INT.optionalFieldOf("weight", 1).forGetter(LootSlot::weight)
+                    Codec.INT.optionalFieldOf("weight", 1).forGetter(LootSlot::weight),
+                    Codec.STRING.optionalFieldOf("flavor", "").forGetter(LootSlot::flavor)
             ).apply(instance, LootSlot::new));
         }
 
-        public record RareEntry(String item, int count, int weight, String tier) {
+        public record RareEntry(String item, int count, int weight, String tier, String flavor) {
             public static final Codec<RareEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     Codec.STRING.fieldOf("item").forGetter(RareEntry::item),
                     Codec.INT.optionalFieldOf("count", 1).forGetter(RareEntry::count),
                     Codec.INT.fieldOf("weight").forGetter(RareEntry::weight),
-                    Codec.STRING.fieldOf("tier").forGetter(RareEntry::tier)
+                    Codec.STRING.fieldOf("tier").forGetter(RareEntry::tier),
+                    Codec.STRING.optionalFieldOf("flavor", "").forGetter(RareEntry::flavor)
             ).apply(instance, RareEntry::new));
         }
 

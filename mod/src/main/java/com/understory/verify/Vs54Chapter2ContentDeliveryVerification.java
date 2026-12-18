@@ -61,7 +61,9 @@ public final class Vs54Chapter2ContentDeliveryVerification {
     private static final UUID MAIL_OWNER = UUID.fromString("54585458-5458-4558-8858-000000000008");
     private static final UUID FALLBACK_OWNER = UUID.fromString("54595459-5459-4559-8959-545954595459");
     private static final String END1 = "understory:chapter02/unread_harbor/tx02_end01";
+    private static final String MATERIAL1 = "understory:chapter02/unread_harbor/unread_letter_1";
     private static final String CHEST = "understory:chapter02/unread_harbor/cargo_mountain_maze_chest";
+    private static final String UNREAD_LETTER_FLAVOR = "封は切られていない。差出人の名は読めるが、宛名の端が水で滲んでいる。";
     private static final AABB HARBOR_BOX = new AABB(330.0D, 35.0D, -290.0D, 620.0D, 150.0D, -60.0D);
     private static final TicketType<ChunkPos> LOAD_TEST_TICKET = TicketType.create(
             "understory_vs54_chunk_load", java.util.Comparator.comparingLong(ChunkPos::toLong));
@@ -183,6 +185,14 @@ public final class Vs54Chapter2ContentDeliveryVerification {
                     "unread_letter", "delivered_letter", "unread_voyage_log", "undelivered_mail_bundle", "unanswered_letter", "lighthouse_keeper_keepsake")
                     .stream().allMatch(name -> BuiltInRegistries.ITEM.containsKey(id(name)));
             check.expect(customItems, "第2章item 6件がregistryへ登録される");
+            boolean materialProvenance = rows.stream()
+                    .filter(row -> "salvage_object".equals(row.getValue().type()))
+                    .filter(row -> row.getValue().itemId().startsWith("understory:"))
+                    .allMatch(row -> !expectedFlavor(row.getValue().itemId()).isEmpty()
+                            && expectedFlavor(row.getValue().itemId()).equals(row.getValue().flavor())
+                            && "origin_object".equals(row.getValue().originType())
+                            && "現実".equals(row.getValue().discardedLocation()));
+            check.expect(materialProvenance, "素材・束・宝物の定点配置は由来と正典フレーバーを持つ");
 
             ContentDefinitions.LootTableDefinition standard = UnderstoryContentManager.lootTable(id("chapter02/standard"));
             ContentDefinitions.LootTableDefinition detour = UnderstoryContentManager.lootTable(id("chapter02/detour"));
@@ -448,6 +458,7 @@ public final class Vs54Chapter2ContentDeliveryVerification {
                     "canonical materializeを二度呼んでも重複や欠損なく冪等に完了する");
             verifyNoDuplicateStaticEntities();
             verifyVisibility();
+            verifyMaterialProvenance();
             verifyPersonalInstance();
             verifyLootChest();
         }
@@ -499,6 +510,25 @@ public final class Vs54Chapter2ContentDeliveryVerification {
                     + " west=" + level.getBlockState(pos.west()).getBlock();
         }
 
+        private void verifyMaterialProvenance() {
+            ContentDefinitions.PlacementDefinition materialPlacement = placement(MATERIAL1);
+            Position materialPos = ContentPlacementService.resolvePosition(materialPlacement).orElseThrow();
+            SalvageObjectEntity entity = VerificationWorld.findSalvageObject(
+                    level, MATERIAL1, new AABB(blockPos(materialPos)).inflate(4.0D, 4.0D, 4.0D));
+            OriginData origin = entity == null ? null : entity.carriedItem().get(UnderstoryDataComponents.ORIGIN.get());
+            boolean chapterAffinity = entity != null
+                    && com.understory.trashbin.L1TrashBinService.classify(entity.carriedItem())
+                            == com.understory.discard.DiscardSiteService.DiscardObjectKind.ORIGIN_OBJECT
+                    && CH02.equals(com.understory.trashbin.L1TrashBinService.chapterAffinity(
+                            entity.carriedItem(),
+                            com.understory.trashbin.L1TrashBinService.classify(entity.carriedItem())));
+            check.expect(entity != null && origin != null
+                            && UNREAD_LETTER_FLAVOR.equals(origin.flavor())
+                            && origin.ownerUuid().isEmpty()
+                            && chapterAffinity,
+                    "定点素材は拾った後も由来を保ち、再投棄で第2章アフィニティへ戻る");
+        }
+
         private void verifyPersonalInstance() {
             ContentDefinitions.PlacementDefinition endPlacement = placement(END1);
             Position endPos = ContentPlacementService.resolvePosition(endPlacement).orElseThrow();
@@ -546,8 +576,34 @@ public final class Vs54Chapter2ContentDeliveryVerification {
                     && lootA.stream().anyMatch(stack -> stack.is(com.understory.item.UnderstoryItems.UNREAD_LETTER.get()))
                     && lootA.stream().noneMatch(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().contains("ending"));
             boolean perPlayerSeed = LootChestService.mixSeed(CHEST, FIRST) != LootChestService.mixSeed(CHEST, SECOND) && !lootB.isEmpty();
+            ItemStack chestLetter = lootA.stream()
+                    .filter(stack -> stack.is(com.understory.item.UnderstoryItems.UNREAD_LETTER.get()))
+                    .findFirst()
+                    .orElse(ItemStack.EMPTY);
+            OriginData chestOrigin = chestLetter.isEmpty() ? null : chestLetter.get(UnderstoryDataComponents.ORIGIN.get());
+            boolean chestProvenance = chestOrigin != null
+                    && UNREAD_LETTER_FLAVOR.equals(chestOrigin.flavor())
+                    && com.understory.trashbin.L1TrashBinService.classify(chestLetter)
+                            == com.understory.discard.DiscardSiteService.DiscardObjectKind.ORIGIN_OBJECT
+                    && CH02.equals(com.understory.trashbin.L1TrashBinService.chapterAffinity(
+                            chestLetter,
+                            com.understory.trashbin.L1TrashBinService.classify(chestLetter)));
             check.expect(deterministic && shape && perPlayerSeed,
                     "宝箱個別層はplayer UUID決定論で固定枠とガラクタ枠を持ち結末の欠片を出さない");
+            check.expect(chestProvenance, "宝箱の手紙素材も由来と正典フレーバーを持ち再投棄で第2章へ戻る");
+        }
+
+        private static String expectedFlavor(String itemId) {
+            return switch (itemId) {
+                case "understory:unread_letter" -> UNREAD_LETTER_FLAVOR;
+                case "understory:unread_voyage_log" -> "最終頁は日付の途中で止まっている。船名の欄だけは、丁寧に書かれていた。";
+                case "understory:undelivered_mail_bundle" -> "紐で束ねられたまま届かなかった百通。宛名は全部、別の誰かだ。";
+                case "understory:paper_piece" -> "読まれなかった文字の破片。何が書かれていたかは、もう分からない。";
+                case "understory:blank_name_tag" -> "名札の面は白紙のまま。まだ誰の名も、書かれていない。";
+                case "understory:unanswered_letter" -> "宛先を探して書かれた手紙。届かなかった——だが、書かれた。";
+                case "understory:lighthouse_keeper_keepsake" -> "灯台で暮らした者の品々。手紙の代わりに、物が毎日を語っている。";
+                default -> "";
+            };
         }
 
         private ContentDefinitions.PlacementDefinition placement(String id) {

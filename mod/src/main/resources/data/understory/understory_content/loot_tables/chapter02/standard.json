@@ -4,17 +4,20 @@
     {
       "item": "understory:unread_letter",
       "min_count": 1,
-      "max_count": 2
+      "max_count": 2,
+      "flavor": "封は切られていない。差出人の名は読めるが、宛名の端が水で滲んでいる。"
     },
     {
       "item": "understory:paper_piece",
       "min_count": 1,
-      "max_count": 3
+      "max_count": 3,
+      "flavor": "読まれなかった文字の破片。何が書かれていたかは、もう分からない。"
     },
     {
       "item": "understory:undelivered_mail_bundle",
       "min_count": 1,
-      "max_count": 1
+      "max_count": 1,
+      "flavor": "紐で束ねられたまま届かなかった百通。宛名は全部、別の誰かだ。"
     }
   ],
   "rare_slot": {
@@ -24,19 +27,22 @@
         "item": "understory:blank_name_tag",
         "count": 1,
         "weight": 50,
-        "tier": "keepsake_tool"
+        "tier": "keepsake_tool",
+        "flavor": "名札の面は白紙のまま。まだ誰の名も、書かれていない。"
       },
       {
         "item": "understory:unread_voyage_log",
         "count": 1,
         "weight": 35,
-        "tier": "treasure_material"
+        "tier": "treasure_material",
+        "flavor": "最終頁は日付の途中で止まっている。船名の欄だけは、丁寧に書かれていた。"
       },
       {
         "item": "understory:unanswered_letter",
         "count": 1,
         "weight": 15,
-        "tier": "rare_lore"
+        "tier": "rare_lore",
+        "flavor": "宛先を探して書かれた手紙。届かなかった——だが、書かれた。"
       }
     ]
   },

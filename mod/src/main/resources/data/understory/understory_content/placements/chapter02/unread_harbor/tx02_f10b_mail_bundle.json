@@ -13,5 +13,8 @@
   "item_id": "understory:undelivered_mail_bundle",
   "layer": "personal_instance",
   "content_owner": "chapter02_unread_harbor",
-  "lore_page_id": "understory:chapter02_f10b"
+  "lore_page_id": "understory:chapter02_f10b",
+  "origin_type": "origin_object",
+  "discarded_location": "現実",
+  "flavor": "紐で束ねられたまま届かなかった百通。宛名は全部、別の誰かだ。"
 }

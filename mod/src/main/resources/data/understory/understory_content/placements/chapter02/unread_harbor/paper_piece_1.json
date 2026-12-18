@@ -12,5 +12,8 @@
   },
   "item_id": "understory:paper_piece",
   "layer": "personal_instance",
-  "content_owner": "chapter02_unread_harbor"
+  "content_owner": "chapter02_unread_harbor",
+  "origin_type": "origin_object",
+  "discarded_location": "現実",
+  "flavor": "読まれなかった文字の破片。何が書かれていたかは、もう分からない。"
 }

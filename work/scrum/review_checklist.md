@@ -493,4 +493,5 @@
 | D179 主展示overflowを別slotで吸収する | #385実装レビューで検出した、容量付きの主slotが満杯でも独立展示や郵便受けを巡回対象へ残し、overflowを集約漂着へ落とす正典をすり抜ける型。主slotのfull判定を他slot選択より先に行い、capacity到達後の新規投入がrecordを作らないことを検証する | 2026-12-18 |
 | D180 独立展示をweight巡回より先へ確保する | #385実装レビューで検出した、max1の展示slotを「見せたい」理由でweight巡回へ優先させ、2件目以降もデータの重みどおりに選ばれない型。独立展示も通常巡回へ混ぜ、max1とoverflow拒否だけを特別扱いする | 2026-12-18 |
 | D181 二次修復経路の進行gate迂回 | #385実装レビューで検出した、構造物完成後の環境文字repairが通常materializeのgate判定を通らず、locked中の章contentを置きうる型。修復・再配置・補助materializeにも主経路と同じgate判定を持たせ、構造のみ生成するlocked状態で検証する | 2026-12-18 |
+| D182 章素材の由来喪失 | #385実装レビューで検出した、章アフィニティ素材を由来componentなしで配置/宝箱生成し、拾った後の再投棄がgarbage化して章へ戻らない型。素材を供給する配置とloot tableは正典flavor付きの由来を持たせ、再分類まで検証する | 2026-12-18 |
 | E41 停止前のchunk generation未settle | #356実装レビューで検出した、検証完了直後にserver haltすると進行中generation claimが残り、shutdown unloadが保存 readinessを待てず再schedule loopへ入る型。停止要求はgeneration claim解放まで次tickへ延期する | 2026-12-18 |
