@@ -163,6 +163,29 @@ public final class NavigationRouteContent {
                     }
                 }
             }
+            for (Map.Entry<ResourceLocation, ReefLayoutDefinitions.ReefLayoutDefinition> entry
+                    : UnderstoryContentManager.reefLayouts().entrySet()) {
+                if (!"slice_layout".equals(entry.getValue().generationStatus())) {
+                    continue;
+                }
+                for (var feature : entry.getValue().terrain().features()) {
+                    if (!"path".equals(feature.type())) {
+                        continue;
+                    }
+                    String navigationReef = entry.getValue().terrain().navigationReef();
+                    if (!entry.getKey().getPath().equals(navigationReef)) {
+                        throw new JsonParseException("terrain path feature must use its own reef navigation routes: "
+                                + entry.getKey() + " navigation_reef=" + navigationReef);
+                    }
+                    NavigationRoute navigation = prepared.get(navigationReef);
+                    boolean routeExists = navigation != null && navigation.paths().stream()
+                            .anyMatch(path -> path.id().equals(feature.route()));
+                    if (!routeExists) {
+                        throw new JsonParseException("terrain path feature references unknown navigation route: "
+                                + entry.getKey() + "/" + feature.route());
+                    }
+                }
+            }
             routes = prepared;
         }
 

@@ -2,16 +2,25 @@ package com.understory.worldgen;
 
 import com.mojang.serialization.MapCodec;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
+import com.understory.content.ReefLayoutDefinitions.SurfaceParameters;
+import com.understory.content.ReefLayoutDefinitions.WeightedBlock;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.KeyDispatchDataCodec;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Noises;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.SurfaceRules;
 
+import java.util.List;
+
 /**
  * VS-07 の軽量地表ルール。バニラ式の条件木は地表判定を全石材ブロックへ繰り返し評価するため、
  * 走査中の石材深度から列ごとの地表へ直接閾値を付け、地下では即座にnullを返す。
+ * ブロック自体は layout terrain の surface materials から読む。Chapter 0/1 の空間マスクだけは
+ * 既存goldenを守るため profile 名で選び、章shapeそのものは見ない。
  */
 public final class ReefSurfaceRuleSource implements SurfaceRules.RuleSource {
     public static final ReefSurfaceRuleSource INSTANCE = new ReefSurfaceRuleSource();
@@ -36,14 +45,47 @@ public final class ReefSurfaceRuleSource implements SurfaceRules.RuleSource {
         return randomState.getOrCreateNoise(Noises.SURFACE_SECONDARY).getValue(x * 0.09, 0.0, z * 0.09);
     }
 
+    static BlockState blockState(String blockId, BlockState fallback) {
+        ResourceLocation id = ResourceLocation.tryParse(blockId);
+        if (id == null) {
+            return fallback;
+        }
+        Block block = BuiltInRegistries.BLOCK.get(id);
+        return block == Blocks.AIR && !"minecraft:air".equals(blockId) ? fallback : block.defaultBlockState();
+    }
+
+    static BlockState weightedMaterial(SurfaceParameters surface, String key, double noise, BlockState fallback) {
+        List<WeightedBlock> entries = surface.materials().getOrDefault(key, List.of());
+        if (entries.isEmpty()) {
+            return fallback;
+        }
+        int total = 0;
+        for (WeightedBlock entry : entries) {
+            total += Math.max(0, entry.weight());
+        }
+        if (total <= 0) {
+            return fallback;
+        }
+        double normalized = Math.max(0.0, Math.min(0.999999, (noise + 1.0) * 0.5));
+        int cursor = (int) (normalized * total);
+        for (WeightedBlock entry : entries) {
+            cursor -= Math.max(0, entry.weight());
+            if (cursor < 0) {
+                return blockState(entry.block(), fallback);
+            }
+        }
+        return blockState(entries.get(entries.size() - 1).block(), fallback);
+    }
+
     private static final class ReefSurfaceRule implements SurfaceRules.SurfaceRule {
         private final SurfaceRules.Context context;
         private final RandomState randomState;
         private int lastX = Integer.MIN_VALUE;
         private int lastZ = Integer.MIN_VALUE;
-        private boolean forest;
+        private SurfaceParameters surface = SurfaceParameters.DEFAULT;
         private int villageSurface;
         private int moonForestSurface;
+        private double terrainPathInfluence;
         private double textureNoise;
         private double swimShallowsInfluence;
 
@@ -58,12 +100,10 @@ public final class ReefSurfaceRuleSource implements SurfaceRules.RuleSource {
                 lastX = x;
                 lastZ = z;
                 ReefLayoutDefinition layout = IslandSkeleton.nearestSliceLayout(x, z, 1.06);
-                forest = layout != null && switch (layout.terrain().shape()) {
-                    case "moon_forest", "small_islet" -> true;
-                    default -> false;
-                };
+                surface = layout == null ? SurfaceParameters.DEFAULT : layout.terrain().surface();
                 villageSurface = IslandSkeleton.driftBeachVillageSurfaceKind(layout, x, z);
                 moonForestSurface = IslandSkeleton.moonForestBranchSurfaceKind(layout, x, z);
+                terrainPathInfluence = IslandSkeleton.terrainPathInfluence(layout, x, z);
                 if (villageSurface > 0 && IslandSkeleton.heightAt(x, z) < 63.0) {
                     // 村区画 rectangle の西端は海へ抜ける。水面下の海底まで草地化すると
                     // 緑の海床が見えるため、村の地表材は骨格上の陸地へ限定する。
@@ -77,34 +117,56 @@ public final class ReefSurfaceRuleSource implements SurfaceRules.RuleSource {
             if (context.stoneDepthAbove == 1) {
                 if (swimShallowsInfluence > 0.12 && y < 63) {
                     // 泳ぐ浅瀬は暗い林床へ埋めず、月明かりで拾える淡い砂帯にする。
-                    // プレイヤーが中心線を外しても、水中へ沈む色そのものが復帰導線になる。
-                    return (textureNoise > 0.55 ? Blocks.GRAVEL : Blocks.SAND).defaultBlockState();
+                    return weightedMaterial(surface, "swim_shallows", textureNoise,
+                            textureNoise > 0.55 ? Blocks.GRAVEL.defaultBlockState() : Blocks.SAND.defaultBlockState());
+                }
+
+                boolean underwater = y < 63;
+                if (underwater && !surface.materials().getOrDefault("underwater", List.of()).isEmpty()) {
+                    return weightedMaterial(surface, "underwater", textureNoise, Blocks.SAND.defaultBlockState());
                 }
                 if (villageSurface == 2) {
-                    return Blocks.COARSE_DIRT.defaultBlockState();
+                    return weightedMaterial(surface, "village_path", textureNoise, Blocks.COARSE_DIRT.defaultBlockState());
                 }
                 if (villageSurface == 1) {
-                    return Blocks.GRASS_BLOCK.defaultBlockState();
+                    return weightedMaterial(surface, "village_land", textureNoise, Blocks.GRASS_BLOCK.defaultBlockState());
                 }
                 if (moonForestSurface == 1) {
-                    return Blocks.ROOTED_DIRT.defaultBlockState();
+                    return weightedMaterial(surface, "forest_shortcut", textureNoise, Blocks.ROOTED_DIRT.defaultBlockState());
                 }
                 if (moonForestSurface == 2) {
-                    return (textureNoise > 0.2 ? Blocks.GRAVEL : Blocks.PODZOL).defaultBlockState();
+                    return weightedMaterial(surface, "forest_detour", textureNoise,
+                            textureNoise > 0.2 ? Blocks.GRAVEL.defaultBlockState() : Blocks.PODZOL.defaultBlockState());
                 }
                 if (moonForestSurface == 3) {
-                    return Blocks.COARSE_DIRT.defaultBlockState();
+                    return weightedMaterial(surface, "forest_main_path", textureNoise, Blocks.COARSE_DIRT.defaultBlockState());
                 }
-                if (forest) {
-                    return (textureNoise > 0.35 ? Blocks.PODZOL : Blocks.GRASS_BLOCK).defaultBlockState();
+                if (terrainPathInfluence > 0.12 && !underwater) {
+                    return weightedMaterial(surface, "path", textureNoise,
+                            textureNoise > 0.45 ? Blocks.GRAVEL.defaultBlockState() : Blocks.COARSE_DIRT.defaultBlockState());
                 }
-                return (textureNoise > 0.45 ? Blocks.GRAVEL : Blocks.SAND).defaultBlockState();
+                if ("moon_forest".equals(surface.profile())) {
+                    return weightedMaterial(surface, "forest_land", textureNoise,
+                            textureNoise > 0.35 ? Blocks.PODZOL.defaultBlockState() : Blocks.GRASS_BLOCK.defaultBlockState());
+                }
+                return weightedMaterial(surface, underwater ? "underwater" : "land", textureNoise,
+                        textureNoise > 0.45 ? Blocks.GRAVEL.defaultBlockState() : Blocks.SAND.defaultBlockState());
             }
             if (context.stoneDepthAbove <= 4) {
                 if (swimShallowsInfluence > 0.12 && y < 63) {
-                    return Blocks.SAND.defaultBlockState();
+                    return weightedMaterial(surface, "subsurface_swim_shallows", textureNoise, Blocks.SAND.defaultBlockState());
                 }
-                return (forest || villageSurface > 0 ? Blocks.DIRT : Blocks.SAND).defaultBlockState();
+                String key;
+                if (y < 63) {
+                    key = surface.subsurfaceUnderwater();
+                } else if (villageSurface > 0 && surface.materials().containsKey("subsurface_village")) {
+                    key = "subsurface_village";
+                } else {
+                    key = surface.subsurfaceLand();
+                }
+                boolean forestLike = "moon_forest".equals(surface.profile()) || villageSurface > 0;
+                return weightedMaterial(surface, key, textureNoise,
+                        forestLike ? Blocks.DIRT.defaultBlockState() : Blocks.SAND.defaultBlockState());
             }
             return null;
         }
