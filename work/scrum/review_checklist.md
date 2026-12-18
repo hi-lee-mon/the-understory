@@ -503,3 +503,4 @@
 | E41 停止前のchunk generation未settle | #356実装レビューで検出した、検証完了直後にserver haltすると進行中generation claimが残り、shutdown unloadが保存 readinessを待てず再schedule loopへ入る型。停止要求はgeneration claim解放まで次tickへ延期する | 2026-12-18 |
 | D186 実体数台帳の消費ライフサイクル欠落 | #388実装レビューで検出した、mob由来一点物capをSavedData台帳へ移しながら開封消費で減らず、capが永久に埋まる型。生成・開封・破壊・dim移動のうち永続消費だけを実体removeの意味で分けて台帳へ反映し、消費後の空きを検証する | 2026-12-18 |
 | E42 TickTask未来tickの遅延予約化 | #388実装レビューで検出した、`server.getTickCount()+N` のTickTaskがhaveTime中は即時実行され、検証の待機段階が効かない型。本当にtickをまたぐ待機はServerTickEventカウンタ等で作り、delay目的のTickTaskを棚卸しする | 2026-12-18 |
+| D187 データ許容範囲のpayload容量超過 | #388実装レビューで検出した、sync radiusは12まで許す一方payload decode上限256cellを超え、将来値がclient decode failureになる型。範囲検証は送信payloadの最大値から逆算し、lintとruntimeで同じ上限にする | 2026-12-18 |

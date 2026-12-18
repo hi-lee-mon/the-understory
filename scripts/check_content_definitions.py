@@ -1320,8 +1320,8 @@ def validate_chapter_fog_rules(content_root: Path, chapters, reefs, registered_i
         if rule.get("cell_size", 16) != 16:
             errors.append(f"{label}: cell_sizeは16が必要です")
         sync_radius = rule.get("sync_radius_cells", 5)
-        if not isinstance(sync_radius, int) or sync_radius < 1 or sync_radius > 12:
-            errors.append(f"{label}: sync_radius_cellsは1〜12の整数が必要です")
+        if not isinstance(sync_radius, int) or sync_radius < 1 or sync_radius > 7:
+            errors.append(f"{label}: sync_radius_cellsは1〜7の整数が必要です")
         active = rule.get("active_region")
         active_ok = valid_rect(active, label + "/active_region")
         if active_ok:

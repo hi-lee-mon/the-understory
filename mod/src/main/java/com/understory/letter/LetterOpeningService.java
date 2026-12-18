@@ -116,6 +116,11 @@ public final class LetterOpeningService {
             ContentPlacementData state = ContentPlacementService.placementData(player.server);
             if (!state.hasAcquired(letter.placementId(), player.getUUID())) {
                 state.markAcquired(letter.placementId(), player.getUUID(), ContentPlacementService.PLACEMENT_SCHEMA_VERSION);
+                if (com.understory.salvage.SalvageObjectData.PERSONAL_INSTANCE.equals(letter.authoritativeLayer())
+                        && player.server.getPlayerList().getPlayer(player.getUUID()) == player) {
+                    // 静止したItemDisplayでもtrackingを再評価させ、開いた本人のclientから即座に外す。
+                    player.serverLevel().getChunkSource().move(player);
+                }
                 firstCompletion = true;
             }
         } else if (letter.isMobShared()) {

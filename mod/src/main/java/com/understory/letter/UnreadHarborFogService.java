@@ -110,6 +110,15 @@ public final class UnreadHarborFogService {
         }
     }
 
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            Map<UUID, Long> lastCells = LAST_SYNCED_CELL.get(player.server);
+            if (lastCells != null) {
+                lastCells.remove(player.getUUID());
+            }
+        }
+    }
+
     /** unlock時の初期視界。gate北側だけを恒久的な初期clearへ焼き込む。 */
     public static int initializeInitialClearCells(MinecraftServer server, ChapterFogRulesDefinition.FogChapter rule) {
         UnreadHarborFogData data = data(server);

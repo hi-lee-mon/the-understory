@@ -912,8 +912,9 @@ public final class UnderstoryContentManager {
                 if (fog.cellSize() != 16) {
                     throw new IllegalStateException("chapter_fog_rulesのcell_sizeは16です: " + chapterId);
                 }
-                if (fog.syncRadiusCells() < 1 || fog.syncRadiusCells() > 12) {
-                    throw new IllegalStateException("chapter_fog_rulesのsync_radius_cellsは1〜12です: " + chapterId);
+                // FogCellSyncPayloadは256cellまで。(2r+1)^2 <= 256 を満たす最大は7。
+                if (fog.syncRadiusCells() < 1 || fog.syncRadiusCells() > 7) {
+                    throw new IllegalStateException("chapter_fog_rulesのsync_radius_cellsは1〜7です: " + chapterId);
                 }
                 validateFogRect(chapterId, "active_region", fog.activeRegion());
                 for (ChapterFogRulesDefinition.FogRect rect : fog.initialClearRegions()) {
