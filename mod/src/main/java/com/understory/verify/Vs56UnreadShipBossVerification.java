@@ -35,6 +35,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -278,6 +279,34 @@ public final class Vs56UnreadShipBossVerification {
                             && data.waveTicksRemaining() >= 399 && data.waveTicksRemaining() <= 499,
                     "backpressure解除後は60tickの安全間隔を経て閾値未満のwaveを全数出し次回帆telegraph間隔も20〜25秒へ入る wave="
                             + data.waveIndex() + " ticks=" + data.waveTicksRemaining());
+
+            BlockPos mast = pos(layout().anchor("harbor_ship_mast_base").position());
+            BlockPos farTarget = null;
+            for (ReefLayoutDefinitions.LayoutAnchor anchor : layout().anchors()) {
+                if ("ship_wave_landing_10".equals(anchor.name())) {
+                    farTarget = pos(anchor.position());
+                }
+            }
+            check.expect(farTarget != null, "early hit検証用のlanding anchorがある");
+            LetterProjectileEntity manual = new LetterProjectileEntity(
+                    com.understory.foreign.UnderstoryEntities.LETTER_PROJECTILE.get(), level);
+            Vec3 start = Vec3.atCenterOf(mast).add(0.0D, 6.0D, 0.0D);
+            manual.configure(start, Vec3.atCenterOf(farTarget), 40, 3.0F, 99);
+            manual.moveTo(start.x, start.y, start.z, 0.0F, 0.0F);
+            level.addFreshEntity(manual);
+            ServerPlayer hitter = addPlayer(SECOND, "vs56_early_hit");
+            hitter.setPos(start.x, start.y - 0.4D, start.z);
+            VerificationWorld.clearInvulnerability(hitter);
+            for (int i = 0; i < 6 && !manual.isRemoved(); i++) {
+                manual.tick();
+            }
+            UnreadShipEncounterData.SupplyLetter converted = data.supplyLetters().values().stream()
+                    .filter(letter -> letter.waveIndex() == 99).findFirst().orElse(null);
+            check.expect(manual.isRemoved() && converted != null
+                            && new BlockPos(converted.x(), converted.y(), converted.z()).distSqr(farTarget) > 4.0D,
+                    "player命中した手紙は遠い本来targetへ転送せず命中位置へ最も近い歩行着弾点へ落ちる converted="
+                            + (converted == null ? "none" : converted.x() + "," + converted.y() + "," + converted.z()));
+            removePlayer(hitter);
             resetEncounter();
             cleanupEncounterEntities();
         }

@@ -165,6 +165,7 @@ public final class UnreadShipEncounterService {
             data.waveSeed(level.getSeed() ^ 0x52C2055L);
         }
         data.state(EncounterState.ENGAGED);
+        data.incrementArmorVisualGeneration();
         data.waveTicksRemaining(ENGAGED_TELEGRAPH_TICKS);
         data.attemptStartedGameTime(level.getGameTime());
         data.attemptActive(true);
@@ -183,6 +184,7 @@ public final class UnreadShipEncounterService {
         EncounterState paused = data.pausedState();
         data.state(paused.combatActive() ? paused : EncounterState.P1);
         data.emptySinceGameTime(-1L);
+        data.intermissionStartedGameTime(-1L);
         data.attemptStartedGameTime(level.getGameTime());
         data.attemptActive(true);
         fireSharedMoment(server, data, "chapter02_boss_resumed");
@@ -481,21 +483,21 @@ public final class UnreadShipEncounterService {
             return;
         }
         UnreadShipEncounterData data = data(level.getServer());
-        Vec3 target = projectile.target();
+        Vec3 current = projectile.position();
         projectile.discard();
         boolean supplyOpen = data.state().combatActive()
                 && data.state() != EncounterState.P3_OPEN
                 && data.state() != EncounterState.DELIVERABLE;
         if (!forceIntermissionConversion && !supplyOpen) {
-            spawnLight(level, target);
+            spawnLight(level, current);
             return;
         }
         if (forceIntermissionConversion && data.state() != EncounterState.INTERMISSION && !supplyOpen) {
-            spawnLight(level, target);
+            spawnLight(level, current);
             return;
         }
-        BlockPos targetPos = nearestWalkableLanding(level, BlockPos.containing(target))
-                .orElse(BlockPos.containing(target));
+        BlockPos targetPos = nearestWalkableLanding(level, BlockPos.containing(current))
+                .orElse(BlockPos.containing(current));
         SealedLetterEntity letter = new SealedLetterEntity(com.understory.foreign.UnderstoryEntities.SEALED_LETTER.get(), level);
         letter.configureBossSupply(projectile.waveIndex());
         letter.moveTo(targetPos.getX() + 0.5D, targetPos.getY() + 0.02D, targetPos.getZ() + 0.5D, 0.0F, 0.0F);
