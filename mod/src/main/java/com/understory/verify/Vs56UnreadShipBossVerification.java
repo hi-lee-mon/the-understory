@@ -612,10 +612,9 @@ public final class Vs56UnreadShipBossVerification {
             player.setPos(deckPos().getX() + 0.5D, deckPos().getY() + 1.0D, deckPos().getZ() + 0.5D);
             if (returned != null) {
                 UnreadShipEncounterService.interactSenderlessLetter(player, returned);
-                UnreadShipEncounterService.interactSenderlessLetter(player, returned);
             }
             check.expect(data.p3LetterState() == UnreadShipEncounterData.P3LetterState.CARRIED,
-                    "戻ったF11は再読後に同じ参加者へvirtual carriageで担げる");
+                    "戻ったF11は読済み状態を保ち同じ参加者へ1操作でvirtual carriageへ担げる");
 
             player.setHealth(0.0F);
             UnreadShipEncounterService.onLivingDeath(new LivingDeathEvent(player, player.damageSources().generic()));
@@ -628,10 +627,9 @@ public final class Vs56UnreadShipBossVerification {
             if (afterDeath != null) {
                 player.setPos(afterDeath.getX(), afterDeath.getY(), afterDeath.getZ());
                 UnreadShipEncounterService.interactSenderlessLetter(player, afterDeath);
-                UnreadShipEncounterService.interactSenderlessLetter(player, afterDeath);
             }
             check.expect(data.p3LetterState() == UnreadShipEncounterData.P3LetterState.CARRIED,
-                    "死亡返却後もF11を再読して担げる");
+                    "死亡返却後もF11の読済み状態を失わず担げる");
             UnreadShipEncounterService.onPlayerLoggedOut(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(player));
             SenderlessLetterEntity afterLogout = findSenderless();
             check.expect(data.p3LetterState() == UnreadShipEncounterData.P3LetterState.IN_CARGO
@@ -641,10 +639,9 @@ public final class Vs56UnreadShipBossVerification {
             if (afterLogout != null) {
                 player.setPos(afterLogout.getX(), afterLogout.getY(), afterLogout.getZ());
                 UnreadShipEncounterService.interactSenderlessLetter(player, afterLogout);
-                UnreadShipEncounterService.interactSenderlessLetter(player, afterLogout);
             }
             check.expect(data.p3LetterState() == UnreadShipEncounterData.P3LetterState.CARRIED,
-                    "logout返却後も参加者がF11を担ぎ直せる");
+                    "logout返却後も参加者が読み直しなしでF11を担ぎ直せる");
 
             data.addParticipant(SECOND);
             UnreadShipCoreEntity core = findCore();

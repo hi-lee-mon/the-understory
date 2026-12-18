@@ -314,9 +314,8 @@ public final class UnreadShipEncounterService {
         if (data.state() != EncounterState.ENGAGED && data.state() != EncounterState.P1 && data.state() != EncounterState.P2) {
             return;
         }
-        data.incrementWaveIndex();
-        int wave = data.waveIndex();
-        Random random = new Random(data.waveSeed() + wave * 7919L);
+        int nextWave = data.waveIndex() + 1;
+        Random random = new Random(data.waveSeed() + nextWave * 7919L);
         int count = scaledWaveSize(data, random);
         List<BlockPos> targets = waveTargets(level, data, count, random);
         if (targets.isEmpty()) {
@@ -326,6 +325,8 @@ public final class UnreadShipEncounterService {
         if (mastPos.isEmpty()) {
             return;
         }
+        data.incrementWaveIndex();
+        int wave = data.waveIndex();
         BlockPos mast = mastPos.get();
         Vec3 start = Vec3.atCenterOf(mast).add(0.0D, 6.0D, 0.0D);
         for (int i = 0; i < count; i++) {
@@ -776,12 +777,21 @@ public final class UnreadShipEncounterService {
         if (!data.isParticipant(player.getUUID())) {
             return false;
         }
-        if (!letter.hasRead(player.getUUID())) {
+        PlayerDiscards current = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
+        boolean alreadyRead = letter.hasRead(player.getUUID())
+                || current.acquiredLoreIds().contains("understory:chapter02_f11");
+        if (!alreadyRead) {
+            var lore = UnderstoryContentManager.lorePages().get(ResourceLocation.parse("understory:chapter02_f11"));
+            List<String> pages = lore == null ? List.of() : lore.pageData().pages().isEmpty()
+                    ? List.of(lore.pageData().body())
+                    : lore.pageData().pages();
+            if (pages.isEmpty()) {
+                com.understory.TheUnderstory.LOGGER.warn("TX-02-F11 lore pageがありません");
+                return false;
+            }
             letter.markRead(player.getUUID());
-            PlayerDiscards current = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
             player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), current.withAcquiredLore("understory:chapter02_f11"));
-            PacketDistributor.sendToPlayer(player, new OpenBookPayload(List.of(
-                    "宛名面：（差出人欄は空白）　あて先：次の読み手へ")));
+            PacketDistributor.sendToPlayer(player, new OpenBookPayload(pages));
             player.playNotifySound(UnderstorySoundEvents.UI_PAGE_TURN.get(), SoundSource.PLAYERS, 0.7F, 1.0F);
             return true;
         }
@@ -985,7 +995,7 @@ public final class UnreadShipEncounterService {
         }
         Optional<BlockPos> corePos = anchorPos("ship_deck_core");
         List<BlockPos> hullAnchors = waveLandingAnchors();
-        if (corePos.isEmpty() || hullAnchors.size() < 2) {
+        if (corePos.isEmpty() || hullAnchors.size() < 2 || !level.isLoaded(corePos.get())) {
             return;
         }
         BlockPos core = corePos.get();

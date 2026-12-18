@@ -80,7 +80,7 @@ public final class UnderstoryEntities {
     /** C2-05：座礁船の核心。移動しない表示実体で、HPではなく手紙装甲進行を正本にする。 */
     public static final Supplier<EntityType<com.understory.encounter.UnreadShipCoreEntity>> UNREAD_SHIP_CORE = ENTITIES.register("unread_ship_core",
             () -> EntityType.Builder.<com.understory.encounter.UnreadShipCoreEntity>of(com.understory.encounter.UnreadShipCoreEntity::new, MobCategory.MISC)
-                    .sized(0.85F, 0.85F)
+                    .sized(1.25F, 1.25F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build("unread_ship_core"));

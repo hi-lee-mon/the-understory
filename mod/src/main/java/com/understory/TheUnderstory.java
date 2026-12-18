@@ -234,6 +234,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.letter.LetterOpeningService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.letter.LetterOpeningService::onLivingDamagePre);
         NeoForge.EVENT_BUS.addListener(com.understory.letter.LetterOpeningService::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(com.understory.letter.LetterOpeningService::onServerStopping);
         NeoForge.EVENT_BUS.addListener(com.understory.letter.UnreadHarborFogService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.letter.UnreadHarborFogService::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(com.understory.letter.UnreadHarborFogService::onPlayerLoggedOut);

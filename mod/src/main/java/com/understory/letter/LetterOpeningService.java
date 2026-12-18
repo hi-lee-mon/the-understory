@@ -114,6 +114,12 @@ public final class LetterOpeningService {
         }
     }
 
+    /** integrated serverのworld再入室で、旧worldのletter UUIDが開封独占を残さないようにする。 */
+    public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
+        SESSIONS.clear();
+        TARGET_OPENERS.clear();
+    }
+
     private static void endSession(ServerPlayer player) {
         OpeningSession removed = SESSIONS.remove(player.getUUID());
         if (removed != null && player.getUUID().equals(TARGET_OPENERS.get(removed.targetId()))) {
