@@ -673,6 +673,10 @@ def make_harbor_ship_piece(kind):
                     y = 3 + step
                     t.set(x, y, z, "minecraft:dark_oak_stairs", {"facing": "east"})
                     air_box(t, x, y + 1, z, x, y + 3, z)
+                if 6.0 <= u < 9.0 and abs(v) <= 2.5:
+                    # 乗船階の上端から船内甲板へ繋ぐ平らな踏み場。hull内部の空洞へ落ちずに入れるようにする。
+                    t.set(x, 8, z, "minecraft:dark_oak_planks")
+                    air_box(t, x, 9, z, x, 11, z)
     return t
 
 
