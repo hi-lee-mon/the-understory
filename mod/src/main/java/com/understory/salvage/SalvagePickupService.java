@@ -2,6 +2,7 @@ package com.understory.salvage;
 
 import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.UnderstoryAttachments;
+import com.understory.content.ContentDefinitions.PlacementDefinition;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.item.OriginData;
 import com.understory.item.UnderstoryDataComponents;
@@ -47,7 +48,8 @@ public final class SalvagePickupService {
             return false;
         }
         ContentPlacementData state = ContentPlacementService.placementData(player.server);
-        boolean sharedLayer = SalvageObjectData.WORLD_UNIQUE.equals(entity.layer()) || SalvageObjectData.SHARED_ORIGIN.equals(entity.layer());
+        String layer = authoritativeLayer(entity);
+        boolean sharedLayer = SalvageObjectData.WORLD_UNIQUE.equals(layer) || SalvageObjectData.SHARED_ORIGIN.equals(layer);
         boolean staleDiscardGeneration = ContentPlacementIds.isDiscardObject(entity.placementId()) && state.isSuperseded(entity.placementId());
         boolean terminalOriginDelivery = ContentPlacementIds.isOriginDelivery(entity.placementId())
                 && com.understory.discard.OriginDeliveryService.isTerminalPlacement(player.server, entity.placementId());
@@ -55,7 +57,7 @@ public final class SalvagePickupService {
             entity.discard();
             return false;
         }
-        if (SalvageObjectData.INDIVIDUAL.equals(entity.layer())) {
+        if (SalvageObjectData.INDIVIDUAL.equals(layer)) {
             if (entity.targetUuid().isEmpty() || !entity.targetUuid().orElseThrow().equals(player.getUUID())) {
                 return false;
             }
@@ -63,6 +65,10 @@ public final class SalvagePickupService {
                 entity.discard();
                 return false;
             }
+        }
+        if (SalvageObjectData.PERSONAL_INSTANCE.equals(layer)
+                && ContentPlacementService.hasPersonalInstanceAcquired(player.server, entity.placementId(), player.getUUID())) {
+            return false;
         }
 
         ItemStack stack = entity.carriedItem();
@@ -107,8 +113,14 @@ public final class SalvagePickupService {
         });
         long gameTime = player.serverLevel().getGameTime();
         boolean originDelivery = ContentPlacementIds.isOriginDelivery(entity.placementId());
-        if (SalvageObjectData.INDIVIDUAL.equals(entity.layer())) {
+        if (SalvageObjectData.INDIVIDUAL.equals(layer) || SalvageObjectData.PERSONAL_INSTANCE.equals(layer)) {
             state.markAcquired(entity.placementId(), player.getUUID(), ContentPlacementService.PLACEMENT_SCHEMA_VERSION);
+            if (SalvageObjectData.PERSONAL_INSTANCE.equals(layer)
+                    && player.server.getPlayerList().getPlayer(player.getUUID()) == player) {
+                // ItemDisplayが動かなくてもtrackingを再評価させ、取得者のclientから即座に外す。
+                // 検証用の未接続ServerPlayerはchunk trackingへ登録されていないため再評価しない。
+                player.serverLevel().getChunkSource().move(player);
+            }
         } else if (originDelivery) {
             boolean archived = com.understory.discard.OriginDeliveryService.onPicked(
                     player.getServer(), entity.placementId(), player, origin == null ? java.util.Optional.empty() : origin.ownerUuid());
@@ -142,25 +154,37 @@ public final class SalvagePickupService {
                 0.55F,
                 0.9F);
         com.understory.measurement.MeasurementGameplayService.recordItemPickup(player, entity, stack, origin);
-        entity.discard();
-        // hiddenへ残った同IDの重複表示まで掃除する。拾った実体が座席直しで境界を跨いでいても、
-        // 走査中心は配置正本へ戻す。動配置など定義へないIDだけ、拾った位置をfallbackにする。
-        BlockPos retireCenter = retirementCenter(entity);
-        PersistentEntityLifecycleService.SearchArea retireArea =
-                PersistentEntityLifecycleService.SearchArea.aroundBlock(retireCenter, 2);
-        if (!retireCenter.equals(entity.blockPosition())) {
-            retireArea = PersistentEntityLifecycleService.SearchArea.union(
-                    retireArea,
-                    PersistentEntityLifecycleService.SearchArea.aroundBlock(entity.blockPosition(), 2));
+        if (!SalvageObjectData.PERSONAL_INSTANCE.equals(layer)) {
+            entity.discard();
+            // hiddenへ残った同IDの重複表示まで掃除する。拾った実体が座席直しで境界を跨いでいても、
+            // 走査中心は配置正本へ戻す。動配置など定義へないIDだけ、拾った位置をfallbackにする。
+            BlockPos retireCenter = retirementCenter(entity);
+            PersistentEntityLifecycleService.SearchArea retireArea =
+                    PersistentEntityLifecycleService.SearchArea.aroundBlock(retireCenter, 2);
+            if (!retireCenter.equals(entity.blockPosition())) {
+                retireArea = PersistentEntityLifecycleService.SearchArea.union(
+                        retireArea,
+                        PersistentEntityLifecycleService.SearchArea.aroundBlock(entity.blockPosition(), 2));
+            }
+            ContentPlacementService.retireSalvageObjectCopiesInArea(
+                    player.serverLevel(), retireArea, retireCenter, entity.placementId(), entity.targetUuid());
         }
-        ContentPlacementService.retireSalvageObjectCopiesInArea(
-                player.serverLevel(), retireArea, retireCenter, entity.placementId(), entity.targetUuid());
         return true;
     }
 
-    private static BlockPos retirementCenter(SalvageObjectEntity entity) {
+    /** 配置layer変更直後の既存実体が古いNBT layerを持っていても、拾得判定は現在のdatapack定義を正本にする。 */
+    private static String authoritativeLayer(SalvageObjectEntity entity) {
+        PlacementDefinition placement = placementDefinition(entity);
+        return placement != null && "salvage_object".equals(placement.type()) ? placement.layer() : entity.layer();
+    }
+
+    private static PlacementDefinition placementDefinition(SalvageObjectEntity entity) {
         ResourceLocation placementKey = ResourceLocation.tryParse(entity.placementId());
-        var placement = placementKey == null ? null : UnderstoryContentManager.placements().get(placementKey);
+        return placementKey == null ? null : UnderstoryContentManager.placements().get(placementKey);
+    }
+
+    private static BlockPos retirementCenter(SalvageObjectEntity entity) {
+        PlacementDefinition placement = placementDefinition(entity);
         if (placement == null) {
             return entity.blockPosition();
         }

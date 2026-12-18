@@ -1,7 +1,9 @@
 package com.understory.salvage;
 
 import com.understory.content.PlacementIdMigration;
+import com.understory.content.UnderstoryContentManager;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
@@ -78,10 +80,20 @@ public class SalvageObjectEntity extends Display.ItemDisplay {
 
     @Override
     public boolean broadcastToPlayer(ServerPlayer player) {
-        if (!SalvageObjectData.INDIVIDUAL.equals(layer)) {
-            return true;
+        String effectiveLayer = layer;
+        ResourceLocation placementKey = ResourceLocation.tryParse(placementId);
+        var placement = placementKey == null ? null : UnderstoryContentManager.placements().get(placementKey);
+        if (placement != null && "salvage_object".equals(placement.type())) {
+            // layer変更直後の既存実体はNBT上だけ古いlayerを持ちうる。表示可否はdatapack定義を正本にする。
+            effectiveLayer = placement.layer();
         }
-        return targetUuid != null && targetUuid.equals(player.getUUID());
+        if (SalvageObjectData.INDIVIDUAL.equals(effectiveLayer)) {
+            return targetUuid != null && targetUuid.equals(player.getUUID());
+        }
+        if (SalvageObjectData.PERSONAL_INSTANCE.equals(effectiveLayer)) {
+            return !ContentPlacementService.hasPersonalInstanceAcquired(player.server, placementId, player.getUUID());
+        }
+        return true;
     }
 
     @Override

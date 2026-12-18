@@ -43,6 +43,20 @@ public final class ContentPlacementService {
                 .computeIfAbsent(ContentPlacementData.factory(), ContentPlacementData.DATA_NAME);
     }
 
+    /**
+     * personal_instanceの取得済み判定。旧world_unique時代のtaken_byは、配置layerの切替後も
+     * 取得者へ再表示しないための証拠なので、判定時にacquiredByへlazy migrationする。
+     */
+    public static boolean hasPersonalInstanceAcquired(MinecraftServer server, String placementId, UUID playerId) {
+        ContentPlacementData state = placementData(server);
+        state.takenBy(placementId).ifPresent(taker -> {
+            if (!state.hasAcquired(placementId, taker)) {
+                state.markAcquired(placementId, taker, PLACEMENT_SCHEMA_VERSION);
+            }
+        });
+        return state.hasAcquired(placementId, playerId);
+    }
+
     public static void onChunkLoad(ChunkEvent.Load event) {
         if (!(event.getLevel() instanceof ServerLevel level) || level.isClientSide) {
             return;
@@ -239,12 +253,7 @@ public final class ContentPlacementService {
                 state.isMaterialized(placementId),
                 () -> new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level),
                 entity -> {
-                    var lorePage = placement.lorePageId()
-                            .map(ResourceLocation::parse)
-                            .map(UnderstoryContentManager::lorePage)
-                            .orElse(null);
-                    var stack = SalvageObjectFactory.createStack(placementId, placement, lorePage);
-                    entity.configure(placementId, placement.layer(), placement.lorePageId(), placement.targetUuid(), stack);
+                    configureSalvageEntity(entity, placementId, placement);
                     BlockPos seated = seatSalvageObjectPosition(level, blockPos(pos));
                     entity.setPos(seated.getX() + 0.5D, seated.getY(), seated.getZ() + 0.5D);
                 });
@@ -254,6 +263,13 @@ public final class ContentPlacementService {
             return true;
         }
         if (resolution.presentOrDeferred()) {
+            resolution.entity().ifPresent(entity -> {
+                if (SalvageObjectData.PERSONAL_INSTANCE.equals(placement.layer())
+                        && !SalvageObjectData.PERSONAL_INSTANCE.equals(entity.layer())) {
+                    // 旧world_uniqueで保存された表示実体を、layer変更後も古い先着1人制へ戻さない。
+                    configureSalvageEntity(entity, placementId, placement);
+                }
+            });
             state.markMaterialized(placementId, PLACEMENT_SCHEMA_VERSION);
             if (!resolution.scan().sectionsLoaded()) {
                 // 初回生成や1件採用が済んでも、未読sectionには別の表示実体が残りうる。
@@ -269,6 +285,15 @@ public final class ContentPlacementService {
         PersistentEntityLifecycleService.defer(level, lifecycleKey, searchArea, blockPos(pos),
                 () -> materializeCurrentSalvageObject(level, placementId, legacyPos));
         return true;
+    }
+
+    private static void configureSalvageEntity(SalvageObjectEntity entity, String placementId, PlacementDefinition placement) {
+        var lorePage = placement.lorePageId()
+                .map(ResourceLocation::parse)
+                .map(UnderstoryContentManager::lorePage)
+                .orElse(null);
+        var stack = SalvageObjectFactory.createStack(placementId, placement, lorePage);
+        entity.configure(placementId, placement.layer(), placement.lorePageId(), placement.targetUuid(), stack);
     }
 
     /**
