@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * VS-06：環礁アンカー配置表のスキーマ。
@@ -156,6 +157,69 @@ public final class ReefLayoutDefinitions {
         ).apply(instance, InterstitialSpace::new));
     }
 
+    /** 地表材の重み付け候補。block は registry ID、weight は正数。 */
+    public record WeightedBlock(String block, int weight) {
+        public static final Codec<WeightedBlock> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("block").forGetter(WeightedBlock::block),
+                Codec.INT.fieldOf("weight").forGetter(WeightedBlock::weight)
+        ).apply(instance, WeightedBlock::new));
+    }
+
+    /**
+     * 地表材profileと材質辞書。profile は浜・林など既存の空間マスクを選ぶ実装キーで、
+     * 個々のブロックIDは materials 側へデータとして持たせる。新規章は generic/harbor のように
+     * terrain feature から読める land/path/underwater だけで成立させる。
+     */
+    public record SurfaceParameters(
+            String profile,
+            Map<String, List<WeightedBlock>> materials,
+            String subsurfaceLand,
+            String subsurfaceUnderwater) {
+        public static final SurfaceParameters DEFAULT = new SurfaceParameters(
+                "generic", Map.of(), "subsurface_land", "subsurface_underwater");
+        public static final Codec<SurfaceParameters> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.optionalFieldOf("profile", "generic").forGetter(SurfaceParameters::profile),
+                Codec.unboundedMap(Codec.STRING, WeightedBlock.CODEC.listOf())
+                        .optionalFieldOf("materials", Map.of()).forGetter(SurfaceParameters::materials),
+                Codec.STRING.optionalFieldOf("subsurface_land", "subsurface_land").forGetter(SurfaceParameters::subsurfaceLand),
+                Codec.STRING.optionalFieldOf("subsurface_underwater", "subsurface_underwater").forGetter(SurfaceParameters::subsurfaceUnderwater)
+        ).apply(instance, SurfaceParameters::new));
+    }
+
+    /**
+     * C2-01：章固有のJava分岐を増やさないための地形feature。
+     * path は navigation route 参照、ellipse系とbasinは layout anchor 参照。
+     * typeごとに使う数値だけを読み、残りは0のまま置く。
+     */
+    public record TerrainFeature(
+            String type,
+            String route,
+            String anchor,
+            double coreWidth,
+            double edgeWidth,
+            double radiusX,
+            double radiusZ,
+            double strength,
+            double noise,
+            double heightOffset,
+            double heightDelta,
+            double depth) {
+        public static final Codec<TerrainFeature> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("type").forGetter(TerrainFeature::type),
+                Codec.STRING.optionalFieldOf("route", "").forGetter(TerrainFeature::route),
+                Codec.STRING.optionalFieldOf("anchor", "").forGetter(TerrainFeature::anchor),
+                Codec.DOUBLE.optionalFieldOf("core_width", 0.0).forGetter(TerrainFeature::coreWidth),
+                Codec.DOUBLE.optionalFieldOf("edge_width", 0.0).forGetter(TerrainFeature::edgeWidth),
+                Codec.DOUBLE.optionalFieldOf("radius_x", 0.0).forGetter(TerrainFeature::radiusX),
+                Codec.DOUBLE.optionalFieldOf("radius_z", 0.0).forGetter(TerrainFeature::radiusZ),
+                Codec.DOUBLE.optionalFieldOf("strength", 1.0).forGetter(TerrainFeature::strength),
+                Codec.DOUBLE.optionalFieldOf("noise", 0.0).forGetter(TerrainFeature::noise),
+                Codec.DOUBLE.optionalFieldOf("height_offset", 0.45).forGetter(TerrainFeature::heightOffset),
+                Codec.DOUBLE.optionalFieldOf("height_delta", 0.0).forGetter(TerrainFeature::heightDelta),
+                Codec.DOUBLE.optionalFieldOf("depth", 0.0).forGetter(TerrainFeature::depth)
+        ).apply(instance, TerrainFeature::new));
+    }
+
     /** VS-07：骨格コードが読む島体パラメータ。半径0は配置アンカーから自動推定する。 */
     public record TerrainParameters(
             String shape,
@@ -164,8 +228,13 @@ public final class ReefLayoutDefinitions {
             int baseHeight,
             double relief,
             double edgeNoise,
-            int shoreWidth) {
-        public static final TerrainParameters DEFAULT = new TerrainParameters("generic", 0, 0, 64, 1.0, 0.12, 28);
+            int shoreWidth,
+            String biome,
+            String navigationReef,
+            List<TerrainFeature> features,
+            SurfaceParameters surface) {
+        public static final TerrainParameters DEFAULT = new TerrainParameters(
+                "generic", 0, 0, 64, 1.0, 0.12, 28, "", "", List.of(), SurfaceParameters.DEFAULT);
         public static final Codec<TerrainParameters> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.optionalFieldOf("shape", "generic").forGetter(TerrainParameters::shape),
                 Codec.INT.optionalFieldOf("radius_x", 0).forGetter(TerrainParameters::radiusX),
@@ -173,7 +242,11 @@ public final class ReefLayoutDefinitions {
                 Codec.INT.optionalFieldOf("base_height", 64).forGetter(TerrainParameters::baseHeight),
                 Codec.DOUBLE.optionalFieldOf("relief", 1.0).forGetter(TerrainParameters::relief),
                 Codec.DOUBLE.optionalFieldOf("edge_noise", 0.12).forGetter(TerrainParameters::edgeNoise),
-                Codec.INT.optionalFieldOf("shore_width", 28).forGetter(TerrainParameters::shoreWidth)
+                Codec.INT.optionalFieldOf("shore_width", 28).forGetter(TerrainParameters::shoreWidth),
+                Codec.STRING.optionalFieldOf("biome", "").forGetter(TerrainParameters::biome),
+                Codec.STRING.optionalFieldOf("navigation_reef", "").forGetter(TerrainParameters::navigationReef),
+                TerrainFeature.CODEC.listOf().optionalFieldOf("features", List.of()).forGetter(TerrainParameters::features),
+                SurfaceParameters.CODEC.optionalFieldOf("surface", SurfaceParameters.DEFAULT).forGetter(TerrainParameters::surface)
         ).apply(instance, TerrainParameters::new));
     }
 

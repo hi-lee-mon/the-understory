@@ -48,9 +48,8 @@ public final class DistantSilhouetteSyncService {
         List<DistantSilhouetteSyncPayload.Silhouette> silhouettes = new ArrayList<>();
         for (Map.Entry<ResourceLocation, ReefLayoutDefinition> entry : entries) {
             ReefLayoutDefinition layout = entry.getValue();
-            if (!"distant_silhouette".equals(layout.generationStatus())) {
-                continue;
-            }
+            // generation_statusではなくview_landmarkを正本にする。Chapter 2のように
+            // slice layoutへ昇格した後も、未訪問の遠景として灯台の気配を残せるようにする。
             LayoutAnchor landmark = null;
             for (LayoutAnchor anchor : layout.anchors()) {
                 if ("view_landmark".equals(anchor.kind())) {

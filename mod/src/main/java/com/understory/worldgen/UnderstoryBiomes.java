@@ -28,6 +28,13 @@ public final class UnderstoryBiomes {
     public static final ResourceKey<Biome> UNDERSTORY_SEA = ResourceKey.create(
             Registries.BIOME,
             ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "understory_sea"));
+    public static final ResourceKey<Biome> UNREAD_HARBOR = ResourceKey.create(
+            Registries.BIOME,
+            ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "unread_harbor"));
+
+    /** 環礁layoutの terrain.biome が参照できる本登録biome。未知IDは内容検証で落とす。 */
+    public static final java.util.Set<String> LAYOUT_BIOME_PATHS = java.util.Set.of(
+            "drift_beach", "moon_forest", "understory_sea", "unread_harbor");
 
     private UnderstoryBiomes() {
     }
@@ -59,6 +66,14 @@ public final class UnderstoryBiomes {
                 0x334f5e,
                 0x263d49,
                 0.65f, 0.7f));
+
+        context.register(UNREAD_HARBOR, biome(placedFeatures, carvers,
+                // 読まれなかった港：潮風で白んだ灰青・くすんだ水色。色彩は実装初期値。
+                0x8f9da3,
+                0x9cacb4,
+                0x4e6870,
+                0x3c555e,
+                0.62f, 0.72f));
     }
 
     private static Biome biome(HolderGetter<PlacedFeature> placedFeatures,

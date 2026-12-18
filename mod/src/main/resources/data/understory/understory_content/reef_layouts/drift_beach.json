@@ -110,5 +110,87 @@
       "connection_ids": [ "drift_beach_to_moon_forest" ]
     }
   ],
-  "terrain": { "shape": "drift_beach", "radius_x": 105, "radius_z": 160, "base_height": 64, "relief": 0.9, "edge_noise": 0.13, "shore_width": 22 }
+  "terrain": {
+    "shape": "drift_beach",
+    "radius_x": 105,
+    "radius_z": 160,
+    "base_height": 64,
+    "relief": 0.9,
+    "edge_noise": 0.13,
+    "shore_width": 22,
+    "biome": "understory:drift_beach",
+    "surface": {
+      "profile": "drift_beach",
+      "materials": {
+        "land": [
+          {
+            "block": "minecraft:sand",
+            "weight": 55
+          },
+          {
+            "block": "minecraft:gravel",
+            "weight": 45
+          }
+        ],
+        "underwater": [
+          {
+            "block": "minecraft:sand",
+            "weight": 70
+          },
+          {
+            "block": "minecraft:gravel",
+            "weight": 30
+          }
+        ],
+        "village_land": [
+          {
+            "block": "minecraft:grass_block",
+            "weight": 1
+          }
+        ],
+        "village_path": [
+          {
+            "block": "minecraft:coarse_dirt",
+            "weight": 1
+          }
+        ],
+        "subsurface_land": [
+          {
+            "block": "minecraft:sand",
+            "weight": 1
+          }
+        ],
+        "subsurface_village": [
+          {
+            "block": "minecraft:dirt",
+            "weight": 1
+          }
+        ],
+        "subsurface_underwater": [
+          {
+            "block": "minecraft:sand",
+            "weight": 1
+          }
+        ],
+        "swim_shallows": [
+          {
+            "block": "minecraft:sand",
+            "weight": 70
+          },
+          {
+            "block": "minecraft:gravel",
+            "weight": 30
+          }
+        ],
+        "subsurface_swim_shallows": [
+          {
+            "block": "minecraft:sand",
+            "weight": 1
+          }
+        ]
+      },
+      "subsurface_land": "subsurface_land",
+      "subsurface_underwater": "subsurface_underwater"
+    }
+  }
 }

@@ -10,7 +10,7 @@
 - セッション終了時はノードを追加/更新し、`python3 scripts/handoff_graph.py generate` を実行してSTATEと索引を再生成し、`check`/`selftest` を通す。
 
 ## 現在のフェーズ
-- [HG-0002](work/handoff/nodes/HG-0002-current-phase.md) Phase 1の垂直スライス実装中。章量産・追跡/UI品質・owner privacyまで完了し、第1章体験欠落の精査を終え、現在は第2章垂直スライス実装列へ入る
+- [HG-0002](work/handoff/nodes/HG-0002-current-phase.md) Phase 1の垂直スライス実装中。第2章C2-01地形基盤まで完了し、次は結末欠片の個別層bug修正と進行ゲート決定を挟んでC2-02構造生成へ進む
 
 ## プロジェクト概要
 - [HG-0001](work/handoff/nodes/HG-0001-project-overview.md) The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱
@@ -23,7 +23,7 @@
 
 ## 現在の作業
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
-- [HG-0209](work/handoff/nodes/HG-0209-chapter2-slice-implementation.md) docs/79を正本にC2-01地形基盤から第2章実装へ進める。ゲートと結末欠片bugは別Issueで潰す（Issue #372/#373/#374/#140）
+- [HG-0209](work/handoff/nodes/HG-0209-chapter2-slice-implementation.md) C2-01地形基盤は全件回帰まで完了。次は#374のpersonal_instance先行修正と#373ゲート決定を経てC2-02構造生成へ進める（Issue #372/#373/#374/#140）
 
 ## 次に進める順序
 1. [HG-0112](work/handoff/nodes/HG-0112-release-security-package.md) 公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える

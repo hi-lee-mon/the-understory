@@ -6,7 +6,9 @@ import com.understory.content.ReefLayoutDefinitions.LayoutRegion;
 import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.ReefLayoutDefinitions.ReefConnection;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
+import com.understory.content.ReefLayoutDefinitions.TerrainFeature;
 import com.understory.content.ReefLayoutDefinitions.TerrainParameters;
+import com.understory.navigation.NavigationRouteContent;
 import com.understory.content.UnderstoryContentManager;
 import net.minecraft.resources.ResourceLocation;
 
@@ -85,6 +87,7 @@ public final class IslandSkeleton {
     private static volatile Map<ResourceLocation, ReefLayoutDefinition> cachedLayoutSource;
     private static volatile List<ReefLayoutDefinition> cachedSliceLayouts = List.of();
     private static volatile List<ReefLayoutDefinition> heightCacheVersion = List.of();
+    private static volatile Object heightNavigationCacheVersion;
     private static final ConcurrentHashMap<Long, Double> HEIGHT_CACHE = new ConcurrentHashMap<>();
 
     private IslandSkeleton() {
@@ -93,9 +96,11 @@ public final class IslandSkeleton {
     /** 骨格高さ。負値は返さず、海も含めた最終地表高さを返す。 */
     public static double heightAt(int x, int z) {
         List<ReefLayoutDefinition> layouts = sliceLayouts();
-        if (layouts != heightCacheVersion) {
+        Object navigationRoutes = NavigationRouteContent.routes();
+        if (layouts != heightCacheVersion || navigationRoutes != heightNavigationCacheVersion) {
             HEIGHT_CACHE.clear();
             heightCacheVersion = layouts;
+            heightNavigationCacheVersion = navigationRoutes;
         }
         long key = ((long) x << 32) | (z & 0xffffffffL);
         if (HEIGHT_CACHE.size() > 65536) {
@@ -117,7 +122,11 @@ public final class IslandSkeleton {
         for (ReefLayoutDefinition layout : layouts) {
             height = Math.max(height, islandHeight(layout, x, z, seaFloor));
         }
-        return applyReefConnections(carveInterstitialSpaces(height, x, z, layouts), x, z, layouts);
+        height = carveInterstitialSpaces(height, x, z, layouts);
+        for (ReefLayoutDefinition layout : layouts) {
+            height = applyTerrainFeatures(height, layout, x, z);
+        }
+        return applyReefConnections(height, x, z, layouts);
     }
 
     /**
@@ -267,14 +276,29 @@ public final class IslandSkeleton {
     public static ReefLayoutDefinition nearestSliceLayout(int x, int z, double maxNormalizedDistance) {
         ReefLayoutDefinition best = null;
         double bestDistance = Double.MAX_VALUE;
-        for (ReefLayoutDefinition layout : sliceLayouts()) {
+        List<ReefLayoutDefinition> layouts = sliceLayouts();
+        for (ReefLayoutDefinition layout : layouts) {
             double distance = normalizedIslandDistance(layout, x, z);
             if (distance < bestDistance) {
                 best = layout;
                 bestDistance = distance;
             }
         }
-        return bestDistance <= maxNormalizedDistance ? best : null;
+        if (bestDistance <= maxNormalizedDistance) {
+            return best;
+        }
+        ReefLayoutDefinition bestFeatureLayout = null;
+        double bestFeatureInfluence = 0.0;
+        for (ReefLayoutDefinition layout : layouts) {
+            double featureInfluence = terrainFeatureInfluence(layout, x, z);
+            if (featureInfluence > bestFeatureInfluence) {
+                bestFeatureLayout = layout;
+                bestFeatureInfluence = featureInfluence;
+            }
+        }
+        // path/ellipse featureは島体falloffの外へ細い張り出しを作れる。
+        // その張り出しを無所属の海床として扱うと、layoutが指定したbiome/地表材へ乗らない。
+        return bestFeatureInfluence > 0.08 ? bestFeatureLayout : null;
     }
 
     private static double islandHeight(ReefLayoutDefinition layout, int x, int z, double seaFloor) {
@@ -301,15 +325,183 @@ public final class IslandSkeleton {
      * 地形だけは島内へ入れた後で再度着座させる。
      */
     private static double applyPostFalloffSkeleton(double height, ReefLayoutDefinition layout, int x, int z) {
+        double result = height;
         if ("drift_beach".equals(layout.terrain().shape())) {
-            double result = applyVillageDistrictSkeleton(height, layout, x, z);
-            return applyPathInfluence(result, layout, x, z, DRIFT_BEACH_VILLAGE_ROUTE, 3.0, 6.5, 1.0, 0.02, 404);
+            result = applyVillageDistrictSkeleton(result, layout, x, z);
+            result = applyPathInfluence(result, layout, x, z, DRIFT_BEACH_VILLAGE_ROUTE, 3.0, 6.5, 1.0, 0.02, 404);
+        } else if ("moon_forest".equals(layout.terrain().shape())) {
+            result = applyMoonForestWalkingSpine(result, layout, x, z);
+            result = applyPickingHillArena(result, layout, x, z);
         }
-        if (!"moon_forest".equals(layout.terrain().shape())) {
+        return result;
+    }
+
+    /**
+     * C2-01：新規章の地形を場所名分岐ではなく配置表のfeature列から作る。
+     * 島体falloffの外側にも適用し、防波堤のような細い張り出しをデータだけで作れるようにする。
+     * 既存Chapter 0/1の形状関数は残し、featureを持たないため結果へ影響しない。
+     */
+    private static double applyTerrainFeatures(double height, ReefLayoutDefinition layout, int x, int z) {
+        double result = height;
+        for (TerrainFeature feature : layout.terrain().features()) {
+            result = switch (feature.type()) {
+                case "path" -> applyPathFeature(result, layout, feature, x, z);
+                case "ellipse_flat" -> applyEllipseFlatFeature(result, layout, feature, x, z);
+                case "ellipse_rise" -> applyEllipseRiseFeature(result, layout, feature, x, z);
+                case "basin" -> applyBasinFeature(result, layout, feature, x, z);
+                default -> result;
+            };
+        }
+        return result;
+    }
+
+    private static double applyPathFeature(double height, ReefLayoutDefinition layout, TerrainFeature feature, int x, int z) {
+        PathSample sample = sampleNavigationFeaturePath(layout, feature, x, z);
+        if (sample == null) {
             return height;
         }
-        double result = applyMoonForestWalkingSpine(height, layout, x, z);
-        return applyPickingHillArena(result, layout, x, z);
+        double influence = 1.0 - smoothstep(feature.coreWidth(), feature.edgeWidth(), sample.horizontalDistance());
+        if (influence <= 0.0) {
+            return height;
+        }
+        double target = sample.pathHeight() + feature.heightOffset()
+                + fbm(x, z, 17.0, saltFor(layout) + 701 + feature.route().hashCode(), 2) * feature.noise();
+        return lerp(height, target, influence * feature.strength());
+    }
+
+    private static double applyEllipseFlatFeature(double height, ReefLayoutDefinition layout, TerrainFeature feature, int x, int z) {
+        LayoutAnchor anchor = layout.anchor(feature.anchor());
+        if (anchor == null) {
+            return height;
+        }
+        double normalized = ellipseDistance(x, z, anchor.position(), feature.radiusX(), feature.radiusZ());
+        double influence = 1.0 - smoothstep(0.42, 1.0, normalized);
+        if (influence <= 0.0) {
+            return height;
+        }
+        double target = anchor.position().y() + feature.heightOffset()
+                + fbm(x, z, 8.0, saltFor(layout) + 721 + feature.anchor().hashCode(), 2) * feature.noise();
+        return lerp(height, target, influence * feature.strength());
+    }
+
+    private static double applyEllipseRiseFeature(double height, ReefLayoutDefinition layout, TerrainFeature feature, int x, int z) {
+        LayoutAnchor anchor = layout.anchor(feature.anchor());
+        if (anchor == null) {
+            return height;
+        }
+        double normalized = ellipseDistance(x, z, anchor.position(), feature.radiusX(), feature.radiusZ());
+        double influence = 1.0 - smoothstep(0.34, 1.0, normalized);
+        if (influence <= 0.0) {
+            return height;
+        }
+        double crown = 1.0 - smoothstep(0.0, 0.88, normalized);
+        double target = anchor.position().y() + feature.heightDelta() * crown
+                + fbm(x, z, 9.0, saltFor(layout) + 741 + feature.anchor().hashCode(), 2) * feature.noise();
+        return lerp(height, Math.max(height, target), influence * feature.strength());
+    }
+
+    private static double applyBasinFeature(double height, ReefLayoutDefinition layout, TerrainFeature feature, int x, int z) {
+        LayoutAnchor anchor = layout.anchor(feature.anchor());
+        if (anchor == null) {
+            return height;
+        }
+        double normalized = ellipseDistance(x, z, anchor.position(), feature.radiusX(), feature.radiusZ());
+        double influence = 1.0 - smoothstep(0.28, 1.0, normalized);
+        if (influence <= 0.0) {
+            return height;
+        }
+        double target = anchor.position().y() - feature.depth()
+                + fbm(x, z, 10.0, saltFor(layout) + 761 + feature.anchor().hashCode(), 2) * feature.noise();
+        return lerp(height, Math.min(height, target), influence * feature.strength());
+    }
+
+    /** biome/地表材の所属判定用の地形feature影響度。実地形と同じcore/edge/半径を使う。 */
+    public static double terrainFeatureInfluence(ReefLayoutDefinition layout, int x, int z) {
+        double best = 0.0;
+        if (layout == null) {
+            return 0.0;
+        }
+        for (TerrainFeature feature : layout.terrain().features()) {
+            double influence = switch (feature.type()) {
+                case "path" -> {
+                    PathSample sample = sampleNavigationFeaturePath(layout, feature, x, z);
+                    yield sample == null ? 0.0 : 1.0 - smoothstep(feature.coreWidth(), feature.edgeWidth(), sample.horizontalDistance());
+                }
+                case "ellipse_flat", "ellipse_rise", "basin" -> {
+                    LayoutAnchor anchor = layout.anchor(feature.anchor());
+                    if (anchor == null) {
+                        yield 0.0;
+                    }
+                    double normalized = ellipseDistance(x, z, anchor.position(), feature.radiusX(), feature.radiusZ());
+                    double inner = switch (feature.type()) {
+                        case "ellipse_flat" -> 0.42;
+                        case "ellipse_rise" -> 0.34;
+                        default -> 0.28;
+                    };
+                    yield 1.0 - smoothstep(inner, 1.0, normalized);
+                }
+                default -> 0.0;
+            };
+            best = Math.max(best, influence);
+        }
+        return best;
+    }
+
+    /** 地表材判定用の地形path影響度。featureのcore/edge幅をそのまま使う。 */
+    public static double terrainPathInfluence(ReefLayoutDefinition layout, int x, int z) {
+        double best = 0.0;
+        if (layout == null) {
+            return 0.0;
+        }
+        for (TerrainFeature feature : layout.terrain().features()) {
+            if (!"path".equals(feature.type())) {
+                continue;
+            }
+            PathSample sample = sampleNavigationFeaturePath(layout, feature, x, z);
+            if (sample != null) {
+                best = Math.max(best, 1.0 - smoothstep(feature.coreWidth(), feature.edgeWidth(), sample.horizontalDistance()));
+            }
+        }
+        return best;
+    }
+
+    private static PathSample sampleNavigationFeaturePath(ReefLayoutDefinition layout, TerrainFeature feature, int x, int z) {
+        String reef = layout.terrain().navigationReef().isEmpty()
+                ? layout.terrain().shape()
+                : layout.terrain().navigationReef();
+        NavigationRouteContent.NavigationRoute navigation = NavigationRouteContent.routes().get(reef);
+        if (navigation == null) {
+            return null;
+        }
+        NavigationRouteContent.RoutePath route = null;
+        for (NavigationRouteContent.RoutePath candidate : navigation.paths()) {
+            if (candidate.id().equals(feature.route())) {
+                route = candidate;
+                break;
+            }
+        }
+        if (route == null) {
+            return null;
+        }
+        Position previous = null;
+        double bestDistance = Double.MAX_VALUE;
+        double bestHeight = Double.NaN;
+        for (String anchorName : route.anchors()) {
+            LayoutAnchor anchor = layout.anchor(anchorName);
+            if (anchor == null) {
+                return null;
+            }
+            Position current = anchor.position();
+            if (previous != null) {
+                SegmentSample sample = sampleSegment(previous, current, x, z);
+                if (sample.distance() < bestDistance) {
+                    bestDistance = sample.distance();
+                    bestHeight = sample.height();
+                }
+            }
+            previous = current;
+        }
+        return Double.isNaN(bestHeight) ? null : new PathSample(bestDistance, bestHeight);
     }
 
     private static double interiorHeight(ReefLayoutDefinition layout, int x, int z, Radius radius) {
@@ -643,7 +835,7 @@ public final class IslandSkeleton {
 
     /** S2-11：月の林の地表材判定。1=近道の根張り、2=寄り道の薄い砂利帯、3=主径の固めた土。 */
     public static int moonForestBranchSurfaceKind(ReefLayoutDefinition layout, int x, int z) {
-        if (layout == null || !"moon_forest".equals(layout.terrain().shape())) {
+        if (layout == null || !"moon_forest".equals(layout.terrain().surface().profile())) {
             return 0;
         }
         PathSample shortcut = sampleAnchorPath(layout, MOON_FOREST_SHORTCUT_ROUTE, x, z);
@@ -676,7 +868,7 @@ public final class IslandSkeleton {
      * 道は村区画の外側へ続く入口路も含め、浜の奥へ向かう一次導線として判定する。
      */
     public static int driftBeachVillageSurfaceKind(ReefLayoutDefinition layout, int x, int z) {
-        if (layout == null || !"drift_beach".equals(layout.terrain().shape())) {
+        if (layout == null || !"drift_beach".equals(layout.terrain().surface().profile())) {
             return 0;
         }
         double bestPathDistance = Double.MAX_VALUE;

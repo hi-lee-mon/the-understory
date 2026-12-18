@@ -50,8 +50,10 @@ public final class UnderstoryLevelStems {
         HolderGetter<NoiseGeneratorSettings> noiseSettings = context.lookup(Registries.NOISE_SETTINGS);
         var dimType = dimensionTypes.getOrThrow(UnderstoryDimensionTypes.THE_UNDERSTORY_TYPE);
         ReefBiomeSource reefBiomes = new ReefBiomeSource(
-                biomes.getOrThrow(UnderstoryBiomes.DRIFT_BEACH),
-                biomes.getOrThrow(UnderstoryBiomes.MOON_FOREST),
+                java.util.Map.of(
+                        "drift_beach", biomes.getOrThrow(UnderstoryBiomes.DRIFT_BEACH),
+                        "moon_forest", biomes.getOrThrow(UnderstoryBiomes.MOON_FOREST),
+                        "unread_harbor", biomes.getOrThrow(UnderstoryBiomes.UNREAD_HARBOR)),
                 biomes.getOrThrow(UnderstoryBiomes.UNDERSTORY_SEA));
 
         context.register(THE_UNDERSTORY_STEM, new LevelStem(dimType,

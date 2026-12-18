@@ -14,6 +14,11 @@ import com.understory.content.ContentDefinitions.PortableContainerDefinition;
 import com.understory.content.ContentDefinitions.PreviewPageDefinition;
 import com.understory.content.ContentDefinitions.StructureTemplateDefinition;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
+import com.understory.content.ReefLayoutDefinitions.SurfaceParameters;
+import com.understory.content.ReefLayoutDefinitions.TerrainFeature;
+import com.understory.content.ReefLayoutDefinitions.WeightedBlock;
+import com.understory.worldgen.UnderstoryBiomes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
@@ -212,6 +217,7 @@ public final class UnderstoryContentManager {
             placements = Map.copyOf(placements);
             Map<ResourceLocation, ReefLayoutDefinition> reefLayouts = decode(
                     prepared.raw().getOrDefault("reef_layouts", Map.of()), ReefLayoutDefinition.CODEC);
+            validateReefLayouts(reefLayouts);
             validatePlacements(placements, lorePages, reefLayouts);
             Map<ResourceLocation, StructureTemplateDefinition> structureTemplates = decode(
                     prepared.raw().getOrDefault("structure_templates", Map.of()), StructureTemplateDefinition.CODEC);
@@ -572,6 +578,78 @@ public final class UnderstoryContentManager {
                 if (!processors.contains(definition.processor())) {
                     throw new IllegalStateException("structure_template の processor が未定義です: " + entry.getKey() + " processor=" + definition.processor());
                 }
+            }
+        }
+
+        /** C2-01：slice layoutのbiome/地表材/地形featureを起動時validationで担保する。 */
+        private static void validateReefLayouts(Map<ResourceLocation, ReefLayoutDefinition> reefLayouts) {
+            Set<String> featureTypes = Set.of("path", "ellipse_flat", "ellipse_rise", "basin");
+            for (Map.Entry<ResourceLocation, ReefLayoutDefinition> entry : reefLayouts.entrySet()) {
+                ReefLayoutDefinition layout = entry.getValue();
+                if (!"slice_layout".equals(layout.generationStatus())) {
+                    continue;
+                }
+                String biome = layout.terrain().biome();
+                ResourceLocation biomeId = ResourceLocation.tryParse(biome);
+                if (biomeId == null || !"understory".equals(biomeId.getNamespace())
+                        || !UnderstoryBiomes.LAYOUT_BIOME_PATHS.contains(biomeId.getPath())) {
+                    throw new IllegalStateException("slice layoutのterrain.biomeが未登録です: " + entry.getKey() + " biome=" + biome);
+                }
+                validateSurface(entry.getKey(), layout.terrain().surface());
+                if (!layout.terrain().features().isEmpty() && layout.terrain().navigationReef().isEmpty()) {
+                    throw new IllegalStateException("地形featureを持つlayoutにはnavigation_reefが必要です: " + entry.getKey());
+                }
+                for (TerrainFeature feature : layout.terrain().features()) {
+                    if (!featureTypes.contains(feature.type())) {
+                        throw new IllegalStateException("未知のterrain feature typeです: " + entry.getKey() + " type=" + feature.type());
+                    }
+                    if (!Double.isFinite(feature.strength()) || feature.strength() <= 0.0
+                            || !Double.isFinite(feature.noise()) || feature.noise() < 0.0
+                            || !Double.isFinite(feature.heightOffset())) {
+                        throw new IllegalStateException("terrain featureのstrength/noise/height_offsetが不正です: " + entry.getKey());
+                    }
+                    if ("path".equals(feature.type())) {
+                        if (feature.route().isEmpty() || feature.coreWidth() <= 0.0
+                                || feature.edgeWidth() < feature.coreWidth()) {
+                            throw new IllegalStateException("path terrain featureのroute/core_width/edge_widthが不正です: " + entry.getKey());
+                        }
+                        continue;
+                    }
+                    if (feature.anchor().isEmpty() || layout.anchor(feature.anchor()) == null) {
+                        throw new IllegalStateException("terrain featureが未知anchorを参照しています: " + entry.getKey() + " anchor=" + feature.anchor());
+                    }
+                    if (feature.radiusX() <= 0.0 || feature.radiusZ() <= 0.0) {
+                        throw new IllegalStateException("ellipse/basin terrain featureのradiusが不正です: " + entry.getKey());
+                    }
+                    if ("ellipse_rise".equals(feature.type()) && feature.heightDelta() <= 0.0) {
+                        throw new IllegalStateException("ellipse_riseには正のheight_deltaが必要です: " + entry.getKey());
+                    }
+                    if ("basin".equals(feature.type()) && feature.depth() <= 0.0) {
+                        throw new IllegalStateException("basinには正のdepthが必要です: " + entry.getKey());
+                    }
+                }
+            }
+        }
+
+        private static void validateSurface(ResourceLocation layoutId, SurfaceParameters surface) {
+            for (Map.Entry<String, java.util.List<WeightedBlock>> material : surface.materials().entrySet()) {
+                if (material.getValue().isEmpty()) {
+                    throw new IllegalStateException("surface materialが空です: " + layoutId + " key=" + material.getKey());
+                }
+                for (WeightedBlock block : material.getValue()) {
+                    ResourceLocation blockId = ResourceLocation.tryParse(block.block());
+                    if (blockId == null || !BuiltInRegistries.BLOCK.containsKey(blockId)) {
+                        throw new IllegalStateException("surface materialのblock IDがregistryへありません: " + layoutId
+                                + " key=" + material.getKey() + " block=" + block.block());
+                    }
+                    if (block.weight() <= 0) {
+                        throw new IllegalStateException("surface materialのweightは正数です: " + layoutId + " key=" + material.getKey());
+                    }
+                }
+            }
+            if (!surface.materials().containsKey(surface.subsurfaceLand())
+                    || !surface.materials().containsKey(surface.subsurfaceUnderwater())) {
+                throw new IllegalStateException("surfaceのsubsurface keyがmaterialsへありません: " + layoutId);
             }
         }
 

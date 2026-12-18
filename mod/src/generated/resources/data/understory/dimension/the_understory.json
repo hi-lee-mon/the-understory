@@ -4,8 +4,11 @@
     "type": "minecraft:noise",
     "biome_source": {
       "type": "understory:reef_layout",
-      "drift_beach": "understory:drift_beach",
-      "moon_forest": "understory:moon_forest",
+      "layout_biomes": {
+        "drift_beach": "understory:drift_beach",
+        "moon_forest": "understory:moon_forest",
+        "unread_harbor": "understory:unread_harbor"
+      },
       "sea": "understory:understory_sea"
     },
     "settings": "understory:the_understory"
