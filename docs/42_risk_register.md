@@ -563,7 +563,7 @@ Issue #7 の完了条件は「docs/42_risk_register.md 作成」。Issue 熟考�
 | 緩和設計 | docs/40 §4.7 の拡張前提規格＋ADR-0002 のデータ駆動方針（構造物・バイオーム・肌＝JSON、骨格＝決定論関数）＋設計レビュー時に「この実装は次章で再利用できるか」の観点を必須化＋保存schema棚卸し `work/schema/save_schema_inventory.json` と `scripts/check_save_schema.py` によるSavedData/attachmentの版・raw例外・CI退行検出（SAVE-01——2026-12-13追加）＋単純進行4件のtyped record serializer化とVS-36 fixture検証（SAVE-02a——2026-12-13追加）＋入れ子小遭遇/異物残置2件のtyped record serializer化・SerializedItemStack保全・malformed nested entry再保存検証（SAVE-02b——2026-12-13追加）＋`player_nomi` typed record化・dynamic key/salvage record保全・raw attachment例外0件化（SAVE-02c——2026-12-13追加）＋検証サーバー自然停止・同一world再起動・shared SavedData/playerdata/配置/実体/legacy fixture読み戻しの再起動回帰（HG-0103——2026-12-13追加）＋永続実体のvisible/hidden scan・dedupe・bounded deferred・retire共通基盤と拾得表示移行（HG-0104a——2026-12-13追加）＋固定NPC・待ちぼうけの獣のmobile lifecycle移行、last-seen台帳、terminal撃破状態、join/deferred重複収束（HG-0104b——2026-12-13追加）＋環境物語の正典位置・生成物所有判別・自己修復、foreign leftover/edge compassのbounded visible/hidden scan、残置品の地形追従、hidden/chunk再読込/次元往復/再起動の4系統回帰固定（HG-0104c——2026-12-13追加）＋静的配置index・chunk/type/type+subject問合せ、本番走査の索引化、動的台帳prefix範囲検索、`text_style` schema化、宝箱の実体化座標逆引き（HG-0105a——2026-12-14追加）＋検証配置の `placements_test` 物理分離、`verification_id`/suite単位有効化、配置lint・legacy ID allowlist・VERIFYなし本番起動smoke（HG-0105b——2026-12-14追加）＋本番配置137件のcanonical ID正規化、SavedData/attachment/entity/item/NPC migration、migration前後の決定論seed安定化、VS-24再生成範囲限定（HG-0105c——2026-12-14追加）＋永続データ寿命の正本分類・配達lifecycle/index・heap統計ring・placement世代圧縮・canonical degradation・terminal truth compressionの設計と5分割（HG-0106設計——2026-12-14追加）＋配達台帳schema v2・active限定snapshot・terminal compact archive・status/device/owner index・metadata projection・owner-only whitelist sync（HG-0106a——2026-12-14追加）＋`PlayerDiscards` schema v5・投棄履歴32件ring・生涯heap統計・統計key lint/selftest・heap consumerの統計helper化（HG-0106b——2026-12-14追加）＋`ContentPlacementData` schema v6・discard object世代ceiling・厳密generation parser/repair・origin delivery terminalのcompact archive照合と配置行削除（HG-0106c——2026-12-14追加）＋`OriginDeliveryData` schema v3・active-only容量・個数単位canonical degradation・owner別degrade集計・heap合成・進行保護probe・hidden/custody実体reconcile（HG-0106d——2026-12-14追加）＋`TwiceDiscardedData` schema v2・正典分類classifier・ordinary種類×量圧縮・canonical dedup/reference count・global FIFO廃止・operator警告閾値（HG-0106e——2026-12-14追加）＋`PlayerMeasurementState` schema v2・島訪問/現在島/異物発見dedupのtyped record化とv1既定値migration（HG-0107b——2026-12-14追加）＋`PlayerMeasurementState` schema v3・fired moment/first view dedup・26 M-ID trigger table・pickup写像lint（HG-0107d——2026-12-14追加）。26 M-ID trigger tableの `owner="hg0107e"` 行をボス・結末・村系hookへ接続し、fixture scriptが使い捨てserverのJava子プロセスまで停止するよう検証運用へ反映（HG-0107e——2026-12-14追加）＋`PlayerNomiState` schema v2・正典zone迷子発火回数/trigger/回復via永続化・schema v1非捏造migration・reef別 `navigation_routes` reload検証（NAV-01——2026-12-14追加）＋没腐効果係数とscopeを計測側へ複写せず `MolderEconomyService` のgameplay正本helperへ集約し、threshold effectのapplied/removed/changed区別とchecklist D112〜D114を追加（HG-0107f——2026-12-15追加）＋48event分類正本・event catalog lint・集計script・公開build release gate・measurement save schema運用メモ・D115/D116再発防止を追加し、計測資産自体も章量産で使い回せる運用資産へ固定（HG-0107h——2026-12-15追加）＋fast/standard/full検証gate、共通VS集合、CI gate統合、未対応入力の副作用前validate、measurement再起動runner preflightを追加し、検証運用の更新漏れと長い無駄実行を抑止（Issue #272——2026-12-15追加）＋48event contract fixture・strict envelope/data schema・aggregation AST consumer突合・implementation/dynamic metrics scan・measurement runtime validationを追加し、計測語彙と集計readerのずれをCIで抑止（Issue #275——2026-12-15追加）＋handoff graph schema v2・node先頭3項目・brief/actionable selector・stale next validation・selftestを追加し、引き継ぎ知識の陳腐化と必要分読込失敗をfast gateで抑止（Issue #278——2026-12-15追加）＋章量産基盤の棚卸し・章schema v2/target別preview definition/content registry contract/canonical text contract/共通章状態/結末adapter/typed effect/村書物予告/loot table/第2章試験データ証明の7分割を設計し、第2章を個別分岐ではなくデータ追加中心へ進める方針を固定（HG-0108設計 #281——2026-12-15追加）＋chapter schema v2、target別preview_pages、137 production placement/27 loreの明示`content_owner`、structure kind/NPC role/gameplay adapter/effect type/rescuer behaviorのregistry contract、canonical text contract、schema/参照/effect DAG/preview/owner/test境界を検査する横断lintを導入し、planned/testとproductionの混在や正本文言ずれをfast gateで抑止（HG-0108a #282——2026-12-15追加）＋共有`ChapterProgressData` schema v3・村報`VillageReportData`・個別`PlayerChapterStates`・章別没腐回復集合・canonical `VillageProgressData` migrationを導入し、第1章専用boolean/章名つきattachment/固定号数なし村報の拡張不能点を保存正本から除去。新旧partial migrationのmerge規則、未知tag保全、stagnation入力の正本除外、load-time migration dirty化をVS-36/37で固定（HG-0108b #283——2026-12-15追加）。負債化が判明した実装は「作り捨て」として分離し量産母数から除外する。 |
 | 発生時対処 | 該当実装を本行に列挙（場所・内容・量産時改修見込み）し、docs/40 §7 台帳へ「量産フェーズ改善候補」として書き戻す。基盤改修が正典変更を伴う場合は §4 要承認化。発生記録自体が判断履歴として残る（P-RR-06）。 |
 | 残存リスク | スライス期の速度優先との緊張——負債の許容自体は否定せず「記録された負債」と「隠れた負債」を分ける運用で緩和（記録されれば判断履歴になる）。**想定残存スコア＝S2×P2＝4（緑）** |
-| 監視記録 | 2026-12-15：章量産基盤（HG-0108）全7実装Issueが完了し、章schema v2・gameplay adapter・typed effect・forecast・loot table・章中立端到端証明まで拡張前提どおりの構造へ置き換わった。解消方向だが、第2章本体（Issue #140）でデータ追加中心の実証が済むまで黄 watching を維持（RV-2026-12-15-14）。 |
+| 監視記録 | 2026-12-15：章量産基盤（HG-0108）全7実装Issueが完了し、章schema v2・gameplay adapter・typed effect・forecast・loot table・章中立端到端証明まで拡張前提どおりの構造へ置き換わった。解消方向だが、第2章本体（Issue #140）でデータ追加中心の実証が済むまで黄 watching を維持（RV-2026-12-15-14）。2026-12-17：Issue #140で地形/biome/surface・環礁間接続・個別実例・章アフィニティ・開封/霧・ボスがJavaまたは未実装基盤へ依存すると確認し、C2-01〜C2-09へ分割。データ追加だけでは済まない初期基盤改修を明示したことで監視対象は残るが、拡張前提に沿った分割へ接続済みのため 6・黄 watching を据置（RV-2026-12-17-08）。 |
 | 状態 | watching |
 | 接続先 | docs/40 §4.7/§7・P-VS-04・ADR-0002・docs/57 §2 57-H-07（アンカー方式）・docs/40 §6（外挿モデル）・docs/77_save_schema_inventory.md・work/schema/save_schema_inventory.json・scripts/check_save_schema.py・scripts/run-vs-restart-regression.sh・scripts/check_placement_index.py・scripts/check-production-startup.sh・scripts/check_discard_statistics.py・scripts/check_measurement_events.py・scripts/analyze_measurement_log.py・scripts/check_measurement_release_gate.py・scripts/check_content_definitions.py・scripts/handoff_graph.py・work/handoff/SCHEMA.md・scripts/run-verification-gate.sh・scripts/verification-sets.sh・work/measurement/event_classification.json・work/schema/placement_legacy_ids.txt・work/schema/discard_statistics_keys.json・work/schema/content_registry_contract.json・work/schema/canonical_text_contract.json・work/design/2026-12-15_hg0108_content_owner_map.md・work/design/2026-12-15_hg0108a_schema_decisions.md・PR #184/#192/#194/#196/#199/#206/#210/#212/#219/#221/#223/#232/#234/#238/#241/#254/#256/#258/#260/#262/#264/#266/#268/#273/#276/#279/#291/#293・Issue #186/#187/#188/#189/#198/#202/#203/#204/#215/#216/#217/#225/#226/#227/#228/#229/#230/#244/#245/#246/#247/#248/#249/#250/#251/#252/#272/#275/#278/#281/#282/#283/#284/#285/#286/#287/#288・work/design/2026-12-15_hg0108_inventory.md |
 | 出典 | 本ユニットの棚卸し検出——docs/40 §4.7/§6・P-VS-04 からの派生リスク |
@@ -1239,6 +1239,57 @@ Issue #7 の完了条件は「docs/42_risk_register.md 作成」。Issue 熟考�
 
 ---
 
+#### R-55 第2〜4章同時解放ゲートの正典解釈が未決で章接続実装の意味がぶれる（追加・品質——Issue #140受入）
+
+- **分類**：品質・課題
+- **リスク記述**：**if** 静的な環礁間接続を実装したまま第1章未クリア時の扱いを決めないと、**then** プレイヤーは正典の順序を無視して後章へ入れる一方、後から不可視壁や進行停止を足すと環境一次導線と矛盾する。港へ近づいても「まだ読めない場所」として気配を返す設計を欠くと、順不同解放の自由さより先に世界の嘘だけが見える。
+- **深刻度**：S3（工数 S2——接続・霧・活性化条件の二重設計を防ぐ必要がある・面白さ S3——初到達の開示と進行順の意味に直結する）
+- **発生確率**：—
+- **現在スコア**：S3／既発生
+- **早期警戒指標（発火トリガー）**：C2-01以降で環礁間接続・章コンテンツ活性化・迷子救済のいずれかが、Issue #373のゲート方針なしに実装へ進む場合。観測源＝実装Issue本文・配置JSON・レビュー、観測契機＝C2系実装Issueのチケットレビュー。
+- **緩和設計**：予防＝Chapter 2内部地形には進行ゲートの二重状態を混ぜず、Issue #373で第2〜4章共通の到達制御とマルチ混在ルールを決めてからコンテンツ活性化を実装する。発火時＝当該実装Issueの受入れ条件へ #373 参照を追加し、地形と活性化の責務を分離する。実施主体＝設計/実装担当、記録先＝本行＋Issue #373。
+- **発生時対処**：Issue #373で「地形は常時生成・未クリア時はコンテンツ未活性＋環境上の濃霧＋折返し導線」の推奨案を軸に決裁し、3章以降へも使える共通ルールへ書き戻す。実施主体＝ユーザー承認後の実装担当、記録先＝Issue #373＋本行。
+- **残存リスク**：S2×P1＝2——ゲート方針が決まれば、各章での適用忘れと実機導線確認だけが残る
+- **状態**：realized
+- **接続先**：Issue #373・Issue #372・Issue #140・docs/13_progression_map.md・docs/79_chapter02_slice_implementation_plan.md §5.2
+- **出典**：Issue #140 完了時走査（docs/42 §3.2 経路①/②——第2章設計で第1章後同時解放の実装解釈が未決と判明）
+
+---
+
+#### R-56 結末の欠片がworld_unique配置のままではマルチで他者の綴じ進行が止まる（追加・品質——Issue #140受入）
+
+- **分類**：品質・課題
+- **リスク記述**：**if** 結末の欠片を `world_unique` の1個だけの拾得物のまま運用すると、**then** 先に拾った1人だけが欠片を持ち、他のプレイヤーは各自の綴じ画面へ欠片を帰属させられない。N-ECO-802は結末の欠片を個別層と確定しており、マルチの「自分の物語を読む」体験が人数依存で欠ける。
+- **深刻度**：S3（工数 S2——`personal_instance` とmigrationが必要・面白さ S3——協力プレイで物語の所有感が失われる）
+- **発生確率**：—
+- **現在スコア**：S3／既発生
+- **早期警戒指標（発火トリガー）**：新しい結末の欠片または個別収集物が `world_unique` / 静的 `target_uuid` 必須の `individual` として追加される場合。観測源＝配置JSON・`UnderstoryContentManager` validation・チケットレビュー、観測契機＝C2-03・宝箱/ロア配置を扱うIssue。
+- **緩和設計**：予防＝docs/79 §6.1の `personal_instance` layerを使い、未取得の全員へ同じ定点を見せ、取得者だけへ非表示にする。発火時＝Issue #374でChapter 1 END01〜04を先行修正し、C2-03で同基盤をChapter 2配置へ適用する。実施主体＝実装担当、記録先＝本行＋Issue #374。
+- **発生時対処**：`ContentPlacementData.acquiredBy` を正本に、拾得時も実体を消さず、取得済みプレイヤーへのbroadcastだけを止める。既存セーブでは未取得者が再取得できることを再起動回帰で証明する。実施主体＝実装担当、記録先＝Issue #374＋本行。
+- **残存リスク**：S1×P1＝1——個別層へ移せば、新規配置でのlayer選択ミスだけが残る
+- **状態**：realized
+- **接続先**：Issue #374・Issue #140・docs/38_numeric_tables/04_mobs_economy.md N-ECO-802・docs/32_system_specs.md §6・docs/79_chapter02_slice_implementation_plan.md §6.1
+- **出典**：Issue #140 完了時走査（docs/42 §3.2 経路①/②——Chapter 1 END配置の棚卸しで現行不一致を確認）
+
+---
+
+#### R-57 返信・住人便の台帳が全文/引用を無期限に溜めると長期セーブとowner privacyを圧迫する（追加・技術——Issue #140受入）
+
+- **分類**：技術・リスク
+- **リスク記述**：**if** 返信対象となった書き込み本の本文・引用・owner UUID・配達状態を台帳へ無期限に保存すると、**then** 長期運用で保存容量と同期量が増え、返信システムの楽しさとは無関係にセーブ肥大と個人の文章漏洩面が残る。返信は「読まれた」実感の核心だが、全文をゲーム状態へ複写する必要はない。
+- **深刻度**：S2（工数 S2——長期セーブの肥大とmigrationが重い・面白さ S2——返信到着の遅延や運用躊躇が体験を冷ます）
+- **発生確率**：P2
+- **現在スコア**：4・緑
+- **早期警戒指標**：① 返信台帳schemaにTTL/terminal compaction/active上限がない ② 本文全体を保存・計測・ログへ書く実装 ③ owner UUIDがclient全員へ同期される ④ backlogが現実日数や件数で圧縮されない。観測源＝save schema inventory・`check_save_schema.py`・privacy lint・チケットレビュー、観測契機＝C2-07と返信/住人便実装Issue。
+- **緩和設計**：予防＝投入時はowner UUID・投入epoch・件名・短い引用（推奨28字）・fingerprint・statusだけを保持し、本文はアイテム実体側へ残す。配達完了・誤配確定・最終座送りはterminal compactionへ移し、active pendingだけをindexする。client同期はowner本人へ限定する。発火時＝schemaをactive/terminalへ分け、既存行をmigrationで圧縮する。実施主体＝実装担当、記録先＝本行＋C2-07実装Issue。
+- **発生時対処**：肥大が確認されたschemaは保存schema inventoryで対象を特定し、terminal化・引用長制限・owner-only同期へ修正する。全文が必要な表示は配達時にitem stackから再構成し、永続台帳へ複写しない。実施主体＝実装担当、記録先＝本行＋該当PR。
+- **残存リスク**：S1×P1＝1——terminal compactionを入れれば、個別バランス調整だけが残る
+- **状態**：watching
+- **接続先**：Issue #140・docs/79_chapter02_slice_implementation_plan.md §11・docs/38_numeric_tables/04_mobs_economy.md N-ECO-401〜410・work/schema/save_schema_inventory.json
+- **出典**：Issue #140 完了時走査（docs/42 §3.2 経路①——返信システム設計の保存責務を分解した際の新規検出）
+
+---
+
 
 ## 3. 監視運用
 
@@ -1585,6 +1636,7 @@ P-RR-06（終了条件の設計）と §1.10 の運用面：
 | RV-2026-12-17-06 | 2026-12-17 | SER09名を持たない住人（Issue #368） | P1：Issue #368本文・コメント、PR #369本文、対象Java/JSON/script/schema/docs/checklist/handoff nodeを「Issue #7」「リスク台帳」「docs/42」で走査し、未処理の手渡しはなかった。P2：新規リスク行なし。P3：既存行の更新なし。P4：行化しない判断5件——(a) docs/25 §4の複数形「名を持たない住人たち」は種類としての呼称と読み、垂直スライスでは最小人数の1人とした。命名後の個性発現や増員が必要になったときだけ拡張する。(b) 聞き役の場と図鑑部屋の2点巡回では受付を外れる時間があるが、初期postは受付に固定し、建物の用途と生活感を両立させる判断とした。実機で受付不在が不便なら滞在配分を調整する。(c) 初回挨拶はSER08の滞在个体単位と違い、永住NPCなのでプレイヤーごとの `PlayerVillageState` v2で持つ。v1/未版からのfalse補完・未来版保持・再起動回帰で検証済みであり独立行化しない。(d) バニラ名札を持ちうる状態でも即時命名を開放しないのは、命名変換と命名後個性をdocs/40-Q14どおり垂直スライス外へ残す境界である。命名機構を前倒しするときだけ再検討する。(e) `mob.resident.breathe` はSER09固有の実装対象ではなく、村の音系全体の未実装分として残る。ゲーム実装の主列を止めない範囲で音系Issueへ分けて再評価する。P5：本行を追加。 | Issue #368完了コメントへ摘要・HG-0312追加・review_checklist D145追加 | PR #369・本票 |
 
 | RV-2026-12-17-07 | 2026-12-17 | SER12捨て場の番人（Issue #370） | P1：Issue #370本文、PR #371本文、対象Java/JSON/script/schema/docs/checklist/handoff nodeを「Issue #7」「リスク台帳」「docs/42」で走査し、未処理の手渡しはなかった。P2：新規リスク行なし。P3：既存行の更新なし。P4：行化しない判断6件——(a) 3日周期・朝1000〜11000tick・出現/退去距離・30秒猶予は正典に数値のない調整値で、Issue #370とdocs/75 §3.43へ記録済み。実機で遭遇しにくい/多い観測が出た場合だけ調整する。(b) 初回挨拶は個人ごとでなく滞在个体ごとのNBTとした。新規save schemaを増やさない判断であり、マルチで2人目の初見案内が必要になった場合だけ個人既読化を検討する。(c) 出現・退去のpop-in/pop-out回避は距離だけの最小形で、完全な視線判定や歩行退場演出は入れない。実機で不自然さが分かった場合だけ演出拡張する。(d) 現実側なのでfixedTimeの国と違いoverworld `dayTime` を使う。睡眠で朝へ進むのは現実側の生活時間として許容し、adminコマンドによる時刻操作は検証/運用例外とする。(e) 村の縁の民住処への滞在、次元をまたぐ同一人物の移動実演、巡回、個別音声はdocs/40 §2.3の最小形へ入れない。村側拡張が必要になったときは別Issueで正典読み合わせから設計する。(f) 固定postの身体はcanonical materialize経路で中央へ戻し、内部postは静的配置台帳へ書かない。早期returnによるconfigure省略はreview checklist D146で防ぐため独立行化しない。P5：本行を追加。 | Issue #370完了コメントへ摘要・HG-0313追加・review_checklist D146追加 | PR #371・本票 |
+| RV-2026-12-17-08 | Issue 受入票 | Devin セッション（Issue #140/第2章垂直スライス設計工程） | R-55/R-56（新規課題）・R-57（新規）・R-16（監視継続） | Issue #140（第2章垂直スライス計画）の完了時走査——P1：docs/79 §17、Issue #140/#372/#373/#374、対象docs/checklist/handoff nodeの「Issue #7」「リスク台帳」「docs/42」参照を走査。P2：第2〜4章同時解放ゲート未決をR-55、結末の欠片world_unique不整合をR-56、返信/住人便台帳の無期限保存リスクをR-57として行化。P3：R-16は第2章がデータ追加だけでなく地形/biome/surface・個別実例・章アフィニティ・開封/霧の基盤改修を要すると判明したが、C2-01〜C2-09の拡張前提分割へ接続したため 6・黄 watching を据置。P4：行化しない判断4件——(a) 第2章の複合スコープ膨張はR-01/R-16が既に監視し、本Issueで垂直スライス/章完成後続を分離したため独立行化しない（再検討条件＝C2実装Issueが分割を無視して結合された場合）。(b) 音ID未実装・灯台守私物の個別アイテム化はC2-08/C2-09の明示スコープで、既存音/経済設計へ接続済みのため独立行化しない（再検討条件＝該当Issueがスコープから落とした場合）。(c) 防波堤の「漂着浜から」表現は浜→月の林→港の場所系列として読み、接続路を月の林北東から港へ引く解釈で正典文言を変えない。実機で浜起点性が読めない場合だけ正典確認へ戻す。(d) 第2章フル章ボード未作成はIssue #11がclosedでもdocs/51 READMEのPhase 3送りと整合せず残るが、#140の端到端設計とC2分割が実装正本として代替し、ストーリーボード精緻化は演出仕上げIssueで扱う。実機レビューで拍子/音声の落ちが見えた場合だけ別Issue化する。P5：本行を追加。 | Issue #140完了コメントへ摘要・HG-0200更新・Issue #372/#373/#374起票 | 本票 |
 
 ### 3.9 台帳自体の保守と改訂権限
 

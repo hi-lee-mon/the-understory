@@ -540,7 +540,8 @@ measurement triggerはChapter 1形式に合わせ、少なくとも次を追加�
 |---|---|
 | 最初の実装Issue | C2-01の実装範囲と受入れ条件 |
 | Issue #7 / docs/42 | 第2章量産の複合基盤リスクを受け入れ票で確認 |
-| HG-0200 | 第2章設計ゲートの完了とC2-01以降の工程 |
+| HG-0200 / HG-0209 | 第2章設計ゲートの完了とC2実装列 |
+| Issue #373 | 第2〜4章同時解放ゲートと未到達アクセス制御 |
 | HG-0108 | 章量産基盤の残差分（地形feature、personal_instance、章アフィニティ） |
 | Issue #160 | 第2章宝箱がN-ECO-301一般実装へ依存する点 |
 | Issue #374 | Chapter 1 ENDの `world_unique` 不整合と `personal_instance` 先行修正 |
