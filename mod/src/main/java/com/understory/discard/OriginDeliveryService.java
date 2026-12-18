@@ -579,7 +579,21 @@ public final class OriginDeliveryService {
                 return false;
             }
         }
-        BlockPos target = targetPosition(level, record);
+        BlockPos target;
+        try {
+            target = targetPosition(level, record);
+        } catch (Exception exception) {
+            if (affinityDestination.isPresent()
+                    && OriginDeliveryData.STATUS_UNDELIVERED.equals(record.status)
+                    && !record.hasPosition) {
+                String fallback = affinityDestination.orElseThrow().destination().fallback();
+                data.rerouteUndeliveredDestination(record.id, fallback);
+                queue(record.id);
+                TheUnderstory.LOGGER.warn("[VS-54] 章アフィニティ配達slotを置けずfallbackへ付け替え: {} -> {}", record.id, fallback, exception);
+                return false;
+            }
+            throw exception;
+        }
         if (affinityDestination.isEmpty()) {
             level.getChunkSource().getChunk(target.getX() >> 4, target.getZ() >> 4, true);
         }

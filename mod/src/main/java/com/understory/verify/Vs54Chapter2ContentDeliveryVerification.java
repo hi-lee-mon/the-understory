@@ -201,6 +201,7 @@ public final class Vs54Chapter2ContentDeliveryVerification {
             check.expect(rule.isPresent()
                             && CH02.equals(rule.orElseThrow().chapter())
                             && destination != null
+                            && OriginDeliveryService.DESTINATION_STAGNATION.equals(destination.fallback())
                             && destination.slots().size() == 8
                             && destination.slots().stream().anyMatch(slot -> "warehouse_rear".equals(slot.id()) && slot.guaranteeFirst())
                             && destination.slots().stream().anyMatch(slot -> "cargo_mountain".equals(slot.id()) && slot.maxPerOwner() == 1),

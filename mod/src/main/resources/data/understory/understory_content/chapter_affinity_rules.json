@@ -29,7 +29,7 @@
   "destinations": {
     "chapter02_unread_harbor": {
       "reef": "understory:unread_harbor",
-      "fallback": "path_corner",
+      "fallback": "stagnation",
       "defer_until_chunk_load": true,
       "slots": [
         {
