@@ -190,9 +190,9 @@
       "kind": "structure",
       "sequence": 0,
       "position": {
-        "x": 546,
+        "x": 539,
         "y": 68,
-        "z": -240
+        "z": -238
       },
       "scale_band": "M"
     },
@@ -201,9 +201,9 @@
       "kind": "structure",
       "sequence": 0,
       "position": {
-        "x": 570,
+        "x": 564,
         "y": 73,
-        "z": -264
+        "z": -263
       },
       "scale_band": "S"
     },

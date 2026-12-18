@@ -286,6 +286,8 @@ public final class Vs53UnreadHarborStructureVerification {
                     "荷役建屋へ分類台がある");
             check.expect(any(templateBox("harbor_cargo_mountain"), state -> state.is(Blocks.LANTERN)),
                     "荷役建屋に灯りがある");
+            check.expect(canWalkInTemplate("harbor_cargo_mountain", new BlockPos(8, 0, 20), new BlockPos(8, 0, 23)),
+                    "荷役建屋へ入口から到達できる");
         }
 
         private void verifySortingOffice() {
@@ -297,6 +299,10 @@ public final class Vs53UnreadHarborStructureVerification {
                     "集配所に戻り郵便区画がある");
             check.expect(count(templateBox("harbor_sorting_office"), state -> state.is(Blocks.BLUE_CARPET)) >= 8,
                     "集配所奥の分類室を区画できる");
+            check.expect(canWalkInTemplate("harbor_sorting_office", new BlockPos(9, 0, -1), new BlockPos(4, 0, 13)),
+                    "集配所の戻り郵便区画へ入口から到達できる");
+            check.expect(canWalkInTemplate("harbor_sorting_office", new BlockPos(9, 0, -1), new BlockPos(13, 0, 13)),
+                    "集配所奥の分類室へ入口から到達できる");
         }
 
         private void verifyTown() {
@@ -428,6 +434,82 @@ public final class Vs53UnreadHarborStructureVerification {
             check.expect(spiral, "灯台内部の螺旋階段が1段ずつ灯室まで連続する");
         }
 
+        private boolean canWalkInTemplate(String kind, BlockPos startLocal, BlockPos targetLocal) {
+            StructureTemplateDefinition definition = UnderstoryContentManager.structureTemplateForKind(kind);
+            Vec3i size = template(definition).getSize();
+            BlockPos origin = origin(kind);
+            BlockPos min = origin.offset(-2, -2, -2);
+            BlockPos max = origin.offset(size.getX() + 1, size.getY() + 1, size.getZ() + 1);
+            return canWalkVolume(min, max,
+                    origin.offset(startLocal.getX(), startLocal.getY(), startLocal.getZ()),
+                    origin.offset(targetLocal.getX(), targetLocal.getY(), targetLocal.getZ()));
+        }
+
+        private boolean canWalkAcrossShip(BlockPos start, BlockPos target) {
+            BlockPos min = null;
+            BlockPos max = null;
+            for (String kind : List.of("harbor_ship_bow", "harbor_ship_mid", "harbor_ship_stern")) {
+                StructureTemplateDefinition definition = UnderstoryContentManager.structureTemplateForKind(kind);
+                Vec3i size = template(definition).getSize();
+                BlockPos origin = origin(kind);
+                BlockPos pieceMax = origin.offset(size.getX() - 1, size.getY() - 1, size.getZ() - 1);
+                min = min == null ? origin : new BlockPos(
+                        Math.min(min.getX(), origin.getX()), Math.min(min.getY(), origin.getY()), Math.min(min.getZ(), origin.getZ()));
+                max = max == null ? pieceMax : new BlockPos(
+                        Math.max(max.getX(), pieceMax.getX()), Math.max(max.getY(), pieceMax.getY()), Math.max(max.getZ(), pieceMax.getZ()));
+            }
+            return canWalkVolume(min.offset(-2, -2, -2), max.offset(2, 2, 2), start, target);
+        }
+
+        private boolean canWalkVolume(BlockPos min, BlockPos max, BlockPos start, BlockPos target) {
+            Map<Long, List<Integer>> columns = new HashMap<>();
+            for (int x = min.getX(); x <= max.getX(); x++) {
+                for (int z = min.getZ(); z <= max.getZ(); z++) {
+                    columns.put(packColumn(x, z), standingYs(x, z, min.getY(), max.getY()));
+                }
+            }
+            List<Integer> startYs = columns.getOrDefault(packColumn(start.getX(), start.getZ()), List.of());
+            if (startYs.isEmpty()) {
+                return false;
+            }
+            java.util.ArrayDeque<WalkNode> queue = new java.util.ArrayDeque<>();
+            Set<WalkNode> visited = new HashSet<>();
+            for (Integer y : startYs) {
+                WalkNode node = new WalkNode(start.getX(), y, start.getZ());
+                queue.add(node);
+                visited.add(node);
+            }
+            long targetColumn = packColumn(target.getX(), target.getZ());
+            while (!queue.isEmpty()) {
+                WalkNode node = queue.removeFirst();
+                if (packColumn(node.x(), node.z()) == targetColumn) {
+                    return true;
+                }
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        if (dx == 0 && dz == 0) {
+                            continue;
+                        }
+                        int nx = node.x() + dx;
+                        int nz = node.z() + dz;
+                        if (nx < min.getX() || nx > max.getX() || nz < min.getZ() || nz > max.getZ()) {
+                            continue;
+                        }
+                        for (Integer ny : columns.getOrDefault(packColumn(nx, nz), List.of())) {
+                            if (Math.abs(ny - node.y()) > 1) {
+                                continue;
+                            }
+                            WalkNode next = new WalkNode(nx, ny, nz);
+                            if (visited.add(next)) {
+                                queue.add(next);
+                            }
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
         private void appendInterpolated(List<PathPoint> points, Position from, Position to) {
             double length = Math.hypot(to.x() - from.x(), to.z() - from.z());
             int steps = Math.max(1, (int) Math.ceil(length));
@@ -445,6 +527,8 @@ public final class Vs53UnreadHarborStructureVerification {
                     "倉庫に奥の独立区画がある");
             check.expect(any(templateBox("harbor_warehouse"), state -> state.is(Blocks.CARTOGRAPHY_TABLE)),
                     "倉庫入口に荷受け場がある");
+            check.expect(canWalkInTemplate("harbor_warehouse", new BlockPos(9, 0, -1), new BlockPos(8, 0, 14)),
+                    "倉庫の棚列と奥区画へ入口から到達できる");
         }
 
         private void verifyShipAssembly() {
@@ -542,6 +626,12 @@ public final class Vs53UnreadHarborStructureVerification {
                 }
             }
             check.expect(maxGap <= 1, "船首/中央/船尾の継ぎ目に1B超の空白がない");
+            check.expect(canWalkAcrossShip(anchorBlockPos("ship_boarding_point"), anchorBlockPos("ship_deck_core")),
+                    "座礁船の甲板arenaへ乗船口から到達できる");
+            check.expect(canWalkAcrossShip(anchorBlockPos("ship_boarding_point"), anchorBlockPos("ship_cargo_room")),
+                    "座礁船の貨物室へ乗船口から到達できる");
+            check.expect(canWalkAcrossShip(anchorBlockPos("ship_boarding_point"), origin("harbor_ship_stern").offset(14, 0, 9)),
+                    "座礁船の船尾台座へ乗船口から到達できる");
         }
 
         private void verifyIdempotenceAndLedger() {
@@ -743,8 +833,12 @@ public final class Vs53UnreadHarborStructureVerification {
         }
 
         private List<Integer> standingYs(int x, int z) {
+            return standingYs(x, z, 58, 92);
+        }
+
+        private List<Integer> standingYs(int x, int z, int minY, int maxY) {
             List<Integer> surfaces = new ArrayList<>();
-            for (int y = 58; y <= 92; y++) {
+            for (int y = minY; y <= maxY; y++) {
                 BlockPos ground = new BlockPos(x, y, z);
                 BlockState state = level.getBlockState(ground);
                 if (state.isAir() || state.canBeReplaced() || state.is(Blocks.WATER)) {
@@ -788,6 +882,9 @@ public final class Vs53UnreadHarborStructureVerification {
                 return points;
             }
             return List.of();
+        }
+
+        private record WalkNode(int x, int y, int z) {
         }
 
         private ChapterDefinition chapter(String chapterId) {

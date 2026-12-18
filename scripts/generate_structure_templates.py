@@ -641,8 +641,14 @@ def make_harbor_ship_piece(kind):
         for dx, dz in [(-3, -2), (-2, 2), (2, -2), (3, 2)]:
             t.set(cx + dx, 6, cz + dz, "minecraft:barrel")
             t.set(cx + dx, 7, cz + dz, "minecraft:white_wool")
-        t.set(cx, 8, cz - 5, "minecraft:air")
-        t.set(cx, 7, cz - 5, "minecraft:oak_stairs", {"facing": "south"})
+        # 甲板から貨物室へ降りる幅3Bの階段。1段ずつ下り、行きだけでなく戻りもできる。
+        for dz in (-1, 0, 1):
+            for step in range(3):
+                x = cx + 2 - step
+                y = 7 - step
+                z = cz + dz
+                t.set(x, y, z, "minecraft:oak_stairs", {"facing": "west"})
+                air_box(t, x, y + 1, z, x, y + 3, z)
         # 甲板arenaの外周へ郵便の山。
         for dx, dz in [(-8, 0), (8, 0), (0, -8), (0, 8), (-5, -5), (5, 5)]:
             box(t, cx + dx, 9, cz + dz, cx + dx, 10, cz + dz, "minecraft:brown_wool")
@@ -651,9 +657,10 @@ def make_harbor_ship_piece(kind):
         cx = sx // 2
         cz = sz // 2
         # 船尾台座。結末器は置かず、後続Issueが使う台形だけを残す。
-        box(t, cx - 2, 9, cz + 4, cx + 2, 9, cz + 8, "minecraft:stone_bricks")
-        box(t, cx - 1, 10, cz + 5, cx + 1, 10, cz + 7, "minecraft:mossy_stone_bricks")
-        t.set(cx, 11, cz + 6, "minecraft:sea_lantern")
+        # 船軸でstern側（local zが小さい側）へ寄せる。cz+側へ置くとbow側へ逆転する。
+        box(t, cx - 2, 9, cz - 8, cx + 2, 9, cz - 4, "minecraft:stone_bricks")
+        box(t, cx - 1, 10, cz - 7, cx + 1, 10, cz - 5, "minecraft:mossy_stone_bricks")
+        t.set(cx, 11, cz - 6, "minecraft:sea_lantern")
     if kind == "harbor_ship_bow":
         # 灯台側から船腹へ入る乗船口。斜め船軸へ沿って1段ずつ甲板へ上がる。
         for x in range(sx):
