@@ -7,7 +7,7 @@
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-18",
-  "summary": "C2-01地形基盤・#373共通ゲート設計・#374 personal_instance修正が完了。C2-02はIssue #379へ起票済みで、#380のCI修正後に実装する",
+  "summary": "C2-01地形基盤・#373共通ゲート設計・#374 personal_instance修正が完了。C2-02はIssue #379へ起票済みで、#380のCI修正は完了した",
   "priority": 120,
   "issues": [
     372,
@@ -52,7 +52,7 @@
 - 地形・構造物・開封・ボスを1Issueへ結合するとレビュー不能になるため、docs/79のC2分割を崩さない。
 
 ## 次の行動
-- #380でschema全件回帰証跡のCI穴を先に塞ぎ、その後Issue #379のC2-02構造生成を実装する。
+- Issue #379のC2-02構造生成を実装する。
 
 ## 要点
 

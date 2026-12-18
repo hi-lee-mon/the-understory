@@ -10,6 +10,7 @@
   "summary": "main pushでもcommit関連PRまたはmerge件名からPR本文を解決し、schema変更の全件回帰証跡を検査する。ContentRegistries.javaも監視対象",
   "priority": 3,
   "issues": [380],
+  "prs": [381],
   "refs": [
     "scripts/check_schema_change_regression.sh",
     "scripts/resolve_schema_regression_body.sh",
@@ -38,7 +39,7 @@
 - PR本文はmutableなので、merge後に証跡行を削除すると後続push検査へ影響する。
 
 ## 次の行動
-- #380のPRをマージしたら参照のみ。schema変更PRではPR本文へ`全件回帰実施`と結果を記録する。
+- #380はPR #381で完了。schema変更PRではPR本文へ`全件回帰実施`と結果を記録する。
 
 ## 要点
 
