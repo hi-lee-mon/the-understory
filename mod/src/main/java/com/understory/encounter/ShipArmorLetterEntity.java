@@ -14,4 +14,8 @@ public class ShipArmorLetterEntity extends Display.ItemDisplay {
         setInvulnerable(true);
         getSlot(0).set(new ItemStack(UnderstoryItems.UNREAD_LETTER.get()));
     }
+    @Override
+    public boolean shouldBeSaved() {
+        return false;
+    }
 }

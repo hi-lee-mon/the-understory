@@ -270,6 +270,11 @@ public class UnreadCharacterEntity extends Monster implements ItemSupplier {
     }
 
     @Override
+    public boolean shouldBeSaved() {
+        return !bossOwnedForC205 && super.shouldBeSaved();
+    }
+
+    @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         zoneId = tag.getString("understory_zone_id");

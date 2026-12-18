@@ -88,6 +88,11 @@ public class LetterProjectileEntity extends Display.ItemDisplay {
     }
 
     @Override
+    public boolean shouldBeSaved() {
+        return false;
+    }
+
+    @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         startX = tag.getDouble("understory_start_x");

@@ -2,7 +2,11 @@ package com.understory.chapter;
 
 import com.understory.encounter.UnreadShipEncounterData;
 import com.understory.encounter.UnreadShipEncounterService;
+import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
+import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
+import com.understory.content.UnderstoryContentManager;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 
 import java.util.Optional;
@@ -35,6 +39,11 @@ public class UnreadShipChapterAdapter implements GameplayAdapter {
 
     @Override
     public Optional<BlockPos> arenaCenter(MinecraftServer server) {
-        return Optional.of(new BlockPos(556, 72, -246));
+        ReefLayoutDefinition layout = UnderstoryContentManager.reefLayout(ResourceLocation.tryParse("understory:unread_harbor"));
+        LayoutAnchor anchor = layout == null ? null : layout.anchor("ship_deck_core");
+        if (anchor == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new BlockPos(anchor.position().x(), anchor.position().y(), anchor.position().z()));
     }
 }

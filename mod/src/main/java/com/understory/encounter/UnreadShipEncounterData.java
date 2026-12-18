@@ -146,8 +146,9 @@ public class UnreadShipEncounterData extends SavedData {
         data.waveIndex = Math.max(0, tag.getInt("wave_index"));
         data.waveTicksRemaining = Math.max(0, tag.contains("wave_ticks_remaining") ? tag.getInt("wave_ticks_remaining") : 30);
         data.waveSeed = tag.contains("wave_seed") ? tag.getLong("wave_seed") : 20261218L;
-        data.pendingMailbagTicks = tag.contains("pending_mailbag_ticks") ? tag.getInt("pending_mailbag_ticks") : -1;
-        data.pendingSwarmTicks = tag.contains("pending_swarm_ticks") ? tag.getInt("pending_swarm_ticks") : -1;
+        // telegraph済み未発射の郵袋/swarmは再起動後へ持ち越さない。wave timingだけを再開し、攻撃は次waveから再構成する。
+        data.pendingMailbagTicks = -1;
+        data.pendingSwarmTicks = -1;
         data.emptySinceGameTime = tag.contains("empty_since") ? tag.getLong("empty_since") : -1L;
         ListTag supplyRows = tag.getList("supply_letters", Tag.TAG_COMPOUND);
         for (int i = 0; i < supplyRows.size(); i++) {

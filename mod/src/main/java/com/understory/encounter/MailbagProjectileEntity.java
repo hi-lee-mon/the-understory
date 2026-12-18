@@ -87,6 +87,11 @@ public class MailbagProjectileEntity extends Display.ItemDisplay {
     }
 
     @Override
+    public boolean shouldBeSaved() {
+        return false;
+    }
+
+    @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         remainingTicks = Math.max(1, tag.contains("understory_remaining_ticks") ? tag.getInt("understory_remaining_ticks") : TELEGRAPH_TICKS);

@@ -809,7 +809,7 @@ public final class MeasurementGameplayService {
             return;
         }
         JsonObject event = new JsonObject();
-        event.addProperty("type", "aoe".equals(attackKind) || "mailbag_throw".equals(attackKind) ? "aoe" : "single");
+        event.addProperty("type", "aoe".equals(attackKind) || "mailbag_throw".equals(attackKind) || "letter_storm".equals(attackKind) ? "aoe" : "single");
         event.addProperty("attack_kind", attackKind);
         event.addProperty("duration_ms", Math.max(0, windupTicks) * 50L);
         service.emitShared(recipients, MeasurementEvents.BOSS_TELEGRAPH_SHOWN, event);
