@@ -8,12 +8,20 @@ import com.understory.content.UnderstoryContentManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
+import com.understory.attachment.PlayerNomiState;
+import com.understory.attachment.UnderstoryAttachments;
+import com.understory.village.LighthouseKeeperService;
+import com.understory.worldgen.UnderstoryLevelStems;
 
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-/** C2-05：第2章 boss gameplay adapter。chapter02がplannedの間は結末lifecycleへ載らない。 */
+/** C2-05/C2-06：第2章boss adapter。boss判定に加え、救出者の出現と手紙屋開放セレモニーを章固有挙動として持つ。 */
 public class UnreadShipChapterAdapter implements GameplayAdapter {
     public static final String ID = "unread_ship_chapter02";
 
@@ -45,5 +53,56 @@ public class UnreadShipChapterAdapter implements GameplayAdapter {
             return Optional.empty();
         }
         return Optional.of(new BlockPos(anchor.position().x(), anchor.position().y(), anchor.position().z()));
+    }
+
+    @Override
+    public void tickChapter(MinecraftServer server, ChapterProgressData progress,
+                            com.understory.content.ContentDefinitions.ChapterDefinition chapter,
+                            ChapterProgressData.ChapterRecord record) {
+        if (!bossCompleted(server)) {
+            return;
+        }
+        ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (level == null || record.effectFlag(LighthouseKeeperService.MOVE_EFFECT_ID, "ship_spawned")) {
+            return;
+        }
+        // pendingを先に永続化する。pending=falseの初回は「以前のbodyが保存へ残りうる」ことがないため、
+        // 未読sectionを待たずに生成できる。pending=trueの再開/再起動ではhidden bodyを読み切るまで生成しない。
+        boolean rescueMayAlreadyExist = record.effectFlag(LighthouseKeeperService.MOVE_EFFECT_ID, "ship_spawn_pending");
+        if (!rescueMayAlreadyExist) {
+            record.setEffectFlag(LighthouseKeeperService.MOVE_EFFECT_ID, "ship_spawn_pending", true);
+            progress.markDirty();
+        }
+        for (long chunkKey : LighthouseKeeperService.lifecycleSearchArea().chunkKeys()) {
+            level.getChunk(net.minecraft.world.level.ChunkPos.getX(chunkKey), net.minecraft.world.level.ChunkPos.getZ(chunkKey));
+            level.entityManager.updateChunkStatus(new net.minecraft.world.level.ChunkPos(chunkKey),
+                    net.minecraft.server.level.FullChunkStatus.ENTITY_TICKING);
+        }
+        if (LighthouseKeeperService.ensureRescuedAtShip(level, rescueMayAlreadyExist).isPresent()) {
+            record.setEffectFlag(LighthouseKeeperService.MOVE_EFFECT_ID, "ship_spawned", true);
+            progress.markDirty();
+        }
+    }
+
+    @Override
+    public void evaluatePlayer(ServerPlayer player, ChapterProgressData.ChapterRecord record) {
+        if (!record.worldEffectsApplied || !LighthouseKeeperService.officeOpened(player.getServer())
+                || LighthouseKeeperService.openingCeremonyDone(player.getServer())) {
+            return;
+        }
+        BlockPos office = LighthouseKeeperService.officeAnchor();
+        if (player.distanceToSqr(Vec3.atCenterOf(office)) > 8.0D * 8.0D) {
+            return;
+        }
+        // 救出直後の会話をまだ見ていない通常の同行者にはSER01を先に読ませる。
+        // Nomi未会合の例外経路で開放セレモニー自体が永久に止まらないよう、未会合時は抑制しない。
+        PlayerNomiState nomiState = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
+        boolean rescueIntroPending = nomiState.met() && !nomiState.said("c2_ser01_keeper")
+                && LighthouseKeeperService.findKeeperNear(player, 10.0).isPresent();
+        if (rescueIntroPending) {
+            return;
+        }
+        player.sendSystemMessage(Component.literal("灯台守「届けるのが役目でした。……読む方も、やってみます」"));
+        LighthouseKeeperService.markOpeningCeremonyDone(player.getServer());
     }
 }

@@ -42,20 +42,22 @@ public final class VillageDailyLifeService {
             "village_elder", List.of("village_listening_plot", "village_board_plot", "village_common_bin", "village_forge_plot", "village_naming_plot"),
             "scrap_child", List.of("village_archive_plot", "village_newspaper_plot", "village_visitor_plot"),
             "moon_viewing_elder", List.of("village_farm_expansion_plot", "village_resident_home_plot", "village_listening_plot"),
+            LighthouseKeeperService.ROLE, List.of("village_letter_office_plot", "village_board_plot", "village_archive_plot", "village_common_bin"),
             EdgeResidentVisitService.ROLE, List.of("village_visitor_plot", "village_resident_home_plot"),
             "nameless_resident", List.of("village_listening_plot", "village_archive_plot"));
 
-    private static final Map<String, String> STRUCTURE_KIND_BY_ANCHOR = Map.of(
-            "village_listening_plot", "listening_place",
-            "village_board_plot", "bulletin_board",
-            "village_common_bin", "common_bin_shelter",
-            "village_forge_plot", "training_hall",
-            "village_naming_plot", "naming_stand",
-            "village_archive_plot", "archive",
-            "village_newspaper_plot", "newspaper_office",
-            "village_visitor_plot", "visitor_lodging",
-            "village_farm_expansion_plot", "farm",
-            "village_resident_home_plot", "edge_resident_home");
+    private static final Map<String, String> STRUCTURE_KIND_BY_ANCHOR = Map.ofEntries(
+            Map.entry("village_listening_plot", "listening_place"),
+            Map.entry("village_board_plot", "bulletin_board"),
+            Map.entry("village_common_bin", "common_bin_shelter"),
+            Map.entry("village_forge_plot", "training_hall"),
+            Map.entry("village_naming_plot", "naming_stand"),
+            Map.entry("village_archive_plot", "archive"),
+            Map.entry("village_newspaper_plot", "newspaper_office"),
+            Map.entry("village_letter_office_plot", "letter_office"),
+            Map.entry("village_visitor_plot", "visitor_lodging"),
+            Map.entry("village_farm_expansion_plot", "farm"),
+            Map.entry("village_resident_home_plot", "edge_resident_home"));
 
     private record PlannedPath(String key, List<BlockPos> nodes, int cursor, long recalculatedAt) {
         private PlannedPath advance() {

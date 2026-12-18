@@ -10,7 +10,7 @@ import java.util.Set;
 public final class ContentRegistries {
     public static final Set<String> STRUCTURE_KINDS = Set.of(
             "common_bin_shelter", "common_discard_site", "archive", "newspaper_office",
-            "bulletin_board", "listening_place", "edge_resident_home", "visitor_lodging",
+            "bulletin_board", "listening_place", "edge_resident_home", "visitor_lodging", "letter_office",
             "training_hall", "training_ground", "naming_stand",
             "moon_letter_entrance", "moon_approach_path", "moon_orchard", "moon_view_hut",
             "moon_twice_storage", "moon_predecessor_camp", "moon_reading_hill_stone", "moon_arena_pedestal",
@@ -23,7 +23,7 @@ public final class ContentRegistries {
 
     public static final Set<String> NPC_ROLES = Set.of(
             "village_elder", "scrap_child", "moon_viewing_elder", "edge_resident_visitor", "nameless_resident",
-            "edge_dump_keeper", "reef_resident_flee", "reef_resident_watch", "reef_resident_pick");
+            "edge_dump_keeper", "lighthouse_keeper", "reef_resident_flee", "reef_resident_watch", "reef_resident_pick");
 
     public static final Set<String> RESCUER_BEHAVIORS = Set.of("move_to_village");
 
@@ -31,7 +31,8 @@ public final class ContentRegistries {
     public static final Set<String> GAMEPLAY_ADAPTERS = Set.of("moon_wolf_chapter01", "unread_ship_chapter02");
     public static final Set<String> ENDING_EFFECT_TYPES = Set.of(
             "moon_cycle", "farm_structure", "choice_world_difference", "rescuer_move",
-            "move_letters", "village_report", "epilogue_visual", "rescuer_molder_rescue");
+            "move_letters", "village_report", "epilogue_visual", "rescuer_molder_rescue",
+            "unread_harbor_fog_clear", "unread_harbor_world_difference", "lighthouse_keeper_move", "letter_office_open");
 
     private ContentRegistries() {
     }

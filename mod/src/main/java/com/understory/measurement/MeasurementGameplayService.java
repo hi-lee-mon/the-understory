@@ -612,7 +612,7 @@ public final class MeasurementGameplayService {
         }
     }
 
-    public static void recordChoiceEnding(ServerPlayer player, String choiceId, java.util.List<String> schemaChoiceOrder) {
+    public static void recordChoiceEnding(ServerPlayer player, String choiceId, java.util.List<String> schemaChoiceOrder, String momentHook) {
         MeasurementService service = measurement(player);
         if (service == null || choiceId == null || choiceId.isEmpty()) {
             return;
@@ -628,7 +628,9 @@ public final class MeasurementGameplayService {
         event.addProperty("deliberation_ms", deliberationMs);
         service.emit(player, MeasurementEvents.CHOICE_ENDING, event);
         player.setData(UnderstoryAttachments.PLAYER_MEASUREMENT.get(), state.closeUiBind());
-        fireMomentsForHook(player, "moon_chapter_ending_selected");
+        if (momentHook != null && !momentHook.isEmpty()) {
+            fireMomentsForHook(player, momentHook);
+        }
     }
 
     /** binder/witnessの個別record確定。markPersonalRecordが再適用されても、初回確定だけを出す。 */

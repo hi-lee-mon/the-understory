@@ -71,6 +71,19 @@ public final class VillagerDialogueService {
                     List.of(
                             // TX-VIL-SER02・物語反応——あんたの捨てた物は届くか。
                             new GatedLine("あんたの捨てた物、うちの店にも届くかなあ。", Gate.REGISTERED_SALVAGE))),
+            LighthouseKeeperService.ROLE, new SpeakerLines(
+                    "灯台守",
+                    // TX-02-SER02は共有の初回開放セレモニーで出す。個別右クリック初回へ複写しない。
+                    null,
+                    List.of(
+                            // TX-VIL-SER04・日常
+                            "届けるのが役目です。——あんたの手紙は、読みますよ。",
+                            // TX-VIL-SER04・日常
+                            "宛名のあるものは届けます。宛名のないものも……届けたかった。",
+                            // TX-VIL-SER04・伏線
+                            "自分の手紙は、一度しか書いていません。……届きませんでした。"),
+                    List.of(),
+                    false),
             "moon_viewing_elder", new SpeakerLines(
                     "月見翁",
                     // 救出前の応答はMoonForestContentService側の書き置き行——ここでは救出後のみを扱う。

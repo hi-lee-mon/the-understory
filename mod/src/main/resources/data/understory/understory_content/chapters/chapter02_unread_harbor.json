@@ -25,7 +25,7 @@
     "display_name": "灯台守",
     "role": "lighthouse_keeper",
     "behavior": "move_to_village",
-    "source_placement": "",
+    "source_placement": "understory:chapter02/unread_harbor/harbor_ship_stern",
     "home_structure": "letter_office",
     "destination_anchor": {
       "reef": "understory:drift_beach",

@@ -5,6 +5,10 @@ import com.understory.chapter.effect.handlers.EpilogueVisualEffectHandler;
 import com.understory.chapter.effect.handlers.FarmStructureEffectHandler;
 import com.understory.chapter.effect.handlers.MoonCycleEffectHandler;
 import com.understory.chapter.effect.handlers.MoveLettersEffectHandler;
+import com.understory.chapter.effect.handlers.UnreadHarborWorldDifferenceEffectHandler;
+import com.understory.chapter.effect.handlers.UnreadHarborFogClearEffectHandler;
+import com.understory.chapter.effect.handlers.LighthouseKeeperMoveEffectHandler;
+import com.understory.chapter.effect.handlers.LetterOfficeOpenEffectHandler;
 import com.understory.chapter.effect.handlers.RescuerMolderRescueEffectHandler;
 import com.understory.chapter.effect.handlers.RescuerMoveEffectHandler;
 import com.understory.chapter.effect.handlers.VillageReportEffectHandler;
@@ -30,6 +34,10 @@ public final class EndingEffectRegistry {
         register(new VillageReportEffectHandler());
         register(new EpilogueVisualEffectHandler());
         register(new RescuerMolderRescueEffectHandler());
+        register(new UnreadHarborFogClearEffectHandler());
+        register(new UnreadHarborWorldDifferenceEffectHandler());
+        register(new LighthouseKeeperMoveEffectHandler());
+        register(new LetterOfficeOpenEffectHandler());
     }
 
     private EndingEffectRegistry() {

@@ -94,6 +94,13 @@
       "hook": "chapter02_letter_office_opened",
       "layer": "shared",
       "owner": "c206"
+    },
+    {
+      "moment_id": "M-02-14",
+      "type": "domain_hook",
+      "hook": "chapter02_epilogue_viewed",
+      "layer": "individual",
+      "owner": "c206"
     }
   ]
 }

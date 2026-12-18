@@ -197,6 +197,11 @@
           "id": "harbor_warehouse",
           "status": "active",
           "scope": "production"
+        },
+        {
+          "id": "letter_office",
+          "status": "active",
+          "scope": "production"
         }
       ]
     },
@@ -244,6 +249,11 @@
         },
         {
           "id": "reef_resident_pick",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "lighthouse_keeper",
           "status": "active",
           "scope": "production"
         }
@@ -328,6 +338,26 @@
           "id": "test_world_difference",
           "status": "active",
           "scope": "test"
+        },
+        {
+          "id": "unread_harbor_fog_clear",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "unread_harbor_world_difference",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "lighthouse_keeper_move",
+          "status": "active",
+          "scope": "production"
+        },
+        {
+          "id": "letter_office_open",
+          "status": "active",
+          "scope": "production"
         }
       ]
     }

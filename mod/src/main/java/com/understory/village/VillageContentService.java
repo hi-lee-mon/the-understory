@@ -94,6 +94,14 @@ public final class VillageContentService {
             line.ifPresent(value -> player.sendSystemMessage(Component.literal(value)));
             return;
         }
+        if (LighthouseKeeperService.ROLE.equals(role)) {
+            event.setCanceled(true);
+            if (LighthouseKeeperService.officeOpened(player.getServer())) {
+                VillagerDialogueService.rotationLine(role, player, villager.getRandom())
+                        .ifPresent(value -> player.sendSystemMessage(Component.literal(value)));
+            }
+            return;
+        }
         if (!"village_elder".equals(role) && !"scrap_child".equals(role) && !"nameless_resident".equals(role)) {
             return;
         }

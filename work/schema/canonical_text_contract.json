@@ -80,7 +80,10 @@
     "TX-VIL-NP02": {
       "kind": "village_report",
       "first_issue_label": "第1号",
-      "first_headline": "月の林のおじいさんが村に来てくれました——畑を開きます"
+      "first_headline": "月の林のおじいさんが村に来てくれました——畑を開きます",
+      "additional_rescuer_headlines": [
+        "手紙屋さんが開きました——拾い人の手紙は読まれます"
+      ]
     },
     "TX-VIL-NP01": {
       "kind": "village_report_frame",
@@ -93,6 +96,26 @@
         "届きもの欄"
       ],
       "closing": "次号も、また届くはず。"
+    },
+    "TX-END-REC03": {
+      "kind": "ending_record",
+      "choice": "read_and_deliver",
+      "label": "手紙を読み・届ける",
+      "record_main_line": "あんたは手紙を読み、届けた。",
+      "body_pages": [
+        "残っていた言葉は、全て読まれた。宛て先は、もういない。"
+      ],
+      "unchosen_echo": "選ばれなかった結末「海に還す」も、この頁の端に残る。"
+    },
+    "TX-END-REC04": {
+      "kind": "ending_record",
+      "choice": "return_to_sea",
+      "label": "海に還す",
+      "record_main_line": "あんたは手紙を海に還した。",
+      "body_pages": [
+        "読まれなかった言葉は、潮に返った。港は静かなまま、美しく残っている。"
+      ],
+      "unchosen_echo": "選ばれなかった結末「手紙を読み・届ける」も、この頁の端に残る。"
     }
   }
 }

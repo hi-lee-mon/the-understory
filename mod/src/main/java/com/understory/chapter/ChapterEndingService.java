@@ -266,7 +266,9 @@ public final class ChapterEndingService {
         record.blackoutTicksRemaining = blackoutTicks;
         record.screenGeneration++;
         progress.markDirty();
-        MeasurementGameplayService.recordChoiceEnding(player, choiceId, chapter.endingChoices());
+        String endingHook = measurementHook(chapter, "ending_selected");
+        MeasurementGameplayService.recordChoiceEnding(player, choiceId, chapter.endingChoices(),
+                endingHook.isEmpty() ? "moon_chapter_ending_selected" : endingHook);
 
         VillageProgressData.get(player.server).markChapterCompleted(canonicalChapterId, player);
         markPersonalRecord(player, progress, canonicalChapterId, record, "binder");

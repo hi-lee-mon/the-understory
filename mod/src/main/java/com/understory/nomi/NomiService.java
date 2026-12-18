@@ -36,6 +36,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class NomiService {
     private static final ResourceLocation DRIFT_BEACH = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "drift_beach");
     private static final ResourceLocation MOON_FOREST = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "moon_forest");
+    private static final ResourceLocation UNREAD_HARBOR = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "unread_harbor");
     private static final ResourceLocation MOONLIT_ISLET = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "moonlit_islet");
     private static final int STATIONARY_LOST_TICKS = 90 * 20;
     // docs/63 S-5：迷子最終段の発火閾値——standard 270秒・enhanced 180秒（63-U2-Q1承認）。
@@ -53,6 +54,7 @@ public final class NomiService {
     private static final Set<UUID> READING_OBSERVED = ConcurrentHashMap.newKeySet();
     // 救出後会話の逐次発火だけに使う秒間隔の時計。永続化しない——段階はsaidキーが正本。
     private static final Map<UUID, Long> RESCUE_LINE_TIMES = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> HARBOR_RESCUE_LINE_TIMES = new ConcurrentHashMap<>();
 
     private NomiService() {
     }
@@ -120,7 +122,8 @@ public final class NomiService {
             if (!justMet) {
                 // 救出後の会話は場所語りより先に評価する。逐次発火の途中では場所語りを止め、
                 // 会話の間を読めるようにする。完結後は場所語りの評価へ戻る。
-                if (!evaluateElderRescueExchange(player, state, gameTime)) {
+                if (!evaluateHarborKeeperRescueExchange(player, state, gameTime)
+                        && !evaluateElderRescueExchange(player, state, gameTime)) {
                     emitPlaceAndProgressLines(player, state);
                 }
             }
@@ -203,6 +206,11 @@ public final class NomiService {
             say(player, state, "discard_site", "ノミ「あんたの捨て方が、あそこに形になっている」");
             return;
         }
+        // TX-02-NOMI03：集配所の戻り郵便区画での語り。港の開放前後に関わらず、場所へ触れた一度だけ出る。
+        if (!state.said("c2_nomi03_return_mail") && nearUnreadHarborAnchor(player, "sorting_return_mail_section", 8.0)) {
+            say(player, state, "c2_nomi03_return_mail", "ノミ「届けるだけ、か。……そういう役目もあったね。あった」");
+            return;
+        }
         // TX-01-SER02（BD-01-039）：対峙前に丘外周へ近づいたとき、一度だけ狼の様子を伝える。
         // 正体は言わない最小語り。対峙開始後や完了後には発火しない。
         if (!state.said("wolf_first_sight") && nearWolfArenaBeforeEngagement(player)) {
@@ -228,6 +236,49 @@ public final class NomiService {
         }
         BlockPos center = com.understory.encounter.MoonWolfService.arenaCenter();
         return player.distanceToSqr(Vec3.atCenterOf(center)) <= 45.0 * 45.0;
+    }
+
+    /**
+     * TX-02-SER01＋TX-02-NOMI01：救出された灯台守へ近づいたときの会話。
+     * 船尾で会えなかった場合も村で同じ段階を踏めるよう、位置ではなく灯台守の身体への接近を条件にする。
+     */
+    private static boolean evaluateHarborKeeperRescueExchange(ServerPlayer player, PlayerNomiState.Editor state, long gameTime) {
+        if (state.said("c2_nomi01_rescue")) {
+            return false;
+        }
+        if (com.understory.encounter.UnreadShipEncounterService.data(player.getServer()).state()
+                != com.understory.encounter.UnreadShipEncounterData.EncounterState.COMPLETED) {
+            return false;
+        }
+        if (com.understory.village.LighthouseKeeperService.findKeeperNear(player, 8.0).isEmpty()) {
+            return false;
+        }
+        Long lastAt = HARBOR_RESCUE_LINE_TIMES.get(player.getUUID());
+        if (!state.said("c2_ser01_keeper")) {
+            say(player, state, "c2_ser01_keeper", "灯台守「届けるのが役目です。……届けていた、はずです」");
+            HARBOR_RESCUE_LINE_TIMES.put(player.getUUID(), gameTime);
+            return true;
+        }
+        if (!state.said("c2_ser01_nomi")) {
+            if (lastAt == null) {
+                HARBOR_RESCUE_LINE_TIMES.put(player.getUUID(), gameTime);
+                return true;
+            }
+            if (gameTime - lastAt >= 60) {
+                say(player, state, "c2_ser01_nomi", "ノミ「届いたよ。ちゃんと」");
+                HARBOR_RESCUE_LINE_TIMES.put(player.getUUID(), gameTime);
+            }
+            return true;
+        }
+        if (lastAt == null) {
+            HARBOR_RESCUE_LINE_TIMES.put(player.getUUID(), gameTime);
+            return true;
+        }
+        if (gameTime - lastAt >= 80) {
+            say(player, state, "c2_nomi01_rescue", "ノミ「……届けるだけの人、だったんだね。あんたが読んだから、届いた」");
+            HARBOR_RESCUE_LINE_TIMES.remove(player.getUUID());
+        }
+        return true;
     }
 
     /**
@@ -289,6 +340,19 @@ public final class NomiService {
     private static boolean nearAnchor(ServerPlayer player, String anchorName, double radius) {
         BlockPos anchor = anchor(anchorName);
         return anchor != null && player.distanceToSqr(Vec3.atCenterOf(anchor)) <= radius * radius;
+    }
+
+    /** 読まれなかった港側のanchor版。layout参照をbeach/moonと混ぜない。 */
+    private static boolean nearUnreadHarborAnchor(ServerPlayer player, String anchorName, double radius) {
+        ReefLayoutDefinitions.ReefLayoutDefinition harbor = UnderstoryContentManager.reefLayout(UNREAD_HARBOR);
+        if (harbor == null) {
+            return false;
+        }
+        ReefLayoutDefinitions.LayoutAnchor anchor = harbor.anchor(anchorName);
+        if (anchor == null) {
+            return false;
+        }
+        return player.distanceToSqr(Vec3.atCenterOf(new BlockPos(anchor.position().x(), anchor.position().y(), anchor.position().z()))) <= radius * radius;
     }
 
     /** 月の林側のanchor版。beachと同じ国の次元だがlayoutは別なので、参照元を分けて解決する。 */
