@@ -133,21 +133,22 @@ public final class Vs53UnreadHarborStructureVerification {
 
             structurePlacements.clear();
             Set<String> foundKinds = new HashSet<>();
-            boolean onlyStructures = true;
-            for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
-                if (!entry.getKey().getPath().startsWith("chapter02/unread_harbor/")) {
+            boolean c2StructuresAreStatic = true;
+            // C2-03以降のlore/loot/END追加でchapter02配置全体がstructureだけではなくなるのは正しい。
+            // そのためここでは将来集合を凍結せず、C2-02が導入した12件だけを明示IDで検査する。
+            for (String kind : EXPECTED_KINDS) {
+                ResourceLocation placementId = id("chapter02/unread_harbor/" + kind);
+                PlacementDefinition placement = UnderstoryContentManager.placements().get(placementId);
+                if (placement == null || !"structure".equals(placement.type()) || placement.subject().filter(kind::equals).isEmpty()) {
+                    c2StructuresAreStatic = false;
                     continue;
                 }
-                onlyStructures &= "structure".equals(entry.getValue().type());
-                if (!"structure".equals(entry.getValue().type())) {
-                    continue;
-                }
-                structurePlacements.add(entry);
-                entry.getValue().subject().ifPresent(foundKinds::add);
+                structurePlacements.add(Map.entry(placementId, placement));
+                foundKinds.add(kind);
             }
             structurePlacements.sort(Comparator.comparing(entry -> entry.getKey().toString()));
             check.expect(foundKinds.equals(Set.copyOf(EXPECTED_KINDS)), "12種の港構造placementがkind registryと一致する");
-            check.expect(onlyStructures, "C2-02配置へgameplay rewardを混ぜない");
+            check.expect(c2StructuresAreStatic, "C2-02の12件はgameplay rewardでなく静的structure配置である");
             for (String kind : EXPECTED_KINDS) {
                 StructureTemplateDefinition definition = UnderstoryContentManager.structureTemplateForKind(kind);
                 check.expect(definition != null, "structure template定義がある: " + kind);
@@ -160,9 +161,8 @@ public final class Vs53UnreadHarborStructureVerification {
             ChapterDefinition chapter = chapter(CH02);
             check.expect(chapter != null && chapter.placeSequence().containsAll(List.of(
                             "fog_gate", "pier_cargo_mountain", "sorting_office", "harbor_town_center", "keeper_house", "lighthouse_base", "ship_boarding_point"))
-                            && chapter.verification().suites().contains("vs53")
-                            && "planned".equals(chapter.implementationStatus()),
-                    "chapter02 JSONがplace_sequence・vs53・planned状態を持つ");
+                            && chapter.verification().suites().contains("vs53"),
+                    "chapter02 JSONがplace_sequenceとvs53を持つ");
         }
 
         private void materializeStructures() {
@@ -777,8 +777,8 @@ public final class Vs53UnreadHarborStructureVerification {
             restoreChapterRecords(snapshot);
             check.expect(ChapterGateService.gateState(server, CH02) == initialChapter02,
                     "ゲート検証後は共有結末recordを戻す");
-            check.expect(ChapterGateService.gateState(server, "final_seat") == ChapterGateService.GateState.UNSUPPORTED,
-                    "final章の進行判定はC2-02の対象外");
+            // final章はC2-02では未対応だが、後続章で実装される正しい将来変更なので、
+            // 常設回帰へ「unsupportedのままであること」を残さない。
             check.expect(ContentPlacementService.placementData(server).isMaterialized(
                     "understory:chapter02/unread_harbor/harbor_fog_gate"), "gate状態で構造物の生成可否が変わらない");
         }
