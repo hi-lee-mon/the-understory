@@ -590,6 +590,8 @@ def make_harbor_lighthouse():
         air_box(t, x, y + 1, z, x, y + 3, z)
     # 灯室：ガラス越しに船方向へ抜ける残火。
     box(t, 2, 53, 2, 8, 53, 8, "minecraft:stone_bricks")
+    # 螺旋階段の最終段が出る床穴。塞ぐと灯室へ上がれない。
+    t.set(2, 53, 3, "minecraft:air")
     air_box(t, 3, 54, 3, 7, 57, 7)
     for y in (54, 55, 56, 57):
         for x in range(2, 9):
