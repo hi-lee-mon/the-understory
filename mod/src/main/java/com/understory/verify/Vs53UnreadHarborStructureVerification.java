@@ -574,7 +574,7 @@ public final class Vs53UnreadHarborStructureVerification {
                     "倉庫に奥の独立区画がある");
             check.expect(any(templateBox("harbor_warehouse"), state -> state.is(Blocks.CARTOGRAPHY_TABLE)),
                     "倉庫入口に荷受け場がある");
-            check.expect(canWalkInTemplate("harbor_warehouse", new BlockPos(9, 0, -1), new BlockPos(8, 0, 14)),
+            check.expect(canWalkInTemplate("harbor_warehouse", new BlockPos(9, 0, 17), new BlockPos(8, 0, 2)),
                     "倉庫の棚列と奥区画へ入口から到達できる");
         }
 

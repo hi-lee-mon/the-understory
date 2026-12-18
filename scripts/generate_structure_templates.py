@@ -972,24 +972,24 @@ def validate_harbor_piece_overlaps(templates):
 
 def make_harbor_warehouse():
     t = Template(19, 10, 17)
-    doors = {(9, 1, 0), (9, 2, 0), (10, 1, 0), (10, 2, 0)}
+    doors = {(9, 1, 16), (9, 2, 16), (10, 1, 16), (10, 2, 16)}
     shell(t, 0, 0, 18, 16, 5, "minecraft:stone_bricks", "minecraft:bricks", "minecraft:mud_brick_slab", doors)
     for pos in doors:
         t.set(*pos, "minecraft:air")
     # 入口の荷受け場。
-    box(t, 7, 1, 2, 12, 1, 4, "minecraft:oak_planks")
-    t.set(8, 2, 3, "minecraft:barrel")
-    t.set(11, 2, 3, "minecraft:cartography_table")
+    box(t, 7, 1, 12, 12, 1, 14, "minecraft:oak_planks")
+    t.set(8, 2, 13, "minecraft:barrel")
+    t.set(11, 2, 13, "minecraft:cartography_table")
     # 棚列。END04/個別展示が競合しないよう、奥区画と棚を分ける。
     for z in (6, 8, 10):
         for x in list(range(2, 7)) + list(range(12, 17)):
             for y in (1, 2, 3):
                 t.set(x, y, z, "minecraft:barrel" if (x + z + y) % 4 else "minecraft:bookshelf")
     # 奥の独立区画。後のEND04と展示点が別に置ける広さ。
-    box(t, 7, 1, 13, 11, 1, 15, "minecraft:blue_carpet")
+    box(t, 7, 1, 1, 11, 1, 3, "minecraft:blue_carpet")
     for x in (7, 11):
-        box(t, x, 1, 12, x, 3, 12, "minecraft:oak_fence")
-    t.set(9, 2, 14, "minecraft:lantern", {"hanging": "true"})
+        box(t, x, 1, 4, x, 3, 4, "minecraft:oak_fence")
+    t.set(9, 2, 2, "minecraft:lantern", {"hanging": "true"})
     return t
 
 
