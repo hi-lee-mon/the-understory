@@ -163,7 +163,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             ".github/workflows/",
         ),
         [
-            "D120", "D137", "E4", "E5", "E6", "E7", "E8", "E12", "E17", "E18",
+            "D120", "D137", "D152", "E4", "E5", "E6", "E7", "E8", "E12", "E17", "E18",
             "E25", "E26", "E27", "E28", "E29", "E30", "E31",
         ],
     ),

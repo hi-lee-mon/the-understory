@@ -41,10 +41,9 @@ public class SalvageObjectEntity extends Display.ItemDisplay {
         this.lorePageId = lorePageId.orElse("");
         this.targetUuid = targetUuid.orElse(null);
         ItemStack stack = displayStack.copy();
-        if (!stack.has(com.understory.item.UnderstoryDataComponents.SALVAGE_OBJECT.get())) {
-            stack.set(com.understory.item.UnderstoryDataComponents.SALVAGE_OBJECT.get(),
-                    new SalvageObjectData(placementId, layer, lorePageId, targetUuid));
-        }
+        // 表示品が旧layerのcomponentを持っていても、実体へ渡された配置metadataを正本へ揃える。
+        stack.set(com.understory.item.UnderstoryDataComponents.SALVAGE_OBJECT.get(),
+                new SalvageObjectData(placementId, layer, lorePageId, targetUuid));
         getSlot(0).set(stack);
     }
 

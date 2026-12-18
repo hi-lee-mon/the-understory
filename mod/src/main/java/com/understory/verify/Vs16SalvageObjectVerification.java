@@ -292,16 +292,27 @@ public final class Vs16SalvageObjectVerification {
             return;
         }
         SalvageObjectEntity entity = entities.getFirst();
+        ItemStack staleCarried = entity.carriedItem();
+        staleCarried.set(UnderstoryDataComponents.SALVAGE_OBJECT.get(),
+                new SalvageObjectData(PERSONAL_INSTANCE, SalvageObjectData.WORLD_UNIQUE, Optional.empty(), Optional.empty()));
+        entity.configure(PERSONAL_INSTANCE, SalvageObjectData.WORLD_UNIQUE, Optional.empty(), Optional.empty(), staleCarried);
+        SalvageObjectData staleFixtureData = entity.carriedItem().get(UnderstoryDataComponents.SALVAGE_OBJECT.get());
+        boolean staleFixturePrepared = SalvageObjectData.WORLD_UNIQUE.equals(entity.layer())
+                && staleFixtureData != null
+                && SalvageObjectData.WORLD_UNIQUE.equals(staleFixtureData.layer());
         boolean legacyHiddenForTaker = !entity.broadcastToPlayer(playerA);
         boolean legacyVisibleForOthers = entity.broadcastToPlayer(playerB);
-        check.expect(legacyHiddenForTaker && legacyVisibleForOthers
-                        && state.hasAcquired(PERSONAL_INSTANCE, PLAYER_A),
-                "personal_instance: 旧taken_byをacquiredByへ移行し取得者へだけ非表示にする");
+        boolean legacyPickedByOther = SalvagePickupService.tryPickup(playerB, entity);
+        check.expect(legacyHiddenForTaker && legacyVisibleForOthers && legacyPickedByOther && entity.isAlive()
+                        && state.hasAcquired(PERSONAL_INSTANCE, PLAYER_A)
+                        && state.hasAcquired(PERSONAL_INSTANCE, PLAYER_B)
+                        && state.takenBy(PERSONAL_INSTANCE).isEmpty(),
+                "personal_instance: 旧taken_byをacquiredByへ移行し、未取得者は古いlayerの実体から拾える");
 
-        entity.configure(PERSONAL_INSTANCE, SalvageObjectData.WORLD_UNIQUE, Optional.empty(), Optional.empty(), entity.carriedItem());
         ContentPlacementService.materialize(level, PERSONAL_INSTANCE, placement, pos);
         SalvageObjectData migratedCarried = entity.carriedItem().get(UnderstoryDataComponents.SALVAGE_OBJECT.get());
-        check.expect(SalvageObjectData.PERSONAL_INSTANCE.equals(entity.layer())
+        check.expect(staleFixturePrepared
+                        && SalvageObjectData.PERSONAL_INSTANCE.equals(entity.layer())
                         && migratedCarried != null
                         && SalvageObjectData.PERSONAL_INSTANCE.equals(migratedCarried.layer()),
                 "personal_instance: 旧layerで保存された既存実体と表示品をdatapack定義へ昇格する");
@@ -318,6 +329,14 @@ public final class Vs16SalvageObjectVerification {
 
         playerA.getInventory().clearContent();
         playerB.getInventory().clearContent();
+        fillInventory(playerA);
+        boolean fullInventoryPickup = SalvagePickupService.tryPickup(playerA, entity);
+        boolean fullInventoryUnacquired = entity.isAlive()
+                && !state.hasAcquired(PERSONAL_INSTANCE, PLAYER_A)
+                && countStack(playerA, Items.PAPER) == 0;
+        playerA.getInventory().clearContent();
+        check.expect(!fullInventoryPickup && fullInventoryUnacquired,
+                "personal_instance: 持ち物が一杯なら取得済みへ進めず実体を残す");
         boolean pickedByA = SalvagePickupService.tryPickup(playerA, entity);
         boolean remainsAfterFirstPickup = entity.isAlive();
         boolean hiddenForFirstPicker = !entity.broadcastToPlayer(playerA) && entity.broadcastToPlayer(playerB);
@@ -330,6 +349,11 @@ public final class Vs16SalvageObjectVerification {
                         && state.hasAcquired(PERSONAL_INSTANCE, PLAYER_B)
                         && state.takenBy(PERSONAL_INSTANCE).isEmpty(),
                 "personal_instance: 両者が1個ずつ受け取り、shared terminalではなくacquiredByへ残る");
+        CompoundTag placementsSaved = state.save(new CompoundTag(), server.registryAccess());
+        ContentPlacementData placementsReread = ContentPlacementData.load(placementsSaved, server.registryAccess());
+        check.expect(placementsReread.hasAcquired(PERSONAL_INSTANCE, PLAYER_A)
+                        && placementsReread.hasAcquired(PERSONAL_INSTANCE, PLAYER_B),
+                "personal_instance: acquiredByは配置台帳NBT往復後も両者分残る");
 
         UUID lateJoinerId = UUID.fromString("16160000-0000-4000-8000-00000000000c");
         var lateJoiner = FakePlayerFactory.get(level, new GameProfile(lateJoinerId, "vs16_late_joiner"));

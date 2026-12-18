@@ -49,11 +49,7 @@ public final class ContentPlacementService {
      */
     public static boolean hasPersonalInstanceAcquired(MinecraftServer server, String placementId, UUID playerId) {
         ContentPlacementData state = placementData(server);
-        state.takenBy(placementId).ifPresent(taker -> {
-            if (!state.hasAcquired(placementId, taker)) {
-                state.markAcquired(placementId, taker, PLACEMENT_SCHEMA_VERSION);
-            }
-        });
+        state.migrateTakenToAcquired(placementId, PLACEMENT_SCHEMA_VERSION);
         return state.hasAcquired(placementId, playerId);
     }
 
