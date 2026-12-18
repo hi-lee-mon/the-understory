@@ -322,6 +322,334 @@ def make_edge_ruin(index):
     return t
 
 
+# ---- C2-02: 読まれなかった港 ----
+# 港構造は「配置器として読める最小の正典形状」をNBTへ閉じ込める。
+# 全景をairで矩形クリアしない——大きな構造物が地形を削りすぎないよう、
+# 内部だけを必要箇所で明示的に空ける。
+
+def box(t, x1, y1, z1, x2, y2, z2, block, properties=None):
+    t.fill(x1, y1, z1, x2, y2, z2, block, properties)
+
+
+def air_box(t, x1, y1, z1, x2, y2, z2):
+    box(t, x1, y1, z1, x2, y2, z2, "minecraft:air")
+
+
+def distance_to_segment(x, z, ax, az, bx, bz):
+    dx, dz = bx - ax, bz - az
+    length2 = dx * dx + dz * dz
+    if length2 == 0:
+        return ((x - ax) ** 2 + (z - az) ** 2) ** 0.5
+    u = max(0.0, min(1.0, ((x - ax) * dx + (z - az) * dz) / length2))
+    px, pz = ax + dx * u, az + dz * u
+    return ((x - px) ** 2 + (z - pz) ** 2) ** 0.5
+
+
+def shell(t, x1, z1, x2, z2, height, floor_block, wall_block, roof_block, doors=()):
+    box(t, x1, 0, z1, x2, 0, z2, floor_block)
+    for y in range(1, height + 1):
+        for x in range(x1, x2 + 1):
+            for z in range(z1, z2 + 1):
+                edge = x in (x1, x2) or z in (z1, z2)
+                if edge and (x, y, z) not in doors:
+                    corner = x in (x1, x2) and z in (z1, z2)
+                    t.set(x, y, z, "minecraft:spruce_log" if corner else wall_block)
+    air_box(t, x1 + 1, 1, z1 + 1, x2 - 1, height, z2 - 1)
+    box(t, x1, height + 1, z1, x2, height + 1, z2, roof_block, {"type": "bottom"} if roof_block.endswith("_slab") else None)
+
+
+def add_house(t, x0, z0, sx=7, sz=7, roof="minecraft:spruce_slab", wall="minecraft:oak_planks"):
+    cx = x0 + sx // 2
+    doors = {(cx, 1, z0 + sz - 1), (cx, 2, z0 + sz - 1)}
+    shell(t, x0, z0, x0 + sx - 1, z0 + sz - 1, 3, "minecraft:spruce_planks", wall, roof, doors)
+    # shellの内側airがdoorを残さないため、開口を再度明示する。
+    for x, y, z in doors:
+        t.set(x, y, z, "minecraft:air")
+    t.set(cx, 3, z0 + sz // 2, "minecraft:lantern", {"hanging": "true"})
+    t.set(x0 + 1, 1, z0 + 1, "minecraft:barrel")
+    t.set(x0 + sx - 2, 1, z0 + 1, "minecraft:bookshelf")
+    t.set(cx, 1, z0 + sz // 2, "minecraft:white_carpet")
+
+
+def add_mailbox(t, x, z):
+    t.set(x, 1, z, "minecraft:oak_fence")
+    t.set(x, 2, z, "minecraft:barrel")
+    t.set(x, 3, z, "minecraft:white_wool")
+
+
+def make_harbor_fog_gate():
+    t = Template(13, 10, 9)
+    # 通過方向へ開いた石門。門柱だけを接地部とし、床は細い砂利路に留める。
+    box(t, 5, 0, 0, 7, 0, 8, "minecraft:gravel")
+    for x in (1, 2, 10, 11):
+        for z in (3, 4, 5):
+            box(t, x, 1, z, x, 6, z, "minecraft:mossy_stone_bricks")
+    box(t, 1, 7, 3, 11, 7, 5, "minecraft:stone_bricks")
+    box(t, 3, 8, 4, 9, 8, 4, "minecraft:mossy_stone_bricks")
+    # 文字の貼りついた白い欠片と、灯台方向へ目を引く残火。
+    for x, y in [(2, 4), (3, 5), (9, 4), (10, 5), (6, 7)]:
+        t.set(x, y, 2, "minecraft:white_wool")
+    t.set(2, 7, 2, "minecraft:lantern", {"hanging": "true"})
+    t.set(10, 7, 2, "minecraft:lantern", {"hanging": "true"})
+    # 門の内側3x3は完全な通過空間。
+    air_box(t, 4, 1, 2, 8, 6, 6)
+    return t
+
+
+def make_harbor_cargo_mountain():
+    t = Template(43, 18, 33)
+    ax, az, bx, bz = 3, 3, 39, 29
+    # 迷路状の荷壁。主軸だけは幅3以上で空け、側面へ崩れた迂回路を残す。
+    for x in range(4, 39):
+        for z in range(3, 30):
+            d = distance_to_segment(x, z, ax, az, bx, bz)
+            if d <= 2.0:
+                t.set(x, 0, z, "minecraft:gravel")
+                continue
+            lattice = (x * 31 + z * 17) % 19
+            if lattice in (0, 1, 2, 5, 8):
+                height = 2 + ((x * 7 + z * 5) % 5)
+                block = ["minecraft:barrel", "minecraft:oak_planks", "minecraft:brown_wool", "minecraft:white_wool", "minecraft:yellow_wool"][(x + z) % 5]
+                box(t, x, 1, z, x, height, z, block)
+    # 崩れた迂回路：荷壁を切る細い空気筋。
+    for x, z in [(10, 11), (11, 11), (12, 12), (13, 12), (24, 18), (25, 18), (26, 19), (27, 19)]:
+        air_box(t, x, 1, z, x, 3, z)
+        t.set(x, 0, z, "minecraft:coarse_dirt")
+    # 荷役建屋。
+    shell(t, 5, 21, 12, 28, 3, "minecraft:spruce_planks", "minecraft:oak_planks", "minecraft:spruce_slab",
+          {(8, 1, 21), (8, 2, 21), (9, 1, 21), (9, 2, 21)})
+    for pos in [(8, 1, 21), (8, 2, 21), (9, 1, 21), (9, 2, 21)]:
+        t.set(*pos, "minecraft:air")
+    t.set(7, 1, 24, "minecraft:cartography_table")
+    t.set(10, 1, 24, "minecraft:barrel")
+    t.set(8, 3, 25, "minecraft:lantern", {"hanging": "true"})
+    # 停止クレーン。柱・腕・吊り鎖だけを高空へ立てる。
+    box(t, 32, 1, 6, 34, 12, 8, "minecraft:dark_oak_log")
+    air_box(t, 33, 2, 7, 33, 11, 7)
+    box(t, 27, 12, 7, 38, 12, 7, "minecraft:dark_oak_log")
+    box(t, 28, 13, 7, 37, 13, 7, "minecraft:dark_oak_fence")
+    box(t, 28, 9, 7, 28, 11, 7, "minecraft:chain")
+    t.set(28, 8, 7, "minecraft:barrel")
+    # 見晴らし用の小さな足場。
+    box(t, 35, 5, 10, 38, 5, 13, "minecraft:spruce_planks")
+    for x in (35, 38):
+        for z in (10, 13):
+            box(t, x, 1, z, x, 4, z, "minecraft:spruce_fence")
+    return t
+
+
+def make_harbor_sorting_office():
+    t = Template(19, 10, 17)
+    doors = {(9, 1, 0), (9, 2, 0), (9, 1, 16), (9, 2, 16)}
+    shell(t, 0, 0, 18, 16, 5, "minecraft:stone_bricks", "minecraft:mud_bricks", "minecraft:mud_brick_slab", doors)
+    for pos in doors:
+        t.set(*pos, "minecraft:air")
+    # 入口の分類台。
+    t.set(8, 1, 2, "minecraft:cartography_table")
+    t.set(10, 1, 2, "minecraft:lectern")
+    # 棚迷路：中央通路と横ずれ通路を残す。
+    for z in (4, 7, 10):
+        for x in list(range(2, 7)) + list(range(12, 17)):
+            for y in (1, 2, 3):
+                t.set(x, y, z, "minecraft:bookshelf" if (x + z + y) % 3 else "minecraft:barrel")
+    # 戻り郵便区画は赤系の床と白い束で読めるようにする。
+    box(t, 2, 1, 13, 6, 1, 15, "minecraft:red_carpet")
+    for x, z in [(3, 13), (4, 14), (5, 13), (3, 15)]:
+        t.set(x, 2, z, "minecraft:white_wool")
+    # 奥の分類室。棚のさらに奥へ抜ける。
+    box(t, 12, 1, 13, 16, 1, 15, "minecraft:blue_carpet")
+    t.set(14, 2, 14, "minecraft:cartography_table")
+    t.set(15, 2, 14, "minecraft:barrel")
+    for x, z in [(5, 5), (13, 5), (5, 12), (13, 12)]:
+        t.set(x, 4, z, "minecraft:lantern", {"hanging": "true"})
+    return t
+
+
+def make_harbor_town():
+    t = Template(45, 12, 35)
+    # 中心路地と広場。建物は路の外へ寄せる。
+    box(t, 21, 0, 0, 23, 0, 34, "minecraft:gravel")
+    box(t, 0, 0, 15, 44, 0, 19, "minecraft:gravel")
+    box(t, 18, 0, 13, 26, 0, 21, "minecraft:stone_bricks")
+    # 家屋6棟。
+    houses = [(3, 3), (14, 2), (30, 3), (35, 21), (4, 10), (29, 10)]
+    for i, (x, z) in enumerate(houses):
+        add_house(t, x, z, 7, 7, "minecraft:spruce_slab", "minecraft:oak_planks" if i % 2 == 0 else "minecraft:mud_bricks")
+        add_mailbox(t, x + 3, z + 8 if z < 15 else z - 2)
+    # 酒場は広間とカウンターを持つ大きな棟。
+    shell(t, 12, 23, 22, 32, 4, "minecraft:dark_oak_planks", "minecraft:dark_oak_planks", "minecraft:dark_oak_slab",
+          {(17, 1, 23), (17, 2, 23), (18, 1, 23), (18, 2, 23)})
+    for pos in [(17, 1, 23), (17, 2, 23), (18, 1, 23), (18, 2, 23)]:
+        t.set(*pos, "minecraft:air")
+    box(t, 14, 1, 28, 20, 1, 28, "minecraft:oak_slab")
+    for x, z in [(15, 25), (19, 25), (15, 30), (19, 30)]:
+        t.set(x, 1, z, "minecraft:oak_stairs", {"facing": "north"})
+    t.set(17, 4, 28, "minecraft:lantern", {"hanging": "true"})
+    # 中心の宛名書き殴り壁。黒い壁へ白い宛名が乱れる一意の固定部品。
+    box(t, 18, 1, 12, 26, 4, 12, "minecraft:blackstone")
+    for x, y in [(19, 2), (21, 3), (23, 2), (25, 3), (20, 1), (24, 1)]:
+        t.set(x, y, 11, "minecraft:white_wool")
+    t.set(22, 5, 12, "minecraft:lantern", {"hanging": "false"})
+    return t
+
+
+def make_harbor_keeper_house():
+    t = Template(21, 14, 21)
+    doors = {(6, 1, 2), (6, 2, 2)}
+    shell(t, 2, 2, 10, 9, 3, "minecraft:spruce_planks", "minecraft:oak_planks", "minecraft:spruce_slab", doors)
+    for pos in doors:
+        t.set(*pos, "minecraft:air")
+    # 宛先不明の手紙の山を置く奥区画。
+    box(t, 3, 1, 3, 5, 1, 5, "minecraft:white_carpet")
+    for x, y, z in [(3, 2, 3), (4, 2, 4), (5, 2, 3), (4, 3, 4)]:
+        t.set(x, y, z, "minecraft:white_wool")
+    t.set(8, 1, 5, "minecraft:barrel")
+    t.set(6, 3, 6, "minecraft:lantern", {"hanging": "true"})
+    # 裏手から灯台への埋没階段。斜めに上がる足場と手すりを残す。
+    steps = [
+        (12, 1, 10), (13, 2, 11), (14, 3, 12), (15, 4, 13),
+        (16, 5, 14), (17, 6, 15), (18, 7, 16), (18, 8, 18),
+    ]
+    for i, (x, y, z) in enumerate(steps):
+        t.set(x, y, z, "minecraft:stone_brick_stairs", {"facing": "east" if i % 2 == 0 else "south"})
+        air_box(t, x, y + 1, z, x, y + 3, z)
+        t.set(x + 1, y, z, "minecraft:stone_brick_wall")
+    # 埋没部の斜め足場を示す崩れた石材。
+    for x, y, z in [(12, 0, 10), (13, 1, 11), (14, 2, 12), (15, 3, 13), (16, 4, 14), (17, 5, 15)]:
+        t.set(x, y, z, "minecraft:mossy_stone_bricks")
+    return t
+
+
+def make_harbor_lighthouse():
+    t = Template(11, 65, 11)
+    # 土台込み総高61B。塔身はy5〜52の48B帯。
+    box(t, 1, 0, 1, 9, 2, 9, "minecraft:stone_bricks")
+    box(t, 2, 3, 2, 8, 4, 8, "minecraft:mossy_stone_bricks")
+    air_box(t, 3, 1, 3, 7, 52, 7)
+    for y in range(5, 53):
+        for x in range(11):
+            for z in range(11):
+                edge = x in (1, 9) or z in (1, 9)
+                ring = (x in (1, 9) and 1 <= z <= 9) or (z in (1, 9) and 1 <= x <= 9)
+                if ring:
+                    block = "minecraft:stone_bricks" if (y // 4) % 2 == 0 else "minecraft:mossy_stone_bricks"
+                    t.set(x, y, z, block)
+    # 螺旋階段。1段ずつ連続し、灯室まで到達できる。
+    ring = [(2, 2), (3, 2), (4, 2), (5, 2), (6, 2), (7, 2), (8, 2), (8, 3), (8, 4), (8, 5), (8, 6), (8, 7), (8, 8),
+            (7, 8), (6, 8), (5, 8), (4, 8), (3, 8), (2, 8), (2, 7), (2, 6), (2, 5), (2, 4), (2, 3)]
+    for step in range(48):
+        x, z = ring[step % len(ring)]
+        y = 5 + step
+        facing = ["east", "south", "west", "north"][(step // 6) % 4]
+        t.set(x, y, z, "minecraft:stone_brick_stairs", {"facing": facing})
+        air_box(t, x, y + 1, z, x, y + 3, z)
+    # 灯室：ガラス越しに船方向へ抜ける残火。
+    box(t, 2, 53, 2, 8, 53, 8, "minecraft:stone_bricks")
+    air_box(t, 3, 54, 3, 7, 57, 7)
+    for y in (54, 55, 56, 57):
+        for x in range(2, 9):
+            for z in range(2, 9):
+                if x in (2, 8) or z in (2, 8):
+                    t.set(x, y, z, "minecraft:glass")
+    t.set(5, 54, 5, "minecraft:sea_lantern")
+    t.set(5, 55, 5, "minecraft:lantern", {"hanging": "true"})
+    box(t, 1, 58, 1, 9, 58, 9, "minecraft:dark_oak_planks")
+    box(t, 3, 59, 3, 7, 59, 7, "minecraft:dark_oak_slab", {"type": "bottom"})
+    return t
+
+
+def make_harbor_ship_piece(kind):
+    sizes = {
+        "harbor_ship_bow": (30, 20, 30),
+        "harbor_ship_mid": (38, 22, 38),
+        "harbor_ship_stern": (32, 24, 32),
+    }
+    sx, sy, sz = sizes[kind]
+    t = Template(sx, sy, sz)
+    max_u = (sx - 1 + sz - 1) / 2.0
+    for x in range(sx):
+        for z in range(sz):
+            u = (x + z) / 2.0
+            v = (x - z) / 2.0
+            width = 5.2 if kind == "harbor_ship_mid" else 4.8
+            if kind == "harbor_ship_bow":
+                width *= min(1.0, 0.35 + u / max_u * 0.9)
+            elif kind == "harbor_ship_stern":
+                width *= min(1.0, 0.35 + (max_u - u) / max_u * 0.9)
+            av = abs(v)
+            if av > width:
+                continue
+            # 船底と甲板。舷高はy5〜13の9B、外板で16〜20B帯へ入る高さ差を構成する。
+            hull_width = max(1.0, width - 1.0)
+            if av <= hull_width:
+                box(t, x, 6, z, x, 7, z, "minecraft:dark_oak_planks")
+                t.set(x, 8, z, "minecraft:spruce_planks")
+            if av >= width - 1.0:
+                box(t, x, 6, z, x, 13, z, "minecraft:dark_oak_log")
+                t.set(x, 14, z, "minecraft:dark_oak_fence")
+    # 貨物室はmidだけ。甲板下の空間と、甲板へ開く階段口を持つ。
+    if kind == "harbor_ship_mid":
+        cx = sx // 2
+        cz = sz // 2
+        air_box(t, cx - 4, 6, cz - 4, cx + 4, 7, cz + 4)
+        box(t, cx - 4, 5, cz - 4, cx + 4, 5, cz + 4, "minecraft:dark_oak_planks")
+        for dx, dz in [(-3, -2), (-2, 2), (2, -2), (3, 2)]:
+            t.set(cx + dx, 6, cz + dz, "minecraft:barrel")
+            t.set(cx + dx, 7, cz + dz, "minecraft:white_wool")
+        t.set(cx, 8, cz - 5, "minecraft:air")
+        t.set(cx, 7, cz - 5, "minecraft:oak_stairs", {"facing": "south"})
+        # 甲板arenaの外周へ郵便の山。
+        for dx, dz in [(-8, 0), (8, 0), (0, -8), (0, 8), (-5, -5), (5, 5)]:
+            box(t, cx + dx, 9, cz + dz, cx + dx, 10, cz + dz, "minecraft:brown_wool")
+            t.set(cx + dx, 11, cz + dz, "minecraft:white_wool")
+    if kind == "harbor_ship_stern":
+        cx = sx // 2
+        cz = sz // 2
+        # 船尾台座。結末器は置かず、後続Issueが使う台形だけを残す。
+        box(t, cx - 2, 9, cz + 4, cx + 2, 9, cz + 8, "minecraft:stone_bricks")
+        box(t, cx - 1, 10, cz + 5, cx + 1, 10, cz + 7, "minecraft:mossy_stone_bricks")
+        t.set(cx, 11, cz + 6, "minecraft:sea_lantern")
+    return t
+
+
+def make_harbor_ship_mast():
+    t = Template(9, 40, 9)
+    box(t, 4, 0, 4, 4, 35, 4, "minecraft:dark_oak_log")
+    box(t, 1, 25, 4, 7, 25, 4, "minecraft:dark_oak_log")
+    box(t, 2, 29, 4, 6, 29, 4, "minecraft:dark_oak_log")
+    # 破れて垂れた帆。白さは残し、中央を裂く。
+    for y in range(17, 29):
+        half = min(4, max(1, 5 - abs(23 - y) // 2))
+        for x in range(4 - half, 5 + half):
+            if not (x == 4 and y in (21, 22, 23)):
+                t.set(x, y, 5, "minecraft:white_wool")
+    box(t, 3, 36, 3, 5, 36, 5, "minecraft:dark_oak_planks")
+    return t
+
+
+def make_harbor_warehouse():
+    t = Template(19, 10, 17)
+    doors = {(9, 1, 0), (9, 2, 0), (10, 1, 0), (10, 2, 0)}
+    shell(t, 0, 0, 18, 16, 5, "minecraft:stone_bricks", "minecraft:bricks", "minecraft:mud_brick_slab", doors)
+    for pos in doors:
+        t.set(*pos, "minecraft:air")
+    # 入口の荷受け場。
+    box(t, 7, 1, 2, 12, 1, 4, "minecraft:oak_planks")
+    t.set(8, 2, 3, "minecraft:barrel")
+    t.set(11, 2, 3, "minecraft:cartography_table")
+    # 棚列。END04/個別展示が競合しないよう、奥区画と棚を分ける。
+    for z in (6, 8, 10):
+        for x in list(range(2, 7)) + list(range(12, 17)):
+            for y in (1, 2, 3):
+                t.set(x, y, z, "minecraft:barrel" if (x + z + y) % 4 else "minecraft:bookshelf")
+    # 奥の独立区画。後のEND04と展示点が別に置ける広さ。
+    box(t, 7, 1, 13, 11, 1, 15, "minecraft:blue_carpet")
+    for x in (7, 11):
+        box(t, x, 1, 12, x, 3, 12, "minecraft:oak_fence")
+    t.set(9, 2, 14, "minecraft:lantern", {"hanging": "true"})
+    return t
+
+
 def main():
     for kind, sx in [
         ("archive", 7),
@@ -343,6 +671,16 @@ def main():
     make_farm_storage().save("village/farm_storage")
     for i in range(4):
         make_edge_ruin(i).save(f"edge/ruin_part_{i}")
+    make_harbor_fog_gate().save("harbor/harbor_fog_gate")
+    make_harbor_cargo_mountain().save("harbor/harbor_cargo_mountain")
+    make_harbor_sorting_office().save("harbor/harbor_sorting_office")
+    make_harbor_town().save("harbor/harbor_town")
+    make_harbor_keeper_house().save("harbor/harbor_keeper_house")
+    make_harbor_lighthouse().save("harbor/harbor_lighthouse")
+    for kind in ("harbor_ship_bow", "harbor_ship_mid", "harbor_ship_stern"):
+        make_harbor_ship_piece(kind).save(f"harbor/{kind}")
+    make_harbor_ship_mast().save("harbor/harbor_ship_mast")
+    make_harbor_warehouse().save("harbor/harbor_warehouse")
 
 
 if __name__ == "__main__":
