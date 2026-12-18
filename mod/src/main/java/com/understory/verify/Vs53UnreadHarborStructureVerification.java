@@ -357,7 +357,7 @@ public final class Vs53UnreadHarborStructureVerification {
                 for (BlockPos pos : templateBox(kind)) {
                     BlockState state = level.getBlockState(pos);
                     if (state.is(Blocks.DARK_OAK_LOG)) {
-                        int sum = pos.getX() + pos.getZ();
+                        int sum = pos.getX() - pos.getZ();
                         minSum = Math.min(minSum, sum);
                         maxSum = Math.max(maxSum, sum);
                         minY = Math.min(minY, pos.getY());

@@ -4,9 +4,9 @@
     "reef": "understory:unread_harbor",
     "name": "keeper_house",
     "offset": {
-      "x": 0,
+      "x": -12,
       "y": 0,
-      "z": 0
+      "z": 4
     }
   },
   "subject": "harbor_keeper_house",

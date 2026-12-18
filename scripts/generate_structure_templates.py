@@ -472,7 +472,7 @@ def make_harbor_town():
     box(t, 0, 0, 15, 44, 0, 19, "minecraft:gravel")
     box(t, 18, 0, 13, 26, 0, 21, "minecraft:stone_bricks")
     # 家屋6棟。
-    houses = [(3, 3), (14, 2), (30, 3), (35, 21), (4, 10), (29, 10)]
+    houses = [(3, 3), (14, 2), (29, 25), (35, 21), (4, 10), (36, 10)]
     for i, (x, z) in enumerate(houses):
         add_house(t, x, z, 7, 7, "minecraft:spruce_slab", "minecraft:oak_planks" if i % 2 == 0 else "minecraft:mud_bricks")
         add_mailbox(t, x + 3, z + 8 if z < 15 else z - 2)
@@ -560,17 +560,18 @@ def make_harbor_lighthouse():
 
 def make_harbor_ship_piece(kind):
     sizes = {
-        "harbor_ship_bow": (30, 20, 30),
-        "harbor_ship_mid": (38, 22, 38),
-        "harbor_ship_stern": (32, 24, 32),
+        "harbor_ship_bow": (34, 20, 34),
+        "harbor_ship_mid": (42, 22, 42),
+        "harbor_ship_stern": (34, 24, 34),
     }
     sx, sy, sz = sizes[kind]
     t = Template(sx, sy, sz)
     max_u = (sx - 1 + sz - 1) / 2.0
     for x in range(sx):
         for z in range(sz):
-            u = (x + z) / 2.0
-            v = (x - z) / 2.0
+            axis_z = (sz - 1) - z
+            u = (x + axis_z) / 2.0
+            v = (x - axis_z) / 2.0
             width = 5.2 if kind == "harbor_ship_mid" else 4.8
             if kind == "harbor_ship_bow":
                 width *= min(1.0, 0.35 + u / max_u * 0.9)

@@ -88,7 +88,9 @@ public final class HarborStructureBuilder {
         for (long column : columns) {
             int x = (int) (column >> 32);
             int z = (int) column;
-            for (int y = origin.getY(); y < origin.getY() + size.getY(); y++) {
+            int minY = Math.max(level.getMinBuildHeight(), origin.getY() - 2);
+            int maxY = Math.min(origin.getY() + size.getY() - 1, origin.getY() + 6);
+            for (int y = minY; y <= maxY; y++) {
                 BlockPos pos = new BlockPos(x, y, z);
                 snapshot.put(pos, level.getBlockState(pos));
             }
