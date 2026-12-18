@@ -1,0 +1,16 @@
+{
+  "type": "loot_chest",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "pier_cargo_mountain",
+    "offset": {
+      "x": -11,
+      "y": 1,
+      "z": -5
+    }
+  },
+  "content_owner": "chapter02_unread_harbor",
+  "loot_table": "understory:chapter02/standard",
+  "detour": false
+}

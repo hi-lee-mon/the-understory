@@ -1,0 +1,17 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "keeper_stairs_start",
+    "offset": {
+      "x": 2,
+      "y": 0,
+      "z": 2
+    }
+  },
+  "text": "階段は続いている。配る人は、まだ配っている",
+  "subject": "sign_east",
+  "text_style": "faded",
+  "content_owner": "chapter02_unread_harbor"
+}

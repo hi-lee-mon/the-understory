@@ -559,6 +559,19 @@ public class OriginDeliveryData extends SavedData {
         setDirty();
     }
 
+    /** 配置欠損時にactiveな未着弾recordだけを従来fallback目的地へ付け替える。 */
+    public void rerouteUndeliveredDestination(String id, String destination) {
+        DeliveryRecord record = records.get(id);
+        if (record == null || !STATUS_UNDELIVERED.equals(record.status) || destination == null || destination.isEmpty()) {
+            return;
+        }
+        record.destination = destination;
+        record.hasPosition = false;
+        record.position = 0L;
+        invalidateIndexes();
+        setDirty();
+    }
+
     public void markInvalid(String id) {
         DeliveryRecord record = records.get(id);
         if (record == null || STATUS_INVALID.equals(record.status)) {

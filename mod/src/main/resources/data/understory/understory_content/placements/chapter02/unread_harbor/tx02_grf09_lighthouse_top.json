@@ -1,0 +1,17 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "lighthouse_base",
+    "offset": {
+      "x": 4,
+      "y": 53,
+      "z": -4
+    }
+  },
+  "text": "読まれないのに、届く。読まれないのに、届く",
+  "subject": "sign_west",
+  "text_style": "faded",
+  "content_owner": "chapter02_unread_harbor"
+}

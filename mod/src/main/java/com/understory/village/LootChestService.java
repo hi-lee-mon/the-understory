@@ -33,6 +33,12 @@ public final class LootChestService {
         if (definition == null || !"loot_chest".equals(definition.type()) || definition.lootTable().isEmpty()) {
             return;
         }
+        if (com.understory.salvage.ContentPlacementService.resolvePosition(definition)
+                .map(pos -> com.understory.chapter.ChapterGateService.isContentSuppressed(player.server, definition.contentOwner(), pos))
+                .orElse(false)) {
+            player.sendSystemMessage(Component.literal("この港の手紙は、まだ読めない"));
+            return;
+        }
         PlayerChapterStates states = PlayerChapterStates.get(player);
         if (states.interactionOpened(chestId)) {
             player.sendSystemMessage(Component.literal("もう開けた宝箱だ"));
@@ -62,12 +68,12 @@ public final class LootChestService {
         List<ItemStack> loot = new ArrayList<>();
         for (ContentDefinitions.LootTableDefinition.LootSlot slot : table.fixedSlots()) {
             int count = slot.minCount() + (slot.maxCount() > slot.minCount() ? random.nextInt(slot.maxCount() - slot.minCount() + 1) : 0);
-            addStack(loot, slot.item(), count);
+            addStack(loot, slot.item(), count, slot.flavor());
         }
         if (random.nextDouble() < table.rareSlot().chance()) {
             ContentDefinitions.LootTableDefinition.RareEntry rare = pickRare(table.rareSlot().pool(), random);
             if (rare != null) {
-                addStack(loot, rare.item(), rare.count());
+                addStack(loot, rare.item(), rare.count(), rare.flavor());
             }
         }
         int junkSlots = table.junkSlotMin()
@@ -76,7 +82,7 @@ public final class LootChestService {
             ContentDefinitions.LootTableDefinition.LootSlot junk = pickWeighted(table.junkPool(), random);
             if (junk != null) {
                 int count = junk.minCount() + (junk.maxCount() > junk.minCount() ? random.nextInt(junk.maxCount() - junk.minCount() + 1) : 0);
-                addStack(loot, junk.item(), count);
+                addStack(loot, junk.item(), count, junk.flavor());
             }
         }
         return loot;
@@ -134,7 +140,7 @@ public final class LootChestService {
         return pool.getLast();
     }
 
-    private static void addStack(List<ItemStack> loot, String itemId, int count) {
+    private static void addStack(List<ItemStack> loot, String itemId, int count, String flavor) {
         if (count <= 0) {
             return;
         }
@@ -142,6 +148,11 @@ public final class LootChestService {
         if (item == null) {
             return;
         }
-        loot.add(new ItemStack(item, count));
+        ItemStack stack = new ItemStack(item, count);
+        if (!flavor.isEmpty()) {
+            stack.set(com.understory.item.UnderstoryDataComponents.ORIGIN.get(),
+                    com.understory.item.OriginData.unknown("現実", "origin_object", flavor));
+        }
+        loot.add(stack);
     }
 }

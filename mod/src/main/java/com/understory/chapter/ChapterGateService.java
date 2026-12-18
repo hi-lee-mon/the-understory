@@ -81,6 +81,41 @@ public final class ChapterGateService {
         return null;
     }
 
+
+    /**
+     * 章contentの活性抑制。抑制帯はlayoutの *_content_suppression regionだけを見る。
+     * 構造物・地形の表示判定には使わず、拾得物/宝箱/環境文字/将来のmob系activationへ限定する。
+     */
+    public static boolean isContentSuppressed(MinecraftServer server, String chapterId, Position position) {
+        ChapterDefinition target = chapter(chapterId);
+        if (target == null || isUnlocked(server, chapterId)) {
+            return false;
+        }
+        for (String reefId : target.reefs()) {
+            ReefLayoutDefinition layout = UnderstoryContentManager.reefLayouts().get(net.minecraft.resources.ResourceLocation.tryParse(reefId));
+            if (layout == null) {
+                continue;
+            }
+            for (LayoutRegion region : layout.regions()) {
+                if (!region.regionType().endsWith("_content_suppression")) {
+                    continue;
+                }
+                if (insideRegionBounds(region, position)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean insideRegionBounds(LayoutRegion region, Position position) {
+        Position origin = region.origin();
+        Position size = region.size();
+        return position.x() >= origin.x() && position.x() < origin.x() + size.x()
+                && position.y() >= origin.y() && position.y() < origin.y() + size.y()
+                && position.z() >= origin.z() && position.z() < origin.z() + size.z();
+    }
+
     /** layoutへデータ化した抑制帯の包含判定。C2-03以降のactivation制御が座標直書きを避けるための境界。 */
     public static boolean insideRegion(ReefLayoutDefinition layout, String regionType, Position position) {
         if (layout == null) {

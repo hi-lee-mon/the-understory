@@ -1,0 +1,19 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "ship_boarding_point",
+    "offset": {
+      "x": 1,
+      "y": 1,
+      "z": 0
+    }
+  },
+  "item_id": "understory:unread_voyage_log",
+  "layer": "personal_instance",
+  "content_owner": "chapter02_unread_harbor",
+  "origin_type": "origin_object",
+  "discarded_location": "現実",
+  "flavor": "最終頁は日付の途中で止まっている。船名の欄だけは、丁寧に書かれていた。"
+}

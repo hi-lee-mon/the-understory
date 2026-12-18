@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "id": "paper_records_to_unread_harbor",
+      "priority": 100,
+      "match": {
+        "item_ids": [
+          "minecraft:paper",
+          "minecraft:book",
+          "minecraft:writable_book",
+          "minecraft:written_book",
+          "minecraft:name_tag",
+          "minecraft:map",
+          "minecraft:filled_map",
+          "understory:paper_piece",
+          "understory:blank_name_tag",
+          "understory:unread_letter",
+          "understory:unread_voyage_log",
+          "understory:undelivered_mail_bundle",
+          "understory:unanswered_letter"
+        ],
+        "item_tags": []
+      },
+      "chapter": "chapter02_unread_harbor",
+      "destination": "chapter02_unread_harbor"
+    }
+  ],
+  "destinations": {
+    "chapter02_unread_harbor": {
+      "reef": "understory:unread_harbor",
+      "fallback": "stagnation",
+      "defer_until_chunk_load": true,
+      "slots": [
+        {
+          "id": "warehouse_rear",
+          "anchor": "warehouse_rear_personal_display",
+          "weight": 6,
+          "capacity_per_owner": 48,
+          "guarantee_first": true
+        },
+        {
+          "id": "cargo_mountain",
+          "anchor": "cargo_personal_display",
+          "weight": 1,
+          "max_per_owner": 1
+        },
+        {
+          "id": "town_mailbox_1",
+          "anchor": "town_mailbox_1",
+          "weight": 1
+        },
+        {
+          "id": "town_mailbox_2",
+          "anchor": "town_mailbox_2",
+          "weight": 1
+        },
+        {
+          "id": "town_mailbox_3",
+          "anchor": "town_mailbox_3",
+          "weight": 1
+        },
+        {
+          "id": "town_mailbox_4",
+          "anchor": "town_mailbox_4",
+          "weight": 1
+        },
+        {
+          "id": "town_mailbox_5",
+          "anchor": "town_mailbox_5",
+          "weight": 1
+        },
+        {
+          "id": "town_mailbox_6",
+          "anchor": "town_mailbox_6",
+          "weight": 1
+        }
+      ]
+    }
+  }
+}

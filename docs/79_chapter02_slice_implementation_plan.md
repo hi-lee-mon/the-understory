@@ -316,6 +316,10 @@ C2-02の構造統合では、物語上のanchorとは別に、門の通過方向
 
 宝箱は5〜8箱。N-ECO-301の固定枠・レア枠・ガラクタ枠を使い、寄り道箱だけレア30%。宝物級2〜4は world_unique の一点物候補とし、内容はC2-03のチケットで正典のN-ITEM表から選ぶ。
 
+C2-03では、定点配置と宝箱から得る紙系素材へ由来componentとdocs/52の正典フレーバーを持たせる。これは表示だけでなく、拾った素材を再び捨てたときにgarbage化せず第2章アフィニティ配達へ戻すための正本である。
+
+N-ECO-901の素材見込み数へ入れるのは、没素材・書き物素材として供給される `unread_letter` / `delivered_letter` / `unread_voyage_log` / `undelivered_mail_bundle` / `paper_piece` / `blank_name_tag` とする。宝物級の `unanswered_letter` と `lighthouse_keeper_keepsake` は探索の収集対象だが、forecastの素材sourceには数えない。
+
 ## 8. ボス「未読の座礁船」
 
 ### 8.1 実体構造

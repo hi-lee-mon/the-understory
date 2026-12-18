@@ -6,7 +6,9 @@ import com.understory.attachment.PlayerDiscards;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.chapter.ChapterForecastService;
 import com.understory.chapter.ChapterProgressData;
+import com.understory.content.ContentDefinitions;
 import com.understory.content.UnderstoryContentManager;
+import com.understory.salvage.ContentPlacementService;
 import com.understory.village.VillageBookService;
 import com.understory.village.VillageReportData;
 import net.minecraft.resources.ResourceLocation;
@@ -23,10 +25,11 @@ import java.util.UUID;
  * VS-46 自動検証——章forecast・村書物/村報/予告頁のデータ消費（HG-0108e）の受入れ条件。
  * 実行：-Dunderstory.vs46verify=true
  *
- * 検証lore（lore_pages_test/test/vs46）が章02へ2件・章03へ1件ある前提：
- * - 未取得なら章02（欠片2）が最大淀み
- * - 港2件を取得すると章03（欠片1）へ変わる
- * - 全部取得すると同値0でorder昇順の章02へ戻る
+ * 検証lore（lore_pages_test/test/vs46）が章02へ2件・章03へ1件ある。章02には本番loreと素材もあるため、
+ * forecastの切替は「検証lore2件だけ」でなく、章02のloreと素材sourceを個人ごとに消費し切った状態で確かめる：
+ * - 未取得なら章02が最大淀み
+ * - 章02のloreと素材sourceを消費すると章03へ変わる
+ * - 章02/03を消費し切ると同値0でorder昇順の章02へ戻る
  */
 public final class Vs46ChapterForecastVerification {
     private static final String CH02 = "chapter02_unread_harbor";
@@ -51,6 +54,7 @@ public final class Vs46ChapterForecastVerification {
         verifyPureFunctions(check);
         verifyTestLoreLoaded(check);
         verifyPerPlayerForecast(check, server, level);
+        verifyMaterialSourceConsumption(check, server, level);
         verifyCacheInvalidation(check, server, level);
         verifyFallbackAfterFreeOrderCleared(check, server, level);
         verifyCanonTextInBooks(check, server, level);
@@ -82,21 +86,13 @@ public final class Vs46ChapterForecastVerification {
                         List.of("understory:a", "understory:b", "understory:c"),
                         Set.of("understory:a", "b")) == 1,
                 "pure: 未取得断片数はnamespaced/bare両方の取得表記を解釈する");
-
-        check.expect(ChapterForecastService.countMaterialSources(
-                        List.of("understory:moon_fragment", "understory:moon_dew", "understory:unplaced_item"),
-                        List.of("understory:moon_fragment", "understory:moon_dew", "minecraft:iron_ingot")) == 2,
-                "pure: 素材sourceは配置/loot参照へ現れる章固有itemだけを数える");
-        check.expect(ChapterForecastService.countMaterialSources(
-                        List.of("understory:moon_fragment"),
-                        List.of("minecraft:iron_ingot")) == 0,
-                "pure: 章固有でない参照は素材sourceへ入らない");
     }
 
     private static void verifyTestLoreLoaded(VerificationChecker check) {
         boolean harborA = UnderstoryContentManager.lorePages().containsKey(ResourceLocation.parse(HARBOR_A));
+        boolean harborB = UnderstoryContentManager.lorePages().containsKey(ResourceLocation.parse(HARBOR_B));
         boolean squareA = UnderstoryContentManager.lorePages().containsKey(ResourceLocation.parse(SQUARE_A));
-        check.expect(harborA && squareA,
+        check.expect(harborA && harborB && squareA,
                 "検証loreはvs46 suiteでだけ畳み込まれる");
         var harborLore = UnderstoryContentManager.lorePages().get(ResourceLocation.parse(HARBOR_A));
         check.expect(harborLore != null && CH02.equals(harborLore.contentOwner()),
@@ -108,20 +104,46 @@ public final class Vs46ChapterForecastVerification {
         ServerPlayer playerB = VerificationPlayers.realPlayer(level, UUID.fromString("5f65f6bd-0000-4a00-a000-000000000462"), "ForecastB");
         ServerPlayer playerC = VerificationPlayers.realPlayer(level, UUID.fromString("5f65f6bd-0000-4a00-a000-000000000463"), "ForecastC");
 
-        grantLore(playerB, HARBOR_A, HARBOR_B);
-        grantLore(playerC, HARBOR_A, HARBOR_B, SQUARE_A);
-
         String targetA = ChapterForecastService.forecastTarget(playerA);
+        ChapterForecastService.CandidateScore scoreA = scoreFor(playerA, CH02);
+        completeChapterExplorationForTest(playerB, CH02);
+        completeChapterExplorationForTest(playerC, CH02);
+        completeChapterExplorationForTest(playerC, CH03);
+
         String targetB = ChapterForecastService.forecastTarget(playerB);
         String targetC = ChapterForecastService.forecastTarget(playerC);
         check.expect(CH02.equals(targetA),
                 "未取得なら欠片の多い章02が対象（現行どおり港が出るが港固定ではない）");
         check.expect(CH03.equals(targetB),
-                "港の断片を取り切ったplayer Bは欠片の残る章03へ変わる");
+                "港のloreと素材sourceを取り切ったplayer Bは欠片の残る章03へ変わる");
         check.expect(CH02.equals(targetC),
                 "全部取得したplayer Cは同値0でorder昇順の章02へ戻る");
         check.expect(!targetA.equals(targetB),
                 "取得断片が違うplayer A/Bでforecast結果が個別に分かれる");
+        ChapterForecastService.CandidateScore scoreB = scoreFor(playerB, CH02);
+        check.expect(scoreA.missingFragments() > 0 && scoreA.materialSources() > 0,
+                "未着手の章02は断片と素材sourceの両方が残る");
+        check.expect(scoreB.missingFragments() == 0 && scoreB.materialSources() == 0,
+                "取り切った章02の断片と素材sourceは個人スコアから消える");
+    }
+
+    private static void verifyMaterialSourceConsumption(VerificationChecker check, MinecraftServer server, ServerLevel level) {
+        ServerPlayer player = VerificationPlayers.realPlayer(level, UUID.fromString("5f65f6bd-0000-4a00-a000-000000000467"), "ForecastMaterials");
+        check.expect(ChapterForecastService.hasAvailableMaterialSource(player, CH02, "understory:blank_name_tag"),
+                "未拾得の名札素材は定点配置から素材sourceになる");
+        ContentPlacementService.placementData(server).markAcquired(
+                "understory:chapter02/unread_harbor/blank_name_tag_1",
+                player.getUUID(),
+                ContentPlacementService.PLACEMENT_SCHEMA_VERSION);
+        check.expect(ChapterForecastService.hasAvailableMaterialSource(player, CH02, "understory:blank_name_tag"),
+                "定点を拾った後も未開封の宝箱はレア素材sourceになる");
+        check.expect(ChapterForecastService.hasAvailableMaterialSource(player, CH02, "understory:unread_letter"),
+                "未拾得の定点素材は素材sourceになる");
+        openChapterLootChestsForTest(player, CH02);
+        check.expect(!ChapterForecastService.hasAvailableMaterialSource(player, CH02, "understory:blank_name_tag"),
+                "開封済み宝箱は未出現レアを未拾得sourceへ残さない");
+        check.expect(ChapterForecastService.hasAvailableMaterialSource(player, CH02, "understory:unread_letter"),
+                "宝箱を開けても定点に残る素材はsourceへ残る");
     }
 
     private static void verifyCacheInvalidation(VerificationChecker check, MinecraftServer server, ServerLevel level) {
@@ -133,10 +155,14 @@ public final class Vs46ChapterForecastVerification {
         String cached = ChapterForecastService.forecastTarget(player);
         check.expect(CH02.equals(cached),
                 "入力が変わらなければcacheどおりの結果を返す");
-        grantLore(player, HARBOR_A, HARBOR_B);
+        grantAllChapterLore(player, CH02);
+        String loreOnlyRecomputed = ChapterForecastService.forecastTarget(player);
+        check.expect(CH02.equals(loreOnlyRecomputed),
+                "港のloreだけを取り切っても素材sourceが残る間は章02を指す");
+        consumeChapterMaterialSourcesForTest(player, CH02);
         String recomputed = ChapterForecastService.forecastTarget(player);
         check.expect(CH03.equals(recomputed),
-                "断片取得でcacheが古いまま残らず再計算される");
+                "素材source消費でもcacheが古いまま残らず再計算される");
         PlayerChapterStates updated = PlayerChapterStates.get(player);
         check.expect(CH03.equals(updated.forecastTarget())
                         && !updated.forecastFingerprint().equals(states.forecastFingerprint()),
@@ -226,12 +252,68 @@ public final class Vs46ChapterForecastVerification {
         return definition == null ? "" : definition.narratorLine();
     }
 
+    private static ChapterForecastService.CandidateScore scoreFor(ServerPlayer player, String chapterId) {
+        return ChapterForecastService.scoreCandidates(player).stream()
+                .filter(candidate -> chapterId.equals(candidate.chapterId()))
+                .findFirst()
+                .orElseThrow();
+    }
+
     private static void grantLore(ServerPlayer player, String... loreIds) {
         PlayerDiscards discards = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
         for (String loreId : loreIds) {
             discards = discards.withAcquiredLore(loreId);
         }
         player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), discards);
+    }
+
+    private static void grantAllChapterLore(ServerPlayer player, String chapterId) {
+        List<String> loreIds = UnderstoryContentManager.lorePages().entrySet().stream()
+                .filter(entry -> chapterId.equals(entry.getValue().contentOwner()))
+                .map(entry -> entry.getKey().toString())
+                .toList();
+        grantLore(player, loreIds.toArray(new String[0]));
+    }
+
+    private static void completeChapterExplorationForTest(ServerPlayer player, String chapterId) {
+        grantAllChapterLore(player, chapterId);
+        consumeChapterMaterialSourcesForTest(player, chapterId);
+    }
+
+    /** 実拾得の副作用を全件再現する代わりに、forecastが読むsource消費状態だけを個人へ入れる。 */
+    private static void consumeChapterMaterialSourcesForTest(ServerPlayer player, String chapterId) {
+        ContentDefinitions.ChapterDefinition chapter = UnderstoryContentManager.chapters().values().stream()
+                .filter(candidate -> chapterId.equals(candidate.canonicalId()))
+                .findFirst()
+                .orElseThrow();
+        Set<String> chapterItems = Set.copyOf(chapter.contentMetrics().chapterItemIds());
+        var placementData = ContentPlacementService.placementData(player.server);
+        for (var entry : UnderstoryContentManager.placements().entrySet()) {
+            ContentDefinitions.PlacementDefinition placement = entry.getValue();
+            if (!chapterId.equals(placement.contentOwner())) {
+                continue;
+            }
+            String placementId = entry.getKey().toString();
+            if (chapterItems.contains(placement.itemId())) {
+                if (com.understory.salvage.SalvageObjectData.WORLD_UNIQUE.equals(placement.layer())
+                        || com.understory.salvage.SalvageObjectData.SHARED_ORIGIN.equals(placement.layer())) {
+                    placementData.markTaken(placementId, player.getUUID(), player.serverLevel().getGameTime(),
+                            ContentPlacementService.PLACEMENT_SCHEMA_VERSION);
+                } else {
+                    placementData.markAcquired(placementId, player.getUUID(), ContentPlacementService.PLACEMENT_SCHEMA_VERSION);
+                }
+            }
+        }
+        openChapterLootChestsForTest(player, chapterId);
+    }
+
+    private static void openChapterLootChestsForTest(ServerPlayer player, String chapterId) {
+        for (var entry : UnderstoryContentManager.placements().entrySet()) {
+            ContentDefinitions.PlacementDefinition placement = entry.getValue();
+            if (chapterId.equals(placement.contentOwner()) && "loot_chest".equals(placement.type())) {
+                PlayerChapterStates.update(player, states -> states.withInteractionOpened(entry.getKey().toString(), ""));
+            }
+        }
     }
 
     private static void bindChapterForTest(ChapterProgressData progress, String chapterId, ServerPlayer binder) {

@@ -1,0 +1,20 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "lighthouse_base",
+    "offset": {
+      "x": 5,
+      "y": 54,
+      "z": -6
+    }
+  },
+  "item_id": "understory:lighthouse_keeper_keepsake",
+  "layer": "world_unique",
+  "content_owner": "chapter02_unread_harbor",
+  "flavor": "灯台で暮らした者の品々。手紙の代わりに、物が毎日を語っている。",
+  "owner_name": "灯台守",
+  "origin_type": "origin_object",
+  "discarded_location": "現実"
+}

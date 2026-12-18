@@ -1,0 +1,17 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "harbor_town_center",
+    "offset": {
+      "x": -8,
+      "y": 0,
+      "z": -4
+    }
+  },
+  "text": "（壁いっぱいに、何度も書き直された宛名の列——「三番の係船の主」「北の浜の家」「灯りの下の宿」……すべて消され、横に「宛先不明」の一字だけ）",
+  "subject": "sign_south",
+  "text_style": "normal",
+  "content_owner": "chapter02_unread_harbor"
+}

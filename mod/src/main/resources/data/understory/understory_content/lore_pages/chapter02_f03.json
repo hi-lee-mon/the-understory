@@ -1,0 +1,15 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "航海日誌①",
+    "pages": [
+      "×月×日　定期便、入港。荷下ろし済み。",
+      "×月×日　定期便、出港。次便も予定どおり。"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter02/end_record",
+  "content_owner": "chapter02_unread_harbor",
+  "canon_id": "TX-02-F03"
+}

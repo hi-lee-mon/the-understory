@@ -288,6 +288,170 @@
     "understory:chapter01/drift_beach/hollow_stagnant_dregs": {
       "category": "fragment",
       "location_id": "drift_beach:stagnant_hollow"
+    },
+    "understory:chapter02/unread_harbor/blank_name_tag_1": {
+      "category": "material",
+      "location_id": "unread_harbor:sorting_office"
+    },
+    "understory:chapter02/unread_harbor/keeper_keepsake_house": {
+      "category": "treasure",
+      "location_id": "unread_harbor:keeper_house"
+    },
+    "understory:chapter02/unread_harbor/keeper_keepsake_lighthouse": {
+      "category": "treasure",
+      "location_id": "unread_harbor:lighthouse_base"
+    },
+    "understory:chapter02/unread_harbor/paper_piece_1": {
+      "category": "material",
+      "location_id": "unread_harbor:sorting_office"
+    },
+    "understory:chapter02/unread_harbor/paper_piece_2": {
+      "category": "material",
+      "location_id": "unread_harbor:sorting_office"
+    },
+    "understory:chapter02/unread_harbor/paper_piece_3": {
+      "category": "material",
+      "location_id": "unread_harbor:sorting_office"
+    },
+    "understory:chapter02/unread_harbor/paper_piece_4": {
+      "category": "material",
+      "location_id": "unread_harbor:sorting_office"
+    },
+    "understory:chapter02/unread_harbor/paper_piece_5": {
+      "category": "material",
+      "location_id": "unread_harbor:pier_cargo_mountain"
+    },
+    "understory:chapter02/unread_harbor/paper_piece_6": {
+      "category": "material",
+      "location_id": "unread_harbor:harbor_town_center"
+    },
+    "understory:chapter02/unread_harbor/tx02_end01": {
+      "category": "kehan_cp",
+      "location_id": "unread_harbor:pier_cargo_mountain"
+    },
+    "understory:chapter02/unread_harbor/tx02_end02": {
+      "category": "kehan_cp",
+      "location_id": "unread_harbor:sorting_office"
+    },
+    "understory:chapter02/unread_harbor/tx02_end03": {
+      "category": "kehan_cp",
+      "location_id": "unread_harbor:keeper_stairs_end"
+    },
+    "understory:chapter02/unread_harbor/tx02_end04": {
+      "category": "kehan_side",
+      "location_id": "unread_harbor:harbor_warehouse"
+    },
+    "understory:chapter02/unread_harbor/tx02_f01": {
+      "category": "fragment",
+      "location_id": "unread_harbor:fog_gate"
+    },
+    "understory:chapter02/unread_harbor/tx02_f02": {
+      "category": "fragment",
+      "location_id": "unread_harbor:fog_gate"
+    },
+    "understory:chapter02/unread_harbor/tx02_f03": {
+      "category": "fragment",
+      "location_id": "unread_harbor:pier_cargo_mountain"
+    },
+    "understory:chapter02/unread_harbor/tx02_f04": {
+      "category": "fragment",
+      "location_id": "unread_harbor:pier_cargo_mountain"
+    },
+    "understory:chapter02/unread_harbor/tx02_f05": {
+      "category": "fragment",
+      "location_id": "unread_harbor:sorting_office"
+    },
+    "understory:chapter02/unread_harbor/tx02_f06": {
+      "category": "fragment",
+      "location_id": "unread_harbor:harbor_town_center"
+    },
+    "understory:chapter02/unread_harbor/tx02_f07": {
+      "category": "fragment",
+      "location_id": "unread_harbor:harbor_town_center"
+    },
+    "understory:chapter02/unread_harbor/tx02_f08": {
+      "category": "fragment",
+      "location_id": "unread_harbor:keeper_house"
+    },
+    "understory:chapter02/unread_harbor/tx02_f09": {
+      "category": "fragment",
+      "location_id": "unread_harbor:keeper_stairs_start"
+    },
+    "understory:chapter02/unread_harbor/tx02_f10a_mail_bundle": {
+      "category": "fragment",
+      "location_id": "unread_harbor:harbor_warehouse"
+    },
+    "understory:chapter02/unread_harbor/tx02_f10b_mail_bundle": {
+      "category": "fragment",
+      "location_id": "unread_harbor:offshore_islet"
+    },
+    "understory:chapter02/unread_harbor/undelivered_mail_bundle_1": {
+      "category": "material",
+      "location_id": "unread_harbor:pier_cargo_mountain"
+    },
+    "understory:chapter02/unread_harbor/undelivered_mail_bundle_2": {
+      "category": "material",
+      "location_id": "unread_harbor:pier_cargo_mountain"
+    },
+    "understory:chapter02/unread_harbor/undelivered_mail_bundle_3": {
+      "category": "material",
+      "location_id": "unread_harbor:sorting_office"
+    },
+    "understory:chapter02/unread_harbor/undelivered_mail_bundle_4": {
+      "category": "material",
+      "location_id": "unread_harbor:sorting_office"
+    },
+    "understory:chapter02/unread_harbor/undelivered_mail_bundle_5": {
+      "category": "material",
+      "location_id": "unread_harbor:harbor_warehouse"
+    },
+    "understory:chapter02/unread_harbor/unread_letter_1": {
+      "category": "material",
+      "location_id": "unread_harbor:pier_cargo_mountain"
+    },
+    "understory:chapter02/unread_harbor/unread_letter_2": {
+      "category": "material",
+      "location_id": "unread_harbor:pier_cargo_mountain"
+    },
+    "understory:chapter02/unread_harbor/unread_letter_3": {
+      "category": "material",
+      "location_id": "unread_harbor:harbor_warehouse"
+    },
+    "understory:chapter02/unread_harbor/unread_letter_4": {
+      "category": "material",
+      "location_id": "unread_harbor:harbor_warehouse"
+    },
+    "understory:chapter02/unread_harbor/unread_letter_5": {
+      "category": "material",
+      "location_id": "unread_harbor:sorting_office"
+    },
+    "understory:chapter02/unread_harbor/unread_letter_6": {
+      "category": "material",
+      "location_id": "unread_harbor:sorting_office"
+    },
+    "understory:chapter02/unread_harbor/unread_letter_7": {
+      "category": "material",
+      "location_id": "unread_harbor:harbor_town_center"
+    },
+    "understory:chapter02/unread_harbor/unread_letter_8": {
+      "category": "material",
+      "location_id": "unread_harbor:keeper_house"
+    },
+    "understory:chapter02/unread_harbor/unread_voyage_log_1": {
+      "category": "material",
+      "location_id": "unread_harbor:pier_cargo_mountain"
+    },
+    "understory:chapter02/unread_harbor/unread_voyage_log_2": {
+      "category": "material",
+      "location_id": "unread_harbor:pier_cargo_mountain"
+    },
+    "understory:chapter02/unread_harbor/unread_voyage_log_3": {
+      "category": "material",
+      "location_id": "unread_harbor:ship_boarding_point"
+    },
+    "understory:chapter02/unread_harbor/unread_voyage_log_4": {
+      "category": "material",
+      "location_id": "unread_harbor:ship_boarding_point"
     }
   }
 }

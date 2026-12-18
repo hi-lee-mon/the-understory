@@ -1,0 +1,14 @@
+{
+  "salvage_item_id": "minecraft:written_book",
+  "origin_flag": false,
+  "page_data": {
+    "title": "住民の手紙②",
+    "pages": [
+      "父上へ。今日、港を発ちます。届いた手紙は、帰ってから読みます。帰ったら、また書きます。（「また」の字だけ、二度書かれている）"
+    ],
+    "page_type": "lore_fragment"
+  },
+  "bind_target": "understory:chapter02/end_record",
+  "content_owner": "chapter02_unread_harbor",
+  "canon_id": "TX-02-F07"
+}

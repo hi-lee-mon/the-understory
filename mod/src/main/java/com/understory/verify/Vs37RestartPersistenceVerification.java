@@ -67,6 +67,7 @@ public final class Vs37RestartPersistenceVerification {
     private static final String PERSONAL_INSTANCE_LEGACY_PLACEMENT = TheUnderstory.MODID + ":chapter01/moon_forest/end2";
     private static final String PLAYER_NOMI_KEY = TheUnderstory.MODID + ":player_nomi";
     private static final String ATTACHMENTS_KEY = "neoforge:attachments";
+    private static final String CHAPTER02_RESTART_CHEST = TheUnderstory.MODID + ":chapter02/unread_harbor/cargo_mountain_maze_chest";
     private static final long DISCARD_POS = net.minecraft.core.BlockPos.asLong(101, 64, -203);
     private static final long COMMUNAL_POS = net.minecraft.core.BlockPos.asLong(117, 64, -211);
 
@@ -244,6 +245,10 @@ public final class Vs37RestartPersistenceVerification {
         data.clearOwnerRecords(DELIVERY_OWNER_UUID);
         data.put(deliveryFixture(server, "vs37_delivery_active", 9101, OriginDeliveryData.STATUS_MATERIALIZED, 2, "再起動後の紙"));
         data.put(deliveryFixture(server, "vs37_delivery_returned", 9102, OriginDeliveryData.STATUS_RETURNED_TO_OWNER, 3, "戻った紙"));
+        OriginDeliveryData.DeliveryRecord undelivered = deliveryFixture(
+                server, "vs37_delivery_undelivered", 9103, OriginDeliveryData.STATUS_UNDELIVERED, 1, "まだ届かない紙");
+        undelivered.destination = "chapter02_unread_harbor/town_mailbox_1";
+        data.put(undelivered);
         data.degradeMemory("vs37_delivery_active", 1);
     }
 
@@ -277,6 +282,7 @@ public final class Vs37RestartPersistenceVerification {
         OriginDeliveryData data = OriginDeliveryService.deliveryData(server);
         OriginDeliveryData.DeliveryRecord active = data.record("vs37_delivery_active").orElse(null);
         OriginDeliveryData.DeliveryRecord returned = data.record("vs37_delivery_returned").orElse(null);
+        OriginDeliveryData.DeliveryRecord undelivered = data.record("vs37_delivery_undelivered").orElse(null);
         check.expect(active != null
                         && "minecraft:paper".equals(active.itemId)
                         && "再起動後の紙".equals(active.customName)
@@ -299,6 +305,15 @@ public final class Vs37RestartPersistenceVerification {
                         && returned.activeMemoryCount == 0
                         && returned.custodyCount == 3,
                 "由来物配達custody行はcompact archiveのまま再起動をまたぐ");
+        check.expect(undelivered != null
+                        && OriginDeliveryData.STATUS_UNDELIVERED.equals(undelivered.status)
+                        && "chapter02_unread_harbor/town_mailbox_1".equals(undelivered.destination)
+                        && "まだ届かない紙".equals(undelivered.customName)
+                        && !undelivered.itemTag.isEmpty()
+                        && undelivered.memoryCount == 1
+                        && undelivered.activeMemoryCount == 1
+                        && !undelivered.hasPosition,
+                "章アフィニティ宛のundelivered行はencoded destinationとsnapshotを保ったまま再起動をまたぐ");
         try {
             Path path = server.getWorldPath(LevelResource.ROOT).resolve("data").resolve(OriginDeliveryData.DATA_NAME + ".dat");
             CompoundTag root = NbtIo.readCompressed(path, NbtAccounter.unlimitedHeap());
@@ -417,6 +432,8 @@ public final class Vs37RestartPersistenceVerification {
                         "understory:vs32_loot_chest_shrine", new PlayerChapter01State.ChestRecord(true, "understory:moon_dew"),
                         "understory:chapter01/moonlit_islet/loot_chest_shrine", new PlayerChapter01State.ChestRecord(false, "understory:moon_crystal")),
                 com.understory.save.UnknownTagFields.of(legacyChapterUnknown)));
+        player.setData(UnderstoryAttachments.PLAYER_CHAPTER_STATES.get(), PlayerChapterStates.EMPTY
+                .withInteractionOpened(CHAPTER02_RESTART_CHEST, "understory:unread_letter"));
         player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), new PlayerDiscards(
                 3, false, 0, 0, java.util.Set.of(), java.util.List.of(), java.util.Map.of(), java.util.Set.of(),
                 java.util.Set.of(
@@ -597,6 +614,12 @@ public final class Vs37RestartPersistenceVerification {
         check.expect(!migrationPlayer.hasData(UnderstoryAttachments.PLAYER_CHAPTER01.get())
                         && PlayerChapterStates.get(migrationPlayer).interactions().size() == 1,
                 "player_chapter01 migration後は旧attachmentを除去し再読込しても二重化しない");
+
+        PlayerChapterStates persistedChapterStates = PlayerChapterStates.fromTag(
+                attachments.getCompound(TheUnderstory.MODID + ":player_chapter_states"));
+        PlayerChapterStates.InteractionRecord chapter02Chest = persistedChapterStates.interaction(CHAPTER02_RESTART_CHEST);
+        check.expect(chapter02Chest.opened() && "understory:unread_letter".equals(chapter02Chest.firstItem()),
+                "player_chapter_statesのloot開封状態と初回報酬が再起動後も残る");
 
         PlayerDiscards discards = PlayerDiscards.CODEC.parse(NbtOps.INSTANCE,
                         attachments.getCompound(TheUnderstory.MODID + ":player_discards"))

@@ -415,6 +415,94 @@
         "z": -156
       },
       "scale_band": "S"
+    },
+    {
+      "name": "warehouse_rear_personal_display",
+      "position": {
+        "x": 438,
+        "y": 67,
+        "z": -172
+      },
+      "kind": "detail",
+      "sequence": 0,
+      "scale_band": "S"
+    },
+    {
+      "name": "cargo_personal_display",
+      "position": {
+        "x": 433,
+        "y": 66,
+        "z": -120
+      },
+      "kind": "detail",
+      "sequence": 0,
+      "scale_band": "S"
+    },
+    {
+      "name": "town_mailbox_1",
+      "position": {
+        "x": 470,
+        "y": 68,
+        "z": -160
+      },
+      "kind": "detail",
+      "sequence": 0,
+      "scale_band": "S"
+    },
+    {
+      "name": "town_mailbox_2",
+      "position": {
+        "x": 481,
+        "y": 68,
+        "z": -161
+      },
+      "kind": "detail",
+      "sequence": 0,
+      "scale_band": "S"
+    },
+    {
+      "name": "town_mailbox_3",
+      "position": {
+        "x": 496,
+        "y": 68,
+        "z": -148
+      },
+      "kind": "detail",
+      "sequence": 0,
+      "scale_band": "S"
+    },
+    {
+      "name": "town_mailbox_4",
+      "position": {
+        "x": 504,
+        "y": 68,
+        "z": -151
+      },
+      "kind": "detail",
+      "sequence": 0,
+      "scale_band": "S"
+    },
+    {
+      "name": "town_mailbox_5",
+      "position": {
+        "x": 468,
+        "y": 68,
+        "z": -149
+      },
+      "kind": "detail",
+      "sequence": 0,
+      "scale_band": "S"
+    },
+    {
+      "name": "town_mailbox_6",
+      "position": {
+        "x": 503,
+        "y": 68,
+        "z": -160
+      },
+      "kind": "detail",
+      "sequence": 0,
+      "scale_band": "S"
     }
   ],
   "regions": [

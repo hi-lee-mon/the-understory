@@ -6,6 +6,7 @@ import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.PlacementIndex;
 import com.understory.content.TestPlacementActivation;
 import com.understory.content.UnderstoryContentManager;
+import com.understory.chapter.ChapterGateService;
 import com.understory.persistence.PersistentEntityLifecycleService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -82,6 +83,9 @@ public final class ContentPlacementService {
 
     public static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
         processPending(event.getServer());
+        if (event.getServer().getTickCount() % 20 == 0) {
+            processGateWaiting(event.getServer());
+        }
         PersistentEntityLifecycleService.processDeferred(event.getServer());
     }
 
@@ -89,6 +93,7 @@ public final class ContentPlacementService {
         synchronized (PENDING) {
             PENDING.clear();
         }
+        GATE_WAITING.remove(event.getServer());
         PersistentEntityLifecycleService.clearServer(event.getServer());
         com.understory.village.VillageNpcService.clearRuntimeState(event.getServer());
     }
@@ -132,6 +137,10 @@ public final class ContentPlacementService {
                     continue;
                 }
                 Position pos = resolved.get();
+                if (isGateSuppressed(level, placement, pos)) {
+                    GATE_WAITING.computeIfAbsent(server, unused -> new java.util.HashSet<>()).add(placementId);
+                    continue;
+                }
                 if (com.understory.village.EdgeResidentVisitService.isVisitorPlacement(placement)) {
                     // 訪問客だけはchunk読込の冪等化でも出現遮断（眼前pop-in回避）を通す。
                     com.understory.village.EdgeResidentVisitService.ensureVisitor(level);
@@ -187,13 +196,64 @@ public final class ContentPlacementService {
     }
 
     private static final Map<PendingKey, Set<String>> PENDING = new java.util.HashMap<>();
+    private static final Map<MinecraftServer, Set<String>> GATE_WAITING = new java.util.HashMap<>();
 
     /** 検証・後続の動的生成からも使える実体化処理。戻り値は新規実体化・既存再利用・deferred受付のいずれかが起きたか。 */
     public static boolean materialize(ServerLevel level, String placementId, PlacementDefinition placement, Position pos) {
-        if (!shouldHandle(level, placement)) {
+        if (!shouldHandle(level, placement) || isGateSuppressed(level, placement, pos)) {
             return false;
         }
         return materialize(level, placementId, placement, pos, salvageSearchArea(pos), pos);
+    }
+
+    private static boolean isGateSuppressed(ServerLevel level, PlacementDefinition placement, Position pos) {
+        if ("structure".equals(placement.type())) {
+            return false;
+        }
+        return ChapterGateService.isContentSuppressed(level.getServer(), placement.contentOwner(), pos);
+    }
+
+    /** locked中に読込済だった配置を、共有結末recordのunlock後に再入場なしでactivateする。 */
+    /** VS-54がtick待ちなしで同じunlock経路を検証するための入口。 */
+    public static void processGateWaitingForVerification(MinecraftServer server) {
+        processGateWaiting(server);
+    }
+
+    private static void processGateWaiting(MinecraftServer server) {
+        Set<String> waiting = GATE_WAITING.get(server);
+        if (waiting == null || waiting.isEmpty()) {
+            return;
+        }
+        for (String placementId : java.util.List.copyOf(waiting)) {
+            PlacementDefinition placement = UnderstoryContentManager.placements().get(ResourceLocation.parse(placementId));
+            if (placement == null) {
+                waiting.remove(placementId);
+                continue;
+            }
+            Optional<Position> resolved = resolvePosition(placement);
+            if (resolved.isEmpty()) {
+                waiting.remove(placementId);
+                continue;
+            }
+            ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.DIMENSION,
+                    ResourceLocation.parse(placement.dimension())));
+            if (level == null) {
+                continue;
+            }
+            Position pos = resolved.get();
+            if (!isGateSuppressed(level, placement, pos)) {
+                // unlock時点で読めているchunkだけ即時activateする。いったんunloadされた配置は、
+                // 次回chunk load時に通常経路が同じ判定を通すので、ここで強制生成しない。
+                if (level.hasChunk(pos.x() >> 4, pos.z() >> 4)) {
+                    queueMaterialization(level, placementId, new ChunkPos(pos.x() >> 4, pos.z() >> 4));
+                }
+                waiting.remove(placementId);
+            }
+        }
+        if (waiting.isEmpty()) {
+            GATE_WAITING.remove(server);
+        }
     }
 
     private static boolean materialize(
@@ -464,10 +524,11 @@ public final class ContentPlacementService {
         for (PlacementIndex.IndexedPlacement indexed : UnderstoryContentManager.placementIndex()
                 .nearHorizontally(dimension, center.getX(), center.getZ(), horizontalRadius)) {
             PlacementDefinition candidate = indexed.definition();
-            if (!"environment_text".equals(candidate.type()) || !shouldHandle(level, candidate)) {
+            Position pos = indexed.position();
+            if (!"environment_text".equals(candidate.type()) || !shouldHandle(level, candidate)
+                    || isGateSuppressed(level, candidate, pos)) {
                 continue;
             }
-            Position pos = indexed.position();
             if (Math.abs(pos.x() - center.getX()) <= horizontalRadius
                     && Math.abs(pos.z() - center.getZ()) <= horizontalRadius
                     && Math.abs(pos.y() - center.getY()) <= horizontalRadius + 4) {
@@ -479,9 +540,17 @@ public final class ContentPlacementService {
     /** VS-23：個別層抽選へ接続する宝箱。中身はブロックへ置かず、開封者ごとに都度生成する。 */
     private static boolean materializeLootChest(ServerLevel level, String placementId, Position pos, ContentPlacementData state) {
         if (state.isMaterialized(placementId)) {
-            return true;
+            Optional<Long> savedPosition = state.materializedPosition(placementId);
+            if (savedPosition.isPresent() && level.getBlockState(BlockPos.of(savedPosition.get())).is(net.minecraft.world.level.block.Blocks.CHEST)) {
+                return true;
+            }
+            // 構造物の後発実体化や手動破壊で chest block だけ欠けたときは、台帳済みでもcanonical配置へ修復する。
+            // 中身はブロックへ置かず開封者ごとの個別層なので、修復で他人の取得済み戦利品が復活することはない。
         }
-        BlockPos chestPos = seatLootChestPosition(level, new BlockPos(pos.x(), pos.y() + 1, pos.z()));
+        BlockPos intended = state.materializedPosition(placementId)
+                .map(BlockPos::of)
+                .orElseGet(() -> new BlockPos(pos.x(), pos.y() + 1, pos.z()));
+        BlockPos chestPos = seatLootChestPosition(level, intended);
         level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
         state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, chestPos.asLong());
         return true;

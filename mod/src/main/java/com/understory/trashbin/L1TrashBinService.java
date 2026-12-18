@@ -332,7 +332,7 @@ public final class L1TrashBinService {
         };
     }
 
-    /** docs/23 §6 の章アフィニティの最小分類。実配置は後続スコープなので、記録用の届き先だけを安定して付ける。 */
+    /** docs/23 §6 の章アフィニティ分類。記録と実配達が同じrules JSONを見るよう、分類だけをここで一本化する。 */
     public static String chapterAffinity(ItemStack stack, DiscardSiteService.DiscardObjectKind kind) {
         if (kind == DiscardSiteService.DiscardObjectKind.OVERSIZED) {
             return "draft_seat";
@@ -346,14 +346,9 @@ public final class L1TrashBinService {
         if (kind == DiscardSiteService.DiscardObjectKind.GARBAGE) {
             return "";
         }
-        if (stack.is(Items.PAPER)
-                || stack.is(Items.BOOK)
-                || stack.is(Items.WRITABLE_BOOK)
-                || stack.is(Items.WRITTEN_BOOK)
-                || stack.is(Items.NAME_TAG)
-                || stack.is(Items.MAP)
-                || stack.is(Items.FILLED_MAP)) {
-            return "chapter02_unread_harbor";
+        var affinityRule = com.understory.discard.ChapterAffinityService.ruleFor(stack);
+        if (affinityRule.isPresent()) {
+            return affinityRule.orElseThrow().chapter();
         }
         if (stack.is(ItemTags.SAPLINGS)
                 || stack.is(ItemTags.FLOWERS)

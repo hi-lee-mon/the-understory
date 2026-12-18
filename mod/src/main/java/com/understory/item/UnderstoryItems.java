@@ -238,6 +238,25 @@ public final class UnderstoryItems {
             new Item.Properties().stacksTo(1).rarity(Rarity.RARE)
                     .jukeboxPlayable(com.understory.sound.UnderstorySoundEvents.HARVEST_SONG));
 
+    /** C2-03：第2章の手紙・記録素材。実物の用途は拾得鍛錬とboss報酬側で育てる。 */
+    public static final DeferredItem<Item> UNREAD_LETTER = ITEMS.registerItem(
+            "unread_letter", Item::new, new Item.Properties().stacksTo(16));
+
+    public static final DeferredItem<Item> DELIVERED_LETTER = ITEMS.registerItem(
+            "delivered_letter", Item::new, new Item.Properties().stacksTo(8).rarity(Rarity.RARE));
+
+    public static final DeferredItem<Item> UNREAD_VOYAGE_LOG = ITEMS.registerItem(
+            "unread_voyage_log", Item::new, new Item.Properties().stacksTo(16));
+
+    public static final DeferredItem<Item> UNDELIVERED_MAIL_BUNDLE = ITEMS.registerItem(
+            "undelivered_mail_bundle", Item::new, new Item.Properties().stacksTo(8));
+
+    public static final DeferredItem<Item> UNANSWERED_LETTER = ITEMS.registerItem(
+            "unanswered_letter", Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+
+    public static final DeferredItem<Item> LIGHTHOUSE_KEEPER_KEEPSAKE = ITEMS.registerItem(
+            "lighthouse_keeper_keepsake", Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+
     /** S2-01：N-GEAR-011。現実側で縁の地・異物を指す序盤の案内器。 */
     public static final DeferredItem<EdgeCompassItem> EDGE_COMPASS = ITEMS.registerItem(
             "edge_compass",

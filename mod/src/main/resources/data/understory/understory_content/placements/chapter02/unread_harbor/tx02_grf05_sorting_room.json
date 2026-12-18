@@ -1,0 +1,17 @@
+{
+  "type": "environment_text",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "sorting_office",
+    "offset": {
+      "x": -5,
+      "y": 0,
+      "z": -3
+    }
+  },
+  "text": "配達はした。読まなかったのは向こうだ",
+  "subject": "sign_north",
+  "text_style": "faded",
+  "content_owner": "chapter02_unread_harbor"
+}

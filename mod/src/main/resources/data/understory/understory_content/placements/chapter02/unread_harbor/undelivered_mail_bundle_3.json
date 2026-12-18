@@ -1,0 +1,19 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "sorting_office",
+    "offset": {
+      "x": -11,
+      "y": 2,
+      "z": -4
+    }
+  },
+  "item_id": "understory:undelivered_mail_bundle",
+  "layer": "personal_instance",
+  "content_owner": "chapter02_unread_harbor",
+  "origin_type": "origin_object",
+  "discarded_location": "現実",
+  "flavor": "紐で束ねられたまま届かなかった百通。宛名は全部、別の誰かだ。"
+}

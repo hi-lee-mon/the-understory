@@ -899,6 +899,8 @@ def validate_harbor_route_clearance(templates):
     placements = {}
     for path in sorted((content_root / "placements/chapter02/unread_harbor").glob("harbor_*.json")):
         placement = json.loads(path.read_text())
+        if placement.get("type") != "structure":
+            continue
         placements[placement["subject"]] = placement
 
     problems = []
@@ -937,6 +939,8 @@ def validate_harbor_piece_overlaps(templates):
     placements = {}
     for path in sorted((content_root / "placements/chapter02/unread_harbor").glob("harbor_*.json")):
         placement = json.loads(path.read_text())
+        if placement.get("type") != "structure":
+            continue
         placements[placement["subject"]] = placement
 
     worlds = {}

@@ -61,5 +61,11 @@
   "item.understory.letter_bundle": "Bundle of Letters",
   "item.understory.single_shoe": "Single Shoe",
   "item.understory.small_keepsake_box": "Small Keepsake Box",
-  "item.understory.stagnant_dregs": "Stagnant Dregs"
+  "item.understory.stagnant_dregs": "Stagnant Dregs",
+  "item.understory.unread_letter": "Unread Letter",
+  "item.understory.delivered_letter": "Delivered Letter",
+  "item.understory.unread_voyage_log": "Unread Voyage Log",
+  "item.understory.undelivered_mail_bundle": "Undelivered Mail Bundle",
+  "item.understory.unanswered_letter": "Unanswered Letter",
+  "item.understory.lighthouse_keeper_keepsake": "Lighthouse Keeper's Keepsake"
 }

@@ -1,0 +1,19 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "pier_cargo_mountain",
+    "offset": {
+      "x": -10,
+      "y": 1,
+      "z": -3
+    }
+  },
+  "item_id": "understory:paper_piece",
+  "layer": "personal_instance",
+  "content_owner": "chapter02_unread_harbor",
+  "origin_type": "origin_object",
+  "discarded_location": "現実",
+  "flavor": "読まれなかった文字の破片。何が書かれていたかは、もう分からない。"
+}

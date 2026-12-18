@@ -11,6 +11,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.UUIDUtil;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -502,21 +503,23 @@ public final class ContentDefinitions {
             List<LootSlot> junkPool,
             int junkSlotMin,
             int junkSlotMax) {
-        public record LootSlot(String item, int minCount, int maxCount, int weight) {
+        public record LootSlot(String item, int minCount, int maxCount, int weight, String flavor) {
             public static final Codec<LootSlot> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     Codec.STRING.fieldOf("item").forGetter(LootSlot::item),
                     Codec.INT.optionalFieldOf("min_count", 1).forGetter(LootSlot::minCount),
                     Codec.INT.optionalFieldOf("max_count", 1).forGetter(LootSlot::maxCount),
-                    Codec.INT.optionalFieldOf("weight", 1).forGetter(LootSlot::weight)
+                    Codec.INT.optionalFieldOf("weight", 1).forGetter(LootSlot::weight),
+                    Codec.STRING.optionalFieldOf("flavor", "").forGetter(LootSlot::flavor)
             ).apply(instance, LootSlot::new));
         }
 
-        public record RareEntry(String item, int count, int weight, String tier) {
+        public record RareEntry(String item, int count, int weight, String tier, String flavor) {
             public static final Codec<RareEntry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                     Codec.STRING.fieldOf("item").forGetter(RareEntry::item),
                     Codec.INT.optionalFieldOf("count", 1).forGetter(RareEntry::count),
                     Codec.INT.fieldOf("weight").forGetter(RareEntry::weight),
-                    Codec.STRING.fieldOf("tier").forGetter(RareEntry::tier)
+                    Codec.STRING.fieldOf("tier").forGetter(RareEntry::tier),
+                    Codec.STRING.optionalFieldOf("flavor", "").forGetter(RareEntry::flavor)
             ).apply(instance, RareEntry::new));
         }
 
@@ -535,5 +538,62 @@ public final class ContentDefinitions {
                 Codec.INT.optionalFieldOf("junk_slot_min", 1).forGetter(LootTableDefinition::junkSlotMin),
                 Codec.INT.optionalFieldOf("junk_slot_max", 2).forGetter(LootTableDefinition::junkSlotMax)
         ).apply(instance, LootTableDefinition::new));
+    }
+/**
+     * C2-03：章アフィニティ配達の静的ルール。item/tag一致からdestinationを引き、
+     * destination側の重み付きslotとアンカーでcanonical着弾位置を決める。
+     */
+    public record ChapterAffinityRulesDefinition(
+            int schemaVersion,
+            List<AffinityRule> rules,
+            Map<String, AffinityDestination> destinations) {
+        public record AffinityRule(String id, int priority, AffinityMatch match, String chapter, String destination) {
+            public static final Codec<AffinityRule> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.STRING.fieldOf("id").forGetter(AffinityRule::id),
+                    Codec.INT.optionalFieldOf("priority", 0).forGetter(AffinityRule::priority),
+                    AffinityMatch.CODEC.fieldOf("match").forGetter(AffinityRule::match),
+                    Codec.STRING.fieldOf("chapter").forGetter(AffinityRule::chapter),
+                    Codec.STRING.fieldOf("destination").forGetter(AffinityRule::destination)
+            ).apply(instance, AffinityRule::new));
+        }
+
+        public record AffinityMatch(List<String> itemIds, List<String> itemTags) {
+            public static final Codec<AffinityMatch> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.STRING.listOf().optionalFieldOf("item_ids", List.of()).forGetter(AffinityMatch::itemIds),
+                    Codec.STRING.listOf().optionalFieldOf("item_tags", List.of()).forGetter(AffinityMatch::itemTags)
+            ).apply(instance, AffinityMatch::new));
+        }
+
+        public record AffinityDestination(String reef, String fallback, boolean deferUntilChunkLoad, List<AffinitySlot> slots) {
+            public static final Codec<AffinityDestination> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.STRING.fieldOf("reef").forGetter(AffinityDestination::reef),
+                    Codec.STRING.optionalFieldOf("fallback", "path_corner").forGetter(AffinityDestination::fallback),
+                    Codec.BOOL.optionalFieldOf("defer_until_chunk_load", false).forGetter(AffinityDestination::deferUntilChunkLoad),
+                    AffinitySlot.CODEC.listOf().fieldOf("slots").forGetter(AffinityDestination::slots)
+            ).apply(instance, AffinityDestination::new));
+        }
+
+        public record AffinitySlot(
+                String id,
+                String anchor,
+                int weight,
+                int capacityPerOwner,
+                int maxPerOwner,
+                boolean guaranteeFirst) {
+            public static final Codec<AffinitySlot> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                    Codec.STRING.fieldOf("id").forGetter(AffinitySlot::id),
+                    Codec.STRING.fieldOf("anchor").forGetter(AffinitySlot::anchor),
+                    Codec.INT.optionalFieldOf("weight", 1).forGetter(AffinitySlot::weight),
+                    Codec.INT.optionalFieldOf("capacity_per_owner", 0).forGetter(AffinitySlot::capacityPerOwner),
+                    Codec.INT.optionalFieldOf("max_per_owner", 0).forGetter(AffinitySlot::maxPerOwner),
+                    Codec.BOOL.optionalFieldOf("guarantee_first", false).forGetter(AffinitySlot::guaranteeFirst)
+            ).apply(instance, AffinitySlot::new));
+        }
+
+        public static final Codec<ChapterAffinityRulesDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.INT.fieldOf("schema_version").forGetter(ChapterAffinityRulesDefinition::schemaVersion),
+                AffinityRule.CODEC.listOf().fieldOf("rules").forGetter(ChapterAffinityRulesDefinition::rules),
+                Codec.unboundedMap(Codec.STRING, AffinityDestination.CODEC).fieldOf("destinations").forGetter(ChapterAffinityRulesDefinition::destinations)
+        ).apply(instance, ChapterAffinityRulesDefinition::new));
     }
 }

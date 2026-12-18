@@ -28,14 +28,22 @@
   },
   "effects": [],
   "content_metrics": {
-    "chapter_item_ids": []
+    "chapter_item_ids": [
+      "understory:unread_letter",
+      "understory:delivered_letter",
+      "understory:unread_voyage_log",
+      "understory:undelivered_mail_bundle",
+      "understory:paper_piece",
+      "understory:blank_name_tag"
+    ]
   },
   "verification": {
     "suites": [
-      "vs53"
+      "vs53",
+      "vs54"
     ],
     "fixtures": [],
     "measurement_trigger_files": [],
-    "notes": "planned shell; C2-02で構造とgate foundationのみを実装。gameplay/contentは後続章Issueで実装"
+    "notes": "planned shell; C2-02で構造とgate foundation、C2-03で配置/配達を実装。boss/開封/結末は後続章Issueで実装"
   }
 }

@@ -1,0 +1,19 @@
+{
+  "type": "salvage_object",
+  "dimension": "understory:the_understory",
+  "anchor": {
+    "reef": "understory:unread_harbor",
+    "name": "harbor_town_center",
+    "offset": {
+      "x": -7,
+      "y": 1,
+      "z": 9
+    }
+  },
+  "item_id": "understory:unread_letter",
+  "layer": "personal_instance",
+  "content_owner": "chapter02_unread_harbor",
+  "origin_type": "origin_object",
+  "discarded_location": "現実",
+  "flavor": "封は切られていない。差出人の名は読めるが、宛名の端が水で滲んでいる。"
+}

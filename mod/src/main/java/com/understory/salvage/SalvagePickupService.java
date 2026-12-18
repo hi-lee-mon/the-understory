@@ -40,6 +40,10 @@ public final class SalvagePickupService {
         if (entity.placementId().isEmpty() || entity.isRemoved()) {
             return false;
         }
+        if (isChapterGateLocked(player, entity)) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal("この港の手紙は、まだ読めない"));
+            return false;
+        }
         if (com.understory.encounter.MolderMassService.isPickupLocked(player.server, entity.placementId())
                 || com.understory.encounter.MoonlitTrialService.isPickupLocked(player.server, entity.placementId())) {
             return false;
@@ -170,6 +174,19 @@ public final class SalvagePickupService {
                     player.serverLevel(), retireArea, retireCenter, entity.placementId(), entity.targetUuid());
         }
         return true;
+    }
+
+    private static boolean isChapterGateLocked(ServerPlayer player, SalvageObjectEntity entity) {
+        PlacementDefinition placement = placementDefinition(entity);
+        if (placement == null) {
+            return com.understory.discard.OriginDeliveryService.isChapterGateSuppressed(player.server, entity.placementId());
+        }
+        if ("structure".equals(placement.type())) {
+            return false;
+        }
+        return ContentPlacementService.resolvePosition(placement)
+                .map(pos -> com.understory.chapter.ChapterGateService.isContentSuppressed(player.server, placement.contentOwner(), pos))
+                .orElse(false);
     }
 
     private static PlacementDefinition placementDefinition(SalvageObjectEntity entity) {
