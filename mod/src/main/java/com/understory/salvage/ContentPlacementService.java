@@ -436,6 +436,8 @@ public final class ContentPlacementService {
         BlockPos built;
         if (kind.startsWith("moon_")) {
             built = com.understory.village.MoonForestStructureBuilder.build(level, blockPos(pos), kind);
+        } else if (com.understory.village.HarborStructureBuilder.supports(kind)) {
+            built = com.understory.village.HarborStructureBuilder.build(level, blockPos(pos), kind);
         } else if (com.understory.village.TemplateStructureBuilder.supports(kind)) {
             built = com.understory.village.TemplateStructureBuilder.build(level, blockPos(pos), kind);
         } else {
