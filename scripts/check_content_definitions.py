@@ -73,6 +73,10 @@ PLACEMENT_KEYS = {
     "target_uuid", "owner_uuid", "owner_name", "discarded_location", "origin_type", "flavor",
     "text", "subject", "text_style", "verification_id", "verification_only", "content_owner", "loot_table", "detour",
 }
+AFFINITY_RULE_KEYS = {"id", "priority", "match", "chapter", "destination"}
+AFFINITY_MATCH_KEYS = {"item_ids", "item_tags"}
+AFFINITY_DESTINATION_KEYS = {"reef", "fallback", "defer_until_chunk_load", "slots"}
+AFFINITY_SLOT_KEYS = {"id", "anchor", "weight", "capacity_per_owner", "max_per_owner", "guarantee_first"}
 DYNAMIC_STATE_KEYS = {
     "acquired", "acquired_lore_ids", "completed", "opened", "opened_once", "report_issued",
     "rescued", "ending", "selected_choice", "player_uuid", "owner_uuid_state",
@@ -1099,6 +1103,150 @@ def validate_test_chapters(test_chapters, chapters, reefs, merged_lore, placemen
     validate_chapters(test_chapters, reefs, merged_lore, placements, mob_stats, contract, registered_items, errors, test_override=True)
 
 
+
+
+def validate_reef_layouts(reefs, errors: list[str]) -> None:
+    root_keys = {
+        "chapter_id", "reef_type", "generation_status", "center", "scale_band",
+        "anchors", "regions", "allocation_regions", "relations", "connections", "spaces", "terrain",
+    }
+    anchor_keys = {"name", "kind", "sequence", "position", "scale_band"}
+    position_keys = {"x", "y", "z"}
+    for rid, (path, data) in sorted(reefs.items()):
+        label = f"reef_layout/{rid}"
+        if not isinstance(data, dict):
+            errors.append(f"{label}: JSON objectではありません")
+            continue
+        unknown_keys(data, root_keys, label, errors)
+        require_keys(data, {"chapter_id", "reef_type", "generation_status", "center", "scale_band"}, label, errors)
+        anchors = data.get("anchors", [])
+        if not isinstance(anchors, list):
+            errors.append(f"{label}: anchorsは配列が必要です")
+            continue
+        names = set()
+        for index, anchor in enumerate(anchors):
+            anchor_label = f"{label}/anchors[{index}]"
+            if not isinstance(anchor, dict):
+                errors.append(f"{anchor_label}: objectが必要です")
+                continue
+            unknown_keys(anchor, anchor_keys, anchor_label, errors)
+            require_keys(anchor, anchor_keys, anchor_label, errors)
+            name = anchor.get("name")
+            if not isinstance(name, str) or not name or name in names:
+                errors.append(f"{anchor_label}: nameが空または重複しています: {name}")
+            names.add(name)
+            position = anchor.get("position")
+            if not isinstance(position, dict):
+                errors.append(f"{anchor_label}/position: objectが必要です")
+                continue
+            unknown_keys(position, position_keys, anchor_label + "/position", errors)
+            require_keys(position, position_keys, anchor_label + "/position", errors)
+            for axis in ("x", "y", "z"):
+                if not isinstance(position.get(axis), int) or isinstance(position.get(axis), bool):
+                    errors.append(f"{anchor_label}/position: {axis}は整数が必要です")
+
+
+def validate_chapter_affinity_rules(content_root: Path, chapters, reefs, registered_items: set[str], errors: list[str]) -> None:
+    path = content_root / "chapter_affinity_rules.json"
+    data = read_json(path, errors, "chapter_affinity_rules")
+    if not isinstance(data, dict):
+        errors.append("chapter_affinity_rules: JSON objectが必要です")
+        return
+    unknown_keys(data, {"schema_version", "rules", "destinations"}, "chapter_affinity_rules", errors)
+    if data.get("schema_version") != 1:
+        errors.append("chapter_affinity_rules: schema_versionは1が必要です")
+    rules = data.get("rules")
+    destinations = data.get("destinations")
+    if not isinstance(rules, list) or not rules:
+        errors.append("chapter_affinity_rules: rules配列が必要です")
+        rules = []
+    if not isinstance(destinations, dict) or not destinations:
+        errors.append("chapter_affinity_rules: destinations objectが必要です")
+        destinations = {}
+    chapter_ids = {row.get("canonical_id") for _, row in chapters.values() if isinstance(row, dict)}
+    rule_ids = set()
+    for index, rule in enumerate(rules):
+        label = f"chapter_affinity_rules/rules[{index}]"
+        if not isinstance(rule, dict):
+            errors.append(f"{label}: objectが必要です")
+            continue
+        unknown_keys(rule, AFFINITY_RULE_KEYS, label, errors)
+        require_keys(rule, {"id", "match", "chapter", "destination"}, label, errors)
+        rule_id = rule.get("id")
+        if not isinstance(rule_id, str) or not rule_id:
+            errors.append(f"{label}: idが必要です")
+        elif rule_id in rule_ids:
+            errors.append(f"{label}: idが重複しています: {rule_id}")
+        rule_ids.add(rule_id)
+        if not isinstance(rule.get("priority", 0), int):
+            errors.append(f"{label}: priorityは整数が必要です")
+        if rule.get("chapter") not in chapter_ids:
+            errors.append(f"{label}: chapterを解決できません: {rule.get('chapter')}")
+        if rule.get("destination") not in destinations:
+            errors.append(f"{label}: destinationを解決できません: {rule.get('destination')}")
+        match = rule.get("match")
+        if not isinstance(match, dict):
+            errors.append(f"{label}/match: objectが必要です")
+            continue
+        unknown_keys(match, AFFINITY_MATCH_KEYS, label + "/match", errors)
+        item_ids = match.get("item_ids", [])
+        item_tags = match.get("item_tags", [])
+        if not isinstance(item_ids, list) or not isinstance(item_tags, list) or not (item_ids or item_tags):
+            errors.append(f"{label}/match: item_idsかitem_tagsが必要です")
+            continue
+        for item_id in item_ids:
+            if not item_exists(item_id, registered_items):
+                errors.append(f"{label}/match: item_idを解決できません: {item_id}")
+        for item_tag in item_tags:
+            if not valid_resource(item_tag):
+                errors.append(f"{label}/match: item_tagがResourceLocationではありません: {item_tag}")
+    for destination_id, destination in destinations.items():
+        label = f"chapter_affinity_rules/destinations/{destination_id}"
+        if not isinstance(destination, dict):
+            errors.append(f"{label}: objectが必要です")
+            continue
+        unknown_keys(destination, AFFINITY_DESTINATION_KEYS, label, errors)
+        require_keys(destination, {"reef", "slots"}, label, errors)
+        reef_id = destination.get("reef")
+        reef = reefs.get(reef_id, (None, None))[1] if valid_resource(reef_id) else None
+        if not isinstance(reef, dict):
+            errors.append(f"{label}: reefを解決できません: {reef_id}")
+            continue
+        if destination.get("fallback", "path_corner") not in {"orchard", "path_corner", "stagnation"}:
+            errors.append(f"{label}: fallbackが不正です: {destination.get('fallback')}")
+        slots = destination.get("slots")
+        if not isinstance(slots, list) or not slots:
+            errors.append(f"{label}: slots配列が必要です")
+            continue
+        anchors = {row.get("name") for row in reef.get("anchors", []) if isinstance(row, dict)}
+        slot_ids = set()
+        guarantee_count = 0
+        for index, slot in enumerate(slots):
+            slot_label = f"{label}/slots[{index}]"
+            if not isinstance(slot, dict):
+                errors.append(f"{slot_label}: objectが必要です")
+                continue
+            unknown_keys(slot, AFFINITY_SLOT_KEYS, slot_label, errors)
+            require_keys(slot, {"id", "anchor"}, slot_label, errors)
+            slot_id = slot.get("id")
+            if not isinstance(slot_id, str) or not slot_id:
+                errors.append(f"{slot_label}: idが必要です")
+            elif slot_id in slot_ids:
+                errors.append(f"{slot_label}: idが重複しています: {slot_id}")
+            slot_ids.add(slot_id)
+            if slot.get("anchor") not in anchors:
+                errors.append(f"{slot_label}: anchorを解決できません: {slot.get('anchor')}")
+            if not isinstance(slot.get("weight", 1), int) or slot.get("weight", 1) <= 0:
+                errors.append(f"{slot_label}: weightは1以上の整数が必要です")
+            for key in ("capacity_per_owner", "max_per_owner"):
+                if key in slot and (not isinstance(slot.get(key), int) or slot.get(key) < 0):
+                    errors.append(f"{slot_label}: {key}は0以上の整数が必要です")
+            if slot.get("guarantee_first") is True:
+                guarantee_count += 1
+        if guarantee_count > 1:
+            errors.append(f"{label}: guarantee_firstは1件までです")
+
+
 def validate_content(content_root: Path, schema_root: Path, loot_root: Path = DEFAULT_LOOT_ROOT) -> tuple[list[str], int, int]:
     errors: list[str] = []
     chapters = load_tree(content_root / "chapters", errors, "章schema")
@@ -1130,6 +1278,8 @@ def validate_content(content_root: Path, schema_root: Path, loot_root: Path = DE
     validate_placements(placements, test_placements, lore_pages, chapters, registered_items, errors)
     loot_tables = load_tree(content_root / "loot_tables", errors, "loot table")
     validate_loot_tables(loot_tables, placements, test_placements, chapters, lore_pages, registered_items, errors)
+    validate_reef_layouts(reefs, errors)
+    validate_chapter_affinity_rules(content_root, chapters, reefs, registered_items, errors)
     validate_fragment_count(chapters, lore_pages, errors)
     validate_ending_fragment_loot(loot_root, errors)
     validate_preview_conditional_fixture(errors)
@@ -1396,6 +1546,18 @@ def selftest(content_root: Path, schema_root: Path) -> int:
         root, schema = copy_inputs(content_root, schema_root, tmp_path / "bad-effect-config-type")
         mutate_json(root / "chapters/chapter01_moon_forest.json", lambda d: d["effects"][0].__setitem__("config", "bad"))
         results.append(expect_failure("effect config型不正", root, schema, "configはobjectが必要"))
+
+        root, schema = copy_inputs(content_root, schema_root, tmp_path / "bad-affinity-item")
+        mutate_json(root / "chapter_affinity_rules.json", lambda d: d["rules"][0]["match"]["item_ids"].__setitem__(0, "understory:missing_affinity_item"))
+        results.append(expect_failure("affinity item参照失敗", root, schema, "item_idを解決できません"))
+
+        root, schema = copy_inputs(content_root, schema_root, tmp_path / "bad-affinity-anchor")
+        mutate_json(root / "chapter_affinity_rules.json", lambda d: d["destinations"]["chapter02_unread_harbor"]["slots"][0].__setitem__("anchor", "missing_anchor"))
+        results.append(expect_failure("affinity anchor参照失敗", root, schema, "anchorを解決できません"))
+
+        root, schema = copy_inputs(content_root, schema_root, tmp_path / "bad-reef-anchor-field")
+        mutate_json(root / "reef_layouts/unread_harbor.json", lambda d: d["anchors"][-1].pop("kind"))
+        results.append(expect_failure("reef anchor必須field欠落", root, schema, "必須fieldがありません"))
 
         # HG-0108g: chapters_test test境界のbad例。
         root, schema = copy_inputs(content_root, schema_root, tmp_path / "testchapter-playable-override")

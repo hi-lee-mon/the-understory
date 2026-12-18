@@ -861,7 +861,8 @@ public final class OriginDeliveryService {
     }
 
     private static void captureMaterializedForTest(SalvageObjectEntity entity) {
-        if (Boolean.parseBoolean(System.getProperty("understory.vs18verify", "false"))
+        if ((Boolean.parseBoolean(System.getProperty("understory.vs18verify", "false"))
+                || Boolean.parseBoolean(System.getProperty("understory.vs54verify", "false")))
                 && !MATERIALIZED_FOR_TEST.contains(entity)) {
             MATERIALIZED_FOR_TEST.add(entity);
         }

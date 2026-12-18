@@ -530,9 +530,17 @@ public final class ContentPlacementService {
     /** VS-23：個別層抽選へ接続する宝箱。中身はブロックへ置かず、開封者ごとに都度生成する。 */
     private static boolean materializeLootChest(ServerLevel level, String placementId, Position pos, ContentPlacementData state) {
         if (state.isMaterialized(placementId)) {
-            return true;
+            Optional<Long> savedPosition = state.materializedPosition(placementId);
+            if (savedPosition.isPresent() && level.getBlockState(BlockPos.of(savedPosition.get())).is(net.minecraft.world.level.block.Blocks.CHEST)) {
+                return true;
+            }
+            // 構造物の後発実体化や手動破壊で chest block だけ欠けたときは、台帳済みでもcanonical配置へ修復する。
+            // 中身はブロックへ置かず開封者ごとの個別層なので、修復で他人の取得済み戦利品が復活することはない。
         }
-        BlockPos chestPos = seatLootChestPosition(level, new BlockPos(pos.x(), pos.y() + 1, pos.z()));
+        BlockPos intended = state.materializedPosition(placementId)
+                .map(BlockPos::of)
+                .orElseGet(() -> new BlockPos(pos.x(), pos.y() + 1, pos.z()));
+        BlockPos chestPos = seatLootChestPosition(level, intended);
         level.setBlock(chestPos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
         state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, chestPos.asLong());
         return true;
