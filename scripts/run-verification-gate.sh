@@ -111,10 +111,12 @@ filter_out_values() {
 }
 
 check_shell_syntax() {
-  local script
+  # fast gateでは`if "$@"`経由で呼ばれset -eが効かないため、途中の構文errorを最後のfileのstatusで隠さない。
+  local script failed=0
   for script in scripts/*.sh; do
-    bash -n "$script"
+    bash -n "$script" || failed=1
   done
+  [ "$failed" -eq 0 ]
 }
 
 check_git_whitespace() {
@@ -358,8 +360,25 @@ selftest() {
     fi
   )
   rm -rf -- "$whitespace_repo"
+  local shell_repo
+  shell_repo="$(mktemp -d "${TMPDIR:-/tmp}/understory-gate-shell.XXXXXX")"
+  mkdir -p "$shell_repo/scripts"
+  printf 'echo ok\n' > "$shell_repo/scripts/good.sh"
+  (
+    cd "$shell_repo"
+    if ! check_shell_syntax >/dev/null 2>&1; then
+      echo "正常なshell scriptがsyntax checkでfailしました" >&2
+      exit 1
+    fi
+    printf 'if true; then\n' > scripts/bad.sh
+    if check_shell_syntax >/dev/null 2>&1; then
+      echo "shell構文errorがsyntax checkを通過しました" >&2
+      exit 1
+    fi
+  )
+  rm -rf -- "$shell_repo"
   understory_parallel_scheduler_selftest
-  echo "verification gate selftest passed: fast/standard/full definitions, runner mappings, CRLF whitespace handling, and parallel scheduler behavior are consistent"
+  echo "verification gate selftest passed: fast/standard/full definitions, runner mappings, CRLF whitespace handling, shell syntax failure propagation, and parallel scheduler behavior are consistent"
 }
 
 if [ "$#" -lt 1 ]; then
