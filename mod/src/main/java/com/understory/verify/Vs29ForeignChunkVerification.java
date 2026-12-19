@@ -455,7 +455,7 @@ public final class Vs29ForeignChunkVerification {
             ForeignWorldData.ForeignSite edge,
             ForeignWorldData.ForeignSite personal) {
         BlockPos edgeCenter = edge.centerPos();
-        String compassId = "edge_compass:" + edge.id + ":" + player.getUUID();
+        String compassId = com.understory.salvage.ContentPlacementIds.edgeCompass(edge.id, player.getUUID());
         player.moveTo(edgeCenter.getX() + 0.5, edgeCenter.getY(), edgeCenter.getZ() + 0.5, 0.0F, 0.0F);
         loadEntityChunksAround(overworld, edgeCenter, 1);
 
@@ -529,7 +529,7 @@ public final class Vs29ForeignChunkVerification {
         check.expect(resourceExists("/assets/understory/models/item/edge_compass.json"),
                 "縁の羅針盤の角度・対象型モデル資産が存在する");
         check.expect(edgeCompassModelPrioritizesForeign(),
-                "縁の羅針盤モデルは異物型を通常角度より優先して色・形を分ける");
+                "縁の羅針盤モデルは異物型を通常角度より優先し、affinity型をさらに後段で優先して色・形を分ける");
     }
 
     private static void verifyForeignTransferRecoveryAndNomi(
@@ -939,27 +939,38 @@ public final class Vs29ForeignChunkVerification {
             com.google.gson.JsonArray overrides = root.getAsJsonArray("overrides");
             int lastPlainAngle = -1;
             int firstForeign = -1;
+            int lastForeign = -1;
+            int firstAffinity = -1;
+            int foreignCount = 0;
+            int affinityCount = 0;
             for (int i = 0; i < overrides.size(); i++) {
-                com.google.gson.JsonObject predicate = overrides.get(i).getAsJsonObject().getAsJsonObject("predicate");
-                if (predicate.has("understory:target_type")) {
-                    if (firstForeign < 0) {
-                        firstForeign = i;
-                    }
-                } else if (predicate.has("angle")) {
-                    lastPlainAngle = i;
-                }
-            }
-            if (firstForeign < 0 || lastPlainAngle < 0 || firstForeign < lastPlainAngle) {
-                return false;
-            }
-            for (int i = firstForeign; i < overrides.size(); i++) {
                 com.google.gson.JsonObject entry = overrides.get(i).getAsJsonObject();
-                if (entry.getAsJsonObject("predicate").has("understory:target_type")
-                        && entry.get("model").getAsString().contains("recovery_compass")) {
-                    return true;
+                com.google.gson.JsonObject predicate = entry.getAsJsonObject("predicate");
+                String model = entry.get("model").getAsString();
+                if (!predicate.has("understory:target_type")) {
+                    if (predicate.has("angle")) {
+                        lastPlainAngle = i;
+                    }
+                } else if (predicate.get("understory:target_type").getAsDouble() == 1.0D) {
+                    firstForeign = firstForeign < 0 ? i : firstForeign;
+                    lastForeign = i;
+                    if (!model.contains("recovery_compass")) {
+                        return false;
+                    }
+                    foreignCount++;
+                } else if (predicate.get("understory:target_type").getAsDouble() == 3.0D) {
+                    firstAffinity = firstAffinity < 0 ? i : firstAffinity;
+                    if (!model.contains("affinity_compass")) {
+                        return false;
+                    }
+                    affinityCount++;
                 }
             }
-            return false;
+            return lastPlainAngle >= 0
+                    && firstForeign > lastPlainAngle
+                    && firstAffinity > lastForeign
+                    && foreignCount == 33
+                    && affinityCount == 33;
         } catch (java.io.IOException e) {
             return false;
         }

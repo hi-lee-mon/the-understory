@@ -432,6 +432,237 @@
         "understory:target_type": 1.0
       },
       "model": "minecraft:item/recovery_compass"
+    },
+    {
+      "predicate": {
+        "angle": 0.0,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass"
+    },
+    {
+      "predicate": {
+        "angle": 0.015625,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_17"
+    },
+    {
+      "predicate": {
+        "angle": 0.046875,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_18"
+    },
+    {
+      "predicate": {
+        "angle": 0.078125,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_19"
+    },
+    {
+      "predicate": {
+        "angle": 0.109375,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_20"
+    },
+    {
+      "predicate": {
+        "angle": 0.140625,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_21"
+    },
+    {
+      "predicate": {
+        "angle": 0.171875,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_22"
+    },
+    {
+      "predicate": {
+        "angle": 0.203125,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_23"
+    },
+    {
+      "predicate": {
+        "angle": 0.234375,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_24"
+    },
+    {
+      "predicate": {
+        "angle": 0.265625,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_25"
+    },
+    {
+      "predicate": {
+        "angle": 0.296875,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_26"
+    },
+    {
+      "predicate": {
+        "angle": 0.328125,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_27"
+    },
+    {
+      "predicate": {
+        "angle": 0.359375,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_28"
+    },
+    {
+      "predicate": {
+        "angle": 0.390625,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_29"
+    },
+    {
+      "predicate": {
+        "angle": 0.421875,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_30"
+    },
+    {
+      "predicate": {
+        "angle": 0.453125,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_31"
+    },
+    {
+      "predicate": {
+        "angle": 0.484375,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_00"
+    },
+    {
+      "predicate": {
+        "angle": 0.515625,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_01"
+    },
+    {
+      "predicate": {
+        "angle": 0.546875,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_02"
+    },
+    {
+      "predicate": {
+        "angle": 0.578125,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_03"
+    },
+    {
+      "predicate": {
+        "angle": 0.609375,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_04"
+    },
+    {
+      "predicate": {
+        "angle": 0.640625,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_05"
+    },
+    {
+      "predicate": {
+        "angle": 0.671875,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_06"
+    },
+    {
+      "predicate": {
+        "angle": 0.703125,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_07"
+    },
+    {
+      "predicate": {
+        "angle": 0.734375,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_08"
+    },
+    {
+      "predicate": {
+        "angle": 0.765625,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_09"
+    },
+    {
+      "predicate": {
+        "angle": 0.796875,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_10"
+    },
+    {
+      "predicate": {
+        "angle": 0.828125,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_11"
+    },
+    {
+      "predicate": {
+        "angle": 0.859375,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_12"
+    },
+    {
+      "predicate": {
+        "angle": 0.890625,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_13"
+    },
+    {
+      "predicate": {
+        "angle": 0.921875,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_14"
+    },
+    {
+      "predicate": {
+        "angle": 0.953125,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass_15"
+    },
+    {
+      "predicate": {
+        "angle": 0.984375,
+        "understory:target_type": 3.0
+      },
+      "model": "understory:item/affinity_compass"
     }
   ]
 }

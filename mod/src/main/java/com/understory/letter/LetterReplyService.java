@@ -263,6 +263,7 @@ public final class LetterReplyService {
         }
         ItemStack stack = new ItemStack(Items.WRITTEN_BOOK);
         stack.set(DataComponents.CUSTOM_NAME, Component.literal(title));
+        stack.set(UnderstoryDataComponents.REPLY_LETTER.get(), true);
         stack.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(
                 Filterable.passThrough(title),
                 LighthouseKeeperService.DISPLAY_NAME,

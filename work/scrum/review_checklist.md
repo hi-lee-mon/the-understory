@@ -537,3 +537,8 @@
 | D218 新規配送の既存critical配送優先逆転 | #395実装レビューで検出した、返信配送を招待状pendingより先へ挿し、満杯ポストで進行criticalな届きものが後ろへ回る型。同一受け口への配送は既存の進行critical配送を先に再試行し、新規配送は残り容量へ接続する | 2026-12-19 |
 | D219 read時の空owner summary生成 | #395実装レビューで検出した、返信のない開封でもowner summaryをcomputeIfAbsentで作り、SavedDataへ空の個人行を永久に残す型。個別indexはactive/terminalが存在するときだけ作り、read-only経路では空行を作らないことを検証する | 2026-12-19 |
 | D220 失効recordのschedule消費 | #395実装レビューで検出した、active上限でexpiredへ落ちる投函までschedule dayを確定消費し、後の有効な投函が理由なく遅れる型。FIFO枠のcommitはactiveへ入ったrecordだけに限定し、expired後の新規scheduleを検証する | 2026-12-19 |
+| D221 再取得可itemの恒久履歴遮断 | #397実装レビューで検出した、紛失後の再提示を正典要件とする個別itemでも`hasAcquired`を恒久停止へ使い、offerかpickupの片側が再取得を塞ぐ型。再取得可itemは配置種別ごとに履歴を監査・重複防止・永久停止のどれへ使うか決め、失効→再提示→再拾得まで検証する | 2026-12-19 |
+| D222 component無視の容量判定と部分挿入 | #397実装レビューで検出した、同名itemの別component stackを空きへ数えたり`Inventory#add`の部分成功をそのまま確定し、報酬の混同や1個だけの喪失を起こす型。報酬付与は生成factory・component厳密な空き判定・失敗時復元を一単位で検証する | 2026-12-19 |
+| D223 target選択の境界行列欠落 | #397実装レビューで検出した、最寄りtargetの成立系だけを見て資格なし・他人所有・activeなし・範囲外fallback・custody枯渇を通さない型。状態選択resolverは資格/所有者/候補ゼロ/距離境界/遷移後の行列を直接検証する | 2026-12-19 |
+| D224 機構通知の一度きり対話割込み | #397全件回帰で検出した、進行付与のsystem chatをadapter先頭で出し、救出会話や開放セレモニーの初行証拠を機構通知で押し出す型。解放通知は機能状態を即時有効にしつつ、表示だけをpending対話の後ろへ送るか別channelへ分ける | 2026-12-19 |
+| D225 client状態までpayload意味を通さない | #397実装レビューで検出した、payload constantとserver targetだけを見てclientのdimension付き描画状態を実経路で確認せず、国側targetがoverworld compassへ落ちる型。dimensionや描画意味を持つpayloadは受信stateから最終描画入力までprobeし、意味ごとの写像を検証する | 2026-12-19 |

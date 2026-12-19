@@ -11,6 +11,7 @@ import com.understory.content.UnderstoryContentManager;
 import com.understory.encounter.UnreadShipEncounterData.EncounterState;
 import com.understory.encounter.UnreadShipEncounterData.P3LetterState;
 import com.understory.item.UnderstoryItems;
+import com.understory.letter.Chapter2LetterItems;
 import com.understory.letter.SealedLetterEntity;
 import com.understory.letter.UnreadCharacterEntity;
 import com.understory.measurement.MeasurementGameplayService;
@@ -913,8 +914,16 @@ public final class UnreadShipEncounterService {
         if (!canFitDeliveredLetters(player, 2)) {
             return false;
         }
-        ItemStack reward = new ItemStack(UnderstoryItems.DELIVERED_LETTER.get(), 2);
+        ItemStack reward = bossRewardStack();
+        // Inventory#addは一部だけ入ってもtrueを返しうる。失敗時は1通だけ消えないよう直前状態へ戻す。
+        List<ItemStack> inventoryBefore = new ArrayList<>();
+        for (ItemStack stack : player.getInventory().items) {
+            inventoryBefore.add(stack.copy());
+        }
         if (!player.getInventory().add(reward) || !reward.isEmpty()) {
+            for (int slot = 0; slot < inventoryBefore.size() && slot < player.getInventory().items.size(); slot++) {
+                player.getInventory().items.set(slot, inventoryBefore.get(slot));
+            }
             return false;
         }
         data.markRewarded(player.getUUID());
@@ -922,14 +931,22 @@ public final class UnreadShipEncounterService {
         return true;
     }
 
-    /** 部分挿入で1通だけ消えないよう、既存stackの空きと空slotを先に数える。 */
+    /** 開封物と同じ由来を持つboss報酬。報酬だけが無由来の素材へ落ちないよう生成経路を一箇所へ寄せる。 */
+    public static ItemStack bossRewardStack() {
+        ItemStack reward = Chapter2LetterItems.deliveredLetter();
+        reward.setCount(2);
+        return reward;
+    }
+
+    /** 部分挿入で1通だけ消えないよう、同じcomponentへstackできる空きと空slotだけを先に数える。 */
     private static boolean canFitDeliveredLetters(ServerPlayer player, int count) {
         int space = 0;
-        int max = UnderstoryItems.DELIVERED_LETTER.get().getDefaultMaxStackSize();
+        ItemStack probe = bossRewardStack();
+        int max = probe.getMaxStackSize();
         for (ItemStack stack : player.getInventory().items) {
             if (stack.isEmpty()) {
                 space += max;
-            } else if (stack.is(UnderstoryItems.DELIVERED_LETTER.get())) {
+            } else if (ItemStack.isSameItemSameComponents(stack, probe)) {
                 space += Math.max(0, max - stack.getCount());
             }
         }

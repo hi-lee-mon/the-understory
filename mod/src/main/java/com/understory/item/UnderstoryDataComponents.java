@@ -61,6 +61,10 @@ public final class UnderstoryDataComponents {
     public static final Supplier<DataComponentType<Boolean>> MISDELIVERED_LETTER = COMPONENTS.registerComponentType("misdelivered_letter",
             builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
 
+    /** C2-08：灯台守からの返信として届いたwritten book。将来の鍛錬素材判定が任意の署名本と区別できるようにする。 */
+    public static final Supplier<DataComponentType<Boolean>> REPLY_LETTER = COMPONENTS.registerComponentType("reply_letter",
+            builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+
     private UnderstoryDataComponents() {
     }
 }

@@ -3,7 +3,6 @@ package com.understory.client;
 import com.understory.network.EdgeCompassTargetPayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.world.level.Level;
 
 /** S2-01：縁の羅針盤の同期済み指し先。接続を切ったら残さない。 */
 public final class EdgeCompassClientState {
@@ -27,7 +26,7 @@ public final class EdgeCompassClientState {
     }
 
     public static GlobalPos targetGlobalPos() {
-        return hasTarget ? GlobalPos.of(Level.OVERWORLD, target) : null;
+        return hasTarget ? GlobalPos.of(EdgeCompassTargetPayload.dimensionForTargetType(targetType), target) : null;
     }
 
     public static float targetTypeValue() {
