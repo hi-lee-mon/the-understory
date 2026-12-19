@@ -46,7 +46,7 @@
 4. `scripts/gradle-run.sh build`・`VERIFY=vs15 scripts/gradle-run.sh runServer`・`scripts/security-audit.py` を通す。
 5. `mod/gradle/verification-metadata.xml` の差分が、今回更新した依存と必要な推移的依存だけに収まっているか確認する。Gradleの生成順が変わっただけの並べ替えと、component/artifactの追加・削除・hash変更は分けて読む。
 
-Dependabot PRでdependency verification不足とconfiguration cache serialization errorが同時に出た場合、serialization errorだけで新Gradle不適合と断定しない。破棄できるworktreeで `--dependency-verification=off` の互換性実験をしてよいが、採用PRではoffを使わず、metadata更新後の通常buildで確認する。wrapper更新PRでは、Dependabot差分のjar/scriptと公式Gradleが生成した同名ファイルのSHA-256一致を確認すると、binary差分を読まずに provenance を追いやすい。
+Dependabot PRでdependency verification不足とconfiguration cache serialization errorが同時に出た場合、serialization errorだけで新Gradle不適合と断定しない。破棄できるworktreeで `--dependency-verification=off` の互換性実験をしてよいが、採用PRではoffを使わず、metadata更新後の通常buildで確認する。wrapper更新PRでは、Dependabot差分のjar/scriptと公式Gradleが生成した同名ファイルのSHA-256一致を確認すると、binary差分を読まずに provenance を追いやすい。`distributionSha256Sum` は Dependabot が更新できるため、Gradle本体のdownload integrityもpropertiesへ固定する。
 
 Maven Central からの取得が一時的に rate limit されることがある。不明なミラーは依存差し替えの入口になるため追加しない。プラグイン解決では、既にビルド基盤として信頼している NeoForged 公式リポジトリを plugin portal の手前に置きつつ、`com.google.code.gson:gson` だけに content filter で限定して Central 経由の一時的な rate limit を回避する。それ以外の第三者ミラーは利用する場合に正規性と運用を別途決める。
 
