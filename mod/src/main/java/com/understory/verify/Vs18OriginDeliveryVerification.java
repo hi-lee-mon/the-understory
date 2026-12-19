@@ -93,6 +93,7 @@ public final class Vs18OriginDeliveryVerification {
         private CompoundTag placementsBefore;
         private final java.util.Map<BlockPos, BlockState> binStatesBefore = new java.util.LinkedHashMap<>();
         private final java.util.Map<BlockPos, CompoundTag> binTagsBefore = new java.util.LinkedHashMap<>();
+        private final java.util.Map<Long, Boolean> forcedDeliveryChunksBefore = new java.util.HashMap<>();
         private String memoryDeviceKey;
         private String oversizeDeviceKey;
         private Path ownerPlayerDataPath;
@@ -441,8 +442,6 @@ public final class Vs18OriginDeliveryVerification {
                 check.expect(l2PartialDegrade, "L2でも古いactive memoryから必要な2個だけdegradeし新規投入は個別記憶へ入る");
 
                 verifyMaterializedDegradation();
-                verifyAggregateFallback();
-                verifyOversizeAndInvalidSnapshot();
             } catch (Exception e) {
                 check.fail++;
                 TheUnderstory.LOGGER.error("[VS-18] 記憶上限検証で例外: FAIL", e);
@@ -458,6 +457,7 @@ public final class Vs18OriginDeliveryVerification {
             check.expect(materializedRow != null && ownerRows().size() == rowsBefore + 1,
                     "degrade実体検証の64個recordを作れる");
             if (materializedRow == null) {
+                finishMemoryVerification();
                 return;
             }
             OriginDeliveryService.syncNow(server);
@@ -495,46 +495,72 @@ public final class Vs18OriginDeliveryVerification {
                     .min(Comparator.comparingInt(row -> row.sequence))
                     .orElse(null);
             OriginDeliveryService.syncNow(server);
-            SalvageObjectEntity pusherEntity = pusherRow == null ? null : entityFor(pusherRow);
-            useBin(OVERSIZE_BIN_POS, named(Items.STONE, 64, "押し切る石"));
-            OriginDeliveryData.DeliveryRecord closed = pusherRow == null ? null : deliveries.record(pusherRow.id).orElse(null);
-            boolean zeroRemoved = closed != null
-                    && OriginDeliveryData.STATUS_DEGRADED.equals(closed.status)
-                    && closed.activeMemoryCount == 0
-                    && placements.placementIdsWithPrefix(closed.placementId()).isEmpty()
-                    && (pusherEntity == null || pusherEntity.isRemoved());
-            check.expect(zeroRemoved, "active memoryが0になった実体は残らない");
+            schedule(1, () -> verifyMaterializedDegradationAfterPusherVisible(pusherRow));
+        }
 
-            OriginDeliveryData.DeliveryRecord hiddenRow = latestMemoryRow(oversizeDeviceKey, "");
-            OriginDeliveryService.syncNow(server);
-            SalvageObjectEntity hiddenEntity = hiddenRow == null ? null : entityFor(hiddenRow);
-            boolean hiddenCountReconciled = false;
-            boolean hiddenTerminalRemoved = false;
-            if (hiddenRow != null && hiddenEntity != null) {
-                // 台帳だけを直接縮退し、hidden chunkへ残って実体更新を受けられなかった状態を再現する。
-                deliveries.degradeMemory(hiddenRow.id, 1);
-                OriginDeliveryService.reconcileOriginDeliveryEntity(country, hiddenEntity);
-                hiddenCountReconciled = !hiddenEntity.isRemoved()
-                        && hiddenEntity.carriedItem().getCount() == hiddenRow.activeMemoryCount - 1;
-                int remaining = deliveries.record(hiddenRow.id).map(row -> row.activeMemoryCount).orElse(0);
-                deliveries.degradeMemory(hiddenRow.id, remaining);
-                OriginDeliveryService.reconcileOriginDeliveryEntity(country, hiddenEntity);
-                hiddenTerminalRemoved = hiddenEntity.isRemoved();
+        private void verifyMaterializedDegradationAfterPusherVisible(OriginDeliveryData.DeliveryRecord pusherRow) {
+            try {
+                SalvageObjectEntity pusherEntity = pusherRow == null ? null : entityFor(pusherRow);
+                useBin(OVERSIZE_BIN_POS, named(Items.STONE, 64, "押し切る石"));
+                OriginDeliveryData.DeliveryRecord closed = pusherRow == null ? null : deliveries.record(pusherRow.id).orElse(null);
+                boolean zeroRemoved = closed != null
+                        && OriginDeliveryData.STATUS_DEGRADED.equals(closed.status)
+                        && closed.activeMemoryCount == 0
+                        && placements.placementIdsWithPrefix(closed.placementId()).isEmpty()
+                        && (pusherEntity == null || pusherEntity.isRemoved());
+                check.expect(zeroRemoved, "active memoryが0になった実体は残らない"
+                        + " status=" + (closed == null ? "null" : closed.status)
+                        + " active=" + (closed == null ? "null" : closed.activeMemoryCount)
+                        + " placementRows=" + (closed == null ? "null" : placements.placementIdsWithPrefix(closed.placementId()).size())
+                        + " entity=" + (pusherEntity == null ? "null" : pusherEntity.isRemoved()));
+
+                OriginDeliveryData.DeliveryRecord hiddenRow = latestMemoryRow(oversizeDeviceKey, "");
+                OriginDeliveryService.syncNow(server);
+                SalvageObjectEntity hiddenEntity = hiddenRow == null ? null : entityFor(hiddenRow);
+                boolean hiddenCountReconciled = false;
+                boolean hiddenTerminalRemoved = false;
+                if (hiddenRow != null && hiddenEntity != null) {
+                    // 台帳だけを直接縮退し、hidden chunkへ残って実体更新を受けられなかった状態を再現する。
+                    deliveries.degradeMemory(hiddenRow.id, 1);
+                    OriginDeliveryService.reconcileOriginDeliveryEntity(country, hiddenEntity);
+                    hiddenCountReconciled = !hiddenEntity.isRemoved()
+                            && hiddenEntity.carriedItem().getCount() == hiddenRow.activeMemoryCount - 1;
+                    int remaining = deliveries.record(hiddenRow.id).map(row -> row.activeMemoryCount).orElse(0);
+                    deliveries.degradeMemory(hiddenRow.id, remaining);
+                    OriginDeliveryService.reconcileOriginDeliveryEntity(country, hiddenEntity);
+                    hiddenTerminalRemoved = hiddenEntity.isRemoved();
+                }
+                check.expect(hiddenCountReconciled && hiddenTerminalRemoved,
+                        "hidden chunkから戻った実体はjoin/reconcile時にactive量へ合わせ全量degrade済みなら残らない");
+
+                useBin(OVERSIZE_BIN_POS, named(Items.STONE, 64, "custody済みの石"));
+                OriginDeliveryData.DeliveryRecord custodyRow = latestMemoryRow(oversizeDeviceKey, "");
+                OriginDeliveryService.syncNow(server);
+                SalvageObjectEntity custodyEntity = custodyRow == null ? null : entityFor(custodyRow);
+                boolean custodyHiddenRemoved = custodyRow != null
+                        && custodyEntity != null
+                        && deliveries.markPicked(custodyRow.id, VISITOR, false)
+                        && OriginDeliveryService.reconcileOriginDeliveryEntity(country, custodyEntity)
+                        && custodyEntity.isRemoved();
+                check.expect(custodyHiddenRemoved,
+                        "hidden chunkへ残った実体はcustody確定後も再表示せずjoin/reconcileで除去する");
+                finishMemoryVerification();
+            } catch (Exception e) {
+                check.fail++;
+                TheUnderstory.LOGGER.error("[VS-18] 実体化degrade検証で例外: FAIL", e);
+                finish();
             }
-            check.expect(hiddenCountReconciled && hiddenTerminalRemoved,
-                    "hidden chunkから戻った実体はjoin/reconcile時にactive量へ合わせ全量degrade済みなら残らない");
+        }
 
-            useBin(OVERSIZE_BIN_POS, named(Items.STONE, 64, "custody済みの石"));
-            OriginDeliveryData.DeliveryRecord custodyRow = latestMemoryRow(oversizeDeviceKey, "");
-            OriginDeliveryService.syncNow(server);
-            SalvageObjectEntity custodyEntity = custodyRow == null ? null : entityFor(custodyRow);
-            boolean custodyHiddenRemoved = custodyRow != null
-                    && custodyEntity != null
-                    && deliveries.markPicked(custodyRow.id, VISITOR, false)
-                    && OriginDeliveryService.reconcileOriginDeliveryEntity(country, custodyEntity)
-                    && custodyEntity.isRemoved();
-            check.expect(custodyHiddenRemoved,
-                    "hidden chunkへ残った実体はcustody確定後も再表示せずjoin/reconcileで除去する");
+        private void finishMemoryVerification() {
+            try {
+                verifyAggregateFallback();
+                verifyOversizeAndInvalidSnapshot();
+            } catch (Exception e) {
+                check.fail++;
+                TheUnderstory.LOGGER.error("[VS-18] 集約縮退・不正snapshot検証で例外: FAIL", e);
+                finish();
+            }
         }
 
         private void writeOwnerPrologueCompleted() throws IOException {
@@ -607,6 +633,13 @@ public final class Vs18OriginDeliveryVerification {
                         overworld.getBlockEntity(pos).loadCustomOnly(tag, overworld.registryAccess());
                     }
                 }
+                for (java.util.Map.Entry<Long, Boolean> entry : forcedDeliveryChunksBefore.entrySet()) {
+                    country.setChunkForced(
+                            net.minecraft.world.level.ChunkPos.getX(entry.getKey()),
+                            net.minecraft.world.level.ChunkPos.getZ(entry.getKey()),
+                            entry.getValue());
+                }
+                forcedDeliveryChunksBefore.clear();
                 placements.restoreFrom(placementsBefore, server.registryAccess());
                 deliveries.restoreFrom(deliveriesBefore, server.registryAccess());
                 if (ownerPlayerDataPath != null) {
@@ -631,7 +664,17 @@ public final class Vs18OriginDeliveryVerification {
             for (BlockPos anchor : List.of(new BlockPos(286, 66, 33), new BlockPos(260, 67, 50), new BlockPos(-5, 62, 55))) {
                 for (int dx = -1; dx <= 1; dx++) {
                     for (int dz = -1; dz <= 1; dz++) {
-                        country.getChunkSource().getChunk((anchor.getX() >> 4) + dx, (anchor.getZ() >> 4) + dz, true);
+                        int chunkX = (anchor.getX() >> 4) + dx;
+                        int chunkZ = (anchor.getZ() >> 4) + dz;
+                        long chunkKey = net.minecraft.world.level.ChunkPos.asLong(chunkX, chunkZ);
+                        forcedDeliveryChunksBefore.putIfAbsent(chunkKey, country.getForcedChunks().contains(chunkKey));
+                        country.setChunkForced(chunkX, chunkZ, true);
+                        country.getChunkSource().getChunk(chunkX, chunkZ, true);
+                        // 配達実体のdegradeはvisible entity scanで行う。block chunkだけでは
+                        // fresh entityがentity sectionへ見えないまま残り、待機修正後の実時間で誤FAILする。
+                        country.entityManager.updateChunkStatus(
+                                new net.minecraft.world.level.ChunkPos(chunkX, chunkZ),
+                                net.minecraft.server.level.FullChunkStatus.ENTITY_TICKING);
                     }
                 }
                 for (SalvageObjectEntity entity : country.getEntitiesOfClass(SalvageObjectEntity.class, new net.minecraft.world.phys.AABB(anchor).inflate(12.0D))) {

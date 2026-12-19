@@ -229,11 +229,8 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs53UnreadHarborStructureVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs54Chapter2ContentDeliveryVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs55LetterFogVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs55LetterFogVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs56UnreadShipBossVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs56UnreadShipBossVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs57Chapter2EndingVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs57Chapter2EndingVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs58LetterReplyVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs59CompassAttunementVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs60Chapter2FinalPolishVerification::onServerTick);

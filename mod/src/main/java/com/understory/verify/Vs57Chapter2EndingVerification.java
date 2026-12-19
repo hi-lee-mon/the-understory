@@ -46,7 +46,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -71,8 +70,6 @@ public final class Vs57Chapter2EndingVerification {
     private static final AABB SHIP_COUNT_BOX = new AABB(492, 58, -286, 592, 112, -192);
     private static final int RESTART_BLACKOUT_TICKS = 10_000;
     private static final AABB HARBOR_MOB_BOX = new AABB(330, 45, -310, 610, 135, -60);
-    private static Run pendingRestartRun;
-    private static int pendingRestartTicks;
 
     private Vs57Chapter2EndingVerification() {
     }
@@ -87,24 +84,11 @@ public final class Vs57Chapter2EndingVerification {
             String phase = System.getProperty("understory.restartRegressionPhase", "");
             if ("restart".equals(phase)) {
                 run.preloadRestartChunks();
-                pendingRestartRun = run;
-                pendingRestartTicks = 40;
+                VerificationTickScheduler.schedule(server, 40, run::run);
                 return;
             }
             run.run();
         });
-    }
-
-    public static void onServerTick(ServerTickEvent.Post event) {
-        Run run = pendingRestartRun;
-        if (run == null || event.getServer() != run.server) {
-            return;
-        }
-        if (--pendingRestartTicks > 0) {
-            return;
-        }
-        pendingRestartRun = null;
-        run.run();
     }
 
     private static final class Run {
