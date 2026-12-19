@@ -536,3 +536,4 @@
 | D217 stack内個数の単一record化 | #395実装レビューで検出した、stack済みwritten bookを1オブジェクトとして記録し、物理的に複数ある手紙の返信・誤配・FIFOが1件分へ潰れる型。個別意味を持つitemはstack countごとにrecordを起こし、上限/抽選も件数単位で検証する | 2026-12-19 |
 | D218 新規配送の既存critical配送優先逆転 | #395実装レビューで検出した、返信配送を招待状pendingより先へ挿し、満杯ポストで進行criticalな届きものが後ろへ回る型。同一受け口への配送は既存の進行critical配送を先に再試行し、新規配送は残り容量へ接続する | 2026-12-19 |
 | D219 read時の空owner summary生成 | #395実装レビューで検出した、返信のない開封でもowner summaryをcomputeIfAbsentで作り、SavedDataへ空の個人行を永久に残す型。個別indexはactive/terminalが存在するときだけ作り、read-only経路では空行を作らないことを検証する | 2026-12-19 |
+| D220 失効recordのschedule消費 | #395実装レビューで検出した、active上限でexpiredへ落ちる投函までschedule dayを確定消費し、後の有効な投函が理由なく遅れる型。FIFO枠のcommitはactiveへ入ったrecordだけに限定し、expired後の新規scheduleを検証する | 2026-12-19 |

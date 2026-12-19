@@ -71,6 +71,7 @@ public final class Vs58LetterReplyVerification {
     private static final BlockPos FULL_BIN = new BlockPos(40, 80, 20);
     private static final BlockPos RESTART_BIN = new BlockPos(44, 80, 20);
     private static final BlockPos PROBE_BIN = new BlockPos(48, 80, 20);
+    private static final BlockPos CAP_BIN = new BlockPos(52, 80, 20);
 
     private Vs58LetterReplyVerification() {
     }
@@ -330,8 +331,21 @@ public final class Vs58LetterReplyVerification {
             LetterReplyData.OwnerSummary capSummary = data.ownerSummary(capOwner);
             check.expect(activeCount(data, capOwner) == 64 && terminalRecordsForOwner(data, capOwner).size() == 1
                             && "expired".equals(terminalRecordsForOwner(data, capOwner).getFirst().terminalState)
-                            && capSummary != null && capSummary.expiredTotal == 1,
+                            && capSummary != null && capSummary.expiredTotal == 1
+                            && activeRecordsForOwner(data, capOwner).stream().anyMatch(record -> "active上限0".equals(record.quote)),
                     "active 64件/ownerを超えた新規投函は古い返信を押し出さずexpiredへ落とす");
+
+            L1TrashBinBlockEntity capBin = placeBin(CAP_BIN, capPlayer);
+            long capDeliveryTime = T_POST + 63 * DAY + HALF_HOUR;
+            for (int round = 0; round < 4; round++) {
+                LetterReplyService.tryDeliverOnOpen(capPlayer, capBin, capDeliveryTime + round);
+                clearPost(capBin);
+            }
+            LetterReplyService.recordPostedLetter(capPlayer, writable("expired後の新規投函"), capDeliveryTime + 10);
+            List<LetterReplyData.ReplyRecord> capActive = activeRecordsForOwner(data, capOwner);
+            long expectedNextDay = Math.floorDiv(T_POST, DAY) + 64;
+            check.expect(capActive.size() == 1 && capActive.getFirst().scheduleDay == expectedNextDay,
+                    "active上限でexpiredへ落ちた投函は1日/FIFOのschedule dayを消費しない");
         }
 
         private void verifyMisdelivery(ServerPlayer main, L1TrashBinBlockEntity mainBin, LetterReplyData data) {

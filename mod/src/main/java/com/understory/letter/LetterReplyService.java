@@ -133,12 +133,15 @@ public final class LetterReplyService {
         if (record.postedBeforeRescue) {
             record.scheduleDay = Long.MIN_VALUE;
         } else {
-            record.scheduleDay = assignScheduleDay(summary, epochDay(record.dueEpoch));
+            record.scheduleDay = nextScheduleDay(summary, epochDay(record.dueEpoch));
         }
         if (activeCount(data, player.getUUID()) >= MAX_ACTIVE_PER_OWNER) {
             terminalizeNewExpired(data, summary, record, nowEpochMillis);
             data.setDirty();
             return new PostedLetterResult(record.id, LetterReplyData.STATUS_EXPIRED, true);
+        }
+        if (!record.postedBeforeRescue) {
+            commitScheduleDay(summary, record.scheduleDay);
         }
         record.status = statusFor(record, server, nowEpochMillis);
         data.putActive(record);
@@ -433,14 +436,20 @@ public final class LetterReplyService {
         return owners;
     }
 
-    private static long assignScheduleDay(LetterReplyData.OwnerSummary summary, long earliestDay) {
-        long day;
+    private static long nextScheduleDay(LetterReplyData.OwnerSummary summary, long earliestDay) {
         if (summary.lastScheduledDay == Long.MIN_VALUE || summary.lastScheduledDay < earliestDay) {
-            day = earliestDay;
-        } else {
-            day = summary.lastScheduledDay + 1;
+            return earliestDay;
         }
-        summary.lastScheduledDay = day;
+        return summary.lastScheduledDay + 1;
+    }
+
+    private static void commitScheduleDay(LetterReplyData.OwnerSummary summary, long day) {
+        summary.lastScheduledDay = Math.max(summary.lastScheduledDay, day);
+    }
+
+    private static long assignScheduleDay(LetterReplyData.OwnerSummary summary, long earliestDay) {
+        long day = nextScheduleDay(summary, earliestDay);
+        commitScheduleDay(summary, day);
         return day;
     }
 
