@@ -66,6 +66,7 @@
 | [HG-0307](nodes/HG-0307-process-improvement-v2.md) | implementation | 5 | macOSで検証が動かなかった4層を修復しローカル回帰を実証。実装全体レビューと振り返りv2を記録 | Issue #341 | references→HG-0306 references→HG-0004 |
 | [HG-0331](nodes/HG-0331-review-checklist-sync-guard.md) | verification | 5 | checkbox本文と更新記録のIDを双方向lintで同期し、review_context抽出の静かな欠落を防ぐ | Issue #406、PR #408 | references→HG-0301 references→HG-0303 references→HG-0306 |
 | [HG-0332](nodes/HG-0332-generated-asset-provenance.md) | verification | 5 | 生成assetの作者・入力・出力をmanifestへ集約し、Ogg正規化とCI toolchain pinで再生成byte一致を機械確認する | Issue #409、PR #410 | part_of→HG-0113 references→HG-0112 references→HG-0206 |
+| [HG-0333](nodes/HG-0333-release-package-metadata.md) | release | 5 | 公開jarの版数・命名・mods metadata・LICENSE/第三者表記を正典へ揃え、build済みjar検査をfast/standard gateへ接続する | Issue #411、PR #412 | part_of→HG-0112 references→HG-0332 |
 | [HG-0101](nodes/HG-0101-operations-stopgap.md) | workstream | 11 | checklist修復・Issue棚卸し・引き継ぎグラフ最小schemaを先に終わらせ、後続作業の土台を整える | Issue #177/#180、PR #178/#181 | part_of→HG-0100 next→HG-0302 next→HG-0102 |
 | [HG-0302](nodes/HG-0302-handoff-graph-implementation.md) | implementation | 11 | STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入した | Issue #180、PR #181 | part_of→HG-0101 verifies→HG-0101 |
 | [HG-0304](nodes/HG-0304-measurement-event-contract.md) | verification | 11 | 48 eventのdata field契約を機械可読化し、fast gate・measurement runtime fixture・posthoc appendで実装語彙と集計consumerのずれを止める | Issue #275、PR #276 | part_of→HG-0101 references→HG-0107 references→HG-0303 |
