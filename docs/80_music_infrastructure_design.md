@@ -102,8 +102,9 @@ serverがplayerごとに評価する意味状態は以下へ揃える。
 - serverが新しい楽曲episodeを始めるときだけ serial を増やす
 - clientは未再生のserialを受けたときだけ再生を始める
 - heartbeatで同じserialが届いても、自然に終了済みなら再生しない
-- blackout・パケット欠落・寸断で途中のはずの音が消えている場合だけ、同じserialを再開する
-- boss loopはsceneが続く限りepisode未完扱いとし、heartbeatで再構成できる
+- 有限の探索曲がblackoutやclient停止で途中切れた場合は、そのepisodeを終了扱いにして最初から鳴らし直さない。再生位置をseekできないため、残り数秒の曲を全尺で繰り返す方が演出を壊す
+- boss loopはsceneが続く限りepisode未完扱いとし、blackoutや一時停止の後はheartbeatで再構成できる
+- outroは一度きりの劇伴なので、blackoutやrestartで途中切れた場合は再送しない
 - boss戦中は探索曲と違って30〜90秒の無音を挟まない。現行の単発再生は長い戦闘の途中で無音へ落ちることがあるため、loop stemで途切れを防ぐ
 
 これにより、serverが状態を送り直しても二重再生になりにくい。serverはepisodeを開始したときだけ意味状態の変化として扱い、heartbeat自体を新しい発火へ誤記録しない。
@@ -132,21 +133,18 @@ track定義はデータ駆動とし、少なくとも以下を持つ。
   "schema_version": 1,
   "track_id": "boss01",
   "family": "boss",
-  "sounds": {
-    "intro": "understory:music.boss.01.intro",
-    "loop": "understory:music.boss.01.loop",
-    "outro": "understory:music.boss.01.outro"
-  },
-  "duration_ticks": {
-    "intro": 120,
-    "loop": 1520,
-    "outro": 180
+  "segments": {
+    "intro": {"sound": "understory:music.boss.01.intro", "duration_ticks": 120, "looping": false},
+    "loop": {"sound": "understory:music.boss.01.loop", "duration_ticks": 1520, "looping": true},
+    "outro": {"sound": "understory:music.boss.01.outro", "duration_ticks": 180, "looping": false}
   },
   "volume": 0.34
 }
 ```
 
-長さは素材に合わせる。loopは循環再生するため `duration_ticks.loop` は検証・診断用で、再生中の切替はしない。intro/outroは有限で、clientが定義時間を数えて次へ進める。
+探索曲は同じschemaで `family: "exploration"`・`segments.body` を持つ。読み上げBGMは `family: "reading"` として同じcatalogへ入れられるが、再生開始はserver sceneではなくclient-local overlayが決める。
+
+長さは素材に合わせる。`looping: true` のsegmentは循環再生し、`duration_ticks` は検証・診断用で再生中の切替には使わない。intro/outro/bodyは有限で、clientが定義時間を数えて次へ進める。lintはJSON上のsound ID登録・必須segment・正のduration・OGG実尺との大きなずれを検査する。intro/outroを持たない曲も許すが、boss familyでloopを欠くことは許さない。
 
 ### 8.2 boss状態との対応
 
@@ -162,20 +160,45 @@ track定義はデータ駆動とし、少なくとも以下を持つ。
 
 phase別に別曲を増やさないのは、素材数を抑えるだけでなく、Chapter 1/2の正典がphase差を攻撃・天候・幕演出で担っているためである。将来Chapter 4/6で必要なら同じtrack schemaへlayerやvariantを追加できるが、本設計では導入しない。
 
-## 9. 優先順位
+### 8.3 Chapter 1/2の実状態との対応
+
+接近だけではboss曲を始めない。接近の緊張は従来どおり環境音・視覚・`cue_open`が担い、music sceneはencounterが開戦状態へ入った時点で切り替える。接近専用の音楽状態を常設すると、覗きに行くだけでintroが何度も始まり、引き返し時に不自然な再戦感が出るためである。将来どうしても接近曲が必要な章では、track schemaへoptionalな `approach` segmentを足す。
+
+| encounter状態 | music scene | 備考 |
+|---|---|---|
+| 月欠狼 `PATROL` | 通常探索 | 接近のみではboss曲なし |
+| 月欠狼 `PATROL→ENGAGED` | `BOSS_COMBAT` + `entry=start` | 開戦時のaudienceだけintro。途中参加者はresume |
+| 月欠狼 `ENGAGED` | `BOSS_COMBAT` | loop |
+| 月欠狼 `INTERLUDE` | `BOSS_INTERMISSION` | loopを退かす |
+| 月欠狼 `RETURNING_LIGHT` | `BOSS_OUTRO`開始 | 光が還る40tickの演出と同時にoutroへ入る |
+| 月欠狼 `COMPLETED` | outro未完なら`BOSS_OUTRO`継続、完了後は通常探索 | encounter状態だけへ追随してoutroを途中切断しない |
+| 座礁船 `IDLE` | 通常探索 | 港テーマ |
+| 座礁船 `ENGAGED/P1/P2/P3_OPEN/DELIVERABLE` | `BOSS_COMBAT` | act間で曲を切り替えない |
+| 座礁船 `INTERMISSION` | `BOSS_INTERMISSION` | 死亡・離脱による幕間 |
+| 座礁船 `COMPLETED` | `BOSS_OUTRO`開始 | 最後の手紙を届けた完了点 |
+
+`BOSS_OUTRO`は音楽用の有限なserver runtime状態であり、encounterの `COMPLETED` そのものではない。outro長さをtrack定義から読み、開始時刻をserverが保持して終了後に通常探索へ戻す。再生位置やoutro途中経過は保存しないため、server restartでoutro途中だった場合は再送せず完了後の静けさへ戻る。
+
+`entry=start` は開戦時にaudienceだったplayerへの初回送信に限る。戦闘途中に参加・観察・再接続したplayerには `entry=resume` を送り、introをずらして再生しない。
+
+MUS-01では既存素材を壊さない移行形として、現行 `understory.music.boss.01` をintro/outroなしのloop-only boss01 trackに暫定利用してよい。MUS-02で正式stemを登録したらloopは `music.boss.01.loop` へ移し、base IDはlegacy aliasとして残さず台帳・検証・参照を正式suffixへ揃える。移行の中間形を恒久仕様にしない。
+
+## 9. 優先順位と探索曲の切替
 
 音楽sceneは以下の順で評価する。上位が成立したら下位を再生しない。
 
-1. **抑制**：blackout・無音区画・無BGM boss
+1. **抑制**：blackout対象者・無音区画内・無BGM bossの対象audience
 2. **boss音楽**：playerが参加者、またはarena内観察者
 3. **村の音楽**：救出後村の中で戦闘対象外
 4. **章テーマ**：港・月齢などの環礁テーマ
 5. **共通環境楽曲**：`music.amb.00`
 6. **NONE**
 
-boss観察者はarena内に限る。参加者はarena外へ一時離れても、同じUnderstory次元でencounter参加者である間はboss音楽の対象にする。次元外へ出た場合は対象外とし、通常の現実側音楽へ戻す。
+boss観察者はarena内に限る。参加者はarena外へ一時離れても、同じUnderstory次元でencounter参加者である間はboss音楽の対象にする。次元外へ出た場合は対象外とし、通常の現実側音楽へ戻す。`UNSCORED_BOSS` も同じaudience範囲でのみ抑制し、無関係な探索者の章テーマまで止めない。blackout抑制は暗転payloadを受けるbinder/witnessと同じ audience に限る。
 
 複数bossへ同時に参加することは通常発生しない。発生した場合は、参加者として紐付くbossを観察者状態より優先し、残りは章ID昇順で決定的に選ぶ。これは異常系の決めであって、同時boss戦を正式対応する意味ではない。
+
+探索曲はboss・抑制と違って即時切替しない。再生中の有限な探索episodeは、村・環礁・共通曲の境界を跨いでも自然終了まで鳴らし、次のepisode開始時に現在位置の優先順位で選び直す。無音待ちの間に上位の探索sceneへ入った場合だけ、次回予定を数秒へ繰り上げてよい。これにより境目を往復しただけで長い曲が毎回途中で切れ、30〜90秒の静けさの正典が薄れることを防ぐ。boss開始・blackout・無音区画はこの猶予に入れず即時切替える。
 
 ## 10. crossfadeとducking
 
@@ -191,7 +214,7 @@ duckingはclientの音楽バスへ掛ける。serverの発火音量は変えな�
 
 - config `audio.ducking_amount_db`・`audio.ducking_release_ms` を実装する。docs/63の暫定値 -8dB・1500msを初期値とし、実client計測で調整する
 - 対象音がclientのsound engineへ受理されたときにduck開始する。パケット到着だけではduckしない
-- 対象はデータ定義のducking ruleとし、幕切れ・結末・救出・boss cue・頁綴じの重要音へ限定する。すべてのmob攻撃音へ広げない
+- 対象はclient resource側のデータ定義 `assets/understory/audio/ducking_rules.json` とし、幕切れ・結末・救出・boss cue・頁綴じの重要音へ限定する。すべてのmob攻撃音へ広げない。lintでSoundEvent IDの実在とcueがMUSICへ混入していないことを検査する
 - `music.reading.*` を含む音楽全体へ掛けるが、blackout・無音抑制中はduckではなく停止する
 
 cueはMUSICではなくSEのままとする。`event.wave.cue_*` はboss曲へ混ぜず、wave/sail質感のSEとして発火し、必要な瞬間だけboss loopをduckして読みやすくする。
@@ -212,7 +235,7 @@ C2-09では正式boss曲が無いため、座礁船の戦闘・intermission中�
 
 読み上げBGMはserverの章状態ではなく、個人の読書・語り体験に従うためclient-local overlayとする。
 
-- すべてのbook openで鳴らさない。語り形式が判明した読み上げ・予告頁・物語書物でのみ鳴らす
+- すべてのbook openで鳴らさない。語り形式が判明した読み上げ・予告頁・物語書物でのみ鳴らす。停止はbook close・語り終了・次元移動・blackoutの earliest とする
 - 形式は `narrative_form` または開封payloadの明示metadataから決める。class名や頁数から推測しない
 - 探索曲が鳴っている間はcrossfadeまたはduckで読み上げBGMを前景化する。serverのexploration episode自体は中断しない
 - boss戦中は読み上げBGMがboss曲を消さない。boss loopを残しつつduckし、cueの読みやすさを優先する
@@ -244,7 +267,8 @@ C2-09では正式boss曲が無いため、座礁船の戦闘・intermission中�
 ### 13.2 blackout
 
 - blackout開始時、clientの音楽は止まる。server側は `suppression=ENDING_BLACKOUT` を返す
-- blackout終了後、同じepisodeが未完なら再構成する。完了済みepisodeは再生しない
+- serverのheartbeatを待つと最大数秒遅れるため、`EndingBlackoutPayload` を受けたclient側hookでもMusicDirectorへ即時停止を通知する。再開判断はserverの次回directionに委ね、clientがblackout終了時刻だけで再生を再開しない
+- blackout終了後、boss loopなど継続すべきepisodeだけを再構成する。有限の探索episodeとoutroは中断扱いで再送しない
 - outro中にblackoutが起きることは通常ない。起きた場合はblackoutを優先し、outroを再送しない
 
 ### 13.3 restart/途中参加
@@ -260,9 +284,9 @@ C2-09では正式boss曲が無いため、座礁船の戦闘・intermission中�
 1. **track catalog sync**：track定義（sound ID・長さ・音量）をserverからclientへ送る。login時とdatapack sync時に送る
 2. **music direction sync**：player個別のscene・track・episode serial・entry mode・suppressionを送る。変化時に即時、補修用に間隔heartbeatでも送る
 
-heartbeat間隔は100tickを推奨する。これはmeasurement perf sampleと同程度で、blackout後の復帰遅延を数秒以内へ収める。状態変化は即時送信するため、通常操作の遅延には影響しない。
+heartbeat間隔は100tickを推奨する。これはmeasurement perf sampleと同程度で、blackout後の復帰遅延を数秒以内へ収める。状態変化は即時送信するため、通常操作の遅延には影響しない。datapack reloadでcatalogが変わったときはcatalog revisionを上げ、clientは消えたtrackの再生を止めて再評価する。serverも影響するepisodeのserialを進め、古いdurationのまま進行しない。
 
-payloadはplayerへだけ届くが、位置やboss参加状態を含むためmeasurement payload privacyではpersonal扱いにする。track catalogは共有情報なのでshared扱いにする。
+payloadはplayerへだけ届くが、位置やboss参加状態を含むため `PayloadPrivacyRegistry` ではPERSONAL扱いにする。track catalogは共有情報なのでSHARED扱いにする。
 
 `MusicDirectionSyncPayload` の最小項目は `scene`・`track_id`・`episode_serial`・`entry_mode`・`suppression`・`transition_ticks` とする。clientはcatalog未到着や未知trackの場合、そのepisodeを捨てずに保留し、catalog到着後に再生可否を再評価する。
 
@@ -287,10 +311,10 @@ clientの楽曲instanceは `SoundSource.MUSIC`・非定位・relative で作り�
 
 | ID | 範囲 | 主な受入れ条件 |
 |---|---|---|
-| **MUS-01** | 音楽意味状態・track catalog・client MusicDirector・crossfade/ducking config・既存探索曲移行 | 既存の港/月齢/村/環境楽曲がdirect sound packet方式から状態同期方式へ移り、通常回帰が通る。blackout復帰の最小検証がある。港bedとtheme02の交代はMusicDirectionService側のepisode占有を `AmbientAudioService` が参照して保つ |
+| **MUS-01** | 音楽意味状態・track catalog・client MusicDirector・crossfade・既存探索曲とloop-only boss01暫定移行 | 既存の港/月齢/村/環境楽曲がdirect sound packet方式から状態同期方式へ移り、通常回帰が通る。blackout抑制の最小検証がある。港bedとtheme02の交代はMusicDirectionService側のepisode占有を `AmbientAudioService` が参照して保つ |
 | **MUS-02** | `music.boss.01` stemsと月欠狼接続 | intro/loop/outro、intermission、復帰、restart、途中参加を検証できる |
 | **MUS-03** | `music.boss.02` stemsと座礁船接続・暫定抑制解除 | Chapter 2で正式boss曲が鳴り、MUS-02と同じ遷移を検証できる |
-| **MUS-04** | wave/moon cueとducking rule | cueはSE層のままで、boss loopがcueを埋めない。重要音だけduckする |
+| **MUS-04** | wave/moon cue・ducking config/rule | cueはSE層のままで、boss loopがcueを埋めない。docs/63の暫定configを実装し、重要音だけduckする |
 | **MUS-05** | 読み上げBGM接続 | 形式metadataから形式別BGMを選び、探索曲/ boss曲との重なりを制御できる |
 | **MUS-06** | 無音区画・blackout・multiplayer/performance総合 | 抑制・復帰・複数playerの個別状態・ heartbeat負荷・measurement証跡を統合検証する |
 
