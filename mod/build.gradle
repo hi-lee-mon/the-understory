@@ -1,7 +1,7 @@
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.149'
+    id 'net.neoforged.moddev' version '2.0.150'
     id 'idea'
 }
 
@@ -151,7 +151,7 @@ configurations {
 dependencies {
     // GeckoLib —— 40-Q25 承認どおり jarJar 同梱。外部必須依存にはしない。
     // implementation を内側に置くことで、開発時のコンパイル依存と本番 jar への同梱を一本化する。
-    jarJar(implementation(group: 'software.bernie.geckolib', name: 'geckolib-neoforge-1.21.1')) {
+    jarJar(implementation('software.bernie.geckolib:geckolib-neoforge-1.21.1')) {
         version {
             // サプライチェーン耐性のため厳密固定——更新は Dependabot の3日冷却付きPRで行う。
             strictly project.geckolib_version
@@ -343,7 +343,7 @@ publishing {
     }
     repositories {
         maven {
-            url "file://${project.projectDir}/repo"
+            url = "file://${project.projectDir}/repo"
         }
     }
 }
