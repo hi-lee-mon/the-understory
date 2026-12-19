@@ -14,6 +14,7 @@
 - 現行の有効化条件は `config.enabled`・`-Dunderstory.measurement.playtest=true`・build marker `playtest=true` の3条件AND。公開buildはmarker falseで、property/configだけでは有効化できない。
 - `MeasurementCommands` は登録event自体は常時登録されるが、実行時の `shouldRegister()` がgate active時だけcommandを追加する。
 - measurement listener、reload listener、client listener、measurement payload登録は、現行では公開buildでもclassがあれば登録経路へ入る。実際の収集はgate inactiveで止まる。
+- 隣接する開発計測として `ClientPerfSampler` がある。こちらはnetwork measurementではなくローカルCSV計測で、`!FMLEnvironment.production` または `understory.debugCommands=true` で動く。公開jarではdebug propertyを無効化する方向とずれる可能性があるが、HG-0111の手動client計測へ使う経路なので、今回のmeasurement配布判断とは分けて扱う。
 
 ## なぜ必要か
 
