@@ -21,7 +21,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.Filterable;
@@ -81,7 +80,7 @@ public final class Vs58LetterReplyVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        server.tell(new TickTask(server.getTickCount() + 1, () -> new Run(server).run()));
+        VerificationTickScheduler.schedule(server, 1, () -> new Run(server).run());
     }
 
     private static final class Run {

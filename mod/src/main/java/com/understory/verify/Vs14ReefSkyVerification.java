@@ -14,7 +14,6 @@ import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -37,7 +36,7 @@ public final class Vs14ReefSkyVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        server.tell(new TickTask(server.getTickCount() + 1, () -> verify(server)));
+        VerificationTickScheduler.schedule(server, 1, () -> verify(server));
     }
 
     private static void verify(MinecraftServer server) {

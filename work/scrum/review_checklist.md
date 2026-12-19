@@ -258,6 +258,7 @@
 - [ ] **E38 fresh entityの即時lookupを前提にしていないか**：`addFreshEntity`直後に`getEntity`/`getEntities`で見える前提を置いていないか。entity lookupで見えるまで検証開始を待つか（既出事例：#339全件回帰でVS-31のprepared dropがlookup不可視のままmissingになった）
 - [ ] **E39 並列化見積もりはCPU飽和を測っているか**：直列1processがすでに複数コアを使う処理を、worker数だけで線形に速くなると見積もっていないか。`time`のuser timeやCPU制限下の計測で総CPU時間を確認し、worker数を増やすよりCPU削減が必要かを分けるか（既出事例：#339で検証server startup自体が4コアをほぼ使い切り、workers4はworkers2より悪化した）
 - [ ] **E40 CI秘密情報をPR checkoutコードへ渡していないか**：workflowが `GH_TOKEN` 等の秘密情報をenvへ載せたまま、checkout済みのscriptやbuildコードを実行していないか。認証が必要な外部API呼び出しはworkflow inlineのtrusted部分へ留めるか、少なくともtokenを必要とするstepからPR由来コードを排除するか（既出事例：#380実装レビューで、PR本文解決scriptへGH_TOKENを渡す初案を検出）
+- [ ] **E42 未来tickのTickTaskを遅延予約へ使っていないか**：`server.getTickCount() + N` の `TickTask` は `MinecraftServer.haveTime()` が true の間、未来tickでも即時実行されうる。段階待ち・generation待ち・演出待ち・永続化待ちでは `ServerTickEvent` カウンタまたは `VerificationTickScheduler` など実際にtickをまたぐ仕組みを使い、`+1` でも意味のある待機かを分類しているか（既出事例：#388実装レビューでVS-55の `+40` が `ticks=1->2` で実行され、#389で検証全体の棚卸しへ拡大）
 
 
 ## U. 画面・UI（画面系PRでは必須——HG-0109c）

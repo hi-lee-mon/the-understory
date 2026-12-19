@@ -19,7 +19,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
@@ -80,7 +79,7 @@ public final class Vs53UnreadHarborStructureVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        server.tell(new TickTask(server.getTickCount() + 1, () -> new VerificationState(server).run()));
+        VerificationTickScheduler.schedule(server, 1, () -> new VerificationState(server).run());
     }
 
     private static ReefLayoutDefinition harbor() {

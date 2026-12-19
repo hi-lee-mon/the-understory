@@ -16,7 +16,6 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -66,7 +65,7 @@ public final class Vs08BeachSkeletonVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        server.tell(new TickTask(server.getTickCount() + 1, () -> start(server)));
+        VerificationTickScheduler.schedule(server, 1, () -> start(server));
     }
 
     private static void start(MinecraftServer server) {
@@ -76,7 +75,7 @@ public final class Vs08BeachSkeletonVerification {
     }
 
     private static void schedule(MinecraftServer server, int delay, Runnable runnable) {
-        server.tell(new TickTask(server.getTickCount() + delay, runnable));
+        VerificationTickScheduler.schedule(server, delay, runnable);
     }
 
     private static final class VerificationState {

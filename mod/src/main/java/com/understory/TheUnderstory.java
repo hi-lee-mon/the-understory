@@ -72,6 +72,8 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementCommands::register);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.VerificationShutdownService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.VerificationTickScheduler::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.VerificationTickScheduler::onServerStopping);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onPlayerLoggedIn);

@@ -27,7 +27,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -71,17 +70,17 @@ public final class Vs55LetterFogVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        server.tell(new TickTask(server.getTickCount() + 1, () -> {
+        VerificationTickScheduler.schedule(server, 1, () -> {
             Run run = new Run(server);
             if ("restart".equals(System.getProperty("understory.restartRegressionPhase", ""))) {
-                // TickTaskのtickは遅延予約ではなく実行期限なので、段階待ちはserver tick eventで数える。
+                // TickTaskはhaveTime()中に未来tickでも即時実行されうる。段階待ちはserver tick eventで数える。
                 run.preloadRestartChunks();
                 pendingRestartRun = run;
                 pendingRestartTicks = 40;
                 return;
             }
             run.run();
-        }));
+        });
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {

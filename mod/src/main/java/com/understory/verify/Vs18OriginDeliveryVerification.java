@@ -31,7 +31,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.Filterable;
@@ -76,7 +75,7 @@ public final class Vs18OriginDeliveryVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        server.tell(new TickTask(server.getTickCount() + 5, () -> new Run(server).start()));
+        VerificationTickScheduler.schedule(server, 5, () -> new Run(server).start());
     }
 
     private static final class Run {
@@ -749,7 +748,7 @@ public final class Vs18OriginDeliveryVerification {
         }
 
         private void schedule(int delay, Runnable runnable) {
-            server.tell(new TickTask(server.getTickCount() + delay, runnable));
+            VerificationTickScheduler.schedule(server, delay, runnable);
         }
     }
 

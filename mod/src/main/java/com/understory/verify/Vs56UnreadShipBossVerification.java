@@ -26,7 +26,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -72,7 +71,7 @@ public final class Vs56UnreadShipBossVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        server.tell(new TickTask(server.getTickCount() + 1, () -> {
+        VerificationTickScheduler.schedule(server, 1, () -> {
             Run run = new Run(server);
             String restartPhase = System.getProperty("understory.restartRegressionPhase", "");
             if ("restart".equals(restartPhase) || "restart_f11".equals(restartPhase)) {
@@ -82,7 +81,7 @@ public final class Vs56UnreadShipBossVerification {
                 return;
             }
             run.run();
-        }));
+        });
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {

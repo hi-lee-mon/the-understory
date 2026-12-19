@@ -36,7 +36,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -83,7 +82,7 @@ public final class Vs57Chapter2EndingVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        server.tell(new TickTask(server.getTickCount() + 1, () -> {
+        VerificationTickScheduler.schedule(server, 1, () -> {
             Run run = new Run(server);
             String phase = System.getProperty("understory.restartRegressionPhase", "");
             if ("restart".equals(phase)) {
@@ -93,7 +92,7 @@ public final class Vs57Chapter2EndingVerification {
                 return;
             }
             run.run();
-        }));
+        });
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {
