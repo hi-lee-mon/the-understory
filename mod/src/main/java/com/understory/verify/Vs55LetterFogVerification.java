@@ -214,12 +214,12 @@ public final class Vs55LetterFogVerification {
             lockedPlayer.setPos(410.0D, 66.0D, -100.0D);
             UnreadHarborFogService.sendSync(lockedPlayer);
             FogCellSyncPayload payload = packets(lockedPlayer).lastFogCellSync();
-            FogCellSyncPayload.Entry initial = payload == null ? null : entry(payload, 25, -6);
+            FogCellSyncPayload.Entry initial = payload == null ? null : entry(payload, 25, -7);
             FogCellSyncPayload.Entry interior = payload == null ? null : entry(payload, 27, -8);
             check.expect(payload != null && UnreadHarborFogService.MODE_LOCKED.equals(payload.mode())
-                            && initial != null && initial.cleared()
+                            && initial != null && initial.cleared() && initial.density() > 0
                             && interior != null && !interior.cleared() && interior.density() > 0,
-                    "locked中も初期gate外縁clearと内部densityをclientへ同期しclear進行は開始しない");
+                    "locked中もactiveな初期gate clear cellと内部densityをclientへ同期しclear進行は開始しない");
 
             SealedLetterEntity lockedLetter = new SealedLetterEntity(com.understory.foreign.UnderstoryEntities.SEALED_LETTER.get(), level);
             lockedLetter.configureAuthored(GATE1);
@@ -240,8 +240,9 @@ public final class Vs55LetterFogVerification {
             bindChapter(CH01);
             UnreadHarborFogService.initializeAndSyncForVerification(server);
             check.expect(UnreadHarborFogService.data(server).initialized()
+                            && UnreadHarborFogService.data(server).isCleared(25, -7)
                             && UnreadHarborFogService.MODE_ACTIVE.equals(UnreadHarborFogService.mode(server)),
-                    "Chapter 1綴じ後に初期霧へ移りshared fog dataが初期化される");
+                    "Chapter 1綴じ後に初期霧へ移りactiveなgate clear cellがshared fog dataへ保存される");
 
             for (String placementId : List.of(GATE1, GATE2, CARGO1, CARGO2)) {
                 ContentDefinitions.PlacementDefinition placement = placement(placementId);
