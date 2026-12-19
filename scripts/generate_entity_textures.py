@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """S2-05の実体テクスチャを生成する。GeoJSONのbox UVへ沿って色面を置き、全面ノイズの仮置きへ退行させない。"""
+import argparse
 import json
 import random
 from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
-GEO = ROOT / 'mod/src/main/resources/assets/understory/geo/entity'
-OUT = ROOT / 'mod/src/main/resources/assets/understory/textures/entity'
-OUT.mkdir(parents=True, exist_ok=True)
+ASSET_ROOT = ROOT / 'mod/src/main/resources/assets/understory'
+SOURCE_GEO = ASSET_ROOT / 'geo/entity'
 
 PALETTES = {
     'nomi': {
@@ -132,11 +132,13 @@ def detail(draw, name, bone, u, v, sx, sy, sz, palette):
         draw.point((cx, cy), fill=palette['accent'])
 
 
-def generate(name):
-    path = GEO / f'{name}.geo.json'
+def generate(name, geo_out_dir: Path, texture_out_dir: Path):
+    path = SOURCE_GEO / f'{name}.geo.json'
     data = json.loads(path.read_text())
     assign_box_uvs(data)
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    geo_out_dir.mkdir(parents=True, exist_ok=True)
+    texture_out_dir.mkdir(parents=True, exist_ok=True)
+    (geo_out_dir / f'{name}.geo.json').write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
     palette = PALETTES[name]
     rng = random.Random(20261212 + sum(ord(c) for c in name))
     img = Image.new('RGBA', (128, 128), palette['deep'])
@@ -156,9 +158,24 @@ def generate(name):
             x0, y0, x1, y1 = clip_rect(region)
             if y1 > y0:
                 draw.line((x0, y1 - 1, x1 - 1, y1 - 1), fill=palette['shadow'], width=1)
-    img.save(OUT / f'{name}.png')
+    img.save(texture_out_dir / f'{name}.png')
     print(f'{name}.png')
 
 
-for entity in ['nomi', 'waiting_beast', 'moon_wolf', 'molder_mass']:
-    generate(entity)
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        '--output-root',
+        type=Path,
+        default=ASSET_ROOT,
+        help='assets/understory相当の出力root。検証時は一時directoryを渡す',
+    )
+    args = parser.parse_args()
+    geo_out_dir = args.output_root / 'geo/entity'
+    texture_out_dir = args.output_root / 'textures/entity'
+    for entity in ['nomi', 'waiting_beast', 'moon_wolf', 'molder_mass']:
+        generate(entity, geo_out_dir, texture_out_dir)
+
+
+if __name__ == '__main__':
+    main()
