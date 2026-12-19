@@ -17,7 +17,7 @@
 
 - Issue #137へ設計完了コメントがある
 - `docs/75_vertical_slice_implementation_design.md` へS2-07設計本体（旧保存ブランチの§3.36相当）が現行main基準で着地している
-- `docs/18_ui_ux_detail.md`・`docs/20_narrative_ui.md`・`docs/46_distribution_research.md`・`docs/48_fusion_elements/02_narrative_forms.md` との矛盾がない
+- `docs/18_ui_ux_detail.md`・`docs/20_art_ui_design_system.md`・`docs/46_distribution_research.md`・`docs/48_fusion_elements/02_narrative_forms.md` との矛盾がない
 - Issue #173/#174/#175の本文が最新設計へ合わせて更新されている。分割自体を変えるなら新しい依存関係も明記されている
 - handoff nodeが更新され、generate/check/selftestが通っている
 
@@ -55,10 +55,10 @@ S2-07は、書物器・Patchouli compat・実績ロック・個別/共有状態�
    git diff origin/main...origin/devin/1797134592-s207-design -- docs/75_vertical_slice_implementation_design.md
    git diff origin/main...origin/devin/1797134592-s207-design --stat
    ```
-   重要：`--stat` に出る `work/scrum/review_checklist.md` と `work/scrum/improvement_memos.md` は過去にmainへ分離済みの修復を含む可能性がある。**設計本体として必要なのは `docs/75` の `### 3.36 S2-07 ...` だけ**であり、保存ブランチをそのままmergeしない。
+   重要：`--stat` に出る `work/scrum/review_checklist.md` と `work/scrum/improvement_memos.md` は過去にmainへ分離済みの修復を含む可能性がある。**設計本体として必要なのは `docs/75_vertical_slice_implementation_design.md` の `### 3.36 S2-07 ...` だけ**であり、保存ブランチをそのままmergeしない。
 6. 正典
    - `docs/18_ui_ux_detail.md` §3.1・§3.2・§3.3・§3.4・§3.7・§5.9・§7（特に拾得図鑑・拾い人の手記・書物構造・欠頁/未読・村報・予告頁）
-   - `docs/20_narrative_ui.md` §6
+   - `docs/20_art_ui_design_system.md` §6（書物UIを含む器/装丁の正典）
    - `docs/46_distribution_research.md` §3（D-2 Patchouli採用）
    - `docs/48_fusion_elements/02_narrative_forms.md` §4.2〜§4.4
    - `docs/32_system_specs.md` §6・§9
@@ -73,7 +73,7 @@ S2-07は、書物器・Patchouli compat・実績ロック・個別/共有状態�
    - `mod/src/main/resources/assets/understory/patchouli_books/salvage_guide/en_us/`
    - `mod/src/main/templates/META-INF/neoforge.mods.toml` のPatchouli soft dependency宣言
    - `mod/src/main/java/com/understory/verify/Vs22VillageCoreVerification.java` の図鑑検証
-   - `mod/src/main/java/com/understory/verify/Vs26ChapterConsequenceVerification.java`
+   - `mod/src/main/java/com/understory/verify/Vs26ChapterEndingVerification.java`
    - `mod/src/main/java/com/understory/verify/Vs57Chapter2EndingVerification.java`
    - `mod/src/main/java/com/understory/verify/Vs58LetterReplyVerification.java`
 
@@ -81,7 +81,7 @@ S2-07は、書物器・Patchouli compat・実績ロック・個別/共有状態�
 
 - 推奨ブランチ: `devin/<timestamp>-s207-design-landing`
 - mainの最新から作る。旧ブランチ `devin/1797134592-s207-design` は参照用であり、直接rebaseやmergeをしない。
-- mainが進んでいるため、`docs/75` の同じ場所へ機械的にpatch適用せず、`### 3.35` の直後・`### 3.37` の直前へ設計本体を手作業で再構成して入れる。
+- mainが進んでいるため、`docs/75_vertical_slice_implementation_design.md` の同じ場所へ機械的にpatch適用せず、`### 3.35` の直後・`### 3.37` の直前へ設計本体を手作業で再構成して入れる。
 
 ## 2. 目的
 
@@ -134,7 +134,7 @@ Issue #137のS2-07設計を、実装へ移せる精度で現行mainへ着地さ�
 13. 予告頁交付の現行実装がChapter1/2でどこまで進んでいるか。C2-06後の現行導線を読み、旧設計の `openBookEntry` 着陸と競合しないか
 14. 結末の記録で共有結果と個人関与を合成するとき、他人の結末や未選択側をどこまで見せるか。multiplayerの秘密性と正典を再確認する
 15. 「失われた物語節」「再戦頁節」「綴じ片目録」を垂直スライスでどこまで実装するか。8節の器だけ作るのか、内容まで作るのかを #173/#174/#175 の受入条件へ明確化する
-16. `docs/75` の§番号が `3.35` から `3.37` へ跳んでいる現状をどう修復するか。旧§3.36をそのまま挿入するか、現行docs構造へ合わせて番号/見出しを改めるか
+16. `docs/75_vertical_slice_implementation_design.md` の§番号が `3.35` から `3.37` へ跳んでいる現状をどう修復するか。旧§3.36をそのまま挿入するか、現行docs構造へ合わせて番号/見出しを改めるか
 17. Issue #173が参照する `docs/75 §3.36` が現行mainに存在しない問題を解消する。Issue本文の参照を設計着地後に修正する
 18. #173/#174/#175の依存順がまだ正しいか。#175が#174へ依存する根拠が今も強いか。必要なら並行化/再分割する
 19. 手記の形式別ファクシミリと幻想文字フォントが、現行book screen/payloadで実現できるか。足りない場合は設計上どの抽象を足すか
@@ -147,11 +147,11 @@ Issue #137のS2-07設計を、実装へ移せる精度で現行mainへ着地さ�
 
 ## 5. やること（TODO）
 
-- [ ] 旧ブランチ差分から `docs/75` の§3.36相当だけを抽出し、main最新へ手作業で再構成する。`work/scrum` 側の古い差分は混ぜない
+- [ ] 旧ブランチ差分から `docs/75_vertical_slice_implementation_design.md` の§3.36相当だけを抽出し、main最新へ手作業で再構成する。`work/scrum` 側の古い差分は混ぜない
 - [ ] 現行mainのC2-06/C2-07/C2-08/C2-09実装を読み、結末・返信・村報・予告頁・羅針盤・音演出との整合を取る
 - [ ] 正典引用を実ファイルで確認する。特にdocs/18 §3.1/§3.2/§3.3/§3.4/§3.7、docs/20 §6、docs/46 §3、docs/48/02 §4.2〜§4.4
 - [ ] Patchouli APIの現行仕様を依存source/javadoc/jarの範囲で確認する。web情報だけに頼らない
-- [ ] `docs/75` へ着地する設計本文を、実装Issueにそのまま転記できる粒度で書く。少なくとも器分担・データ正本・生成pipeline・payload/compat境界・save/lock/未読・fallback合格ライン・検証を含める
+- [ ] `docs/75_vertical_slice_implementation_design.md` へ着地する設計本文を、実装Issueにそのまま転記できる粒度で書く。少なくとも器分担・データ正本・生成pipeline・payload/compat境界・save/lock/未読・fallback合格ライン・検証を含める
 - [ ] `work/scrum/review_checklist.md` を最後に通し、設計レビュー結果をIssue #137または設計監査メモへ残す。新しい指摘の型があればchecklistへ追記する
 - [ ] Issue #173/#174/#175を最新設計へ合わせて更新する。少なくとも参照先・受入条件・依存関係・非対象・検証suiteを直す
 - [ ] 必要なら#173/#174/#175の分割を修正する。変更した場合は理由と依存関係を各Issueへ書く
@@ -186,7 +186,7 @@ Issue #137のS2-07設計を、実装へ移せる精度で現行mainへ着地さ�
 
 ## 7. 検証と品質基準
 
-設計だけなので全件回帰は不要。ただし `docs/75`・Issue本文・handoff以外へ手を出した場合は、その変更に応じたgateを追加する。codec/schema必須項目・保存schema・measurement contract・runtime game logicへ踏み込んだ場合は設計TODOの範囲外なので停止し、mainセッションへ戻す。
+設計だけなので全件回帰は不要。ただし `docs/75_vertical_slice_implementation_design.md`・Issue本文・handoff以外へ手を出した場合は、その変更に応じたgateを追加する。codec/schema必須項目・保存schema・measurement contract・runtime game logicへ踏み込んだ場合は設計TODOの範囲外なので停止し、mainセッションへ戻す。
 
 レビューは発見件数よりも深さを優先する。少なくとも次の観点で1巡ずつ見る。
 
