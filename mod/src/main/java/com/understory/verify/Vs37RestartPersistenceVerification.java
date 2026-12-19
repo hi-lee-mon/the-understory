@@ -70,6 +70,7 @@ public final class Vs37RestartPersistenceVerification {
     private static final String CHAPTER02_RESTART_CHEST = TheUnderstory.MODID + ":chapter02/unread_harbor/cargo_mountain_maze_chest";
     private static final long DISCARD_POS = net.minecraft.core.BlockPos.asLong(101, 64, -203);
     private static final long COMMUNAL_POS = net.minecraft.core.BlockPos.asLong(117, 64, -211);
+    private static final int LIFECYCLE_READY_TIMEOUT_TICK = 100;
 
     private static boolean started = false;
     private static boolean finished = false;
@@ -78,7 +79,8 @@ public final class Vs37RestartPersistenceVerification {
     private static boolean firstMaterialize;
     private static boolean secondMaterialize;
     private static boolean prepareFailed;
-    private static boolean forcedBefore;
+    private static final Map<Long, Boolean> FORCED_CHUNKS_BEFORE = new java.util.HashMap<>();
+    private static boolean lifecycleTimeoutLogged;
     private static ServerPlayer pendingShutdownSavePlayer;
 
     private Vs37RestartPersistenceVerification() {
@@ -92,6 +94,14 @@ public final class Vs37RestartPersistenceVerification {
             return;
         }
         if (!started) {
+            boolean entitySectionsReady = prepareRestartPlacementEntitySections(event.getServer());
+            if (!entitySectionsReady && event.getServer().getTickCount() < LIFECYCLE_READY_TIMEOUT_TICK) {
+                return;
+            }
+            if (!entitySectionsReady && !lifecycleTimeoutLogged) {
+                lifecycleTimeoutLogged = true;
+                TheUnderstory.LOGGER.warn("[HG-0103] restart placement entity sections were not fully loaded by tick{}; continuing for diagnostics", LIFECYCLE_READY_TIMEOUT_TICK);
+            }
             started = true;
             startedAt = event.getServer().getTickCount();
             if (isVerifyPhase()) {
@@ -121,6 +131,30 @@ public final class Vs37RestartPersistenceVerification {
         return isVerifyPhase() ? "verify".equals(regressionPhase) : "write".equals(regressionPhase);
     }
 
+    /** 配置実体の永続sectionを読み終えてからmaterializeし、hidden実体の見落としで二重生成しない。 */
+    private static boolean prepareRestartPlacementEntitySections(MinecraftServer server) {
+        ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        PlacementDefinition placement = UnderstoryContentManager.placements().get(RESTART_PLACEMENT);
+        if (level == null || placement == null) {
+            return true;
+        }
+        Optional<Position> resolved = ContentPlacementService.resolvePosition(placement);
+        if (resolved.isEmpty()) {
+            return true;
+        }
+        Position pos = resolved.orElseThrow();
+        preparedPosition = pos;
+        int chunkX = pos.x() >> 4;
+        int chunkZ = pos.z() >> 4;
+        long chunkKey = ChunkPos.asLong(chunkX, chunkZ);
+        FORCED_CHUNKS_BEFORE.putIfAbsent(chunkKey, level.getForcedChunks().contains(chunkKey));
+        level.setChunkForced(chunkX, chunkZ, true);
+        level.getChunkSource().getChunk(chunkX, chunkZ, true);
+        level.entityManager.updateChunkStatus(new ChunkPos(chunkX, chunkZ),
+                net.minecraft.server.level.FullChunkStatus.ENTITY_TICKING);
+        return level.entityManager.areEntitiesLoaded(chunkKey);
+    }
+
     private static void startWritePhase(MinecraftServer server) {
         prepareFailed = false;
         try {
@@ -137,23 +171,26 @@ public final class Vs37RestartPersistenceVerification {
 
     private static void finishWritePhase(MinecraftServer server) {
         VerificationChecker check = new VerificationChecker("HG-0103", VerificationChecker.Style.STATUS_THEN_LABEL_ERROR);
+        ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         try {
             check.expect(!prepareFailed, "write phaseの準備で例外が発生しない");
             boolean shutdownSaveRegistered = registerPlayerForShutdownSave(server);
             check.expect(shutdownSaveRegistered,
                     "write phaseでplayerdataがサーバー正常停止時のautosave対象になる");
-            ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
             check.expect(level != null && preparedPosition != null && firstMaterialize && secondMaterialize,
                     "write phaseで配置を2回実体化しても冪等に扱える");
             if (level != null && preparedPosition != null) {
                 check.expect(countRestartPlacementEntities(level, preparedPosition) == 1,
                         "write phaseの配置実体は1件だけ存在する count=" + countRestartPlacementEntities(level, preparedPosition)
                                 + " visible=" + countVisibleRestartPlacementEntities(level, preparedPosition));
-                restoreForcedChunk(level, preparedPosition);
             }
         } catch (Exception e) {
             check.expect(false, "write phaseの完了確認で例外が発生しない");
             TheUnderstory.LOGGER.error("[HG-0103] write finish exception", e);
+        } finally {
+            if (level != null) {
+                restoreForcedChunks(level);
+            }
         }
         check.finish("vs37_write");
     }
@@ -170,6 +207,7 @@ public final class Vs37RestartPersistenceVerification {
 
     private static void finishVerifyPhase(MinecraftServer server) {
         VerificationChecker check = new VerificationChecker("HG-0103", VerificationChecker.Style.STATUS_THEN_LABEL_ERROR);
+        ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
         try {
             check.expect(!prepareFailed, "verify phaseの配置準備で例外が発生しない");
             verifySharedState(server, check);
@@ -180,7 +218,6 @@ public final class Vs37RestartPersistenceVerification {
             verifyLegacyPlayerAttachmentMigration(server, check);
             verifyLegacyChapterMigration(server, check);
             verifyLegacyPlacementIdMigration(server, check);
-            ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
             check.expect(level != null && preparedPosition != null && firstMaterialize && secondMaterialize,
                     "再起動後の配置再実体化が冪等に完了する");
             if (level != null && preparedPosition != null) {
@@ -191,11 +228,14 @@ public final class Vs37RestartPersistenceVerification {
                 check.expect(placements.isMaterialized(RESTART_PLACEMENT.toString())
                                 && placements.materializedSchemaVersion(RESTART_PLACEMENT.toString()) == ContentPlacementService.PLACEMENT_SCHEMA_VERSION,
                         "配置台帳のmaterialized状態とschema_versionが再起動後も残る");
-                restoreForcedChunk(level, preparedPosition);
             }
         } catch (Exception e) {
             check.expect(false, "verify phaseの完了確認で例外が発生しない");
             TheUnderstory.LOGGER.error("[HG-0103] verify finish exception", e);
+        } finally {
+            if (level != null) {
+                restoreForcedChunks(level);
+            }
         }
         check.finish("vs37_verify");
     }
@@ -655,16 +695,17 @@ public final class Vs37RestartPersistenceVerification {
             return null;
         }
         Position pos = resolved.orElseThrow();
-        forcedBefore = level.getForcedChunks().contains(ChunkPos.asLong(pos.x() >> 4, pos.z() >> 4));
-        level.setChunkForced(pos.x() >> 4, pos.z() >> 4, true);
-        level.getChunk(pos.x() >> 4, pos.z() >> 4);
+        prepareRestartPlacementEntitySections(server);
         firstMaterialize = ContentPlacementService.materialize(level, RESTART_PLACEMENT.toString(), placement, pos);
         secondMaterialize = ContentPlacementService.materialize(level, RESTART_PLACEMENT.toString(), placement, pos);
         return pos;
     }
 
-    private static void restoreForcedChunk(ServerLevel level, Position pos) {
-        level.setChunkForced(pos.x() >> 4, pos.z() >> 4, forcedBefore);
+    private static void restoreForcedChunks(ServerLevel level) {
+        for (Map.Entry<Long, Boolean> forced : FORCED_CHUNKS_BEFORE.entrySet()) {
+            level.setChunkForced(ChunkPos.getX(forced.getKey()), ChunkPos.getZ(forced.getKey()), forced.getValue());
+        }
+        FORCED_CHUNKS_BEFORE.clear();
     }
 
     private static int countRestartPlacementEntities(ServerLevel level, Position pos) {

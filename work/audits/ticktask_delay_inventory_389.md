@@ -37,6 +37,13 @@
 配達アンカー周辺をforced chunkかつ `ENTITY_TICKING` へ明示し、pusher実体の生成後に1tickまたいでからdegradeする。
 これは E38（fresh entityの即時lookupを前提にしない）と同じ型であり、新規 checklist 項目は増やさず既存項目の適用として扱う。
 
+### VS-37 restart entity section readiness
+
+修正前の全件再起動回帰では、VS-37 verifyが `pass=49 fail=1` で `再起動後も配置実体が重複なく1件へ読み戻される count=2` だけ落ちた。
+VS-37は `TickTask` 直接利用こそ無かったが、配置chunkをforceして `getChunk` するだけで、保存entityが `PersistentEntitySectionManager` へ載るまで待っていなかった。
+これはD192の再発なので、配置chunkを明示的に `ENTITY_TICKING` へし、`areEntitiesLoaded` またはtimeoutまで検証開始を遅らせるようにした。
+復元漏れを防ぐためforced chunkの復元も `finally` へ寄せた。修正後のVS-37 restart regressionは `write pass=4 fail=0`、`verify pass=50 fail=0` だった。
+
 ### VS-07 generation continuationの誤分類
 
 初回はchunk生成の `+1` も実待機とみなして `VerificationTickScheduler` へ寄せたが、全件通常回帰でVS-07が `pass=29 fail=1` となった。
@@ -56,6 +63,9 @@ region ticketで広く保持する案も試したが、今度は保持対象の�
 - VS-18: 修正後 `pass=32 fail=0`。
 - VS-55 restart regression: first `pass=42 fail=0`、restart `pass=7 fail=0`。
 - VS-07/08/09/10/13/52 targeted regression: 6件 `ALL PASS`。VS-07は `pass=30 fail=0`、`p95=15.62ms generationMSPT=10.56ms`。
+- 全件通常回帰: 50件 `ALL PASS`。VS-07は `pass=30 fail=0`、`p95=10.35ms generationMSPT=10.43ms`、VS-17の `elapsed=5` PASSを再確認。
+- VS-37 restart regression（entity section readiness修正後）: write `pass=4 fail=0`、verify `pass=50 fail=0`。
+- 全件再起動回帰: 11件 `ALL PASS`。VS-37は write `pass=4 fail=0`、verify `pass=50 fail=0`。
 
 ## 今後の書き方
 
