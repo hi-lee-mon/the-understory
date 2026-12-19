@@ -28,7 +28,31 @@ public final class TestPlacementActivation {
     }
 
     public static boolean testRootIncluded() {
-        return selectedSuite().isPresent();
+        return activeSuite().isPresent();
+    }
+
+    /** 公開jarへVERIFY propertyを付けても、検証classがない限りtest rootを有効化しない。 */
+    public static Optional<String> activeSuite() {
+        if (!com.understory.VerificationRuntime.verificationClassesPresent()) {
+            return Optional.empty();
+        }
+        return selectedSuite();
+    }
+
+    /**
+     * 検証harness本体のlistenerを登録してよいか。
+     * testPlacementSuite/testPlacementsはtest content選択であってVERIFY起動ではないため、ここでは数えない。
+     */
+    public static boolean verificationSuiteActive() {
+        if (!com.understory.VerificationRuntime.verificationClassesPresent()) {
+            return false;
+        }
+        String verifySuite = System.getProperty(VERIFY_SUITE_PROPERTY);
+        if (verifySuite != null) {
+            normalizeSuite(verifySuite, VERIFY_SUITE_PROPERTY, false);
+            return true;
+        }
+        return legacyVerifySuite().isPresent();
     }
 
     public static boolean isActive(PlacementDefinition placement) {
@@ -38,7 +62,7 @@ public final class TestPlacementActivation {
         if (placement.verificationId().isEmpty()) {
             return false;
         }
-        Optional<String> selected = selectedSuite();
+        Optional<String> selected = activeSuite();
         return selected.isPresent()
                 && ("all".equals(selected.orElseThrow()) || placement.verificationId().orElseThrow().equals(selected.orElseThrow()));
     }

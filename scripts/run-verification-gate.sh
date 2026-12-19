@@ -241,10 +241,11 @@ run_standard() {
   run_step "measurement release gate" python3 scripts/check_measurement_release_gate.py check
   run_step "measurement release gate selftest" python3 scripts/check_measurement_release_gate.py selftest
   run_step "production startup smoke" scripts/check-production-startup.sh
+  run_step "production jar startup smoke" scripts/check-production-jar-startup.sh
   run_step "startup smoke regression (${startup_vs[*]})" scripts/run-vs-regression.sh "${startup_vs[@]}"
   run_step "standard restart regression (${UNDERSTORY_STANDARD_RESTART_VS[*]})" scripts/run-vs-restart-regression.sh "${UNDERSTORY_STANDARD_RESTART_VS[@]}"
   run_step "OSV dependency audit" scripts/security-audit.py
-  echo "standard gate PASS: asset再生成一致・build・公開package artifact・公開build gate・本番smoke・startup smoke(${startup_vs[*]})・VS-37再起動・依存auditまで確認"
+  echo "standard gate PASS: asset再生成一致・build・公開package artifact・公開build gate・本番smoke・built jar smoke・startup smoke(${startup_vs[*]})・VS-37再起動・依存auditまで確認"
 }
 
 run_full() {
@@ -330,7 +331,7 @@ selftest() {
       fi
     fi
   done
-  for script in scripts/run-vs-regression.sh scripts/run-vs-restart-regression.sh scripts/run-server-direct.sh scripts/check-production-startup.sh scripts/gradle-run.sh scripts/check_content_definitions.py; do
+  for script in scripts/run-vs-regression.sh scripts/run-vs-restart-regression.sh scripts/run-server-direct.sh scripts/check-production-startup.sh scripts/check-production-jar-startup.sh scripts/gradle-run.sh scripts/check_content_definitions.py; do
     [ -x "$script" ] || {
       echo "gate依存scriptが実行可能でありません: $script" >&2
       exit 1

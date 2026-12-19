@@ -216,7 +216,12 @@ sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
 
 // 公開jarへ権利表記を同梱する。Gradle project rootはmod/なので、repo rootは1つ上。
+// 検証harnessと検証専用contentは開発runtimeのclasses/resourcesへ残し、公開jarからは外す。
 tasks.named('jar') {
+    exclude 'com/understory/verify/**'
+    exclude 'data/understory/understory_content/placements_test/**'
+    exclude 'data/understory/understory_content/chapters_test/**'
+    exclude 'data/understory/understory_content/lore_pages_test/**'
     from(rootProject.projectDir.parentFile) {
         include 'LICENSE'
         include 'LICENSES-AUDIO.md'

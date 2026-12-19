@@ -281,8 +281,9 @@ public final class Vs38PlacementIndexVerification {
             clear(keys);
             System.setProperty(TestPlacementActivation.VERIFY_SUITE_PROPERTY, "vs38");
             check.expect(TestPlacementActivation.selectedSuite().filter("vs38"::equals).isPresent()
-                            && TestPlacementActivation.testRootIncluded(),
-                    "suite有効化: VERIFY経路は対象suiteだけを選ぶ");
+                            && TestPlacementActivation.testRootIncluded()
+                            && TestPlacementActivation.verificationSuiteActive(),
+                    "suite有効化: VERIFY経路は対象suiteだけを選びverification listener登録も有効にする");
 
             System.setProperty(TestPlacementActivation.SUITE_PROPERTY, " ");
             check.expect(throwsIllegalState(() -> TestPlacementActivation.selectedSuite()),
@@ -317,15 +318,26 @@ public final class Vs38PlacementIndexVerification {
             System.setProperty("understory.vs38verify", "false");
             System.clearProperty(TestPlacementActivation.ALL_PROPERTY);
             TestPlacementActivation.resetLegacyVerifyScanForVerification();
-            check.expect(TestPlacementActivation.selectedSuite().filter("vs16"::equals).isPresent(),
-                    "suite有効化: legacy vs16placementsは移行期だけvs16 suiteとして読む");
+            check.expect(TestPlacementActivation.selectedSuite().filter("vs16"::equals).isPresent()
+                            && !TestPlacementActivation.verificationSuiteActive(),
+                    "suite有効化: legacy vs16placementsはtest rootだけを有効にしverification harnessは起動しない");
+
+            System.clearProperty(TestPlacementActivation.LEGACY_VS16_PROPERTY);
+            System.setProperty(TestPlacementActivation.SUITE_PROPERTY, "vs16");
+            check.expect(TestPlacementActivation.selectedSuite().filter("vs16"::equals).isPresent()
+                            && !TestPlacementActivation.verificationSuiteActive(),
+                    "suite有効化: 明示testPlacementSuiteはtest rootだけを有効にしverification harnessは起動しない");
+            System.clearProperty(TestPlacementActivation.SUITE_PROPERTY);
+            System.setProperty(TestPlacementActivation.LEGACY_VS16_PROPERTY, "true");
 
             System.setProperty(TestPlacementActivation.ALL_PROPERTY, "true");
-            check.expect(TestPlacementActivation.selectedSuite().filter("all"::equals).isPresent(),
-                    "suite有効化: 明示testPlacements=trueはlegacy指定より優先してallとして読む");
+            check.expect(TestPlacementActivation.selectedSuite().filter("all"::equals).isPresent()
+                            && !TestPlacementActivation.verificationSuiteActive(),
+                    "suite有効化: 明示testPlacements=trueはlegacy指定より優先してallとして読みverification harnessは起動しない");
             System.clearProperty(TestPlacementActivation.LEGACY_VS16_PROPERTY);
-            check.expect(TestPlacementActivation.selectedSuite().filter("all"::equals).isPresent(),
-                    "suite有効化: 明示testPlacements=trueだけallとして読む");
+            check.expect(TestPlacementActivation.selectedSuite().filter("all"::equals).isPresent()
+                            && !TestPlacementActivation.verificationSuiteActive(),
+                    "suite有効化: 明示testPlacements=trueだけallとして読みverification harnessは起動しない");
 
             System.clearProperty(TestPlacementActivation.ALL_PROPERTY);
             System.setProperty("understory.vs16verify", "true");
@@ -338,8 +350,16 @@ public final class Vs38PlacementIndexVerification {
             System.clearProperty("understory.vs20verify");
             TestPlacementActivation.resetLegacyVerifyScanForVerification();
             check.expect(TestPlacementActivation.selectedSuite().isEmpty()
-                            && !TestPlacementActivation.testRootIncluded(),
-                    "suite有効化: VERIFYや明示指定がなければtest rootを読まない");
+                            && !TestPlacementActivation.testRootIncluded()
+                            && !TestPlacementActivation.verificationSuiteActive(),
+                    "suite有効化: VERIFYや明示指定がなければtest rootを読まずverification harnessも起動しない");
+
+            System.setProperty("understory.vs16verify", "true");
+            TestPlacementActivation.resetLegacyVerifyScanForVerification();
+            check.expect(TestPlacementActivation.verificationSuiteActive(),
+                    "suite有効化: legacy VERIFY propertyはverification listener登録を有効にする");
+            System.clearProperty("understory.vs16verify");
+            TestPlacementActivation.resetLegacyVerifyScanForVerification();
         } finally {
             for (String key : keys) {
                 String value = before.get(key);

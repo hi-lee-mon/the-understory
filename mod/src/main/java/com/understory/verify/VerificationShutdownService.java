@@ -1,5 +1,6 @@
 package com.understory.verify;
 
+import com.understory.GameplayHaltState;
 import com.understory.TheUnderstory;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import net.minecraft.server.MinecraftServer;
@@ -40,6 +41,7 @@ public final class VerificationShutdownService {
     public static void requestHalt(MinecraftServer server) {
         if (pending == null || pending.server != server) {
             pending = new PendingHalt(server);
+            GameplayHaltState.markHaltPending(server);
             ShutdownReadiness readiness = shutdownReadiness(server);
             TheUnderstory.LOGGER.info("[UnderstoryVerify] shutdown settle requested: {}", describe(readiness));
         }
@@ -47,8 +49,7 @@ public final class VerificationShutdownService {
 
     /** 検証終了後のsettle中か。本番ではhalt要求を積まないため常にfalse。 */
     public static boolean isHaltPending(MinecraftServer server) {
-        PendingHalt current = pending;
-        return current != null && current.server == server;
+        return GameplayHaltState.isHaltPending(server);
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {
@@ -63,6 +64,7 @@ public final class VerificationShutdownService {
             if (current.quietTicks >= REQUIRED_QUIET_TICKS) {
                 TheUnderstory.LOGGER.info("[UnderstoryVerify] chunk async work settled for shutdown after {} ticks", current.ticks);
                 pending = null;
+                GameplayHaltState.clearHaltPending(current.server);
                 if (Boolean.parseBoolean(System.getProperty("understory.verificationHalt", "true"))) {
                     current.server.halt(false);
                 }

@@ -47,9 +47,11 @@ public class TheUnderstory {
         com.understory.worldgen.UnderstoryWorldgenCodecs.BIOME_SOURCES.register(modEventBus);
         com.understory.worldgen.UnderstoryWorldgenCodecs.SURFACE_RULES.register(modEventBus);
         com.understory.worldgen.feature.UnderstoryFeatures.FEATURES.register(modEventBus);
-        // HG-0108g：VERIFY suite有効時だけ、test scopeのeffect typeをbootで登録する。
-        // 本番起動（VERIFYなし）では登録されず、chapters_testも読まれないためtest章は存在しない。
-        if (com.understory.content.TestPlacementActivation.testRootIncluded()) {
+        boolean testContentActive = com.understory.content.TestPlacementActivation.testRootIncluded();
+        boolean verificationListenersActive = com.understory.content.TestPlacementActivation.verificationSuiteActive();
+        // HG-0108g：test suite有効時だけ、test scopeのeffect typeをbootで登録する。
+        // 本番起動（test suiteなし）では登録されず、chapters_testも読まれないためtest章は存在しない。
+        if (testContentActive) {
             com.understory.chapter.effect.EndingEffectRegistry.registerForTest(
                     new com.understory.chapter.effect.handlers.TestChapterClearEffectHandler());
             com.understory.chapter.effect.EndingEffectRegistry.registerForTest(
@@ -61,8 +63,9 @@ public class TheUnderstory {
         com.understory.prologue.PrologueService.registerDeliveryProtection();
         // スパイク検証用の開発コマンド（/understory ...）。
         // 製品環境では登録しない——検証用の生成・転移・世界改変コマンドを公開サーバーへ残さない。
-        if (!net.neoforged.fml.loading.FMLEnvironment.production
-                || Boolean.parseBoolean(System.getProperty("understory.debugCommands", "false"))) {
+        if (VerificationRuntime.verificationClassesPresent()
+                && (!net.neoforged.fml.loading.FMLEnvironment.production
+                || Boolean.parseBoolean(System.getProperty("understory.debugCommands", "false")))) {
             NeoForge.EVENT_BUS.addListener(DebugCommands::register);
         }
         modEventBus.addListener(UnderstoryDataGenerators::gatherData);
@@ -71,10 +74,11 @@ public class TheUnderstory {
         // HG-0107a：計測基盤。listener登録自体は行い、発火・出力・コマンド公開は3段gateへ任せる。
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementCommands::register);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
-                com.understory.verify.VerificationShutdownService::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.VerificationTickScheduler::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.VerificationTickScheduler::onServerStopping);
+        if (verificationListenersActive) {
+            NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, com.understory.verify.VerificationShutdownService::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.VerificationTickScheduler::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.VerificationTickScheduler::onServerStopping);
+        }
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onPlayerLoggedIn);
@@ -92,16 +96,18 @@ public class TheUnderstory {
             NeoForge.EVENT_BUS.addListener(com.understory.client.MeasurementClientState::onClientTick);
         }
         // VS-01：GeckoLib jarJar 同梱の API 初期化ログ（受入れ条件⑤）
-        NeoForge.EVENT_BUS.addListener(GeckoLibVerification::onServerStarted);
-        // H-01 検証フック（次元登録・チャンク生成の実機確認）は NeoForge バス側
-        NeoForge.EVENT_BUS.addListener(DimensionVerification::onServerStarted);
-        // H-15/H-04 検証フック（データ層の機構成立確認）
-        NeoForge.EVENT_BUS.addListener(DataLayerVerification::onServerStarted);
-        // H-03 検証フック（転移骨格の機構成立確認）
-        NeoForge.EVENT_BUS.addListener(TransferVerification::onServerStarted);
-        // H-06 検証フック（可視性モデル 案B の判定・永続化）
-        NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.CarryFilterVerification::onServerStarted);
+        if (verificationListenersActive) {
+            NeoForge.EVENT_BUS.addListener(GeckoLibVerification::onServerStarted);
+            // H-01 検証フック（次元登録・チャンク生成の実機確認）は NeoForge バス側
+            NeoForge.EVENT_BUS.addListener(DimensionVerification::onServerStarted);
+            // H-15/H-04 検証フック（データ層の機構成立確認）
+            NeoForge.EVENT_BUS.addListener(DataLayerVerification::onServerStarted);
+            // H-03 検証フック（転移骨格の機構成立確認）
+            NeoForge.EVENT_BUS.addListener(TransferVerification::onServerStarted);
+            // H-06 検証フック（可視性モデル 案B の判定・永続化）
+            NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.CarryFilterVerification::onServerStarted);
+        }
         // VS-11：静的コンテンツ JSON のデータ駆動ロードとスキーマ検証
         NeoForge.EVENT_BUS.addListener(com.understory.content.UnderstoryContentManager::onAddReloadListener);
         NeoForge.EVENT_BUS.addListener(com.understory.navigation.NavigationRouteContent::onAddReloadListener);
@@ -117,39 +123,51 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onPlayerChangedDimension);
         NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onPlayerRespawn);
         NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onServerStopped);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs11SchemaVerification::onServerStarted);
-        // VS-06：環礁アンカー配置表の検証
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs06LayoutVerification::onServerStarted);
-        // VS-12：自分の捨て場の割当・生成・着弾解決の検証
-        NeoForge.EVENT_BUS.addListener(DiscardSiteVerification::onServerStarted);
-        // VS-15：L1 ゴミ箱の投入・記録・通知・ポスト検証
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs15L1TrashBinVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs49OwnerPrivacyVerification::onServerStarted);
+        if (verificationListenersActive) {
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs11SchemaVerification::onServerStarted);
+            // VS-06：環礁アンカー配置表の検証
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs06LayoutVerification::onServerStarted);
+            // VS-12：自分の捨て場の割当・生成・着弾解決の検証
+            NeoForge.EVENT_BUS.addListener(DiscardSiteVerification::onServerStarted);
+            // VS-15：L1 ゴミ箱の投入・記録・通知・ポスト検証
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs15L1TrashBinVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs49OwnerPrivacyVerification::onServerStarted);
+        }
         // VS-02：招待状トリガーから返礼配送・レシピ解禁へ結線
         NeoForge.EVENT_BUS.addListener(com.understory.trashbin.InvitationRewardService::onInvitationTrigger);
         NeoForge.EVENT_BUS.addListener(com.understory.trashbin.InvitationRewardService::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(com.understory.trashbin.InvitationRewardService::onAdvancementProgressed);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs02LargeTrashBinVerification::onServerStarted);
+        if (verificationListenersActive) {
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs02LargeTrashBinVerification::onServerStarted);
+        }
         // VS-03：村の共同箱の最小実体化（アンカーへの機能接触点配置）と帰還検証
         NeoForge.EVENT_BUS.addListener(com.understory.transfer.VillageCommonBinService::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs03ReturnMouthVerification::onServerStarted);
+        if (verificationListenersActive) {
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs03ReturnMouthVerification::onServerStarted);
+        }
         // VS-04：国での死亡喪失・没腐遺留物・3点リスポーン制御
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, com.understory.death.DeathRespawnService::onLivingDeath);
         NeoForge.EVENT_BUS.addListener(com.understory.death.DeathRespawnService::onLivingDrops);
         NeoForge.EVENT_BUS.addListener(com.understory.death.DeathRespawnService::onPlayerClone);
         NeoForge.EVENT_BUS.addListener(com.understory.death.DeathRespawnService::onRespawnPosition);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs04DeathRespawnVerification::onServerStarted);
+        if (verificationListenersActive) {
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs04DeathRespawnVerification::onServerStarted);
+        }
         // VS-05：復路の持ち込みフィルタ・器容量・残置検証。不可区分の器への事前封じ込めも行う
         NeoForge.EVENT_BUS.addListener(com.understory.transfer.CarryInteractionGuard::onItemStackedOnOther);
         NeoForge.EVENT_BUS.addListener(com.understory.transfer.PortableContainerSyncService::onDatapackSync);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs05CarryFilterVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs07IslandSkeletonVerification::onServerStarted);
+        if (verificationListenersActive) {
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs05CarryFilterVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs07IslandSkeletonVerification::onServerStarted);
+        }
         // VS-13：遠望シルエット配置のクライアント同期
         NeoForge.EVENT_BUS.addListener(com.understory.worldgen.DistantSilhouetteSyncService::onDatapackSync);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs13ReefConnectionVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs08BeachSkeletonVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs14ReefSkyVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs09MoonForestVerification::onServerStarted);
+        if (verificationListenersActive) {
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs13ReefConnectionVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs08BeachSkeletonVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs14ReefSkyVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs09MoonForestVerification::onServerStarted);
+        }
         // VS-16：salvage_object 配置の冪等実体化
         NeoForge.EVENT_BUS.addListener(com.understory.salvage.ContentPlacementService::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(com.understory.persistence.PersistentEntityLifecycleService::onChunkTicketLevelUpdated);
@@ -160,11 +178,13 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.moonlight.MoonlightEnvironmentService::onLivingDeath);
         // VS-10：村区画の灯り・共同箱着座・村成立状態の結線
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageDistrictService::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs10VillageSkeletonVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs16SalvageObjectVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs16SalvageObjectVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs17DiscardHeapVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs18OriginDeliveryVerification::onServerStarted);
+        if (verificationListenersActive) {
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs10VillageSkeletonVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs16SalvageObjectVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs16SalvageObjectVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs17DiscardHeapVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs18OriginDeliveryVerification::onServerStarted);
+        }
         // VS-19：ノミの随伴・出会い・迷子リカバリ
         addGameplayPlayerTickListener(com.understory.nomi.NomiService::onPlayerTick);
         addGameplayPlayerTickListener(com.understory.prologue.PrologueService::onPlayerTick);
@@ -181,60 +201,62 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.village.MoonForestContentService::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(com.understory.chapter.ChapterEndingService::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(com.understory.village.MoonForestContentService::onRightClickBlock);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs19NomiVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs19NomiVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs20PrologueVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs20PrologueVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs21SmallEncounterVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs21SmallEncounterVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs22VillageCoreVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs22VillageCoreVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs23MoonForestVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs23MoonForestVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs24MoonlightEnvironmentVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs24MoonlightEnvironmentVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs25MoonWolfVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs25MoonWolfVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs26ChapterEndingVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs27FontTransferFxVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs28EndToEndVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs29ForeignChunkVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs30MolderEconomyVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs31SalvageCraftingVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs32MoonlitIsletVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs32MoonlitIsletVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs33MoonForestDensityVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs33MoonForestDensityVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs34PresentationPolishVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs35StructureVillageVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs35StructureVillageVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs36SaveSchemaVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs37RestartPersistenceVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs38PlacementIndexVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs39MeasurementFoundationVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs40MeasurementGameplayVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs41DiscoveryMeasurementVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs42BossEndingMeasurementVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs42BossEndingMeasurementVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs43NavigationMeasurementVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs44ClientPerformanceMeasurementVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs45MolderMeasurementVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs46ChapterForecastVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs47TestChapterEndToEndVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs48AccessibilityConfigVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs50VillagerReactionVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs50VillagerReactionVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs51CommonBinDiscardVerification::onVillagerReaction);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs51CommonBinDiscardVerification::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs52UnreadHarborTerrainVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs53UnreadHarborStructureVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs54Chapter2ContentDeliveryVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs55LetterFogVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs56UnreadShipBossVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs57Chapter2EndingVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs58LetterReplyVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs59CompassAttunementVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs60Chapter2FinalPolishVerification::onServerTick);
+        if (verificationListenersActive) {
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs19NomiVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs19NomiVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs20PrologueVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs20PrologueVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs21SmallEncounterVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs21SmallEncounterVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs22VillageCoreVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs22VillageCoreVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs23MoonForestVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs23MoonForestVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs24MoonlightEnvironmentVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs24MoonlightEnvironmentVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs25MoonWolfVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs25MoonWolfVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs26ChapterEndingVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs27FontTransferFxVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs28EndToEndVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs29ForeignChunkVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs30MolderEconomyVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs31SalvageCraftingVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs32MoonlitIsletVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs32MoonlitIsletVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs33MoonForestDensityVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs33MoonForestDensityVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs34PresentationPolishVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs35StructureVillageVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs35StructureVillageVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs36SaveSchemaVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs37RestartPersistenceVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs38PlacementIndexVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs39MeasurementFoundationVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs40MeasurementGameplayVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs41DiscoveryMeasurementVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs42BossEndingMeasurementVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs42BossEndingMeasurementVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs43NavigationMeasurementVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs44ClientPerformanceMeasurementVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs45MolderMeasurementVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs46ChapterForecastVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs47TestChapterEndToEndVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs48AccessibilityConfigVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs50VillagerReactionVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs50VillagerReactionVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs51CommonBinDiscardVerification::onVillagerReaction);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs51CommonBinDiscardVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs52UnreadHarborTerrainVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs53UnreadHarborStructureVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs54Chapter2ContentDeliveryVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs55LetterFogVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs56UnreadShipBossVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs57Chapter2EndingVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs58LetterReplyVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs59CompassAttunementVerification::onServerStarted);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs60Chapter2FinalPolishVerification::onServerTick);
+        }
         // C2-04：開封・共有霧cell・読まれなかった文字
         addGameplayPlayerTickListener(com.understory.letter.LetterOpeningService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.letter.LetterOpeningService::onLivingDamagePre);
@@ -297,7 +319,9 @@ public class TheUnderstory {
         // S2-04：月下の小島の固定核小遭遇。序章とは別台帳だが同じ塊実体を使う。
         addGameplayServerTickListener(com.understory.encounter.MoonlitTrialService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.MoonlitTrialService::onLivingDeath);
-        NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
+        if (verificationListenersActive) {
+            NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
+        }
         // S2-01：縁の地・異物チャンク・縁の羅針盤・片道入口フォールバック。
         // H-06 案A2の本実装として、偽表示送信・実ブロック追従・採掘/設置抑制を扱う。
         addGameplayPlayerTickListener(ForeignChunkService::onPlayerTick);
@@ -316,7 +340,7 @@ public class TheUnderstory {
     private static void addGameplayServerTickListener(
             java.util.function.Consumer<net.neoforged.neoforge.event.tick.ServerTickEvent.Post> listener) {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> {
-            if (!com.understory.verify.VerificationShutdownService.isHaltPending(event.getServer())) {
+            if (!GameplayHaltState.isHaltPending(event.getServer())) {
                 listener.accept(event);
             }
         });
@@ -327,7 +351,7 @@ public class TheUnderstory {
             java.util.function.Consumer<net.neoforged.neoforge.event.tick.PlayerTickEvent.Post> listener) {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) -> {
             net.minecraft.server.MinecraftServer server = event.getEntity().getServer();
-            if (server == null || !com.understory.verify.VerificationShutdownService.isHaltPending(server)) {
+            if (server == null || !GameplayHaltState.isHaltPending(server)) {
                 listener.accept(event);
             }
         });
