@@ -51,7 +51,7 @@ S2-07は、書物器・Patchouli compat・実績ロック・個別/共有状態�
    `gh` がquotaで止まる場合はbuiltin git toolsでIssue本文とコメントを読む。未読コメントを推測しない。
 5. 保存済み設計ブランチの差分
    ```bash
-   git fetch origin devin/1797134592-s207-design
+   git fetch origin main devin/1797134592-s207-design
    git diff origin/main...origin/devin/1797134592-s207-design -- docs/75_vertical_slice_implementation_design.md
    git diff origin/main...origin/devin/1797134592-s207-design --stat
    ```
@@ -163,7 +163,7 @@ Issue #137のS2-07設計を、実装へ移せる精度で現行mainへ着地さ�
   python3 scripts/handoff_graph.py generate
   python3 scripts/handoff_graph.py check
   python3 scripts/handoff_graph.py selftest
-  python3 scripts/check_content_definitions.py --selftest
+  python3 scripts/check_content_definitions.py selftest
   scripts/run-verification-gate.sh fast
   ```
 - [ ] 明示pathだけcommitしてpushする
