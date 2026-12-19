@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+    # merge/closeでは新規runを起こさない。closed実行はmain post-merge runと同時に走り、
+    # concurrency競合や無駄なserver検証を起こしうる。
+    types: [opened, reopened, synchronize, ready_for_review]
   schedule:
     # 月曜 03:00 JST（日曜 18:00 UTC）——コード変更がなくても新規 CVE を検出する。
     - cron: "0 18 * * 0"
@@ -15,8 +18,10 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: build-security-${{ github.ref }}
-  cancel-in-progress: true
+  # event種別を含めてpull_requestとmain pushを分ける。mainの検証はcancelせず、
+  # 連続pushでも各commitをqueueで確認する。PR側は新しいpushで古いrunをcancelする。
+  group: build-security-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
