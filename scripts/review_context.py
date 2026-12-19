@@ -153,6 +153,15 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
         ],
     ),
     (
+        "gradle-build",
+        (
+            "mod/build.gradle",
+            "mod/gradle.properties",
+            "verification-metadata",
+        ),
+        ["D234", "D235"],
+    ),
+    (
         "verification-automation",
         (
             "scripts/check_",
@@ -273,6 +282,11 @@ def selftest() -> int:
     for expected in ("D137", "D234", "E26", "E27", "E31"):
         if expected not in script_ids:
             failures.append(f"lint script path does not select {expected}")
+
+    gradle_ids = ids_for(["mod/build.gradle", "mod/gradle/verification-metadata.xml"])
+    for expected in ("D234", "D235"):
+        if expected not in gradle_ids:
+            failures.append(f"gradle build path does not select {expected}")
 
     handoff_privacy_ids = ids_for(["work/handoff/nodes/HG-0110-multiplayer-owner-privacy-pattern.md"])
     if "D136" not in handoff_privacy_ids:

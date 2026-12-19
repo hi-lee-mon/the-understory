@@ -216,6 +216,7 @@
 - [ ] **D185 指標用ID集合を実装品目列から写していないか**：forecast・measurement・経済集計のID集合は「その章で実装する全品目」ではなく、正典が定義する指標の意味で選ぶ。素材指標へ宝物/記録物を混ぜたり、粗素材/書き物素材を落としたりしないか。分類根拠とsource消費の両方を検証するか（既出事例：#385実装レビューで、chapter_item_idsが宝物2件を含み粗素材と名札素材を落とし、forecastの素材消費が正典分類とずれる型を検出）
 
 - [ ] **D234 速いtest層はcache/launcher込みで実実行されているか**：`test` taskの存在や1回のPASSだけでなく、up-to-date/build cacheでskipされたり、MDG/FML bootstrap経由でserver級起動へ戻ったりしていないか。高速層は連続実行でtest eventが毎回出ること、個別timeout、server/client/bootstrap禁止lintで実実行と速度を検証するか（既出事例：#340実装レビューで、cache/up-to-dateによりtestが実走しない可能性とGameTest系bootstrap混入を検出）
+- [ ] **D235 dependency verificationはclean解決の全artifactを押さえているか**：新規依存でjar/moduleだけをmetadataへ入れ、BOMやmodule利用時もrepositoryが解決するpomを落としていないか。local cache済みの成功だけでなく、clean GRADLE_USER_HOMEまたはCI相当の解決で確認するか（既出事例：#340 CIでjunit-bom pomがNeoForged Releases解決だけ不足し、local成功後にbuildが落ちた）
 
 ## E. 受入れ条件の質
 
@@ -554,3 +555,4 @@
 | D232 字幕正本の言語別片側検査 | #400実装レビューで検出した、正典字幕名をjaだけ機械照合し、実装済みen key欠落を「揃っている」と読み違えうる型。多言語assetの受入では正典文言照合とfallback用key存在を分け、scope内の全対象へlintを効かせる | 2026-12-19 |
 | D233 shutdown settle中のgameplay時間進行 | #404実装レビューで検出した、検証終了後のchunk settle待ちがgameplay tickを延長し、restart fixtureのencounter stateを進める型。検証停止を遅らせる変更はgameplay server/player tickを凍結し、restart stateが終了時点からずれないことを検証する | 2026-12-19 |
 | D234 速いtest層のcache/launcher skip | #340実装レビューで検出した、test taskがあってもcache/up-to-dateで実走しなかったり、GameTest/FML bootstrap寄りのlauncherで高速層がserver級起動へ戻る型。連続実行・timeout・禁止依存lintで確認する | 2026-12-19 |
+| D235 dependency verificationのclean解決漏れ | #340 CIで検出した、jar/moduleだけをmetadataへ入れてBOM/module利用時のpomを落とし、local成功後もfresh解決でbuildが落ちる型。clean GRADLE_USER_HOMEまたはCI相当で確認する | 2026-12-19 |

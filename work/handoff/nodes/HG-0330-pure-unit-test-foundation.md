@@ -13,6 +13,7 @@
   "prs": [407],
   "refs": [
     "mod/build.gradle",
+    "mod/gradle/verification-metadata.xml",
     "mod/src/test/java/com/understory/chapter/ChapterProgressDataTest.java",
     "mod/src/test/java/com/understory/save/SaveSchemaSupportTest.java",
     "mod/src/test/java/com/understory/save/UnknownTagFieldsTest.java",
@@ -73,4 +74,5 @@ MDG公式のunitTestも調べたが、BootstrapLauncher/FML系のjunit基盤へ�
 - 5.5秒sleepする一時probeが `java.util.concurrent.TimeoutException` で失敗し、除去後は12件PASS
 - 公開jarへJUnit依存とtest classが入らないことを確認
 - fast gate PASS、standard gate PASS。standard内のGradle buildでも12件PASSED
+- clean GRADLE_USER_HOMEでJUnit解決・12件PASS・configuration cache stored。JUnit系37 artifactとmetadata hashの一致を確認
 - OSV direct依存0件。JUnit/test launcherもdirect監査対象へ追加
