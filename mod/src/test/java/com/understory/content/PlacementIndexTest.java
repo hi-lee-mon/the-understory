@@ -79,7 +79,7 @@ class PlacementIndexTest {
     @Test
     void unresolvedPlacementFailsFast() {
         Map<ResourceLocation, PlacementDefinition> input = new HashMap<>();
-        input.put(ResourceLocation.parse("understory:broken"), PlacementPositionsTest.placement(Optional.empty(), Optional.empty()));
+        input.put(ResourceLocation.parse("understory:broken"), PlacementTestFixtures.placement(Optional.empty(), Optional.empty()));
 
         assertThrows(IllegalStateException.class, () -> PlacementIndex.build(input, Map.of()));
     }
