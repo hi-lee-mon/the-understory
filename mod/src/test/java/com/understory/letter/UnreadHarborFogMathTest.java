@@ -50,6 +50,15 @@ class UnreadHarborFogMathTest {
     }
 
     @Test
+    void oldSaveWithoutInitialBitStillSeesInitialCellAsCleared() {
+        FogChapter rule = rule(new FogRect("gate", 398, -105, 18, 15));
+        UnreadHarborFogData oldSave = UnreadHarborFogData.create();
+
+        assertFalse(oldSave.isCleared(25, -7));
+        assertTrue(UnreadHarborFogService.visualCleared(oldSave, rule, 25, -7));
+    }
+
+    @Test
     void rectScanRangeIsCornerSpanningAndCenterFilteringHappensLater() {
         int[] range = UnreadHarborFogMath.cellRangeForRect(new FogRect("gate", 398, -105, 18, 15), 16);
 
