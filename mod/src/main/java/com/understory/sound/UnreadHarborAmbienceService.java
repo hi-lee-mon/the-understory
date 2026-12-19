@@ -46,6 +46,7 @@ public final class UnreadHarborAmbienceService {
     private static final int WHISTLE_INTERVAL_SPREAD_TICKS = 90 * 20;
     private static final int PAPER_COOLDOWN_MIN_TICKS = 50 * 20;
     private static final int PAPER_COOLDOWN_SPREAD_TICKS = 30 * 20;
+    // 20tick周期のrefreshが起動負荷で遅れても計測窓の直前に切れない期限。条件喪失時は明示clearする。
     private static final long SCENE_REFRESH_MS = 10_000L;
 
     private static final Map<UUID, Long> whistleEligibleAt = new HashMap<>();

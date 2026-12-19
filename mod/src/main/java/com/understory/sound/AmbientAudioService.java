@@ -39,6 +39,7 @@ public final class AmbientAudioService {
     }
 
     private static final Map<UUID, EnumMap<Channel, Long>> nextPlayAt = new HashMap<>();
+    private static final Map<UUID, Long> theme02PlayingUntil = new HashMap<>();
 
     private AmbientAudioService() {
     }
@@ -62,12 +63,28 @@ public final class AmbientAudioService {
             playMusicIfDue(player, level, now, channels);
         }
         nextPlayAt.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+        theme02PlayingUntil.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+    }
+
+    public static void onPlayerLoggedOut(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        nextPlayAt.remove(event.getEntity().getUUID());
+        theme02PlayingUntil.remove(event.getEntity().getUUID());
+    }
+
+    public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
+        nextPlayAt.clear();
+        theme02PlayingUntil.clear();
     }
 
     private static void playBedIfDue(ServerPlayer player, ServerLevel level, long now, EnumMap<Channel, Long> channels) {
         String reefId = reefId(player, level);
         SoundEvent bed = bedForReef(reefId);
         if (bed == null || now < channels.getOrDefault(Channel.BED, 0L)) {
+            return;
+        }
+        if (bed == UnderstorySoundEvents.AMBIENT_WAVE_HARBOR_BED.get()
+                && now < theme02PlayingUntil.getOrDefault(player.getUUID(), Long.MIN_VALUE)) {
+            // docs/19 §4.3の「床と交代する間欠型」。theme02の再生中は床を重ねず、終了後の次回評価で床へ戻す。
             return;
         }
         playAttached(player, bed, SoundSource.AMBIENT, 0.20F, 0.96F + player.getRandom().nextFloat() * 0.08F);
@@ -107,6 +124,9 @@ public final class AmbientAudioService {
             return;
         }
         playAttached(player, choice.sound(), SoundSource.MUSIC, choice.volume(), 1.0F);
+        if (choice.sound() == UnderstorySoundEvents.MUSIC_THEME_02.get()) {
+            theme02PlayingUntil.put(player.getUUID(), now + choice.durationTicks());
+        }
         int silence = 30 * 20 + player.getRandom().nextInt(61 * 20);
         channels.put(Channel.MUSIC, now + choice.durationTicks() + silence);
     }
@@ -175,6 +195,7 @@ public final class AmbientAudioService {
 
     public static void clearVerificationReservations() {
         nextPlayAt.clear();
+        theme02PlayingUntil.clear();
     }
 
     /** 検証用の読み取り口。発火予約そのものは公開しない。 */

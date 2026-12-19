@@ -274,6 +274,14 @@ public final class Vs60Chapter2FinalPolishVerification {
         AmbientAudioService.tickPlayerForVerification(sortingPlayer, level, 1_160L);
         check.expect(soundCount(sortingPlayer, theme02) == themeBefore + 1,
                 "港内でmusic.theme.02が間欠楽曲として選ばれる");
+        int harborBedAtThemeStart = soundCount(sortingPlayer, harborBed);
+        AmbientAudioService.tickPlayerForVerification(sortingPlayer, level, 1_600L);
+        AmbientAudioService.tickPlayerForVerification(sortingPlayer, level, 2_000L);
+        check.expect(soundCount(sortingPlayer, harborBed) == harborBedAtThemeStart,
+                "music.theme.02の再生中は港の床を重ねない");
+        AmbientAudioService.tickPlayerForVerification(sortingPlayer, level, 2_600L);
+        check.expect(soundCount(sortingPlayer, harborBed) == harborBedAtThemeStart + 1,
+                "music.theme.02終了後は港の床へ戻る");
 
         UnreadShipEncounterData data = UnreadShipEncounterService.data(server);
         for (UnreadShipEncounterData.EncounterState state : List.of(

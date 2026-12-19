@@ -545,4 +545,5 @@
 | D226 次元・level離脱playerのruntime残留 | #400実装レビューで検出した、level.playersだけを回す周期serviceが次元移動したplayerを永遠に掃除できず、再入域時の古いcooldown/eligibilityを残す型。runtime cleanupはserver player listとlevel内presenceのunionで判定し、次元離脱・removeまで検証する | 2026-12-19 |
 | D227 measurement語彙enumの実装追随漏れ | #400 measurement統合で検出した、attack_kindなどの共有field enumが Chapter1の初期値へ固定され、後続章や既存indirect攻撃の正当な語彙をcontract validationが落とす型。measurement語彙を増やす実装ではruntime出力・contract enum・fixtureを同じPRで揃える | 2026-12-19 |
 | D228 tick周期refreshのwall期限切れ | #400 measurement検証で検出した、20tickごとのscene refreshへ nominal 1秒強のwall期限だけを持たせ、起動負荷で20tickが1.6秒を超えるとperf窓直前にexplicit tagが失効する型。tick周期で維持する短期tagは条件喪失時に明示clearできる範囲で、最悪tick遅延へ余裕のある期限へする | 2026-12-19 |
+| D229 独立channelの重なり/交代関係欠落 | #400実装レビューで検出した、bedとmusicを独立cooldownで回すだけで正典の「重なる」「交代する」の関係を落とす型。複数音channelがある演出は正典の時間関係を明示stateで繋ぎ、再生中・終了後の両側を検証する | 2026-12-19 |
 
