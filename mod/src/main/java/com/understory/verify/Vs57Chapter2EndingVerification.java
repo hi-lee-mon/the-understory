@@ -591,6 +591,7 @@ public final class Vs57Chapter2EndingVerification {
                     "TX-02-SER02が開放へ居合わせたwitnessへも出る");
             check.expect(LighthouseKeeperService.openingCeremonyDone(server),
                     "手紙屋開放セレモニー済みflagが共有recordへ残る");
+            verifyKeeperPostOpenRoute();
             VillageBookService.openBulletinBoard(player);
             OpenBookPayload board = packets.lastOpenBook();
             check.expect(board != null
@@ -620,6 +621,29 @@ public final class Vs57Chapter2EndingVerification {
             ChapterEndingService.evaluatePlayer(player);
             check.expect(LighthouseKeeperService.openingCeremonyDone(server),
                     "手紙屋開放セレモニーは冪等で重複完了しない");
+        }
+
+        private void verifyKeeperPostOpenRoute() {
+            List<String> route = com.understory.village.VillageDailyLifeService.roleRoutes().get(LighthouseKeeperService.ROLE);
+            boolean connected = route != null && !route.isEmpty();
+            StringBuilder detail = new StringBuilder();
+            if (route != null) {
+                for (int i = 0; i < route.size(); i++) {
+                    String fromName = route.get(i);
+                    String toName = route.get((i + 1) % route.size());
+                    BlockPos fromAnchor = villageAnchor(fromName);
+                    BlockPos toAnchor = villageAnchor(toName);
+                    List<BlockPos> path = com.understory.village.VillageDailyLifeService.findPath(level,
+                            com.understory.village.VillageDailyLifeService.interactionPos(fromName, fromAnchor),
+                            com.understory.village.VillageDailyLifeService.interactionPos(toName, toAnchor));
+                    if (path.isEmpty()) {
+                        connected = false;
+                        detail.append(fromName).append("->").append(toName).append(';');
+                    }
+                }
+            }
+            check.expect(connected,
+                    "開放後の灯台守巡回が手紙屋・掲示板・図鑑部屋・共同箱の間で切れない broken=" + detail);
         }
 
         private void verifyKeeperDialogueContract(ServerPlayer player) {
@@ -938,6 +962,16 @@ public final class Vs57Chapter2EndingVerification {
             ReefLayoutDefinitions.ReefLayoutDefinition harbor = UnderstoryContentManager.reefLayout(
                     ResourceLocation.fromNamespaceAndPath("understory", "unread_harbor"));
             ReefLayoutDefinitions.LayoutAnchor anchor = harbor == null ? null : harbor.anchor(name);
+            if (anchor == null) {
+                return BlockPos.ZERO;
+            }
+            return new BlockPos(anchor.position().x(), anchor.position().y(), anchor.position().z());
+        }
+
+        private BlockPos villageAnchor(String name) {
+            ReefLayoutDefinitions.ReefLayoutDefinition village = UnderstoryContentManager.reefLayout(
+                    ResourceLocation.fromNamespaceAndPath("understory", "drift_beach"));
+            ReefLayoutDefinitions.LayoutAnchor anchor = village == null ? null : village.anchor(name);
             if (anchor == null) {
                 return BlockPos.ZERO;
             }
