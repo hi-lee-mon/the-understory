@@ -5,6 +5,7 @@
     {
       "id": "audio-procedural",
       "generator": "scripts/generate_audio_assets.py",
+      "inputs": [],
       "kind": "audio",
       "license": "project-original-generated",
       "provenance": "procedural-generation-no-external-assets",
@@ -67,6 +68,12 @@
     {
       "id": "entity-textures-and-geo",
       "generator": "scripts/generate_entity_textures.py",
+      "inputs": [
+        "work/assets/generator_inputs/geo/entity/molder_mass.geo.json",
+        "work/assets/generator_inputs/geo/entity/moon_wolf.geo.json",
+        "work/assets/generator_inputs/geo/entity/nomi.geo.json",
+        "work/assets/generator_inputs/geo/entity/waiting_beast.geo.json"
+      ],
       "kind": "entity",
       "license": "project-original-generated",
       "provenance": "procedural-generation-no-external-assets",
@@ -86,6 +93,7 @@
     {
       "id": "item-textures",
       "generator": "scripts/generate_item_textures.py",
+      "inputs": [],
       "kind": "item",
       "license": "project-original-generated",
       "provenance": "procedural-generation-no-external-assets",
@@ -98,6 +106,7 @@
     {
       "id": "ui-textures",
       "generator": "scripts/generate_ui_textures.py",
+      "inputs": [],
       "kind": "ui",
       "license": "project-original-generated",
       "provenance": "procedural-generation-no-external-assets",
@@ -111,6 +120,9 @@
     {
       "id": "affinity-compass",
       "generator": "scripts/generate_affinity_compass_assets.py",
+      "inputs": [
+        "work/assets/generator_inputs/models/item/edge_compass.json"
+      ],
       "kind": "compass",
       "license": "project-original-generated",
       "provenance": "procedural-generation-no-external-assets",
