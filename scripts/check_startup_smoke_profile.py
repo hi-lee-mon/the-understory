@@ -100,6 +100,8 @@ def validate_gate_source(text):
         if 'scripts/run-vs-regression.sh' in line and 'startup smoke regression' not in line:
             if 'UNDERSTORY_REGRESSION_WORLD_PROFILE' in line or 'UNDERSTORY_REGRESSION_JIT_PROFILE' in line:
                 errors.append(f'startup smoke以外のrun-vs-regression呼び出しへprofileが漏れています: {line.strip()}')
+    if 'filter_out_values normal_vs filtered_normal startup_vs' in text:
+        errors.append('controlled-flat startup smokeをnatural通常回帰coverageの代替へ使っています')
     return errors
 
 
@@ -157,6 +159,7 @@ def selftest():
     bedrock_only = 'level-type=minecraft\\:flat\ngenerator-settings={"structure_overrides":[],"layers":[{"height":1,"block":"minecraft:bedrock"}],"lakes":false,"features":false,"biome":"minecraft:plains"}\n'
     expect('bedrock only退化', False, validate_flat_text(bedrock_only))
     expect('grass欠落', False, validate_flat_text(valid_flat.replace('{"height":1,"block":"minecraft:grass_block"}', '')))
+    expect('startup smokeをnatural coverage代替へ使う', False, validate_gate_source(valid_gate + '\nfilter_out_values normal_vs filtered_normal startup_vs'))
 
     failed = []
     for name, expect_ok, actual_failed in cases:

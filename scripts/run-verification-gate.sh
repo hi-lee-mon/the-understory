@@ -270,13 +270,15 @@ run_full() {
   assert_no_active_run_server
   local filtered_normal=()
   local filtered_restart=()
-  filter_out_values normal_vs filtered_normal startup_vs
+  # startup smokeはcontrolled-flat/C1なので、natural/default JITの通常回帰coverageを代替しない。
+  # VS-02/03/04/05/15もfull gateのnormal regressionでは通常profileで実行する。
+  filtered_normal=("${normal_vs[@]}")
   filter_out_values restart_vs filtered_restart UNDERSTORY_STANDARD_RESTART_VS
   echo "== full gate: 長時間回帰を開始します。server実行中はソース/scriptを編集しないでください =="
   if [ "${#filtered_normal[@]}" -gt 0 ]; then
     run_step "normal regression (${filtered_normal[*]})" scripts/run-vs-regression.sh "${filtered_normal[@]}"
   else
-    echo "SKIP: normal regressionはstandard startup smokeで全件済み"
+    echo "SKIP: normal regression対象なし"
   fi
   if [ "${#filtered_restart[@]}" -gt 0 ]; then
     run_step "restart regression (${filtered_restart[*]})" scripts/run-vs-restart-regression.sh "${filtered_restart[@]}"
