@@ -68,6 +68,9 @@ def direct_modules() -> list[Module]:
         ("mezz.jei", f"jei-{mc}-common-api", jei),
         ("vazkii.patchouli", "Patchouli", props["patchouli_version"]),
         ("net.neoforged", "neoforge", props["neo_version"]),
+        # 本番同梱しないtest専用依存も、CI/開発環境を通る供給網として監査する。
+        ("org.junit.jupiter", "junit-jupiter", props["junit_jupiter_version"]),
+        ("org.junit.platform", "junit-platform-launcher", props["junit_platform_version"]),
     ]
     if "moddev" in plugins:
         modules.append(("net.neoforged", "moddev-gradle", plugins["moddev"]))

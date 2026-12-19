@@ -165,6 +165,8 @@ run_fast() {
   run_check "gate script selftest" scripts/run-verification-gate.sh selftest
   run_check "shell syntax" check_shell_syntax
   run_check "python compile" python3 -m py_compile scripts/*.py
+  run_check "pure unit test boundary" python3 scripts/check_pure_unit_tests.py check
+  run_check "pure unit test boundary selftest" python3 scripts/check_pure_unit_tests.py selftest
   run_check "git whitespace" check_git_whitespace
   run_check "tracked run artifacts" scripts/check_tracked_run_artifacts.sh
   run_check "schema change regression" scripts/check_schema_change_regression.sh
