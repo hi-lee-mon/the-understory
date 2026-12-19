@@ -142,10 +142,14 @@ public final class Vs58LetterReplyVerification {
                             && mainBin.postItemCount() == 0,
                     "救出前の投函は手紙屋開放前に返信へ化けない");
             String aura = packets.lastSystemChatContent();
-            check.expect("——どこかで、読まれている気配がする。".equals(aura)
-                            || "返事は、まだ来ない。でも、箱の底はあたたかい。".equals(aura)
-                            || "手紙は届いた——読む側は、まだいない。".equals(aura),
-                    "救出前の返信待ちではTX-VIL-LET06の気配行だけを返す");
+            check.expect("——どこかで、読まれている気配がする。".equals(aura),
+                    "救出前の返信待ちではTX-VIL-LET06の1行目から気配を返す");
+            LetterReplyService.tryDeliverOnOpen(main, mainBin, T0 + HALF_HOUR + 2);
+            String auraSecond = packets.lastSystemChatContent();
+            LetterReplyService.tryDeliverOnOpen(main, mainBin, T0 + HALF_HOUR + 3);
+            check.expect("返事は、まだ来ない。でも、箱の底はあたたかい。".equals(auraSecond)
+                            && "手紙は届いた——読む側は、まだいない。".equals(packets.lastSystemChatContent()),
+                    "TX-VIL-LET06の気配行はownerごとに3行巡回する");
 
             markOfficeOpen(T_OPEN);
             LetterReplyService.DeliveryResult first = LetterReplyService.tryDeliverOnOpen(main, mainBin, T_OPEN + HALF_HOUR + 1);
@@ -191,6 +195,21 @@ public final class Vs58LetterReplyVerification {
             L1TrashBinMenu menu = new L1TrashBinMenu(0, menuPlayer.getInventory(), sizingBin);
             check.expect(menu.slots.size() == 54 && !menu.slots.getFirst().mayPlace(new ItemStack(Items.DIRT)),
                     "9x2 menuはpost18+player36のindex構成でpost入力禁止を保つ");
+            for (int slot = 0; slot < 9; slot++) {
+                sizingBin.setItem(slot, new ItemStack(Items.PAPER));
+            }
+            CompoundTag legacyNineSlotSave = sizingBin.saveCustomOnly(level.registryAccess());
+            L1TrashBinBlockEntity migrated = new L1TrashBinBlockEntity(MAIN_BIN, sizingBin.getBlockState());
+            migrated.loadCustomOnly(legacyNineSlotSave, level.registryAccess());
+            check.expect(migrated.getContainerSize() == 18 && migrated.getItem(0).is(Items.PAPER)
+                            && migrated.getItem(8).is(Items.PAPER) && migrated.getItem(9).isEmpty(),
+                    "旧9slotポストの保存内容は先頭9slotを保ったまま9x2へ移行される");
+            check.expect("読みました。届きました。　あんたが書いた『引用』を、読みました。　返事を書くのは、はじめてです。"
+                            .equals(writtenPage(replyTemplateProbe("引用", 0)))
+                            && "『引用』と書いてくれましたね。——届いています。".equals(writtenPage(replyTemplateProbe("引用", 1)))
+                            && "読みました。読む側も、ここにいます。".equals(writtenPage(replyTemplateProbe("引用", 2)))
+                            && "あんたの手紙の字は、あんたの字だ。覚えました。".equals(writtenPage(replyTemplateProbe("引用", 3))),
+                    "TX-VIL-LET01の返信templateは初回固定後に4種巡回する");
 
             long misdelivered = 0;
             long rare = 0;
@@ -219,17 +238,31 @@ public final class Vs58LetterReplyVerification {
                     "本文のあるsigned written bookは返信対象になる");
 
             int before = recordsForOwner(data, PROBE).size();
+            LetterReplyService.recordPostedLetter(probe, written("署名済み題名", "署名済み本文"), T0);
+            List<LetterReplyData.ReplyRecord> signedRecords = recordsForOwner(data, PROBE);
+            check.expect(!signedRecords.isEmpty() && "署名済み本文".equals(signedRecords.getLast().quote)
+                            && "署名済み題名".equals(signedRecords.getLast().title)
+                            && "vs58_author".equals(signedRecords.getLast().signature),
+                    "signed bookのquoteは題名でなく最初の非空pageから取り題名/署名を別列へ残す");
+
+            ItemStack stackedLetters = written("束ねた手紙", "束ねた本文");
+            stackedLetters.setCount(2);
+            int beforeStack = recordsForOwner(data, PROBE).size();
+            LetterReplyService.recordPostedLetter(probe, stackedLetters, T0);
+            check.expect(recordsForOwner(data, PROBE).size() == beforeStack + 2,
+                    "stack済みwritten bookは1個ごと独立した返信recordになる");
+
             String secretTail = "SECRET_TAIL_SHOULD_NOT_SAVE";
             ItemStack posted = writable("これは検証用の長い手紙です。前28字だけが引用され、" + secretTail);
             L1TrashBinService.discard(probe, probeBin, posted);
             List<LetterReplyData.ReplyRecord> records = recordsForOwner(data, PROBE);
-            check.expect(records.size() == before + 1,
+            check.expect(records.size() == before + 4,
                     "個人L1への記入済み本投入が返信台帳へ記録される");
             if (!records.isEmpty()) {
                 LetterReplyData.ReplyRecord record = records.getLast();
-                check.expect(record.quote.length() <= 28 && !record.quote.contains(secretTail)
+                check.expect(record.quote.length() <= 28 && record.quote.endsWith("……") && !record.quote.contains(secretTail)
                                 && !record.fingerprint.isBlank() && record.owner.equals(PROBE),
-                        "active recordはowner UUID・28字以内quote・fingerprintを持ち本文末尾を保存しない");
+                        "active recordはowner UUID・省略記号つき28字以内quote・fingerprintを持ち本文末尾を保存しない");
             }
             CompoundTag serialized = data.save(new CompoundTag(), server.registryAccess());
             check.expect(!serialized.toString().contains(secretTail),
@@ -280,6 +313,17 @@ public final class Vs58LetterReplyVerification {
             check.expect(terminalCount(data, COMPACTION) == 32 && summary != null
                             && summary.deliveredTotal + summary.misdeliveredTotal == 33,
                     "terminal recordはownerごと最新32件へ圧縮しdelivered/misdelivered累計は欠損しない");
+
+            UUID capOwner = UUID.fromString("58585858-5858-4858-8858-585858585810");
+            ServerPlayer capPlayer = player(capOwner, "vs58_cap");
+            for (int i = 0; i < 65; i++) {
+                LetterReplyService.recordPostedLetter(capPlayer, writable("active上限" + i), T_POST + i);
+            }
+            LetterReplyData.OwnerSummary capSummary = data.ownerSummary(capOwner);
+            check.expect(activeCount(data, capOwner) == 64 && terminalRecordsForOwner(data, capOwner).size() == 1
+                            && "expired".equals(terminalRecordsForOwner(data, capOwner).getFirst().terminalState)
+                            && capSummary != null && capSummary.expiredTotal == 1,
+                    "active 64件/ownerを超えた新規投函は古い返信を押し出さずexpiredへ落とす");
         }
 
         private void verifyMisdelivery(ServerPlayer main, L1TrashBinBlockEntity mainBin, LetterReplyData data) {
@@ -399,6 +443,12 @@ public final class Vs58LetterReplyVerification {
             stack.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(
                     Filterable.passThrough(title), "vs58_author", 0, pages, true));
             return stack;
+        }
+
+        private static ItemStack replyTemplateProbe(String quote, int template) {
+            LetterReplyData.ReplyRecord record = new LetterReplyData.ReplyRecord();
+            record.quote = quote;
+            return LetterReplyService.createReplyItem(record, template);
         }
 
         private static String writtenPage(ItemStack stack) {

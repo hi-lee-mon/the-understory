@@ -96,6 +96,16 @@ public final class LetterReplyService {
 
     /** 検証ではepoch millisを注入し、本番では現実時計を使う。 */
     public static PostedLetterResult recordPostedLetter(ServerPlayer player, ItemStack stack, long nowEpochMillis) {
+        if (stack.getCount() > 1) {
+            PostedLetterResult first = new PostedLetterResult(0, "", false);
+            for (int i = 0; i < stack.getCount(); i++) {
+                PostedLetterResult current = recordPostedLetter(player, stack.copyWithCount(1), nowEpochMillis);
+                if (!first.accepted()) {
+                    first = current;
+                }
+            }
+            return first;
+        }
         if (!isReplyEligibleLetter(stack)) {
             return new PostedLetterResult(0, "", false);
         }
@@ -455,8 +465,7 @@ public final class LetterReplyService {
             return Optional.empty();
         }
         String firstPage = pages.stream().filter(page -> !StringUtil.isBlank(page)).findFirst().orElse("");
-        String quoteSource = !StringUtil.isBlank(title) ? title : firstPage;
-        String quote = abbreviate(quoteSource, QUOTE_LIMIT);
+        String quote = abbreviate(firstPage, QUOTE_LIMIT);
         StringBuilder canonical = new StringBuilder(itemId).append('\n')
                 .append(title).append('\n')
                 .append(signature).append('\n');
@@ -468,7 +477,10 @@ public final class LetterReplyService {
 
     private static String abbreviate(String value, int limit) {
         String normalized = value == null ? "" : value.replace('\n', ' ').replace('\r', ' ').trim();
-        return normalized.length() <= limit ? normalized : normalized.substring(0, limit);
+        if (normalized.length() <= limit) {
+            return normalized;
+        }
+        return normalized.substring(0, Math.max(0, limit - 2)) + "……";
     }
 
     private static String sha256(String value) {
