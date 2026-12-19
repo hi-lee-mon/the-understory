@@ -40,7 +40,8 @@ repositories {
 }
 
 base {
-    archivesName = mod_id
+    // docs/43 §3.6 の公開命名 `understory-{mc_version}-{mod_version}.jar` へ揃える。
+    archivesName = "${mod_id}-${minecraft_version}"
 }
 
 // Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
@@ -213,6 +214,15 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
 sourceSets.main.resources.srcDir generateModMetadata
 // To avoid having to run "generateModMetadata" manually, make it run on every project reload
 neoForge.ideSyncTask generateModMetadata
+
+// 公開jarへ権利表記を同梱する。Gradle project rootはmod/なので、repo rootは1つ上。
+tasks.named('jar') {
+    from(rootProject.projectDir.parentFile) {
+        include 'LICENSE'
+        include 'LICENSES-AUDIO.md'
+        include 'THIRD_PARTY_NOTICES.md'
+    }
+}
 
 // HG-0107a：build識別子と検証ビルドmarkerを生成する。
 // markerは常にtrue/falseを書き直し、増分buildへ古いtrueが残らないようにする。
