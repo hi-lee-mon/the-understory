@@ -34,7 +34,7 @@
 | `mod/gradlew` | `a5a5c199ba02189ae8c46a334223371a20599d9c298ef65e7540ede4a3f72d59` | yes |
 | `mod/gradlew.bat` | `f17917f8dbe61182b149273ee78090fec1197442c3f38276af907bfa5190db16` | yes |
 
-Dependabot版のwrapper propertiesは `retries` / `retryBackOffMs` を足さない最小差分なので、採用PRでもその最小形を使う。ただしGradle本体downloadのintegrityを固定するため、公式 `gradle-9.9.4-bin.zip.sha256` の値 `b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b` を `distributionSha256Sum` へ追加する。jar/scriptのprovenance確認には Dependabot 差分を使い、propertiesだけ意図的に1行足す。Dependabotは既存の `distributionSha256Sum` をwrapper更新へ追従できる。
+Dependabot版のwrapper propertiesは `retries` / `retryBackOffMs` を足さない最小差分なので、採用PRでもその最小形を使う。ただしGradle本体downloadのintegrityを固定するため、公式 `gradle-9.9.4-bin.zip.sha256` の値 `b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b` を `distributionSha256Sum` へ追加する。jar/scriptのprovenance確認には Dependabot 差分を使い、propertiesだけ意図的に1行足す。Dependabotは既存の `distributionSha256Sum` をwrapper更新へ追従できる（dependabot-core #12891/#15336）。
 
 ## 冷却期間
 
