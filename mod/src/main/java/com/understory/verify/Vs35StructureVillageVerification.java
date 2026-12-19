@@ -346,6 +346,11 @@ public final class Vs35StructureVillageVerification {
                 hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4));
         level.setChunkForced(hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4, true);
         level.getChunk(hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4);
+        // chunk ticketのentity-ticking昇格をwall timingへ委ねると、再起動直後の35tick以内に
+        // entity sectionが乗らないことがある。D192どおり検証では対象chunkの可視状態を明示する。
+        level.entityManager.updateChunkStatus(
+                new net.minecraft.world.level.ChunkPos(hiddenObjectPos.x() >> 4, hiddenObjectPos.z() >> 4),
+                net.minecraft.server.level.FullChunkStatus.ENTITY_TICKING);
     }
 
 
