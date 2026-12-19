@@ -1033,7 +1033,6 @@ public final class MeasurementGameplayService {
         PlayerMeasurementState state = player.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get());
         PlayerMeasurementState next = state;
         Set<String> primed = PRIMED_FOREIGN_SITES.computeIfAbsent(player.getUUID(), key -> new HashSet<>());
-        primeVisibleForeignSites(player, worldData, primed);
         boolean dirty = false;
         for (ForeignWorldData.ForeignSite site : worldData.foreignSitesNear(player.blockPosition(), 48.0D)) {
             if (!site.isForeign() || state.foreignDiscoveries().contains(site.id) || !visibleTo(player, site)) {
@@ -1058,6 +1057,8 @@ public final class MeasurementGameplayService {
                 dirty = true;
             }
         }
+        // 近傍候補の判定より後でprimeし、生成直後siteが従来どおり1回観測されてから発火する順序を保つ。
+        primeVisibleForeignSites(player, worldData, primed);
         if (dirty) {
             player.setData(UnderstoryAttachments.PLAYER_MEASUREMENT.get(), next);
         }
@@ -1065,7 +1066,7 @@ public final class MeasurementGameplayService {
 
     /**
      * 既存実装と同じく、site台帳へ変更があった世代だけvisible siteをprimeする。
-     * 毎tickの全件scanは避けつつ、生成済みsiteへ近づいた時の1tick遅れを作らない。
+     * 毎tickの全件scanは避けつつ、遠方の生成済みsiteへ近づいた時の1tick遅れを作らない。
      */
     private static void primeVisibleForeignSites(ServerPlayer player, ForeignWorldData worldData, Set<String> primed) {
         long structureVersion = worldData.siteStructureVersion();
