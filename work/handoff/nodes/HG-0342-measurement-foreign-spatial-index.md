@@ -3,7 +3,7 @@
   "id": "HG-0342",
   "title": "measurement foreign scan空間index",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-19",
@@ -54,8 +54,7 @@
 
 ## 次の行動
 
-- PR/CI/merge/Issue #436 close/risk受入を完了する。
-- HG-0111の計測歪み記述を、foreign discovery分は緩和済みと更新する。
+- 完了済み。参照のみ。
 
 ## 要点
 
