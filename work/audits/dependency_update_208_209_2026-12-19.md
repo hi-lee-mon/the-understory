@@ -58,6 +58,7 @@ Dependabot PR #208/#209はどちらも `2026-12-13T18:04Z` に作られている
 - GeckoLib記法を変えた後も、生成jarへ `META-INF/jarjar/geckolib-neoforge-1.21.1-4.9.6.jar` が入ることを確認した。
 - 公式 `gradlew.bat` はCRLFなので、fast gateのgit whitespace checkは `core.whitespace=cr-at-eol` を使う。CRLF fileを通し、行末空白はfailするselftestを追加した。
 - `if "$@"` 経由のshell checkerでは `set -e` が効かず、途中失敗を後続commandのstatusで隠しうる。git whitespace checkerだけでなくshell syntax checkerも `failed` 集約へ修正し、positive/negative fixtureでfail伝播を確認した。
+- CIだけでwhitespace fixtureがfailした原因は、selftestの一時git repoへouterの `UNDERSTORY_DIFF_BASE` が漏れ、存在しないrefを見ていたことだった。fixture内でenvをunsetし、`UNDERSTORY_DIFF_BASE=deadbeef` をouterへ立てた再現でもselftestが通ることを確認した。D241へ再発防止を登録した。
 
 ## 最終検証
 
