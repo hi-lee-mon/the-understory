@@ -7,7 +7,7 @@
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-19",
-  "summary": "C2-01地形基盤・#373共通ゲート設計・#374 personal_instance修正・C2-02港構造生成・C2-03配置/配達・C2-04開封/霧/mob・C2-05 boss・C2-06結末/救出/村の手紙屋・C2-07返信/誤配が完了。次はC2-08報酬/羅針盤強化/素材経済",
+  "summary": "C2-01地形基盤・#373共通ゲート設計・#374 personal_instance修正・C2-02港構造生成・C2-03配置/配達・C2-04開封/霧/mob・C2-05 boss・C2-06結末/救出/村の手紙屋・C2-07返信/誤配・C2-08報酬/羅針盤強化/素材経済が完了。次はC2-09音/演出/measurement/性能の最終polish",
   "priority": 120,
   "issues": [
     372,
@@ -19,6 +19,7 @@
     391,
     393,
     395,
+    397,
     140
   ],
   "refs": [
@@ -55,6 +56,7 @@
 - C2-05は実装済みで、3幕boss、wave供給、boss供給手紙、貨物室封鎖、F11配送、intermission/restart、VS-56まで揃った。詳細はHG-0321。
 - C2-06は実装済みで、結末綴じ、選択別世界差分、灯台守救出/移転、手紙屋開放、SER/NOMI/村報、VS-57まで揃った。詳細はHG-0322。
 - C2-07は実装済みで、返信台帳、救出前投函の遅延返信、1日/FIFO、誤配、保存寿命/privacy、VS-58まで揃った。詳細はHG-0323。
+- C2-08は実装済みで、boss報酬ORIGIN、羅針盤attunement、アフィニティ配達物案内、再取得、返信素材識別、VS-59まで揃った。詳細はHG-0324。
 - #373は完了し、地形常時生成・共有結末record判定・未クリア時コンテンツ非活性の共通ゲートがdocs/13 §4へ確定した。
 - #374は完了し、`personal_instance`・`acquiredBy`正本・旧`taken_by` migrationがC2-03へ使える状態になった。
 
@@ -65,11 +67,11 @@
 - 地形・構造物・開封・ボスを1Issueへ結合するとレビュー不能になるため、docs/79のC2分割を崩さない。
 
 ## 次の行動
-- C2-08の届いた手紙報酬・羅針盤強化・素材経済を熟考し、実装Issueを起票する。
+- C2-09の音・演出・measurement scene・shader OFF・multiplayer/restart/performance最終polishを熟考し、実装Issueを起票する。
 
 ## 要点
 
-C2-01は地形・バイオーム・地表材・navigation route・環礁間接続の基盤。これがないと構造物・開封・ボス・結末の配置点を検証できない。C2-02以降はdocs/79の分割どおり、構造物、個別層/アフィニティ/配置、霧/開封/N-MOB-003、船ボス、結末/救出、返信、報酬、音/演出/マルチ/性能の順で進める。C2-07まで完了し、chapter02は返信導線までplayableになった。次は報酬と素材経済を閉じるC2-08が主線。
+C2-01は地形・バイオーム・地表材・navigation route・環礁間接続の基盤。これがないと構造物・開封・ボス・結末の配置点を検証できない。C2-02以降はdocs/79の分割どおり、構造物、個別層/アフィニティ/配置、霧/開封/N-MOB-003、船ボス、結末/救出、返信、報酬、音/演出/マルチ/性能の順で進める。C2-08まで完了し、chapter02は報酬と素材経済までplayableになった。次は体験全体を仕上げるC2-09が主線。
 
 ## C2-01完了記録（2026-12-17）
 
@@ -131,6 +133,13 @@ C2-01は地形・バイオーム・地表材・navigation route・環礁間接�
 - VS-58 `pass=40 fail=0`、restart `pass=6 fail=0`、measurement `pass=43 fail=0`。全件通常回帰48件・全件再起動回帰9件ALL PASS、fast/standard gate PASS。
 - L1 postは9×2へ拡張し、旧9件world migration、招待状配送優先、満杯時queued、expired非消費、空owner非生成まで検証した。
 - 実装レビューでD216〜D220を追加した。詳細はHG-0323とPR #396を参照する。
+
+## C2-08完了記録（2026-12-19）
+
+- boss報酬ORIGIN、羅針盤attunement、アフィニティ配達物案内、type2予約/type3実装、再取得、返信素材識別、VS-59を実装した。
+- VS-59 `pass=36 fail=0`、restart `pass=6 fail=0`、measurement `pass=38 fail=0`。全件通常回帰49件・全件再起動回帰10件ALL PASS、fast/standard gate PASS。
+- 初回通知は一度きり対話の後ろへ送り、target選択はattunementなし・他人所有・activeなし・160B外fallback・custody枯渇まで検証した。
+- 実装レビューでD221〜D225を追加した。詳細はHG-0324とPR #398を参照する。
 
 ## C2-02起票記録（2026-12-18）
 
