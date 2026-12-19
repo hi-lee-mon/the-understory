@@ -109,6 +109,8 @@ def selftest() -> int:
     bad_source = "import net.minecraft.server.MinecraftServer;\nclass BadTest { MinecraftServer server; }\n"
     bad_game_test_source = "import net.minecraft.gametest.framework.TestFunction;\nclass BadGameTest { }\n"
     good_source = "import net.minecraft.nbt.CompoundTag;\nclass GoodTest { CompoundTag tag; }\n"
+    commented_bad_source = "// import net.minecraft.server.MinecraftServer;\nclass CommentedBadTest { }\n"
+    string_bad_source = "class StringBadTest { String value = \"net.minecraft.server\"; }\n"
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         _, empty_count = inspect_root(root)
@@ -118,9 +120,13 @@ def selftest() -> int:
         bad = root / "BadTest.java"
         bad_game_test = root / "BadGameTest.java"
         good = root / "GoodTest.java"
+        commented_bad = root / "CommentedBadTest.java"
+        string_bad = root / "StringBadTest.java"
         bad.write_text(bad_source, encoding="utf-8")
         bad_game_test.write_text(bad_game_test_source, encoding="utf-8")
         good.write_text(good_source, encoding="utf-8")
+        commented_bad.write_text(commented_bad_source, encoding="utf-8")
+        string_bad.write_text(string_bad_source, encoding="utf-8")
         violations = scan(root)
         if not any("BadTest.java" in violation for violation in violations):
             print("selftest failed: bad fixture was not rejected", file=sys.stderr)
@@ -130,6 +136,12 @@ def selftest() -> int:
             return 1
         if any("GoodTest.java" in violation for violation in violations):
             print("selftest failed: good fixture was rejected", file=sys.stderr)
+            return 1
+        if any("CommentedBadTest.java" in violation for violation in violations):
+            print("selftest failed: commented-out fixture was rejected", file=sys.stderr)
+            return 1
+        if any("StringBadTest.java" in violation for violation in violations):
+            print("selftest failed: string literal fixture was rejected", file=sys.stderr)
             return 1
     print("pure unit test boundary selftest passed")
     return 0
