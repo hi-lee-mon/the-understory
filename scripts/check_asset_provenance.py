@@ -18,6 +18,7 @@ ASSET_ROOT_REL = "mod/src/main/resources/assets/understory"
 LICENSE = "project-original-generated"
 PROVENANCE = "procedural-generation-no-external-assets"
 ENTRY_KEYS = {"id", "generator", "kind", "license", "provenance", "rights_note", "outputs"}
+TOP_LEVEL_KEYS = {"schema_version", "asset_root", "entries"}
 KINDS = {"audio", "entity", "item", "ui", "compass"}
 GENERATOR_TIMEOUT_SECONDS = 300
 RESOURCE_PATH_RE = re.compile(r"^[a-z0-9_./-]+$")
@@ -50,6 +51,9 @@ def validate_manifest_data(data: object, repo_root: Path = ROOT) -> list[str]:
     violations: list[str] = []
     if not isinstance(data, dict):
         return ["manifest top-levelはobjectである必要があります"]
+    extra_top_level = set(data) - TOP_LEVEL_KEYS
+    if extra_top_level:
+        violations.append(f"manifest top-levelに未知keyがあります: {sorted(extra_top_level)}")
     if data.get("schema_version") != 1:
         violations.append("schema_versionは1である必要があります")
     if data.get("asset_root") != ASSET_ROOT_REL:
@@ -226,6 +230,10 @@ def selftest() -> int:
         }
         if validate_manifest_data(valid, fixture_root):
             failures.append("valid fixtureがrejectされました")
+        unknown_top_level = json.loads(json.dumps(valid))
+        unknown_top_level["unexpected"] = True
+        if not any("top-levelに未知key" in row for row in validate_manifest_data(unknown_top_level, fixture_root)):
+            failures.append("top-levelの未知keyを検出できません")
         duplicate = json.loads(json.dumps(valid))
         duplicate["entries"].append(dict(duplicate["entries"][0], id="fake2"))
         if not any("重複登録" in row for row in validate_manifest_data(duplicate, fixture_root)):
