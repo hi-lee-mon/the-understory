@@ -6,7 +6,7 @@
   "status": "pending",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-15",
+  "updated": "2026-12-19",
   "summary": "公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える",
   "priority": 120,
   "refs": [
@@ -34,22 +34,22 @@
 # 配布・依存・公開パッケージ
 
 ## 現在有効な前提
-- 公開用jar・依存同梱・署名/配布形態・dev-only検証分離は未完了である。
+- 公開jarの版数・命名・mods metadata・LICENSE/第三者表記はIssue #411 / HG-0333で整い、fast/standard gateの機械検査へ入った。
+- dev-only検証分離、署名/配布形態、Dependabot PR再評価、GitHub側security設定は未完了である。
 - measurement公開build gateは別改善で入ったが、配布パッケージ全体の完了ではない。
 
 ## 残リスク
-- 公開直前まで放置すると、debug/検証機能や計測prod有効化、素材権利表記の漏れが出る。
+- 公開直前まで放置すると、debug/検証機能や計測prod有効化、依存更新、署名/配布手順の漏れが出る。権利表記はlint済みだが、verify/measurementクラスは公開jarへ残っている。
 
 ## 次の行動
-- dev-only検証分離、mod metadata、LICENSES-AUDIO同梱、Dependabot PR #62再評価を公開前ゲートとして分割する。
+- 次はdev-only verification/measurement分離を実装Issue化する。その後にDependabot PR #208/#209再評価、署名、GitHub Release/Modrinth/CurseForge公開手順を分ける。
 
 ## 要点
 
-監査問題16。公開前でよいが、第2章中に配布分離だけ先に済ませる。スパイク名残のmetadata、検証コードの同梱、依存配布、署名を整理する。
+監査問題16。公開前でよいが、第2章中に配布分離だけ先に済ませる。Issue #411でspike名残のmetadataと権利表記を閉じた。残りは検証コードの同梱、依存配布、署名を整理する。
 
 ## 推奨方針
 
-- dev-only検証と公開runtimeを分離する
-- mod metadataを公開向けに整える
-- LICENSES-AUDIOと第三者素材表示をjarへ含めるか決める
-- Dependabot PR #62を依存更新の一環として再評価する
+- mod metadataとLICENSE/第三者素材表示はHG-0333で完了
+- dev-only verification/measurementクラスを公開runtimeから分離する
+- Dependabot PR #208/#209を依存更新の一環として再評価する

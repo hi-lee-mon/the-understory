@@ -40,6 +40,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0333](work/handoff/nodes/HG-0333-release-package-metadata.md) 公開jarの版数・命名・mods metadata・LICENSE/第三者表記を正典へ揃え、build済みjar検査をfast/standard gateへ接続する（Issue #411、PR #412）
 - [HG-0332](work/handoff/nodes/HG-0332-generated-asset-provenance.md) 生成assetの作者・入力・出力をmanifestへ集約し、Ogg正規化とCI toolchain pinで再生成byte一致を機械確認する（Issue #409、PR #410）
 - [HG-0331](work/handoff/nodes/HG-0331-review-checklist-sync-guard.md) checkbox本文と更新記録のIDを双方向lintで同期し、review_context抽出の静かな欠落を防ぐ（Issue #406、PR #408）
 - [HG-0330](work/handoff/nodes/HG-0330-pure-unit-test-foundation.md) server/bootstrapなしのJUnit層で保存schema migrationとunknown field保全を秒単位に検証する（Issue #340、PR #407）
@@ -49,7 +50,6 @@
 - [HG-0325](work/handoff/nodes/HG-0325-chapter2-final-polish.md) C2-09完了。Chapter2 canonical音と港ambient、measurement trigger/scene、VS-60統合検証を実装し、第2章垂直スライス実装列を完了した（Issue #400、PR #401）
 - [HG-0324](work/handoff/nodes/HG-0324-chapter2-rewards-compass-economy.md) C2-08のboss報酬ORIGIN、羅針盤attunement、アフィニティ配達物案内、再取得、返信素材識別、VS-59を実装。次はC2-09音/演出/性能/最終polish（Issue #397、PR #398）
 - [HG-0323](work/handoff/nodes/HG-0323-chapter2-letter-replies.md) C2-07の返信台帳、救出前投函の遅延返信、1日/FIFO、誤配、保存寿命/privacy、VS-58を実装。次はC2-08報酬/羅針盤強化/素材経済（Issue #395、PR #396）
-- [HG-0322](work/handoff/nodes/HG-0322-chapter2-ending-letter-office.md) C2-06の結末綴じ、選択別世界差分、灯台守救出/移転、手紙屋開放、SER/NOMI/村報、VS-57を実装。次はC2-07返信/誤配/保存寿命（Issue #393、PR #394）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
