@@ -61,23 +61,39 @@ public final class EndingEffectWorld {
         }
     }
 
-    /** placementIdの表示実体を重複させずに置く。既にあれば何もしない。 */
-    public static void spawnDisplayItem(ServerLevel level, String placementId, BlockPos pos, ItemStack stack) {
-        level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
-        // 表示実体はeffect完走前のcrashでhidden sectionへ残りうる。visible scanだけでは読み落として
-        // 再起動reconcileが同じdecorを複製するので、読めているhidden sectionまで畳み込み対象にする。
-        boolean existing = PersistentEntityLifecycleService.scan(
+    /**
+     * placementIdの表示実体を重複させずに置く。既にあれば何もしない。
+     * 戻り値は「表示実体がある/置いた」場合だけtrue。hidden residualはdeterministic UUIDで畳くが、
+     * 配置IDを持たない独自実体のjoin取消しなどで置けなかった場合はfalseへする。
+     */
+    public static boolean spawnDisplayItem(ServerLevel level, String placementId, BlockPos pos, ItemStack stack) {
+        PersistentEntityLifecycleService.SearchArea area = PersistentEntityLifecycleService.SearchArea.aroundBlock(pos, 4);
+        // effect完走前のcrashで残ったdisplayは、再起動直後にはhidden entity sectionへ入りうる。
+        // 一度きりの結末effectに限り、この小さい範囲だけは明示的にentity sectionを起こして読み切る。
+        for (long chunkKey : area.chunkKeys()) {
+            level.getChunk(net.minecraft.world.level.ChunkPos.getX(chunkKey),
+                    net.minecraft.world.level.ChunkPos.getZ(chunkKey));
+            level.entityManager.updateChunkStatus(new net.minecraft.world.level.ChunkPos(chunkKey),
+                    net.minecraft.server.level.FullChunkStatus.ENTITY_TICKING);
+        }
+        PersistentEntityLifecycleService.ScanResult<SalvageObjectEntity> scan = PersistentEntityLifecycleService.scan(
                 level,
                 SalvageObjectEntity.class,
-                PersistentEntityLifecycleService.SearchArea.aroundBlock(pos, 4),
-                entity -> placementId.equals(entity.placementId()) && !entity.isRemoved()).hasMatches();
-        if (existing) {
-            return;
+                area,
+                entity -> placementId.equals(entity.placementId()) && !entity.isRemoved());
+        if (scan.hasMatches()) {
+            return true;
         }
         SalvageObjectEntity object = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
+        object.setUUID(java.util.UUID.nameUUIDFromBytes(
+                ("understory-display:" + placementId).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         object.configure(placementId, SalvageObjectData.WORLD_UNIQUE, Optional.empty(), Optional.empty(), stack);
         object.setPos(pos.getX() + 0.5D, pos.getY() + 0.2D, pos.getZ() + 0.5D);
-        level.addFreshEntity(object);
+        // placementId一意のdisplayへ deterministic UUIDを使う。crash前の1個がまだhiddenで、
+        // scanが非同期loadへ間に合わなくても、後から読まれた同UUID側はpersistent managerが拒否する。
+        // falseは実用上の重複登録拒否なら「既にある」としてよいが、join event取消しだけは失敗として返す。
+        boolean added = level.addFreshEntity(object);
+        return added || level.entityManager.isLoaded(object.getUUID());
     }
 
     public static List<ServerPlayer> playersInUnderstory(MinecraftServer server) {

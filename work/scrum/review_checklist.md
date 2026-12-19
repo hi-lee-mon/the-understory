@@ -530,3 +530,4 @@
 | D211 逐次会話の完了と別儀式を同tickへ重ねる | #393実装レビューで検出した、救出会話のsaidキーだけを見ると3段目発火直後の同じ評価で開放セレモニーが重なり、初行優先の条件を満たしても読み順が崩れる型。逐次会話の後へ続く一度きり演出は、未完了抑止に加えて1回分のsettle印または発火時刻を確認し、同tick/直後評価で重ねない | 2026-12-18 |
 | D212 章予告が局地の結末後対話へ割り込む | #393実装レビューで検出した、active章ごとの予告交付が別章の開放セレモニーや救出会話と同じ評価で走り、書見画面/Nomi行が一度きり台詞へ重なる型。予告交付はadapterのpost-clear対話pendingを全章横断で先に集め、pendingがある評価では完了後であっても次回へ送らせる | 2026-12-18 |
 | D213 adapter常駐tickが重い例外scanを毎tick回す | #393実装レビューで検出した、boss完了後の救出body確認がhidden chunk読込を含むのにadapter tick契約の間隔制御なく毎tick走る型。chapter adapterの常駐tickは初回即時性と検証決定性を保ちつつ、繰り返しの重いscanだけserver単位の間隔制御へ落とす | 2026-12-18 |
+| D214 一度きりdisplayの永続identity欠落 | #393実装レビューで検出した、bounded scanを足してもentity sectionの非同期loadへ間に合わず、crash後restartで同じdisplayを再生成しうる型。placementId一意のdisplayはdeterministic UUIDを持たせ、scanの成否に関わらずpersistent managerが同UUID重複を畳けるようにする | 2026-12-18 |

@@ -39,7 +39,9 @@ public class MoveLettersEffectHandler implements EndingEffectHandler {
         }
         ItemStack letters = new ItemStack(Items.WRITTEN_BOOK);
         letters.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("月見翁の手紙の束"));
-        EndingEffectWorld.spawnDisplayItem(level, com.understory.salvage.ContentPlacementIds.decor("chapter01_elder_letter_bundle"), desk.above().north(), letters);
+        if (!EndingEffectWorld.spawnDisplayItem(level, com.understory.salvage.ContentPlacementIds.decor("chapter01_elder_letter_bundle"), desk.above().north(), letters)) {
+            return false;
+        }
         context.record().setEffectFlag(effectId, "completed", true);
         return true;
     }

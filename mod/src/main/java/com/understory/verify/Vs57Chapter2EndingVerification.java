@@ -346,7 +346,7 @@ public final class Vs57Chapter2EndingVerification {
                             && com.understory.sound.UnderstorySoundEvents.UI_PAGE_BIND.get().equals(packets.lastSoundEvent()),
                     "blackout残り40tickでschema間隔の綴じ音が出る");
             seaRecord.blackoutTicksRemaining = 0;
-            check.expect(EndingEffectService.reconcileChapter(server, chapter, seaRecord),
+            check.expect(reconcileChapterUntilComplete(chapter, seaRecord),
                     "海に還すのtyped effectが依存順で完走する");
             seaRecord.worldEffectsApplied = true;
             check.expect("return_to_sea".equals(seaRecord.ending)
@@ -440,7 +440,7 @@ public final class Vs57Chapter2EndingVerification {
             bindEnding(player, packets, "read_and_deliver");
             ChapterProgressData.ChapterRecord readRecord = ChapterProgressData.get(server).chapter(CH02);
             readRecord.blackoutTicksRemaining = 0;
-            check.expect(EndingEffectService.reconcileChapter(server, chapter, readRecord),
+            check.expect(reconcileChapterUntilComplete(chapter, readRecord),
                     "読み・届けるのtyped effectが依存順で完走する");
             readRecord.worldEffectsApplied = true;
             check.expect(readRecord.effectFlag("world_difference_read", "lights_placed"),
@@ -646,6 +646,13 @@ public final class Vs57Chapter2EndingVerification {
             record.blackoutTicksRemaining = RESTART_BLACKOUT_TICKS;
             record.worldEffectsApplied = false;
             VerificationWorld.materializePlacements(level, "chapter02/unread_harbor/harbor_ship");
+            // effectがdisplay生成直後・完了flag前に落ちた形を固定する。restart後はこの実体がhidden sectionへ残り、
+            // resume側は見えている実体だけを数えて複製してはいけない。
+            com.understory.chapter.effect.EndingEffectWorld.anchor(
+                    ResourceLocation.fromNamespaceAndPath("understory", "unread_harbor"), "ship_deck_core").ifPresent(core ->
+                    com.understory.chapter.effect.EndingEffectWorld.spawnDisplayItem(level,
+                            "decor:chapter02_delivered_light_trace", core.above(1),
+                            new net.minecraft.world.item.ItemStack(UnderstoryItems.DELIVERED_LETTER.get())));
             new UnreadShipChapterAdapter().tickChapter(server, ChapterProgressData.get(server), chapter, record);
             ChapterProgressData.get(server).markDirty();
             check.expect(record.effectFlag(LighthouseKeeperService.MOVE_EFFECT_ID, "ship_spawned")
@@ -661,15 +668,36 @@ public final class Vs57Chapter2EndingVerification {
                             && UnreadShipEncounterService.data(server).state() == UnreadShipEncounterData.EncounterState.COMPLETED,
                     "restart後に結末途中recordとboss完了stateが残る");
             record.blackoutTicksRemaining = 0;
-            boolean complete = false;
-            for (int i = 0; i < 8 && !complete; i++) {
-                complete = EndingEffectService.reconcileChapter(server, chapter, record);
-            }
+            boolean complete = reconcileChapterUntilComplete(chapter, record);
             check.expect(complete, "restart後に結末effectが再開して完走する");
             check.expect(UnreadHarborFogService.data(server).allCleared()
                             && keeperNear(LighthouseKeeperService.officeAnchor(), 10.0).isPresent()
                             && latestChapter2Report().isPresent(),
                     "restart後に霧晴れ・灯台守移転・村報発行が再開される");
+            check.expect(countDisplays("decor:chapter02_delivered_light_trace") == 1,
+                    "restart前に保存済みだった結末displayをresumeで複製しない");
+        }
+
+        /**
+         * display生成はhidden residualの複製を避けるためentity sectionの読込完了を待つ。
+         * 本番は20tickごとのreconcileへ自然に分かれる。検証は1tick内で決着を見るため、
+         * 非同期entity loadだけを小さく進めて同じ終状態へ寄せる。
+         */
+        private boolean reconcileChapterUntilComplete(ContentDefinitions.ChapterDefinition chapter,
+                                                       ChapterProgressData.ChapterRecord record) {
+            for (int i = 0; i < 100; i++) {
+                if (EndingEffectService.reconcileChapter(server, chapter, record)) {
+                    return true;
+                }
+                level.entityManager.tick();
+                try {
+                    Thread.sleep(5L);
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    return false;
+                }
+            }
+            return false;
         }
 
         private void prepareUnlockedCompletedBoss() {

@@ -34,8 +34,10 @@ public class ChoiceWorldDifferenceEffectHandler implements EndingEffectHandler {
         level.getChunk(hut.getX() >> 4, hut.getZ() >> 4);
         if ("full_moon".equals(variant)) {
             if (!record.effectFlag(effectId, "harvest_spawned")) {
-                EndingEffectWorld.spawnDisplayItem(level, "chapter01_full_moon_harvest", orchard.offset(2, 1, 1),
-                        new ItemStack(UnderstoryItems.FULL_MOON_FRUIT.get(), 3));
+                if (!EndingEffectWorld.spawnDisplayItem(level, "chapter01_full_moon_harvest", orchard.offset(2, 1, 1),
+                        new ItemStack(UnderstoryItems.FULL_MOON_FRUIT.get(), 3))) {
+                    return false;
+                }
                 for (int i = -2; i <= 2; i++) {
                     level.setBlock(new BlockPos(orchard.getX() + i, orchard.getY() + 1, orchard.getZ() - 4),
                             com.understory.block.UnderstoryBlocks.MOONLIGHT_STREAK.get().defaultBlockState(), 3);

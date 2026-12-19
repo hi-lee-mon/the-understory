@@ -62,10 +62,12 @@ public class UnreadHarborWorldDifferenceEffectHandler implements EndingEffectHan
                 // placeIfReplaceable側で既存物を壊さずに見送る。
                 return false;
             }
-            EndingEffectWorld.anchor(UNREAD_HARBOR, "ship_deck_core").ifPresent(core -> {
-                ItemStack delivered = new ItemStack(UnderstoryItems.DELIVERED_LETTER.get());
-                EndingEffectWorld.spawnDisplayItem(level, "decor:chapter02_delivered_light_trace", core.above(1), delivered);
-            });
+            Optional<BlockPos> core = EndingEffectWorld.anchor(UNREAD_HARBOR, "ship_deck_core");
+            if (core.isEmpty()
+                    || !EndingEffectWorld.spawnDisplayItem(level, "decor:chapter02_delivered_light_trace", core.orElseThrow().above(1),
+                            new ItemStack(UnderstoryItems.DELIVERED_LETTER.get()))) {
+                return false;
+            }
             context.record().setEffectFlag(effectId, "lights_placed", true);
         }
         return true;
@@ -151,10 +153,13 @@ public class UnreadHarborWorldDifferenceEffectHandler implements EndingEffectHan
             if (waterTop == null || !level.isEmptyBlock(waterTop.above())) {
                 continue;
             }
+            if (!EndingEffectWorld.spawnDisplayItem(level,
+                    "decor:chapter02_returned_tide_letter_" + (gleams + 1),
+                    waterTop.above(), new ItemStack(UnderstoryItems.DELIVERED_LETTER.get()))) {
+                // hidden sectionを読み切れない水柱へは置かない。次のreconcileで同じ順序へ戻る。
+                continue;
+            }
             gleams++;
-            EndingEffectWorld.spawnDisplayItem(level,
-                    "decor:chapter02_returned_tide_letter_" + gleams,
-                    waterTop.above(), new ItemStack(UnderstoryItems.DELIVERED_LETTER.get()));
             if (gleams >= 3) {
                 break;
             }

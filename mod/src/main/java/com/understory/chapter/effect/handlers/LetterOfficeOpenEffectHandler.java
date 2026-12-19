@@ -49,8 +49,10 @@ public class LetterOfficeOpenEffectHandler implements EndingEffectHandler {
             // 店内の光は分類台の脇へ寄せ、入口から中央へ入る歩行線を塞がない。
             EndingEffectWorld.placeIfReplaceable(level, new BlockPos(office.getX() + 1, office.getY() + 2, office.getZ()),
                     Blocks.END_ROD.defaultBlockState());
-            EndingEffectWorld.spawnDisplayItem(level, "decor:chapter02_letter_office_first_letters", office.above(2),
-                    new ItemStack(UnderstoryItems.DELIVERED_LETTER.get()));
+            if (!EndingEffectWorld.spawnDisplayItem(level, "decor:chapter02_letter_office_first_letters", office.above(2),
+                    new ItemStack(UnderstoryItems.DELIVERED_LETTER.get()))) {
+                return false;
+            }
             context.record().setEffectFlag(context.effect().id(), "opened", true);
             // measurementは開放effectの全員配信ではなく、開いた店を観測した個人側で評価する。
         }
