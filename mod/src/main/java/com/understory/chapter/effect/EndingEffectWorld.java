@@ -5,6 +5,7 @@ import com.understory.content.ReefLayoutDefinitions.LayoutAnchor;
 import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import com.understory.content.UnderstoryContentManager;
+import com.understory.persistence.PersistentEntityLifecycleService;
 import com.understory.salvage.SalvageObjectData;
 import com.understory.salvage.SalvageObjectEntity;
 import com.understory.worldgen.UnderstoryLevelStems;
@@ -63,10 +64,14 @@ public final class EndingEffectWorld {
     /** placementIdの表示実体を重複させずに置く。既にあれば何もしない。 */
     public static void spawnDisplayItem(ServerLevel level, String placementId, BlockPos pos, ItemStack stack) {
         level.getChunk(pos.getX() >> 4, pos.getZ() >> 4);
-        List<SalvageObjectEntity> existing = level.getEntitiesOfClass(SalvageObjectEntity.class,
-                new net.minecraft.world.phys.AABB(pos).inflate(4.0D),
-                entity -> placementId.equals(entity.placementId()) && !entity.isRemoved());
-        if (!existing.isEmpty()) {
+        // 表示実体はeffect完走前のcrashでhidden sectionへ残りうる。visible scanだけでは読み落として
+        // 再起動reconcileが同じdecorを複製するので、読めているhidden sectionまで畳み込み対象にする。
+        boolean existing = PersistentEntityLifecycleService.scan(
+                level,
+                SalvageObjectEntity.class,
+                PersistentEntityLifecycleService.SearchArea.aroundBlock(pos, 4),
+                entity -> placementId.equals(entity.placementId()) && !entity.isRemoved()).hasMatches();
+        if (existing) {
             return;
         }
         SalvageObjectEntity object = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);

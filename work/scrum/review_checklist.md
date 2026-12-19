@@ -523,3 +523,6 @@
 | D204 NPC立ち位置が家具や甲板へ埋まる | #393実装レビューで検出した、施設anchor中心や仮anchorへNPCを置き、書見台・空中・入口動線へ重なる型。NPCの配置・巡回・救出座標は実template/甲板の歩行面を確認し、足元・頭・客側対話距離・入口動線まで実座標で検証する | 2026-12-18 |
 | D205 feature active化がfocused fixtureへ漏れる | #393実装レビューで検出した、chapter playable化や結末lifecycle active化で、boss専用fixtureへ結末前NPC・最終頁・static前提の変化が乗る型。既存suiteはactive化後の正典前提へ更新し、snapshot/restoreはchapter recordだけでなく横断lifecycle entityや生成物まで畳む | 2026-12-18 |
 | D206 演出座標が実水面や歩行面へ落ちていない | #393実装レビューで検出した、anchorのyや固定offsetを信用して海面演出を空中・甲板下へ置く型。水・床・甲板へ関わる演出は実ブロックを走査して面を確認し、完成形の高さと支持関係を検証する | 2026-12-18 |
+| D207 永続状態の観測momentを発生瞬間へ全員配信する | #393実装レビューで検出した、救出・開放のような永続状態を発生瞬間のオンライン全員へ配り、遠方の未観測者へ気づきを捏造しつつ後到達者の観測を拾えない型。永続状態momentは生存・非spectator・近接観測を個人ごとに評価し、遅れて状態へ触れた人へも一度だけ発火させる | 2026-12-18 |
+| D208 動的NPC identityがstructure配置台帳を汚す | #393実装レビューで検出した、救出NPCへstructure配置IDを借りたまま通常NPC台帳へ書き、body位置でstructure materialize済み扱いにして建物生成をskipする型。配置を持たない動的NPCはrole identityと探索鍵だけを使い、共有配置台帳へ書く対象をroleごとに明示する | 2026-12-18 |
+| D209 effect displayの冪等scanがvisibleだけ | #393実装レビューで検出した、一度きり演出のdisplay実体をvisible entityだけで重複判定し、crash後のhidden sectionへ残った既存bodyを読み落として再reconcileで複製する型。effect display生成はboundedなvisible/hidden scanで既存を確認し、冪等性は表示個数まで検証する | 2026-12-18 |

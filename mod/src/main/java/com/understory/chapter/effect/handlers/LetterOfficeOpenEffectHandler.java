@@ -5,13 +5,11 @@ import com.understory.chapter.effect.EndingEffectWorld;
 import com.understory.item.UnderstoryItems;
 import com.understory.content.ContentDefinitions;
 import com.understory.content.UnderstoryContentManager;
-import com.understory.measurement.MeasurementGameplayService;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.village.LighthouseKeeperService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LanternBlock;
@@ -54,9 +52,7 @@ public class LetterOfficeOpenEffectHandler implements EndingEffectHandler {
             EndingEffectWorld.spawnDisplayItem(level, "decor:chapter02_letter_office_first_letters", office.above(2),
                     new ItemStack(UnderstoryItems.DELIVERED_LETTER.get()));
             context.record().setEffectFlag(context.effect().id(), "opened", true);
-            for (ServerPlayer player : EndingEffectWorld.playersInUnderstory(context.server())) {
-                MeasurementGameplayService.fireMomentsForHook(player, "chapter02_letter_office_opened");
-            }
+            // measurementは開放effectの全員配信ではなく、開いた店を観測した個人側で評価する。
         }
         return true;
     }

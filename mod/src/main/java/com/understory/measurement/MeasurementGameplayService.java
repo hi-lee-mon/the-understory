@@ -12,6 +12,7 @@ import com.understory.discard.DiscardSiteService;
 import com.understory.encounter.MoonWolfData;
 import com.understory.encounter.MoonWolfEntity;
 import com.understory.encounter.MoonWolfService;
+import com.understory.encounter.UnreadShipEncounterService;
 import com.understory.foreign.ForeignChunkService;
 import com.understory.foreign.ForeignWorldData;
 import com.understory.item.OriginData;
@@ -22,6 +23,7 @@ import com.understory.salvage.SalvageObjectEntity;
 import com.understory.trashbin.InvitationTriggerEvent;
 import com.understory.trashbin.L1TrashBinBlockEntity;
 import com.understory.trashbin.L2TrashBinBlockEntity;
+import com.understory.village.LighthouseKeeperService;
 import com.understory.world.SharedWorldStateData;
 import com.understory.world.ZoneResolver;
 import com.understory.worldgen.UnderstoryLevelStems;
@@ -73,6 +75,8 @@ public final class MeasurementGameplayService {
     private static final int RETURN_BIN_REQUIRED_TICKS = 40;
     private static final double WOLF_SIGHT_DISTANCE = 28.0D;
     private static final double WOLF_SIGHT_MIN_DOT = 0.45D;
+    private static final double RESCUED_KEEPER_OBSERVE_DISTANCE = 10.0D;
+    private static final double LETTER_OFFICE_OBSERVE_DISTANCE = 10.0D;
 
     private MeasurementGameplayService() {
     }
@@ -979,6 +983,7 @@ public final class MeasurementGameplayService {
             evaluateReturnBinView(player, 5);
             evaluateMoonWolfPatrolSeen(player);
             evaluateBossMoments(player);
+            evaluateChapter2PersistentMoments(player);
             evaluateDiscardSiteGrowthSeen(player);
         }
     }
@@ -1169,6 +1174,36 @@ public final class MeasurementGameplayService {
         }
         RETURN_BIN_DWELL_TICKS.remove(player.getUUID());
         fireMomentsForHook(player, "return_bin_view");
+    }
+
+    /**
+     * 第2章の救出・手紙屋開放は永続状態なので、発生瞬間へオンライン全員へ配らず、
+     * 実際に近付いて状態を観測した個人へ遅れても記録する。死亡・spectator・遠方の未観測者は対象にしない。
+     */
+    public static void evaluateChapter2PersistentMoments(ServerPlayer player) {
+        MeasurementService service = measurement(player);
+        if (service == null || !player.level().dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)
+                || !player.isAlive() || player.isSpectator()) {
+            return;
+        }
+        MinecraftServer server = player.getServer();
+        if (server == null) {
+            return;
+        }
+        ChapterProgressData.ChapterRecord record = ChapterProgressData.get(server)
+                .existingChapter(UnreadShipEncounterService.CHAPTER_ID);
+        if (record == null) {
+            return;
+        }
+        if (record.effectFlag(LighthouseKeeperService.MOVE_EFFECT_ID, "ship_spawned")
+                && LighthouseKeeperService.findKeeperNear(player, RESCUED_KEEPER_OBSERVE_DISTANCE).isPresent()) {
+            fireMomentsForHook(player, "chapter02_keeper_rescued");
+        }
+        if (LighthouseKeeperService.officeOpened(server)
+                && player.distanceToSqr(Vec3.atCenterOf(LighthouseKeeperService.officeAnchor()))
+                        <= LETTER_OFFICE_OBSERVE_DISTANCE * LETTER_OFFICE_OBSERVE_DISTANCE) {
+            fireMomentsForHook(player, "chapter02_letter_office_opened");
+        }
     }
 
     /** パトロール中の狼を距離・視線・LOSで初めて視認したproxy。戦闘開始後の発見へ遡及しない。 */

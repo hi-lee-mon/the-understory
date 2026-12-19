@@ -489,9 +489,11 @@ public final class VillageNpcService {
         return "";
     }
 
-    /** 番人の擬似配置IDはjoin畳み込みの探索鍵としてだけ使い、静的配置の台帳へは書かない。 */
+    /** 静的NPC配置を持たない役割は、join畳み込みの探索鍵を配置台帳へ書かない。 */
     private static boolean tracksPlacementLedger(String role) {
-        return !EdgeDumpKeeperService.ROLE.equals(role);
+        // 灯台守のtagは手紙屋のstructure配置を借りている。NPC body位置でstructure台帳を埋めると、
+        // 村未訪問経路で手紙屋そのものの生成がskipされる。
+        return !EdgeDumpKeeperService.ROLE.equals(role) && !LighthouseKeeperService.ROLE.equals(role);
     }
 
     private static boolean matchesPlacement(Villager villager, String placementId) {

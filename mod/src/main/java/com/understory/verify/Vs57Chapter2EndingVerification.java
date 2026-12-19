@@ -16,6 +16,7 @@ import com.understory.content.UnderstoryContentManager;
 import com.understory.encounter.UnreadShipEncounterData;
 import com.understory.encounter.UnreadShipEncounterService;
 import com.understory.item.UnderstoryItems;
+import com.understory.measurement.MeasurementGameplayService;
 import com.understory.measurement.MeasurementService;
 import com.understory.network.OpenBookPayload;
 import com.understory.network.OpenEndingScreenPayload;
@@ -196,6 +197,11 @@ public final class Vs57Chapter2EndingVerification {
             }
             check.expect(progress.chapter(CH02).effectFlag(LighthouseKeeperService.MOVE_EFFECT_ID, "ship_spawned"),
                     "救出bodyの出現済みflagが共有recordへ残る");
+            Optional<Long> officeMaterializedPosition = com.understory.salvage.ContentPlacementService.placementData(server)
+                    .materializedPosition(LighthouseKeeperService.PLACEMENT_ID);
+            check.expect(officeMaterializedPosition.isEmpty()
+                            || officeMaterializedPosition.orElseThrow() == LighthouseKeeperService.officeAnchor().asLong(),
+                    "救出NPCのbody位置が手紙屋structure配置のmaterialize台帳を汚さない");
 
             markNomiMet(player);
             if (keeperAtShip != null) {
@@ -275,6 +281,7 @@ public final class Vs57Chapter2EndingVerification {
             players.add(witness);
             level.addNewPlayer(witness);
             VerificationPlayers.CapturingPackets witnessPackets = VerificationPlayers.CapturingPackets.install(server, witness);
+            startMeasurementSession(witness);
             BlockPos coreAnchor = anchor("ship_deck_core");
             witness.moveTo(coreAnchor.getX() + 1.5D, coreAnchor.getY() + 1.0D, coreAnchor.getZ() + 1.5D, 0.0F, 0.0F);
             UnreadShipEncounterService.data(server).addParticipant(witness.getUUID());
@@ -447,6 +454,10 @@ public final class Vs57Chapter2EndingVerification {
             check.expect(readChronicleEntries == 1
                             && chronicleEntriesFor("vs57_binder", "read_and_deliver") == 1
                             && countDisplays("decor:chapter02_letter_office_first_letters") == 1
+                            && countDisplays("decor:chapter02_delivered_light_trace") == 1
+                            && countDisplays("decor:chapter02_returned_tide_letter_1") == 1
+                            && countDisplays("decor:chapter02_returned_tide_letter_2") == 1
+                            && countDisplays("decor:chapter02_returned_tide_letter_3") == 1
                             && countBlocksAround(LighthouseKeeperService.officeAnchor(), Blocks.LECTERN, 8) == 1,
                     "結末effectの再reconcileで編纂・手紙display・手紙屋が二重化しない");
             ChapterEndingService.evaluatePlayer(player);
@@ -529,8 +540,12 @@ public final class Vs57Chapter2EndingVerification {
             } else {
                 player.moveTo(office.getX() + 0.5D, office.getY() + 1.0D, office.getZ() + 0.5D, 0.0F, 0.0F);
             }
+            MeasurementGameplayService.evaluateChapter2PersistentMoments(witness);
+            verifyMomentsAbsent(witness, List.of("M-02-12", "M-02-13"),
+                    "開放現場へ来ていない遠方のwitnessへ救出/開放momentを配らない");
             witness.moveTo(office.getX() + 1.5D, office.getY() + 1.0D, office.getZ() + 1.5D, 0.0F, 0.0F);
             ChapterEndingService.evaluatePlayer(player);
+            MeasurementGameplayService.evaluateChapter2PersistentMoments(player);
             check.expect("灯台守「届けるのが役目でした。……読む方も、やってみます」".equals(packets.lastSystemChatContent()),
                     "TX-02-SER02が手紙屋の初回開放時に出る（actual=" + packets.lastSystemChatContent() + "）");
             check.expect("灯台守「届けるのが役目でした。……読む方も、やってみます」".equals(witnessPackets.lastSystemChatContent()),
@@ -787,6 +802,22 @@ public final class Vs57Chapter2EndingVerification {
             service.handlePlayerLogin(player);
             service.handleClientHello(player,
                     new com.understory.network.MeasurementClientHelloPayload("unknown", "", 8, false, "not_implemented", false));
+        }
+
+        private void verifyMomentsAbsent(ServerPlayer player, List<String> momentIds, String label) {
+            MeasurementService service = MeasurementService.of(server);
+            if (!service.isActive()) {
+                return;
+            }
+            check.expect(service.awaitQuiescence(5000), "measurement writerがquiescentになる");
+            Path path = service.outputDirectory().resolve(service.sessionFileName(player));
+            List<JsonObject> rows = readMeasurementRows(path);
+            for (String momentId : momentIds) {
+                check.expect(rows.stream().noneMatch(row -> "moment.fired".equals(row.get("event").getAsString())
+                                && row.getAsJsonObject("data").has("moment_id")
+                                && momentId.equals(row.getAsJsonObject("data").get("moment_id").getAsString())),
+                        label + "（" + momentId + "）");
+            }
         }
 
         private void verifyMeasurementRows(ServerPlayer player) {
