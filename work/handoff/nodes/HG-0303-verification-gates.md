@@ -11,11 +11,13 @@
   "priority": 12,
   "issues": [
     272,
-    421
+    421,
+    424
   ],
   "prs": [
     273,
-    423
+    423,
+    425
   ],
   "refs": [
     "scripts/run-verification-gate.sh",
@@ -24,7 +26,9 @@
     "scripts/run-vs-regression.sh",
     "scripts/run-vs-restart-regression.sh",
     "scripts/check_startup_smoke_profile.py",
-    "work/verification/startup_smoke_controlled_flat.properties"
+    "scripts/check_workflow_ci_concurrency.py",
+    "work/verification/startup_smoke_controlled_flat.properties",
+    "work/audits/ci_concurrency_424_2026-12-19.md"
   ],
   "links": [
     {
@@ -43,10 +47,12 @@
 ## 現在有効な前提
 - fast/standard/full gateは導入済みで、CIは変更分類に応じてfast-onlyまたはstandardを実行する。
 - standardのstartup smokeはcontrolled-flat/C1で実行し、fullのnormal regressionではnatural/default JITを維持する。
+- build-security CIはconcurrency groupをevent別に分け、main pushではcancel-in-progressを無効化する。各run先頭でevent/ref/run id/attempt/groupを記録する。
 
 ## 残リスク
 - fullを全PRへ要求しない判断のため、構造変更では明示的なfull実行が必要である。
 - standard startup smokeのcontrolled-flat/C1はtiming flakeを増やしうる。増えた場合はJIT profileだけdefaultへ戻す。
+- main pushをcancelしないため、短時間に連続mergeするとhosted runner待ちが増えうる。main各commit検証を優先する。
 
 ## 次の行動
 - 完了済み。変更種別に応じてfast/standard/fullを選び、runner追加時は中央集合へ登録する。

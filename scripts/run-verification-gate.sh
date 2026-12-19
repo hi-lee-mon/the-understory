@@ -175,6 +175,8 @@ run_fast() {
   run_check "tracked run artifacts" scripts/check_tracked_run_artifacts.sh
   run_check "startup smoke profile" python3 scripts/check_startup_smoke_profile.py check
   run_check "startup smoke profile selftest" python3 scripts/check_startup_smoke_profile.py selftest
+  run_check "workflow CI concurrency" python3 scripts/check_workflow_ci_concurrency.py check
+  run_check "workflow CI concurrency selftest" python3 scripts/check_workflow_ci_concurrency.py selftest
   run_check "schema change regression" scripts/check_schema_change_regression.sh
   run_check "schema change regression selftest" scripts/check_schema_change_regression.sh selftest
   run_check "schema regression body resolver selftest" scripts/resolve_schema_regression_body.sh selftest

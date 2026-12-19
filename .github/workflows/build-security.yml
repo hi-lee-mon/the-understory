@@ -15,8 +15,10 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: build-security-${{ github.ref }}
-  cancel-in-progress: true
+  # event種別を含めてpull_requestとmain pushを分ける。mainの検証はcancelせず、
+  # 連続pushでも各commitをqueueで確認する。PR側は新しいpushで古いrunをcancelする。
+  group: build-security-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
@@ -24,6 +26,12 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     steps:
+      - name: Log workflow concurrency context
+        shell: bash
+        run: |
+          echo "workflow event=${{ github.event_name }} ref=${{ github.ref }} run_id=${{ github.run_id }} attempt=${{ github.run_attempt }}"
+          echo "concurrency group=build-security-${{ github.event_name }}-${{ github.ref }}"
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
