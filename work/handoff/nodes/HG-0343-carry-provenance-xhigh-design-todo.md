@@ -3,7 +3,7 @@
   "id": "HG-0343",
   "title": "携行証明設計のx-high TODO",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-19",
@@ -52,7 +52,7 @@
 
 ## 次の行動
 
-- x-highへ `work/todo/xhigh_carry_provenance_139.md` を渡す。
+- 完了済み。参照のみ。x-highへは `work/todo/xhigh_carry_provenance_139.md` を渡す。
 - main/通常エージェントは別のx-high非依存backlogを進める。
 
 ## 要点
