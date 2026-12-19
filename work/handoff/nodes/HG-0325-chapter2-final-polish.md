@@ -12,6 +12,9 @@
   "issues": [
     400
   ],
+  "prs": [
+    401
+  ],
   "refs": [
     "docs/79_chapter02_slice_implementation_plan.md#c2-09の実装境界2026-12-19確定",
     "scripts/check_audio_assets.py",

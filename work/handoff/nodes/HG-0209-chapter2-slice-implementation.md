@@ -149,7 +149,7 @@ C2-01は地形・バイオーム・地表材・navigation route・環礁間接�
 - Chapter2正典9音と`music.theme.02`を生成/登録し、既存6音をmono化、音台帳lint、港ambient/theme02交代、共有汽笛、定位paper.drift、measurement scene、VS-60を実装した。
 - VS-60 `pass=49 fail=0`、restart first `pass=1 fail=0` / restart `pass=3 fail=0`、measurement `pass=66 fail=0`。全件通常回帰50件・全件再起動回帰11件ALL PASS、fast/standard gate PASS。
 - 正式なstem boss曲は単発実装せずIssue #399へ送り、座礁船戦の音楽抑制は暫定措置として明示した。実装レビューでD226〜D232を追加し、VS-35再起動flakeはD192どおり検証側で修正した。
-- 詳細はHG-0325とPR-C209を参照する。
+- 詳細はHG-0325とPR #401を参照する。
 
 ## C2-02起票記録（2026-12-18）
 
