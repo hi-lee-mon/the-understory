@@ -52,15 +52,22 @@ def scan(root: Path) -> list[str]:
     return violations
 
 
+def inspect_root(root: Path) -> tuple[list[str], int]:
+    count = len(list(root.rglob("*.java"))) if root.is_dir() else 0
+    return scan(root), count
+
+
 def check() -> int:
-    violations = scan(TEST_ROOT)
+    violations, count = inspect_root(TEST_ROOT)
     if violations:
         print("pure unit test boundary FAILED", file=sys.stderr)
         for violation in violations:
             print(violation, file=sys.stderr)
         print("server/client/event busが必要な検証は mod/src/test へ置かず、既存のVS検証か別層へ分けてください", file=sys.stderr)
         return 1
-    count = len(list(TEST_ROOT.rglob("*.java"))) if TEST_ROOT.is_dir() else 0
+    if count == 0:
+        print("pure unit test boundary FAILED: mod/src/test にJUnit testがありません", file=sys.stderr)
+        return 1
     print(f"pure unit test boundary OK: {count} test files")
     return 0
 
@@ -70,6 +77,10 @@ def selftest() -> int:
     good_source = "import net.minecraft.nbt.CompoundTag;\nclass GoodTest { CompoundTag tag; }\n"
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
+        _, empty_count = inspect_root(root)
+        if empty_count != 0:
+            print("selftest failed: empty fixture count was not zero", file=sys.stderr)
+            return 1
         bad = root / "BadTest.java"
         good = root / "GoodTest.java"
         bad.write_text(bad_source, encoding="utf-8")

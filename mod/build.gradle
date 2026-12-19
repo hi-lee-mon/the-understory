@@ -130,16 +130,21 @@ neoForge {
     }
 }
 
+sourceSets {
+    test {
+        // 純粋ロジックtestはMinecraft/NeoForgeを起動せず、mainと同じcompile時class定義だけをclasspathへ乗せる。
+        // 実行専用modやDevLaunchは乗せない。server/world/bootstrapへ触れるtestはこの層へ置かない。
+        compileClasspath += sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.compileClasspath
+    }
+}
+
 // Sets up a dependency configuration called 'localRuntime'.
 // This configuration should be used instead of 'runtimeOnly' to declare
 // a dependency that will be present for runtime testing but that is
 // "optional", meaning it will not be pulled by dependents of this mod.
 configurations {
     runtimeClasspath.extendsFrom localRuntime
-    // 純粋ロジックtestはMinecraft/NeoForgeを起動せず、mainと同じcompile時class定義だけをclasspathへ乗せる。
-    // 実行専用modやDevLaunchは乗せない。server/world/bootstrapへ触れるtestはこの層へ置かない。
-    testCompileClasspath.extendsFrom compileClasspath
-    testRuntimeClasspath.extendsFrom compileClasspath
 }
 
 dependencies {

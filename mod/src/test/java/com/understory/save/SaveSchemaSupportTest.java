@@ -43,6 +43,18 @@ class SaveSchemaSupportTest {
     }
 
     @Test
+    void nonPositiveVersionIsMalformedRatherThanSkippingMigration() {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("schema_version", 0);
+
+        SaveSchemaSupport.VersionRead read = SaveSchemaSupport.readVersion(tag, "test-non-positive", 3);
+
+        assertEquals(1, read.readVersion());
+        assertEquals(1, read.storedVersion());
+        assertTrue(read.malformed());
+    }
+
+    @Test
     void writeVersionStoresSchemaVersion() {
         CompoundTag tag = new CompoundTag();
 
