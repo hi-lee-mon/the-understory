@@ -21,6 +21,7 @@ ENTRY_KEYS = {"id", "generator", "kind", "license", "provenance", "rights_note",
 KINDS = {"audio", "entity", "item", "ui", "compass"}
 GENERATOR_TIMEOUT_SECONDS = 300
 RESOURCE_PATH_RE = re.compile(r"^[a-z0-9_./-]+$")
+GENERATOR_RE = re.compile(r"^scripts/generate_[a-z0-9_]+\.py$")
 
 
 def valid_output_for_kind(kind: str, output: str) -> bool:
@@ -79,8 +80,8 @@ def validate_manifest_data(data: object, repo_root: Path = ROOT) -> list[str]:
         else:
             seen_ids.add(entry_id)
         generator = entry.get("generator")
-        if not isinstance(generator, str) or not generator.startswith("scripts/generate_"):
-            violations.append(f"{label}.generatorはscripts/generate_で始まる必要があります")
+        if not isinstance(generator, str) or not GENERATOR_RE.fullmatch(generator):
+            violations.append(f"{label}.generatorはscripts/generate_*.py形式である必要があります")
         elif not (repo_root / generator).is_file():
             violations.append(f"{label}.generatorが存在しません: {generator}")
         if entry.get("kind") not in KINDS:
@@ -249,6 +250,10 @@ def selftest() -> int:
         uppercase["entries"][0]["outputs"] = ["sounds/A.ogg"]
         if not any("resource pathとして不正" in row for row in validate_manifest_data(uppercase, fixture_root)):
             failures.append("大文字resource pathを検出できません")
+        bad_generator = json.loads(json.dumps(valid))
+        bad_generator["entries"][0]["generator"] = "scripts/generate_../fake.py"
+        if not any("scripts/generate_*.py形式" in row for row in validate_manifest_data(bad_generator, fixture_root)):
+            failures.append("不正なgenerator pathを検出できません")
 
         entry = valid["entries"][0]
         generated_root = fixture_root / "generated"
