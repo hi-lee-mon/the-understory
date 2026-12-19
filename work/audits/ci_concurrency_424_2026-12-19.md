@@ -38,5 +38,5 @@
 
 - `python3 scripts/check_workflow_ci_concurrency.py check` PASS
 - `python3 scripts/check_workflow_ci_concurrency.py selftest` PASS（event未分離・main cancellation復帰・cancel境界欠落・診断step/ref欠落・診断step順序退化を検出）
-- fast gate PASS、standard gate PASS。ただしstandardはtrigger初版を含む状態でも実行したため、最終修正後はfast/CIで再確認する
-- PR CIはPR作成後に記録する
+- 最終修正後のfast gate PASS、standard gate PASS。ただしstandardはtrigger初版を含む状態で実行したため、server/build系の実動確認として扱い、最終修正後の静的境界はfastとPR #425 CIで再確認する
+- PR #425 CIは作成後に記録する
