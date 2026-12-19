@@ -12,9 +12,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
+import com.understory.attachment.PlayerChapterStates;
 import com.understory.attachment.PlayerNomiState;
 import com.understory.attachment.UnderstoryAttachments;
 import com.understory.chapter.effect.EndingEffectWorld;
+import com.understory.discard.AffinityDeliveryCompassService;
+import com.understory.measurement.MeasurementGameplayService;
 import com.understory.village.LighthouseKeeperService;
 import com.understory.worldgen.UnderstoryLevelStems;
 
@@ -122,6 +125,7 @@ public class UnreadShipChapterAdapter implements GameplayAdapter {
         if (!record.worldEffectsApplied) {
             return;
         }
+        ensureCompassAttunement(player);
         PlayerNomiState nomiState = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
         boolean keeperNear = LighthouseKeeperService.findKeeperNear(player, 10.0).isPresent();
         if (keeperNear && nomiState.said("c2_rescue_exchange_settle")) {
@@ -161,6 +165,20 @@ public class UnreadShipChapterAdapter implements GameplayAdapter {
             recipient.sendSystemMessage(Component.literal("灯台守「届けるのが役目でした。……読む方も、やってみます」"));
         }
         LighthouseKeeperService.markOpeningCeremonyDone(player.getServer());
+    }
+
+    private static void ensureCompassAttunement(ServerPlayer player) {
+        String chapterId = AffinityDeliveryCompassService.CHAPTER_ID;
+        PlayerChapterStates states = PlayerChapterStates.get(player);
+        boolean clearer = states.chapter(chapterId).recordWritten()
+                || UnreadShipEncounterService.data(player.getServer()).isParticipant(player.getUUID());
+        if (!clearer || states.chapter(chapterId).hookFlag(AffinityDeliveryCompassService.ATTUNEMENT_HOOK)) {
+            return;
+        }
+        PlayerChapterStates.update(player, current -> current.updateChapter(chapterId,
+                chapter -> chapter.withHookFlag(AffinityDeliveryCompassService.ATTUNEMENT_HOOK, true)));
+        player.sendSystemMessage(Component.literal("縁の羅針盤が、港に届いた自分の物を指すようになった。"));
+        MeasurementGameplayService.fireMomentsForHook(player, "chapter02_compass_attuned");
     }
 
     private static boolean rescueIntroPending(PlayerNomiState nomiState, boolean keeperNear) {

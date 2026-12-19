@@ -115,6 +115,13 @@
       "hook": "chapter02_misdelivered_letter_received",
       "layer": "individual",
       "owner": "c207"
+    },
+    {
+      "moment_id": "M-02-17",
+      "type": "domain_hook",
+      "hook": "chapter02_compass_attuned",
+      "layer": "individual",
+      "owner": "c208"
     }
   ]
 }

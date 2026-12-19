@@ -2,6 +2,7 @@ package com.understory.foreign;
 
 import com.understory.attachment.PlayerNomiState;
 import com.understory.attachment.UnderstoryAttachments;
+import com.understory.discard.AffinityDeliveryCompassService;
 import com.understory.discard.DiscardSiteService;
 import com.understory.item.UnderstoryItems;
 import com.understory.network.EdgeCompassTargetPayload;
@@ -121,7 +122,9 @@ public final class ForeignChunkService {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.level().isClientSide()) {
             return;
         }
-        if (!player.serverLevel().dimension().equals(player.getServer().overworld().dimension())) {
+        boolean overworld = player.serverLevel().dimension().equals(player.getServer().overworld().dimension());
+        boolean understory = player.serverLevel().dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (!overworld && !understory) {
             String cached = compassSyncCache.get(player.getUUID());
             if (cached != null && !"empty".equals(cached)) {
                 compassSyncCache.put(player.getUUID(), "empty");
@@ -129,19 +132,25 @@ public final class ForeignChunkService {
             }
             return;
         }
-        updateForeignContact(player);
+        if (overworld) {
+            updateForeignContact(player);
+        }
         if (player.tickCount % 20 != 0) {
             return;
         }
-        MinecraftServer server = player.getServer();
-        ensureSharedSites(server, !foreignWorldgenModifierAvailable(server));
-        ensurePersonalForeign(server, player);
-        discoverSharedForeignNear(player);
-        maybeCreateCulminatedForeign(server, player);
-        ensureEdgeCompassOffer(player);
-        ensureLeftoverEntities(player);
+        if (overworld) {
+            MinecraftServer server = player.getServer();
+            ensureSharedSites(server, !foreignWorldgenModifierAvailable(server));
+            ensurePersonalForeign(server, player);
+            discoverSharedForeignNear(player);
+            maybeCreateCulminatedForeign(server, player);
+            ensureEdgeCompassOffer(player);
+            ensureLeftoverEntities(player);
+        }
         syncCompassTarget(player);
-        emitForeignCue(player);
+        if (overworld) {
+            emitForeignCue(player);
+        }
     }
 
 
@@ -753,7 +762,7 @@ public final class ForeignChunkService {
         }
     }
 
-    /** 最初の縁の地探索時に、本人だけへ見える羅針盤の拾得表示を出す。 */
+    /** 縁の地探索時に、本人だけへ見える羅針盤の拾得表示を出す。失った場合も所持していなければ再提示する。 */
     public static void ensureEdgeCompassOffer(ServerPlayer player) {
         if (hasEdgeCompass(player)) {
             return;
@@ -767,9 +776,6 @@ public final class ForeignChunkService {
                 continue;
             }
             String placementId = "edge_compass:" + site.id + ":" + player.getUUID();
-            if (ContentPlacementService.placementData(player.getServer()).hasAcquired(placementId, player.getUUID())) {
-                continue;
-            }
             ServerLevel level = player.serverLevel();
             ItemStack compass = new ItemStack(UnderstoryItems.EDGE_COMPASS.get(), 1);
             PersistentEntityLifecycleService.Resolution<SalvageObjectEntity> offer = PersistentEntityLifecycleService.reconcile(
@@ -795,9 +801,16 @@ public final class ForeignChunkService {
         }
     }
 
-    /** 距離優先の羅針盤指し先。捨てた量に応じて反応半径を広げる初期値。 */
+    /** 距離優先の羅針盤指し先。現実では縁の地/異物、国内では第2章クリア者の未回収配達物を指す。 */
     public static Optional<CompassTarget> resolveCompassTarget(ServerPlayer player) {
         if (!hasEdgeCompass(player)) {
+            return Optional.empty();
+        }
+        if (player.serverLevel().dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)) {
+            return AffinityDeliveryCompassService.resolveTarget(player)
+                    .map(target -> new CompassTarget(target.pos(), EdgeCompassTargetPayload.TYPE_AFFINITY_DELIVERY, target.distanceSqr()));
+        }
+        if (!player.serverLevel().dimension().equals(player.getServer().overworld().dimension())) {
             return Optional.empty();
         }
         int discarded = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get())
@@ -918,9 +931,7 @@ public final class ForeignChunkService {
     }
 
     public static void syncCompassTarget(ServerPlayer player) {
-        Optional<CompassTarget> target = player.serverLevel().dimension().equals(Level.OVERWORLD)
-                ? resolveCompassTarget(player)
-                : Optional.empty();
+        Optional<CompassTarget> target = resolveCompassTarget(player);
         String key = target.map(value -> value.pos().asLong() + ":" + value.targetType()).orElse("empty");
         if (key.equals(compassSyncCache.get(player.getUUID()))) {
             return;
