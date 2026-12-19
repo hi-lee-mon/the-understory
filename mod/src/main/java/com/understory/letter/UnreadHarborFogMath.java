@@ -68,17 +68,13 @@ public final class UnreadHarborFogMath {
         return false;
     }
 
-    /** x/z矩形の中心を含むcell座標範囲。端のcellを拾いすぎないよう角ではなく中心基準。 */
+    /** x/z矩形が触れるcell座標範囲。実際に初期clearへ入れるかは呼び出し側がcell中心で再判定する。 */
     public static int[] cellRangeForRect(ChapterFogRulesDefinition.FogRect rect, int cellSize) {
-        int centerX = rect.x() + rect.width() / 2;
-        int centerZ = rect.z() + rect.length() / 2;
         return new int[] {
                 cellCoord(rect.x(), cellSize),
                 cellCoord(rect.z(), cellSize),
                 cellCoord(rect.x() + rect.width() - 1, cellSize),
-                cellCoord(rect.z() + rect.length() - 1, cellSize),
-                centerX,
-                centerZ
+                cellCoord(rect.z() + rect.length() - 1, cellSize)
         };
     }
 }

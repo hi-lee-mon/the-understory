@@ -15,9 +15,9 @@
         {
           "id": "gate_north_threshold",
           "x": 398,
-          "z": -101,
+          "z": -105,
           "width": 18,
-          "length": 11
+          "length": 15
         }
       ],
       "density_regions": [
