@@ -14,16 +14,18 @@ class UnknownTagFieldsTest {
     void captureKeepsOnlyUnclaimedKeysAndCopiesThem() {
         CompoundTag source = new CompoundTag();
         source.putString("known", "drop");
-        source.putString("future", "keep");
+        CompoundTag future = new CompoundTag();
+        future.putString("inner", "keep");
+        source.put("future", future);
 
         UnknownTagFields fields = UnknownTagFields.capture(source, Set.of("known"));
-        source.putString("future", "changed-after-capture");
+        future.putString("inner", "changed-after-capture");
 
         assertFalse(fields.has("known"));
         assertTrue(fields.has("future"));
         CompoundTag target = new CompoundTag();
         fields.mergeInto(target);
-        assertEquals("keep", target.getString("future"));
+        assertEquals("keep", target.getCompound("future").getString("inner"));
     }
 
     @Test
