@@ -37,6 +37,10 @@
 - `scripts/run-vs-regression.sh vs55` PASS（`pass=42 fail=0`）
 - `scripts/run-vs-restart-regression.sh vs55` PASS（first `pass=42 fail=0` / restart `pass=7 fail=0`）
 
-## これから実施する検証
+## 最終検証
 
-`check_content_definitions.py` とruntime content dataを変更したため、全件通常回帰・全件再起動回帰・fast/standard gateを実施する。
+- `scripts/run-verification-gate.sh fast` PASS
+- `scripts/run-verification-gate.sh standard` PASS（asset再生成一致・build・公開package artifact・公開build gate・本番smoke・built jar smoke・controlled-flat/C1 startup smoke・VS-37再起動・OSV audit）
+- 全件回帰実施：通常50件ALL PASS
+- 全件再起動回帰実施：11件ALL PASS
+- 実装PR：#429
