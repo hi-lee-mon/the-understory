@@ -55,4 +55,12 @@ VS-03の共有スポーン帰還を含め、controlled-flat/C1で2回連続fail=
 - default natural/default JITのfixture/selftest：`check_startup_smoke_profile` とVS-15実起動で確認
 - production/built jar/通常/再起動/measurementへの漏れなし：static checkで確認。full gateではstartup smokeをnatural通常回帰coverageの代替にしない修正も入れた
 
-残りはfast/standard gate、CI時間確認、PRレビュー。
+残りはCI時間確認、PRレビュー。
+
+## gate確認
+
+- fast gate PASS
+- standard gate PASS（asset再生成一致・Gradle build・公開package artifact・公開build gate・production startup smoke・production jar startup smoke・controlled-flat/C1 startup smoke 5件・VS-37再起動 `write pass=4 fail=0` / `verify pass=50 fail=0`・OSV direct 0件）
+- standard gate内のstartup smokeも5件fail=0。local default workers=4でもALL PASSだった
+- `standard --skip-fast --startup-vs vs07` はserver/build前にstatus 2で拒否（`未対応のstartup: vs07`）。measurement/load-sensitive suiteへcontrolled-flat/C1が漏れないことを確認した
+
