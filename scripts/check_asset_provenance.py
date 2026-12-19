@@ -67,6 +67,7 @@ def validate_manifest_data(data: object, repo_root: Path = ROOT) -> list[str]:
 
     seen_ids: set[str] = set()
     seen_outputs: dict[str, str] = {}
+    registered_inputs: set[str] = set()
     for index, entry in enumerate(entries):
         label = f"entries[{index}]"
         if not isinstance(entry, dict):
@@ -112,6 +113,7 @@ def validate_manifest_data(data: object, repo_root: Path = ROOT) -> list[str]:
                 if input_path in seen_inputs:
                     violations.append(f"{label}.inputs内で重複しています: {input_path}")
                 seen_inputs.add(input_path)
+                registered_inputs.add(input_path)
                 if not (repo_root / input_path).is_file():
                     violations.append(f"{label}.inputsが存在しません: {input_path}")
         if entry.get("kind") not in KINDS:
@@ -150,6 +152,13 @@ def validate_manifest_data(data: object, repo_root: Path = ROOT) -> list[str]:
                 violations.append(f"{output}: {owner}と{entry_id}で重複登録されています")
             else:
                 seen_outputs[output] = str(entry_id)
+    input_root = repo_root / INPUT_PREFIX
+    if input_root.is_dir():
+        for path in sorted(input_root.rglob("*")):
+            if path.is_file():
+                rel = str(path.relative_to(repo_root))
+                if rel not in registered_inputs:
+                    violations.append(f"generator inputがmanifest未登録です: {rel}")
     return violations
 
 
@@ -300,6 +309,12 @@ def selftest() -> int:
         bad_input["entries"][0]["inputs"] = ["scripts/generate_fake.py"]
         if not any("inputsはwork/assets/generator_inputs/配下" in row for row in validate_manifest_data(bad_input, fixture_root)):
             failures.append("不正なinput pathを検出できません")
+        orphan_input = fixture_root / INPUT_PREFIX / "orphan.json"
+        orphan_input.parent.mkdir(parents=True)
+        orphan_input.write_text("{}\n")
+        if not any("manifest未登録" in row for row in validate_manifest_data(valid, fixture_root)):
+            failures.append("manifest未登録のgenerator inputを検出できません")
+        orphan_input.unlink()
 
         entry = valid["entries"][0]
         generated_root = fixture_root / "generated"
