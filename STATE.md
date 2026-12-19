@@ -22,6 +22,7 @@
 - [HG-0006](work/handoff/nodes/HG-0006-phase-boundary-risk-review.md) Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する
 
 ## 現在の作業
+- [HG-0326](work/handoff/nodes/HG-0326-music-infrastructure-design.md) Issue #399の設計草案・docs/19書き戻し・ADR-0012・x-high向けTODOを作成。server意味状態/client再生ミキシング分離を採用し、設計完成はx-highへ引き継ぐ（Issue #399）
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
 
 ## 次に進める順序
