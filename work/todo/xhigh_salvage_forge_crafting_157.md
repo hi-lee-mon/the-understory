@@ -36,6 +36,7 @@ Issue #157は新しい制作手続の設計であり、正典コスト・制作�
    python3 scripts/handoff_graph.py brief HG-0205
    python3 scripts/handoff_graph.py brief HG-0105
    python3 scripts/handoff_graph.py brief HG-0308
+   python3 scripts/handoff_graph.py brief HG-0343
    ```
 4. GitHub Issues
    ```bash
@@ -62,6 +63,9 @@ Issue #157は新しい制作手続の設計であり、正典コスト・制作�
    - `mod/src/main/java/com/understory/crafting/UnderstoryRecipes.java`
    - `mod/src/main/java/com/understory/menu/SalvageForgeMenu.java`
    - `mod/src/main/java/com/understory/client/screens/SalvageForgeScreen.java`
+   - `mod/src/main/java/com/understory/crafting/NamingCandidates.java`
+   - `mod/src/main/java/com/understory/registry/SalvageRegistryService.java`
+   - `mod/src/main/java/com/understory/transfer/CarrySchema.java`
    - `mod/src/main/java/com/understory/item/UnderstoryItems.java`
    - `mod/src/main/resources/data/understory/recipe/full_moon_crystal.json`
    - `mod/src/main/resources/data/understory/recipe/full_moon_crystal_from_fragment.json`
