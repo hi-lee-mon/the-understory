@@ -9,6 +9,7 @@ from collections import Counter
 
 from review_checklist_ids import (
     CHECKLIST,
+    ITEM_RE,
     UPDATE_HEADING,
     checklist_body_items,
     item_sort_key,
@@ -36,6 +37,16 @@ def check_text(text: str) -> list[str]:
     if not rows:
         violations.append("更新記録表がありません")
         return violations
+
+    in_update_section = False
+    for line_number, line in enumerate(text.splitlines(), start=1):
+        if line.strip() == UPDATE_HEADING:
+            in_update_section = True
+            continue
+        if in_update_section:
+            match = ITEM_RE.match(line)
+            if match:
+                violations.append(f"{line_number}行目: {match.group(1)}は更新記録sectionの後にあるcheckbox項目です")
 
     for item_id, count in sorted(Counter(body_ids).items(), key=lambda pair: item_sort_key(pair[0])):
         if count > 1:
@@ -138,6 +149,12 @@ def run_selftest() -> int:
     ).replace("- [ ] **D1 基盤はあるか**：x\n", "")
     failures.extend(expect_case("Japanese suffix after direct id", japanese_direct, "D1"))
 
+    ascii_range = BASE_CHECKLIST.replace(
+        "| D2〜D4 範囲 | origin | 2026-01-01 |",
+        "| D2-D4 範囲 | origin | 2026-01-01 |",
+    ).replace("- [ ] **D3 三件目はあるか**：x\n", "")
+    failures.extend(expect_case("ASCII hyphen range middle missing id", ascii_range, "D3"))
+
     combined = BASE_CHECKLIST.replace(
         "| D2〜D4 範囲 | origin | 2026-01-01 |",
         "| D2 二件目、D3 三件目、D4 四件目 | origin | 2026-01-01 |",
@@ -203,6 +220,9 @@ def run_selftest() -> int:
         "- [ ] **D2 二件目はあるか**：x\n- [ ] **D2 重複はあるか**：x\n",
     )
     failures.extend(expect_case("duplicate body id", duplicated, "重複"))
+
+    post_update_item = BASE_CHECKLIST + "\n- [ ] **D5 後置項目**：x\n"
+    failures.extend(expect_case("checkbox item after update record", post_update_item, "更新記録sectionの後"))
 
     without_update_section = BASE_CHECKLIST.split("## 更新記録", 1)[0]
     failures.extend(expect_case("missing update section", without_update_section, "更新記録section"))

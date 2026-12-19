@@ -12,8 +12,8 @@ CHECKLIST = ROOT / "work" / "scrum" / "review_checklist.md"
 
 ITEM_RE = re.compile(r"^- \[ \] \*\*([CDEU]\d+[a-z]?)\s*([^*]+)\*\*")
 ID_RE = re.compile(r"(?<![A-Za-z0-9])([CDEU]\d+[a-z]?)(?![A-Za-z0-9])")
-RANGE_RE = re.compile(r"(?<![A-Za-z0-9])([CDEU])(\d+)〜(?:\1)?(\d+)(?![A-Za-z0-9])")
-RANGE_LIKE_RE = re.compile(r"(?<![A-Za-z0-9])([CDEU])(\d+)〜([CDEU])?(\d+)(?![A-Za-z0-9])")
+RANGE_RE = re.compile(r"(?<![A-Za-z0-9])([CDEU])(\d+)[〜~–—-](?:\1)?(\d+)(?![A-Za-z0-9])")
+RANGE_LIKE_RE = re.compile(r"(?<![A-Za-z0-9])([CDEU])(\d+)[〜~–—-]([CDEU])?(\d+)(?![A-Za-z0-9])")
 UPDATE_HEADING = "## 更新記録"
 
 

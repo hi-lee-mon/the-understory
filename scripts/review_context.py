@@ -186,7 +186,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
         [
             "D120", "D137", "D152", "D156", "D158", "D160", "D161", "D162", "D164",
             "D178", "D191", "D192", "D194", "D205", "D215", "D230", "D231", "D232",
-            "D233", "D234", "D236", "E4", "E5", "E6", "E7", "E8", "E12", "E17", "E18",
+            "D233", "D234", "E4", "E5", "E6", "E7", "E8", "E12", "E17", "E18",
             "E25", "E26", "E27", "E28", "E29", "E30", "E31", "E41",
         ],
     ),
@@ -217,6 +217,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             "process_metrics",
             "pr_merge_readiness",
             "review_context",
+            "check_review_checklist_sync",
             "classify_change_risk",
             "agents.md",
             "state.md",
