@@ -111,12 +111,15 @@
   "block.understory.sealed_mail_cargo": "封じられた郵便貨物",
   "item.understory.senderless_letter": "差出人のない手紙",
   "subtitles.understory.ship_sail": "帆：張る",
-  "subtitles.understory.letter_storm": "手紙：嵐になる",
-  "subtitles.understory.mailbag_throw": "郵袋：投げられる",
+  "subtitles.understory.letter_storm": "紙：舞う",
+  "subtitles.understory.mailbag_throw": "郵袋：飛ぶ",
   "subtitles.understory.letter_final": "手紙：届く",
   "entity.understory.unread_ship_core": "未読の座礁船の核心",
   "entity.understory.letter_projectile": "飛ぶ手紙",
   "entity.understory.mailbag_projectile": "投げられた郵袋",
   "entity.understory.senderless_letter": "差出人のない手紙",
-  "entity.understory.ship_armor_letter": "手紙装甲"
+  "entity.understory.ship_armor_letter": "手紙装甲",
+  "subtitles.understory.wave_harbor_bed": "波：砕ける",
+  "subtitles.understory.whistle_far": "汽笛：遠くで鳴る",
+  "subtitles.understory.paper_drift": "手紙：擦れる"
 }

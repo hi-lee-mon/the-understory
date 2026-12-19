@@ -300,6 +300,36 @@
     ],
     "subtitle": "subtitles.understory.wave_bed"
   },
+  "ambient.wave_harbor.bed": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "understory:ambient/wave_harbor_bed",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.wave_harbor_bed"
+  },
+  "world.whistle.far": {
+    "category": "ambient",
+    "sounds": [
+      {
+        "name": "understory:world/whistle_far",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.whistle_far"
+  },
+  "world.paper.drift": {
+    "category": "block",
+    "sounds": [
+      {
+        "name": "understory:world/paper_drift",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.understory.paper_drift"
+  },
   "ambient.forest_moon.bed": {
     "category": "ambient",
     "sounds": [
@@ -388,6 +418,15 @@
       }
     ]
   },
+  "music.theme.02": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "understory:music/theme_02",
+        "stream": true
+      }
+    ]
+  },
   "music.village": {
     "category": "music",
     "sounds": [
@@ -407,7 +446,7 @@
     ]
   },
   "event.letter.peel": {
-    "category": "player",
+    "category": "hostile",
     "sounds": [
       {
         "name": "understory:event/letter_peel",
@@ -457,7 +496,7 @@
     "subtitle": "subtitles.understory.mailbag_throw"
   },
   "event.letter.final": {
-    "category": "player",
+    "category": "block",
     "sounds": [
       {
         "name": "understory:event/letter_final",

@@ -178,6 +178,8 @@ run_fast() {
   run_check "content definitions catalog" python3 scripts/check_content_definitions.py check
   run_check "content definitions selftest" python3 scripts/check_content_definitions.py selftest
   run_check "harbor template overlap" python3 scripts/generate_structure_templates.py --check
+  run_check "audio asset catalog" python3 scripts/check_audio_assets.py check
+  run_check "audio asset selftest" python3 scripts/check_audio_assets.py selftest
   run_check "measurement content catalog" python3 scripts/check_measurement_content.py check
   run_check "measurement content selftest" python3 scripts/check_measurement_content.py selftest
   run_check "measurement privacy fixture" python3 scripts/check_measurement_privacy.py work/fixtures/measurement_analysis/privacy_clean

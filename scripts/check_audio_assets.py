@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""音asset・SoundEvent・字幕・権利台帳の整合を静的検査する。
+
+Chapter 2公開に必要な音pipeline整合だけを先行して閉じる。
+texture/model manifestや再生成一致CIはHG-0113の残件。
+"""
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SOUND_EVENTS_JAVA = Path("mod/src/main/java/com/understory/sound/UnderstorySoundEvents.java")
+SOUNDS_JSON = Path("mod/src/main/resources/assets/understory/sounds.json")
+JA_LANG = Path("mod/src/main/resources/assets/understory/lang/ja_jp.json")
+SOUND_DIR = Path("mod/src/main/resources/assets/understory/sounds")
+CATALOG = Path("mod/src/main/resources/data/understory/measurement_sound_catalog.json")
+LICENSES = Path("LICENSES-AUDIO.md")
+AUDIO_DOC = Path("docs/19_audio_direction.md")
+GENERATOR = Path("scripts/generate_audio_assets.py")
+
+CHAPTER2_CANONICAL = [
+    "ambient.wave_harbor.bed",
+    "world.whistle.far",
+    "world.paper.drift",
+    "event.letter.peel",
+    "mob.letters.swarm",
+    "mob.ship.sail",
+    "mob.letter.storm",
+    "mob.mailbag.throw",
+    "event.letter.final",
+]
+
+CATEGORY_TO_SOUNDS_JSON = {
+    "MASTER": "master",
+    "MUSIC": "music",
+    "RECORDS": "record",
+    "WEATHER": "weather",
+    "BLOCKS": "block",
+    "HOSTILE": "hostile",
+    "NEUTRAL": "neutral",
+    "PLAYERS": "player",
+    "AMBIENT": "ambient",
+    "VOICE": "voice",
+}
+
+ASSET_BY_SOUND_ID = {
+    "ambient.wave_harbor.bed": "ambient/wave_harbor_bed.ogg",
+    "world.whistle.far": "world/whistle_far.ogg",
+    "world.paper.drift": "world/paper_drift.ogg",
+    "event.letter.peel": "event/letter_peel.ogg",
+    "mob.letters.swarm": "mob/letters_swarm.ogg",
+    "mob.ship.sail": "mob/ship_sail.ogg",
+    "mob.letter.storm": "mob/letter_storm.ogg",
+    "mob.mailbag.throw": "mob/mailbag_throw.ogg",
+    "event.letter.final": "event/letter_final.ogg",
+    "music.theme.02": "music/theme_02.ogg",
+}
+
+
+def read_json(path: Path, errors: list[str]):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exception:
+        errors.append(f"JSONを読めません: {path}: {exception}")
+        return {}
+
+
+def sound_file_from_name(name: str) -> str | None:
+    if not name.startswith("understory:"):
+        return None
+    return name[len("understory:"):] + ".ogg"
+
+
+def vorbis_header(path: Path) -> tuple[int, int] | None:
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    index = data.find(b"\x01vorbis")
+    if index < 0 or index + 16 > len(data):
+        return None
+    channels = data[index + 11]
+    sample_rate = int.from_bytes(data[index + 12:index + 16], "little")
+    return channels, sample_rate
+
+
+def canonical_rows(doc_text: str) -> dict[str, dict[str, str]]:
+    rows = {}
+    for line in doc_text.splitlines():
+        if "`understory." not in line or not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) < 11:
+            continue
+        sound_id = cells[0].strip("`")
+        if not sound_id.startswith("understory."):
+            continue
+        subtitle = re.sub(r"\s*\*\*（新規）\*\*", "", cells[1]).replace("**", "").strip()
+        rows[sound_id[len("understory."):]] = {
+            "subtitle": subtitle,
+            "category": cells[2].strip(),
+            "stream": cells[3].strip().lower(),
+            "positioning": cells[4].strip().lower(),
+        }
+    return rows
+
+
+def generator_wrappers(generator_text: str) -> dict[str, str]:
+    return {
+        match.group(1): match.group(2)
+        for match in re.finditer(r'\("([^"]+\.ogg)",\s*(mono_asset|stereo_asset),', generator_text)
+    }
+
+
+def registered_sound_events(java_text: str) -> set[str]:
+    return set(re.findall(r'register\("([^"]+)"\)', java_text))
+
+
+def validate(root: Path) -> list[str]:
+    errors: list[str] = []
+    sounds = read_json(root / SOUNDS_JSON, errors)
+    ja = read_json(root / JA_LANG, errors)
+    catalog = read_json(root / CATALOG, errors)
+    try:
+        java_text = (root / SOUND_EVENTS_JAVA).read_text(encoding="utf-8")
+        licenses_text = (root / LICENSES).read_text(encoding="utf-8")
+        doc_text = (root / AUDIO_DOC).read_text(encoding="utf-8")
+        generator_text = (root / GENERATOR).read_text(encoding="utf-8")
+    except OSError as exception:
+        errors.append(f"音asset検査の入力を読めません: {exception}")
+        return errors
+
+    registered = registered_sound_events(java_text)
+    sound_ids = set(sounds)
+    if registered != sound_ids:
+        for missing in sorted(registered - sound_ids):
+            errors.append(f"SoundEventがsounds.jsonへありません: {missing}")
+        for extra in sorted(sound_ids - registered):
+            errors.append(f"sounds.jsonだけにあるSoundEventがあります: {extra}")
+
+    catalog_entries = catalog.get("entries", {}) if isinstance(catalog, dict) else {}
+    for sound_id in sorted(sound_ids):
+        if f"understory:{sound_id}" not in catalog_entries:
+            errors.append(f"measurement sound catalogへ未登録です: {sound_id}")
+
+    sound_files: dict[str, str] = {}
+    for sound_id, entry in sorted(sounds.items()):
+        sounds_list = entry.get("sounds") if isinstance(entry, dict) else None
+        if not isinstance(sounds_list, list) or not sounds_list:
+            errors.append(f"sounds.json entryにsound fileがありません: {sound_id}")
+            continue
+        for item in sounds_list:
+            name = item.get("name") if isinstance(item, dict) else item if isinstance(item, str) else None
+            rel = sound_file_from_name(name or "")
+            if rel is None:
+                errors.append(f"understory namespaceではない音参照です: {sound_id} -> {name}")
+                continue
+            sound_files[sound_id] = rel
+            if not (root / SOUND_DIR / rel).is_file():
+                errors.append(f"音ファイルがありません: {sound_id} -> {rel}")
+
+        if not sound_id.startswith("music"):
+            subtitle = entry.get("subtitle") if isinstance(entry, dict) else None
+            if not subtitle:
+                errors.append(f"音以外のSoundEventに字幕keyがありません: {sound_id}")
+            elif subtitle not in ja:
+                errors.append(f"ja_jpに字幕がありません: {sound_id} -> {subtitle}")
+
+    ledger_paths = set(re.findall(r"`([^`]+\.ogg)`", licenses_text))
+    for path in sorted((root / SOUND_DIR).rglob("*.ogg")):
+        rel = path.relative_to(root / SOUND_DIR).as_posix()
+        if rel not in ledger_paths:
+            errors.append(f"LICENSES-AUDIO.mdへfull pathがありません: {rel}")
+    for rel in sorted(ledger_paths):
+        if not (root / SOUND_DIR / rel).is_file():
+            errors.append(f"LICENSES-AUDIO.mdの音ファイルが存在しません: {rel}")
+
+    canonical = canonical_rows(doc_text)
+    wrappers = generator_wrappers(generator_text)
+    for sound_id in CHAPTER2_CANONICAL:
+        row = canonical.get(sound_id)
+        if row is None:
+            errors.append(f"docs/19正典表へChapter2音がありません: {sound_id}")
+            continue
+        entry = sounds.get(sound_id)
+        if not isinstance(entry, dict):
+            errors.append(f"Chapter2音がsounds.jsonへありません: {sound_id}")
+            continue
+        subtitle_key = entry.get("subtitle")
+        if not subtitle_key or ja.get(subtitle_key) != row["subtitle"]:
+            errors.append(
+                f"字幕名が正典と一致しません: {sound_id} expected={row['subtitle']} actual={ja.get(subtitle_key)}"
+            )
+        expected_category = CATEGORY_TO_SOUNDS_JSON.get(row["category"])
+        if expected_category is None:
+            errors.append(f"docs/19 categoryをserialized名へ変換できません: {sound_id} {row['category']}")
+        elif entry.get("category") != expected_category:
+            errors.append(
+                f"categoryが正典と一致しません: {sound_id} expected={expected_category} actual={entry.get('category')}"
+            )
+        sounds_list = entry.get("sounds", [])
+        stream = bool(sounds_list and isinstance(sounds_list[0], dict) and sounds_list[0].get("stream"))
+        expected_stream = row["stream"] == "true"
+        if stream != expected_stream:
+            errors.append(f"stream指定が正典と一致しません: {sound_id} expected={expected_stream} actual={stream}")
+
+        rel = ASSET_BY_SOUND_ID[sound_id]
+        expected_channels = 1 if row["positioning"] == "mono" else 2 if row["positioning"] == "stereo" else 0
+        wrapper = wrappers.get(rel)
+        expected_wrapper = "mono_asset" if expected_channels == 1 else "stereo_asset"
+        if wrapper != expected_wrapper:
+            errors.append(f"generator wrapperが正典定位と一致しません: {rel} expected={expected_wrapper} actual={wrapper}")
+        header = vorbis_header(root / SOUND_DIR / rel)
+        if header is None:
+            errors.append(f"oggのVorbis headerを読めません: {rel}")
+        elif header != (expected_channels, 44100):
+            errors.append(f"ogg channel/sampleRateが正典と一致しません: {rel} expected={(expected_channels, 44100)} actual={header}")
+
+    theme = sounds.get("music.theme.02")
+    if not isinstance(theme, dict):
+        errors.append("music.theme.02がsounds.jsonへありません")
+    else:
+        theme_sounds = theme.get("sounds", [])
+        theme_stream = bool(theme_sounds and isinstance(theme_sounds[0], dict) and theme_sounds[0].get("stream"))
+        if theme.get("category") != "music" or not theme_stream or "subtitle" in theme:
+            errors.append("music.theme.02はcategory music・stream true・字幕なしである必要があります")
+    if wrappers.get("music/theme_02.ogg") != "stereo_asset":
+        errors.append("music.theme.02のgenerator wrapperがstereo_assetではありません")
+    theme_header = vorbis_header(root / SOUND_DIR / "music/theme_02.ogg")
+    if theme_header != (2, 44100):
+        errors.append(f"music.theme.02のchannel/sampleRateが不正です: {theme_header}")
+
+    return errors
+
+
+def check() -> int:
+    errors = validate(ROOT)
+    if errors:
+        for error in errors:
+            print(f"FAIL {error}", file=sys.stderr)
+        print(f"audio asset check failed errors={len(errors)}", file=sys.stderr)
+        return 1
+    print("audio asset check passed: registry/sounds/files/subtitles/license/canonical specs are consistent")
+    return 0
+
+
+def selftest() -> int:
+    if validate(ROOT):
+        print("selftest failed: 現行repoが正常系を通りません", file=sys.stderr)
+        return 1
+    with tempfile.TemporaryDirectory(prefix="understory-audio-lint-") as temp:
+        copied = Path(temp) / "repo"
+        copied.mkdir()
+        for directory in ("mod", "docs", "scripts"):
+            (copied / directory).symlink_to(ROOT / directory, target_is_directory=True)
+        broken_license = (ROOT / LICENSES).read_text(encoding="utf-8").replace("`world/paper_drift.ogg`", "`missing/paper_drift.ogg`", 1)
+        (copied / LICENSES).write_text(broken_license, encoding="utf-8")
+        errors = validate(copied)
+        if not any("paper_drift" in error for error in errors):
+            print("selftest failed: LICENSES差し替え欠落を検出できません", file=sys.stderr)
+            return 1
+    print("audio asset selftest passed")
+    return 0
+
+
+def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "selftest":
+        return selftest()
+    if len(sys.argv) > 1 and sys.argv[1] in {"check", "--check"}:
+        return check()
+    return check()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

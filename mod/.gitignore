@@ -38,7 +38,7 @@ run-*/
 run-client*/
 run-regression/
 run-restart-regression/
-world/
+/world/
 logs/
 server.properties
 eula.txt
