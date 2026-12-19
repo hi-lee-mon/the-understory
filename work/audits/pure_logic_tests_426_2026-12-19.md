@@ -36,7 +36,7 @@
 
 - `scripts/gradle-run.sh test` PASS。31件すべてPASS（既存12件＋新規19件）。configuration cache reuseありでも2秒で実走。
 - `scripts/run-verification-gate.sh fast` PASS。
-- standard gate結果はPR作成前に追記する。
+- `scripts/run-verification-gate.sh standard` PASS。asset再生成一致・Gradle build・公開package artifact・公開build gate・本番smoke・built jar smoke・controlled-flat/C1 startup smoke・VS-37再起動・OSV direct 0件まで確認。
 
 ## 本番挙動への影響
 
