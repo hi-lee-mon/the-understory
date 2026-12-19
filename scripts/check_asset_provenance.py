@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,7 @@ PROVENANCE = "procedural-generation-no-external-assets"
 ENTRY_KEYS = {"id", "generator", "kind", "license", "provenance", "rights_note", "outputs"}
 KINDS = {"audio", "entity", "item", "ui", "compass"}
 GENERATOR_TIMEOUT_SECONDS = 300
+RESOURCE_PATH_RE = re.compile(r"^[a-z0-9_./-]+$")
 
 
 def valid_output_for_kind(kind: str, output: str) -> bool:
@@ -36,9 +38,9 @@ def valid_output_for_kind(kind: str, output: str) -> bool:
         return output.startswith("textures/gui/") and output.endswith(".png")
     if kind == "compass":
         return (
-            output.startswith("textures/item/affinity_compass_") and output.endswith(".png")
+            re.fullmatch(r"textures/item/affinity_compass_\d{2}\.png", output) is not None
         ) or (
-            output.startswith("models/item/") and output.endswith(".json")
+            re.fullmatch(r"models/item/(edge_compass|affinity_compass(?:_\d{2})?)\.json", output) is not None
         )
     return False
 
@@ -103,6 +105,8 @@ def validate_manifest_data(data: object, repo_root: Path = ROOT) -> list[str]:
             parts = output.split("/")
             if output.startswith("/") or "\\" in output or any(part in {"", ".", ".."} for part in parts):
                 violations.append(f"{label}.outputsのpathが不正です: {output}")
+            elif not RESOURCE_PATH_RE.fullmatch(output):
+                violations.append(f"{label}.outputsがMinecraft resource pathとして不正です: {output}")
             if not valid_output_for_kind(str(entry.get("kind")), output):
                 violations.append(f"{label}.outputsがkindに合いません: {output}")
             if output in local_seen:
@@ -241,6 +245,10 @@ def selftest() -> int:
         double_slash["entries"][0]["outputs"] = ["sounds//a.ogg"]
         if not any("pathが不正" in row for row in validate_manifest_data(double_slash, fixture_root)):
             failures.append("非正規なpathを検出できません")
+        uppercase = json.loads(json.dumps(valid))
+        uppercase["entries"][0]["outputs"] = ["sounds/A.ogg"]
+        if not any("resource pathとして不正" in row for row in validate_manifest_data(uppercase, fixture_root)):
+            failures.append("大文字resource pathを検出できません")
 
         entry = valid["entries"][0]
         generated_root = fixture_root / "generated"
