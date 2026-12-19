@@ -27,7 +27,6 @@
 - [HG-0339](work/handoff/nodes/HG-0339-s207-xhigh-design-todo.md) S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した（Issue #137/#173/#174/#175/#430、PR #431）
 - [HG-0340](work/handoff/nodes/HG-0340-village-delivery-xhigh-design-todo.md) TX-VIL-LET04の村宛48h配達をx-highが設計できるよう自己完結TODOを整備した（Issue #362/#432、PR #433）
 - [HG-0341](work/handoff/nodes/HG-0341-xhigh-design-todo-guard.md) #399 TODOをmainへ揃え、x-high設計TODOの索引・status・完了証拠をfast gateで検査する（Issue #434、PR #435）
-- [HG-0342](work/handoff/nodes/HG-0342-measurement-foreign-spatial-index.md) measurement foreign discoveryの毎tick全件scanを、prime意味を保つ構造世代cacheと中心cell indexへ置き換える（Issue #436、PR #437）
 - [HG-0201](work/handoff/nodes/HG-0201-s207-suspended-design.md) S2-07設計はブランチ保存済み。x-highが現行mainへ安全に着地するための自己完結TODOを整備済み（Issue #137/#173/#174/#175）
 
 ## 次に進める順序
@@ -44,6 +43,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0342](work/handoff/nodes/HG-0342-measurement-foreign-spatial-index.md) measurement foreign discoveryの毎tick全件scanを、prime意味を保つ構造世代cacheと中心cell indexへ置き換える（Issue #436、PR #437）
 - [HG-0338](work/handoff/nodes/HG-0338-chapter2-initial-fog-clear.md) Chapter 2初期霧のgate clearがcell中心へ0件だった問題を、gate実幅データ・active cell検証・中心ヒットlintで修正した（Issue #428、PR #429）
 - [HG-0337](work/handoff/nodes/HG-0337-startup-cpu-reduction.md) startup smokeだけcontrolled flat worldとC1限定JITで実行し、workers=2比較でCPU 70.3%削減を確認した（Issue #358/#421、PR #422/#423）
 - [HG-0336](work/handoff/nodes/HG-0336-dependency-update-verification.md) ModDev 2.0.150とGradle 9.9.4を採用し、dependency verification metadataのclean再生成・Gradle本体checksum固定・fast gateの失敗伝播を固定する（Issue #419、PR #420）
@@ -53,7 +53,6 @@
 - [HG-0332](work/handoff/nodes/HG-0332-generated-asset-provenance.md) 生成assetの作者・入力・出力をmanifestへ集約し、Ogg正規化とCI toolchain pinで再生成byte一致を機械確認する（Issue #409、PR #410）
 - [HG-0331](work/handoff/nodes/HG-0331-review-checklist-sync-guard.md) checkbox本文と更新記録のIDを双方向lintで同期し、review_context抽出の静かな欠落を防ぐ（Issue #406、PR #408）
 - [HG-0330](work/handoff/nodes/HG-0330-pure-unit-test-foundation.md) server/bootstrapなしのJUnit層で保存schema migration・unknown field保全・配置ID migration・配置索引/座標解決・転移FX時間軸を秒単位に検証する（Issue #340/#426、PR #407/#427）
-- [HG-0329](work/handoff/nodes/HG-0329-shutdown-async-settle.md) generation claim 0だけでなく生成task・保存・queue・lightingの静穏を確認してから検証serverを止める（Issue #404、PR #405）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
