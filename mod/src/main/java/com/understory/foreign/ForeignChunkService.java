@@ -7,6 +7,7 @@ import com.understory.discard.DiscardSiteService;
 import com.understory.item.UnderstoryItems;
 import com.understory.network.EdgeCompassTargetPayload;
 import com.understory.persistence.PersistentEntityLifecycleService;
+import com.understory.salvage.ContentPlacementIds;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectData;
 import com.understory.salvage.SalvageObjectEntity;
@@ -775,7 +776,7 @@ public final class ForeignChunkService {
             if (horizontalDistanceSqr(player.blockPosition(), center) > 12.0 * 12.0) {
                 continue;
             }
-            String placementId = com.understory.salvage.ContentPlacementIds.edgeCompass(site.id, player.getUUID());
+            String placementId = ContentPlacementIds.edgeCompass(site.id, player.getUUID());
             ServerLevel level = player.serverLevel();
             ItemStack compass = new ItemStack(UnderstoryItems.EDGE_COMPASS.get(), 1);
             PersistentEntityLifecycleService.Resolution<SalvageObjectEntity> offer = PersistentEntityLifecycleService.reconcile(

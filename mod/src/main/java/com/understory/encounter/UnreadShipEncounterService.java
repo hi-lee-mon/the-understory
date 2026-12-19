@@ -915,6 +915,7 @@ public final class UnreadShipEncounterService {
             return false;
         }
         ItemStack reward = bossRewardStack();
+        // Inventory#addは一部だけ入ってもtrueを返しうる。失敗時は1通だけ消えないよう直前状態へ戻す。
         List<ItemStack> inventoryBefore = new ArrayList<>();
         for (ItemStack stack : player.getInventory().items) {
             inventoryBefore.add(stack.copy());
