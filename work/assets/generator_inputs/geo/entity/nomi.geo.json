@@ -1,0 +1,275 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.nomi",
+        "texture_width": 128,
+        "texture_height": 128,
+        "visible_bounds_width": 2.0,
+        "visible_bounds_height": 1.4,
+        "visible_bounds_offset": [
+          0,
+          0.35,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [
+            0,
+            4,
+            0
+          ]
+        },
+        {
+          "name": "body_page",
+          "parent": "root",
+          "pivot": [
+            0,
+            5,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            -3
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -3,
+                3,
+                -0.5
+              ],
+              "size": [
+                5,
+                7,
+                1
+              ],
+              "inflate": 0.03
+            },
+            {
+              "origin": [
+                2,
+                3,
+                -0.5
+              ],
+              "size": [
+                1,
+                4,
+                1
+              ],
+              "inflate": 0.03
+            },
+            {
+              "origin": [
+                -3.5,
+                2.5,
+                -0.5
+              ],
+              "size": [
+                1,
+                2,
+                1
+              ],
+              "inflate": -0.02
+            }
+          ]
+        },
+        {
+          "name": "torn_edge",
+          "parent": "body_page",
+          "pivot": [
+            2,
+            7,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                2,
+                6.5,
+                -0.55
+              ],
+              "size": [
+                0.7,
+                1.2,
+                1.1
+              ],
+              "inflate": -0.03
+            }
+          ]
+        },
+        {
+          "name": "left_eye",
+          "parent": "body_page",
+          "pivot": [
+            -1,
+            7,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1.6,
+                6.7,
+                -0.68
+              ],
+              "size": [
+                0.7,
+                0.7,
+                0.18
+              ]
+            }
+          ]
+        },
+        {
+          "name": "right_eye",
+          "parent": "body_page",
+          "pivot": [
+            0.7,
+            7,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                0.4,
+                6.7,
+                -0.68
+              ],
+              "size": [
+                0.7,
+                0.7,
+                0.18
+              ]
+            }
+          ]
+        },
+        {
+          "name": "thread_tail",
+          "parent": "root",
+          "pivot": [
+            0,
+            3,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -0.35,
+                1.3,
+                -0.1
+              ],
+              "size": [
+                0.7,
+                2.2,
+                0.35
+              ],
+              "inflate": -0.02
+            },
+            {
+              "origin": [
+                -1.2,
+                0.7,
+                -0.1
+              ],
+              "size": [
+                0.8,
+                1.1,
+                0.35
+              ],
+              "inflate": -0.02
+            }
+          ]
+        },
+        {
+          "name": "scrap_a",
+          "parent": "root",
+          "pivot": [
+            3.8,
+            6.2,
+            0
+          ],
+          "rotation": [
+            8,
+            16,
+            18
+          ],
+          "cubes": [
+            {
+              "origin": [
+                3.2,
+                5.8,
+                -0.3
+              ],
+              "size": [
+                1.4,
+                1.8,
+                0.35
+              ]
+            }
+          ]
+        },
+        {
+          "name": "scrap_b",
+          "parent": "root",
+          "pivot": [
+            -4.2,
+            5.1,
+            0.4
+          ],
+          "rotation": [
+            -10,
+            -12,
+            -24
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -4.8,
+                4.6,
+                0.1
+              ],
+              "size": [
+                1.2,
+                1.5,
+                0.35
+              ]
+            }
+          ]
+        },
+        {
+          "name": "scrap_c",
+          "parent": "root",
+          "pivot": [
+            1.8,
+            8.8,
+            -0.2
+          ],
+          "rotation": [
+            12,
+            0,
+            38
+          ],
+          "cubes": [
+            {
+              "origin": [
+                1.4,
+                8.3,
+                -0.45
+              ],
+              "size": [
+                0.9,
+                1.2,
+                0.3
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
