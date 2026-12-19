@@ -13,10 +13,21 @@ program_args_file="$moddev_dir/serverRunProgramArgs.txt"
 classpath_file="$moddev_dir/serverRunClasspath.txt"
 regression_log4j2_file="$moddev_dir/serverRunRegressionLog4j2.xml"
 jar_classpath_file="$moddev_dir/serverRunJarClasspath.txt"
+missing_prerequisite=false
+for file in "$vm_args_file" "$program_args_file" "$classpath_file" "$regression_log4j2_file" "$moddev_dir/serverLegacyClasspath.txt"; do
+  if [ ! -f "$file" ]; then
+    missing_prerequisite=true
+    break
+  fi
+done
+if [ "$missing_prerequisite" = true ]; then
+  echo "production jar startupの前提を生成します: writeServerDirectLaunch"
+  scripts/gradle-run.sh writeServerDirectLaunch
+fi
 for file in "$vm_args_file" "$program_args_file" "$classpath_file" "$regression_log4j2_file" "$moddev_dir/serverLegacyClasspath.txt"; do
   if [ ! -f "$file" ]; then
     echo "production jar startupの前提ファイルがありません: $file" >&2
-    echo "先にGradle build/writeServerDirectLaunchを実行してください" >&2
+    echo "writeServerDirectLaunchで生成できませんでした" >&2
     exit 2
   fi
 done
