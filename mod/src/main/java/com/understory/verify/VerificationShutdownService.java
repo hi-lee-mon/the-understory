@@ -43,6 +43,12 @@ public final class VerificationShutdownService {
         }
     }
 
+    /** 検証終了後のsettle中か。本番ではhalt要求を積まないため常にfalse。 */
+    public static boolean isHaltPending(MinecraftServer server) {
+        PendingHalt current = pending;
+        return current != null && current.server == server;
+    }
+
     public static void onServerTick(ServerTickEvent.Post event) {
         PendingHalt current = pending;
         if (current == null || current.server != event.getServer()) {
