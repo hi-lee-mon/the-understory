@@ -20,6 +20,8 @@ import java.util.List;
  */
 public final class VerificationShutdownService {
     private static final int MAX_SETTLE_TICKS = 1200;
+    // structure通知などの完了callbackは、1回目の静穏観測時点ではserver queueへ乗っているだけのことがある。
+    // 2回連続で静穏なら、その間にserver側へ排出された後処理まで確認できる。
     private static final int REQUIRED_QUIET_TICKS = 2;
     private static Field updatingChunkMapField;
     private static Field pendingUnloadsField;
@@ -68,13 +70,14 @@ public final class VerificationShutdownService {
             return;
         }
         current.quietTicks = 0;
-        if (current.ticks == 1 || current.ticks % 20 == 0) {
-            TheUnderstory.LOGGER.info("[UnderstoryVerify] shutdown waits for chunk async work: {}", describe(readiness));
-        }
         if (current.ticks >= MAX_SETTLE_TICKS) {
-            TheUnderstory.LOGGER.error("[UnderstoryVerify] chunk async work did not settle for shutdown: {}", describe(readiness));
-            pending = null;
-            current.server.halt(false);
+            // 未settleのままhaltすると保存停止hangへ落ちることがある。
+            // serverを通常tickへ残し、runnerのtimeout診断が原因を取れる状態を優先する。
+            if (current.ticks % 20 == 0) {
+                TheUnderstory.LOGGER.error("[UnderstoryVerify] chunk async work did not settle for shutdown: {}", describe(readiness));
+            }
+        } else if (current.ticks == 1 || current.ticks % 20 == 0) {
+            TheUnderstory.LOGGER.info("[UnderstoryVerify] shutdown waits for chunk async work: {}", describe(readiness));
         }
     }
 
