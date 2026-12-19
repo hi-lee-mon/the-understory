@@ -23,13 +23,44 @@ FORBIDDEN_PATTERNS = {
 }
 
 IMPORT_RE = re.compile(r"^\s*import\s+(?:static\s+)?([\w.]+)", re.MULTILINE)
-BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
-LINE_COMMENT_RE = re.compile(r"//.*")
 
 
 def strip_comments(source: str) -> str:
-    source = BLOCK_COMMENT_RE.sub("", source)
-    return LINE_COMMENT_RE.sub("", source)
+    """commentと文字列内容を除いた構造だけを返す。"""
+    result: list[str] = []
+    index = 0
+    length = len(source)
+    while index < length:
+        char = source[index]
+        following = source[index + 1] if index + 1 < length else ""
+        if char == "/" and following == "/":
+            index += 2
+            while index < length and source[index] not in "\r\n":
+                index += 1
+            continue
+        if char == "/" and following == "*":
+            index += 2
+            while index + 1 < length and not (source[index] == "*" and source[index + 1] == "/"):
+                index += 1
+            index = min(index + 2, length)
+            continue
+        if char in {'"', "'"}:
+            quote = char
+            result.append(char)
+            index += 1
+            while index < length:
+                current = source[index]
+                index += 1
+                if current == "\\":
+                    index = min(index + 1, length)
+                    continue
+                if current == quote:
+                    result.append(quote)
+                    break
+            continue
+        result.append(char)
+        index += 1
+    return "".join(result)
 
 
 def violations_in_source(source: str, path: Path) -> list[str]:
@@ -76,7 +107,7 @@ def check() -> int:
 
 def selftest() -> int:
     bad_source = "import net.minecraft.server.MinecraftServer;\nclass BadTest { MinecraftServer server; }\n"
-    bad_game_test_source = "import net.minecraft.gametest.framework.GameTest;\nclass BadGameTest { }\n"
+    bad_game_test_source = "import net.minecraft.gametest.framework.TestFunction;\nclass BadGameTest { }\n"
     good_source = "import net.minecraft.nbt.CompoundTag;\nclass GoodTest { CompoundTag tag; }\n"
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
