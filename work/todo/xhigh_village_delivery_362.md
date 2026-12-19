@@ -59,8 +59,9 @@
    - `docs/19_audio_direction.md` `world.mailboat.creak`・`world.bin.arrive`・`world.bin.lid` の行
    - `docs/70_streaming_detail/clip_moments.md` CM-VL-03
    - `docs/32_system_specs.md` §6（multiplayerの層）
-   - `docs/30_adr/0004_multiplayer_layering.md`（存在する場合）
-   - `docs/30_adr/0007_shared_world_state.md`（存在する場合）
+   - `docs/30_adr/0004_story_state_model.md`
+   - `docs/30_adr/0007_save_state_sync.md`
+   - `docs/30_adr/0008_multiplayer.md`
 6. 現行実装
    - `mod/src/main/java/com/understory/village/VillageCommonDiscardService.java`
    - `mod/src/main/java/com/understory/village/VillageCommonDiscardData.java`
@@ -158,7 +159,7 @@ Issue #362の設計を、実装へ移せる精度まで完成させる。対象�
 ## 5. やること（TODO）
 
 - [ ] 上記の正典と実装を読み、Issue #362の設計を行う
-- [ ] 設計正本の置き場所を決める。推奨は章横断の村システム設計として `docs/81_village_delivery_design.md` を新設するか、既存docs/75へS2後続節として入れるかを比較して選ぶ
+- [ ] 設計正本の置き場所を決める。推奨は章横断の村システム設計として docs/81_village_delivery_design.md（新設候補、現時点では未作成）とするか、既存docs/75へS2後続節として入れるかを比較して選ぶ
 - [ ] 少なくとも発火条件、時間意味、保存schema、着弾record、開封/受取UI、multiplayer一意性、村発展度昇格、音/蓋/Toast/SER10、measurement/privacy、検証、実装分割を設計へ書く
 - [ ] 正典引用を実ファイルで確認する。特にdocs/23 §7、docs/38/04 N-ECO-410、docs/51 BD-VL-081、docs/52 TX-VIL-LET04/SER10、docs/18 §2.5.1、docs/19の音行
 - [ ] `world.mailboat.creak` の音asset設計では、生成元・台帳・字幕・ライセンス・provenance manifestまで確認する。実装はしない
