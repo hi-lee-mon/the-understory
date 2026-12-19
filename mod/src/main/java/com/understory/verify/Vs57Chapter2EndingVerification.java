@@ -114,6 +114,7 @@ public final class Vs57Chapter2EndingVerification {
         private final VerificationChecker check = new VerificationChecker("VS-57", VerificationChecker.Style.LABEL_THEN_STATUS_ERROR);
         private final String restartPhase;
         private final List<ServerPlayer> players = new ArrayList<>();
+        private final List<Long> restartForcedChunks = new ArrayList<>();
 
         private Run(MinecraftServer server) {
             this.server = server;
@@ -126,8 +127,13 @@ public final class Vs57Chapter2EndingVerification {
                 return;
             }
             for (long chunkKey : LighthouseKeeperService.lifecycleSearchArea().chunkKeys()) {
-                level.getChunk(net.minecraft.world.level.ChunkPos.getX(chunkKey), net.minecraft.world.level.ChunkPos.getZ(chunkKey));
-                level.entityManager.updateChunkStatus(new net.minecraft.world.level.ChunkPos(chunkKey),
+                net.minecraft.world.level.ChunkPos chunkPos = new net.minecraft.world.level.ChunkPos(chunkKey);
+                if (!level.getForcedChunks().contains(chunkKey)) {
+                    level.setChunkForced(chunkPos.x, chunkPos.z, true);
+                    restartForcedChunks.add(chunkKey);
+                }
+                level.getChunk(chunkPos.x, chunkPos.z);
+                level.entityManager.updateChunkStatus(chunkPos,
                         net.minecraft.server.level.FullChunkStatus.ENTITY_TICKING);
             }
         }
@@ -150,6 +156,11 @@ public final class Vs57Chapter2EndingVerification {
                 check.expect(false, "検証で例外が発生しない");
                 TheUnderstory.LOGGER.error("[VS-57] verification exception", exception);
             } finally {
+                for (long chunkKey : restartForcedChunks) {
+                    level.setChunkForced(net.minecraft.world.level.ChunkPos.getX(chunkKey),
+                            net.minecraft.world.level.ChunkPos.getZ(chunkKey), false);
+                }
+                restartForcedChunks.clear();
                 for (ServerPlayer player : players) {
                     player.discard();
                     VerificationWorld.deleteTemporaryPlayerFiles(server, player);
