@@ -39,8 +39,8 @@ def violations_in_text(text: str) -> list[str]:
     if ".sites().values()" in body:
         violations.append("evaluateForeignDiscoveryがforeign site全件scanへ戻っています")
     compact = re.sub(r"\s+", "", body)
-    if "foreignSitesNear(player.blockPosition(),48.0D)" not in compact:
-        violations.append("evaluateForeignDiscoveryが48B近傍indexを使っていません")
+    if "foreignSitesNear(player.blockPosition(),ForeignChunkService.SHARED_DISCOVERY_RADIUS)" not in compact:
+        violations.append("evaluateForeignDiscoveryが共有発見半径の近傍indexを使っていません")
     return violations
 
 
@@ -58,7 +58,7 @@ def run_check() -> int:
 VALID = """
 class X {
     public static void evaluateForeignDiscovery(ServerPlayer player) {
-        for (var site : worldData.foreignSitesNear(player.blockPosition(), 48.0D)) {
+        for (var site : worldData.foreignSitesNear(player.blockPosition(), ForeignChunkService.SHARED_DISCOVERY_RADIUS)) {
         }
     }
 }
@@ -78,7 +78,7 @@ def run_selftest() -> int:
     failures: list[str] = []
     failures.extend(expect("valid fixture", VALID, None))
     failures.extend(expect("full scan fixture", VALID.replace("foreignSitesNear(player.blockPosition(), 48.0D)", "sites().values()"), "全件scan"))
-    failures.extend(expect("missing index fixture", VALID.replace("worldData.foreignSitesNear(player.blockPosition(), 48.0D)", "java.util.List.of()"), "48B近傍index"))
+    failures.extend(expect("missing index fixture", VALID.replace("worldData.foreignSitesNear(player.blockPosition(), ForeignChunkService.SHARED_DISCOVERY_RADIUS)", "java.util.List.of()"), "共有発見半径の近傍index"))
     failures.extend(expect("missing method", "class X {}", "抽出できません"))
     if failures:
         print("measurement foreign scan selftest FAILED:", file=sys.stderr)

@@ -1034,7 +1034,7 @@ public final class MeasurementGameplayService {
         PlayerMeasurementState next = state;
         Set<String> primed = PRIMED_FOREIGN_SITES.computeIfAbsent(player.getUUID(), key -> new HashSet<>());
         boolean dirty = false;
-        for (ForeignWorldData.ForeignSite site : worldData.foreignSitesNear(player.blockPosition(), 48.0D)) {
+        for (ForeignWorldData.ForeignSite site : worldData.foreignSitesNear(player.blockPosition(), ForeignChunkService.SHARED_DISCOVERY_RADIUS)) {
             if (!site.isForeign() || state.foreignDiscoveries().contains(site.id) || !visibleTo(player, site)) {
                 continue;
             }
