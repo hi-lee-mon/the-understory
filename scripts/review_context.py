@@ -161,7 +161,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             "D16", "D93", "D95", "D96", "D97", "D98", "D99", "D100", "D102",
             "D103", "D104", "D105", "D106", "D110", "D111", "D112", "D113", "D114",
             "D115", "D116", "D117", "D118", "D119", "D187", "D201", "D207", "D225",
-            "D227", "D228", "D230", "E22", "E23",
+            "D227", "D228", "D230", "E22", "E23", "E43",
         ],
     ),
     (
@@ -199,7 +199,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             "D120", "D137", "D152", "D156", "D158", "D160", "D161", "D162", "D164",
             "D178", "D191", "D192", "D194", "D205", "D215", "D230", "D231", "D232",
             "D233", "D234", "D237", "D239", "E4", "E5", "E6", "E7", "E8", "E12", "E17", "E18",
-            "E25", "E26", "E27", "E28", "E29", "E30", "E31", "E41",
+            "E25", "E26", "E27", "E28", "E29", "E30", "E31", "E41", "E43",
         ],
     ),
     (
@@ -363,7 +363,7 @@ def selftest() -> int:
             failures.append(f"structure path does not select {expected}")
 
     measurement_ids = ids_for(["mod/src/main/java/com/understory/measurement/MeasurementEvents.java"])
-    for expected in ("D227", "D230"):
+    for expected in ("D227", "D230", "E43"):
         if expected not in measurement_ids:
             failures.append(f"measurement path does not select {expected}")
 

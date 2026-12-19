@@ -346,6 +346,7 @@
 - [ ] **E40 CI秘密情報をPR checkoutコードへ渡していないか**：workflowが `GH_TOKEN` 等の秘密情報をenvへ載せたまま、checkout済みのscriptやbuildコードを実行していないか。認証が必要な外部API呼び出しはworkflow inlineのtrusted部分へ留めるか、少なくともtokenを必要とするstepからPR由来コードを排除するか（既出事例：#380実装レビューで、PR本文解決scriptへGH_TOKENを渡す初案を検出）
 - [ ] **E41 防ぐべき型：停止前のchunk generation未settle**：検証完了直後にserver haltすると進行中generation claimが残り、shutdown unloadが保存 readinessを待てず再schedule loopへ入る型。停止要求はgeneration claim解放まで次tickへ延期する（既出事例：#356実装レビュー）
 - [ ] **E42 未来tickのTickTaskを遅延予約へ使っていないか**：`server.getTickCount() + N` の `TickTask` は `MinecraftServer.haveTime()` が true の間、未来tickでも即時実行されうる。段階待ち・generation待ち・演出待ち・永続化待ちでは `ServerTickEvent` カウンタまたは `VerificationTickScheduler` など実際にtickをまたぐ仕組みを使い、`+1` でも意味のある待機かを分類しているか。イベント/非同期callbackからの再入回避に過ぎない箇所を無条件にtick待ち化せず、現在tick continuationと実待機を分けているか（既出事例：#388実装レビューでVS-55の `+40` が `ticks=1->2` で実行され、#389で検証全体の棚卸しへ拡大。VS-07は生成continuationを実待機化すると依存chunk再生成でp95が68.77msへ歪んだ）
+- [ ] **E43 static lintだけでruntime登録境界を合格にしていないか**：network payload・listener・feature登録をsource lintで固定しても、guardそのものは見えても登録APIの意味・version・positive/negativeの実配線ずれは取りこぼす。登録境界を変えるときはruntime registryまたはmock connectionで登録有無とversionを観測し、positive/negative両方のmatrixへ入れるか（既出事例：#415実装レビューで、measurement payloadのsource guardだけではnetwork登録そのものを確認できない型を検出）
 
 
 ## U. 画面・UI（画面系PRでは必須——HG-0109c）
@@ -644,3 +645,4 @@
 | D237 binary container正規化のchecksum算法取り違え | #409実装レビューで検出した、Ogg/PNG/ZIPなどbinary containerのdeterministic化で一般のzlib CRCや汎用hashをformat固有checksumと思い込み、readerでは読めるが仕様外bytesをcommitしうる型。既存fileとのCRC一致・decode/reader検証・byte一致を確認する | 2026-12-19 |
 | D238 生成入力兼出力の自己再確認 | #409実装レビューで検出した、generatorが生成済みoutputをinputとして読むとalgorithm退化を再生成一致で検出できない型。geo/modelのhand-authored部分はsource inputを分離し、生成fieldを除いた正本から再生成する | 2026-12-19 |
 | D239 byte再現性のtoolchain浮動 | #409実装レビューで検出した、`ubuntu-latest`や未pinのsystem encoder/pip依存でCI/localの生成byteが変わりうる型。byte一致対象はOS/encoder/Python packageのversionとhashをpinし、不一致を再生成前にfailする | 2026-12-19 |
+| E43 static lintだけのruntime登録境界確認 | #415実装レビューで検出した、network payloadやlistener登録をsource lintだけで固定し、登録APIの意味・version・positive/negativeの実配線ずれを取りこぼす型。登録境界はruntime registryまたはmock connectionで登録有無とversionを観測する | 2026-12-19 |
