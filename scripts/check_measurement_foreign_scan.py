@@ -77,7 +77,7 @@ def expect(name: str, text: str, expected: str | None) -> list[str]:
 def run_selftest() -> int:
     failures: list[str] = []
     failures.extend(expect("valid fixture", VALID, None))
-    failures.extend(expect("full scan fixture", VALID.replace("foreignSitesNear(player.blockPosition(), 48.0D)", "sites().values()"), "全件scan"))
+    failures.extend(expect("full scan fixture", VALID.replace("worldData.foreignSitesNear(player.blockPosition(), ForeignChunkService.SHARED_DISCOVERY_RADIUS)", "worldData.sites().values()"), "全件scan"))
     failures.extend(expect("missing index fixture", VALID.replace("worldData.foreignSitesNear(player.blockPosition(), ForeignChunkService.SHARED_DISCOVERY_RADIUS)", "java.util.List.of()"), "共有発見半径の近傍index"))
     failures.extend(expect("missing method", "class X {}", "抽出できません"))
     if failures:
