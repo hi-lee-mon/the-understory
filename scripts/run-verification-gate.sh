@@ -348,6 +348,8 @@ selftest() {
   git -C "$whitespace_repo" add test.bat
   (
     cd "$whitespace_repo"
+    # CI専用のbase指定が一時repo fixtureへ漏れると、存在しないrefでpositive fixtureがfailする。
+    unset UNDERSTORY_DIFF_BASE
     if ! check_git_whitespace >/dev/null 2>&1; then
       echo "CRLF fileがgit whitespace checkでfailしました" >&2
       exit 1
