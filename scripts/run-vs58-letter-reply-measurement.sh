@@ -60,7 +60,7 @@ fi
 result=$(grep -oE 'verification end:? pass=[0-9]+ fail=[0-9]+' "$log" | tail -1 || true)
 echo "vs58: ${result:-verification end の集計行なし}"
 if ! grep -q 'fail=0' <<<"$result"; then
-  failures+=(vs57)
+  failures+=(vs58)
 fi
 measurement_dir="$run_dir/logs/understory/measurement"
 if [ ! -d "$measurement_dir" ] || ! compgen -G "$measurement_dir/*.jsonl" >/dev/null; then
