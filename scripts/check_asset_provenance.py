@@ -292,6 +292,15 @@ def selftest() -> int:
         pass
     if normalized == page:
         failures.append("serial正規化が効いていません")
+    if len(normalized) != len(page):
+        failures.append("serial正規化でOgg byte長が変わりました")
+    else:
+        for index, (before, after) in enumerate(zip(page, normalized)):
+            in_serial = 14 <= index < 18
+            in_crc = 22 <= index < 26
+            if before != after and not in_serial and not in_crc:
+                failures.append(f"serial/CRC以外のbyteが変わりました: {index}")
+                break
     invalid = bytearray(page)
     invalid[-1] ^= 0xFF
     try:
