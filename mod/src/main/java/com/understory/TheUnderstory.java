@@ -71,7 +71,8 @@ public class TheUnderstory {
         // HG-0107a：計測基盤。listener登録自体は行い、発火・出力・コマンド公開は3段gateへ任せる。
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementCommands::register);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.VerificationShutdownService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+                com.understory.verify.VerificationShutdownService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.VerificationTickScheduler::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.VerificationTickScheduler::onServerStopping);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerTick);
@@ -152,7 +153,7 @@ public class TheUnderstory {
         // VS-16：salvage_object 配置の冪等実体化
         NeoForge.EVENT_BUS.addListener(com.understory.salvage.ContentPlacementService::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(com.understory.persistence.PersistentEntityLifecycleService::onChunkTicketLevelUpdated);
-        NeoForge.EVENT_BUS.addListener(com.understory.salvage.ContentPlacementService::onServerTick);
+        addGameplayServerTickListener(com.understory.salvage.ContentPlacementService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.salvage.ContentPlacementService::onServerStopping);
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageNpcService::onEntityJoinLevel);
         NeoForge.EVENT_BUS.addListener(com.understory.moonlight.MoonlightEnvironmentService::onEntityJoinLevel);
@@ -165,18 +166,18 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs17DiscardHeapVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs18OriginDeliveryVerification::onServerStarted);
         // VS-19：ノミの随伴・出会い・迷子リカバリ
-        NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onPlayerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.prologue.PrologueService::onPlayerTick);
+        addGameplayPlayerTickListener(com.understory.nomi.NomiService::onPlayerTick);
+        addGameplayPlayerTickListener(com.understory.prologue.PrologueService::onPlayerTick);
         // VS-22：村初到達・固定NPC対話・器の接触点・手記写し
-        NeoForge.EVENT_BUS.addListener(com.understory.village.VillageContentService::onPlayerTick);
+        addGameplayPlayerTickListener(com.understory.village.VillageContentService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageContentService::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageContentService::onRightClickBlock);
-        NeoForge.EVENT_BUS.addListener(com.understory.village.VillageDailyLifeService::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.village.EdgeResidentVisitService::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.village.EdgeDumpKeeperService::onServerTick);
+        addGameplayServerTickListener(com.understory.village.VillageDailyLifeService::onServerTick);
+        addGameplayServerTickListener(com.understory.village.EdgeResidentVisitService::onServerTick);
+        addGameplayServerTickListener(com.understory.village.EdgeDumpKeeperService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.village.EdgeDumpKeeperService::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageDailyLifeService::onEntityJoinLevel);
-        NeoForge.EVENT_BUS.addListener(com.understory.village.MoonForestContentService::onPlayerTick);
+        addGameplayPlayerTickListener(com.understory.village.MoonForestContentService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.village.MoonForestContentService::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(com.understory.chapter.ChapterEndingService::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(com.understory.village.MoonForestContentService::onRightClickBlock);
@@ -235,76 +236,100 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs59CompassAttunementVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs60Chapter2FinalPolishVerification::onServerTick);
         // C2-04：開封・共有霧cell・読まれなかった文字
-        NeoForge.EVENT_BUS.addListener(com.understory.letter.LetterOpeningService::onPlayerTick);
+        addGameplayPlayerTickListener(com.understory.letter.LetterOpeningService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.letter.LetterOpeningService::onLivingDamagePre);
         NeoForge.EVENT_BUS.addListener(com.understory.letter.LetterOpeningService::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(com.understory.letter.LetterOpeningService::onServerStopping);
-        NeoForge.EVENT_BUS.addListener(com.understory.letter.UnreadHarborFogService::onServerTick);
+        addGameplayServerTickListener(com.understory.letter.UnreadHarborFogService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.letter.UnreadHarborFogService::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(com.understory.letter.UnreadHarborFogService::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(com.understory.letter.UnreadHarborFogService::onPlayerChangedDimension);
         NeoForge.EVENT_BUS.addListener(com.understory.letter.UnreadHarborFogService::onServerStopping);
-        NeoForge.EVENT_BUS.addListener(com.understory.letter.UnreadCharacterSwarmService::onServerTick);
+        addGameplayServerTickListener(com.understory.letter.UnreadCharacterSwarmService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.letter.UnreadCharacterSwarmService::onServerStopping);
         // C2-05：未読の座礁船 boss encounter
-        NeoForge.EVENT_BUS.addListener(com.understory.encounter.UnreadShipEncounterService::onServerTick);
+        addGameplayServerTickListener(com.understory.encounter.UnreadShipEncounterService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.UnreadShipEncounterService::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.UnreadShipEncounterService::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.UnreadShipEncounterService::onLivingDeath);
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.UnreadShipEncounterService::onBlockBreak);
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.UnreadShipEncounterService::onServerStopping);
         // S2-02：個人没腐度経済・住人敵対化・素材の精
-        NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerTick);
+        addGameplayPlayerTickListener(com.understory.molder.MolderEconomyService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onIncomingDamage);
-        NeoForge.EVENT_BUS.addListener(com.understory.molder.ResidentMolderService::onServerTick);
+        addGameplayServerTickListener(com.understory.molder.ResidentMolderService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ResidentMolderService::onAttackEntity);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ResidentMolderService::onLivingKnockBack);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ResidentMolderService::onLivingIncomingDamage);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ResidentMolderService::onLivingDamagePre);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ResidentMolderService::onLivingDeath);
-        NeoForge.EVENT_BUS.addListener(com.understory.molder.ScrapSpiritService::onServerTick);
+        addGameplayServerTickListener(com.understory.molder.ScrapSpiritService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ScrapSpiritService::onLivingIncomingDamage);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ScrapSpiritService::onLivingDamagePre);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ScrapSpiritService::onLivingDeath);
         // S2-05：環境床と間欠楽曲のサーバー権威コントローラ
-        NeoForge.EVENT_BUS.addListener(com.understory.sound.AmbientAudioService::onServerTick);
+        addGameplayServerTickListener(com.understory.sound.AmbientAudioService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.sound.AmbientAudioService::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(com.understory.sound.AmbientAudioService::onServerStopping);
-        NeoForge.EVENT_BUS.addListener(com.understory.sound.UnreadHarborAmbienceService::onServerTick);
+        addGameplayServerTickListener(com.understory.sound.UnreadHarborAmbienceService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.sound.UnreadHarborAmbienceService::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(com.understory.sound.UnreadHarborAmbienceService::onServerStopping);
         // VS-24：月光環境・45秒月齢・待ちぼうけの獣
-        NeoForge.EVENT_BUS.addListener(com.understory.moonlight.MoonlightEnvironmentService::onServerTick);
+        addGameplayServerTickListener(com.understory.moonlight.MoonlightEnvironmentService::onServerTick);
         // VS-25：月欠狼の対峙・幕間・巻き戻し・救出演出
-        NeoForge.EVENT_BUS.addListener(com.understory.encounter.MoonWolfService::onServerTick);
+        addGameplayServerTickListener(com.understory.encounter.MoonWolfService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.MoonWolfService::onLivingDeath);
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.MoonWolfService::onPlayerLoggedIn);
         // VS-26：結末綴じ・幕切れ・月見翁救出・村変化
-        NeoForge.EVENT_BUS.addListener(com.understory.chapter.ChapterEndingService::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.chapter.ChapterEndingService::onPlayerTick);
+        addGameplayServerTickListener(com.understory.chapter.ChapterEndingService::onServerTick);
+        addGameplayPlayerTickListener(com.understory.chapter.ChapterEndingService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.discard.DiscardHeapService::onServerStopping);
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> com.understory.discard.DiscardHeapService.onServerTick(event));
+        addGameplayServerTickListener(event -> com.understory.discard.DiscardHeapService.onServerTick(event));
         // VS-18：由来物スナップショットの未配達キューと章内配達
         NeoForge.EVENT_BUS.addListener(com.understory.discard.OriginDeliveryService::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(com.understory.discard.OriginDeliveryService::onEntityJoinLevel);
-        NeoForge.EVENT_BUS.addListener(com.understory.discard.OriginDeliveryService::onServerTick);
+        addGameplayServerTickListener(com.understory.discard.OriginDeliveryService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.discard.OriginDeliveryService::onServerStopping);
         // VS-21：窪地の没腐の塊。由来物配達の後で論理遭遇へ結ぶ。
-        NeoForge.EVENT_BUS.addListener(com.understory.encounter.MolderMassService::onServerTick);
+        addGameplayServerTickListener(com.understory.encounter.MolderMassService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.MolderMassService::onLivingDeath);
         // S2-04：月下の小島の固定核小遭遇。序章とは別台帳だが同じ塊実体を使う。
-        NeoForge.EVENT_BUS.addListener(com.understory.encounter.MoonlitTrialService::onServerTick);
+        addGameplayServerTickListener(com.understory.encounter.MoonlitTrialService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.MoonlitTrialService::onLivingDeath);
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
         // S2-01：縁の地・異物チャンク・縁の羅針盤・片道入口フォールバック。
         // H-06 案A2の本実装として、偽表示送信・実ブロック追従・採掘/設置抑制を扱う。
-        NeoForge.EVENT_BUS.addListener(ForeignChunkService::onPlayerTick);
+        addGameplayPlayerTickListener(ForeignChunkService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(ForeignChunkService::onPlayerLogout);
-        NeoForge.EVENT_BUS.addListener(ForeignChunkService::onServerTick);
+        addGameplayServerTickListener(ForeignChunkService::onServerTick);
         NeoForge.EVENT_BUS.addListener(ForeignChunkService::onChunkWatch);
         NeoForge.EVENT_BUS.addListener(ForeignChunkService::onBlockBreak);
         NeoForge.EVENT_BUS.addListener(ForeignChunkService::onBlockPlace);
         NeoForge.EVENT_BUS.addListener(ForeignChunkService::onBlockMultiPlace);
+    }
+
+    /**
+     * 検証終了後のchunk settle中はgameplay serviceを止める。
+     * 追加tickで進行状態を動かすと、再起動fixtureが検証終了時点の保存対象からずれる。
+     */
+    private static void addGameplayServerTickListener(
+            java.util.function.Consumer<net.neoforged.neoforge.event.tick.ServerTickEvent.Post> listener) {
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> {
+            if (!com.understory.verify.VerificationShutdownService.isHaltPending(event.getServer())) {
+                listener.accept(event);
+            }
+        });
+    }
+
+    /** player位置や入力を見る周期処理も、検証終了後のsettle中は進めない。 */
+    private static void addGameplayPlayerTickListener(
+            java.util.function.Consumer<net.neoforged.neoforge.event.tick.PlayerTickEvent.Post> listener) {
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) -> {
+            net.minecraft.server.MinecraftServer server = event.getEntity().getServer();
+            if (server == null || !com.understory.verify.VerificationShutdownService.isHaltPending(server)) {
+                listener.accept(event);
+            }
+        });
     }
 }

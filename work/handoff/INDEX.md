@@ -57,9 +57,9 @@
 | [HG-0324](nodes/HG-0324-chapter2-rewards-compass-economy.md) | implementation | 2 | C2-08のboss報酬ORIGIN、羅針盤attunement、アフィニティ配達物案内、再取得、返信素材識別、VS-59を実装。次はC2-09音/演出/性能/最終polish | Issue #397、PR #398 | part_of→HG-0209 references→HG-0323 implements→HG-0315 |
 | [HG-0325](nodes/HG-0325-chapter2-final-polish.md) | implementation | 2 | C2-09完了。Chapter2 canonical音と港ambient、measurement trigger/scene、VS-60統合検証を実装し、第2章垂直スライス実装列を完了した | Issue #400、PR #401 | part_of→HG-0209 references→HG-0324 implements→HG-0315 |
 | [HG-0316](nodes/HG-0316-schema-regression-evidence.md) | implementation | 3 | main pushでもcommit関連PRまたはmerge件名からPR本文を解決し、schema変更の全件回帰証跡を検査する。ContentRegistries.javaも監視対象 | Issue #380、PR #381 | references→HG-0303 |
-| [HG-0317](nodes/HG-0317-verification-shutdown-settle.md) | implementation | 3 | 検証serverの停止要求がchunk generation claimの解放を待ち、VS-28型の保存停止hangを防ぐ | Issue #356、PR #383 | references→HG-0103 |
 | [HG-0327](nodes/HG-0327-vs22-village-entity-section-wait.md) | verification | 3 | VS-22は村lifecycle監査域をentity-tickingへ明示し、entity section準備完了まで検証開始を待つ | Issue #382、PR #402 | references→HG-0308 references→HG-0317 references→HG-0004 |
 | [HG-0328](nodes/HG-0328-ticktask-delay-inventory.md) | verification | 3 | 検証のTickTask delayをVerificationTickSchedulerへ置き換え、実待機と現在tick continuationを分けた | Issue #389、PR #403 | references→HG-0308 references→HG-0327 references→HG-0317 references→HG-0004 |
+| [HG-0329](nodes/HG-0329-shutdown-async-settle.md) | verification | 3 | generation claim 0だけでなく生成task・保存・queue・lightingの静穏を確認してから検証serverを止める | Issue #404、PR #405 | supersedes→HG-0317 references→HG-0328 references→HG-0308 references→HG-0004 |
 | [HG-0308](nodes/HG-0308-parallel-vs-regression.md) | implementation | 4 | VS回帰並列化とjava直接起動は完了。startup CPU半減はIssue #358の別設計 | Issue #339/#356/#358、PR #357 | references→HG-0307 references→HG-0004 |
 | [HG-0306](nodes/HG-0306-process-improvement-v1.md) | implementation | 5 | merge readiness・CI分類・handoff鮮度・closeout統合で運用負荷とレビュー証跡欠落を減らす | Issue #337 | references→HG-0305 references→HG-0303 |
 | [HG-0307](nodes/HG-0307-process-improvement-v2.md) | implementation | 5 | macOSで検証が動かなかった4層を修復しローカル回帰を実証。実装全体レビューと振り返りv2を記録 | Issue #341 | references→HG-0306 references→HG-0004 |
@@ -88,3 +88,9 @@
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
 | [HG-9001](nodes/HG-9001-state-2026-12-13.md) | archive | 9999 | 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ |  | archived_from→HG-0002 |
+
+## Superseded
+
+| ID | type | priority | summary | refs | links |
+|---|---|---:|---:|---|---|
+| [HG-0317](nodes/HG-0317-verification-shutdown-settle.md) | implementation | 3 | generation claim待ちを導入した履歴ノード。現行の停止条件はHG-0329 | Issue #356、PR #383 | references→HG-0103 |
