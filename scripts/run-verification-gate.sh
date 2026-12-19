@@ -472,7 +472,7 @@ understory_validate_vs_list startup "${startup_vs[@]}"
 understory_validate_vs_list normal "${FULL_NORMAL_VS[@]}"
 understory_validate_vs_list restart "${FULL_RESTART_VS[@]}"
 understory_validate_vs_list measurement "${FULL_MEASUREMENT_VS[@]}"
-understory_validate_vs_subset startup UNDERSTORY_NORMAL_REGRESSION_VS "${startup_vs[@]}"
+understory_validate_vs_subset startup UNDERSTORY_STARTUP_SMOKE_VS "${startup_vs[@]}"
 understory_validate_vs_subset normal UNDERSTORY_NORMAL_REGRESSION_VS "${FULL_NORMAL_VS[@]}"
 understory_validate_vs_subset restart UNDERSTORY_RESTART_REGRESSION_VS "${FULL_RESTART_VS[@]}"
 if [ "$mode" = full ]; then

@@ -35,7 +35,7 @@
 
 削減率はwall 38.3%、CPU 70.3%。pass数は5件すべて一致し、VS-03も `pass=15 fail=0` だった。raw dataは `work/audits/startup_cpu_421/`。
 
-実装レビューで、controlled flat化後もfull gateがstartup smokeをnatural通常回帰coverageの代替へ使うとVS-02/03/04/05/15の自然地形実行が消える問題を検出した。`filtered_normal` はstartup smokeを差し引かず全件実行へ修正し、同型退化をstatic selftestへ追加した。
+実装レビューで、controlled flat化後もfull gateがstartup smokeをnatural通常回帰coverageの代替へ使うとVS-02/03/04/05/15の自然地形実行が消える問題を検出した。`filtered_normal` はstartup smokeを差し引かず全件実行へ修正し、同型退化をstatic selftestへ追加した。あわせて `--startup-vs` へload-sensitive/measurement系suiteを渡すとcontrolled-flat/C1が漏れうるため、standardのstartup対象は中央登録されたstartup smoke集合のsubsetだけへ制限した。
 
 ## standard gateと同じ呼び出しの2回連続確認
 

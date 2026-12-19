@@ -105,6 +105,8 @@ def validate_gate_source(text):
         errors.append('controlled-flat startup smokeをnatural通常回帰coverageの代替へ使っています')
     if 'filtered_normal=("${normal_vs[@]}")' not in text:
         errors.append('full gateのnormal regressionが全件natural profile実行へ固定されていません')
+    if 'understory_validate_vs_subset startup UNDERSTORY_STARTUP_SMOKE_VS "${startup_vs[@]}"' not in text:
+        errors.append('standard startup smoke以外のsuiteへcontrolled-flat/C1を適用できてしまいます')
     return errors
 
 
@@ -148,7 +150,7 @@ def selftest():
         'UNDERSTORY_REGRESSION_WORLD_PROFILE は natural または controlled-flat',
         'UNDERSTORY_REGRESSION_JIT_PROFILE は default または c1',
     ])
-    valid_gate = 'run_step "startup smoke regression (${startup_vs[*]})" env UNDERSTORY_REGRESSION_WORLD_PROFILE=controlled-flat UNDERSTORY_REGRESSION_JIT_PROFILE=c1 scripts/run-vs-regression.sh "${startup_vs[@]}"\nfiltered_normal=("${normal_vs[@]}")\nrun_step "normal regression" scripts/run-vs-regression.sh "${filtered_normal[@]}"'
+    valid_gate = 'understory_validate_vs_subset startup UNDERSTORY_STARTUP_SMOKE_VS "${startup_vs[@]}"\nrun_step "startup smoke regression (${startup_vs[*]})" env UNDERSTORY_REGRESSION_WORLD_PROFILE=controlled-flat UNDERSTORY_REGRESSION_JIT_PROFILE=c1 scripts/run-vs-regression.sh "${startup_vs[@]}"\nfiltered_normal=("${normal_vs[@]}")\nrun_step "normal regression" scripts/run-vs-regression.sh "${filtered_normal[@]}"'
     cases = []
 
     def expect(name, ok, errors):
@@ -164,6 +166,7 @@ def selftest():
     expect('grass欠落', False, validate_flat_text(valid_flat.replace('{"height":1,"block":"minecraft:grass_block"}', '')))
     expect('startup smokeをnatural coverage代替へ使う', False, validate_gate_source(valid_gate + '\nfilter_out_values normal_vs filtered_normal startup_vs'))
     expect('natural通常回帰の全件固定欠落', False, validate_gate_source(valid_gate.replace('filtered_normal=("${normal_vs[@]}")\n', '')))
+    expect('startup対象subset緩和', False, validate_gate_source(valid_gate.replace('understory_validate_vs_subset startup UNDERSTORY_STARTUP_SMOKE_VS "${startup_vs[@]}"\n', '')))
 
     failed = []
     for name, expect_ok, errors in cases:
