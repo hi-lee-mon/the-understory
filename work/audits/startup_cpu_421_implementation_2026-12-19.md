@@ -63,3 +63,4 @@ VS-03の共有スポーン帰還を含め、controlled-flat/C1で2回連続fail=
 - standard gate PASS（asset再生成一致・Gradle build・公開package artifact・公開build gate・production startup smoke・production jar startup smoke・controlled-flat/C1 startup smoke 5件・VS-37再起動 `write pass=4 fail=0` / `verify pass=50 fail=0`・OSV direct 0件）
 - standard gate内のstartup smokeも5件fail=0。local default workers=4でもALL PASSだった
 - `standard --skip-fast --startup-vs vs07` はserver/build前にstatus 2で拒否（`未対応のstartup: vs07`）。measurement/load-sensitive suiteへcontrolled-flat/C1が漏れないことを確認した
+- PR #423最終build jobは4分30秒で成功。直近のstandard相当PR #420 build job 6分52秒より短いが、変更内容が違うため厳密な対照ではなく方向確認として記録する

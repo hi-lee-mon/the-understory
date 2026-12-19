@@ -46,7 +46,7 @@
 
 ## 残リスク
 
-- 計測は同一VMの暖機済みcache中心で、CI hosted runnerとは絶対値がずれる。CI時間はPR #423で確認する。
+- 計測は同一VMの暖機済みcache中心で、CI hosted runnerとは絶対値がずれる。PR #423最終build jobは4分30秒で成功した。
 - C1限定JITはタイミング依存flakeを増やしうる。増えた場合はJIT profileだけdefaultへ戻しcontrolled flat単独へ退く。
 - controlled flatはstandard startup smokeでのoverworld自然地形暴露を減らす。naturalカバレッジはfull/normal regressionが担う。
 
