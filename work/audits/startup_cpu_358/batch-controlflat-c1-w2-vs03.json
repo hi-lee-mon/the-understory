@@ -1,0 +1,164 @@
+{
+  "cpu_seconds": 33.06,
+  "exit_status": -9,
+  "found_verification_end": true,
+  "jfr": null,
+  "log": "/tmp/batch-controlflat-c1-w2-vs03.log",
+  "run_dir": "/tmp/batch-controlflat-c1-w2-vs03-run",
+  "stage_marks": [
+    {
+      "cpu_at": 2.05,
+      "cpu_delta": 2.05,
+      "stage": "modlauncher_start",
+      "wall_at": 1.597,
+      "wall_delta": 1.597
+    },
+    {
+      "cpu_at": 4.56,
+      "cpu_delta": 2.51,
+      "stage": "launch_target",
+      "wall_at": 2.709,
+      "wall_delta": 1.112
+    },
+    {
+      "cpu_at": 6.57,
+      "cpu_delta": 2.01,
+      "stage": "mixin_extras",
+      "wall_at": 3.709,
+      "wall_delta": 1.0
+    },
+    {
+      "cpu_at": 15.05,
+      "cpu_delta": 8.48,
+      "stage": "commands",
+      "wall_at": 9.971,
+      "wall_delta": 6.262
+    },
+    {
+      "cpu_at": 15.26,
+      "cpu_delta": 0.21,
+      "stage": "modloading",
+      "wall_at": 10.134,
+      "wall_delta": 0.163
+    },
+    {
+      "cpu_at": 16.29,
+      "cpu_delta": 1.03,
+      "stage": "resources",
+      "wall_at": 10.892,
+      "wall_delta": 0.758
+    },
+    {
+      "cpu_at": 17.51,
+      "cpu_delta": 1.22,
+      "stage": "world_data",
+      "wall_at": 11.426,
+      "wall_delta": 0.534
+    },
+    {
+      "cpu_at": 18.31,
+      "cpu_delta": 0.8,
+      "stage": "recipes",
+      "wall_at": 11.931,
+      "wall_delta": 0.505
+    },
+    {
+      "cpu_at": 18.64,
+      "cpu_delta": 0.33,
+      "stage": "content",
+      "wall_at": 12.204,
+      "wall_delta": 0.273
+    },
+    {
+      "cpu_at": 20.05,
+      "cpu_delta": 1.41,
+      "stage": "server_start",
+      "wall_at": 13.184,
+      "wall_delta": 0.98
+    },
+    {
+      "cpu_at": 20.23,
+      "cpu_delta": 0.18,
+      "stage": "prepare_level",
+      "wall_at": 13.346,
+      "wall_delta": 0.162
+    },
+    {
+      "cpu_at": 21.21,
+      "cpu_delta": 0.98,
+      "stage": "prepare_region",
+      "wall_at": 13.889,
+      "wall_delta": 0.543
+    },
+    {
+      "cpu_at": 21.57,
+      "cpu_delta": 0.36,
+      "stage": "done",
+      "wall_at": 14.054,
+      "wall_delta": 0.165
+    },
+    {
+      "cpu_at": 21.64,
+      "cpu_delta": 0.07,
+      "stage": "verification_first",
+      "wall_at": 14.112,
+      "wall_delta": 0.058
+    },
+    {
+      "cpu_at": 33.03,
+      "cpu_delta": 11.39,
+      "stage": "verification_end",
+      "wall_at": 19.014,
+      "wall_delta": 4.902
+    }
+  ],
+  "thread_cpu_seconds": {
+    "C1 CompilerThre": 3.57,
+    "ForkJoinPool.co": 0.31,
+    "G1 Conc#0": 0.78,
+    "G1 Conc#1": 0.79,
+    "G1 Refine#0": 0.02,
+    "G1 Service": 0.02,
+    "GC Thread#0": 0.28,
+    "GC Thread#1": 0.26,
+    "GC Thread#2": 0.26,
+    "GC Thread#3": 0.26,
+    "GC Thread#4": 0.25,
+    "GC Thread#5": 0.27,
+    "GC Thread#6": 0.21,
+    "GC Thread#7": 0.26,
+    "IO-Worker-1": 0.18,
+    "IO-Worker-2": 0.09,
+    "IO-Worker-3": 0.03,
+    "IO-Worker-4": 0.11,
+    "IO-Worker-5": 0.12,
+    "IO-Worker-7": 0.02,
+    "IO-Worker-8": 0.01,
+    "IOWorker-chunk": 0.07,
+    "NeoForge Versio": 0.04,
+    "Server thread": 1.31,
+    "Service Thread": 0.07,
+    "VM Thread": 0.05,
+    "Worker-Main-1": 0.66,
+    "Worker-Main-2": 0.63,
+    "Worker-Main-3": 0.99,
+    "Worker-Main-4": 0.63,
+    "Worker-Main-5": 0.72,
+    "Worker-Main-6": 0.47,
+    "Worker-Main-7": 0.64,
+    "Yggdrasil Key F": 0.14,
+    "background-scan": 2.58,
+    "init_biomes": 0.23,
+    "java": 10.33,
+    "light": 0.02,
+    "modloading-sync": 0.24,
+    "modloading-work": 0.57,
+    "sorter": 0.03,
+    "wgen_fill_noise": 2.21,
+    "worldgen": 2.33
+  },
+  "thread_cpu_total_seconds": 33.06,
+  "verify": "vs03",
+  "wall_seconds": 19.018,
+  "world_template": null
+}
