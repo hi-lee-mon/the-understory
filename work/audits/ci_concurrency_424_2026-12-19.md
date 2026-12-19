@@ -27,6 +27,7 @@
 2. `closed` 実行を止めるだけでは、本当にmainをcancelした原因がconcurrency衝突だった場合に残る。event名をgroupへ入れ、main pushではcancel-in-progressを無効化した。
 3. 原因を一度のcancelled runから断定できないため、workflow先頭へevent/ref/run id/attempt/concurrency groupの診断ログを追加した。次回はAPI推論ではなくrunログで切り分けられる。
 4. checkerはconcurrency境界と診断ログだけを見る形へ絞り、誤ったtrigger固定を残さない。
+5. 診断stepが存在だけではCheckout後ろへ移りうるため、先頭stepであることまでlintへ入れた。
 
 ### 残る限界
 
@@ -36,6 +37,6 @@
 ## 検証
 
 - `python3 scripts/check_workflow_ci_concurrency.py check` PASS
-- `python3 scripts/check_workflow_ci_concurrency.py selftest` PASS（event未分離・main cancellation復帰・cancel境界欠落・診断step/ref欠落を検出）
+- `python3 scripts/check_workflow_ci_concurrency.py selftest` PASS（event未分離・main cancellation復帰・cancel境界欠落・診断step/ref欠落・診断step順序退化を検出）
 - fast gate PASS、standard gate PASS。ただしstandardはtrigger初版を含む状態でも実行したため、最終修正後はfast/CIで再確認する
 - PR CIはPR作成後に記録する

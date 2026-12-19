@@ -17,13 +17,18 @@ def validate_workflow_text(text):
         errors.append('main pushでcancel-in-progressを無効化する境界がありません')
     if '  cancel-in-progress: true' in text:
         errors.append('main pushもcancelする無条件cancel-in-progressへ戻っています')
+    step_name = '      - name: Log workflow concurrency context'
     for needle in [
-        '      - name: Log workflow concurrency context',
+        step_name,
         'workflow event=${{ github.event_name }} ref=${{ github.ref }} run_id=${{ github.run_id }} attempt=${{ github.run_attempt }}',
         'concurrency group=build-security-${{ github.event_name }}-${{ github.ref }}',
     ]:
         if needle not in text:
             errors.append(f'workflow concurrency診断ログがありません: {needle}')
+    step_index = text.find(step_name)
+    checkout_index = text.find('      - name: Checkout')
+    if step_index >= 0 and checkout_index >= 0 and step_index > checkout_index:
+        errors.append('workflow concurrency診断ログがCheckoutより後ろにあります')
     return errors
 
 
@@ -48,6 +53,8 @@ def selftest():
         '        run: |',
         '          echo "workflow event=${{ github.event_name }} ref=${{ github.ref }} run_id=${{ github.run_id }} attempt=${{ github.run_attempt }}"',
         '          echo "concurrency group=build-security-${{ github.event_name }}-${{ github.ref }}"',
+        '',
+        '      - name: Checkout',
     ])
     cases = []
 
@@ -65,6 +72,8 @@ def selftest():
     expect('診断step欠落', False, validate_workflow_text(no_log))
     no_ref = valid.replace(' ref=${{ github.ref }}', '')
     expect('診断ref欠落', False, validate_workflow_text(no_ref))
+    reordered = valid.replace('      - name: Log workflow concurrency context\n        shell: bash\n        run: |\n          echo "workflow event=${{ github.event_name }} ref=${{ github.ref }} run_id=${{ github.run_id }} attempt=${{ github.run_attempt }}"\n          echo "concurrency group=build-security-${{ github.event_name }}-${{ github.ref }}"\n\n      - name: Checkout', '      - name: Checkout\n      - name: Log workflow concurrency context\n        shell: bash\n        run: |\n          echo "workflow event=${{ github.event_name }} ref=${{ github.ref }} run_id=${{ github.run_id }} attempt=${{ github.run_attempt }}"\n          echo "concurrency group=build-security-${{ github.event_name }}-${{ github.ref }}"')
+    expect('診断step順序退化', False, validate_workflow_text(reordered))
 
     failed = []
     for name, expect_ok, errors in cases:
