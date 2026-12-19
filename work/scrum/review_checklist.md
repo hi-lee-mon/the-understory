@@ -303,6 +303,7 @@
 - [ ] **D240 防ぐべき型：if経由checkerでの失敗status掩蔽**：fast gateのcheckerを`if "$@"`で呼ぶとset -eが効かず、途中の`git diff --check`やloop内の`bash -n`失敗後も後続commandのstatusで0を返しうる型。checkerは`failed=0; cmd || failed=1`で集約し、最後に`[ "$failed" -eq 0 ]`を返すか。positive/negative fixtureでfail伝播を確認する（既出事例：#419実装レビューでgit whitespace checkerがCRLF対応後も行末空白を通し、shell syntax checkerでもloop途中の失敗が隠れうることを検出）
 - [ ] **D241 防ぐべき型：一時repo fixtureへのCI env持ち込み**：selftestで一時git repo/worktreeを作るとき、outer CI専用env（base ref・token path・output path）が漏れて存在しないrefや別repo状態を見る型。fixture内では対象envをunset/固定し、CI相当envをouterへ立てた再現でもpositive/negativeを確認するか（既出事例：#419 CIでUNDERSTORY_DIFF_BASEがwhitespace fixtureの一時repoへ漏れ、positive CRLF fixtureがfailした）
 - [ ] **D242 防ぐべき型：環境特化smokeを通常coverageの代替にする**：world/JIT/profileを変えた高速smokeは、同じsuite名でもdefault環境の回帰coverageと同じではない。重複除外でnatural/default実行を消さず、profileがload-sensitive/measurement系へ漏れる選択経路も副作用前に閉じるか（既出事例：#421実装レビューで、controlled-flat startup smokeがVS-02/03/04/05/15の自然地形coverageをfull gateから消し、`--startup-vs`経由でC1が非対象suiteへ漏れうることを検出）
+- [ ] **D243 防ぐべき型：案内索引の dangling reference**：運用索引やhandoff案内へTODO/資料pathを載せたのに、本体がmerge targetへ無く別branchだけに残る型。path単体で再開できる運用では、merge target上の参照存在・索引漏れ・完了statusをlintし、branch限定資料はその旨を入口へ明記する（既出事例：#434起票時に#399のx-high TODOがmainへ無く索引だけ参照していた）
 
 ## E. 受入れ条件の質
 
@@ -653,6 +654,7 @@
 | D240 if経由checkerでの失敗status掩蔽 | #419実装レビューで検出した、`if "$@"`経由ではset -eが効かずchecker途中の失敗が後続command statusで0へ化ける型。`failed`集約と最終status返却へ直し、positive/negative fixtureでfail伝播を確認する | 2026-12-19 |
 | D241 一時repo fixtureへのCI env持ち込み | #419 CIで検出した、selftestの一時git repoへouter CI専用envが漏れて存在しないrefを見る型。fixture内でenvをunset/固定し、CI相当env付きでpositive/negativeを再現する | 2026-12-19 |
 | D242 環境特化smokeを通常coverageの代替にする | #421実装レビューで検出した、profileを変えた高速smokeを同suite名だけで通常回帰coverageとみなし、natural/default実行を重複除外で消す型。profile境界とfull/normal regressionのdefault実行を機械固定する | 2026-12-19 |
+| D243 案内索引のdangling reference | #434起票時に検出した、運用索引が参照するx-high TODO本体がmainへ無く別branchだけに残り、pathを渡すだけの再開運用が壊れる型。merge target上の参照存在・索引漏れ・完了statusをlintする | 2026-12-19 |
 | E43 static lintだけのruntime登録境界確認 | #415実装レビューで検出した、network payloadやlistener登録をsource lintだけで固定し、登録APIの意味・version・positive/negativeの実配線ずれを取りこぼす型。登録境界はruntime registryまたはmock connectionで登録有無とversionを観測する | 2026-12-19 |
 | E44 配布境界外catalogの無条件読込 | #415全件通常回帰で検出した、公開buildでreloadされないmeasurement catalogを無条件に読む検証が、意図した配布境界をfeature欠陥と誤認する型。runtime登録の有無とデータ内容を分け、negativeでは未読込・positiveでは内容を確認する | 2026-12-19 |
 | E45 cell/矩形判定の空振り座標確認 | #428実装レビューで検出した、cell中心基準の初期clear矩形が中心0件で実効なしになり、検証もactive外cellのdensity 0をclearedと読む型。実データの中心ヒットをlintし、検証座標はactive cellの保存bit/同期値へ固定する | 2026-12-19 |

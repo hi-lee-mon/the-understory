@@ -189,6 +189,8 @@ run_fast() {
   run_check "review context selftest" python3 scripts/review_context.py --selftest
   run_check "review checklist sync" python3 scripts/check_review_checklist_sync.py check
   run_check "review checklist sync selftest" python3 scripts/check_review_checklist_sync.py selftest
+  run_check "x-high design todo catalog" python3 scripts/check_xhigh_design_todos.py check
+  run_check "x-high design todo selftest" python3 scripts/check_xhigh_design_todos.py selftest
   run_check "process metrics selftest" python3 scripts/process_metrics.py --selftest
   run_check "save schema inventory" python3 scripts/check_save_schema.py check
   run_check "discard statistics catalog" python3 scripts/check_discard_statistics.py check
