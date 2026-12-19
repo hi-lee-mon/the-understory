@@ -77,8 +77,11 @@ scripts/run-vs40-measurement-gameplay.sh: PASS（pass=26 fail=0 / privacy PASS /
 python3 scripts/check_measurement_foreign_scan.py check: PASS
 python3 scripts/check_measurement_foreign_scan.py selftest: PASS
 python3 scripts/check_review_checklist_sync.py check/selftest: PASS
+scripts/run-vs-regression.sh vs29: PASS（pass=67 fail=0）
+scripts/run-vs40-restart-regression.sh: PASS（write pass=26 fail=0 / verify pass=8 fail=0）
+scripts/run-vs41-discovery-measurement.sh: PASS（pass=15 fail=0）
 scripts/run-verification-gate.sh fast: PASS
-scripts/run-verification-gate.sh standard: 実行中
+scripts/run-verification-gate.sh standard: PASS
 ```
 
 save schema・measurement contract・content registryの形状は変更しない。runtime gameplayの生成/接触ルールも変更せず、measurement foreign discoveryの走査方法だけを変えるため、全件通常/再起動回帰は必須対象ではないと判断する。代わりにVS-40・pure unit test・standard gateのstartup/再起動smokeを使う。
