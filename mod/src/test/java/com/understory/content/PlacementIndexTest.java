@@ -40,9 +40,21 @@ class PlacementIndexTest {
     void horizontalAreaIncludesEveryChunkCrossedByTheBounds() {
         PlacementIndex index = PlacementIndex.build(placements(), Map.of());
 
-        assertTrue(ids(index.inAreaHorizontally("understory:the_understory", -20, -20, 15, 15))
-                .containsAll(List.of("understory:paper", "understory:chest")));
+        assertEquals(List.of("understory:chest", "understory:paper"),
+                ids(index.inAreaHorizontally("understory:the_understory", -20, -20, 15, 15)));
         assertEquals(List.of("understory:chest"), ids(index.nearHorizontally("understory:the_understory", -17, -17, 0)));
+    }
+
+    @Test
+    void dimensionKeysDoNotLeakAcrossDimensions() {
+        Map<ResourceLocation, PlacementDefinition> input = placements();
+        input.put(ResourceLocation.parse("understory:overworld_paper"), placementAt(
+                "minecraft:overworld", -1, 64, 3, "salvage_object", "minecraft:paper", Optional.of("paper-subject")));
+        PlacementIndex index = PlacementIndex.build(input, Map.of());
+
+        assertEquals(List.of("understory:overworld_paper"), ids(index.inChunk("minecraft:overworld", -1, 0)));
+        assertEquals(List.of("understory:paper"), ids(index.inChunk("understory:the_understory", -1, 0)));
+        assertEquals(List.of("understory:overworld_paper"), ids(index.ofTypeAndSubject("minecraft:overworld", "salvage_object", "paper-subject")));
     }
 
     @Test
@@ -74,16 +86,16 @@ class PlacementIndexTest {
 
     private static Map<ResourceLocation, PlacementDefinition> placements() {
         Map<ResourceLocation, PlacementDefinition> result = new HashMap<>();
-        result.put(ResourceLocation.parse("understory:paper"), placementAt(-1, 64, 3, "salvage_object", "minecraft:paper", Optional.of("paper-subject")));
-        result.put(ResourceLocation.parse("understory:shared"), placementAt(31, 64, 3, "salvage_object", "minecraft:book", Optional.empty()));
-        result.put(ResourceLocation.parse("understory:chest"), placementAt(-17, 64, -17, "loot_chest", "minecraft:chest", Optional.empty()));
+        result.put(ResourceLocation.parse("understory:paper"), placementAt("understory:the_understory", -1, 64, 3, "salvage_object", "minecraft:paper", Optional.of("paper-subject")));
+        result.put(ResourceLocation.parse("understory:shared"), placementAt("understory:the_understory", 31, 64, 3, "salvage_object", "minecraft:book", Optional.empty()));
+        result.put(ResourceLocation.parse("understory:chest"), placementAt("understory:the_understory", -17, 64, -17, "loot_chest", "minecraft:chest", Optional.empty()));
         return result;
     }
 
-    private static PlacementDefinition placementAt(int x, int y, int z, String type, String itemId, Optional<String> subject) {
+    private static PlacementDefinition placementAt(String dimension, int x, int y, int z, String type, String itemId, Optional<String> subject) {
         return new PlacementDefinition(
                 type,
-                "understory:the_understory",
+                dimension,
                 Optional.of(new Position(x, y, z)),
                 Optional.empty(),
                 itemId,
