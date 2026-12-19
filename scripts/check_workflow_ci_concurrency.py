@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """build-security workflowのtrigger/concurrency境界を静的に固定する。"""
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_PATH = ROOT / '.github/workflows/build-security.yml'
-EXPECTED_PR_TYPES = 'types: [opened, reopened, synchronize, ready_for_review]'
+EXPECTED_TYPES = ['opened', 'reopened', 'synchronize', 'ready_for_review']
+EXPECTED_PR_TYPES = 'types: [' + ', '.join(EXPECTED_TYPES) + ']'
 EXPECTED_GROUP = '  group: build-security-${{ github.event_name }}-${{ github.ref }}'
 EXPECTED_CANCEL = "  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}"
 
@@ -26,13 +28,40 @@ def pull_request_entries(text):
     return entries
 
 
+def parse_pull_request_types(entries):
+    if entries is None:
+        return None, 'pull_request triggerがありません'
+    if not entries:
+        return None, 'pull_request triggerのtypesがありません'
+    inline = re.fullmatch(r'types:\s*\[(.*)\]', entries[0])
+    if inline:
+        if len(entries) != 1:
+            return None, 'pull_request triggerへtypes以外の項目があります'
+        values = [value.strip() for value in inline.group(1).split(',') if value.strip()]
+        return set(values), None
+    if entries[0] != 'types:':
+        return None, 'pull_request triggerの最初の項目がtypesではありません'
+    values = []
+    extras = []
+    for entry in entries[1:]:
+        if entry.startswith('- '):
+            values.append(entry[2:].strip())
+        else:
+            extras.append(entry)
+    if extras:
+        return None, 'pull_request triggerへtypes以外の項目があります'
+    return set(values), None
+
+
 def validate_workflow_text(text):
     errors = []
-    entries = pull_request_entries(text)
-    if entries != [EXPECTED_PR_TYPES]:
+    if text.splitlines().count('  pull_request:') != 1:
+        errors.append('pull_request triggerが1件ではありません')
+    values, parse_error = parse_pull_request_types(pull_request_entries(text))
+    if parse_error:
+        errors.append(parse_error)
+    elif values != set(EXPECTED_TYPES):
         errors.append('pull_request triggerがopened/reopened/synchronize/ready_for_reviewだけへ限定されていません')
-    elif 'closed' in entries[0]:
-        errors.append('pull_request triggerへclosedが復帰しています')
     if EXPECTED_GROUP not in text:
         errors.append('concurrency groupへevent名が入っていません')
     if EXPECTED_CANCEL not in text:
@@ -81,6 +110,12 @@ def selftest():
     expect('main cancellation復帰', False, validate_workflow_text(cancel_true))
     no_cancel = valid.replace(EXPECTED_CANCEL, '')
     expect('cancel境界欠落', False, validate_workflow_text(no_cancel))
+    multiline = valid.replace('    ' + EXPECTED_PR_TYPES, '    types:\n' + '\n'.join('      - ' + value for value in EXPECTED_TYPES))
+    expect('multiline types正常fixture', True, validate_workflow_text(multiline))
+    reordered = valid.replace(EXPECTED_PR_TYPES, 'types: [synchronize, opened, ready_for_review, reopened]')
+    expect('inline順序違い正常fixture', True, validate_workflow_text(reordered))
+    extra_key = valid.replace('    ' + EXPECTED_PR_TYPES, '    ' + EXPECTED_PR_TYPES + '\n    branches: [main]')
+    expect('pull_request余分項目', False, validate_workflow_text(extra_key))
 
     failed = []
     for name, expect_ok, errors in cases:
