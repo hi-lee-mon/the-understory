@@ -62,6 +62,7 @@ import java.util.UUID;
 public final class MeasurementGameplayService {
     private static final Map<UUID, String> PENDING_RESPAWN_POINTS = new HashMap<>();
     private static final Map<UUID, Set<String>> PRIMED_FOREIGN_SITES = new HashMap<>();
+    private static final Map<UUID, Long> PRIMED_FOREIGN_STRUCTURE_VERSIONS = new HashMap<>();
     private static final Map<UUID, Map<String, Integer>> ANCHOR_DWELL_TICKS = new HashMap<>();
     private static final Map<UUID, Integer> FIRST_VIEW_DWELL_TICKS = new HashMap<>();
     private static final Set<UUID> FIRST_VIEW_MOMENT_RETRY = new HashSet<>();
@@ -961,6 +962,7 @@ public final class MeasurementGameplayService {
     public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             PRIMED_FOREIGN_SITES.remove(player.getUUID());
+            PRIMED_FOREIGN_STRUCTURE_VERSIONS.remove(player.getUUID());
             PENDING_RESPAWN_POINTS.remove(player.getUUID());
             ANCHOR_DWELL_TICKS.remove(player.getUUID());
             FIRST_VIEW_DWELL_TICKS.remove(player.getUUID());
@@ -971,6 +973,7 @@ public final class MeasurementGameplayService {
 
     public static void onServerStopped(ServerStoppedEvent event) {
         PRIMED_FOREIGN_SITES.clear();
+        PRIMED_FOREIGN_STRUCTURE_VERSIONS.clear();
         PENDING_RESPAWN_POINTS.clear();
         ANCHOR_DWELL_TICKS.clear();
         FIRST_VIEW_DWELL_TICKS.clear();
@@ -1030,6 +1033,7 @@ public final class MeasurementGameplayService {
         PlayerMeasurementState state = player.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get());
         PlayerMeasurementState next = state;
         Set<String> primed = PRIMED_FOREIGN_SITES.computeIfAbsent(player.getUUID(), key -> new HashSet<>());
+        primeVisibleForeignSites(player, worldData, primed);
         boolean dirty = false;
         for (ForeignWorldData.ForeignSite site : worldData.foreignSitesNear(player.blockPosition(), 48.0D)) {
             if (!site.isForeign() || state.foreignDiscoveries().contains(site.id) || !visibleTo(player, site)) {
@@ -1057,6 +1061,24 @@ public final class MeasurementGameplayService {
         if (dirty) {
             player.setData(UnderstoryAttachments.PLAYER_MEASUREMENT.get(), next);
         }
+    }
+
+    /**
+     * 既存実装と同じく、site台帳へ変更があった世代だけvisible siteをprimeする。
+     * 毎tickの全件scanは避けつつ、生成済みsiteへ近づいた時の1tick遅れを作らない。
+     */
+    private static void primeVisibleForeignSites(ServerPlayer player, ForeignWorldData worldData, Set<String> primed) {
+        long structureVersion = worldData.siteStructureVersion();
+        Long primedVersion = PRIMED_FOREIGN_STRUCTURE_VERSIONS.get(player.getUUID());
+        if (primedVersion != null && primedVersion == structureVersion) {
+            return;
+        }
+        for (ForeignWorldData.ForeignSite site : worldData.sites().values()) {
+            if (site.isForeign() && visibleTo(player, site)) {
+                primed.add(site.id);
+            }
+        }
+        PRIMED_FOREIGN_STRUCTURE_VERSIONS.put(player.getUUID(), structureVersion);
     }
 
     /** anchor proximity行だけを評価する。位置通過型以外の確定点はdomain hook側へ残す。 */

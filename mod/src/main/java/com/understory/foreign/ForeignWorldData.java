@@ -184,6 +184,11 @@ public class ForeignWorldData extends SavedData {
         return Optional.ofNullable(sites.get(id));
     }
 
+    /** site台帳の追加・削除・復元をまたぐ変更世代。measurementのprime cacheだけが使う。 */
+    public long siteStructureVersion() {
+        return structureVersion;
+    }
+
     public ForeignSite putSite(String id, String kind, BlockPos center, int radius, int variant, UUID owner) {
         return putSite(id, kind, center, radius, variant, owner, GENERATION_RUNTIME_IMMEDIATE);
     }

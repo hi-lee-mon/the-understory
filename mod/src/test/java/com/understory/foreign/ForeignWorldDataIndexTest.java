@@ -53,6 +53,21 @@ class ForeignWorldDataIndexTest {
     }
 
     @Test
+    void structureVersionChangesOnlyWhenMembershipIsRestoredOrChanged() {
+        ForeignWorldData data = ForeignWorldData.create();
+        long initial = data.siteStructureVersion();
+
+        data.putSite("target", ForeignWorldData.KIND_FOREIGN, new BlockPos(10, 70, 0), 8, 0, null);
+        long added = data.siteStructureVersion();
+        data.removeSite("missing");
+        assertTrue(added > initial);
+        assertEquals(added, data.siteStructureVersion());
+
+        data.removeSite("target");
+        assertTrue(data.siteStructureVersion() > added);
+    }
+
+    @Test
     void edgeLandIsNotAForeignCandidate() {
         ForeignWorldData data = ForeignWorldData.create();
         data.putSite("edge", ForeignWorldData.KIND_EDGE_LAND, new BlockPos(10, 70, 0), 8, 0, null);
