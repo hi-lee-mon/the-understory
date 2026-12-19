@@ -17,7 +17,8 @@ MANIFEST = ROOT / "work/assets/generated_asset_manifest.json"
 ASSET_ROOT_REL = "mod/src/main/resources/assets/understory"
 LICENSE = "project-original-generated"
 PROVENANCE = "procedural-generation-no-external-assets"
-ENTRY_KEYS = {"id", "generator", "kind", "license", "provenance", "rights_note", "outputs"}
+AUTHOR = "the-understory-project"
+ENTRY_KEYS = {"id", "generator", "kind", "license", "provenance", "author", "rights_note", "outputs"}
 TOP_LEVEL_KEYS = {"schema_version", "asset_root", "entries"}
 KINDS = {"audio", "entity", "item", "ui", "compass"}
 GENERATOR_TIMEOUT_SECONDS = 300
@@ -94,6 +95,8 @@ def validate_manifest_data(data: object, repo_root: Path = ROOT) -> list[str]:
             violations.append(f"{label}.licenseは{LICENSE}である必要があります")
         if entry.get("provenance") != PROVENANCE:
             violations.append(f"{label}.provenanceは{PROVENANCE}である必要があります")
+        if entry.get("author") != AUTHOR:
+            violations.append(f"{label}.authorは{AUTHOR}である必要があります")
         if not isinstance(entry.get("rights_note"), str) or not entry.get("rights_note"):
             violations.append(f"{label}.rights_noteは空でない文字列である必要があります")
         outputs = entry.get("outputs")
@@ -224,6 +227,7 @@ def selftest() -> int:
                 "kind": "audio",
                 "license": LICENSE,
                 "provenance": PROVENANCE,
+                "author": AUTHOR,
                 "rights_note": "fixture",
                 "outputs": ["sounds/a.ogg"],
             }],
@@ -262,6 +266,10 @@ def selftest() -> int:
         bad_generator["entries"][0]["generator"] = "scripts/generate_../fake.py"
         if not any("scripts/generate_*.py形式" in row for row in validate_manifest_data(bad_generator, fixture_root)):
             failures.append("不正なgenerator pathを検出できません")
+        wrong_author = json.loads(json.dumps(valid))
+        wrong_author["entries"][0]["author"] = "external-unknown"
+        if not any("authorは" in row for row in validate_manifest_data(wrong_author, fixture_root)):
+            failures.append("不正なauthorを検出できません")
 
         entry = valid["entries"][0]
         generated_root = fixture_root / "generated"
