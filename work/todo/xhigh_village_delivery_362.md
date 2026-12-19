@@ -174,7 +174,8 @@ Issue #362の設計を、実装へ移せる精度まで完成させる。対象�
   python3 scripts/handoff_graph.py generate
   python3 scripts/handoff_graph.py check
   python3 scripts/handoff_graph.py selftest
-  python3 scripts/check_audio_assets.py
+  python3 scripts/check_audio_assets.py check
+  python3 scripts/check_audio_assets.py selftest
   python3 scripts/check_content_definitions.py selftest
   scripts/run-verification-gate.sh fast
   ```
