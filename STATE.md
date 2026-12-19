@@ -40,6 +40,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0336](work/handoff/nodes/HG-0336-dependency-update-verification.md) ModDev 2.0.150とGradle 9.9.4を採用し、dependency verification metadataのclean再生成・Gradle本体checksum固定・fast gateの失敗伝播を固定する（Issue #419、PR #420）
 - [HG-0335](work/handoff/nodes/HG-0335-measurement-registration-boundary.md) measurement実装class同梱を現行アルファ期の正式判断とし、公開buildではlistener/network/client登録を持たない hardened inclusion を固定する（Issue #415、PR #418）
 - [HG-0334](work/handoff/nodes/HG-0334-verification-harness-separation.md) 公開jarからverify classと検証専用contentを外し、built jarだけの起動smokeとabsence lintで製品分離を固定する（Issue #413、PR #414）
 - [HG-0333](work/handoff/nodes/HG-0333-release-package-metadata.md) 公開jarの版数・命名・mods metadata・LICENSE/第三者表記を正典へ揃え、build済みjar検査をfast/standard gateへ接続する（Issue #411、PR #412）
@@ -49,7 +50,6 @@
 - [HG-0329](work/handoff/nodes/HG-0329-shutdown-async-settle.md) generation claim 0だけでなく生成task・保存・queue・lightingの静穏を確認してから検証serverを止める（Issue #404、PR #405）
 - [HG-0328](work/handoff/nodes/HG-0328-ticktask-delay-inventory.md) 検証のTickTask delayをVerificationTickSchedulerへ置き換え、実待機と現在tick continuationを分けた（Issue #389、PR #403）
 - [HG-0327](work/handoff/nodes/HG-0327-vs22-village-entity-section-wait.md) VS-22は村lifecycle監査域をentity-tickingへ明示し、entity section準備完了まで検証開始を待つ（Issue #382、PR #402）
-- [HG-0325](work/handoff/nodes/HG-0325-chapter2-final-polish.md) C2-09完了。Chapter2 canonical音と港ambient、measurement trigger/scene、VS-60統合検証を実装し、第2章垂直スライス実装列を完了した（Issue #400、PR #401）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ

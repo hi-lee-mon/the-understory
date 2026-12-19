@@ -295,11 +295,13 @@
 - [ ] **D232 防ぐべき型：字幕正本の言語別片側検査**：正典字幕名をjaだけ機械照合し、実装済みen key欠落を「揃っている」と読み違えうる型。多言語assetの受入では正典文言照合とfallback用key存在を分け、scope内の全対象へlintを効かせる（既出事例：#400実装レビュー）
 - [ ] **D233 防ぐべき型：shutdown settle中のgameplay時間進行**：検証終了後のchunk settle待ちがgameplay tickを延長し、restart fixtureのencounter stateを進める型。検証停止を遅らせる変更はgameplay server/player tickを凍結し、restart stateが終了時点からずれないことを検証する（既出事例：#404実装レビュー）
 - [ ] **D234 速いtest層はcache/launcher込みで実実行されているか**：`test` taskの存在や1回のPASSだけでなく、up-to-date/build cacheでskipされたり、MDG/FML bootstrap経由でserver級起動へ戻ったりしていないか。高速層は連続実行でtest eventが毎回出ること、個別timeout、server/client/bootstrap禁止lintで実実行と速度を検証するか（既出事例：#340実装レビューで、cache/up-to-dateによりtestが実走しない可能性とGameTest系bootstrap混入を検出）
-- [ ] **D235 dependency verificationはclean解決の全artifactを押さえているか**：新規依存でjar/moduleだけをmetadataへ入れ、BOMやmodule利用時もrepositoryが解決するpomを落としていないか。local cache済みの成功だけでなく、clean GRADLE_USER_HOMEまたはCI相当の解決で確認するか（既出事例：#340 CIでjunit-bom pomがNeoForged Releases解決だけ不足し、local成功後にbuildが落ちた）
+- [ ] **D235 dependency verificationはclean解決の全artifactを押さえているか**：新規依存でjar/moduleだけをmetadataへ入れ、BOMやmodule利用時もrepositoryが解決するpom/moduleを落としていないか。local cache済みの成功だけでなく、毎回新規なclean GRADLE_USER_HOMEまたはCI相当の解決で確認するか。検証失敗後のhomeを再利用すると、失敗artifactがcacheへ残りwrite modeでもsha256へ載らないことがある（既出事例：#340 CIでjunit-bom pom不足／#419でjunit-bom module不足）
 - [ ] **D236 checklist本文と更新記録を片側だけ更新していないか**：新しい指摘型や項目改訂を `## 更新記録` だけへ足し、review_contextが読む `- [ ]` 本文へ落としていないか。逆に本文だけへ足して由来と追加日を残さない形も同じ欠陥。新規IDは両方へ同時に登録し、sync lintの双方向一致で確認するか（既出事例：#406でD147以降79件が更新記録だけに残り、review_contextへ出ない再発を検出）
 - [ ] **D237 防ぐべき型：binary container正規化のchecksum算法取り違え**：Ogg/PNG/ZIPなどbinary containerをdeterministic化するとき、一般のzlib CRCや汎用hashをformat固有checksumと思い込み、readerでは読めるが仕様外のbytesをcommitする型。正規化はformat仕様のCRC実装が既存fileと一致することを確認し、decode/reader検証とbyte一致の両方を見るか（既出事例：#409実装レビューでOgg page CRCへzlib.crc32を使うprototypeの誤りを検出）
 - [ ] **D238 防ぐべき型：生成入力兼出力の自己再確認**：generatorが生成済みoutputをinputとして読むと、生成algorithmが退化してもproductionに残る正しい出力を写すだけで再生成一致へ合格しうる型。geo/modelのようにhand-authored部分を含むassetはsource inputを分離し、生成fieldを除いた正本から再生成するか（既出事例：#409実装レビューでgeo JSONとedge_compass.jsonが入力兼出力だった）
 - [ ] **D239 防ぐべき型：byte再現性のtoolchain浮動**：`ubuntu-latest`や未pinのsystem encoder/pip依存へ任せると、同じsourceでもCI/localで生成byteが変わる型。byte一致を要求する生成物はOS/encoder/Python packageのversionとhashをpinし、不一致は再生成前にfailするか（既出事例：#409実装レビューでCIへffmpeg/numpy/scipy/Pillowの用意がなかった）
+- [ ] **D240 防ぐべき型：if経由checkerでの失敗status掩蔽**：fast gateのcheckerを`if "$@"`で呼ぶとset -eが効かず、途中の`git diff --check`やloop内の`bash -n`失敗後も後続commandのstatusで0を返しうる型。checkerは`failed=0; cmd || failed=1`で集約し、最後に`[ "$failed" -eq 0 ]`を返すか。positive/negative fixtureでfail伝播を確認する（既出事例：#419実装レビューでgit whitespace checkerがCRLF対応後も行末空白を通し、shell syntax checkerでもloop途中の失敗が隠れうることを検出）
+- [ ] **D241 防ぐべき型：一時repo fixtureへのCI env持ち込み**：selftestで一時git repo/worktreeを作るとき、outer CI専用env（base ref・token path・output path）が漏れて存在しないrefや別repo状態を見る型。fixture内では対象envをunset/固定し、CI相当envをouterへ立てた再現でもpositive/negativeを確認するか（既出事例：#419 CIでUNDERSTORY_DIFF_BASEがwhitespace fixtureの一時repoへ漏れ、positive CRLF fixtureがfailした）
 
 ## E. 受入れ条件の質
 
@@ -641,10 +643,12 @@
 | D232 字幕正本の言語別片側検査 | #400実装レビューで検出した、正典字幕名をjaだけ機械照合し、実装済みen key欠落を「揃っている」と読み違えうる型。多言語assetの受入では正典文言照合とfallback用key存在を分け、scope内の全対象へlintを効かせる | 2026-12-19 |
 | D233 shutdown settle中のgameplay時間進行 | #404実装レビューで検出した、検証終了後のchunk settle待ちがgameplay tickを延長し、restart fixtureのencounter stateを進める型。検証停止を遅らせる変更はgameplay server/player tickを凍結し、restart stateが終了時点からずれないことを検証する | 2026-12-19 |
 | D234 速いtest層のcache/launcher skip | #340実装レビューで検出した、test taskがあってもcache/up-to-dateで実走しなかったり、GameTest/FML bootstrap寄りのlauncherで高速層がserver級起動へ戻る型。連続実行・timeout・禁止依存lintで確認する | 2026-12-19 |
-| D235 dependency verificationのclean解決漏れ | #340 CIで検出した、jar/moduleだけをmetadataへ入れてBOM/module利用時のpomを落とし、local成功後もfresh解決でbuildが落ちる型。clean GRADLE_USER_HOMEまたはCI相当で確認する | 2026-12-19 |
+| D235 dependency verificationのclean解決漏れ | #340 CIで検出した、jar/moduleだけをmetadataへ入れてBOM/module利用時のpom/moduleを落とし、local成功後もfresh解決でbuildが落ちる型。#419では検証失敗後のGRADLE_USER_HOME再利用で失敗artifactがcacheへ残り、write modeでもsha256へ載らないことを確認した。毎回新規なclean GRADLE_USER_HOMEまたはCI相当で確認する | 2026-12-19 |
 | D236 checklist本文/更新記録の片側登録 | #406実装で検出した、新規項目を更新記録だけまたはcheckbox本文だけへ追加し、review_context抽出と履歴がずれる型。新規IDは両方へ同時に登録しsync lintで双方向一致を確認する | 2026-12-19 |
 | D237 binary container正規化のchecksum算法取り違え | #409実装レビューで検出した、Ogg/PNG/ZIPなどbinary containerのdeterministic化で一般のzlib CRCや汎用hashをformat固有checksumと思い込み、readerでは読めるが仕様外bytesをcommitしうる型。既存fileとのCRC一致・decode/reader検証・byte一致を確認する | 2026-12-19 |
 | D238 生成入力兼出力の自己再確認 | #409実装レビューで検出した、generatorが生成済みoutputをinputとして読むとalgorithm退化を再生成一致で検出できない型。geo/modelのhand-authored部分はsource inputを分離し、生成fieldを除いた正本から再生成する | 2026-12-19 |
 | D239 byte再現性のtoolchain浮動 | #409実装レビューで検出した、`ubuntu-latest`や未pinのsystem encoder/pip依存でCI/localの生成byteが変わりうる型。byte一致対象はOS/encoder/Python packageのversionとhashをpinし、不一致を再生成前にfailする | 2026-12-19 |
+| D240 if経由checkerでの失敗status掩蔽 | #419実装レビューで検出した、`if "$@"`経由ではset -eが効かずchecker途中の失敗が後続command statusで0へ化ける型。`failed`集約と最終status返却へ直し、positive/negative fixtureでfail伝播を確認する | 2026-12-19 |
+| D241 一時repo fixtureへのCI env持ち込み | #419 CIで検出した、selftestの一時git repoへouter CI専用envが漏れて存在しないrefを見る型。fixture内でenvをunset/固定し、CI相当env付きでpositive/negativeを再現する | 2026-12-19 |
 | E43 static lintだけのruntime登録境界確認 | #415実装レビューで検出した、network payloadやlistener登録をsource lintだけで固定し、登録APIの意味・version・positive/negativeの実配線ずれを取りこぼす型。登録境界はruntime registryまたはmock connectionで登録有無とversionを観測する | 2026-12-19 |
 | E44 配布境界外catalogの無条件読込 | #415全件通常回帰で検出した、公開buildでreloadされないmeasurement catalogを無条件に読む検証が、意図した配布境界をfeature欠陥と誤認する型。runtime登録の有無とデータ内容を分け、negativeでは未読込・positiveでは内容を確認する | 2026-12-19 |

@@ -42,9 +42,11 @@
 
 1. Dependabot の PR または手動で依存を更新する。
 2. 通常更新は公開から3日以上経った版だけ採用する。脆弱性修正は被害の大きさを見て冷却期間より安全側を優先する。
-3. 変更内容と互換性を確認し、`scripts/update-verification-metadata.sh` を実行する。
+3. 変更内容と互換性を確認し、`scripts/update-verification-metadata.sh` を実行する。このscriptはlocal cache済みartifactの見落としを防ぐため、毎回新規な一時 `GRADLE_USER_HOME` で依存解決する。
 4. `scripts/gradle-run.sh build`・`VERIFY=vs15 scripts/gradle-run.sh runServer`・`scripts/security-audit.py` を通す。
-5. `mod/gradle/verification-metadata.xml` の差分が、今回更新した依存と必要な推移的依存だけに収まっているか確認する。
+5. `mod/gradle/verification-metadata.xml` の差分が、今回更新した依存と必要な推移的依存だけに収まっているか確認する。Gradleの生成順が変わっただけの並べ替えと、component/artifactの追加・削除・hash変更は分けて読む。
+
+Dependabot PRでdependency verification不足とconfiguration cache serialization errorが同時に出た場合、serialization errorだけで新Gradle不適合と断定しない。破棄できるworktreeで `--dependency-verification=off` の互換性実験をしてよいが、採用PRではoffを使わず、metadata更新後の通常buildで確認する。wrapper更新PRでは、Dependabot差分のjar/scriptと公式Gradleが生成した同名ファイルのSHA-256一致を確認すると、binary差分を読まずに provenance を追いやすい。`distributionSha256Sum` は Dependabot が更新できるため、Gradle本体のdownload integrityもpropertiesへ固定する。
 
 Maven Central からの取得が一時的に rate limit されることがある。不明なミラーは依存差し替えの入口になるため追加しない。プラグイン解決では、既にビルド基盤として信頼している NeoForged 公式リポジトリを plugin portal の手前に置きつつ、`com.google.code.gson:gson` だけに content filter で限定して Central 経由の一時的な rate limit を回避する。それ以外の第三者ミラーは利用する場合に正規性と運用を別途決める。
 
@@ -63,6 +65,6 @@ Maven Central からの取得が一時的に rate limit されることがある
 
 - Netty・Log4j・lz4 等の上流依存は、MOD 単独で安全な修正版へ統一できない。上流更新待ちの間は公開サーバー運用側で、不要な外部公開・無制限アクセスを避ける。
 - `DiscardSiteService` がローカル playerdata を読む際に `NbtAccounter.unlimitedHeap()` を使っている。これは信頼できるサーバーローカルデータ前提で受容するが、将来プレイヤー入力由来の NBT を読む経路が増えた場合は上限付きへ変更する。
-- Dependabot は Gradle wrapper 自体の更新を十分に扱えない可能性がある。wrapper/Gradle の更新は定期確認し、CI wrapper validation と併せて扱う。
+- Gradle wrapper/Gradle の更新は定期確認し、CI wrapper validation と併せて扱う。Issue #419ではGradle 9.9.4へ更新し、Dependabot差分と公式生成物のSHA-256一致を確認する運用へ寄せた。
 - 現時点では実クライアント配布物の署名・公開手順が未整備。公開フェーズでは配布チャネル、再現性、署名、脆弱性報告窓口を決める。
 - GitHub 側の dependency alerts・Dependabot security updates・private vulnerability reporting は API 権限不足で有効化できなかった。リポジトリ所有者が GitHub の Settings > Advanced Security から有効化する。
