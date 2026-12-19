@@ -219,6 +219,18 @@ duckingはclientの音楽バスへ掛ける。serverの発火音量は変えな�
 
 cueはMUSICではなくSEのままとする。`event.wave.cue_*` はboss曲へ混ぜず、wave/sail質感のSEとして発火し、必要な瞬間だけboss loopをduckして読みやすくする。
 
+### 10.3 cueの共通規則
+
+`event.<音色>.cue_open/bridge/pose` は章の音色で奏でる演劇器であり、新しい攻撃SEの代替ではない。音楽stemへ編集で埋め込まず、発火点をserverが持ち、共有の一拍として必要なaudienceへ送る。対象音の役割はdocs/19 §3.2.1・docs/48/03 §3.3の柝用途に従う。
+
+| cue | 共通規則 | 座礁船への初回適用 |
+|---|---|---|
+| `cue_open` | 開幕・開戦の「知らせ」。接近やarena滞留では鳴らさず、encounterが開戦状態へ入る1回だけ鳴らす | `IDLE→ENGAGED`の帆telegraph開始時 |
+| `cue_bridge` | 作者の置いた幕/幕転換を繋ぐ「ツナギ」。死亡・離脱による巻き戻しintermissionでは鳴らさない | `P2→P3_OPEN`の貨物室開放時 |
+| `cue_pose` | 重要な見得・止まりを増幅する「ツケ」。小さな通常攻撃すべてへ付けず、高被害・応答要求・局面転換へ限定する | 郵袋投擲telegraph開始時。通常の手紙 wave・文字の群れ湧出には付けない |
+
+Chapter 1の月音色cueも同じ機能対応に従う。Chapter 1は正典上「幕間なし」の連続相なので、`cue_bridge` を単なる `INTERLUDE` へ自動付与しない。月齢loopの接続点へ使うかはMUS-04で正典読み合わせを行い、不要なら未使用のまま残す。cueを鳴らしても攻撃予備床・視覚一次・個別SEは省略しない。cueは増幅層であり、45/04の多重化条件をcueだけで満たしたことにしない。
+
 ## 11. Chapter 2暫定抑制からの移行
 
 C2-09では正式boss曲が無いため、座礁船の戦闘・intermission中に港テーマを止めている。MUS-03で以下へ置き換える。
@@ -240,6 +252,12 @@ C2-09では正式boss曲が無いため、座礁船の戦闘・intermission中�
 - 探索曲が鳴っている間はcrossfadeまたはduckで読み上げBGMを前景化する。serverのexploration episode自体は中断しない
 - boss戦中は読み上げBGMがboss曲を消さない。boss loopを残しつつduckし、cueの読みやすさを優先する
 - blackout・無音区画では読み上げBGMも止める
+
+### 12.1 字幕・語りとの同期境界
+
+本作はVOを採用せず、語りは音節的気配SE＋字幕・テキスト表示で成立する（docs/18 §2.6.3）。そのため読み上げBGMを文字・頁・気配SEへ一拍単位で同期させない。同期の単位は**読書session**だけとし、書物器または予告頁が開いて語り形式が確定したときに開始し、close・次元移動・blackoutで終わる。頁めくり速度・読み上げの間・字幕表示時間はdocs/18とaccessibility configの管轄であり、BGMのテンポ・再生位置へ影響しない。
+
+読み上げBGMは短いloopとしてよい。書物が開いている間は静かに循環させ、closeで20〜40tick fade outする。頁めくり・封を切る・語り気配SEは読書体験の一部なので、それだけで音楽全体を強くduckしない。duck対象へ含めるのは結末・幕・boss cueなど読書の外側で重要な一拍だけとする。
 
 現行 `OpenBookPayload` は頁と初期頁だけを持ち、形式を持たない。実装Issueではpayloadへ任意の `reading_form` を足すか、別payloadで語り開始を表すかを決める。推奨は**別の `ReadingMusicStart/Stop` payloadではなく、book/previewを開くpayloadに形式metadataを載せる**ことである。語りの再生時間が必要になった時点でdurationを追加できる。
 

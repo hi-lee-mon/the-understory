@@ -657,6 +657,8 @@ understory.<領域>.<主体>.<動作>
 - **独自常時化**：環境床に 30〜90 秒間隔の無音を挟む間欠型の楽曲を薄く重ねる（常時音楽にしない——「静けさの中に時々音楽が漂う」設計）
 - **05 楽曲なし特例**：汀には楽曲を配置しない（歌姫の歌のみ——§6.6）
 - **ダッキング**：幕切れ・結末・救出などの重要イベント音の発生時、楽曲を一時的に下げる（バスダッキング）。**量・復帰窓の数値は PoC 実測後に着地**——合格ラインは機構成立＋正典発火条件一致に限定し、実測値は Issue #13 コメントで提案して別 Issue（本節または Issue #34）で書き戻す（57-U4-Q7 承認・Issue #13）。**暫定キー登録済み（63-U2-Q2 承認）**：`understory-client.toml` の `audio.ducking_amount_db`（暫定 -8dB）・`audio.ducking_release_ms`（暫定 1500ms）として docs/63 §4.5 に登録——実測着地後に数値のみ本節へ書き戻す
+- **楽曲の状態同期**（Issue #399・docs/80）：serverは誰がどの音楽状態にあるか（探索・boss・幕間・抑制）を権威として持ち、clientはstem遷移・crossfade・duckingの再生ミキシングを持つ。serverが単発 `playSound` で楽曲を直接叩く方式は採用しない。状態送信用payloadは個別送信とし、serverは変化時即時＋補修heartbeatで同期する。再生位置は保存せず、再起動後は永続化された章/boss/結末状態から意味状態だけを再構成する
+- **探索曲の切替**：探索・村・環礁の有限な楽曲episodeは、境界を跨いでも自然終了まで鳴らしてよい。次のepisode開始時に現在位置の優先順位で選び直す。boss開始・blackout・無音区画はこの猶予に入れず、直ちにboss状態または停止へ切り替える
 
 | 登録ID | 素材ID | 用途 | 備考 |
 |---|---|---|---|
@@ -674,7 +676,7 @@ understory.<領域>.<主体>.<動作>
 | `understory.music.theme.06` | MU-TH-06 | 06 座 | 終章テーマ |
 | `understory.music.village` | MU-TH-VIL | 村 | 村環境曲（19-U4-Q5 推奨＝採用） |
 
-**形式別読み BGM**（48/02 §3.6「聞く層」確定・18 §3.7）：各語り形式の読み上げ演出 BGM——絵本の子守歌・書簡の朗読 BGM・演目の囃子・坑道の労働歌・歌姫のアリア・設計書の静けさと紙音。全て `understory.music.reading.*` として MUSIC 領域に登録（§3 の SE ではなく楽曲扱い）。
+**形式別読み BGM**（48/02 §3.6「聞く層」確定・18 §3.7）：各語り形式の読み上げ演出 BGM——絵本の子守歌・書簡の朗読 BGM・演目の囃子・坑道の労働歌・歌姫のアリア・設計書の静けさと紙音。全て `understory.music.reading.*` として MUSIC 領域に登録（§3 の SE ではなく楽曲扱い）。読み上げBGMは個人の読書・語りに従うclient-local overlayとし、すべてのbook openでは鳴らさない。探索曲を消去せず前景化し、boss曲を消さずduckする。book close・語り終了・次元移動・blackout・無音区画では止める（Issue #399・docs/80 §12）。
 
 | 登録ID | 素材ID | 形式 |
 |---|---|---|
@@ -688,6 +690,8 @@ understory.<領域>.<主体>.<動作>
 ### 6.3 ボス曲
 
 ステム構造（intro/loop/outro 分離）で実装。03＝BGM なし（拍子が担う）・05＝楽曲なし（歌姫の歌が担う）。
+
+**stem遷移規格**（Issue #399・docs/80 §8）：接近だけではboss曲を始めず、開戦でintroから入り、phase/幕の進行では曲を切り替えず、intermissionでloopを退かし、復帰ではintroを返さずloopへ戻り、完了でoutroを1回だけ鳴らす。途中参加・再起動・再接続ではintroを再生せず、戦闘中ならloopへ再構成する。敗北/死亡でactが巻き戻ってもoutroは鳴らさない。outro途中経過は保存せず、server restartで中断されたoutroは再送しない。実装SoundEventは `<family>.intro` / `<family>.loop` / `<family>.outro` のsuffixを使い、表中の `understory.music.boss.NN` は楽曲familyの論理名とする。
 
 | 登録ID | 素材ID | ボス | 備考 |
 |---|---|---|---|
