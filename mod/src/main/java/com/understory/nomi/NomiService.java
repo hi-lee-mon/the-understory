@@ -250,7 +250,7 @@ public final class NomiService {
                 != com.understory.encounter.UnreadShipEncounterData.EncounterState.COMPLETED) {
             return false;
         }
-        if (com.understory.village.LighthouseKeeperService.findKeeperNear(player, 8.0).isEmpty()) {
+        if (com.understory.village.LighthouseKeeperService.findKeeperNear(player, 10.0).isEmpty()) {
             return false;
         }
         Long lastAt = HARBOR_RESCUE_LINE_TIMES.get(player.getUUID());
@@ -276,6 +276,9 @@ public final class NomiService {
         }
         if (gameTime - lastAt >= 80) {
             say(player, state, "c2_nomi01_rescue", "ノミ「……届けるだけの人、だったんだね。あんたが読んだから、届いた」");
+            // 開放セレモニーは別serviceで評価される。3段目と同じtickへ重ならないよう、
+            // chapter側が1回だけ評価を送れるsettle印を残す。
+            state.setSaid("c2_rescue_exchange_settle", true);
             HARBOR_RESCUE_LINE_TIMES.remove(player.getUUID());
         }
         return true;

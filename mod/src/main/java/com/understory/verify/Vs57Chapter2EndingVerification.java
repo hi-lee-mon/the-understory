@@ -549,7 +549,28 @@ public final class Vs57Chapter2EndingVerification {
             MeasurementGameplayService.evaluateChapter2PersistentMoments(witness);
             verifyMomentsAbsent(witness, List.of("M-02-12", "M-02-13"),
                     "開放現場へ来ていない遠方のwitnessへ救出/開放momentを配らない");
+
+            // 船尾で救出会話を見ずに村へ来た人は、開放セレモニーより先にSER01/NOMI01を読む。
+            // 3段目を出した評価と同じ回へSER02を重ねないことも、実際の段階遷移で確かめる。
+            markNomiMet(witness);
             witness.moveTo(office.getX() + 1.5D, office.getY() + 1.0D, office.getZ() + 1.5D, 0.0F, 0.0F);
+            NomiService.evaluatePlayer(witness, 3_000L);
+            ChapterEndingService.evaluatePlayer(witness);
+            check.expect("灯台守「届けるのが役目です。……届けていた、はずです」".equals(witnessPackets.lastSystemChatContent())
+                            && !LighthouseKeeperService.openingCeremonyDone(server),
+                    "未救出会話のwitnessにはSER01初行がSER02より先に出る（actual=" + witnessPackets.lastSystemChatContent() + "）");
+            NomiService.evaluatePlayer(witness, 3_060L);
+            ChapterEndingService.evaluatePlayer(witness);
+            check.expect("ノミ「届いたよ。ちゃんと」".equals(witnessPackets.lastSystemChatContent())
+                            && !LighthouseKeeperService.openingCeremonyDone(server),
+                    "救出会話の途中ではSER02を挟まない");
+            NomiService.evaluatePlayer(witness, 3_140L);
+            ChapterEndingService.evaluatePlayer(witness);
+            check.expect("ノミ「……届けるだけの人、だったんだね。あんたが読んだから、届いた」".equals(witnessPackets.lastSystemChatContent())
+                            && !LighthouseKeeperService.openingCeremonyDone(server),
+                    "救出会話3段目と同じ評価へSER02を重ねない");
+
+            ChapterEndingService.evaluatePlayer(player);
             ChapterEndingService.evaluatePlayer(player);
             MeasurementGameplayService.evaluateChapter2PersistentMoments(player);
             check.expect("灯台守「届けるのが役目でした。……読む方も、やってみます」".equals(packets.lastSystemChatContent()),

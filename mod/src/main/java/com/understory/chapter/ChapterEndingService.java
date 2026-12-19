@@ -97,8 +97,9 @@ public final class ChapterEndingService {
     public static void evaluatePlayer(ServerPlayer player) {
         ChapterProgressData progress = ChapterProgressData.get(player.server);
         List<GameplayAdapters.ChapterContext> applied = new ArrayList<>();
-        // 予告交付を章adapterの結末後対話より先へ揃える。content mapの反復順に左右されず、
-        // 初回開放セレモニーのような結末直後の台詞が予告Nomi行へ埋もれないようにする。
+        boolean postClearDialoguePending = false;
+        // 結末後の章固有対話と予告交付は同じ評価へ重ねない。adapter評価前にpendingを確定し、
+        // その評価で一度きり対話が完了しても予告は次回へ送る。書見画面と台詞が互いを埋めないための順序。
         for (GameplayAdapters.ChapterContext context : GameplayAdapters.activeChapters(player.server)) {
             ChapterProgressData.ChapterRecord record = progress.chapter(context.chapter().canonicalId());
             if (!record.worldEffectsApplied) {
@@ -106,10 +107,15 @@ public final class ChapterEndingService {
             }
             applied.add(context);
             updatePersonalRegistry(player, progress, context.chapter().canonicalId(), record);
-            ensureForecastPage(player, context.chapter(), record);
+            postClearDialoguePending |= context.adapter().hasPendingPostClearDialogue(player, record);
         }
         for (GameplayAdapters.ChapterContext context : applied) {
             context.adapter().evaluatePlayer(player, progress.chapter(context.chapter().canonicalId()));
+        }
+        if (!postClearDialoguePending) {
+            for (GameplayAdapters.ChapterContext context : applied) {
+                ensureForecastPage(player, context.chapter(), progress.chapter(context.chapter().canonicalId()));
+            }
         }
     }
 
