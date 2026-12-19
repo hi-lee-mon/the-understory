@@ -459,6 +459,15 @@ measurement triggerはChapter 1形式に合わせ、少なくとも次を追加�
 - 結末選択・救出・初返信・誤配
 - 港内performance scene（霧濃度最大、貨物山、座礁船）
 
+### C2-09の実装境界（2026-12-19確定）
+
+- 上記9種に加え、`understory.music.theme.02` を港の間欠主題曲として実装する。`music.boss.02` のintro/loop/outro stem、Chapter 1 boss曲のstem化、`event.wave.cue_*`、読み上げBGM、郵便船音は Chapter 2だけの単発実装にせず、章横断の音楽基盤Issue #399へ送る。
+- 座礁船戦では正式なstem boss曲ができるまで、Chapter 1 boss曲を流用しない。`combatActive`/`INTERMISSION`の参加者とarena内playerへはChapter 2主題曲・汎用環境曲の次回予約を止め、再生済みの曲は自然終了させる。
+- 港の床は `ambient.wave_harbor.bed`、共有の遠い汽笛は `world.whistle.far`、5箇所の定位音源は `world.paper.drift` を使う。汽笛は救出後も同じSEで音量/pitchだけを近づける。紙擦れ音源はchunkを読まず、音源ごとに50〜80秒のcooldownを置く。
+- M-02-18は `sorting_return_mail_section` 半径8m・滞留20tick・individual・owner `c209` とする。measurementの音発火は、entity追随で受信者が確定する音を概算距離へ重ねて丸めず、確定受信者へ記録する。
+- 港performance sceneは `chapter02_ship` → `chapter02_fog_max` → `chapter02_cargo_mountain` の優先順とし、boss/endingのexplicit sceneを上書きしない。client実測matrixへは同じ3 sceneをsupplemental行として追加するが、client実測そのものはユーザー手動運用のままにする。
+- VS-60は音/字幕・マルチ受信・mixed-clear共有gate・boss視覚多重化・再起動・measurementを統合確認する。Chapter 1/Chapter 2既存suiteは全件回帰で退行を見る。
+
 ## 12. 実装Issue分割
 
 | ID | 題名 | 主な成果 | 主なVS | 依存 |
@@ -516,7 +525,7 @@ measurement triggerはChapter 1形式に合わせ、少なくとも次を追加�
 | VS-57結末/救出 | fragment反映、先着一意、世界差分、SER/NOMI/村報、手紙屋 |
 | VS-58返信 | 30分、1往復/日、遅れた返信最大10、誤配5%、保存/再起動 |
 | VS-59報酬 | 素材付与、compass target優先度、未取得物探索 |
-| VS-60+統合 | 音/字幕、measurement、マルチ同期、性能、end-to-end。クリア記録の有無が混在してもゲート判定は共有recordだけを見る |
+| VS-60統合 | 音/字幕、measurement、マルチ同期、性能、end-to-end。クリア記録の有無が混在してもゲート判定は共有recordだけを見る |
 
 ## 15. 主なリスクと緩和
 

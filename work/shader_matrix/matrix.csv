@@ -39,3 +39,15 @@ t6dh_village_off_dh-on,t6dh,village,off,on,optional,unmeasured,,,,out_of_scope,,
 t6dh_village_complementary_dh-on,t6dh,village,complementary,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
 t6dh_village_bsl_dh-on,t6dh,village,bsl,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
 t6dh_village_sildur_dh-on,t6dh,village,sildur,on,optional,unmeasured,,,,out_of_scope,,,DH on時の常時負荷を深掘りする任意行。必須24行とは分けて扱う
+t6_ch02_ship_off_dh-off,t6,chapter02_ship,off,off,supplemental,unmeasured,,,,out_of_scope,,,Chapter2港の補助scene。server側VS-60のscene tagと同じ場所。client実測はユーザー手動
+t6_ch02_ship_complementary_dh-off,t6,chapter02_ship,complementary,off,supplemental,unmeasured,,,,out_of_scope,,,Chapter2港の補助scene。server側VS-60のscene tagと同じ場所。client実測はユーザー手動
+t6_ch02_ship_bsl_dh-off,t6,chapter02_ship,bsl,off,supplemental,unmeasured,,,,out_of_scope,,,Chapter2港の補助scene。server側VS-60のscene tagと同じ場所。client実測はユーザー手動
+t6_ch02_ship_sildur_dh-off,t6,chapter02_ship,sildur,off,supplemental,unmeasured,,,,out_of_scope,,,Chapter2港の補助scene。server側VS-60のscene tagと同じ場所。client実測はユーザー手動
+t6_ch02_fog_max_off_dh-off,t6,chapter02_fog_max,off,off,supplemental,unmeasured,,,,out_of_scope,,,Chapter2港の補助scene。server側VS-60のscene tagと同じ場所。client実測はユーザー手動
+t6_ch02_fog_max_complementary_dh-off,t6,chapter02_fog_max,complementary,off,supplemental,unmeasured,,,,out_of_scope,,,Chapter2港の補助scene。server側VS-60のscene tagと同じ場所。client実測はユーザー手動
+t6_ch02_fog_max_bsl_dh-off,t6,chapter02_fog_max,bsl,off,supplemental,unmeasured,,,,out_of_scope,,,Chapter2港の補助scene。server側VS-60のscene tagと同じ場所。client実測はユーザー手動
+t6_ch02_fog_max_sildur_dh-off,t6,chapter02_fog_max,sildur,off,supplemental,unmeasured,,,,out_of_scope,,,Chapter2港の補助scene。server側VS-60のscene tagと同じ場所。client実測はユーザー手動
+t6_ch02_cargo_mountain_off_dh-off,t6,chapter02_cargo_mountain,off,off,supplemental,unmeasured,,,,out_of_scope,,,Chapter2港の補助scene。server側VS-60のscene tagと同じ場所。client実測はユーザー手動
+t6_ch02_cargo_mountain_complementary_dh-off,t6,chapter02_cargo_mountain,complementary,off,supplemental,unmeasured,,,,out_of_scope,,,Chapter2港の補助scene。server側VS-60のscene tagと同じ場所。client実測はユーザー手動
+t6_ch02_cargo_mountain_bsl_dh-off,t6,chapter02_cargo_mountain,bsl,off,supplemental,unmeasured,,,,out_of_scope,,,Chapter2港の補助scene。server側VS-60のscene tagと同じ場所。client実測はユーザー手動
+t6_ch02_cargo_mountain_sildur_dh-off,t6,chapter02_cargo_mountain,sildur,off,supplemental,unmeasured,,,,out_of_scope,,,Chapter2港の補助scene。server側VS-60のscene tagと同じ場所。client実測はユーザー手動

@@ -90,6 +90,9 @@ python3 scripts/client_perf_matrix.py scenes
 | transfer | 現実側で `/understory transfer` を実行するか、実物のデカいゴミ箱へ入る。次元転移の2秒前にF8を開始し、転移FXと国側着弾後20秒まで記録する。アイテムを共同箱へ入れる操作は次元転移ではないので代用にしない | 約22秒 |
 | village | `village` へtpし、村の中央でゆっくり見回し、共同箱・掲示場・共同の捨て場が画面へ入るよう30秒歩く | 30秒 |
 | vista | `vista`（見晴らしの岬）へtpし、環礁群の方向を向いて30秒静止する。A-7では「遠望が内容を見せすぎないか」の画面証跡も残す | 30秒 |
+| chapter02_ship | Chapter 2補助行。座礁船の甲板へtpし、船体・装甲表示・貨物室方向をゆっくり見回す。server側VS-60の `chapter02_ship` sceneと同じanchorを使う。戦闘そのものの勝敗は測らない | 30秒 |
+| chapter02_fog_max | Chapter 2補助行。集配所の返信棚付近へtpし、density3の未clear霧が画面へ入る向きで静止/小さく見回す。霧clear後のworldでは再現できないため `blocked` にする | 30秒 |
+| chapter02_cargo_mountain | Chapter 2補助行。桟橋の貨物山へtpし、貨物・海面・港街が重なる方向へゆっくり見回す | 30秒 |
 
 座標はanchorから自動で読む。手で写さず、helperの出力を使う。`transfer` のhelper座標は漂着浜の着弾点の目安であり、測定開始位置ではない。測定は現実側から実際の転移処理を通す。
 
@@ -104,6 +107,7 @@ python3 scripts/client_perf_matrix.py scenes
 | pre-curtain | curtain | 撃破確定直前またはboss戦開始前。幕/救出シーケンスは不可逆なので、shaderごとにbackupへ戻して実際の撃破後演出を再生する |
 | post-rescue | village | 幕/救出後の村。住人や共同施設が無い空の村を測定済みにしない |
 | generated vista | vista | 見晴らしの岬と環礁群のchunkが生成済みのworld。A-7画面証跡も同じ構図で撮る |
+| chapter02 pre-clear | chapter02_ship / chapter02_fog_max / chapter02_cargo_mountain | Chapter 2 gate解放後で、集配所周辺の霧clearと座礁船戦完了へ進む前のworld。3 sceneとも不可逆進行前の同じbackupから始める |
 
 backup作成が難しいsceneは、推測や空状態で埋めず `blocked` にする。不可逆演出をスキップしたり、後付けUIで代用したりしない。
 

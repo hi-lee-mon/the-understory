@@ -6,7 +6,7 @@ UNDERSTORY_NORMAL_REGRESSION_VS=(vs02 vs03 vs04 vs05 vs06 vs07 vs08 vs09 vs10 vs
 UNDERSTORY_RESTART_REGRESSION_VS=(vs28 vs35 vs37 vs53 vs54 vs55 vs56 vs57 vs58 vs59 vs60)
 # 並列負荷で偽failすることが実証されたsuite——MSPT/tick負荷の時間計測（vs07/vs28/vs35）と、
 # チャンク読込の遅れが実体生成・アイテム移動のtick完了へ影響して偽failするもの（vs18/vs22）と、
-# 構造materializeのwall-ms計測を持つもの（vs53）。
+# 構造materializeのwall-ms計測を持つもの（vs53）と、boss/performance windowをtick駆動で統合するもの（vs60）。
 # run-vs-regression.shとrun-vs-restart-regression.shはこれらを並列フェーズから外し直列で実行する。
 # 実証根拠：workers=4とworkers=2の両方でvs22が同一箇所で落下・vs18はworkers=4で落下
 # （直列ではいずれも安定PASS）。vs31はhook drop準備をentity lookup待ちへ修正後、加重並列で安定PASSしたため対象外。
