@@ -51,3 +51,26 @@ Dependabot PR #208/#209はどちらも `2026-12-13T18:04Z` に作られている
 ## 採用方針
 
 推奨：両方を1つの保守PRで取り込む。理由は、両方ともdependency verification metadataの更新が必要で、Gradle 9.9.4側の失敗もmetadata不足と同時に出ていたため。metadata差分が大きく荒れるか、通常verification有効で失敗した場合はModDevだけへ分割する。
+
+## 採用PR側の実装修正
+
+- Gradle 9.9.4の `--warning-mode all` で見えたbuild script deprecation 2件を修正した。GeckoLib依存を `implementation('group:name')` + `strictly` へ寄せ、publishing repositoryの `url` をGroovy推奨代入へ寄せた。最終build出力から `Deprecated Gradle features` warningは消えた。
+- GeckoLib記法を変えた後も、生成jarへ `META-INF/jarjar/geckolib-neoforge-1.21.1-4.9.6.jar` が入ることを確認した。
+- 公式 `gradlew.bat` はCRLFなので、fast gateのgit whitespace checkは `core.whitespace=cr-at-eol` を使う。CRLF fileを通し、行末空白はfailするselftestを追加した。
+- `if "$@"` 経由のshell checkerでは `set -e` が効かず、途中失敗を後続commandのstatusで隠しうる。git whitespace checkerだけでなくshell syntax checkerも `failed` 集約へ修正し、positive/negative fixtureでfail伝播を確認した。
+
+## 最終検証
+
+| 検証 | 結果 |
+|---|---|
+| clean `GRADLE_USER_HOME` のdependency verification有効 `clean build` | PASS。verification offなし、JUnit 12件PASS、configuration cache entry stored |
+| 通常 `clean build` 2連続 | PASS。configuration cache stored/reused |
+| `distributionSha256Sum` つきfresh wrapper download | PASS。Gradle 9.9.4が起動 |
+| `scripts/update-verification-metadata.sh` | PASS。終了後に一時 `GRADLE_USER_HOME` が残らない |
+| `scripts/run-verification-gate.sh selftest` | PASS。CRLF/行末空白/shell構文errorのpositive/negative fixture込み |
+| fast gate | PASS |
+| standard gate | PASS。asset再生成一致、Gradle build、公開package artifact、公開build gate、production startup smoke、production jar startup smoke、startup smoke 5件、VS-37再起動、OSV auditまで確認 |
+| VS-37再起動 | `pass=50 fail=0` / exit=0 / 全dimension保存ログあり |
+| OSV audit | direct既知脆弱性0件、推移依存を含む既知脆弱性30件はNeoForge/Minecraft側依存の警告のまま |
+
+全件通常/再起動回帰は実施しない。runtime game logic、save schema、content registry、measurement contractを変更しないbuild tool/依存metadata更新であり、standard gateに含まれるJUnit・production smoke・built jar smoke・startup smoke・VS-37再起動で確認する範囲と判断した。
