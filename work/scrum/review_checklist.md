@@ -547,4 +547,5 @@
 | D228 tick周期refreshのwall期限切れ | #400 measurement検証で検出した、20tickごとのscene refreshへ nominal 1秒強のwall期限だけを持たせ、起動負荷で20tickが1.6秒を超えるとperf窓直前にexplicit tagが失効する型。tick周期で維持する短期tagは条件喪失時に明示clearできる範囲で、最悪tick遅延へ余裕のある期限へする | 2026-12-19 |
 | D229 独立channelの重なり/交代関係欠落 | #400実装レビューで検出した、bedとmusicを独立cooldownで回すだけで正典の「重なる」「交代する」の関係を落とす型。複数音channelがある演出は正典の時間関係を明示stateで繋ぎ、再生中・終了後の両側を検証する | 2026-12-19 |
 | D230 同一判定集合の二次複写 | #400 fast gateで検出した、measurement owner集合をruntime・content lint・event lintへ個別複写し、1箇所だけ更新が残る型。同一判定集合はimport/生成/単一正本へ寄せ、やむなく複写する場合はselftestで全写しを同期検査する | 2026-12-19 |
+| D231 章metadataと中央回帰集合の片側登録 | #400実装レビューで検出した、新規VSをverification-setsへ登録してもchapter JSONのverification.suitesへ載せず、章別の正本台帳から責任範囲が消える型。suite追加時は中央配列・chapter metadata・measurement runnerの3面を照合し、可能ならcontent lintで中央登録を機械確認する | 2026-12-19 |
 
