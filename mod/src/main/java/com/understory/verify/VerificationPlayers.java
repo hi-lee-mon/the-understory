@@ -294,6 +294,16 @@ final class VerificationPlayers {
             return null;
         }
 
+        int particlePacketCount() {
+            int count = 0;
+            for (Packet<?> packet : packets) {
+                if (packet instanceof net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket) {
+                    count++;
+                }
+            }
+            return count;
+        }
+
         List<net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket> blockUpdates() {
             List<net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket> result = new ArrayList<>();
             for (Packet<?> packet : packets) {

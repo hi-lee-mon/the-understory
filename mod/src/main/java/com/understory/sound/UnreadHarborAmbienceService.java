@@ -270,6 +270,14 @@ public final class UnreadHarborAmbienceService {
         paperCooldowns.put(anchorName, gameTime);
     }
 
+    public static boolean hasWhistleEligibilityForVerification(UUID playerId) {
+        return whistleEligibleAt.containsKey(playerId);
+    }
+
+    public static boolean hasHarborSceneForVerification(UUID playerId) {
+        return harborScenes.containsKey(playerId);
+    }
+
     public static void clearVerificationState() {
         clearRuntime();
     }
