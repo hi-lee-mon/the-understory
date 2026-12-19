@@ -141,9 +141,9 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             "D48", "D49", "D50", "D51", "D52", "D53", "D54", "D55", "D56",
             "D57", "D60", "D61", "D62", "D63", "D64", "D65", "D66", "D67",
             "D139", "D141", "D142", "D143", "D144", "D146", "D148", "D151",
-            "D174", "D186", "D192", "D193", "D197", "D198", "D199", "D200", "D203",
-            "D204", "D206", "D208", "D209", "D210", "D211", "D212", "D213", "D214",
-            "D190", "D224", "D226", "E9", "E18", "E28", "E30",
+            "D174", "D186", "D190", "D192", "D193", "D197", "D198", "D199", "D200",
+            "D203", "D204", "D206", "D208", "D209", "D210", "D211", "D212", "D213",
+            "D214", "D224", "D226", "E9", "E18", "E28", "E30",
         ],
     ),
     (
@@ -186,7 +186,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
         [
             "D120", "D137", "D152", "D156", "D158", "D160", "D161", "D162", "D164",
             "D178", "D191", "D192", "D194", "D205", "D215", "D230", "D231", "D232",
-            "D233", "D234", "E4", "E5", "E6", "E7", "E8", "E12", "E17", "E18",
+            "D233", "D234", "D236", "E4", "E5", "E6", "E7", "E8", "E12", "E17", "E18",
             "E25", "E26", "E27", "E28", "E29", "E30", "E31", "E41",
         ],
     ),
@@ -223,7 +223,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
         ),
         [
             "D120", "D123", "D124", "D125", "D126", "D134", "D135", "D136", "D138",
-            "D230", "D231", "E7", "E31",
+            "D230", "D231", "D236", "E7", "E31",
         ],
     ),
 ]
@@ -326,6 +326,10 @@ def selftest() -> int:
         if expected not in verification_ids:
             failures.append(f"verification runner path does not select {expected}")
 
+    sync_script_ids = ids_for(["scripts/check_review_checklist_sync.py"])
+    if "D236" not in sync_script_ids:
+        failures.append("checklist sync script path does not select D236")
+
     entity_ids = ids_for(["mod/src/main/java/com/understory/nomi/NomiEntity.java"])
     for expected in ("D190", "D192", "D224", "D226"):
         if expected not in entity_ids:
@@ -356,7 +360,7 @@ def selftest() -> int:
             failures.append(f"sound path does not select {expected}")
 
     process_ids = ids_for(["scripts/review_context.py"])
-    for expected in ("D230", "D231"):
+    for expected in ("D230", "D231", "D236"):
         if expected not in process_ids:
             failures.append(f"process path does not select {expected}")
 
