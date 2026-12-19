@@ -915,7 +915,14 @@ public final class UnreadShipEncounterService {
             return false;
         }
         ItemStack reward = bossRewardStack();
+        List<ItemStack> inventoryBefore = new ArrayList<>();
+        for (ItemStack stack : player.getInventory().items) {
+            inventoryBefore.add(stack.copy());
+        }
         if (!player.getInventory().add(reward) || !reward.isEmpty()) {
+            for (int slot = 0; slot < inventoryBefore.size() && slot < player.getInventory().items.size(); slot++) {
+                player.getInventory().items.set(slot, inventoryBefore.get(slot));
+            }
             return false;
         }
         data.markRewarded(player.getUUID());
@@ -933,8 +940,8 @@ public final class UnreadShipEncounterService {
     /** 部分挿入で1通だけ消えないよう、同じcomponentへstackできる空きと空slotだけを先に数える。 */
     private static boolean canFitDeliveredLetters(ServerPlayer player, int count) {
         int space = 0;
-        int max = UnderstoryItems.DELIVERED_LETTER.get().getDefaultMaxStackSize();
         ItemStack probe = bossRewardStack();
+        int max = probe.getMaxStackSize();
         for (ItemStack stack : player.getInventory().items) {
             if (stack.isEmpty()) {
                 space += max;
