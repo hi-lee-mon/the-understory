@@ -1,17 +1,19 @@
 package com.understory.save;
 
-import com.mojang.logging.LogUtils;
+import com.understory.TheUnderstory;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.Tag;
 import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** 保存schema_versionの欠損・不正・未来版を一貫して扱う小さな共通部品。 */
 public final class SaveSchemaSupport {
-    private static final Logger LOGGER = LogUtils.getLogger();
+    // class literal参照ではTheUnderstoryのstatic初期化が走らないため、logger名を保ったまま単体testできる。
+    private static final Logger LOGGER = LoggerFactory.getLogger(TheUnderstory.class);
     public static final int UNVERSIONED_SCHEMA_VERSION = 1;
     private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
 
