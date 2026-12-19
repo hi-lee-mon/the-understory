@@ -4,24 +4,18 @@
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 from pathlib import Path
 
 from classify_change_risk import diff_paths
-
-ROOT = Path(__file__).resolve().parents[1]
-CHECKLIST = ROOT / "work" / "scrum" / "review_checklist.md"
-ITEM_RE = re.compile(r"^- \[ \] \*\*([CDE U]\d+[a-z]?)\s*([^*]+)\*\*")
+from review_checklist_ids import CHECKLIST, checklist_body_items
 
 
 def checklist_items() -> dict[str, str]:
-    items: dict[str, str] = {}
-    for line in CHECKLIST.read_text(encoding="utf-8").splitlines():
-        match = ITEM_RE.match(line)
-        if match:
-            items[match.group(1)] = match.group(2).strip()
-    return items
+    return {
+        item.item_id: item.title
+        for item in checklist_body_items(CHECKLIST.read_text(encoding="utf-8"))
+    }
 
 
 CORE_IDS = [
@@ -54,7 +48,10 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             "check_canon",
             "work/canon/",
         ),
-        ["C7", "C13", "C32", "C35", "D127", "D128", "D130", "E13"],
+        [
+            "C7", "C13", "C32", "C35", "D127", "D128", "D130", "D147", "D148",
+            "D172", "D181", "D182", "D196", "D216", "D221", "D231", "D232", "E13",
+        ],
     ),
     (
         "privacy-container",
@@ -72,10 +69,18 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             "salvage",
             "namingstand",
             "naming_stand",
+            "discard/",
+            "delivery",
+            "letter/",
+            "mailbox",
+            "postbox",
+            "compass",
         ),
         [
             "C6", "C8", "C14", "C19", "C21", "C25", "C26", "C27", "C28",
-            "C29", "C30", "C31", "C32", "D79", "D89", "D90", "D92", "D108", "E15",
+            "C29", "C30", "C31", "C32", "D79", "D89", "D90", "D92", "D108",
+            "D147", "D175", "D177", "D179", "D180", "D182", "D217", "D218", "D222",
+            "D223", "E15",
         ],
     ),
     (
@@ -93,7 +98,8 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
         [
             "C3b", "D4", "D15", "D37", "D38", "D39", "D40", "D41", "D42",
             "D43", "D44", "D68", "D69", "D72", "D74", "D91", "D101", "D132",
-            "E19", "E25",
+            "D160", "D174", "D179", "D180", "D181", "D186", "D188", "D189", "D197",
+            "D203", "D208", "D214", "D217", "D219", "D220", "D221", "E19", "E25",
         ],
     ),
     (
@@ -111,7 +117,10 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
         [
             "C9", "C10", "C11", "C12", "D5", "D9", "D10", "D11", "D20",
             "D21", "D24", "D25", "D26", "D28", "D32", "D149", "D150",
-            "E11", "E16", "E20", "E21", "E24",
+            "D153", "D154", "D155", "D156", "D157", "D158", "D159", "D160", "D161",
+            "D162", "D163", "D164", "D165", "D166", "D167", "D168", "D169", "D170",
+            "D171", "D172", "D174", "D192", "D193", "D195", "D202", "D204", "D206",
+            "D208", "D215", "E11", "E16", "E20", "E21", "E24",
         ],
     ),
     (
@@ -131,8 +140,10 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             "D6", "D22", "D23", "D33", "D34", "D35", "D45", "D46", "D47",
             "D48", "D49", "D50", "D51", "D52", "D53", "D54", "D55", "D56",
             "D57", "D60", "D61", "D62", "D63", "D64", "D65", "D66", "D67",
-            "D139", "D141", "D142", "D143", "D144", "D146", "D151",
-            "E9", "E18", "E28", "E30",
+            "D139", "D141", "D142", "D143", "D144", "D146", "D148", "D151",
+            "D174", "D186", "D192", "D193", "D197", "D198", "D199", "D200", "D203",
+            "D204", "D206", "D208", "D209", "D210", "D211", "D212", "D213", "D214",
+            "D190", "D224", "D226", "E9", "E18", "E28", "E30",
         ],
     ),
     (
@@ -149,7 +160,8 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
         [
             "D16", "D93", "D95", "D96", "D97", "D98", "D99", "D100", "D102",
             "D103", "D104", "D105", "D106", "D110", "D111", "D112", "D113", "D114",
-            "D115", "D116", "D117", "D118", "D119", "E22", "E23",
+            "D115", "D116", "D117", "D118", "D119", "D187", "D201", "D207", "D225",
+            "D227", "D228", "D230", "E22", "E23",
         ],
     ),
     (
@@ -172,8 +184,10 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             ".github/workflows/",
         ),
         [
-            "D120", "D137", "D152", "D234", "E4", "E5", "E6", "E7", "E8", "E12", "E17", "E18",
-            "E25", "E26", "E27", "E28", "E29", "E30", "E31",
+            "D120", "D137", "D152", "D156", "D158", "D160", "D161", "D162", "D164",
+            "D178", "D191", "D192", "D194", "D205", "D215", "D230", "D231", "D232",
+            "D233", "D234", "E4", "E5", "E6", "E7", "E8", "E12", "E17", "E18",
+            "E25", "E26", "E27", "E28", "E29", "E30", "E31", "E41",
         ],
     ),
     (
@@ -190,8 +204,8 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
         ),
         [
             "C18", "C20", "C22", "C33", "C34", "D13", "D14", "D29", "D30",
-            "D31", "E13", "E14", "E22", "E23", "U1", "U2", "U3", "U4", "U5",
-            "U6", "U7", "U8",
+            "D31", "D198", "D202", "D206", "D225", "D229", "D232", "E13", "E14",
+            "E22", "E23", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8",
         ],
     ),
     (
@@ -207,7 +221,10 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             "agents.md",
             "state.md",
         ),
-        ["D120", "D123", "D124", "D125", "D126", "D134", "D135", "D136", "D138", "E7", "E31"],
+        [
+            "D120", "D123", "D124", "D125", "D126", "D134", "D135", "D136", "D138",
+            "D230", "D231", "E7", "E31",
+        ],
     ),
 ]
 
@@ -253,12 +270,11 @@ def compact_report(selection: dict[str, list[str]]) -> str:
 
 def full_report(selection: dict[str, list[str]]) -> str:
     wanted = {item_id for ids in selection.values() for item_id in ids}
-    lines: list[str] = []
-    for line in CHECKLIST.read_text(encoding="utf-8").splitlines():
-        match = ITEM_RE.match(line)
-        if match and match.group(1) in wanted:
-            lines.append(line)
-    return "\n".join(lines)
+    return "\n".join(
+        item.line
+        for item in checklist_body_items(CHECKLIST.read_text(encoding="utf-8"))
+        if item.item_id in wanted
+    )
 
 
 def selftest() -> int:
@@ -287,6 +303,62 @@ def selftest() -> int:
     for expected in ("D234", "D235"):
         if expected not in gradle_ids:
             failures.append(f"gradle build path does not select {expected}")
+
+    items = checklist_items()
+    trigger_ids = set(CORE_IDS)
+    for _, _, ids in TRIGGER_RULES:
+        trigger_ids.update(ids)
+    unknown_trigger_ids = sorted(item_id for item_id in trigger_ids if item_id not in items)
+    if unknown_trigger_ids:
+        failures.append(f"trigger rules reference checklist items missing from body: {','.join(unknown_trigger_ids)}")
+    for expected in ("D192", "D226", "D233"):
+        if expected not in items:
+            failures.append(f"restored checklist item missing from extraction table: {expected}")
+    manual_report = compact_report({"manual": ["D192", "D226", "D233"]})
+    for expected in ("D192", "D226", "D233"):
+        if f"{expected} 防ぐべき型" not in manual_report:
+            failures.append(f"compact report does not expand restored item {expected}")
+    if "(checklist本文を参照)" in manual_report:
+        failures.append("compact report still marks restored representative items as missing")
+
+    verification_ids = ids_for(["scripts/run-vs-restart-regression.sh"])
+    for expected in ("D192", "D233", "E41"):
+        if expected not in verification_ids:
+            failures.append(f"verification runner path does not select {expected}")
+
+    entity_ids = ids_for(["mod/src/main/java/com/understory/entity/ExampleEntity.java"])
+    for expected in ("D190", "D192", "D224", "D226"):
+        if expected not in entity_ids:
+            failures.append(f"entity path does not select {expected}")
+
+    delivery_ids = ids_for(["mod/src/main/java/com/understory/discard/OriginDeliveryService.java"])
+    for expected in ("D147", "D175", "D217", "D218"):
+        if expected not in delivery_ids:
+            failures.append(f"delivery path does not select {expected}")
+
+    compass_ids = ids_for(["mod/src/main/java/com/understory/item/EdgeCompassItem.java"])
+    if "D223" not in compass_ids:
+        failures.append("compass path does not select D223")
+
+    structure_ids = ids_for(["mod/src/main/resources/data/understory/structures/example.nbt"])
+    for expected in ("D153", "D172", "D215"):
+        if expected not in structure_ids:
+            failures.append(f"structure path does not select {expected}")
+
+    measurement_ids = ids_for(["mod/src/main/java/com/understory/measurement/MeasurementEventCatalog.java"])
+    for expected in ("D227", "D230"):
+        if expected not in measurement_ids:
+            failures.append(f"measurement path does not select {expected}")
+
+    sound_ids = ids_for(["mod/src/main/java/com/understory/sound/AmbientAudioService.java"])
+    for expected in ("D229", "D232"):
+        if expected not in sound_ids:
+            failures.append(f"sound path does not select {expected}")
+
+    process_ids = ids_for(["scripts/review_context.py"])
+    for expected in ("D230", "D231"):
+        if expected not in process_ids:
+            failures.append(f"process path does not select {expected}")
 
     handoff_privacy_ids = ids_for(["work/handoff/nodes/HG-0110-multiplayer-owner-privacy-pattern.md"])
     if "D136" not in handoff_privacy_ids:

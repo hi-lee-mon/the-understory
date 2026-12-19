@@ -179,6 +179,8 @@ run_fast() {
   run_check "change risk classifier selftest" python3 scripts/classify_change_risk.py --selftest
   run_check "merge readiness selftest" python3 scripts/pr_merge_readiness.py --selftest
   run_check "review context selftest" python3 scripts/review_context.py --selftest
+  run_check "review checklist sync" python3 scripts/check_review_checklist_sync.py check
+  run_check "review checklist sync selftest" python3 scripts/check_review_checklist_sync.py selftest
   run_check "process metrics selftest" python3 scripts/process_metrics.py --selftest
   run_check "save schema inventory" python3 scripts/check_save_schema.py check
   run_check "discard statistics catalog" python3 scripts/check_discard_statistics.py check
