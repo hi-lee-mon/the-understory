@@ -56,6 +56,7 @@ XHIGH_DESIGN_EVIDENCE:
 
 - Issue #399: `work/todo/xhigh_music_infrastructure_399.md`
 - Issue #137: `work/todo/xhigh_book_ui_patchouli_137.md`
+- Issue #362: `work/todo/xhigh_village_delivery_362.md`
 
 ## 5. 新しい設計をx-highへ渡すとき
 
