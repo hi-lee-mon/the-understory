@@ -26,7 +26,7 @@
 - [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる（Issue #409）
 - [HG-0339](work/handoff/nodes/HG-0339-s207-xhigh-design-todo.md) S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した（Issue #137/#173/#174/#175/#430、PR #431）
 - [HG-0340](work/handoff/nodes/HG-0340-village-delivery-xhigh-design-todo.md) TX-VIL-LET04の村宛48h配達をx-highが設計できるよう自己完結TODOを整備した（Issue #362/#432、PR #433）
-- [HG-0343](work/handoff/nodes/HG-0343-carry-provenance-xhigh-design-todo.md) Issue #139の携行証明/復路フィルタ設計をx-highへ渡す自己完結TODOを整備する（Issue #139/#439）
+- [HG-0343](work/handoff/nodes/HG-0343-carry-provenance-xhigh-design-todo.md) Issue #139の携行証明/復路フィルタ設計をx-highへ渡す自己完結TODOを整備する（Issue #139/#439、PR #440）
 - [HG-0341](work/handoff/nodes/HG-0341-xhigh-design-todo-guard.md) #399 TODOをmainへ揃え、x-high設計TODOの索引・status・完了証拠をfast gateで検査する（Issue #434、PR #435）
 - [HG-0201](work/handoff/nodes/HG-0201-s207-suspended-design.md) S2-07設計はブランチ保存済み。x-highが現行mainへ安全に着地するための自己完結TODOを整備済み（Issue #137/#173/#174/#175）
 
