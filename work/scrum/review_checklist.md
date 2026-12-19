@@ -517,3 +517,18 @@
 | D198 telegraphを瞬時particleだけで済ませる | #391実装レビューで検出した、1.5秒の帆telegraphを開始瞬間のparticleだけにし、警告時間の大半で視覚根拠が消える型。予備時間がある攻撃は持続中の再描画・範囲・音を正典秒数へ合わせる | 2026-12-18 |
 | D199 物理封鎖と実体占有の競合 | #391実装レビューで検出した、playerだけを見てdisplay実体や住人の居るcellへ物理blockを置き、表示実体をblock内へ埋める型。block配置は占有AABBを確認し、実体が抜けるまで延期する | 2026-12-18 |
 | D200 hit/intermission変換の基準位置取り違え | #391実装レビューで検出した、命中・中断した投射物を「現在位置の最寄り着弾点」でなく予定targetへ瞬間移動させ、供給位置の因果を壊す型。projectile変換は発生位置を基準にし、自然着弾だけがtargetと一致することを確認する | 2026-12-18 |
+| D201 measurement ownerのlint/runtime乖離 | #393実装レビューで検出した、trigger JSONとlint ownerだけ先行してもruntime implemented ownerへ無く、measurement momentが永久に発火しない型。owner追加はデータ・lint・runtime allowlistを同時に揃え、片側更新はstatic selftestで検出する | 2026-12-18 |
+| D202 開放演出が通行線や家具を塞ぐ | #393実装レビューで検出した、店開きの灯りやdisplayを中央動線・家具本体へ重ね、視覚演出が歩行や可視性を壊す型。開放/差分の装飾は入口から内部への通行線・既存家具・支持面を確認し、実座標で歩行と非埋没を検証する | 2026-12-18 |
+| D203 世界状態遷移前の保存mobが旧ルールで残る | #393実装レビューで検出した、霧晴れなど共有状態が進んだ後も、遷移前にhidden chunkへ保存されたmobが次回読込時に旧ルールで再出現する型。永続mobはtick開始時に現在の世界状態へ合わせ、不適合なら散開・退去・消滅のどれかへ明示的に畳む | 2026-12-18 |
+| D204 NPC立ち位置が家具や甲板へ埋まる | #393実装レビューで検出した、施設anchor中心や仮anchorへNPCを置き、書見台・空中・入口動線へ重なる型。NPCの配置・巡回・救出座標は実template/甲板の歩行面を確認し、足元・頭・客側対話距離・入口動線まで実座標で検証する | 2026-12-18 |
+| D205 feature active化がfocused fixtureへ漏れる | #393実装レビューで検出した、chapter playable化や結末lifecycle active化で、boss専用fixtureへ結末前NPC・最終頁・static前提の変化が乗る型。既存suiteはactive化後の正典前提へ更新し、snapshot/restoreはchapter recordだけでなく横断lifecycle entityや生成物まで畳む | 2026-12-18 |
+| D206 演出座標が実水面や歩行面へ落ちていない | #393実装レビューで検出した、anchorのyや固定offsetを信用して海面演出を空中・甲板下へ置く型。水・床・甲板へ関わる演出は実ブロックを走査して面を確認し、完成形の高さと支持関係を検証する | 2026-12-18 |
+| D207 永続状態の観測momentを発生瞬間へ全員配信する | #393実装レビューで検出した、救出・開放のような永続状態を発生瞬間のオンライン全員へ配り、遠方の未観測者へ気づきを捏造しつつ後到達者の観測を拾えない型。永続状態momentは生存・非spectator・近接観測を個人ごとに評価し、遅れて状態へ触れた人へも一度だけ発火させる | 2026-12-18 |
+| D208 動的NPC identityがstructure配置台帳を汚す | #393実装レビューで検出した、救出NPCへstructure配置IDを借りたまま通常NPC台帳へ書き、body位置でstructure materialize済み扱いにして建物生成をskipする型。配置を持たない動的NPCはrole identityと探索鍵だけを使い、共有配置台帳へ書く対象をroleごとに明示する | 2026-12-18 |
+| D209 effect displayの冪等scanがvisibleだけ | #393実装レビューで検出した、一度きり演出のdisplay実体をvisible entityだけで重複判定し、crash後のhidden sectionへ残った既存bodyを読み落として再reconcileで複製する型。effect display生成はboundedなvisible/hidden scanで既存を確認し、冪等性は表示個数まで検証する | 2026-12-18 |
+| D210 一度きり語りの話者が先に日常巡回へ出る | #393実装レビューで検出した、開放セレモニー前からNPC日常巡回を回し、初回来客時に本人不在の場所へ台詞だけが出る型。共有の一度きり台詞があるNPCは、その状態が済むまで該当場所へ留めるか、台詞側に話者同席条件を持たせる | 2026-12-18 |
+| D211 逐次会話の完了と別儀式を同tickへ重ねる | #393実装レビューで検出した、救出会話のsaidキーだけを見ると3段目発火直後の同じ評価で開放セレモニーが重なり、初行優先の条件を満たしても読み順が崩れる型。逐次会話の後へ続く一度きり演出は、未完了抑止に加えて1回分のsettle印または発火時刻を確認し、同tick/直後評価で重ねない | 2026-12-18 |
+| D212 章予告が局地の結末後対話へ割り込む | #393実装レビューで検出した、active章ごとの予告交付が別章の開放セレモニーや救出会話と同じ評価で走り、書見画面/Nomi行が一度きり台詞へ重なる型。予告交付はadapterのpost-clear対話pendingを全章横断で先に集め、pendingがある評価では完了後であっても次回へ送らせる | 2026-12-18 |
+| D213 adapter常駐tickが重い例外scanを毎tick回す | #393実装レビューで検出した、boss完了後の救出body確認がhidden chunk読込を含むのにadapter tick契約の間隔制御なく毎tick走る型。chapter adapterの常駐tickは初回即時性と検証決定性を保ちつつ、繰り返しの重いscanだけserver単位の間隔制御へ落とす | 2026-12-18 |
+| D214 一度きりdisplayの永続identity欠落 | #393実装レビューで検出した、bounded scanを足してもentity sectionの非同期loadへ間に合わず、crash後restartで同じdisplayを再生成しうる型。placementId一意のdisplayはdeterministic UUIDを持たせ、scanの成否に関わらずpersistent managerが同UUID重複を畳けるようにする | 2026-12-18 |
+| D215 進行gate付き施設を未開放worldの静的巡回検証へ混ぜる | #393全件回帰で検出した、開放前は入口を閉じる手紙屋へ開放後の巡回route検証をそのまま要求し、意図した進行gateを回帰失敗と混同する型。gate付き施設は未開放worldで開放後経路を要求せず、開放後を作れる owning suiteで実経路を検証する | 2026-12-19 |

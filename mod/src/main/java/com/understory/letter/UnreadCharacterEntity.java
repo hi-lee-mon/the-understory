@@ -122,6 +122,12 @@ public class UnreadCharacterEntity extends Monster implements ItemSupplier {
         if (!(level() instanceof ServerLevel serverLevel)) {
             return;
         }
+        if (!bossOwnedForC205 && !UnreadHarborFogService.MODE_ACTIVE.equals(UnreadHarborFogService.mode(serverLevel.getServer()))) {
+            // 結末で港の霧そのものが晴れた後は、hidden chunkへ残った個体も再出現させない。
+            // 局所cellが晴れただけの個体は従来どおり散開演出へ回す。
+            discard();
+            return;
+        }
         if (!bossOwnedForC205 && tickCount % 20 == 0 && UnreadCharacterSwarmService.shouldStopHostility(serverLevel, this)) {
             beginScatter();
         }

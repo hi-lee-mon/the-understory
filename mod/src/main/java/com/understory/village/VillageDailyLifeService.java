@@ -42,20 +42,22 @@ public final class VillageDailyLifeService {
             "village_elder", List.of("village_listening_plot", "village_board_plot", "village_common_bin", "village_forge_plot", "village_naming_plot"),
             "scrap_child", List.of("village_archive_plot", "village_newspaper_plot", "village_visitor_plot"),
             "moon_viewing_elder", List.of("village_farm_expansion_plot", "village_resident_home_plot", "village_listening_plot"),
+            LighthouseKeeperService.ROLE, List.of("village_letter_office_plot", "village_board_plot", "village_archive_plot", "village_common_bin"),
             EdgeResidentVisitService.ROLE, List.of("village_visitor_plot", "village_resident_home_plot"),
             "nameless_resident", List.of("village_listening_plot", "village_archive_plot"));
 
-    private static final Map<String, String> STRUCTURE_KIND_BY_ANCHOR = Map.of(
-            "village_listening_plot", "listening_place",
-            "village_board_plot", "bulletin_board",
-            "village_common_bin", "common_bin_shelter",
-            "village_forge_plot", "training_hall",
-            "village_naming_plot", "naming_stand",
-            "village_archive_plot", "archive",
-            "village_newspaper_plot", "newspaper_office",
-            "village_visitor_plot", "visitor_lodging",
-            "village_farm_expansion_plot", "farm",
-            "village_resident_home_plot", "edge_resident_home");
+    private static final Map<String, String> STRUCTURE_KIND_BY_ANCHOR = Map.ofEntries(
+            Map.entry("village_listening_plot", "listening_place"),
+            Map.entry("village_board_plot", "bulletin_board"),
+            Map.entry("village_common_bin", "common_bin_shelter"),
+            Map.entry("village_forge_plot", "training_hall"),
+            Map.entry("village_naming_plot", "naming_stand"),
+            Map.entry("village_archive_plot", "archive"),
+            Map.entry("village_newspaper_plot", "newspaper_office"),
+            Map.entry("village_letter_office_plot", "letter_office"),
+            Map.entry("village_visitor_plot", "visitor_lodging"),
+            Map.entry("village_farm_expansion_plot", "farm"),
+            Map.entry("village_resident_home_plot", "edge_resident_home"));
 
     private record PlannedPath(String key, List<BlockPos> nodes, int cursor, long recalculatedAt) {
         private PlannedPath advance() {
@@ -163,6 +165,11 @@ public final class VillageDailyLifeService {
     private static void tickResident(ServerLevel level, Villager villager, long now) {
         String role = VillageNpcService.roleOf(villager);
         List<String> route = ROLE_ROUTES.get(role);
+        if (LighthouseKeeperService.ROLE.equals(role) && !LighthouseKeeperService.openingCeremonyDone(level.getServer())) {
+            // SER02は灯台守本人の初回開放セリフ。最初の来客が来る前に巡回へ出すと、
+            // 本人不在の店へ台詞だけが発生する。開放セレモニーまでは店へ留める。
+            route = List.of("village_letter_office_plot");
+        }
         if (route == null || route.isEmpty()) {
             return;
         }
@@ -209,6 +216,8 @@ public final class VillageDailyLifeService {
                     "village_resident_home_plot", "village_forge_plot", "village_naming_plot" -> anchor.offset(0, 1, 1);
             case "village_listening_plot" -> anchor.offset(1, 1, 0);
             case "village_farm_expansion_plot" -> anchor.offset(0, 1, -1);
+            // 手紙屋の中央には書見台がある。店主は台へ重ならず、カウンター内側へ立つ。
+            case "village_letter_office_plot" -> anchor.offset(0, 1, -1);
             default -> anchor.above();
         };
     }
@@ -419,6 +428,11 @@ public final class VillageDailyLifeService {
                 level.sendParticles(ParticleTypes.END_ROD, target.getX() + 0.5D, target.getY() + 1.6D, target.getZ() + 0.5D,
                         4, 0.25D, 0.25D, 0.25D, 0.01D);
                 level.playSound(null, target, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.30F, 0.9F);
+            }
+            case "letter_office" -> {
+                level.sendParticles(ParticleTypes.END_ROD, target.getX() + 0.5D, target.getY() + 1.55D, target.getZ() + 0.5D,
+                        5, 0.32D, 0.22D, 0.32D, 0.008D);
+                level.playSound(null, target, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.32F, 1.08F);
             }
             case "common_bin" -> level.playSound(null, target,
                     com.understory.sound.UnderstorySoundEvents.WORLD_BIN_LID.get(), SoundSource.BLOCKS, 0.28F, 1.0F);

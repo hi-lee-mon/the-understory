@@ -46,6 +46,7 @@ import java.util.UUID;
 public final class Vs11SchemaVerification {
     private static final ResourceLocation CHAPTER01 = id("chapter01_moon_forest");
     private static final ResourceLocation CHAPTER02 = id("chapter02_unread_harbor");
+    private static final ResourceLocation CHAPTER03 = id("chapter03_unheld_square");
     private static final ResourceLocation FINAL_SEAT = id("final_seat");
     private static final ResourceLocation LORE_PROLOGUE = id("prologue_invitation");
     private static final ResourceLocation LORE_CH01 = id("chapter01_fragment1");
@@ -160,10 +161,11 @@ public final class Vs11SchemaVerification {
                         && chapter01.effects().stream().anyMatch(effect -> "village_report".equals(effect.type())),
                 "章定義スキーマv2: 場所系列・結末選択肢・effect宣言を一般形で読める");
         ContentDefinitions.ChapterDefinition chapter02 = chapters.get(CHAPTER02);
-        check.expect(chapter02 != null
-                        && "planned".equals(chapter02.implementationStatus())
-                        && "free_order".equals(chapter02.progression().kind())
-                        && chapter02.ending().isEmpty(),
+        ContentDefinitions.ChapterDefinition chapter03 = chapters.get(CHAPTER03);
+        check.expect(chapter03 != null
+                        && "planned".equals(chapter03.implementationStatus())
+                        && "free_order".equals(chapter03.progression().kind())
+                        && chapter03.ending().isEmpty(),
                 "章定義スキーマv2: planned章は未完成のplayable章扱いしない");
         check.expect(UnderstoryContentManager.previewPages().containsKey(CHAPTER02)
                         && UnderstoryContentManager.previewPages().containsKey(FINAL_SEAT)

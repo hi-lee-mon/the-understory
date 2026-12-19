@@ -186,7 +186,7 @@ def validate_trigger_table(errors: list[str]) -> None:
     if canonical and len(rows) >= 26 and len(canonical) == 26:
         non_implemented = sorted(
             moment_id for moment_id, row in rows.items()
-            if row.get("owner") not in {"hg0107d", "hg0107e", "c204", "c205"}
+            if row.get("owner") not in {"hg0107d", "hg0107e", "c204", "c205", "c206"}
         )
         if non_implemented:
             errors.append(f"trigger tableに未接続ownerのM-IDがあります: {non_implemented}")

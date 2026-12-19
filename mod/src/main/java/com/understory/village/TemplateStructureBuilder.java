@@ -123,7 +123,7 @@ public final class TemplateStructureBuilder {
     }
 
     private static boolean hasSouthDoor(String kind) {
-        return Set.of("archive", "newspaper_office", "training_hall", "edge_resident_home", "visitor_lodging").contains(kind);
+        return Set.of("archive", "newspaper_office", "letter_office", "training_hall", "edge_resident_home", "visitor_lodging").contains(kind);
     }
 
     /** 南入口の外側に1段ずつ下りる小さな足場を補う。既存ブロックは壊さず、空洞だけを埋める。 */

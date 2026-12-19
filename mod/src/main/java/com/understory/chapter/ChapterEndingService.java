@@ -96,14 +96,36 @@ public final class ChapterEndingService {
 
     public static void evaluatePlayer(ServerPlayer player) {
         ChapterProgressData progress = ChapterProgressData.get(player.server);
+        List<GameplayAdapters.ChapterContext> applied = new ArrayList<>();
+        boolean postClearDialoguePending = false;
+        // 結末後の章固有対話と予告交付は同じ評価へ重ねない。adapter評価前にpendingを確定し、
+        // その評価で一度きり対話が完了しても予告は次回へ送る。書見画面と台詞が互いを埋めないための順序。
         for (GameplayAdapters.ChapterContext context : GameplayAdapters.activeChapters(player.server)) {
             ChapterProgressData.ChapterRecord record = progress.chapter(context.chapter().canonicalId());
             if (!record.worldEffectsApplied) {
                 continue;
             }
+            applied.add(context);
             updatePersonalRegistry(player, progress, context.chapter().canonicalId(), record);
-            ensureForecastPage(player, context.chapter(), record);
-            context.adapter().evaluatePlayer(player, record);
+            postClearDialoguePending |= context.adapter().hasPendingPostClearDialogue(player, record);
+        }
+        for (GameplayAdapters.ChapterContext context : applied) {
+            context.adapter().evaluatePlayer(player, progress.chapter(context.chapter().canonicalId()));
+        }
+        if (!postClearDialoguePending) {
+            for (GameplayAdapters.ChapterContext context : applied) {
+                ensureForecastPage(player, context.chapter(), progress.chapter(context.chapter().canonicalId()));
+            }
+        }
+    }
+
+    /** 同期検証は実tickを進められないため、20tick境界の撃破後処理だけを明示的に呼ぶ入口。 */
+    public static void ensureFinalPagesAfterDefeatForVerification(MinecraftServer server) {
+        ChapterProgressData progress = ChapterProgressData.get(server);
+        for (GameplayAdapters.ChapterContext context : GameplayAdapters.activeChapters(server)) {
+            ContentDefinitions.ChapterDefinition chapter = context.chapter();
+            String chapterId = chapter.canonicalId();
+            ensureFinalPageAfterDefeat(server, progress, chapter, context.adapter(), progress.chapter(chapterId));
         }
     }
 
@@ -266,7 +288,11 @@ public final class ChapterEndingService {
         record.blackoutTicksRemaining = blackoutTicks;
         record.screenGeneration++;
         progress.markDirty();
-        MeasurementGameplayService.recordChoiceEnding(player, choiceId, chapter.endingChoices());
+        String endingHook = measurementHook(chapter, "ending_selected");
+        String fallbackEndingHook = ChapterProgressData.CHAPTER01_CANONICAL.equals(canonicalChapterId)
+                ? "moon_chapter_ending_selected" : "";
+        MeasurementGameplayService.recordChoiceEnding(player, choiceId, chapter.endingChoices(),
+                endingHook.isEmpty() ? fallbackEndingHook : endingHook);
 
         VillageProgressData.get(player.server).markChapterCompleted(canonicalChapterId, player);
         markPersonalRecord(player, progress, canonicalChapterId, record, "binder");

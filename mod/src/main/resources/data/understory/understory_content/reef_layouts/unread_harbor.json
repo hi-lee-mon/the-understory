@@ -65,6 +65,17 @@
       "scale_band": "M"
     },
     {
+      "name": "sorting_return_mail_section",
+      "kind": "detail",
+      "sequence": 0,
+      "position": {
+        "x": 453,
+        "y": 67,
+        "z": -132
+      },
+      "scale_band": "S"
+    },
+    {
       "name": "harbor_town_center",
       "kind": "critical_path",
       "sequence": 6,
@@ -201,9 +212,9 @@
       "kind": "structure",
       "sequence": 0,
       "position": {
-        "x": 564,
-        "y": 73,
-        "z": -263
+        "x": 568,
+        "y": 72,
+        "z": -261
       },
       "scale_band": "S"
     },

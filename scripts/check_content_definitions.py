@@ -1011,13 +1011,17 @@ def validate_chapter_canonical_text(chapters, text_contract, errors: list[str]) 
                 if not isinstance(entry, dict):
                     errors.append(f"canonical text contract参照失敗: {tx} がありません: {rid}/{template.get('id')}")
                     continue
-                comparisons = (
-                    ("issue_label", "first_issue_label"),
-                    ("headline", "first_headline"),
-                )
-                for json_key, contract_key in comparisons:
-                    if contract_key in entry and template.get(json_key) != entry.get(contract_key):
-                        errors.append(f"canonical text不一致: {label}.{json_key} が{tx} contractと一致しません")
+                first_label = entry.get("first_issue_label")
+                issue_label = template.get("issue_label")
+                if first_label and issue_label and issue_label != first_label:
+                    errors.append(f"canonical text不一致: {label}.issue_label が{tx} contractと一致しません")
+                first_headline = entry.get("first_headline")
+                if first_headline:
+                    # TX-VIL-NP02は号数動的採番の定期号定型。第1号固定だけでなく、
+                    # canonical contractへ列挙した救出住人別の見出し変形も許す。
+                    allowed_headlines = {first_headline, *entry.get("additional_rescuer_headlines", [])}
+                    if template.get("headline") not in allowed_headlines:
+                        errors.append(f"canonical text不一致: {label}.headline が{tx} contractと一致しません")
                 frame_tx = template.get("frame_text_id")
                 frame_entry = entries.get(frame_tx)
                 if not isinstance(frame_entry, dict) or frame_entry.get("kind") != "village_report_frame":
@@ -1500,7 +1504,7 @@ def selftest(content_root: Path, schema_root: Path) -> int:
         results.append(expect_failure("planned entry対象Issue欠落", root, schema, "target_issueが必要"))
 
         root, schema = copy_inputs(content_root, schema_root, tmp_path / "planned-playable")
-        mutate_json(root / "chapters/chapter02_unread_harbor.json", lambda d: d.__setitem__("implementation_status", "playable"))
+        mutate_json(root / "chapters/chapter03_unheld_square.json", lambda d: d.__setitem__("implementation_status", "playable"))
         results.append(expect_failure("planned章のplayable偽装", root, schema, "playable章にはendingが必要"))
 
         root, schema = copy_inputs(content_root, schema_root, tmp_path / "hiragana-violation")
@@ -1693,18 +1697,18 @@ def selftest(content_root: Path, schema_root: Path) -> int:
         # HG-0108g: chapters_test test境界のbad例。
         root, schema = copy_inputs(content_root, schema_root, tmp_path / "testchapter-playable-override")
         test_target = root / "chapters_test/chapter01_moon_forest.json"
-        test_target.write_text((root / "chapters_test/chapter02_unread_harbor.json").read_text(encoding="utf-8"), encoding="utf-8")
+        test_target.write_text((root / "chapters_test/chapter03_unheld_square.json").read_text(encoding="utf-8"), encoding="utf-8")
         mutate_json(test_target, lambda d: d.__setitem__("canonical_id", "chapter01_moon_forest"))
         results.append(expect_failure("test overrideのplayable本番章上書き", root, schema, "planned章だけをoverrideできます"))
 
         root, schema = copy_inputs(content_root, schema_root, tmp_path / "testchapter-canon-text")
         def canon_leak(d):
             d["ending"]["choices"][0]["canonical_text_id"] = "TX-END-REC01"
-        mutate_json(root / "chapters_test/chapter02_unread_harbor.json", canon_leak)
+        mutate_json(root / "chapters_test/chapter03_unheld_square.json", canon_leak)
         results.append(expect_failure("test章の正典text id混入", root, schema, "TX-TEST-接頭辞が必要です"))
 
         root, schema = copy_inputs(content_root, schema_root, tmp_path / "testchapter-production-adapter")
-        mutate_json(root / "chapters_test/chapter02_unread_harbor.json", lambda d: d.__setitem__("boss", dict(d["boss"], adapter="moon_wolf_chapter01")))
+        mutate_json(root / "chapters_test/chapter03_unheld_square.json", lambda d: d.__setitem__("boss", dict(d["boss"], adapter="moon_wolf_chapter01")))
         results.append(expect_failure("test章のproduction adapter使用", root, schema, "test scope entryが必要です"))
 
 

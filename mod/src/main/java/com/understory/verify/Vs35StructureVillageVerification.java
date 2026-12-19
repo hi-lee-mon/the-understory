@@ -1034,6 +1034,12 @@ public final class Vs35StructureVillageVerification {
     private static void verifyDailyLifeAndSafety(VerificationChecker check, MinecraftServer server, ServerLevel level) {
         for (Map.Entry<String, List<String>> roleRoute : VillageDailyLifeService.roleRoutes().entrySet()) {
             List<String> route = roleRoute.getValue();
+            if (com.understory.village.LighthouseKeeperService.ROLE.equals(roleRoute.getKey())
+                    && !com.understory.village.LighthouseKeeperService.openingCeremonyDone(server)) {
+                // 手紙屋は開放前に入口を仮留めしている。開放後巡回の静的routeを未開放世界へ
+                // そのまま要求すると進行ゲートを壊すため、ここでは飛ばし、開放後の経路はVS-57で検証する。
+                continue;
+            }
             for (int i = 0; i < route.size(); i++) {
                 String fromName = route.get(i);
                 String toName = route.get((i + 1) % route.size());

@@ -22,7 +22,7 @@ public final class VillageNpcService {
     public static final String ROLE_TAG = "understory_npc_role";
 
     private static final Set<String> BODY_POSITION_ROLES = Set.of(
-            "village_elder", "scrap_child", "moon_viewing_elder", EdgeResidentVisitService.ROLE, "nameless_resident");
+            "village_elder", "scrap_child", "moon_viewing_elder", EdgeResidentVisitService.ROLE, "nameless_resident", LighthouseKeeperService.ROLE);
     private static final Map<net.minecraft.server.MinecraftServer, Map<String, Villager>> RECENTLY_SEATED = new java.util.WeakHashMap<>();
 
     private VillageNpcService() {
@@ -83,6 +83,10 @@ public final class VillageNpcService {
             // 全域走査にもしたくないので、小屋から arena までの巡回線へ沿って絞る。
             return moonElderForestArea(pos);
         }
+        if (LighthouseKeeperService.ROLE.equals(role)) {
+            // 灯台守は船尾で救出され、村の手紙屋へ移る。posだけを見ると移転元/先のどちらかを見落とす。
+            return LighthouseKeeperService.lifecycleSearchArea();
+        }
         if (role.startsWith("reef_resident_")) {
             // 移動leashは10mだが、攻撃ノックバックや保存/読込の端数を含めても漏らさないよう監査は16m。
             return PersistentEntityLifecycleService.SearchArea.aroundBlock(pos, 16);
@@ -137,7 +141,7 @@ public final class VillageNpcService {
 
     /** 配置IDを跨ぐ役割、または共有縁の地へ1人だけ出る内部roleは、配置ではなくrole自体を一意性の正本にする。 */
     private static boolean usesRoleIdentity(String role) {
-        return "moon_viewing_elder".equals(role) || EdgeDumpKeeperService.ROLE.equals(role);
+        return "moon_viewing_elder".equals(role) || EdgeDumpKeeperService.ROLE.equals(role) || LighthouseKeeperService.ROLE.equals(role);
     }
 
     /**
@@ -485,9 +489,11 @@ public final class VillageNpcService {
         return "";
     }
 
-    /** 番人の擬似配置IDはjoin畳み込みの探索鍵としてだけ使い、静的配置の台帳へは書かない。 */
+    /** 静的NPC配置を持たない役割は、join畳み込みの探索鍵を配置台帳へ書かない。 */
     private static boolean tracksPlacementLedger(String role) {
-        return !EdgeDumpKeeperService.ROLE.equals(role);
+        // 灯台守のtagは手紙屋のstructure配置を借りている。NPC body位置でstructure台帳を埋めると、
+        // 村未訪問経路で手紙屋そのものの生成がskipされる。
+        return !EdgeDumpKeeperService.ROLE.equals(role) && !LighthouseKeeperService.ROLE.equals(role);
     }
 
     private static boolean matchesPlacement(Villager villager, String placementId) {

@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "implementation_status": "playable",
-  "canonical_id": "chapter02_unread_harbor",
+  "canonical_id": "chapter03_unheld_square",
   "progression": {
     "kind": "free_order",
     "order": 2
@@ -195,6 +195,6 @@
     ],
     "fixtures": [],
     "measurement_trigger_files": [],
-    "notes": "HG-0108g test override：本番planned章をVERIFY時だけtest playable化する。実第2章の地形・ボス・返信機構はIssue #140側。"
+    "notes": "HG-0108g test override：第2章が本番playable化したため、汎用章基盤の検証はplanned第3章をVERIFY時だけtest playable化して行う。実第3章の地形・ボス・返信機構は将来Issue側。"
   }
 }

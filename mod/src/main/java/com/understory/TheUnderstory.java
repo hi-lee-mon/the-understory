@@ -230,6 +230,8 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs55LetterFogVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs56UnreadShipBossVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs56UnreadShipBossVerification::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs57Chapter2EndingVerification::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs57Chapter2EndingVerification::onServerTick);
         // C2-04：開封・共有霧cell・読まれなかった文字
         NeoForge.EVENT_BUS.addListener(com.understory.letter.LetterOpeningService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.letter.LetterOpeningService::onLivingDamagePre);

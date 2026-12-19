@@ -22,10 +22,11 @@ public class VillageReportEffectHandler implements EndingEffectHandler {
         ContentDefinitions.VillageReportTemplateDefinition template = findTemplate(context.chapter(), templateId);
         String chapterId = context.chapter().canonicalId();
         String trigger = template != null && !template.trigger().isEmpty() ? template.trigger() : "rescuer_arrived";
-        String title = titleOf(template, templateId);
         String headline = template != null ? template.headline() : "";
         java.util.List<String> bodyPages = template != null ? template.bodyPages() : java.util.List.of();
-        com.understory.village.VillageReportData.get(context.server()).issue(
+        com.understory.village.VillageReportData reports = com.understory.village.VillageReportData.get(context.server());
+        String title = titleOf(template, templateId, reports.nextIssueNumber());
+        reports.issue(
                 context.configString("report_type", "rescuer_arrival"), chapterId, trigger, title, headline, bodyPages,
                 context.server().overworld().getGameTime());
         context.record().setEffectFlag(context.effect().id(), "issued", true);
@@ -33,13 +34,17 @@ public class VillageReportEffectHandler implements EndingEffectHandler {
     }
 
     /** frameのpaper_nameと号labelから表題を組み立てる。template欠損時はtemplate IDを残して倒れない。 */
-    private static String titleOf(ContentDefinitions.VillageReportTemplateDefinition template, String templateId) {
+    private static String titleOf(ContentDefinitions.VillageReportTemplateDefinition template, String templateId, int issueNumber) {
         if (template == null) {
             return templateId.isEmpty() ? "むらだより" : templateId;
         }
         String paper = template.frame().paperName();
         String label = template.issueLabel();
-        return label.isEmpty() ? paper : paper + " " + label;
+        if (!label.isEmpty()) {
+            return paper + " " + label;
+        }
+        // 第1号以外は正典どおり発行順の動的採番。templateへ固定号数を書かない。
+        return paper + " 第" + Math.max(1, issueNumber) + "号";
     }
 
     private static ContentDefinitions.VillageReportTemplateDefinition findTemplate(

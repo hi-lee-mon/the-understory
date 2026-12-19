@@ -36,12 +36,12 @@ import java.util.UUID;
  * VS-47 自動検証——HG-0108g 第2章testデータ端到端証明。実行：-Dunderstory.vs47verify=true
  *
  * 証明するのは「第2章で通った」ではなく「章名に中立な基盤で通った」こと：
- * `chapter01`という文字列やMoonWolf固有条件なしに、test playable `chapter02_unread_harbor` が
+ * `chapter01`という文字列やMoonWolf固有条件なしに、test playable `chapter03_unheld_square` が
  * boss完了→最終頁→選択肢表示→選択→binder/witness→暗転→effect reconcile→村報/結末記録→予告頁まで完走する。
  * fixture終了後はSavedData・entity・村報・attachment・adapter登録をすべて元へ戻し、test汚染を残さない。
  */
 public final class Vs47TestChapterEndToEndVerification {
-    private static final String CH02 = "chapter02_unread_harbor";
+    private static final String CH02 = "chapter03_unheld_square";
     private static final ResourceLocation CH02_ID = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, CH02);
     private static boolean tickStarted = false;
 

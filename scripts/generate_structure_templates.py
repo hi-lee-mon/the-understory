@@ -235,6 +235,23 @@ def make_hut(kind, sx=7, sz=7):
         t.set(1, 1, 2, "minecraft:chest")
         t.set(sx - 2, 1, 1, "minecraft:composter")
         carpet(t, cx, cz + 1, "minecraft:yellow_carpet")
+    elif kind == "letter_office":
+        # 郵便所＋詰所。書見台・分類台・手紙棚を手前へ、奥に寝泊まりの気配を残す。
+        t.set(cx, 1, cz, "minecraft:lectern")
+        t.set(cx - 1, 1, cz, "minecraft:cartography_table")
+        t.set(cx + 1, 1, cz, "minecraft:barrel")
+        t.set(1, 1, 1, "minecraft:bookshelf")
+        t.set(1, 2, 1, "minecraft:bookshelf")
+        t.set(1, 1, 2, "minecraft:barrel")
+        t.set(sx - 2, 1, 1, "minecraft:white_wool")
+        t.set(sx - 2, 2, 1, "minecraft:white_wool")
+        t.set(sx - 2, 1, sz - 2, "minecraft:chest")
+        t.set(1, 1, sz - 2, "minecraft:hay_block")
+        carpet(t, cx, cz + 1, "minecraft:light_blue_carpet")
+        carpet(t, cx - 1, cz + 1, "minecraft:white_carpet")
+        # 救出前は開店準備中。入口を仮留めし、letter_office_open effectだけが外す。
+        t.set(cx, 1, sz - 1, "minecraft:spruce_fence")
+        t.set(cx, 2, sz - 1, "minecraft:spruce_fence")
     elif kind == "edge_resident_home":
         t.set(cx - 1, 1, cz, "minecraft:chest")
         t.set(cx + 1, 1, cz, "minecraft:hay_block")
@@ -1004,6 +1021,7 @@ def main():
     for kind, sx in [
         ("archive", 7),
         ("newspaper_office", 7),
+        ("letter_office", 7),
         ("edge_resident_home", 7),
         ("visitor_lodging", 9),
         ("training_hall", 7),

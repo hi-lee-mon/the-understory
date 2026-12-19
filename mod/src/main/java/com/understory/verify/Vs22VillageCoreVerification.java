@@ -59,7 +59,8 @@ public final class Vs22VillageCoreVerification {
             "chapter01/village/village_resident_home",
             "chapter01/village/village_visitor_lodging",
             "chapter01/village/village_training_hall",
-            "chapter01/village/village_naming_stand");
+            "chapter01/village/village_naming_stand",
+            "chapter01/village/village_letter_office");
 
     private Vs22VillageCoreVerification() {
     }
@@ -178,7 +179,7 @@ public final class Vs22VillageCoreVerification {
                     pos.x() >= -105 && pos.x() <= -50 && pos.z() >= -25 && pos.z() <= 40,
                     "VS-22配置が村区画内にある: " + path));
         }
-        check.expect(structures == 10, "村の中核棟10件が配置定義される");
+        check.expect(structures == 11, "村の中核棟11件が配置定義される");
         check.expect(npcs == 4, "村の長・雑貨屋・縁の民訪問客・名を持たない住人が別人として配置定義される");
     }
 
@@ -202,7 +203,7 @@ public final class Vs22VillageCoreVerification {
                 handled++;
             }
         }
-        check.expect(total == 14 && handled == total, "構造物/NPC配置が冪等に実体化または再着座できる");
+        check.expect(total == 15 && handled == total, "構造物/NPC配置が冪等に実体化または再着座できる");
     }
 
     private static void verifyStructures(VerificationChecker check, ServerLevel level) {
@@ -217,6 +218,7 @@ public final class Vs22VillageCoreVerification {
         checkFeatureAt(check, level, "chapter01/village/village_visitor_lodging", 0, 1, -1, Blocks.CHEST, "訪問客の滞在場がある");
         checkFeatureAt(check, level, "chapter01/village/village_training_hall", 0, 1, 0, com.understory.block.UnderstoryBlocks.SALVAGE_FORGE.get(), "共同鍛錬場がある");
         checkFeatureAt(check, level, "chapter01/village/village_naming_stand", 0, 1, 0, com.understory.block.UnderstoryBlocks.NAMING_STAND.get(), "名付けの台がある");
+        checkFeatureAt(check, level, "chapter01/village/village_letter_office", 0, 1, 0, Blocks.LECTERN, "手紙屋の書見台がある");
     }
 
     private static void checkFeatureAt(

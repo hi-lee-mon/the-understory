@@ -39,6 +39,11 @@ public interface GameplayAdapter {
                              ChapterProgressData.ChapterRecord record) {
     }
 
+    /** 結末直後の章固有対話が進行中か。trueの間は次章予告の交付を送らせ、台詞を混ぜない。 */
+    default boolean hasPendingPostClearDialogue(ServerPlayer player, ChapterProgressData.ChapterRecord record) {
+        return false;
+    }
+
     /** 結末後のプレイヤー評価フック（初回到着の演出など）。 */
     default void evaluatePlayer(ServerPlayer player, ChapterProgressData.ChapterRecord record) {
     }
