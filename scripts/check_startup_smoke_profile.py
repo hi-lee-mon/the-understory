@@ -17,6 +17,7 @@ LEAK_SCAN_PATHS = [
     'scripts/run-vs-restart-regression.sh',
     'scripts/check-production-startup.sh',
     'scripts/check-production-jar-startup.sh',
+    '.github/workflows/build-security.yml',
 ]
 
 

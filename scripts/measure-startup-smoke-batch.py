@@ -84,6 +84,13 @@ def scan_pass_fail(log_path):
     return {'pass_count': int(matches[-1].group(1)), 'fail_count': int(matches[-1].group(2))}
 
 
+def display_path(path):
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
 def measure_suite(verify, index, args, out_dir, run_root):
     port = args.port_base + index
     run_dir = run_root / f'{args.label}-{verify}'
@@ -203,8 +210,8 @@ def measure_suite(verify, index, args, out_dir, run_root):
         'stage_marks': ordered,
         'thread_cpu_seconds': {key: round(value / clk, 2) for key, value in sorted(thread_cpu.items(), key=lambda item: -item[1])},
         'thread_cpu_total_seconds': round(sum(thread_cpu.values()) / clk, 2),
-        'run_dir': str(run_dir),
-        'log': str(log_path),
+        'run_dir': display_path(run_dir),
+        'log': display_path(log_path),
     }
     result.update(scan_pass_fail(log_path))
     json_path.write_text(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + '\n')
@@ -233,8 +240,23 @@ def main():
     subprocess.run(['scripts/gradle-run.sh', 'writeServerDirectLaunch'], cwd=ROOT, check=True)
 
     started = time.monotonic()
+    def measure_suite_safe(item):
+        index, verify = item
+        try:
+            return measure_suite(verify, index, args, out_dir, run_root)
+        except Exception as exc:
+            result = {
+                'verify': verify,
+                'error': f'{type(exc).__name__}: {exc}',
+                'wall_seconds': 0.0,
+                'cpu_seconds': 0.0,
+                'found_verification_end': False,
+            }
+            (out_dir / f'{verify}.json').write_text(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + '\n')
+            return result
+
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as executor:
-        results = list(executor.map(lambda item: measure_suite(item[1], item[0], args, out_dir, run_root), enumerate(suites)))
+        results = list(executor.map(measure_suite_safe, enumerate(suites)))
     wall = time.monotonic() - started
 
     summary = {
