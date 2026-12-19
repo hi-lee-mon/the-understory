@@ -18,6 +18,29 @@ LICENSE = "project-original-generated"
 PROVENANCE = "procedural-generation-no-external-assets"
 ENTRY_KEYS = {"id", "generator", "kind", "license", "provenance", "rights_note", "outputs"}
 KINDS = {"audio", "entity", "item", "ui", "compass"}
+GENERATOR_TIMEOUT_SECONDS = 300
+
+
+def valid_output_for_kind(kind: str, output: str) -> bool:
+    if kind == "audio":
+        return output.startswith("sounds/") and output.endswith(".ogg")
+    if kind == "entity":
+        return (
+            output.startswith("geo/entity/") and output.endswith(".geo.json")
+        ) or (
+            output.startswith("textures/entity/") and output.endswith(".png")
+        )
+    if kind == "item":
+        return output.startswith("textures/item/") and output.endswith(".png")
+    if kind == "ui":
+        return output.startswith("textures/gui/") and output.endswith(".png")
+    if kind == "compass":
+        return (
+            output.startswith("textures/item/affinity_compass_") and output.endswith(".png")
+        ) or (
+            output.startswith("models/item/") and output.endswith(".json")
+        )
+    return False
 
 
 def validate_manifest_data(data: object, repo_root: Path = ROOT) -> list[str]:
@@ -77,8 +100,11 @@ def validate_manifest_data(data: object, repo_root: Path = ROOT) -> list[str]:
             if not isinstance(output, str) or not output:
                 violations.append(f"{label}.outputsに空でない文字列以外があります")
                 continue
-            if output.startswith("/") or "\\" in output or output.split("/")[-1] in {"", ".", ".."} or ".." in output.split("/"):
+            parts = output.split("/")
+            if output.startswith("/") or "\\" in output or any(part in {"", ".", ".."} for part in parts):
                 violations.append(f"{label}.outputsのpathが不正です: {output}")
+            if not valid_output_for_kind(str(entry.get("kind")), output):
+                violations.append(f"{label}.outputsがkindに合いません: {output}")
             if output in local_seen:
                 violations.append(f"{label}.outputs内で重複しています: {output}")
             local_seen.add(output)
@@ -142,7 +168,18 @@ def verify_regeneration(data: dict) -> list[str]:
         with tempfile.TemporaryDirectory(prefix="asset-regen-") as temp:
             output_root = Path(temp)
             command = [sys.executable, str(ROOT / entry["generator"]), "--output-root", str(output_root)]
-            result = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            try:
+                result = subprocess.run(
+                    command,
+                    cwd=ROOT,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                    timeout=GENERATOR_TIMEOUT_SECONDS,
+                )
+            except subprocess.TimeoutExpired:
+                violations.append(f"{entry['id']}: generatorが{GENERATOR_TIMEOUT_SECONDS}秒で終了しませんでした")
+                continue
             if result.returncode != 0:
                 violations.append(f"{entry['id']}: generatorが失敗しました: {result.stderr.strip()}")
                 continue
@@ -196,6 +233,14 @@ def selftest() -> int:
         unsorted["entries"][0]["outputs"] = ["sounds/b.ogg", "sounds/a.ogg"]
         if not any("sort済み" in row for row in validate_manifest_data(unsorted, fixture_root)):
             failures.append("未sort outputsを検出できません")
+        wrong_kind_path = json.loads(json.dumps(valid))
+        wrong_kind_path["entries"][0]["outputs"] = ["textures/item/a.png"]
+        if not any("kindに合いません" in row for row in validate_manifest_data(wrong_kind_path, fixture_root)):
+            failures.append("kindに合わない出力pathを検出できません")
+        double_slash = json.loads(json.dumps(valid))
+        double_slash["entries"][0]["outputs"] = ["sounds//a.ogg"]
+        if not any("pathが不正" in row for row in validate_manifest_data(double_slash, fixture_root)):
+            failures.append("非正規なpathを検出できません")
 
         entry = valid["entries"][0]
         generated_root = fixture_root / "generated"
@@ -208,9 +253,18 @@ def selftest() -> int:
         (asset_root / "sounds/a.ogg").write_bytes(b"old")
         if not any("一致しません" in row for row in compare_generated_output(entry, generated_root, asset_root)):
             failures.append("byte差分を検出できません")
+        (asset_root / "sounds/a.ogg").write_bytes(b"new")
+        if compare_generated_output(entry, generated_root, asset_root):
+            failures.append("一致fixtureがbyte差分として誤検出されました")
         (generated_root / "sounds/extra.ogg").write_bytes(b"extra")
-        if not any("manifest未登録" in row for row in compare_generated_output(entry, generated_root, asset_root)):
+        extra_violations = compare_generated_output(entry, generated_root, asset_root)
+        if not any("manifest未登録" in row for row in extra_violations):
             failures.append("manifest未登録の生成物を検出できません")
+        (generated_root / "sounds/extra.ogg").unlink()
+        (generated_root / "sounds/a.ogg").unlink()
+        missing_violations = compare_generated_output(entry, generated_root, asset_root)
+        if not any("generator出力がmanifestへ足りません" in row for row in missing_violations):
+            failures.append("generator出力不足を検出できません")
 
     page = _fixture_page(99, b"abc")
     normalized = normalize_ogg_bytes(page)
@@ -218,6 +272,11 @@ def selftest() -> int:
         validate_ogg_bytes(normalized, expected_serial=1)
     except ValueError as exc:
         failures.append(f"normalized Oggがvalidateを通りません: {exc}")
+    try:
+        validate_ogg_bytes(page, expected_serial=1)
+        failures.append("serial不一致を検出できません")
+    except ValueError:
+        pass
     if normalized == page:
         failures.append("serial正規化が効いていません")
     invalid = bytearray(page)

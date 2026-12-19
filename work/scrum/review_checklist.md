@@ -297,6 +297,7 @@
 - [ ] **D234 速いtest層はcache/launcher込みで実実行されているか**：`test` taskの存在や1回のPASSだけでなく、up-to-date/build cacheでskipされたり、MDG/FML bootstrap経由でserver級起動へ戻ったりしていないか。高速層は連続実行でtest eventが毎回出ること、個別timeout、server/client/bootstrap禁止lintで実実行と速度を検証するか（既出事例：#340実装レビューで、cache/up-to-dateによりtestが実走しない可能性とGameTest系bootstrap混入を検出）
 - [ ] **D235 dependency verificationはclean解決の全artifactを押さえているか**：新規依存でjar/moduleだけをmetadataへ入れ、BOMやmodule利用時もrepositoryが解決するpomを落としていないか。local cache済みの成功だけでなく、clean GRADLE_USER_HOMEまたはCI相当の解決で確認するか（既出事例：#340 CIでjunit-bom pomがNeoForged Releases解決だけ不足し、local成功後にbuildが落ちた）
 - [ ] **D236 checklist本文と更新記録を片側だけ更新していないか**：新しい指摘型や項目改訂を `## 更新記録` だけへ足し、review_contextが読む `- [ ]` 本文へ落としていないか。逆に本文だけへ足して由来と追加日を残さない形も同じ欠陥。新規IDは両方へ同時に登録し、sync lintの双方向一致で確認するか（既出事例：#406でD147以降79件が更新記録だけに残り、review_contextへ出ない再発を検出）
+- [ ] **D237 防ぐべき型：binary container正規化のchecksum算法取り違え**：Ogg/PNG/ZIPなどbinary containerをdeterministic化するとき、一般のzlib CRCや汎用hashをformat固有checksumと思い込み、readerでは読めるが仕様外のbytesをcommitする型。正規化はformat仕様のCRC実装が既存fileと一致することを確認し、decode/reader検証とbyte一致の両方を見るか（既出事例：#409実装レビューでOgg page CRCへzlib.crc32を使うprototypeの誤りを検出）
 
 ## E. 受入れ条件の質
 
@@ -638,3 +639,4 @@
 | D234 速いtest層のcache/launcher skip | #340実装レビューで検出した、test taskがあってもcache/up-to-dateで実走しなかったり、GameTest/FML bootstrap寄りのlauncherで高速層がserver級起動へ戻る型。連続実行・timeout・禁止依存lintで確認する | 2026-12-19 |
 | D235 dependency verificationのclean解決漏れ | #340 CIで検出した、jar/moduleだけをmetadataへ入れてBOM/module利用時のpomを落とし、local成功後もfresh解決でbuildが落ちる型。clean GRADLE_USER_HOMEまたはCI相当で確認する | 2026-12-19 |
 | D236 checklist本文/更新記録の片側登録 | #406実装で検出した、新規項目を更新記録だけまたはcheckbox本文だけへ追加し、review_context抽出と履歴がずれる型。新規IDは両方へ同時に登録しsync lintで双方向一致を確認する | 2026-12-19 |
+| D237 binary container正規化のchecksum算法取り違え | #409実装レビューで検出した、Ogg/PNG/ZIPなどbinary containerのdeterministic化で一般のzlib CRCや汎用hashをformat固有checksumと思い込み、readerでは読めるが仕様外bytesをcommitしうる型。既存fileとのCRC一致・decode/reader検証・byte一致を確認する | 2026-12-19 |
