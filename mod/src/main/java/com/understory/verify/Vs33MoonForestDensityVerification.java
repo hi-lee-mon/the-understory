@@ -19,7 +19,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
@@ -72,7 +71,7 @@ public final class Vs33MoonForestDensityVerification {
             return;
         }
         started = true;
-        event.getServer().tell(new TickTask(event.getServer().getTickCount() + 1, () -> run(event.getServer())));
+        VerificationServerContinuation.run(event.getServer(), () -> run(event.getServer()));
     }
 
     private static void run(MinecraftServer server) {

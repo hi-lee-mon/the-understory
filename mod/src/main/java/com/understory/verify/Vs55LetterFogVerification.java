@@ -27,14 +27,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.ArrayList;
@@ -60,8 +58,6 @@ public final class Vs55LetterFogVerification {
     private static final UUID OTHER = UUID.fromString("55555555-5555-4555-8555-555555555502");
     private static final UUID MOB_PLAYER = UUID.fromString("55555555-5555-4555-8555-555555555503");
     private static final AABB SORTING_ZONE_BOX = new AABB(440, 45, -168, 486, 100, -124);
-    private static Run pendingRestartRun;
-    private static int pendingRestartTicks;
 
     private Vs55LetterFogVerification() {
     }
@@ -71,29 +67,16 @@ public final class Vs55LetterFogVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        server.tell(new TickTask(server.getTickCount() + 1, () -> {
+        VerificationServerContinuation.run(server, () -> {
             Run run = new Run(server);
             if ("restart".equals(System.getProperty("understory.restartRegressionPhase", ""))) {
-                // TickTaskのtickは遅延予約ではなく実行期限なので、段階待ちはserver tick eventで数える。
+                // 再起動後のentity section反映を待つ固定40tickは、即時実行されない検証schedulerで数える。
                 run.preloadRestartChunks();
-                pendingRestartRun = run;
-                pendingRestartTicks = 40;
+                VerificationTickScheduler.schedule(server, 40, run::run);
                 return;
             }
             run.run();
-        }));
-    }
-
-    public static void onServerTick(ServerTickEvent.Post event) {
-        Run run = pendingRestartRun;
-        if (run == null || event.getServer() != run.server) {
-            return;
-        }
-        if (--pendingRestartTicks > 0) {
-            return;
-        }
-        pendingRestartRun = null;
-        run.run();
+        });
     }
 
     private static ResourceLocation id(String path) {

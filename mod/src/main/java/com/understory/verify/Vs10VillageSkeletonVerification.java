@@ -14,7 +14,6 @@ import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
@@ -68,17 +67,13 @@ public final class Vs10VillageSkeletonVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        server.tell(new TickTask(server.getTickCount() + 1, () -> start(server)));
+        VerificationServerContinuation.run(server, () -> start(server));
     }
 
     private static void start(MinecraftServer server) {
         VerificationState state = new VerificationState(server);
         state.prepare();
-        schedule(server, 1, state::requestNextChunk);
-    }
-
-    private static void schedule(MinecraftServer server, int delay, Runnable runnable) {
-        server.tell(new TickTask(server.getTickCount() + delay, runnable));
+        VerificationServerContinuation.run(server, state::requestNextChunk);
     }
 
     private static final class VerificationState {
@@ -137,7 +132,7 @@ public final class Vs10VillageSkeletonVerification {
         private void requestNextChunk() {
             ChunkPos pos = chunks.poll();
             if (pos == null) {
-                schedule(server, 1, this::verify);
+                VerificationServerContinuation.run(server, this::verify);
                 return;
             }
             try {
@@ -146,11 +141,11 @@ public final class Vs10VillageSkeletonVerification {
                             if (error != null || result == null || !result.isSuccess()) {
                                 check.expect(false, "村区画検証チャンクを生成できる");
                             }
-                            schedule(server, 1, this::requestNextChunk);
+                            VerificationServerContinuation.run(server, this::requestNextChunk);
                         }));
             } catch (Exception e) {
                 check.expect(false, "村区画検証チャンクの生成要求が例外なく行える");
-                schedule(server, 1, this::requestNextChunk);
+                VerificationServerContinuation.run(server, this::requestNextChunk);
             }
         }
 

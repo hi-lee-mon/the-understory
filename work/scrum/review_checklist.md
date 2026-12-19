@@ -258,6 +258,7 @@
 - [ ] **E38 fresh entityの即時lookupを前提にしていないか**：`addFreshEntity`直後に`getEntity`/`getEntities`で見える前提を置いていないか。entity lookupで見えるまで検証開始を待つか（既出事例：#339全件回帰でVS-31のprepared dropがlookup不可視のままmissingになった）
 - [ ] **E39 並列化見積もりはCPU飽和を測っているか**：直列1processがすでに複数コアを使う処理を、worker数だけで線形に速くなると見積もっていないか。`time`のuser timeやCPU制限下の計測で総CPU時間を確認し、worker数を増やすよりCPU削減が必要かを分けるか（既出事例：#339で検証server startup自体が4コアをほぼ使い切り、workers4はworkers2より悪化した）
 - [ ] **E40 CI秘密情報をPR checkoutコードへ渡していないか**：workflowが `GH_TOKEN` 等の秘密情報をenvへ載せたまま、checkout済みのscriptやbuildコードを実行していないか。認証が必要な外部API呼び出しはworkflow inlineのtrusted部分へ留めるか、少なくともtokenを必要とするstepからPR由来コードを排除するか（既出事例：#380実装レビューで、PR本文解決scriptへGH_TOKENを渡す初案を検出）
+- [ ] **E42 未来tickのTickTaskを遅延予約へ使っていないか**：`server.getTickCount() + N` の `TickTask` は `MinecraftServer.haveTime()` が true の間、未来tickでも即時実行されうる。段階待ち・generation待ち・演出待ち・永続化待ちでは `ServerTickEvent` カウンタまたは `VerificationTickScheduler` など実際にtickをまたぐ仕組みを使い、`+1` でも意味のある待機かを分類しているか。イベント/非同期callbackからの再入回避に過ぎない箇所を無条件にtick待ち化せず、現在tick continuationと実待機を分けているか（既出事例：#388実装レビューでVS-55の `+40` が `ticks=1->2` で実行され、#389で検証全体の棚卸しへ拡大。VS-07は生成continuationを実待機化すると依存chunk再生成でp95が68.77msへ歪んだ）
 
 
 ## U. 画面・UI（画面系PRでは必須——HG-0109c）
@@ -502,13 +503,13 @@
 | D185 指標用ID集合の実装品目写し | #385実装レビューで検出した、chapter_item_idsへ宝物を入れ粗素材/名札素材を落とし、forecastの素材消費が正典分類とずれる型。指標IDは正典の分類意味で選び、source消費まで検証する | 2026-12-18 |
 | E41 停止前のchunk generation未settle | #356実装レビューで検出した、検証完了直後にserver haltすると進行中generation claimが残り、shutdown unloadが保存 readinessを待てず再schedule loopへ入る型。停止要求はgeneration claim解放まで次tickへ延期する | 2026-12-18 |
 | D186 実体数台帳の消費ライフサイクル欠落 | #388実装レビューで検出した、mob由来一点物capをSavedData台帳へ移しながら開封消費で減らず、capが永久に埋まる型。生成・開封・破壊・dim移動のうち永続消費だけを実体removeの意味で分けて台帳へ反映し、消費後の空きを検証する | 2026-12-18 |
-| E42 TickTask未来tickの遅延予約化 | #388実装レビューで検出した、`server.getTickCount()+N` のTickTaskがhaveTime中は即時実行され、検証の待機段階が効かない型。本当にtickをまたぐ待機はServerTickEventカウンタ等で作り、delay目的のTickTaskを棚卸しする | 2026-12-18 |
+| E42 TickTask未来tickの遅延予約化 | #388実装レビューで検出した、`server.getTickCount()+N` のTickTaskがhaveTime中は即時実行され、検証の待機段階が効かない型。本当にtickをまたぐ待機はServerTickEventカウンタ等で作り、delay目的のTickTaskを棚卸しする。逆に再入回避だけの処理を実待機化するとVS-07のようにchunk再生成計測へ歪みが出るため、continuationと待機を分類する | 2026-12-18 |
 | D187 データ許容範囲のpayload容量超過 | #388実装レビューで検出した、sync radiusは12まで許す一方payload decode上限256cellを超え、将来値がclient decode failureになる型。範囲検証は送信payloadの最大値から逆算し、lintとruntimeで同じ上限にする | 2026-12-18 |
 | D188 配置追加時の派生総数の片側更新漏れ | #388全件回帰で検出した、配置表の総数は81へ更新しながらmaterialize/冪等検証の成功件数が77のまま残り、統合回帰だけが落ちる型。配置type追加時は静的集計・activate・冪等・forecastなど同じ総数を見る断言を一覧し、派生件数は配置表から動的導出する | 2026-12-18 |
 | D189 cooldown sentinelの減算overflow | #388実装レビューで検出した、未発生sentinel Long.MIN_VALUEからgameTimeを引くとoverflowして負値になり、初回cooldown判定が常に発動を阻害する型。sentinel参与の時間差は明示分岐し、負の経過時間を出さない | 2026-12-18 |
 | D190 範囲条件と局所条件の混同 | #388実装レビューで検出した、zone内に未クリアcellが残るだけで局所的に晴れたcellへもmobを出しうる型。範囲単位の活性条件と発生位置/接触位置の局所条件を分け、正典がcellや座標へ効くなら実際の発生位置で再判定する | 2026-12-18 |
 | D191 検証playerのspawn無敵残置 | #388実装レビューで検出した、new ServerPlayer直後のspawnInvulnerableTime=60を消さずdamage probeが常にfalseになる型。検証で即時ダメージを見るplayerはVerificationWorld.clearInvulnerabilityを通し、hurt=falseを実装不良と混同しない | 2026-12-18 |
-| D192 block chunk読込とentity section読込の混同 | #388全件再起動回帰で検出した、level.getChunkでblock chunkを読んでも保存entityがPersistentEntitySectionManagerへ載らず、再起動effectが運任せにdeferredし続ける型。再起動検証で永続entityを使う範囲はupdateChunkStatusでvisibilityを明示し、実tickを待ってから検証する | 2026-12-18 |
+| D192 block chunk読込とentity section読込の混同 | #388全件再起動回帰で検出した、level.getChunkでblock chunkを読んでも保存entityがPersistentEntitySectionManagerへ載らず、再起動effectが運任せにdeferredし続ける型。再起動検証で永続entityを使う範囲はupdateChunkStatusでvisibilityを明示し、実tickを待ってから検証する（再発：#389全件再起動回帰でVS-37の配置実体がcount=2になり、強制entity-ticking化とreadiness待ちを追加） | 2026-12-18 |
 | D193 tick reconcileによる休眠chunk読込 | #391実装レビューで検出した、周期reconcileがblock probeだけで貨物region chunkを読み、gate/配達のchunk-load条件とperfを歪める型。周期補修はhasChunkで既読を確認し、未読chunkは通常chunk load経路へ残す | 2026-12-18 |
 | D194 reflection helperの宣言class取り違え | #391実装レビューで検出した、`Entity`へ無い`invulnerableTime`をreflectし例外握り潰しで検証helperがno-op化する型。reflection対象は実在classへ直接照合し、検証前提を壊す失敗はfail-fastにする | 2026-12-18 |
 | D195 保護blockの爆発/piston迂回 | #391実装レビューで検出した、破壊eventを止めてもexplosionやpistonで保護blockを外せる型。進行保護blockはevent抑止だけでなく爆破耐性・PushReactionまで実物性を確認する | 2026-12-18 |

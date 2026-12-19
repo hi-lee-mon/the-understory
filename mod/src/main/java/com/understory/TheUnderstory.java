@@ -72,6 +72,8 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementCommands::register);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.VerificationShutdownService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.VerificationTickScheduler::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.verify.VerificationTickScheduler::onServerStopping);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onChunkLoad);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onPlayerLoggedIn);
@@ -227,11 +229,8 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs53UnreadHarborStructureVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs54Chapter2ContentDeliveryVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs55LetterFogVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs55LetterFogVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs56UnreadShipBossVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs56UnreadShipBossVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs57Chapter2EndingVerification::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs57Chapter2EndingVerification::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs58LetterReplyVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs59CompassAttunementVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs60Chapter2FinalPolishVerification::onServerTick);
