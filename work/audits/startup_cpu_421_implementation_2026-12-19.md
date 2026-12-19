@@ -16,7 +16,7 @@
 - invalid JIT profileはstatus 2のusage error
 - default実行のVS-15：`pass=21 fail=0`、wall 20秒。server.propertiesは `level-type=minecraft\:normal` で、natural/defaultが維持されている
 - `scripts/check_startup_smoke_profile.py check` PASS
-- `scripts/check_startup_smoke_profile.py selftest` PASS（default変更・gate漏れ・bedrock only退化を検出）
+- `scripts/check_startup_smoke_profile.py selftest` PASS（default変更・gate漏れ・natural通常回帰欠落・bedrock only退化を検出）
 
 ## 対照計測
 
@@ -44,7 +44,7 @@
 - 1回目：ALL PASS、wall 49秒。VS-15 `pass=21 fail=0`、VS-02 `pass=22 fail=0`、VS-03 `pass=15 fail=0`、VS-04 `pass=12 fail=0`、VS-05 `pass=28 fail=0`
 - 2回目：ALL PASS、wall 48秒。pass/fail内訳は1回目と同じ
 
-VS-03の共有スポーン帰還を含め、controlled-flat/C1で2回連続fail=0を確認した。
+VS-03の共有スポーン帰還を含め、controlled-flat/C1で2回連続fail=0を確認した。実起動後のserver.propertiesでも `level-type=minecraft\:flat` とbedrock/dirt/grass_blockのgenerator-settingsを確認した。
 
 ## 受入れ条件との対応
 

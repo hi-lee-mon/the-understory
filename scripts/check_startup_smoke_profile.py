@@ -103,6 +103,8 @@ def validate_gate_source(text):
                 errors.append(f'startup smoke以外のrun-vs-regression呼び出しへprofileが漏れています: {line.strip()}')
     if 'filter_out_values normal_vs filtered_normal startup_vs' in text:
         errors.append('controlled-flat startup smokeをnatural通常回帰coverageの代替へ使っています')
+    if 'filtered_normal=("${normal_vs[@]}")' not in text:
+        errors.append('full gateのnormal regressionが全件natural profile実行へ固定されていません')
     return errors
 
 
@@ -146,11 +148,11 @@ def selftest():
         'UNDERSTORY_REGRESSION_WORLD_PROFILE は natural または controlled-flat',
         'UNDERSTORY_REGRESSION_JIT_PROFILE は default または c1',
     ])
-    valid_gate = 'run_step "startup smoke regression (${startup_vs[*]})" env UNDERSTORY_REGRESSION_WORLD_PROFILE=controlled-flat UNDERSTORY_REGRESSION_JIT_PROFILE=c1 scripts/run-vs-regression.sh "${startup_vs[@]}"\nrun_step "normal regression" scripts/run-vs-regression.sh "${filtered_normal[@]}"'
+    valid_gate = 'run_step "startup smoke regression (${startup_vs[*]})" env UNDERSTORY_REGRESSION_WORLD_PROFILE=controlled-flat UNDERSTORY_REGRESSION_JIT_PROFILE=c1 scripts/run-vs-regression.sh "${startup_vs[@]}"\nfiltered_normal=("${normal_vs[@]}")\nrun_step "normal regression" scripts/run-vs-regression.sh "${filtered_normal[@]}"'
     cases = []
 
     def expect(name, ok, errors):
-        cases.append((name, ok, bool(errors)))
+        cases.append((name, ok, errors))
 
     expect('正常fixture', True, validate_flat_text(valid_flat) + validate_run_vs_source(valid_vs) + validate_gate_source(valid_gate))
     expect('default world変更', False, validate_run_vs_source(valid_vs.replace(':-natural', ':-controlled-flat')))
@@ -161,10 +163,12 @@ def selftest():
     expect('bedrock only退化', False, validate_flat_text(bedrock_only))
     expect('grass欠落', False, validate_flat_text(valid_flat.replace('{"height":1,"block":"minecraft:grass_block"}', '')))
     expect('startup smokeをnatural coverage代替へ使う', False, validate_gate_source(valid_gate + '\nfilter_out_values normal_vs filtered_normal startup_vs'))
+    expect('natural通常回帰の全件固定欠落', False, validate_gate_source(valid_gate.replace('filtered_normal=("${normal_vs[@]}")\n', '')))
 
     failed = []
-    for name, expect_ok, actual_failed in cases:
-        if expect_ok == actual_failed:
+    for name, expect_ok, errors in cases:
+        actual_ok = not errors
+        if actual_ok != expect_ok:
             failed.append(name)
         else:
             print(f'PASS: {name}')
