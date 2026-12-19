@@ -6,6 +6,7 @@
 
 ## 対象
 
+- PR #437
 - Issue #436
 - `mod/src/main/java/com/understory/foreign/ForeignWorldData.java`
 - `mod/src/main/java/com/understory/foreign/ForeignChunkService.java`
