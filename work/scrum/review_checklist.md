@@ -302,6 +302,7 @@
 - [ ] **D239 防ぐべき型：byte再現性のtoolchain浮動**：`ubuntu-latest`や未pinのsystem encoder/pip依存へ任せると、同じsourceでもCI/localで生成byteが変わる型。byte一致を要求する生成物はOS/encoder/Python packageのversionとhashをpinし、不一致は再生成前にfailするか（既出事例：#409実装レビューでCIへffmpeg/numpy/scipy/Pillowの用意がなかった）
 - [ ] **D240 防ぐべき型：if経由checkerでの失敗status掩蔽**：fast gateのcheckerを`if "$@"`で呼ぶとset -eが効かず、途中の`git diff --check`やloop内の`bash -n`失敗後も後続commandのstatusで0を返しうる型。checkerは`failed=0; cmd || failed=1`で集約し、最後に`[ "$failed" -eq 0 ]`を返すか。positive/negative fixtureでfail伝播を確認する（既出事例：#419実装レビューでgit whitespace checkerがCRLF対応後も行末空白を通し、shell syntax checkerでもloop途中の失敗が隠れうることを検出）
 - [ ] **D241 防ぐべき型：一時repo fixtureへのCI env持ち込み**：selftestで一時git repo/worktreeを作るとき、outer CI専用env（base ref・token path・output path）が漏れて存在しないrefや別repo状態を見る型。fixture内では対象envをunset/固定し、CI相当envをouterへ立てた再現でもpositive/negativeを確認するか（既出事例：#419 CIでUNDERSTORY_DIFF_BASEがwhitespace fixtureの一時repoへ漏れ、positive CRLF fixtureがfailした）
+- [ ] **D242 防ぐべき型：環境特化smokeを通常coverageの代替にする**：world/JIT/profileを変えた高速smokeは、同じsuite名でもdefault環境の回帰coverageと同じではない。重複除外でnatural/default実行を消さず、profileがload-sensitive/measurement系へ漏れる選択経路も副作用前に閉じるか（既出事例：#421実装レビューで、controlled-flat startup smokeがVS-02/03/04/05/15の自然地形coverageをfull gateから消し、`--startup-vs`経由でC1が非対象suiteへ漏れうることを検出）
 
 ## E. 受入れ条件の質
 
@@ -650,5 +651,6 @@
 | D239 byte再現性のtoolchain浮動 | #409実装レビューで検出した、`ubuntu-latest`や未pinのsystem encoder/pip依存でCI/localの生成byteが変わりうる型。byte一致対象はOS/encoder/Python packageのversionとhashをpinし、不一致を再生成前にfailする | 2026-12-19 |
 | D240 if経由checkerでの失敗status掩蔽 | #419実装レビューで検出した、`if "$@"`経由ではset -eが効かずchecker途中の失敗が後続command statusで0へ化ける型。`failed`集約と最終status返却へ直し、positive/negative fixtureでfail伝播を確認する | 2026-12-19 |
 | D241 一時repo fixtureへのCI env持ち込み | #419 CIで検出した、selftestの一時git repoへouter CI専用envが漏れて存在しないrefを見る型。fixture内でenvをunset/固定し、CI相当env付きでpositive/negativeを再現する | 2026-12-19 |
+| D242 環境特化smokeを通常coverageの代替にする | #421実装レビューで検出した、profileを変えた高速smokeを同suite名だけで通常回帰coverageとみなし、natural/default実行を重複除外で消す型。profile境界とfull/normal regressionのdefault実行を機械固定する | 2026-12-19 |
 | E43 static lintだけのruntime登録境界確認 | #415実装レビューで検出した、network payloadやlistener登録をsource lintだけで固定し、登録APIの意味・version・positive/negativeの実配線ずれを取りこぼす型。登録境界はruntime registryまたはmock connectionで登録有無とversionを観測する | 2026-12-19 |
 | E44 配布境界外catalogの無条件読込 | #415全件通常回帰で検出した、公開buildでreloadされないmeasurement catalogを無条件に読む検証が、意図した配布境界をfeature欠陥と誤認する型。runtime登録の有無とデータ内容を分け、negativeでは未読込・positiveでは内容を確認する | 2026-12-19 |

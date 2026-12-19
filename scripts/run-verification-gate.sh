@@ -173,6 +173,8 @@ run_fast() {
   run_check "pure unit test boundary selftest" python3 scripts/check_pure_unit_tests.py selftest
   run_check "git whitespace" check_git_whitespace
   run_check "tracked run artifacts" scripts/check_tracked_run_artifacts.sh
+  run_check "startup smoke profile" python3 scripts/check_startup_smoke_profile.py check
+  run_check "startup smoke profile selftest" python3 scripts/check_startup_smoke_profile.py selftest
   run_check "schema change regression" scripts/check_schema_change_regression.sh
   run_check "schema change regression selftest" scripts/check_schema_change_regression.sh selftest
   run_check "schema regression body resolver selftest" scripts/resolve_schema_regression_body.sh selftest
@@ -246,10 +248,10 @@ run_standard() {
   run_step "measurement release gate selftest" python3 scripts/check_measurement_release_gate.py selftest
   run_step "production startup smoke" scripts/check-production-startup.sh
   run_step "production jar startup smoke" scripts/check-production-jar-startup.sh
-  run_step "startup smoke regression (${startup_vs[*]})" scripts/run-vs-regression.sh "${startup_vs[@]}"
+  run_step "startup smoke regression (${startup_vs[*]})" env UNDERSTORY_REGRESSION_WORLD_PROFILE=controlled-flat UNDERSTORY_REGRESSION_JIT_PROFILE=c1 scripts/run-vs-regression.sh "${startup_vs[@]}"
   run_step "standard restart regression (${UNDERSTORY_STANDARD_RESTART_VS[*]})" scripts/run-vs-restart-regression.sh "${UNDERSTORY_STANDARD_RESTART_VS[@]}"
   run_step "OSV dependency audit" scripts/security-audit.py
-  echo "standard gate PASS: asset再生成一致・build・公開package artifact・公開build gate・本番smoke・built jar smoke・startup smoke(${startup_vs[*]})・VS-37再起動・依存auditまで確認"
+  echo "standard gate PASS: asset再生成一致・build・公開package artifact・公開build gate・本番smoke・built jar smoke・startup smoke(${startup_vs[*]}, controlled-flat/C1)・VS-37再起動・依存auditまで確認"
 }
 
 run_full() {
@@ -268,13 +270,15 @@ run_full() {
   assert_no_active_run_server
   local filtered_normal=()
   local filtered_restart=()
-  filter_out_values normal_vs filtered_normal startup_vs
+  # startup smokeはcontrolled-flat/C1なので、natural/default JITの通常回帰coverageを代替しない。
+  # VS-02/03/04/05/15もfull gateのnormal regressionでは通常profileで実行する。
+  filtered_normal=("${normal_vs[@]}")
   filter_out_values restart_vs filtered_restart UNDERSTORY_STANDARD_RESTART_VS
   echo "== full gate: 長時間回帰を開始します。server実行中はソース/scriptを編集しないでください =="
   if [ "${#filtered_normal[@]}" -gt 0 ]; then
     run_step "normal regression (${filtered_normal[*]})" scripts/run-vs-regression.sh "${filtered_normal[@]}"
   else
-    echo "SKIP: normal regressionはstandard startup smokeで全件済み"
+    echo "SKIP: normal regression対象なし"
   fi
   if [ "${#filtered_restart[@]}" -gt 0 ]; then
     run_step "restart regression (${filtered_restart[*]})" scripts/run-vs-restart-regression.sh "${filtered_restart[@]}"
@@ -468,7 +472,7 @@ understory_validate_vs_list startup "${startup_vs[@]}"
 understory_validate_vs_list normal "${FULL_NORMAL_VS[@]}"
 understory_validate_vs_list restart "${FULL_RESTART_VS[@]}"
 understory_validate_vs_list measurement "${FULL_MEASUREMENT_VS[@]}"
-understory_validate_vs_subset startup UNDERSTORY_NORMAL_REGRESSION_VS "${startup_vs[@]}"
+understory_validate_vs_subset startup UNDERSTORY_STARTUP_SMOKE_VS "${startup_vs[@]}"
 understory_validate_vs_subset normal UNDERSTORY_NORMAL_REGRESSION_VS "${FULL_NORMAL_VS[@]}"
 understory_validate_vs_subset restart UNDERSTORY_RESTART_REGRESSION_VS "${FULL_RESTART_VS[@]}"
 if [ "$mode" = full ]; then
