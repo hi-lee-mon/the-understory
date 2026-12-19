@@ -18,7 +18,8 @@ ASSET_ROOT_REL = "mod/src/main/resources/assets/understory"
 LICENSE = "project-original-generated"
 PROVENANCE = "procedural-generation-no-external-assets"
 AUTHOR = "the-understory-project"
-ENTRY_KEYS = {"id", "generator", "kind", "license", "provenance", "author", "rights_note", "outputs"}
+INPUT_PREFIX = "work/assets/generator_inputs/"
+ENTRY_KEYS = {"id", "generator", "inputs", "kind", "license", "provenance", "author", "rights_note", "outputs"}
 TOP_LEVEL_KEYS = {"schema_version", "asset_root", "entries"}
 KINDS = {"audio", "entity", "item", "ui", "compass"}
 GENERATOR_TIMEOUT_SECONDS = 300
@@ -89,6 +90,30 @@ def validate_manifest_data(data: object, repo_root: Path = ROOT) -> list[str]:
             violations.append(f"{label}.generatorはscripts/generate_*.py形式である必要があります")
         elif not (repo_root / generator).is_file():
             violations.append(f"{label}.generatorが存在しません: {generator}")
+        inputs = entry.get("inputs")
+        if not isinstance(inputs, list):
+            violations.append(f"{label}.inputsはlistである必要があります")
+        else:
+            if inputs != sorted(inputs):
+                violations.append(f"{label}.inputsはsort済みである必要があります")
+            seen_inputs: set[str] = set()
+            for input_path in inputs:
+                if not isinstance(input_path, str) or not input_path:
+                    violations.append(f"{label}.inputsに空でない文字列以外があります")
+                    continue
+                parts = input_path.split("/")
+                if input_path.startswith("/") or "\\" in input_path or any(part in {"", ".", ".."} for part in parts):
+                    violations.append(f"{label}.inputsのpathが不正です: {input_path}")
+                    continue
+                if not input_path.startswith(INPUT_PREFIX):
+                    violations.append(f"{label}.inputsは{INPUT_PREFIX}配下である必要があります: {input_path}")
+                elif not RESOURCE_PATH_RE.fullmatch(input_path):
+                    violations.append(f"{label}.inputsのpath文字が不正です: {input_path}")
+                if input_path in seen_inputs:
+                    violations.append(f"{label}.inputs内で重複しています: {input_path}")
+                seen_inputs.add(input_path)
+                if not (repo_root / input_path).is_file():
+                    violations.append(f"{label}.inputsが存在しません: {input_path}")
         if entry.get("kind") not in KINDS:
             violations.append(f"{label}.kindが不正です: {entry.get('kind')}")
         if entry.get("license") != LICENSE:
@@ -224,6 +249,7 @@ def selftest() -> int:
             "entries": [{
                 "id": "fake",
                 "generator": "scripts/generate_fake.py",
+                "inputs": [],
                 "kind": "audio",
                 "license": LICENSE,
                 "provenance": PROVENANCE,
@@ -270,6 +296,10 @@ def selftest() -> int:
         wrong_author["entries"][0]["author"] = "external-unknown"
         if not any("authorは" in row for row in validate_manifest_data(wrong_author, fixture_root)):
             failures.append("不正なauthorを検出できません")
+        bad_input = json.loads(json.dumps(valid))
+        bad_input["entries"][0]["inputs"] = ["scripts/generate_fake.py"]
+        if not any("inputsはwork/assets/generator_inputs/配下" in row for row in validate_manifest_data(bad_input, fixture_root)):
+            failures.append("不正なinput pathを検出できません")
 
         entry = valid["entries"][0]
         generated_root = fixture_root / "generated"
