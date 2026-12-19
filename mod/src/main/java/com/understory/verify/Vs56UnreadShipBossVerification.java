@@ -68,7 +68,7 @@ public final class Vs56UnreadShipBossVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        VerificationTickScheduler.schedule(server, 1, () -> {
+        VerificationServerContinuation.run(server, () -> {
             Run run = new Run(server);
             String restartPhase = System.getProperty("understory.restartRegressionPhase", "");
             if ("restart".equals(restartPhase) || "restart_f11".equals(restartPhase)) {

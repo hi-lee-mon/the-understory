@@ -65,17 +65,13 @@ public final class Vs08BeachSkeletonVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        VerificationTickScheduler.schedule(server, 1, () -> start(server));
+        VerificationServerContinuation.run(server, () -> start(server));
     }
 
     private static void start(MinecraftServer server) {
         VerificationState state = new VerificationState(server);
         state.prepare();
-        schedule(server, 1, state::requestNextChunk);
-    }
-
-    private static void schedule(MinecraftServer server, int delay, Runnable runnable) {
-        VerificationTickScheduler.schedule(server, delay, runnable);
+        VerificationServerContinuation.run(server, state::requestNextChunk);
     }
 
     private static final class VerificationState {
@@ -144,7 +140,7 @@ public final class Vs08BeachSkeletonVerification {
         private void requestNextChunk() {
             ChunkPos pos = chunks.poll();
             if (pos == null) {
-                schedule(server, 1, this::verify);
+                VerificationServerContinuation.run(server, this::verify);
                 return;
             }
             try {
@@ -153,11 +149,11 @@ public final class Vs08BeachSkeletonVerification {
                             if (error != null || result == null || !result.isSuccess()) {
                                 check.expect(false, "場所系列検証チャンクを生成できる");
                             }
-                            schedule(server, 1, this::requestNextChunk);
+                            VerificationServerContinuation.run(server, this::requestNextChunk);
                         }));
             } catch (Exception e) {
                 check.expect(false, "場所系列検証チャンクの生成要求が例外なく行える");
-                schedule(server, 1, this::requestNextChunk);
+                VerificationServerContinuation.run(server, this::requestNextChunk);
             }
         }
 

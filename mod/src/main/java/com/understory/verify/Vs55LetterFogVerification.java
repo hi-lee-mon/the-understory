@@ -67,7 +67,7 @@ public final class Vs55LetterFogVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        VerificationTickScheduler.schedule(server, 1, () -> {
+        VerificationServerContinuation.run(server, () -> {
             Run run = new Run(server);
             if ("restart".equals(System.getProperty("understory.restartRegressionPhase", ""))) {
                 // 再起動後のentity section反映を待つ固定40tickは、即時実行されない検証schedulerで数える。

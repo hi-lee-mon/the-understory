@@ -79,7 +79,7 @@ public final class Vs53UnreadHarborStructureVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        VerificationTickScheduler.schedule(server, 1, () -> new VerificationState(server).run());
+        VerificationServerContinuation.run(server, () -> new VerificationState(server).run());
     }
 
     private static ReefLayoutDefinition harbor() {

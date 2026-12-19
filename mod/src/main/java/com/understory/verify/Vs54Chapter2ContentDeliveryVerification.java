@@ -75,7 +75,7 @@ public final class Vs54Chapter2ContentDeliveryVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        VerificationTickScheduler.schedule(server, 1, () -> new Run(server).run());
+        VerificationServerContinuation.run(server, () -> new Run(server).run());
     }
 
     private static ResourceLocation id(String path) {

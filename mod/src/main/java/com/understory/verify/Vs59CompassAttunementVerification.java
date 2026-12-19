@@ -85,7 +85,7 @@ public final class Vs59CompassAttunementVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        VerificationTickScheduler.schedule(server, 1, () -> new Run(server).run());
+        VerificationServerContinuation.run(server, () -> new Run(server).run());
     }
 
     private static final class Run {

@@ -71,7 +71,7 @@ public final class Vs33MoonForestDensityVerification {
             return;
         }
         started = true;
-        VerificationTickScheduler.schedule(event.getServer(), 1, () -> run(event.getServer()));
+        VerificationServerContinuation.run(event.getServer(), () -> run(event.getServer()));
     }
 
     private static void run(MinecraftServer server) {

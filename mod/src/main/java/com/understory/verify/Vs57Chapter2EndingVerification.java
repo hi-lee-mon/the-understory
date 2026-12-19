@@ -79,7 +79,7 @@ public final class Vs57Chapter2EndingVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        VerificationTickScheduler.schedule(server, 1, () -> {
+        VerificationServerContinuation.run(server, () -> {
             Run run = new Run(server);
             String phase = System.getProperty("understory.restartRegressionPhase", "");
             if ("restart".equals(phase)) {

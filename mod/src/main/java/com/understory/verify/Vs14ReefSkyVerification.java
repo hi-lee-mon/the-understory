@@ -36,7 +36,7 @@ public final class Vs14ReefSkyVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        VerificationTickScheduler.schedule(server, 1, () -> verify(server));
+        VerificationServerContinuation.run(server, () -> verify(server));
     }
 
     private static void verify(MinecraftServer server) {

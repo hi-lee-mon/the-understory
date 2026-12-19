@@ -70,14 +70,14 @@ public final class Vs07IslandSkeletonVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        VerificationTickScheduler.schedule(server, 1, () -> start(server));
+        VerificationServerContinuation.run(server, () -> start(server));
     }
 
     private static void start(MinecraftServer server) {
         VerificationState state = new VerificationState(server);
         state.verifyStaticDefinition();
         state.prepareChunkQueue();
-        schedule(server, 1, state::startChunkGeneration);
+        VerificationServerContinuation.run(server, state::startChunkGeneration);
     }
 
     private static void schedule(MinecraftServer server, int delay, Runnable runnable) {
@@ -199,7 +199,7 @@ public final class Vs07IslandSkeletonVerification {
             ChunkPos pos = chunks.poll();
             if (pos == null) {
                 recordingGenerationTicks = false;
-                schedule(server, 1, this::verifyGeneratedTerrain);
+                VerificationServerContinuation.run(server, this::verifyGeneratedTerrain);
                 return;
             }
             long start = System.nanoTime();
@@ -211,12 +211,12 @@ public final class Vs07IslandSkeletonVerification {
                                 TheUnderstory.LOGGER.warn("[VS-07] chunk future failed at {},{}: {}", pos.x, pos.z,
                                         error != null ? error : result == null ? "null" : result.getError());
                             }
-                            schedule(server, 1, this::requestNextChunk);
+                            VerificationServerContinuation.run(server, this::requestNextChunk);
                         }));
             } catch (Exception e) {
                 chunkMillis.add((System.nanoTime() - start) / 1_000_000.0);
                 TheUnderstory.LOGGER.warn("[VS-07] chunk scheduling failed at {},{}", pos.x, pos.z, e);
-                schedule(server, 1, this::requestNextChunk);
+                VerificationServerContinuation.run(server, this::requestNextChunk);
             }
         }
 
@@ -232,7 +232,7 @@ public final class Vs07IslandSkeletonVerification {
             verifySeaAndStagnation();
             verifyReefTypeContours(beach, forest);
             verifyBiomesAndSurface();
-            schedule(server, 1, this::measureInitialTransferBurst);
+            VerificationServerContinuation.run(server, this::measureInitialTransferBurst);
         }
 
         private void verifyAnchorSeating(ReefLayoutDefinition beach) {
