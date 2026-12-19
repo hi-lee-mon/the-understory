@@ -80,8 +80,8 @@ settle中にgameplay serviceが動き続けると、待つほどworldgenやgame 
 ## 検証結果
 
 - VS-37 targeted: PASS
-- 最終全件再起動回帰: 11件 ALL PASS
-- 最終全件通常回帰: 実施結果はPR本文へ記載
+- 最終全件再起動回帰: 11件 ALL PASS（workers=4 launcher=direct）
+- 最終全件通常回帰: 50件 ALL PASS（workers=4 launcher=direct）
 - hang診断の動作確認: PASS（意図的timeoutでthread dump取得）
 
 ## 残リスク
