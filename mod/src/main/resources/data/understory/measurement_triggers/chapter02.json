@@ -122,6 +122,16 @@
       "hook": "chapter02_compass_attuned",
       "layer": "individual",
       "owner": "c208"
+    },
+    {
+      "moment_id": "M-02-18",
+      "type": "anchor_proximity",
+      "reef": "understory:unread_harbor",
+      "anchor": "sorting_return_mail_section",
+      "radius": 8.0,
+      "dwell_ticks": 20,
+      "layer": "individual",
+      "owner": "c209"
     }
   ]
 }

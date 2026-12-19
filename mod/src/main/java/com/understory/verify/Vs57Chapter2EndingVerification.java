@@ -335,15 +335,16 @@ public final class Vs57Chapter2EndingVerification {
             bindEnding(player, packets, "return_to_sea");
             ChapterProgressData.ChapterRecord seaRecord = ChapterProgressData.get(server).chapter(CH02);
             check.expect(seaRecord.blackoutTicksRemaining == 200, "海に還す確定でblackout countdownが始まる");
-            int bindingSoundsBeforeIntervalCheck = packets.soundPacketCount();
+            net.minecraft.resources.ResourceLocation pageBindSound = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT
+                    .getKey(com.understory.sound.UnderstorySoundEvents.UI_PAGE_BIND.get());
+            int bindingSoundsBeforeIntervalCheck = packets.soundPacketCount(pageBindSound);
             seaRecord.blackoutTicksRemaining = 41;
             ChapterEndingService.tick(server);
-            check.expect(packets.soundPacketCount() == bindingSoundsBeforeIntervalCheck,
+            check.expect(packets.soundPacketCount(pageBindSound) == bindingSoundsBeforeIntervalCheck,
                     "blackout残り41tickではschema間隔外の間欠音を出さない");
             seaRecord.blackoutTicksRemaining = 40;
             ChapterEndingService.tick(server);
-            check.expect(packets.soundPacketCount() > bindingSoundsBeforeIntervalCheck
-                            && com.understory.sound.UnderstorySoundEvents.UI_PAGE_BIND.get().equals(packets.lastSoundEvent()),
+            check.expect(packets.soundPacketCount(pageBindSound) > bindingSoundsBeforeIntervalCheck,
                     "blackout残り40tickでschema間隔の綴じ音が出る");
             seaRecord.blackoutTicksRemaining = 0;
             check.expect(reconcileChapterUntilComplete(chapter, seaRecord),

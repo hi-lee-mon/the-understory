@@ -106,20 +106,27 @@ public final class MeasurementGameplayService {
         if (soundId == null || !"understory".equals(soundId.getNamespace())) {
             return;
         }
-        MeasurementContent.SoundEntry sound = MeasurementContent.soundEntry(soundId.toString()).orElse(null);
-        if (sound == null) {
+        for (ServerPlayer player : level.players()) {
+            if (player.position().distanceTo(position) <= SOUND_AUDIBLE_RANGE) {
+                recordServerSoundForPlayer(player, soundId);
+            }
+        }
+    }
+
+    /** entity追随などで実再生対象が1人へ確定している音のserver発火。距離概算を重ねて掛けない。 */
+    public static void recordServerSoundForPlayer(ServerPlayer player, ResourceLocation soundId) {
+        if (soundId == null || !"understory".equals(soundId.getNamespace())) {
             return;
         }
-        for (ServerPlayer player : level.players()) {
-            MeasurementService service = measurement(player);
-            if (service == null || !service.isActive() || player.position().distanceTo(position) > SOUND_AUDIBLE_RANGE) {
-                continue;
-            }
-            JsonObject data = new JsonObject();
-            data.addProperty("sound_id", soundId.toString());
-            data.addProperty("layer", sound.layer());
-            service.emit(player, MeasurementEvents.SE_SERVER_FIRED, data);
+        MeasurementContent.SoundEntry sound = MeasurementContent.soundEntry(soundId.toString()).orElse(null);
+        MeasurementService service = measurement(player);
+        if (sound == null || service == null || !service.isActive()) {
+            return;
         }
+        JsonObject data = new JsonObject();
+        data.addProperty("sound_id", soundId.toString());
+        data.addProperty("layer", sound.layer());
+        service.emit(player, MeasurementEvents.SE_SERVER_FIRED, data);
     }
 
 

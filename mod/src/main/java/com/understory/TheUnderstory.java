@@ -269,6 +269,9 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.molder.ScrapSpiritService::onLivingDeath);
         // S2-05：環境床と間欠楽曲のサーバー権威コントローラ
         NeoForge.EVENT_BUS.addListener(com.understory.sound.AmbientAudioService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.sound.UnreadHarborAmbienceService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.sound.UnreadHarborAmbienceService::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(com.understory.sound.UnreadHarborAmbienceService::onServerStopping);
         // VS-24：月光環境・45秒月齢・待ちぼうけの獣
         NeoForge.EVENT_BUS.addListener(com.understory.moonlight.MoonlightEnvironmentService::onServerTick);
         // VS-25：月欠狼の対峙・幕間・巻き戻し・救出演出

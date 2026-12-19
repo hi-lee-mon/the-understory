@@ -30,7 +30,7 @@ public final class MeasurementContent {
     private static final Set<String> SOUND_LAYERS = Set.of("ui", "world", "event", "ambient", "mob", "music");
     // triggerデータだけ先行しても発火しないよう、実装済みfeature ownerだけを有効化する。
     // scripts/check_measurement_content.py がこの集合とlint側owner集合の同期を検査する。
-    private static final Set<String> IMPLEMENTED_OWNERS = Set.of("hg0107d", "hg0107e", "c204", "c205", "c206", "c207", "c208");
+    private static final Set<String> IMPLEMENTED_OWNERS = Set.of("hg0107d", "hg0107e", "c204", "c205", "c206", "c207", "c208", "c209");
 
     private static volatile Data data = Data.empty();
 
