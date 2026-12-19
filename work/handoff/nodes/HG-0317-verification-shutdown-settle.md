@@ -3,11 +3,11 @@
   "id": "HG-0317",
   "title": "検証停止前のchunk generation settle",
   "type": "implementation",
-  "status": "completed",
+  "status": "superseded",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-18",
-  "summary": "検証serverの停止要求がchunk generation claimの解放を待ち、VS-28型の保存停止hangを防ぐ",
+  "updated": "2026-12-19",
+  "summary": "generation claim待ちを導入した履歴ノード。現行の停止条件はHG-0329",
   "priority": 3,
   "issues": [356],
   "prs": [383],
@@ -29,16 +29,14 @@
 # 検証停止前のchunk generation settle
 
 ## 現在有効な前提
-- 検証serverの停止要求は、進行中のchunk generation claimが残る間は即時haltしない。
-- claim判定はupdatingChunkMapとpendingUnloadsの両方を見る。どちらかに残れば停止を次tickへ延期する。
-- 通常回帰で集計後にrunnerがserverを切断する運用は変えない。再起動回帰の自然停止だけを待たせる。
+- このノードは履歴。現行の停止条件と診断手順はHG-0329を正本として読む。
+- generation claim待ちは必要だが十分条件ではない。生成task・saveSync・queue・lightingも見る。
 
 ## 残リスク
-- updatingChunkMap/pendingUnloadsはMinecraft内部fieldなので、version upgrade時に名前や構造が変わる可能性がある。
-- generation claimが1200tick経っても解放されない場合は診断ログを出してhaltするため、真の生成停滞は依然としてfailになる。
+- なし。generation claim 0後の保存停止hangはIssue #404 / HG-0329で処理済み。
 
 ## 次の行動
-- #356はPRマージ後に完了。同型hangがgeneration claim 0で再現したら、saveSync/lighting側を別原因として調べる。
+- 完了済み。現行手順だけが必要ならHG-0329を読む。
 
 ## 要点
 
