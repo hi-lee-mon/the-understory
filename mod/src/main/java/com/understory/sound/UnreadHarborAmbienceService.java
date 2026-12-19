@@ -46,7 +46,7 @@ public final class UnreadHarborAmbienceService {
     private static final int WHISTLE_INTERVAL_SPREAD_TICKS = 90 * 20;
     private static final int PAPER_COOLDOWN_MIN_TICKS = 50 * 20;
     private static final int PAPER_COOLDOWN_SPREAD_TICKS = 30 * 20;
-    private static final long SCENE_REFRESH_MS = 1_600L;
+    private static final long SCENE_REFRESH_MS = 10_000L;
 
     private static final Map<UUID, Long> whistleEligibleAt = new HashMap<>();
     private static final Map<String, Long> paperCooldowns = new HashMap<>();
@@ -71,11 +71,15 @@ public final class UnreadHarborAmbienceService {
 
     private static void tick(ServerLevel level, long now) {
         boolean anyHarborPlayer = false;
+        java.util.Set<UUID> playersInLevel = new java.util.HashSet<>();
         for (ServerPlayer player : level.players()) {
+            playersInLevel.add(player.getUUID());
+        }
+        for (ServerPlayer player : playersForHarborTick(level)) {
             if (player.isSpectator()) {
                 continue;
             }
-            if (!inHarbor(player, level)) {
+            if (!playersInLevel.contains(player.getUUID()) || !inHarbor(player, level)) {
                 whistleEligibleAt.remove(player.getUUID());
                 clearHarborScene(player, level.getServer());
                 continue;
@@ -93,6 +97,16 @@ public final class UnreadHarborAmbienceService {
         }
         playWhistleIfDue(level, now);
         playPaperDriftIfDue(level, now);
+    }
+
+    private static List<ServerPlayer> playersForHarborTick(ServerLevel level) {
+        List<ServerPlayer> players = new java.util.ArrayList<>(level.getServer().getPlayerList().getPlayers());
+        for (ServerPlayer player : level.players()) {
+            if (!players.contains(player)) {
+                players.add(player);
+            }
+        }
+        return players;
     }
 
     private static boolean inHarbor(ServerPlayer player, ServerLevel level) {
@@ -213,6 +227,7 @@ public final class UnreadHarborAmbienceService {
             Position origin = region.origin();
             Position size = region.size();
             if (pos.getX() >= origin.x() && pos.getX() < origin.x() + size.x()
+                    && pos.getY() >= origin.y() - 8 && pos.getY() < origin.y() + Math.max(12, size.y() + 8)
                     && pos.getZ() >= origin.z() && pos.getZ() < origin.z() + size.z()) {
                 return true;
             }

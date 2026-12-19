@@ -382,6 +382,29 @@ public final class Vs60Chapter2FinalPolishVerification {
         UnreadHarborAmbienceService.tickPlayerForVerification(cargoPlayer, level, 3_020L);
         check.expect("chapter02_cargo_mountain".equals(service.activeSceneTag(cargoPlayer)),
                 "explicit scene解除後は港sceneへ戻る");
+
+        BlockPos cargoAnchor = anchor("pier_cargo_mountain");
+        cargoPlayer.setPos(410.5D, cargoAnchor.getY() + 1.0D, -99.5D);
+        UnreadHarborAmbienceService.tickPlayerForVerification(cargoPlayer, level, 3_025L);
+        check.expect("chapter02_cargo_mountain".equals(service.activeSceneTag(cargoPlayer)),
+                "貨物地区の歩行高さではchapter02_cargo_mountainが出る");
+        cargoPlayer.setPos(410.5D, cargoAnchor.getY() + 101.0D, -99.5D);
+        UnreadHarborAmbienceService.tickPlayerForVerification(cargoPlayer, level, 3_026L);
+        check.expect(service.activeSceneTag(cargoPlayer) == null,
+                "貨物地区の垂直範囲を外れるとchapter02_cargo_mountainが残らない");
+        cargoPlayer.setPos(cargoAnchor.getX() + 0.5D, cargoAnchor.getY() + 1.0D, cargoAnchor.getZ() + 0.5D);
+        UnreadHarborAmbienceService.tickPlayerForVerification(cargoPlayer, level, 3_027L);
+
+        ServerPlayer departed = addPlayer(server, level, UUID.randomUUID(), "vs60_departed", anchor("sorting_return_mail_section"));
+        UnreadHarborAmbienceService.tickPlayerForVerification(sortingPlayer, level, 3_030L);
+        check.expect(UnreadHarborAmbienceService.hasWhistleEligibilityForVerification(departed.getUUID()),
+                "港滞在中のplayerへwhistle eligibilityができる");
+        level.removePlayerImmediately(departed, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+        UnreadHarborAmbienceService.tickPlayerForVerification(sortingPlayer, level, 3_040L);
+        check.expect(!UnreadHarborAmbienceService.hasWhistleEligibilityForVerification(departed.getUUID())
+                        && !UnreadHarborAmbienceService.hasHarborSceneForVerification(departed.getUUID()),
+                "国次元を離れたplayerのambient/performance runtimeが残らない");
+        unregisterFromPlayerList(server, departed);
     }
 
     private static void verifyBossVisualSmoke(MinecraftServer server, ServerLevel level) {
@@ -690,6 +713,23 @@ public final class Vs60Chapter2FinalPolishVerification {
             return rows;
         } catch (IOException exception) {
             throw new IllegalStateException("measurement rows read", exception);
+        }
+    }
+
+    private static void unregisterFromPlayerList(MinecraftServer server, ServerPlayer player) {
+        try {
+            java.lang.reflect.Field playersField = net.minecraft.server.players.PlayerList.class.getDeclaredField("players");
+            playersField.setAccessible(true);
+            java.lang.reflect.Field playersByUuidField = net.minecraft.server.players.PlayerList.class.getDeclaredField("playersByUUID");
+            playersByUuidField.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            List<ServerPlayer> players = (List<ServerPlayer>) playersField.get(server.getPlayerList());
+            @SuppressWarnings("unchecked")
+            Map<UUID, ServerPlayer> playersByUuid = (Map<UUID, ServerPlayer>) playersByUuidField.get(server.getPlayerList());
+            players.remove(player);
+            playersByUuid.remove(player.getUUID(), player);
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException("VS-60 playerlist cleanup", exception);
         }
     }
 

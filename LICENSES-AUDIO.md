@@ -57,18 +57,18 @@
 | 32 | 月欠狼戦楽曲 | S2-05実装追加 | 自作楽曲 | 確定 | `music/boss_01.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
 | 33 | かすれたレコード「みのりのうた」 | S2-05実装追加 | 自作楽曲 | 確定 | `music_disc/harvest_song.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
 | 34 | 命名の筆致 | S2-05実装追加 | 自作SE | 確定 | `ui/naming_write.ogg` / 2026-12-12 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
-| 35 | 手紙：剥がれる | C2-09追加 | 自作SE | 確定 | `event/letter_peel.ogg` / 2026-12-19 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
-| 36 | 文字：舞う | C2-09追加 | 自作SE | 確定 | `mob/letters_swarm.ogg` / 2026-12-19 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
-| 37 | 帆：張る | C2-09追加 | 自作SE | 確定 | `mob/ship_sail.ogg` / 2026-12-19 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
-| 38 | 紙：舞う | C2-09追加 | 自作SE | 確定 | `mob/letter_storm.ogg` / 2026-12-19 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
-| 39 | 郵袋：飛ぶ | C2-09追加 | 自作SE | 確定 | `mob/mailbag_throw.ogg` / 2026-12-19 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
-| 40 | 手紙：届く | C2-09追加 | 自作SE | 確定 | `event/letter_final.ogg` / 2026-12-19 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 35 | 手紙：剥がれる | C2-05実装 / C2-09 mono化 | 自作SE | 確定 | `event/letter_peel.ogg` / 2026-12-19 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 36 | 文字：舞う | C2-05実装 / C2-09 mono化 | 自作SE | 確定 | `mob/letters_swarm.ogg` / 2026-12-19 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 37 | 帆：張る | C2-05実装 / C2-09 mono化 | 自作SE | 確定 | `mob/ship_sail.ogg` / 2026-12-19 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 38 | 紙：舞う | C2-05実装 / C2-09 mono化 | 自作SE | 確定 | `mob/letter_storm.ogg` / 2026-12-19 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 39 | 郵袋：飛ぶ | C2-05実装 / C2-09 mono化 | 自作SE | 確定 | `mob/mailbag_throw.ogg` / 2026-12-19 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 40 | 手紙：届く | C2-05実装 / C2-09 mono化 | 自作SE | 確定 | `event/letter_final.ogg` / 2026-12-19 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
 | 41 | 環境床：02章港 | C2-09追加 | 自作環境床 | 確定 | `ambient/wave_harbor_bed.ogg` / 2026-12-19 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
 | 42 | 汽笛：遠くで鳴る | C2-09追加 | 自作SE | 確定 | `world/whistle_far.ogg` / 2026-12-19 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
 | 43 | 手紙：擦れる | C2-09追加 | 自作SE | 確定 | `world/paper_drift.ogg` / 2026-12-19 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
 | 44 | 02章主題 MU-TH-02 | C2-09追加 | 自作楽曲 | 確定 | `music/theme_02.ogg` / 2026-12-19 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
 
-※1〜17は docs/19 §7.4 の P0 最小音セット（10区分17素材）。18以降は S2-05 で第1章の実際の主導線へ接続した自作素材。35以降は C2-09 で第2章の最低限音と主題曲へ接続した自作素材。P0 以外の残素材（全体 120〜180 素材——docs/19 §7.1）は制作着手時に順次行を追加する。
+※1〜17は docs/19 §7.4 の P0 最小音セット（10区分17素材）。18以降は S2-05 で第1章の実際の主導線へ接続した自作素材。35〜40はC2-05で実装しC2-09で正典monoへ揃えた素材、41以降はC2-09で第2章の最低限音と主題曲へ接続した自作素材。P0 以外の残素材（全体 120〜180 素材——docs/19 §7.1）は制作着手時に順次行を追加する。
 
 ## 4. 権利状態の定義
 

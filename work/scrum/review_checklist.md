@@ -542,3 +542,7 @@
 | D223 target選択の境界行列欠落 | #397実装レビューで検出した、最寄りtargetの成立系だけを見て資格なし・他人所有・activeなし・範囲外fallback・custody枯渇を通さない型。状態選択resolverは資格/所有者/候補ゼロ/距離境界/遷移後の行列を直接検証する | 2026-12-19 |
 | D224 機構通知の一度きり対話割込み | #397全件回帰で検出した、進行付与のsystem chatをadapter先頭で出し、救出会話や開放セレモニーの初行証拠を機構通知で押し出す型。解放通知は機能状態を即時有効にしつつ、表示だけをpending対話の後ろへ送るか別channelへ分ける | 2026-12-19 |
 | D225 client状態までpayload意味を通さない | #397実装レビューで検出した、payload constantとserver targetだけを見てclientのdimension付き描画状態を実経路で確認せず、国側targetがoverworld compassへ落ちる型。dimensionや描画意味を持つpayloadは受信stateから最終描画入力までprobeし、意味ごとの写像を検証する | 2026-12-19 |
+| D226 次元・level離脱playerのruntime残留 | #400実装レビューで検出した、level.playersだけを回す周期serviceが次元移動したplayerを永遠に掃除できず、再入域時の古いcooldown/eligibilityを残す型。runtime cleanupはserver player listとlevel内presenceのunionで判定し、次元離脱・removeまで検証する | 2026-12-19 |
+| D227 measurement語彙enumの実装追随漏れ | #400 measurement統合で検出した、attack_kindなどの共有field enumが Chapter1の初期値へ固定され、後続章や既存indirect攻撃の正当な語彙をcontract validationが落とす型。measurement語彙を増やす実装ではruntime出力・contract enum・fixtureを同じPRで揃える | 2026-12-19 |
+| D228 tick周期refreshのwall期限切れ | #400 measurement検証で検出した、20tickごとのscene refreshへ nominal 1秒強のwall期限だけを持たせ、起動負荷で20tickが1.6秒を超えるとperf窓直前にexplicit tagが失効する型。tick周期で維持する短期tagは条件喪失時に明示clearできる範囲で、最悪tick遅延へ余裕のある期限へする | 2026-12-19 |
+
