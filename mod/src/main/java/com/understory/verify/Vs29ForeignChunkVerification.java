@@ -76,8 +76,7 @@ public final class Vs29ForeignChunkVerification {
         try {
             // 手動確認済みの開発ワールドでも、既存の縁の地/異物台帳に依存せず検証入力を作る。
             // 正本スナップショットは finally で復元する。
-            ForeignChunkService.data(server).sites().clear();
-            ForeignChunkService.data(server).setDirty();
+            ForeignChunkService.data(server).clearSites();
             BlockPos plannedEdge = ForeignChunkService.plannedSharedEdgePosition(server);
             edgeBlocks = VerificationWorld.snapshotArea(overworld, plannedEdge, 9, -5, 9);
             player = VerificationPlayers.realPlayer(overworld, playerId, "VS29A");
