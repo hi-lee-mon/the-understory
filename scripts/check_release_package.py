@@ -19,7 +19,7 @@ GRADLE_PROPERTIES = Path("mod/gradle.properties")
 BUILD_GRADLE = Path("mod/build.gradle")
 MODS_TEMPLATE = Path("mod/src/main/templates/META-INF/neoforge.mods.toml")
 LIBS_DIR = Path("mod/build/libs")
-VERSION_RE = re.compile(r"^0\.\d+\.\d+$")
+VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
 ARCHIVES_NAME_SNIPPET = 'archivesName = "${mod_id}-${minecraft_version}"'
 REQUIRED_ROOT_ENTRIES = ("LICENSE", "LICENSES-AUDIO.md", "THIRD_PARTY_NOTICES.md")
 GECKOLIB_JAR_RE = re.compile(r"^META-INF/jarjar/geckolib-neoforge-1\.21\.1-.+\.jar$")
@@ -49,7 +49,7 @@ def static_check(root: Path = ROOT) -> list[str]:
     mod_version = props.get("mod_version", "")
     mod_license = props.get("mod_license", "")
     if not VERSION_RE.fullmatch(mod_version):
-        violations.append(f"mod_versionは0.x.y形式である必要があります: {mod_version}")
+        violations.append(f"mod_versionはx.y.z形式である必要があります: {mod_version}")
     if "spike" in mod_version.lower():
         violations.append("mod_versionにspikeが残っています")
     if mod_license != "MIT":
