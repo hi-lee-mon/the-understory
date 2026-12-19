@@ -195,6 +195,17 @@ final class VerificationPlayers {
             return result;
         }
 
+        int systemChatCount(String content) {
+            int count = 0;
+            for (Packet<?> packet : packets) {
+                if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket chat
+                        && !chat.overlay() && chat.content().getString().equals(content)) {
+                    count++;
+                }
+            }
+            return count;
+        }
+
         net.minecraft.sounds.SoundEvent lastSoundEvent() {
             for (int i = packets.size() - 1; i >= 0; i--) {
                 if (packets.get(i) instanceof ClientboundSoundPacket packet) {

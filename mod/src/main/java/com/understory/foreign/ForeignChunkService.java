@@ -775,7 +775,7 @@ public final class ForeignChunkService {
             if (horizontalDistanceSqr(player.blockPosition(), center) > 12.0 * 12.0) {
                 continue;
             }
-            String placementId = "edge_compass:" + site.id + ":" + player.getUUID();
+            String placementId = com.understory.salvage.ContentPlacementIds.edgeCompass(site.id, player.getUUID());
             ServerLevel level = player.serverLevel();
             ItemStack compass = new ItemStack(UnderstoryItems.EDGE_COMPASS.get(), 1);
             PersistentEntityLifecycleService.Resolution<SalvageObjectEntity> offer = PersistentEntityLifecycleService.reconcile(

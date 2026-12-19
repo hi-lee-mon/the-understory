@@ -14,6 +14,7 @@ public final class ContentPlacementIds {
     public static final String SPIRIT_MATERIAL_PREFIX = "spirit_material:";
     public static final String RESIDENT_STILLED_PREFIX = "resident_stilled:";
     public static final String COMMON_DISCARD_OBJECT_PREFIX = "common_discard_object:";
+    public static final String EDGE_COMPASS_PREFIX = "edge_compass:";
 
     private ContentPlacementIds() {
     }
@@ -84,6 +85,14 @@ public final class ContentPlacementIds {
 
     public static boolean isCommonDiscardObject(String placementId) {
         return placementId != null && placementId.startsWith(COMMON_DISCARD_OBJECT_PREFIX);
+    }
+
+    public static boolean isEdgeCompass(String placementId) {
+        return placementId != null && placementId.startsWith(EDGE_COMPASS_PREFIX);
+    }
+
+    public static String edgeCompass(String siteId, UUID player) {
+        return EDGE_COMPASS_PREFIX + siteId + ":" + player;
     }
 
     public static boolean isOriginDelivery(String placementId) {

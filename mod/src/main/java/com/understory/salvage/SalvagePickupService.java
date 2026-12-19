@@ -68,7 +68,9 @@ public final class SalvagePickupService {
             if (entity.targetUuid().isEmpty() || !entity.targetUuid().orElseThrow().equals(player.getUUID())) {
                 return false;
             }
-            if (state.hasAcquired(entity.placementId(), player.getUUID())) {
+            // 縁の羅針盤は紛失後の再提示を正典要件とする。取得履歴は重複提示の監査には残すが、再取得の遮断には使わない。
+            if (!ContentPlacementIds.isEdgeCompass(entity.placementId())
+                    && state.hasAcquired(entity.placementId(), player.getUUID())) {
                 entity.discard();
                 return false;
             }
