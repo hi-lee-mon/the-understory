@@ -47,7 +47,7 @@
 - [HG-0333](work/handoff/nodes/HG-0333-release-package-metadata.md) 公開jarの版数・命名・mods metadata・LICENSE/第三者表記を正典へ揃え、build済みjar検査をfast/standard gateへ接続する（Issue #411、PR #412）
 - [HG-0332](work/handoff/nodes/HG-0332-generated-asset-provenance.md) 生成assetの作者・入力・出力をmanifestへ集約し、Ogg正規化とCI toolchain pinで再生成byte一致を機械確認する（Issue #409、PR #410）
 - [HG-0331](work/handoff/nodes/HG-0331-review-checklist-sync-guard.md) checkbox本文と更新記録のIDを双方向lintで同期し、review_context抽出の静かな欠落を防ぐ（Issue #406、PR #408）
-- [HG-0330](work/handoff/nodes/HG-0330-pure-unit-test-foundation.md) server/bootstrapなしのJUnit層で保存schema migrationとunknown field保全を秒単位に検証する（Issue #340、PR #407）
+- [HG-0330](work/handoff/nodes/HG-0330-pure-unit-test-foundation.md) server/bootstrapなしのJUnit層で保存schema migration・unknown field保全・配置ID migration・配置索引/座標解決・転移FX時間軸を秒単位に検証する（Issue #340/#426、PR #407/#427）
 - [HG-0329](work/handoff/nodes/HG-0329-shutdown-async-settle.md) generation claim 0だけでなく生成task・保存・queue・lightingの静穏を確認してから検証serverを止める（Issue #404、PR #405）
 - [HG-0328](work/handoff/nodes/HG-0328-ticktask-delay-inventory.md) 検証のTickTask delayをVerificationTickSchedulerへ置き換え、実待機と現在tick continuationを分けた（Issue #389、PR #403）
 
