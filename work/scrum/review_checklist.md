@@ -351,6 +351,7 @@
 - [ ] **E42 未来tickのTickTaskを遅延予約へ使っていないか**：`server.getTickCount() + N` の `TickTask` は `MinecraftServer.haveTime()` が true の間、未来tickでも即時実行されうる。段階待ち・generation待ち・演出待ち・永続化待ちでは `ServerTickEvent` カウンタまたは `VerificationTickScheduler` など実際にtickをまたぐ仕組みを使い、`+1` でも意味のある待機かを分類しているか。イベント/非同期callbackからの再入回避に過ぎない箇所を無条件にtick待ち化せず、現在tick continuationと実待機を分けているか（既出事例：#388実装レビューでVS-55の `+40` が `ticks=1->2` で実行され、#389で検証全体の棚卸しへ拡大。VS-07は生成continuationを実待機化すると依存chunk再生成でp95が68.77msへ歪んだ）
 - [ ] **E43 static lintだけでruntime登録境界を合格にしていないか**：network payload・listener・feature登録をsource lintで固定しても、guardそのものは見えても登録APIの意味・version・positive/negativeの実配線ずれは取りこぼす。登録境界を変えるときはruntime registryまたはmock connectionで登録有無とversionを観測し、positive/negative両方のmatrixへ入れるか（既出事例：#415実装レビューで、measurement payloadのsource guardだけではnetwork登録そのものを確認できない型を検出）
 - [ ] **E44 配布境界で外れるcatalogを無条件に読む検証にしていないか**：measurement/dev-only catalogなどは公開buildでreloadされないのが正しい場合がある。runtime登録の有無とデータ内容を分け、公開/negative suiteでは未読込を確認し、playtest/positive suiteで内容を確認するか（既出事例：#415全件通常回帰でVS-55/56/57/59/60が公開buildのmeasurement catalog未読込をfeature欠陥と誤認）
+- [ ] **E45 cell/矩形判定は実際に作用するcellで確認したか**：霧・区域・範囲判定がcell中心基準のとき、検証座標がactive region外や矩形の角だけを見て、cleared/densityが既定値で空振り合格しないか。実データでは少なくとも1つのactive cell中心へ効くことをlintし、検証もそのcellの保存bit/同期値を見るか（既出事例：#428実装レビューでgate初期clear矩形がcell中心へ0件ヒットし、VS-55もactive外cellのdensity 0をclearedと読んでいた）
 
 
 ## U. 画面・UI（画面系PRでは必須——HG-0109c）
@@ -654,3 +655,4 @@
 | D242 環境特化smokeを通常coverageの代替にする | #421実装レビューで検出した、profileを変えた高速smokeを同suite名だけで通常回帰coverageとみなし、natural/default実行を重複除外で消す型。profile境界とfull/normal regressionのdefault実行を機械固定する | 2026-12-19 |
 | E43 static lintだけのruntime登録境界確認 | #415実装レビューで検出した、network payloadやlistener登録をsource lintだけで固定し、登録APIの意味・version・positive/negativeの実配線ずれを取りこぼす型。登録境界はruntime registryまたはmock connectionで登録有無とversionを観測する | 2026-12-19 |
 | E44 配布境界外catalogの無条件読込 | #415全件通常回帰で検出した、公開buildでreloadされないmeasurement catalogを無条件に読む検証が、意図した配布境界をfeature欠陥と誤認する型。runtime登録の有無とデータ内容を分け、negativeでは未読込・positiveでは内容を確認する | 2026-12-19 |
+| E45 cell/矩形判定の空振り座標確認 | #428実装レビューで検出した、cell中心基準の初期clear矩形が中心0件で実効なしになり、検証もactive外cellのdensity 0をclearedと読む型。実データの中心ヒットをlintし、検証座標はactive cellの保存bit/同期値へ固定する | 2026-12-19 |
