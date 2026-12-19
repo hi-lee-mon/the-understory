@@ -125,7 +125,7 @@ public class UnreadShipChapterAdapter implements GameplayAdapter {
         if (!record.worldEffectsApplied) {
             return;
         }
-        ensureCompassAttunement(player);
+        ensureCompassAttunement(player, record);
         PlayerNomiState nomiState = player.getData(UnderstoryAttachments.PLAYER_NOMI.get());
         boolean keeperNear = LighthouseKeeperService.findKeeperNear(player, 10.0).isPresent();
         if (keeperNear && nomiState.said("c2_rescue_exchange_settle")) {
@@ -167,16 +167,34 @@ public class UnreadShipChapterAdapter implements GameplayAdapter {
         LighthouseKeeperService.markOpeningCeremonyDone(player.getServer());
     }
 
-    private static void ensureCompassAttunement(ServerPlayer player) {
+    private void ensureCompassAttunement(ServerPlayer player, ChapterProgressData.ChapterRecord record) {
         String chapterId = AffinityDeliveryCompassService.CHAPTER_ID;
         PlayerChapterStates states = PlayerChapterStates.get(player);
         boolean clearer = states.chapter(chapterId).recordWritten()
                 || UnreadShipEncounterService.data(player.getServer()).isParticipant(player.getUUID());
-        if (!clearer || states.chapter(chapterId).hookFlag(AffinityDeliveryCompassService.ATTUNEMENT_HOOK)) {
+        if (!clearer) {
+            return;
+        }
+        if (!states.chapter(chapterId).hookFlag(AffinityDeliveryCompassService.ATTUNEMENT_HOOK)) {
+            PlayerChapterStates.update(player, current -> current.updateChapter(chapterId,
+                    chapter -> chapter
+                            .withHookFlag(AffinityDeliveryCompassService.ATTUNEMENT_HOOK, true)
+                            .withHookFlag(AffinityDeliveryCompassService.ATTUNEMENT_NOTICE_PENDING_HOOK, true)));
+        }
+        emitAttunementNoticeWhenSettled(player, record);
+    }
+
+    /** 強化通知は一度きり対話へ割り込ませない。 guidance自体は即時有効にし、表示だけを会話の後ろへ送る。 */
+    private void emitAttunementNoticeWhenSettled(ServerPlayer player, ChapterProgressData.ChapterRecord record) {
+        String chapterId = AffinityDeliveryCompassService.CHAPTER_ID;
+        PlayerChapterStates states = PlayerChapterStates.get(player);
+        if (!states.chapter(chapterId).hookFlag(AffinityDeliveryCompassService.ATTUNEMENT_HOOK)
+                || !states.chapter(chapterId).hookFlag(AffinityDeliveryCompassService.ATTUNEMENT_NOTICE_PENDING_HOOK)
+                || hasPendingPostClearDialogue(player, record)) {
             return;
         }
         PlayerChapterStates.update(player, current -> current.updateChapter(chapterId,
-                chapter -> chapter.withHookFlag(AffinityDeliveryCompassService.ATTUNEMENT_HOOK, true)));
+                chapter -> chapter.withHookFlag(AffinityDeliveryCompassService.ATTUNEMENT_NOTICE_PENDING_HOOK, false)));
         player.sendSystemMessage(Component.literal("縁の羅針盤が、港に届いた自分の物を指すようになった。"));
         MeasurementGameplayService.fireMomentsForHook(player, "chapter02_compass_attuned");
     }

@@ -21,6 +21,7 @@ import java.util.Optional;
 public final class AffinityDeliveryCompassService {
     public static final String CHAPTER_ID = "chapter02_unread_harbor";
     public static final String ATTUNEMENT_HOOK = "chapter02_compass_attunement";
+    public static final String ATTUNEMENT_NOTICE_PENDING_HOOK = "chapter02_compass_attunement_notice_pending";
     private static final ResourceLocation UNREAD_HARBOR_REEF = ResourceLocation.fromNamespaceAndPath("understory", "unread_harbor");
     private static final String WAREHOUSE_ANCHOR = "harbor_warehouse";
     private static final int HARBOR_GUIDE_RANGE = 160;
