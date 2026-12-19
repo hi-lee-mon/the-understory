@@ -72,7 +72,7 @@
 ## 検証
 
 ```text
-scripts/gradle-run.sh test: PASS（JUnit 40件）
+scripts/gradle-run.sh test: PASS（JUnit 43件）
 scripts/run-vs40-measurement-gameplay.sh: PASS（pass=26 fail=0 / privacy PASS / contract rows=69）
 python3 scripts/check_measurement_foreign_scan.py check: PASS
 python3 scripts/check_measurement_foreign_scan.py selftest: PASS
