@@ -49,7 +49,7 @@ final class VerificationPlayers {
                     CommonListenerCookie.createInitial(player.getGameProfile(), false));
         }
 
-        private static Connection memoryConnection() {
+        static Connection memoryConnection() {
             try {
                 Connection connection = new Connection(PacketFlow.SERVERBOUND);
                 java.lang.reflect.Field channel = Connection.class.getDeclaredField("channel");

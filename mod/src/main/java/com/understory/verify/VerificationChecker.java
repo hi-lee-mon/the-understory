@@ -44,6 +44,16 @@ final class VerificationChecker {
         }
     }
 
+    /** measurement catalogは登録境界内では内容を確認し、境界外では未読込であること自体を確認する。 */
+    static void expectMeasurementCatalogState(VerificationChecker check, boolean allPresent, boolean anyPresent,
+                                              String activeLabel, String inactiveLabel) {
+        if (com.understory.MeasurementRuntime.measurementCollectionAvailable()) {
+            check.expect(allPresent, activeLabel);
+        } else {
+            check.expect(!anyPresent, inactiveLabel);
+        }
+    }
+
     void finish(String name) {
         TheUnderstory.LOGGER.info("[UnderstoryVerify] {} verification end pass={} fail={}", name, pass, fail);
         boolean specificallyEnabled = Boolean.parseBoolean(System.getProperty("understory." + name + "halt", "true"));

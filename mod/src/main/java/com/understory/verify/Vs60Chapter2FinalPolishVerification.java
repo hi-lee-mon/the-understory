@@ -204,7 +204,8 @@ public final class Vs60Chapter2FinalPolishVerification {
                     "音ファイルがmod resourceへ入っている: " + resource);
         }
         MeasurementContent.MomentTrigger trigger = MeasurementContent.trigger("M-02-18").orElse(null);
-        check.expect(trigger != null
+        VerificationChecker.expectMeasurementCatalogState(check,
+                trigger != null
                         && "anchor_proximity".equals(trigger.type())
                         && "sorting_return_mail_section".equals(trigger.anchor())
                         && trigger.radius() == 8.0D
@@ -212,7 +213,9 @@ public final class Vs60Chapter2FinalPolishVerification {
                         && "individual".equals(trigger.layer())
                         && "c209".equals(trigger.owner())
                         && MeasurementContent.implementedTriggers().contains(trigger),
-                "M-02-18がc209 ownerのindividual anchor triggerとしてruntimeへ接続される");
+                trigger != null,
+                "M-02-18がc209 ownerのindividual anchor triggerとしてruntimeへ接続される",
+                "measurement登録境界外ではM-02-18 trigger catalogを読み込まない");
         Map<String, String> owners = Map.ofEntries(
                 Map.entry("M-02-1", "c204"), Map.entry("M-02-2", "c204"), Map.entry("M-02-3", "c204"),
                 Map.entry("M-02-4", "c205"), Map.entry("M-02-5", "c205"), Map.entry("M-02-6", "c205"),
@@ -220,11 +223,17 @@ public final class Vs60Chapter2FinalPolishVerification {
                 Map.entry("M-02-11", "c206"), Map.entry("M-02-12", "c206"), Map.entry("M-02-13", "c206"), Map.entry("M-02-14", "c206"),
                 Map.entry("M-02-15", "c207"), Map.entry("M-02-16", "c207"), Map.entry("M-02-17", "c208"), Map.entry("M-02-18", "c209"));
         boolean chain = true;
+        boolean anyChainTrigger = false;
         for (Map.Entry<String, String> row : owners.entrySet()) {
             MeasurementContent.MomentTrigger moment = MeasurementContent.trigger(row.getKey()).orElse(null);
+            anyChainTrigger |= moment != null;
             chain &= moment != null && row.getValue().equals(moment.owner()) && MeasurementContent.implementedTriggers().contains(moment);
         }
-        check.expect(chain, "measurement trigger catalogが到着→開封→boss→結末→返信→羅針盤→集配所までowner一致で揃う");
+        VerificationChecker.expectMeasurementCatalogState(check,
+                chain,
+                anyChainTrigger,
+                "measurement trigger catalogが到着→開封→boss→結末→返信→羅針盤→集配所までowner一致で揃う",
+                "measurement登録境界外ではChapter2 measurement trigger catalogを読み込まない");
     }
 
     private static boolean soundEntry(JsonObject sounds, String id, String category, boolean stream, String subtitle) {

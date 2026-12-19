@@ -182,12 +182,21 @@ public final class Vs56UnreadShipBossVerification {
                             && BuiltInRegistries.SOUND_EVENT.containsKey(id("mob.mailbag.throw"))
                             && BuiltInRegistries.SOUND_EVENT.containsKey(id("event.letter.final")),
                     "帆telegraph・手紙雨・郵袋・完了音がsound registryへ登録される");
-            check.expect(UnderstorySoundEvents.EVENT_LETTER_FINAL.getId().equals(id("event.letter.final"))
-                            && com.understory.measurement.MeasurementContent.soundEntry("understory:event.letter.final").isPresent(),
-                    "event.letter.finalがmeasurement sound catalogへ登録される");
-            check.expect(com.understory.measurement.MeasurementContent.trigger("M-02-4").isPresent()
-                            && com.understory.measurement.MeasurementContent.trigger("M-02-10").isPresent(),
-                    "M-02-4〜10のboss triggerがmeasurement catalogへ登録される");
+            check.expect(UnderstorySoundEvents.EVENT_LETTER_FINAL.getId().equals(id("event.letter.final")),
+                    "event.letter.finalがsound registryへ登録される");
+            boolean finalSoundEntry = com.understory.measurement.MeasurementContent.soundEntry("understory:event.letter.final").isPresent();
+            VerificationChecker.expectMeasurementCatalogState(check,
+                    finalSoundEntry,
+                    finalSoundEntry,
+                    "event.letter.finalがmeasurement sound catalogへ登録される",
+                    "measurement登録境界外ではevent.letter.final sound catalogを読み込まない");
+            boolean bossTriggerFirst = com.understory.measurement.MeasurementContent.trigger("M-02-4").isPresent();
+            boolean bossTriggerLast = com.understory.measurement.MeasurementContent.trigger("M-02-10").isPresent();
+            VerificationChecker.expectMeasurementCatalogState(check,
+                    bossTriggerFirst && bossTriggerLast,
+                    bossTriggerFirst || bossTriggerLast,
+                    "M-02-4〜10のboss triggerがmeasurement catalogへ登録される",
+                    "measurement登録境界外ではM-02-4〜10 trigger catalogを読み込まない");
             ContentDefinitions.LorePageDefinition lore = UnderstoryContentManager.lorePages().get(ResourceLocation.parse("understory:chapter02_f11"));
             check.expect(lore != null
                             && lore.pageData().pages().size() == 1

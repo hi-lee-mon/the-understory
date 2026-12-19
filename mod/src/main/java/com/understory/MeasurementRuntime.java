@@ -1,27 +1,31 @@
-package com.understory.measurement;
+package com.understory;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
 
-/** Gradle生成resourceから読むbuild識別子。resource欠落時はdevとして扱う。 */
-public final class MeasurementBuildInfo {
+/**
+ * measurement利用可否を製品側から判定する境界。
+ * measurement packageを参照せず、build markerとclass resourceの実在だけを見る。
+ */
+public final class MeasurementRuntime {
     private static final String BUILD_RESOURCE = "/META-INF/understory-build.properties";
     private static final String MARKER_RESOURCE = "/META-INF/understory-measurement-build.properties";
+    private static final String MEASUREMENT_MARKER_RESOURCE = "com/understory/measurement/MeasurementService.class";
 
-    private static final MeasurementBuildInfo INSTANCE = load();
+    private static final MeasurementRuntime INSTANCE = load();
 
     private final String modVersion;
     private final String commitSha;
     private final boolean playtestBuild;
 
-    private MeasurementBuildInfo(String modVersion, String commitSha, boolean playtestBuild) {
+    private MeasurementRuntime(String modVersion, String commitSha, boolean playtestBuild) {
         this.modVersion = modVersion;
         this.commitSha = commitSha;
         this.playtestBuild = playtestBuild;
     }
 
-    public static MeasurementBuildInfo get() {
+    public static MeasurementRuntime get() {
         return INSTANCE;
     }
 
@@ -44,18 +48,27 @@ public final class MeasurementBuildInfo {
         return playtestBuild;
     }
 
-    private static MeasurementBuildInfo load() {
+    public static boolean measurementClassesPresent() {
+        return MeasurementRuntime.class.getClassLoader().getResource(MEASUREMENT_MARKER_RESOURCE) != null;
+    }
+
+    /** 行動計測のlistener/network/client経路を登録してよいか。公開buildでは登録自体をしない。 */
+    public static boolean measurementCollectionAvailable() {
+        return get().playtestBuild() && measurementClassesPresent();
+    }
+
+    private static MeasurementRuntime load() {
         Properties build = read(BUILD_RESOURCE);
         Properties marker = read(MARKER_RESOURCE);
         String modVersion = build.getProperty("mod_version", "dev");
         String commitSha = build.getProperty("commit_sha", "dev");
         boolean playtest = Boolean.parseBoolean(marker.getProperty("playtest", "false"));
-        return new MeasurementBuildInfo(modVersion, commitSha, playtest);
+        return new MeasurementRuntime(modVersion, commitSha, playtest);
     }
 
     private static Properties read(String resource) {
         Properties properties = new Properties();
-        try (InputStream input = MeasurementBuildInfo.class.getResourceAsStream(resource)) {
+        try (InputStream input = MeasurementRuntime.class.getResourceAsStream(resource)) {
             if (input != null) {
                 properties.load(input);
             }
