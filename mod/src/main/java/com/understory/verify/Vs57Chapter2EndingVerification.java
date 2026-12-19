@@ -571,7 +571,8 @@ public final class Vs57Chapter2EndingVerification {
                     "救出会話3段目と同じ評価へSER02を重ねない");
 
             ChapterEndingService.evaluatePlayer(player);
-            ChapterEndingService.evaluatePlayer(player);
+            check.expect(LighthouseKeeperService.openingCeremonyDone(server),
+                    "船尾で救出会話を済ませたbinderは手紙屋初回評価でSER02へ進める");
             MeasurementGameplayService.evaluateChapter2PersistentMoments(player);
             check.expect("灯台守「届けるのが役目でした。……読む方も、やってみます」".equals(packets.lastSystemChatContent()),
                     "TX-02-SER02が手紙屋の初回開放時に出る（actual=" + packets.lastSystemChatContent() + "）");

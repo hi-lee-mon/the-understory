@@ -276,9 +276,13 @@ public final class NomiService {
         }
         if (gameTime - lastAt >= 80) {
             say(player, state, "c2_nomi01_rescue", "ノミ「……届けるだけの人、だったんだね。あんたが読んだから、届いた」");
-            // 開放セレモニーは別serviceで評価される。3段目と同じtickへ重ならないよう、
-            // chapter側が1回だけ評価を送れるsettle印を残す。
-            state.setSaid("c2_rescue_exchange_settle", true);
+            // 開放セレモニーは別serviceで評価される。開放後に3段目を読んだ時だけ、
+            // chapter側が1回だけ評価を送れるsettle印を残す。結末前に船尾で読み終えた人へ
+            // 残すと、村へ着いた初回評価が意味なく1回遅れる。
+            if (com.understory.village.LighthouseKeeperService.officeOpened(player.server)
+                    && !com.understory.village.LighthouseKeeperService.openingCeremonyDone(player.server)) {
+                state.setSaid("c2_rescue_exchange_settle", true);
+            }
             HARBOR_RESCUE_LINE_TIMES.remove(player.getUUID());
         }
         return true;
