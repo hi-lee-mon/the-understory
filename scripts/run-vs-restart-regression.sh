@@ -103,20 +103,20 @@ capture_shutdown_hang_diagnostics() {
     fi
     echo
     echo "== thread dumps =="
-    local_dumped=false
+    local dump_done=false
     for pid in $pids; do
       echo "--- pid $pid: jcmd Thread.print ---"
-      if jcmd "$pid" Thread.print 2>&1; then
-        local_dumped=true
+      if timeout 15s jcmd "$pid" Thread.print 2>&1; then
+        dump_done=true
       else
         echo "jcmd failed; trying jstack"
-        jstack -l -e "$pid" 2>&1 && local_dumped=true || true
+        timeout 15s jstack -l -e "$pid" 2>&1 && dump_done=true || true
       fi
       echo
     done
-    if [ "$local_dumped" = false ] && [ -n "$runner_pid" ] && kill -0 "$runner_pid" 2>/dev/null; then
+    if [ "$dump_done" = false ] && [ -n "$runner_pid" ] && kill -0 "$runner_pid" 2>/dev/null; then
       echo "--- fallback runner pid $runner_pid: jcmd Thread.print ---"
-      jcmd "$runner_pid" Thread.print 2>&1 || jstack -l -e "$runner_pid" 2>&1 || true
+      timeout 15s jcmd "$runner_pid" Thread.print 2>&1 || timeout 15s jstack -l -e "$runner_pid" 2>&1 || true
     fi
     echo
     echo "== server log tail =="
