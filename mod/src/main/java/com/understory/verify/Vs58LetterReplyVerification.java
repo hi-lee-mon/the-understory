@@ -191,6 +191,11 @@ public final class Vs58LetterReplyVerification {
             L1TrashBinBlockEntity sizingBin = new L1TrashBinBlockEntity(MAIN_BIN, UnderstoryBlocks.L1_TRASH_BIN.get().defaultBlockState());
             check.expect(sizingBin.getContainerSize() == 18,
                     "L1ポストは9x2へ拡張され空ポストへ10通入る物理容量を持つ");
+            UUID emptyOwner = UUID.fromString("58585858-5858-4858-8858-585858585898");
+            sizingBin.setOwner(emptyOwner, "vs58_empty");
+            LetterReplyService.tryDeliverOnOpen(player(emptyOwner, "vs58_empty"), sizingBin, T_POST);
+            check.expect(data.ownerSummary(emptyOwner) == null,
+                    "返信のない開封ではowner summaryの空行を保存台帳へ作らない");
             ServerPlayer menuPlayer = player(UUID.fromString("58585858-5858-4858-8858-585858585899"), "vs58_menu");
             L1TrashBinMenu menu = new L1TrashBinMenu(0, menuPlayer.getInventory(), sizingBin);
             check.expect(menu.slots.size() == 54 && !menu.slots.getFirst().mayPlace(new ItemStack(Items.DIRT)),
@@ -199,6 +204,9 @@ public final class Vs58LetterReplyVerification {
                 sizingBin.setItem(slot, new ItemStack(Items.PAPER));
             }
             CompoundTag legacyNineSlotSave = sizingBin.saveCustomOnly(level.registryAccess());
+            if (legacyNineSlotSave.contains("Size")) {
+                legacyNineSlotSave.putInt("Size", 9);
+            }
             L1TrashBinBlockEntity migrated = new L1TrashBinBlockEntity(MAIN_BIN, sizingBin.getBlockState());
             migrated.loadCustomOnly(legacyNineSlotSave, level.registryAccess());
             check.expect(migrated.getContainerSize() == 18 && migrated.getItem(0).is(Items.PAPER)

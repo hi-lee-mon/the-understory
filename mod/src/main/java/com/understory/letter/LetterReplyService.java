@@ -170,6 +170,16 @@ public final class LetterReplyService {
         }
         MinecraftServer server = player.getServer();
         LetterReplyData data = LetterReplyData.get(server);
+        boolean hasActiveRecord = false;
+        for (LetterReplyData.ReplyRecord copy : data.activeRecords()) {
+            if (player.getUUID().equals(copy.owner)) {
+                hasActiveRecord = true;
+                break;
+            }
+        }
+        if (!hasActiveRecord) {
+            return DeliveryResult.NONE;
+        }
         LetterReplyData.OwnerSummary summary = data.owner(player.getUUID());
         refreshOwner(data, summary, server, nowEpochMillis);
 
@@ -477,10 +487,11 @@ public final class LetterReplyService {
 
     private static String abbreviate(String value, int limit) {
         String normalized = value == null ? "" : value.replace('\n', ' ').replace('\r', ' ').trim();
-        if (normalized.length() <= limit) {
+        if (normalized.codePointCount(0, normalized.length()) <= limit) {
             return normalized;
         }
-        return normalized.substring(0, Math.max(0, limit - 2)) + "……";
+        int end = normalized.offsetByCodePoints(0, Math.max(0, limit - 2));
+        return normalized.substring(0, end) + "……";
     }
 
     private static String sha256(String value) {
