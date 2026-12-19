@@ -88,14 +88,19 @@
 3. `DebugCommands` はverification classが存在しない公開jarでは登録しない。`understory.debugCommands=true` を付けても公開jarで有効化しない
 4. `tasks.named('jar')` でverify packageとtest resourceをexcludeする
 5. `check_release_package.py verify-built-jar` で対象class/resourceが0件であることを検査し、悪例selftestを追加する
-6. 可能ならbuilt jarをmod folderへ使うproduction jar startup smokeを追加する。難しければ別Issueへ分け、今回はclass/resource absence lintと標準startup smokeを証拠にする
+6. built jarをmod folderへ使うproduction jar startup smokeを追加する。実験済みの経路なので必須要件へする
+
+## built jar startup実験
+
+`serverRunClasspath.txt` から `mod/build/classes/java/main` と `mod/build/resources/main` を除き、`fml.modFolders` を `understory%%mod/build/libs/understory-1.21.1-0.2.0.jar` へ置き換えて java direct起動を試した。現行jarで起動でき、mod listへ `The Understory 0.2.0` が出て、`testPlacements=0 testPlacementSuite=none` / `testChapterOverrides=0` / 本番placements読込まで確認できた。
+
+つまりbuilt jar startup smokeは実現可能。verify分離後も同じ経路で、公開jarだけをmod folderへ使う起動確認をstandard gateへ入れるべき。
 
 ## 残る論点
 
-- built jarをdev classpathなしで起動する最低限の再現方法。`serverRunClasspath.txt` から `classes/java/main` と `resources/main` を除き、`fml.modFolders` をjar pathへ置き換える案が有望だが実測が必要
 - verify listener登録をguardしていても、constant poolへverify class名は残る。通常は実行されないmethod参照なら遅延解決だが、public jar startup smokeで確認するのが確実
 - measurementを将来外す場合、計測hookを本番serviceから分離するか、逆にmeasurementを公開同梱する正式判断が必要。後者ならprivacy gateを公開運用前提で再レビューする
 
 ## 結論
 
-verify-only分離は1PRで実施可能な見込み。measurement分離は別Issueへ切るべき。次はこの方針で実装Issueを起票し、チケットレビューでbuilt jar startup smokeを必須にするか判断する。
+verify-only分離は1PRで実施可能な見込み。measurement分離は別Issueへ切るべき。次はbuilt jar startup smokeを必須要件に据えて実装Issueを起票し、チケットレビューでguard境界と検証範囲を詰める。
