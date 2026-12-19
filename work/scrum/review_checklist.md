@@ -549,4 +549,3 @@
 | D230 同一判定集合の二次複写 | #400 fast gateで検出した、measurement owner集合をruntime・content lint・event lintへ個別複写し、1箇所だけ更新が残る型。同一判定集合はimport/生成/単一正本へ寄せ、やむなく複写する場合はselftestで全写しを同期検査する | 2026-12-19 |
 | D231 章metadataと中央回帰集合の片側登録 | #400実装レビューで検出した、新規VSをverification-setsへ登録してもchapter JSONのverification.suitesへ載せず、章別の正本台帳から責任範囲が消える型。suite追加時は中央配列・chapter metadata・measurement runnerの3面を照合し、可能ならcontent lintで中央登録を機械確認する | 2026-12-19 |
 | D232 字幕正本の言語別片側検査 | #400実装レビューで検出した、正典字幕名をjaだけ機械照合し、実装済みen key欠落を「揃っている」と読み違えうる型。多言語assetの受入では正典文言照合とfallback用key存在を分け、scope内の全対象へlintを効かせる | 2026-12-19 |
-

@@ -118,11 +118,19 @@ check_shell_syntax() {
 }
 
 check_git_whitespace() {
-  # CIではPR baseをUNDERSTORY_DIFF_BASEで受け取り、localでは未commit/staged差分を見る。
+  # CIではPR baseをUNDERSTORY_DIFF_BASEで受け取る。localでもPR branchではmerge-baseとの差分を見て、
+  # commit済みの空白だけCIで落ちるずれを防ぐ。main自体や未commit差分は従来どおりworking treeを見る。
+  local branch merge_base
   git diff --check
   git diff --cached --check
   if [ -n "${UNDERSTORY_DIFF_BASE:-}" ]; then
     git diff --check "${UNDERSTORY_DIFF_BASE}"..HEAD
+  elif git rev-parse --verify origin/main >/dev/null 2>&1; then
+    branch="$(git branch --show-current)"
+    if [ -n "$branch" ] && [ "$branch" != "main" ]; then
+      merge_base="$(git merge-base origin/main HEAD)"
+      git diff --check "$merge_base"..HEAD
+    fi
   fi
 }
 
