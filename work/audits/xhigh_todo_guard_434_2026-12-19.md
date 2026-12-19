@@ -6,6 +6,8 @@
 
 ## 対象
 
+- PR #435
+
 - Issue #434
 - `work/todo/xhigh_music_infrastructure_399.md`
 - `scripts/check_xhigh_design_todos.py`
