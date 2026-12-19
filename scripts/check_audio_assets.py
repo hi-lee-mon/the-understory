@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOUND_EVENTS_JAVA = Path("mod/src/main/java/com/understory/sound/UnderstorySoundEvents.java")
 SOUNDS_JSON = Path("mod/src/main/resources/assets/understory/sounds.json")
 JA_LANG = Path("mod/src/main/resources/assets/understory/lang/ja_jp.json")
+EN_LANG = Path("mod/src/main/resources/assets/understory/lang/en_us.json")
 SOUND_DIR = Path("mod/src/main/resources/assets/understory/sounds")
 CATALOG = Path("mod/src/main/resources/data/understory/measurement_sound_catalog.json")
 LICENSES = Path("LICENSES-AUDIO.md")
@@ -125,6 +126,7 @@ def validate(root: Path) -> list[str]:
     errors: list[str] = []
     sounds = read_json(root / SOUNDS_JSON, errors)
     ja = read_json(root / JA_LANG, errors)
+    en = read_json(root / EN_LANG, errors)
     catalog = read_json(root / CATALOG, errors)
     try:
         java_text = (root / SOUND_EVENTS_JAVA).read_text(encoding="utf-8")
@@ -196,6 +198,8 @@ def validate(root: Path) -> list[str]:
             errors.append(
                 f"字幕名が正典と一致しません: {sound_id} expected={row['subtitle']} actual={ja.get(subtitle_key)}"
             )
+        if subtitle_key and subtitle_key not in en:
+            errors.append(f"en_usにChapter2音の字幕がありません: {sound_id} -> {subtitle_key}")
         expected_category = CATEGORY_TO_SOUNDS_JSON.get(row["category"])
         if expected_category is None:
             errors.append(f"docs/19 categoryをserialized名へ変換できません: {sound_id} {row['category']}")

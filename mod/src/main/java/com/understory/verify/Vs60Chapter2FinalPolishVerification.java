@@ -10,6 +10,8 @@ import com.understory.chapter.ChapterGateService;
 import com.understory.chapter.ChapterProgressData;
 import com.understory.content.ReefLayoutDefinitions;
 import com.understory.content.UnderstoryContentManager;
+import com.understory.encounter.MoonWolfData;
+import com.understory.encounter.MoonWolfService;
 import com.understory.encounter.UnreadShipEncounterData;
 import com.understory.encounter.UnreadShipEncounterService;
 import com.understory.letter.LetterOpeningService;
@@ -283,6 +285,34 @@ public final class Vs60Chapter2FinalPolishVerification {
         check.expect(soundCount(sortingPlayer, harborBed) == harborBedAtThemeStart + 1,
                 "music.theme.02終了後は港の床へ戻る");
 
+        ChapterProgressData.ChapterRecord chapter1 = ChapterProgressData.get(server).chapter(CH01);
+        String priorEnding = chapter1.ending;
+        boolean priorEffects = chapter1.worldEffectsApplied;
+        chapter1.worldEffectsApplied = true;
+        beach.setPos(-78.5D, 66.0D, 8.5D);
+        AmbientAudioService.clearVerificationReservations();
+        int villageBefore = soundCount(beach, soundId(UnderstorySoundEvents.MUSIC_VILLAGE.get()));
+        AmbientAudioService.tickPlayerForVerification(beach, level, 4_000L);
+        AmbientAudioService.tickPlayerForVerification(beach, level, 4_160L);
+        check.expect(soundCount(beach, soundId(UnderstorySoundEvents.MUSIC_VILLAGE.get())) == villageBefore + 1,
+                "救出後村では村楽曲の優先順位が退行しない");
+        chapter1.ending = priorEnding;
+        chapter1.worldEffectsApplied = priorEffects;
+
+        MoonWolfData wolf = MoonWolfService.data(server);
+        wolf.state(MoonWolfData.CombatState.ENGAGED);
+        wolf.addParticipant(SHIP_PLAYER);
+        AmbientAudioService.clearVerificationReservations();
+        int bossPriorityBefore = soundCount(shipPlayer, boss01);
+        int themePriorityBefore = soundCount(shipPlayer, theme02);
+        AmbientAudioService.tickPlayerForVerification(shipPlayer, level, 5_000L);
+        AmbientAudioService.tickPlayerForVerification(shipPlayer, level, 5_160L);
+        check.expect(soundCount(shipPlayer, boss01) == bossPriorityBefore + 1
+                        && soundCount(shipPlayer, theme02) == themePriorityBefore,
+                "Chapter1 boss参加者ではboss楽曲が港主題へ優先する");
+        wolf.state(MoonWolfData.CombatState.PATROL);
+        wolf.clearParticipants();
+
         UnreadShipEncounterData data = UnreadShipEncounterService.data(server);
         for (UnreadShipEncounterData.EncounterState state : List.of(
                 UnreadShipEncounterData.EncounterState.P1,
@@ -390,6 +420,12 @@ public final class Vs60Chapter2FinalPolishVerification {
         UnreadHarborAmbienceService.tickPlayerForVerification(cargoPlayer, level, 3_020L);
         check.expect("chapter02_cargo_mountain".equals(service.activeSceneTag(cargoPlayer)),
                 "explicit scene解除後は港sceneへ戻る");
+        service.noteScene(cargoPlayer, "ending", 10_000L);
+        UnreadHarborAmbienceService.tickPlayerForVerification(cargoPlayer, level, 3_021L);
+        check.expect("ending".equals(service.activeSceneTag(cargoPlayer)),
+                "endingのexplicit sceneを港sceneが上書きしない");
+        service.clearScene(cargoPlayer, "ending");
+        UnreadHarborAmbienceService.tickPlayerForVerification(cargoPlayer, level, 3_022L);
 
         BlockPos cargoAnchor = anchor("pier_cargo_mountain");
         cargoPlayer.setPos(410.5D, cargoAnchor.getY() + 1.0D, -99.5D);
