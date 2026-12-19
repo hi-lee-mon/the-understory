@@ -80,7 +80,7 @@ Issue #171は、月見の小屋の内装発見と共同箱/共同捨て場UIを1
    - `mod/src/main/resources/data/understory/understory_content/structure_templates/common_discard_site.json`
    - `mod/src/main/java/com/understory/verify/Vs23MoonForestVerification.java`
    - `mod/src/main/java/com/understory/verify/Vs33MoonForestDensityVerification.java`
-   - `mod/src/main/java/com/understory/verify/Vs35VillageStructureVerification.java`
+   - `mod/src/main/java/com/understory/verify/Vs35StructureVillageVerification.java`
    - `mod/src/main/java/com/understory/verify/Vs51CommonBinDiscardVerification.java`
 
 ## 1. 作業ブランチ
@@ -98,6 +98,15 @@ Issue #171の設計を、実装へ移せる精度まで完成させる。対象�
 3. 共同箱の右クリック帰還フォールバックを残しつつ、倉庫/共有施設としてのUIを開く操作案を決める
 4. 共同箱・共同捨て場・個人残置/共有物の権限分離と、共有倉庫化を防ぐ意味境界を決める
 5. 実装Issue分割と最初の実装Issueを作り、main/通常エージェントが実装できる状態にする
+
+## 2.5 現在の決定案（x-highが検証・修正する初期仮説）
+
+この節は確定でなく、x-highが反証・修正してよい初期仮説である。ゼロから読む負荷を減らすために置く。
+
+- 月見の小屋は「配置だけを広くばら撒く」のでなく、正典の家具意味に沿って机・棚/本棚・窓辺・一隅・小屋裏へ分け、接触で同時に拾えない最小距離を配置lintで機械化するのが有望
+- 接触拾得そのものは維持し、インタラクト化は没腐遭遇・measurement・layer処理への波及が大きいため、まず配置と視線誘導で解くのが有望
+- 共同箱は無制限containerへしない。帰還と投入の操作を保ちつつ、共有台帳/共同の捨て場の意味を示す読み物型または限定UIが第一候補。物理物の取出しは、他人由来物を「届ける/返す」行為と混ぜないよう慎重に決める
+- 帰還フォールバックは素手操作へ残し、UI開放は明示的な別操作へ分けるのが有望。誤って帰還する・誤って投入するより、操作の意味が違うことを体で覚えられる形がよい
 
 ## 3. 現時点で確定している前提（設計の壊さない骨格）
 
