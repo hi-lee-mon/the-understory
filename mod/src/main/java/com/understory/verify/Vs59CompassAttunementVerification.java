@@ -74,6 +74,8 @@ public final class Vs59CompassAttunementVerification {
     private static final UUID REOFFER_OWNER = UUID.fromString("59595959-5959-4959-8959-595959595906");
     private static final UUID REWARD_OWNER = UUID.fromString("59595959-5959-4959-8959-595959595907");
     private static final UUID RESTART_OWNER = UUID.fromString("59595959-5959-4959-8959-595959595908");
+    private static final UUID UNATTUNED_OWNER = UUID.fromString("59595959-5959-4959-8959-595959595909");
+    private static final UUID FAR_OWNER = UUID.fromString("59595959-5959-4959-8959-595959595910");
     private static ServerPlayer pendingShutdownSavePlayer;
 
     private Vs59CompassAttunementVerification() {
@@ -283,6 +285,24 @@ public final class Vs59CompassAttunementVerification {
                             && !ForeignChunkService.resolveCompassTarget(owner).isPresent(),
                     "compassを持たないattunement済みplayerへはtargetを出さない");
             giveCompass(owner);
+            owner.moveTo(warehouse.getX() + 0.5D, warehouse.getY() + 1.0D, warehouse.getZ() + 0.5D, 0.0F, 0.0F);
+            check.expect(!AffinityDeliveryCompassService.resolveTarget(owner).isPresent(),
+                    "activeな第2章配達recordがなければ港内でもtargetを出さない");
+            owner.moveTo(warehouse.getX() - 220.0D, warehouse.getY() + 1.0D, warehouse.getZ() + 160.0D, 0.0F, 0.0F);
+            check.expect(!AffinityDeliveryCompassService.resolveTarget(owner).isPresent(),
+                    "activeな第2章配達recordがなければ港外へ倉庫fallbackを出さない");
+
+            ServerPlayer unattuned = player(UNATTUNED_OWNER, "vs59_unattuned");
+            giveCompass(unattuned);
+            addDelivery(UNATTUNED_OWNER, "vs59_unattuned", "warehouse_rear",
+                    OriginDeliveryData.STATUS_MATERIALIZED, warehouse.east(1));
+            unattuned.moveTo(warehouse.getX() + 0.5D, warehouse.getY() + 1.0D, warehouse.getZ() + 0.5D, 0.0F, 0.0F);
+            check.expect(!AffinityDeliveryCompassService.resolveTarget(unattuned).isPresent()
+                            && !ForeignChunkService.resolveCompassTarget(unattuned).isPresent(),
+                    "compassを持っていてもattunementがないplayerへはaffinity targetを出さない");
+            owner.moveTo(warehouse.getX() + 0.5D, warehouse.getY() + 1.0D, warehouse.getZ() + 0.5D, 0.0F, 0.0F);
+            check.expect(!AffinityDeliveryCompassService.resolveTarget(owner).isPresent(),
+                    "他人所有のactive配達物が近くても自分のtargetへ混ぜない");
 
             boolean rearInitiallyUnloaded = !level.hasChunk(rear.getX() >> 4, rear.getZ() >> 4);
             OriginDeliveryData.DeliveryRecord undelivered = addDelivery(OWNER, "vs59_owner", "warehouse_rear",
@@ -330,6 +350,7 @@ public final class Vs59CompassAttunementVerification {
                     "EdgeCompassClientStateがtype3をUnderstory・edge/foreignをoverworldのGlobalPosへ返す");
 
             verifyDeterministicTieAndCustody();
+            verifyFarFallback(warehouse);
 
             clearCompasses(owner);
             check.expect(!ForeignChunkService.resolveCompassTarget(owner).isPresent(),
@@ -351,7 +372,8 @@ public final class Vs59CompassAttunementVerification {
             BlockPos east = center.east(10);
             OriginDeliveryData.DeliveryRecord westRecord = addDelivery(TIE_OWNER, "vs59_tie", "warehouse_rear",
                     OriginDeliveryData.STATUS_MATERIALIZED, west);
-            addDelivery(TIE_OWNER, "vs59_tie", "cargo_mountain", OriginDeliveryData.STATUS_MATERIALIZED, east);
+            OriginDeliveryData.DeliveryRecord eastRecord = addDelivery(TIE_OWNER, "vs59_tie", "cargo_mountain",
+                    OriginDeliveryData.STATUS_MATERIALIZED, east);
             owner.moveTo(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D, 0.0F, 0.0F);
             AffinityDeliveryCompassService.Target first = AffinityDeliveryCompassService.resolveTarget(owner).orElseThrow();
             check.expect(first.pos().equals(west) && first.deliveryId().equals(westRecord.id),
@@ -360,6 +382,22 @@ public final class Vs59CompassAttunementVerification {
             AffinityDeliveryCompassService.Target second = AffinityDeliveryCompassService.resolveTarget(owner).orElseThrow();
             check.expect(second.pos().equals(east) && !second.deliveryId().equals(westRecord.id),
                     "拾得でcustodyへ進んだtargetを指し続けず次のactive targetへ切り替わる");
+            data.markPicked(eastRecord.id, TIE_OWNER, true);
+            check.expect(!AffinityDeliveryCompassService.resolveTarget(owner).isPresent(),
+                    "すべてのactive targetがcustodyへ進んだら倉庫fallbackへ戻らずtargetを消す");
+        }
+
+        private void verifyFarFallback(BlockPos warehouse) {
+            ServerPlayer owner = player(FAR_OWNER, "vs59_far");
+            grantAttunement(owner);
+            giveCompass(owner);
+            OriginDeliveryData data = OriginDeliveryService.deliveryData(server);
+            data.clearOwnerRecords(FAR_OWNER);
+            addDelivery(FAR_OWNER, "vs59_far", "warehouse_rear", OriginDeliveryData.STATUS_MATERIALIZED, warehouse.east(300));
+            owner.moveTo(warehouse.getX() + 0.5D, warehouse.getY() + 1.0D, warehouse.getZ() + 0.5D, 0.0F, 0.0F);
+            AffinityDeliveryCompassService.Target fallback = AffinityDeliveryCompassService.resolveTarget(owner).orElseThrow();
+            check.expect(fallback.pos().equals(warehouse) && !fallback.exactPosition() && fallback.deliveryId().isEmpty(),
+                    "港内でも160B内にactive targetがなければ倉庫anchor fallbackへ落とす");
         }
 
         private void verifyCompassReoffer() {
