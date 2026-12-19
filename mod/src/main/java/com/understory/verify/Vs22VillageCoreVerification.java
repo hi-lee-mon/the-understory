@@ -47,6 +47,8 @@ import java.util.UUID;
 /** VS-22 自動検証——構造物配置基盤と村の中核棟骨格。実行：-Dunderstory.vs22verify=true */
 public final class Vs22VillageCoreVerification {
     private static boolean tickStarted = false;
+    private static boolean lifecycleTimeoutLogged = false;
+    private static final int LIFECYCLE_READY_TIMEOUT_TICK = 100;
     private static final Map<Long, Boolean> VILLAGE_LIFECYCLE_FORCED_BEFORE = new java.util.HashMap<>();
 
     private static final List<String> STRUCTURES = List.of(
@@ -73,17 +75,9 @@ public final class Vs22VillageCoreVerification {
         if (level == null) {
             return;
         }
-        // 保存済みNPCはチャンクが FULL になるまで実体問い合わせへ出ないことがある。
-        // tick20 の検証開始前に村のチャンクだけを先に FULL 化し、再読込時の重複判定を実際の経路に近づける。
-        for (long chunkKey : VillageNpcService.searchAreaFor("village_elder", BlockPos.ZERO).chunkKeys()) {
-            int chunkX = net.minecraft.world.level.ChunkPos.getX(chunkKey);
-            int chunkZ = net.minecraft.world.level.ChunkPos.getZ(chunkKey);
-            // mobile NPCは未ロードsectionで新規生成しない。検証では村へ居るプレイヤー相当として、
-            // 活動域をentity-tickingにしてdeferred再開まで辿れる状態にする。
-            VILLAGE_LIFECYCLE_FORCED_BEFORE.put(chunkKey, level.getForcedChunks().contains(chunkKey));
-            level.setChunkForced(chunkX, chunkZ, true);
-            level.getChunkSource().getChunk(chunkX, chunkZ, true);
-        }
+        // 保存済みNPCはblock chunkを読んだだけでは PersistentEntitySectionManager へ載らない。
+        // 検証では村へ居るプレイヤー相当として、活動域を明示的にentity-tickingへする。
+        prepareVillageLifecycleChunks(level);
         for (Map.Entry<ResourceLocation, PlacementDefinition> entry : UnderstoryContentManager.placements().entrySet()) {
             if (!entry.getKey().getPath().startsWith("chapter01/village/village_")) {
                 continue;
@@ -100,8 +94,40 @@ public final class Vs22VillageCoreVerification {
         if (event.getServer().getTickCount() < 20) {
             return;
         }
+        ServerLevel level = event.getServer().getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
+        if (level == null) {
+            tickStarted = true;
+            runVerification(event.getServer());
+            return;
+        }
+        boolean ready = prepareVillageLifecycleChunks(level);
+        if (!ready && event.getServer().getTickCount() < LIFECYCLE_READY_TIMEOUT_TICK) {
+            return;
+        }
+        if (!ready && !lifecycleTimeoutLogged) {
+            lifecycleTimeoutLogged = true;
+            TheUnderstory.LOGGER.warn("[VS-22] village entity sections were not fully loaded by tick{}; continuing for diagnostics", LIFECYCLE_READY_TIMEOUT_TICK);
+        }
         tickStarted = true;
         runVerification(event.getServer());
+    }
+
+    /** block読込とentity section読込を分け、deferredなしで村NPCをscanできる状態へ寄せる。 */
+    private static boolean prepareVillageLifecycleChunks(ServerLevel level) {
+        boolean ready = true;
+        for (long chunkKey : VillageNpcService.searchAreaFor("village_elder", BlockPos.ZERO).chunkKeys()) {
+            int chunkX = net.minecraft.world.level.ChunkPos.getX(chunkKey);
+            int chunkZ = net.minecraft.world.level.ChunkPos.getZ(chunkKey);
+            VILLAGE_LIFECYCLE_FORCED_BEFORE.putIfAbsent(chunkKey, level.getForcedChunks().contains(chunkKey));
+            level.setChunkForced(chunkX, chunkZ, true);
+            level.getChunkSource().getChunk(chunkX, chunkZ, true);
+            level.entityManager.updateChunkStatus(new net.minecraft.world.level.ChunkPos(chunkX, chunkZ),
+                    net.minecraft.server.level.FullChunkStatus.ENTITY_TICKING);
+            if (!level.entityManager.areEntitiesLoaded(chunkKey)) {
+                ready = false;
+            }
+        }
+        return ready;
     }
 
     private static void runVerification(MinecraftServer server) {
