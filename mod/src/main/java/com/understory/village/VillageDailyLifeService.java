@@ -165,6 +165,11 @@ public final class VillageDailyLifeService {
     private static void tickResident(ServerLevel level, Villager villager, long now) {
         String role = VillageNpcService.roleOf(villager);
         List<String> route = ROLE_ROUTES.get(role);
+        if (LighthouseKeeperService.ROLE.equals(role) && !LighthouseKeeperService.openingCeremonyDone(level.getServer())) {
+            // SER02は灯台守本人の初回開放セリフ。最初の来客が来る前に巡回へ出すと、
+            // 本人不在の店へ台詞だけが発生する。開放セレモニーまでは店へ留める。
+            route = List.of("village_letter_office_plot");
+        }
         if (route == null || route.isEmpty()) {
             return;
         }
@@ -423,6 +428,11 @@ public final class VillageDailyLifeService {
                 level.sendParticles(ParticleTypes.END_ROD, target.getX() + 0.5D, target.getY() + 1.6D, target.getZ() + 0.5D,
                         4, 0.25D, 0.25D, 0.25D, 0.01D);
                 level.playSound(null, target, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.30F, 0.9F);
+            }
+            case "letter_office" -> {
+                level.sendParticles(ParticleTypes.END_ROD, target.getX() + 0.5D, target.getY() + 1.55D, target.getZ() + 0.5D,
+                        5, 0.32D, 0.22D, 0.32D, 0.008D);
+                level.playSound(null, target, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.32F, 1.08F);
             }
             case "common_bin" -> level.playSound(null, target,
                     com.understory.sound.UnderstorySoundEvents.WORLD_BIN_LID.get(), SoundSource.BLOCKS, 0.28F, 1.0F);

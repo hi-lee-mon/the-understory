@@ -536,6 +536,12 @@ public final class Vs57Chapter2EndingVerification {
                     "村報が動的採番の第2号と正典見出しで発行される");
 
             if (keeper != null) {
+                long dailyNow = level.getGameTime();
+                com.understory.village.VillageDailyLifeService.tickVillage(server, level, dailyNow);
+                com.understory.village.VillageDailyLifeService.tickVillage(server, level, dailyNow + 111L);
+                check.expect(keeper.getPersistentData().getInt("understory_daily_index") == 0
+                                && keeper.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(office)) <= 16.0D,
+                        "初回開放セレモニーまで灯台守が手紙屋を離れない");
                 player.moveTo(keeper.getX() + 1.0D, keeper.getY(), keeper.getZ() + 1.0D, 0.0F, 0.0F);
             } else {
                 player.moveTo(office.getX() + 0.5D, office.getY() + 1.0D, office.getZ() + 0.5D, 0.0F, 0.0F);
