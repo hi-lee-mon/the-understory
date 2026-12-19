@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """音asset・SoundEvent・字幕・権利台帳の整合を静的検査する。
 
-Chapter 2公開に必要な音pipeline整合だけを先行して閉じる。
-texture/model manifestや再生成一致CIはHG-0113の残件。
+Chapter 2公開に必要な音の参照整合をここで閉じる。
+生成物の再現性とprovenance manifestは scripts/check_asset_provenance.py が見る。
 """
 from __future__ import annotations
 

@@ -2,6 +2,7 @@
 """C2-08: affinity配達物を指す縁の羅針盤の32方向assetをdeterministic生成する。"""
 from __future__ import annotations
 
+import argparse
 import json
 import math
 from pathlib import Path
@@ -9,9 +10,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
-TEXTURE_DIR = ROOT / "mod/src/main/resources/assets/understory/textures/item"
-MODEL_DIR = ROOT / "mod/src/main/resources/assets/understory/models/item"
-EDGE_COMPASS_MODEL = MODEL_DIR / "edge_compass.json"
+ASSET_ROOT = ROOT / "mod/src/main/resources/assets/understory"
+SOURCE_EDGE_COMPASS_MODEL = ROOT / "work/assets/generator_inputs/models/item/edge_compass.json"
 TARGET_TYPE_AFFINITY = 3.0
 SCALE = 4
 SIZE = 16 * SCALE
@@ -82,23 +82,23 @@ def draw_compass(index: int) -> Image.Image:
     return image.resize((16, 16), Image.Resampling.LANCZOS)
 
 
-def write_models_and_textures() -> None:
-    TEXTURE_DIR.mkdir(parents=True, exist_ok=True)
-    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+def write_models_and_textures(texture_dir: Path, model_dir: Path) -> None:
+    texture_dir.mkdir(parents=True, exist_ok=True)
+    model_dir.mkdir(parents=True, exist_ok=True)
     for index in range(32):
         name = f"affinity_compass_{index:02d}"
-        draw_compass(index).save(TEXTURE_DIR / f"{name}.png")
+        draw_compass(index).save(texture_dir / f"{name}.png")
         model = {
             "parent": "minecraft:item/generated",
             "textures": {"layer0": f"understory:item/{name}"},
         }
-        (MODEL_DIR / f"{name}.json").write_text(json.dumps(model, indent=2, ensure_ascii=False) + "\n")
+        (model_dir / f"{name}.json").write_text(json.dumps(model, indent=2, ensure_ascii=False) + "\n")
 
     base = {
         "parent": "minecraft:item/generated",
         "textures": {"layer0": "understory:item/affinity_compass_16"},
     }
-    (MODEL_DIR / "affinity_compass.json").write_text(json.dumps(base, indent=2, ensure_ascii=False) + "\n")
+    (model_dir / "affinity_compass.json").write_text(json.dumps(base, indent=2, ensure_ascii=False) + "\n")
 
 
 def affinity_model_for_threshold(angle: float) -> str:
@@ -110,8 +110,8 @@ def affinity_model_for_threshold(angle: float) -> str:
     return f"understory:item/affinity_compass_{frame:02d}"
 
 
-def update_edge_compass_overrides() -> None:
-    data = json.loads(EDGE_COMPASS_MODEL.read_text())
+def update_edge_compass_overrides(model_dir: Path) -> None:
+    data = json.loads(SOURCE_EDGE_COMPASS_MODEL.read_text())
     overrides = [
         row for row in data["overrides"]
         if row.get("predicate", {}).get("understory:target_type") != TARGET_TYPE_AFFINITY
@@ -127,12 +127,23 @@ def update_edge_compass_overrides() -> None:
             "model": affinity_model_for_threshold(angle),
         })
     data["overrides"] = overrides
-    EDGE_COMPASS_MODEL.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    model_dir.mkdir(parents=True, exist_ok=True)
+    (model_dir / "edge_compass.json").write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
 
 def main() -> None:
-    write_models_and_textures()
-    update_edge_compass_overrides()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--output-root",
+        type=Path,
+        default=ASSET_ROOT,
+        help="assets/understory相当の出力root。検証時は一時directoryを渡す",
+    )
+    args = parser.parse_args()
+    texture_dir = args.output_root / "textures/item"
+    model_dir = args.output_root / "models/item"
+    write_models_and_textures(texture_dir, model_dir)
+    update_edge_compass_overrides(model_dir)
 
 
 if __name__ == "__main__":
