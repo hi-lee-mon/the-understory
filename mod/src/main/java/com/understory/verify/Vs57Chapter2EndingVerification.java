@@ -241,11 +241,15 @@ public final class Vs57Chapter2EndingVerification {
                     ResourceLocation.fromNamespaceAndPath("understory", "drift_beach"));
             check.expect(drift != null && drift.anchor("village_letter_office_plot") != null,
                     "村へletter_officeの固定anchorがある");
-            check.expect(com.understory.measurement.MeasurementContent.trigger("M-02-11").isPresent()
-                            && com.understory.measurement.MeasurementContent.trigger("M-02-12").isPresent()
-                            && com.understory.measurement.MeasurementContent.trigger("M-02-13").isPresent()
-                            && com.understory.measurement.MeasurementContent.trigger("M-02-14").isPresent(),
-                    "選択・救出・開放・epilogueのmeasurement triggerが登録される");
+            boolean endingTrigger11 = com.understory.measurement.MeasurementContent.trigger("M-02-11").isPresent();
+            boolean endingTrigger12 = com.understory.measurement.MeasurementContent.trigger("M-02-12").isPresent();
+            boolean endingTrigger13 = com.understory.measurement.MeasurementContent.trigger("M-02-13").isPresent();
+            boolean endingTrigger14 = com.understory.measurement.MeasurementContent.trigger("M-02-14").isPresent();
+            VerificationChecker.expectMeasurementCatalogState(check,
+                    endingTrigger11 && endingTrigger12 && endingTrigger13 && endingTrigger14,
+                    endingTrigger11 || endingTrigger12 || endingTrigger13 || endingTrigger14,
+                    "選択・救出・開放・epilogueのmeasurement triggerが登録される",
+                    "measurement登録境界外では選択・救出・開放・epilogue trigger catalogを読み込まない");
         }
 
         private void verifyNomi03(ServerPlayer player, VerificationPlayers.CapturingPackets packets) {
