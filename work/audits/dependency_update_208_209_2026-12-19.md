@@ -1,0 +1,41 @@
+# Dependabot PR #208/#209 依存更新の事前検証（2026-12-19）
+
+対象：Issue #419。ModDev `2.0.149 -> 2.0.150`、Gradle wrapper `9.2.1 -> 9.9.4`。
+
+## 失敗していたCIの読み直し
+
+- PR #208 build job `151176609084`：`net.neoforged.moddev.gradle.plugin-2.0.150.pom` のdependency verification不足でfail。
+- PR #209 build job `151176687133`：`checker-qual-3.12.0.module`、`error_prone_annotations-2.11.0.pom`、`error_prone_parent-2.11.0.pom`、`j2objc-annotations-1.3.pom` のdependency verification不足に加え、`CreateMinecraftArtifacts.artifactManifestEntries` のconfiguration cache serialization errorが出ていた。
+- 両PRは古いmainベースであり、現在のmetadata/CI修正を含まない。
+
+## 公式変更内容
+
+- ModDev `2.0.150` changelog：`Update generated Minecraft versions list to v26.4`。MC 1.21.1向けの大きい挙動変更は確認できなかった。
+- Gradle `9.9.4` release notes：Kotlin DSL performance、non-method JUnit Platform test filtering、wrapper settings preserved on upgrade、Problems API group。
+
+## 互換性実験
+
+実験場所： `/tmp/understory-deps-test` のdetached worktree。採用前の切り分けなので `--dependency-verification=off` を使用。採用PRではoffを使わない。
+
+| 組合せ | 結果 |
+|---|---|
+| Gradle 9.9.4 + ModDev 2.0.150 | `BUILD SUCCESSFUL`、configuration cache entry stored |
+| Gradle 9.9.4 + ModDev 2.0.149 | `BUILD SUCCESSFUL`、configuration cache entry stored |
+
+読み取り：serialization errorだけを根拠にGradle 9.9.4を不採用とはしない。まずdependency verification metadataを直し、通常verification有効で確認する。
+
+## wrapper provenance
+
+実験worktreeで公式Gradle 9.9.4の `wrapper` taskから生成したファイルと、Dependabot PR #209の同名ファイルのSHA-256を比較した。
+
+| file | SHA-256 | Dependabot一致 |
+|---|---|---|
+| `mod/gradle/wrapper/gradle-wrapper.jar` | `621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8` | yes |
+| `mod/gradlew` | `a5a5c199ba02189ae8c46a334223371a20599d9c298ef65e7540ede4a3f72d59` | yes |
+| `mod/gradlew.bat` | `f17917f8dbe61182b149273ee78090fec1197442c3f38276af907bfa5190db16` | yes |
+
+Dependabot版のwrapper propertiesは `retries` / `retryBackOffMs` を足さない最小差分なので、採用PRでもその最小形を使う。
+
+## 採用方針
+
+推奨：両方を1つの保守PRで取り込む。理由は、両方ともdependency verification metadataの更新が必要で、Gradle 9.9.4側の失敗もmetadata不足と同時に出ていたため。metadata差分が大きく荒れるか、通常verification有効で失敗した場合はModDevだけへ分割する。
