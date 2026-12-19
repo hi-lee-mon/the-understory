@@ -7,7 +7,7 @@
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-15",
-  "summary": "S2-08/09/13とN-DEV-301/N-ECO-301は監査フォロー後に順序再評価する。S2-07とは分けて追跡する",
+  "summary": "S2-08/09/13とN-DEV-301/N-ECO-301は監査フォロー後に順序再評価する。S2-09はx-high TODO待ち、S2-07とは分けて追跡する",
   "priority": 155,
   "issues": [
     138,
@@ -28,6 +28,10 @@
     {
       "rel": "references",
       "target": "HG-0201"
+    },
+    {
+      "rel": "references",
+      "target": "HG-0343"
     }
   ]
 }
