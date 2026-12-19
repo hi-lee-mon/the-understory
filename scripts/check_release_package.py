@@ -253,9 +253,11 @@ def write_static_fixture(root: Path, *, omit_license: bool = False) -> None:
     (root / "THIRD_PARTY_NOTICES.md").write_text("Rounded M+\nSIL Open Font License\nGeckoLib\nMIT License\nMETA-INF/jarjar/geckolib-neoforge-1.21.1-4.9.6.jar\n", encoding="utf-8")
 
 
-def expect_failed(name: str, violations: list[str], failures: list[str]) -> None:
+def expect_failed(name: str, violations: list[str], failures: list[str], expected: str = "") -> None:
     if not violations:
         failures.append(f"{name}がfailしませんでした")
+    elif expected and not any(expected in violation for violation in violations):
+        failures.append(f"{name}が期待理由でfailしませんでした: {violations}")
 
 
 def selftest() -> int:
@@ -266,12 +268,24 @@ def selftest() -> int:
         if static_check(root):
             failures.append("valid static fixtureがpassしませんでした")
         (root / "LICENSE").write_text("MIT License\nCopyright (c) 2026 hi-lee-mon\n", encoding="utf-8")
-        expect_failed("LICENSE台帳参照なしstatic fixture", static_check(root), failures)
+        expect_failed("LICENSE台帳参照なしstatic fixture", static_check(root), failures, "LICENSEから権利台帳への参照")
 
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         write_static_fixture(root, omit_license=True)
-        expect_failed("LICENSEなしstatic fixture", static_check(root), failures)
+        expect_failed("LICENSEなしstatic fixture", static_check(root), failures, "LICENSEがありません")
+
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        write_static_fixture(root)
+        (root / GRADLE_PROPERTIES).write_text("mod_version=0.1.0-spike\nmod_license=MIT\ngeckolib_version=4.9.6\n", encoding="utf-8")
+        expect_failed("spike版static fixture", static_check(root), failures, "mod_versionにspike")
+
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        write_static_fixture(root)
+        (root / BUILD_GRADLE).write_text("archivesName = mod_id\n", encoding="utf-8")
+        expect_failed("旧jar命名static fixture", static_check(root), failures, "understory-{mc_version}-{mod_version}")
 
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
@@ -284,31 +298,31 @@ def selftest() -> int:
             failures.append("valid built jar fixtureがpassしませんでした")
 
         write_fixture_jar(libs / "understory-0.2.0.jar")
-        expect_failed("jar名不正fixture", inspect_built_jar(libs / "understory-0.2.0.jar", "0.2.0", "1.21.1", "4.9.6"), failures)
+        expect_failed("jar名不正fixture", inspect_built_jar(libs / "understory-0.2.0.jar", "0.2.0", "1.21.1", "4.9.6"), failures, "jar名が正典形")
         (libs / "understory-0.2.0.jar").unlink()
 
         write_fixture_jar(libs / "understory-1.21.1-0.2.0.jar", remove={"LICENSE"})
-        expect_failed("jar内LICENSEなしfixture", verify_built_jar(root), failures)
+        expect_failed("jar内LICENSEなしfixture", verify_built_jar(root), failures, "jarへLICENSE")
 
         write_fixture_jar(libs / "understory-1.21.1-0.2.0.jar", spike=True)
-        expect_failed("spike説明fixture", verify_built_jar(root), failures)
+        expect_failed("spike説明fixture", verify_built_jar(root), failures, "spike説明")
 
         write_fixture_jar(libs / "understory-1.21.1-0.2.0.jar", gecko_license=False)
-        expect_failed("GeckoLib licenseなしfixture", verify_built_jar(root), failures)
+        expect_failed("GeckoLib licenseなしfixture", verify_built_jar(root), failures, "GECKOLIB_LICENSE")
 
         write_fixture_jar(libs / "understory-1.21.1-0.2.0.jar")
         (root / GRADLE_PROPERTIES).write_text("mod_version=0.2.0\nmod_license=MIT\nminecraft_version=1.21.1\ngeckolib_version=9.9.9\n", encoding="utf-8")
-        expect_failed("GeckoLib版ずれfixture", verify_built_jar(root), failures)
+        expect_failed("GeckoLib版ずれfixture", verify_built_jar(root), failures, "jarJar同梱GeckoLib版")
 
         (root / GRADLE_PROPERTIES).write_text("mod_version=0.2.0\nmod_license=MIT\nminecraft_version=1.21.1\ngeckolib_version=4.9.6\n", encoding="utf-8")
         (root / "LICENSE").write_text("MIT License\nCopyright (c) 2026 someone-else\n", encoding="utf-8")
-        expect_failed("repo正本とのbyteずれfixture", verify_built_jar(root), failures)
+        expect_failed("repo正本とのbyteずれfixture", verify_built_jar(root), failures, "repoの正本と一致")
 
         write_static_fixture(root)
         (root / GRADLE_PROPERTIES).write_text("mod_version=0.2.0\nmod_license=MIT\nminecraft_version=1.21.1\ngeckolib_version=4.9.6\n", encoding="utf-8")
         write_fixture_jar(libs / "understory-1.21.1-0.2.0.jar")
         write_fixture_jar(libs / "understory-extra.jar")
-        expect_failed("複数jar fixture", verify_built_jar(root), failures)
+        expect_failed("複数jar fixture", verify_built_jar(root), failures, "1件ではありません")
 
     if failures:
         for failure in failures:
