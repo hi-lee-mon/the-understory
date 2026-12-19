@@ -39,4 +39,6 @@
 - `python3 scripts/check_workflow_ci_concurrency.py check` PASS
 - `python3 scripts/check_workflow_ci_concurrency.py selftest` PASS（event未分離・main cancellation復帰・cancel境界欠落・診断step/ref欠落・診断step順序退化を検出）
 - 最終修正後のfast gate PASS、standard gate PASS。ただしstandardはtrigger初版を含む状態で実行したため、server/build系の実動確認として扱い、最終修正後の静的境界はfastとPR #425 CIで再確認する
-- PR #425 CIは作成後に記録する
+- PR #425 CIは初回pushでpull_request run 50535467380を開始し、closeout push後に同runがcancelledになった。PR側では新しいpushで古いrunを止める意図どおりの挙動である
+- 最終treeのpull_request run 50535570272はsuccess。先頭ログに `workflow event=pull_request ref=refs/pull/425/merge run_id=50535570272 attempt=1` と `concurrency group=build-security-pull_request-refs/pull/425/merge` が出た
+- main push側のcancel無効化はmerge後の実runでしか最終確認できないが、workflow expression自体はpull_request runで評価済みである
