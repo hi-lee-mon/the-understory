@@ -206,6 +206,8 @@ run_fast() {
   run_check "asset provenance selftest" python3 scripts/check_asset_provenance.py selftest
   run_check "release package static" python3 scripts/check_release_package.py check
   run_check "release package selftest" python3 scripts/check_release_package.py selftest
+  run_check "measurement foreign scan" python3 scripts/check_measurement_foreign_scan.py check
+  run_check "measurement foreign scan selftest" python3 scripts/check_measurement_foreign_scan.py selftest
   run_check "measurement content catalog" python3 scripts/check_measurement_content.py check
   run_check "measurement content selftest" python3 scripts/check_measurement_content.py selftest
   run_check "measurement privacy fixture" python3 scripts/check_measurement_privacy.py work/fixtures/measurement_analysis/privacy_clean
