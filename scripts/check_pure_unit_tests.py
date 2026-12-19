@@ -17,6 +17,8 @@ FORBIDDEN_PATTERNS = {
     "com.understory.verify": "実機検証ハーネスへの依存",
     "NeoForge.EVENT_BUS": "NeoForge event busへの登録",
     "GameTest": "GameTest/server起動を伴う検証",
+    "net.minecraft.gametest": "Minecraft GameTest frameworkへの依存",
+    "net.neoforged.neoforge.gametest": "NeoForge GameTest frameworkへの依存",
     "SharedConstants": "Minecraft bootstrap前提の共有定数初期化",
 }
 
@@ -74,6 +76,7 @@ def check() -> int:
 
 def selftest() -> int:
     bad_source = "import net.minecraft.server.MinecraftServer;\nclass BadTest { MinecraftServer server; }\n"
+    bad_game_test_source = "import net.minecraft.gametest.framework.GameTest;\nclass BadGameTest { }\n"
     good_source = "import net.minecraft.nbt.CompoundTag;\nclass GoodTest { CompoundTag tag; }\n"
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
@@ -82,12 +85,17 @@ def selftest() -> int:
             print("selftest failed: empty fixture count was not zero", file=sys.stderr)
             return 1
         bad = root / "BadTest.java"
+        bad_game_test = root / "BadGameTest.java"
         good = root / "GoodTest.java"
         bad.write_text(bad_source, encoding="utf-8")
+        bad_game_test.write_text(bad_game_test_source, encoding="utf-8")
         good.write_text(good_source, encoding="utf-8")
         violations = scan(root)
         if not any("BadTest.java" in violation for violation in violations):
             print("selftest failed: bad fixture was not rejected", file=sys.stderr)
+            return 1
+        if not any("BadGameTest.java" in violation for violation in violations):
+            print("selftest failed: lowercase gametest fixture was not rejected", file=sys.stderr)
             return 1
         if any("GoodTest.java" in violation for violation in violations):
             print("selftest failed: good fixture was rejected", file=sys.stderr)

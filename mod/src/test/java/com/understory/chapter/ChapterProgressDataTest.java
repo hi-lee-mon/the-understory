@@ -44,6 +44,7 @@ class ChapterProgressDataTest {
         assertTrue(record.unknownFields().has("future_record_key"));
 
         CompoundTag saved = data.save(new CompoundTag(), null);
+        assertEquals(ChapterProgressData.CURRENT_SCHEMA_VERSION, saved.getInt("schema_version"));
         assertFalse(saved.contains("stagnation_indexes"));
         assertEquals("keep-root", saved.getString("future_root_key"));
         CompoundTag savedRows = saved.getCompound("chapters");

@@ -43,7 +43,7 @@
 - server/world/registry bootstrap/event busへ触れず、NBT・record・判定・変換だけで検証できる純粋ロジックを新規実装・修正するときは `mod/src/test` のJUnit testを伴わせる
 - 最初に固定するのは保存schema migration・unknown field保全・配置圧縮のような、欠陥がrestart後の正典破壊へ繋がる領域。実機検証を置き換えず、欠陥発見を実機より前へ移す
 - `mod/src/test` では `net.minecraft.server`・`net.minecraft.client`・`com.understory.verify`・`NeoForge.EVENT_BUS`・GameTest・bootstrap前提APIを使わない。境界は `python3 scripts/check_pure_unit_tests.py check` がfast gateで確認する
-- `./gradlew test`（通常は `scripts/gradle-run.sh test`）はserverを起動しない。CIではstandard gate内のGradle build経由で実行する。fast gateはserver実行中のGradle競合を避けるため静的checkのみへ留める
+- `./gradlew test`（通常は `scripts/gradle-run.sh test`）はserverを起動しない。CIではstandard gate内のGradle build経由で実行する。fast gateはserver実行中のGradle競合を避けるため静的checkのみへ留める。個別testには `mod/src/test/resources/junit-platform.properties` の5秒timeoutを付け、この層が分単位の検証へ戻らないようにする
 - worldgen・実体挙動・複数tickの時間進行が必要な検証は無理に単体test化せず、従来どおりVS回帰へ残す
 
 ## 分割Issueの三問継承
