@@ -50,7 +50,7 @@
    `gh` がquotaで止まる場合はbuiltin git toolsでIssue本文とコメントを読む。未読コメントを推測しない。
 5. 正典
    - `docs/32_system_specs.md` §1（持ち帰り境目）・§2（死亡/没腐）・§6（multiplayer層）
-   - `docs/23_discard_grammar.md` §5.1（転移と荷物）・§7（返礼経路）・§9（帰属原則）
+   - `docs/23_discard_grammar.md` §5.1（転移と荷物）・§7（返礼経路）・§9（multiplayer仕様/帰属原則）
    - `docs/14_items_crafting.md` 拾得の携行品・登録/鑑定に関する行
    - `docs/38_numeric_tables/01_items.md` §2.4 N-ITEM-051〜054
    - `docs/38_numeric_tables/02_gear_devices.md` N-GEAR-010
@@ -62,6 +62,8 @@
    - `mod/src/main/java/com/understory/transfer/CarrySchema.java`
    - `mod/src/main/java/com/understory/transfer/CarryFilter.java`
    - `mod/src/main/java/com/understory/transfer/CarryInteractionGuard.java`
+   - `mod/src/main/java/com/understory/transfer/PortableContainerSyncService.java`
+   - `mod/src/main/java/com/understory/transfer/PortableContainerCapacitySync.java`
    - `mod/src/main/java/com/understory/transfer/TransferService.java`
    - `mod/src/main/java/com/understory/transfer/DeathLossCalculator.java`
    - `mod/src/main/java/com/understory/transfer/StrandedItemsBlockEntity.java`
@@ -72,6 +74,7 @@
    - `mod/src/main/resources/data/understory/tags/item/carry/unprocessed_salvage.json`
    - `mod/src/main/resources/data/understory/tags/item/carry/portable_container.json`
    - `mod/src/main/java/com/understory/verify/Vs05CarryFilterVerification.java`
+   - `mod/src/main/java/com/understory/verify/Vs23MoonForestVerification.java`
    - `mod/src/main/java/com/understory/verify/Vs28EndToEndVerification.java`
 
 ## 1. 作業ブランチ
@@ -85,7 +88,7 @@
 Issue #139の設計を、実装へ移せる精度まで完成させる。対象は次の5つ。
 
 1. 現実から持ち込んだ同種バニラ品と、国で拾った未登録・未加工の拾得物を区別する方式を決める
-2. 容器・入れ子・エンダーチェスト・死亡/残置・クラフト/加工をまたぐ保存と失効の規則を決める
+2. 容器・入れ子・エンダーチェスト・死亡/残置・クラフト/加工をまたぐ保存と失効の規則を決める。docs/75 §3.9が「携行資材を戻せるようにするかは別途設計判断」と残す論点へ答える
 3. プレイヤーの不便と抜け道防止のバランスを、UI/説明責任まで含めて決める
 4. 静的禁止維持を続けた場合の明確なデメリット許容と、携行証明を追加した場合の正典変更要否を分ける
 5. 実装Issue分割と最初の実装Issueを作り、main/通常エージェントが実装できる状態にする
@@ -102,7 +105,7 @@ Issue #139の設計を、実装へ移せる精度まで完成させる。対象�
 - S1は静的不可区分を維持したまま自然経路が完走できることがVS-28で確認済み。現状を壊滅的な不便と決めつけず、デメリットを正確に評価する
 - `salvage_registered` は旧検証用状態で、現在の本物判定は `SalvageRegistryService` と `PlayerDiscards.registeredSalvageKeys` 側にある
 - 現在の `unprocessed_salvage` タグには `minecraft:flint`・`minecraft:paper` などバニラ品も入る。単にタグだけでは現実持込品と国側拾得品を区別できない
-- 現行実装は汎用バニラ品へ携行証明を持たない。`ORIGIN`・`SALVAGE_OBJECT`・mod namespaceのどれも無い同種バニラ品は、現実持込品と国側拾得品を見分けられず、`unprocessed_salvage`タグだけでは復路判定できない
+- 現行実装は汎用バニラ品へ携行証明を持たない。`ORIGIN`・`SALVAGE_OBJECT`・mod namespaceのどれも無い同種バニラ品は、現実持込品と国側拾得品を見分けられず、通常品として復路を通る。つまり現行は「国側拾得品の無証明持ち出しを防ぐ」よりも「証明が付いた拾得実体だけを器容量へ計上する」実装に近い
 - `OriginData` は「誰が・どこで・何を捨てたか」の由来表示用であり、そのまま携行証明と同一視しない
 - `SALVAGE_OBJECT` は配置IDを持つ拾得実体の証明に近いが、国で加工/採取/生成された全物品を網羅するかは未設計
 - vanilla bundleはMC 1.21.1でサバイバルレシピを持たないという正典側の整理がある。UI互換判断はこの前提を無視しない
