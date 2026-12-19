@@ -3,6 +3,7 @@
 
 fast gateではrepo上の静的な設定を見る。standard gateではbuild済みjarを開き、
 実際の配布物へLICENSE・権利台帳・第三者表記が入ったことを確認する。
+verify/measurementクラスの配布分離は別工程であり、このscriptでは判断しない。
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
 ARCHIVES_NAME_SNIPPET = 'archivesName = "${mod_id}-${minecraft_version}"'
 REQUIRED_ROOT_ENTRIES = ("LICENSE", "LICENSES-AUDIO.md", "THIRD_PARTY_NOTICES.md")
 GECKOLIB_JAR_RE = re.compile(r"^META-INF/jarjar/geckolib-neoforge-1\.21\.1-.+\.jar$")
+FIXTURE_LICENSE = "MIT License\nCopyright (c) 2026 hi-lee-mon\nTHIRD_PARTY_NOTICES.md\nLICENSES-AUDIO.md\n"
 
 
 def read_text(path: Path) -> str:
@@ -81,6 +83,8 @@ def static_check(root: Path = ROOT) -> list[str]:
         license_text = read_text(license_path)
         if "MIT License" not in license_text or "hi-lee-mon" not in license_text:
             violations.append("LICENSEがMIT本体と著作権表示を含んでいません")
+        if "THIRD_PARTY_NOTICES.md" not in license_text or "LICENSES-AUDIO.md" not in license_text:
+            violations.append("LICENSEから権利台帳への参照がありません")
 
     audio_path = root / "LICENSES-AUDIO.md"
     if not audio_path.is_file() or not read_text(audio_path).strip():
@@ -125,6 +129,8 @@ def inspect_built_jar(
                 license_text = zip_text(archive, "LICENSE")
                 if "MIT License" not in license_text or "hi-lee-mon" not in license_text:
                     violations.append("jar内LICENSEの内容が不正です")
+                if "THIRD_PARTY_NOTICES.md" not in license_text or "LICENSES-AUDIO.md" not in license_text:
+                    violations.append("jar内LICENSEから権利台帳への参照がありません")
             if "THIRD_PARTY_NOTICES.md" in entries:
                 notices = zip_text(archive, "THIRD_PARTY_NOTICES.md")
                 if "Rounded M+" not in notices or "GeckoLib" not in notices:
@@ -221,7 +227,7 @@ def write_fixture_jar(path: Path, mod_version: str = "0.2.0", *, remove: set[str
     entries = {
         "META-INF/neoforge.mods.toml": f'version="{mod_version}"\nlicense="MIT"\ndescription="{description}"\n',
         "META-INF/understory-build.properties": f"mod_version={mod_version}\ncommit_sha=fixture\n",
-        "LICENSE": "MIT License\nCopyright (c) 2026 hi-lee-mon\n",
+        "LICENSE": FIXTURE_LICENSE,
         "LICENSES-AUDIO.md": "# audio ledger\n",
         "THIRD_PARTY_NOTICES.md": "Rounded M+\nSIL Open Font License\nGeckoLib\nMIT License\nMETA-INF/jarjar/geckolib-neoforge-1.21.1-4.9.6.jar\n",
         "assets/understory/font/ofl.txt": "Copyright 2016 The Rounded M+ Project Authors.\nSIL OPEN FONT LICENSE Version 1.1\n",
@@ -242,7 +248,7 @@ def write_static_fixture(root: Path, *, omit_license: bool = False) -> None:
     (root / BUILD_GRADLE).write_text(ARCHIVES_NAME_SNIPPET + "\n", encoding="utf-8")
     (root / MODS_TEMPLATE).write_text("description='''\n棄てられたものの国を舞台にする次元MOD。\n'''\n", encoding="utf-8")
     if not omit_license:
-        (root / "LICENSE").write_text("MIT License\nCopyright (c) 2026 hi-lee-mon\n", encoding="utf-8")
+        (root / "LICENSE").write_text(FIXTURE_LICENSE, encoding="utf-8")
     (root / "LICENSES-AUDIO.md").write_text("# audio ledger\n", encoding="utf-8")
     (root / "THIRD_PARTY_NOTICES.md").write_text("Rounded M+\nSIL Open Font License\nGeckoLib\nMIT License\nMETA-INF/jarjar/geckolib-neoforge-1.21.1-4.9.6.jar\n", encoding="utf-8")
 
@@ -259,6 +265,8 @@ def selftest() -> int:
         write_static_fixture(root)
         if static_check(root):
             failures.append("valid static fixtureがpassしませんでした")
+        (root / "LICENSE").write_text("MIT License\nCopyright (c) 2026 hi-lee-mon\n", encoding="utf-8")
+        expect_failed("LICENSE台帳参照なしstatic fixture", static_check(root), failures)
 
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
@@ -306,7 +314,7 @@ def selftest() -> int:
         for failure in failures:
             print(f"release package selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("release package selftest PASS: valid fixture passes; static/jar naming/license/spike/GeckoLib/version/byte-diff/multi-jar fixtures fail")
+    print("release package selftest PASS: valid fixture passes; static/jar naming/license/license-reference/spike/GeckoLib/version/byte-diff/multi-jar fixtures fail")
     return 0
 
 
