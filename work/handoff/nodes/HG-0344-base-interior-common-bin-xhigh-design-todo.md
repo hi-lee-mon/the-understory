@@ -3,11 +3,11 @@
   "id": "HG-0344",
   "title": "拠点内装と共同箱設計のx-high TODO",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-19",
-  "summary": "Issue #171の拠点内装/個別発見/共同箱・共同捨て場UI設計をx-highへ渡す自己完結TODOを整備する",
+  "summary": "Issue #171の拠点内装/個別発見/共同箱・共同捨て場UI設計をx-highへ渡す自己完結TODOを整備済み",
   "priority": 142,
   "issues": [
     171,
@@ -54,7 +54,7 @@
 - Issue #362の村宛配達も共同箱へ接続するため、操作設計は将来の調整点になりうる。
 
 ## 次の行動
-- x-highへ `work/todo/xhigh_base_interior_common_bin_171.md` を渡して設計を完了させる。
+- 完了済み。参照のみ。x-highへは `work/todo/xhigh_base_interior_common_bin_171.md` を渡す。
 - main/通常エージェントは別のx-high非依存backlogを進める。
 
 ## 要点
