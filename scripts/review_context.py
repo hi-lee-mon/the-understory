@@ -182,7 +182,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             "assets/understory/sounds/",
         ),
         [
-            "D120", "D237", "E5", "E13",
+            "D120", "D237", "D238", "D239", "E5", "E13",
         ],
     ),
     (
@@ -198,7 +198,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
         [
             "D120", "D137", "D152", "D156", "D158", "D160", "D161", "D162", "D164",
             "D178", "D191", "D192", "D194", "D205", "D215", "D230", "D231", "D232",
-            "D233", "D234", "D237", "E4", "E5", "E6", "E7", "E8", "E12", "E17", "E18",
+            "D233", "D234", "D237", "D239", "E4", "E5", "E6", "E7", "E8", "E12", "E17", "E18",
             "E25", "E26", "E27", "E28", "E29", "E30", "E31", "E41",
         ],
     ),
@@ -373,8 +373,9 @@ def selftest() -> int:
             failures.append(f"sound path does not select {expected}")
 
     asset_ids = ids_for(["scripts/asset_ogg.py"])
-    if "D237" not in asset_ids:
-        failures.append("asset generation path does not select D237")
+    for expected in ("D237", "D238", "D239"):
+        if expected not in asset_ids:
+            failures.append(f"asset generation path does not select {expected}")
 
     process_ids = ids_for(["scripts/review_context.py"])
     for expected in ("D230", "D231", "D236"):
