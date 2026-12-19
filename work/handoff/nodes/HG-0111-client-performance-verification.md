@@ -6,7 +6,7 @@
   "status": "blocked",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-17",
+  "updated": "2026-12-19",
   "summary": "手動計測packは整備済み。必須24行の実client計測はユーザー実施待ち",
   "priority": 110,
   "issues": [364],
@@ -17,7 +17,8 @@
     "work/shader_matrix/matrix.csv",
     "docs/30_adr/0009_performance_policy.md",
     "docs/75_vertical_slice_implementation_design.md",
-    "work/audits/2026-12-13_problem_inventory.md"
+    "work/audits/2026-12-13_problem_inventory.md",
+    "work/handoff/nodes/HG-0342-measurement-foreign-spatial-index.md"
   ],
   "links": [
     {
@@ -44,7 +45,7 @@
 ## 残リスク
 - direct server検証だけでは、実client描画や物理的な重さを証明できない。
 - Windows GPU samplerとLinux `nvidia-smi` 経路はfixture検証済みだが、実機end-to-endは未確認である。取得不能時はdocs/78の手動fallbackを使う。
-- 計測中はmeasurement側のper-tick走査（isle visit・foreign discoveryが全サイト対象・20Hz）がserver tickへ乗る。本番では無効化されるため計測値は悲観側へずれうる（2026-12-16レビューで確認）。
+- 計測中はmeasurement側のper-tick走査がserver tickへ乗る。foreign discoveryの全件scanはHG-0342で緩和したが、isle visit走査と構造変化時prime scanは残る。
 
 ## 次の行動
 - ユーザーがdocs/78に従って実clientを手動計測し、`work/shader_matrix/matrix.csv` と証跡CSV/画面証跡を更新する。エージェントは自律実行しない。

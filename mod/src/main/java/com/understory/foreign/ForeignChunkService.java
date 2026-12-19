@@ -69,7 +69,7 @@ public final class ForeignChunkService {
     private static final String SHARED_FOREIGN_ID = "foreign_shared_spawn";
     private static final int FOREIGN_RADIUS = 20;
     private static final int EDGE_RADIUS = 9;
-    private static final int SHARED_DISCOVERY_RADIUS = 48;
+    public static final int SHARED_DISCOVERY_RADIUS = 48;
     private static final int CONTACT_TICKS_REQUIRED = 10;
     private static final int COMPASS_BASE_RANGE = 320;
     private static final int COMPASS_DISCARD_RANGE_BONUS = 128;

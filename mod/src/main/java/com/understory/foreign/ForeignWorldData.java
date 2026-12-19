@@ -9,7 +9,11 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,8 +32,14 @@ public class ForeignWorldData extends SavedData {
     public static final String GENERATION_RUNTIME_IMMEDIATE = "runtime_immediate";
     public static final String GENERATION_WORLDGEN_STAGED = "worldgen_staged";
     public static final String GENERATION_WORLDGEN_READY = "worldgen_ready";
+    private static final int FOREIGN_CENTER_INDEX_CELL_SIZE = 64;
+
     private int schemaVersion = CURRENT_SCHEMA_VERSION;
     private final Map<String, ForeignSite> sites = new LinkedHashMap<>();
+    private transient long nextInsertionOrder;
+    private transient long structureVersion;
+    private transient long indexedStructureVersion = -1L;
+    private transient Map<Long, List<ForeignSite>> foreignCenterIndex = Map.of();
 
     public record OverlayBlock(BlockState baseState, BlockState fakeState) {
     }
@@ -45,6 +55,7 @@ public class ForeignWorldData extends SavedData {
         public String generationMode;
         public int overlayCursor;
         public final Map<BlockPos, OverlayBlock> overlayBlocks = new LinkedHashMap<>();
+        private transient long insertionOrder;
 
         ForeignSite(String id, String kind, long center, int radius, int variant, UUID owner, boolean edgeBuilt,
                     String generationMode, int overlayCursor) {
@@ -111,6 +122,7 @@ public class ForeignWorldData extends SavedData {
                                 NbtUtils.readBlockState(registries.lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK), overlayTag.getCompound("base")),
                                 NbtUtils.readBlockState(registries.lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK), overlayTag.getCompound("fake"))));
             }
+            site.insertionOrder = data.nextInsertionOrder++;
             data.sites.put(site.id, site);
         }
         return data;
@@ -154,16 +166,27 @@ public class ForeignWorldData extends SavedData {
     public void restoreFrom(CompoundTag tag, HolderLookup.Provider registries) {
         ForeignWorldData snapshot = load(tag, registries);
         sites.clear();
-        sites.putAll(snapshot.sites);
+        nextInsertionOrder = 0L;
+        for (ForeignSite site : snapshot.sites.values()) {
+            site.insertionOrder = nextInsertionOrder++;
+            sites.put(site.id, site);
+        }
+        structureVersion++;
         setDirty();
     }
 
+    /** 読み取り専用で返す。中心indexを stale にしないため、siteの追加/削除はputSite/removeSite/clearSitesを使う。 */
     public Map<String, ForeignSite> sites() {
-        return sites;
+        return Collections.unmodifiableMap(sites);
     }
 
     public Optional<ForeignSite> site(String id) {
         return Optional.ofNullable(sites.get(id));
+    }
+
+    /** site台帳の追加・削除・復元をまたぐ変更世代。measurementのprime cacheだけが使う。 */
+    public long siteStructureVersion() {
+        return structureVersion;
     }
 
     public ForeignSite putSite(String id, String kind, BlockPos center, int radius, int variant, UUID owner) {
@@ -171,8 +194,12 @@ public class ForeignWorldData extends SavedData {
     }
 
     public ForeignSite putSite(String id, String kind, BlockPos center, int radius, int variant, UUID owner, String generationMode) {
+        ForeignSite existing = sites.get(id);
+        long insertionOrder = existing == null ? nextInsertionOrder++ : existing.insertionOrder;
         ForeignSite site = new ForeignSite(id, kind, center.immutable().asLong(), radius, variant, owner, false, generationMode, 0);
+        site.insertionOrder = insertionOrder;
         sites.put(id, site);
+        structureVersion++;
         setDirty();
         return site;
     }
@@ -193,8 +220,79 @@ public class ForeignWorldData extends SavedData {
 
     public void removeSite(String id) {
         if (sites.remove(id) != null) {
+            structureVersion++;
             setDirty();
         }
+    }
+
+    public void clearSites() {
+        if (!sites.isEmpty()) {
+            sites.clear();
+            structureVersion++;
+            setDirty();
+        }
+    }
+
+    /**
+     * 中心までの水平距離が半径以内のforeign siteだけを、既存台帳の挿入順で返す。
+     * 64B cellの中心indexを使い、player tickごとの全件scanを避ける。
+     */
+    public List<ForeignSite> foreignSitesNear(BlockPos pos, double horizontalRadius) {
+        if (horizontalRadius < 0.0D) {
+            return List.of();
+        }
+        ensureForeignCenterIndex();
+        int cellRange = Math.max(1, (int) Math.ceil(horizontalRadius / FOREIGN_CENTER_INDEX_CELL_SIZE));
+        int centerCellX = Math.floorDiv(pos.getX(), FOREIGN_CENTER_INDEX_CELL_SIZE);
+        int centerCellZ = Math.floorDiv(pos.getZ(), FOREIGN_CENTER_INDEX_CELL_SIZE);
+        double radiusSqr = horizontalRadius * horizontalRadius;
+        Map<String, ForeignSite> candidates = new LinkedHashMap<>();
+        for (int dx = -cellRange; dx <= cellRange; dx++) {
+            for (int dz = -cellRange; dz <= cellRange; dz++) {
+                List<ForeignSite> bucket = foreignCenterIndex.get(indexKey(centerCellX + dx, centerCellZ + dz));
+                if (bucket == null) {
+                    continue;
+                }
+                for (ForeignSite site : bucket) {
+                    BlockPos center = site.centerPos();
+                    double horizontal = horizontalDistanceSqr(pos, center);
+                    if (horizontal <= radiusSqr) {
+                        candidates.putIfAbsent(site.id, site);
+                    }
+                }
+            }
+        }
+        List<ForeignSite> ordered = new ArrayList<>(candidates.values());
+        ordered.sort(Comparator.comparingLong(site -> site.insertionOrder));
+        return List.copyOf(ordered);
+    }
+
+    private void ensureForeignCenterIndex() {
+        if (indexedStructureVersion == structureVersion) {
+            return;
+        }
+        Map<Long, List<ForeignSite>> index = new LinkedHashMap<>();
+        for (ForeignSite site : sites.values()) {
+            if (!site.isForeign()) {
+                continue;
+            }
+            BlockPos center = site.centerPos();
+            int cellX = Math.floorDiv(center.getX(), FOREIGN_CENTER_INDEX_CELL_SIZE);
+            int cellZ = Math.floorDiv(center.getZ(), FOREIGN_CENTER_INDEX_CELL_SIZE);
+            index.computeIfAbsent(indexKey(cellX, cellZ), key -> new ArrayList<>()).add(site);
+        }
+        foreignCenterIndex = index;
+        indexedStructureVersion = structureVersion;
+    }
+
+    private static long indexKey(int cellX, int cellZ) {
+        return ((long) cellX << 32) | (cellZ & 0xffffffffL);
+    }
+
+    private static double horizontalDistanceSqr(BlockPos pos, BlockPos center) {
+        double dx = center.getX() - pos.getX();
+        double dz = center.getZ() - pos.getZ();
+        return dx * dx + dz * dz;
     }
 
     private static int siteTagSchemaVersion(CompoundTag tag) {

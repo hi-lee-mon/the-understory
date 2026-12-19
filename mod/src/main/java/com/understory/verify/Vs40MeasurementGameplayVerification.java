@@ -259,6 +259,15 @@ public final class Vs40MeasurementGameplayVerification {
         check.expect(player.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get()).foreignDiscoveries().contains(generatedNear.id),
                 "外から初めて近接した個別異物はproximity proxyで発見できる");
 
+        ForeignWorldData.ForeignSite farPrimed = ForeignChunkService.createForeignSite(
+                server, "foreign_far_primed_fixture", new BlockPos(1000, 70, 500), PLAYER_A);
+        ForeignChunkService.markDiscovered(player, farPrimed);
+        MeasurementGameplayService.evaluateForeignDiscovery(player);
+        player.moveTo(960.5D, 70.0D, 500.5D, 0.0F, 0.0F);
+        MeasurementGameplayService.evaluateForeignDiscovery(player);
+        check.expect(player.getData(UnderstoryAttachments.PLAYER_MEASUREMENT.get()).foreignDiscoveries().contains(farPrimed.id),
+                "遠方で観測済みの個別異物は48B圏へ入った初回評価で発見できる");
+
         ForeignWorldData.ForeignSite personalContact = ForeignChunkService.ensurePersonalForeign(server, player);
         BlockPos personalCenter = personalContact.centerPos();
         player.moveTo(personalCenter.getX() + 0.5D, personalCenter.getY(), personalCenter.getZ() + 0.5D, 0.0F, 0.0F);
@@ -343,7 +352,7 @@ public final class Vs40MeasurementGameplayVerification {
                 "invite.firedの3routeが出る");
         check.expect(hasData(rows, MeasurementEvents.FOREIGN_DISCOVERED, "discovery_basis", "proximity_proxy")
                         && hasData(rows, MeasurementEvents.FOREIGN_DISCOVERED, "discovery_basis", "contact")
-                        && count(rows, MeasurementEvents.FOREIGN_DISCOVERED) == 4,
+                        && count(rows, MeasurementEvents.FOREIGN_DISCOVERED) == 5,
                 "foreign.discoveredのbasisをproximity/contactで区別でき、共有/個別の重複がない");
         check.expect(hasData(rows, MeasurementEvents.ISLE_VISIT, "visit_kind", "first")
                         && hasData(rows, MeasurementEvents.ISLE_VISIT, "visit_kind", "revisit")
