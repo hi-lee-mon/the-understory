@@ -57,6 +57,10 @@ public final class UnderstoryDataComponents {
     public static final Supplier<DataComponentType<String>> FINAL_PAGE_CHAPTER = COMPONENTS.registerComponentType("final_page_chapter",
             builder -> builder.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
 
+    /** C2-07：誤配で届いた手紙。二度棄て時に通常の座行き記録と区別する。 */
+    public static final Supplier<DataComponentType<Boolean>> MISDELIVERED_LETTER = COMPONENTS.registerComponentType("misdelivered_letter",
+            builder -> builder.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+
     private UnderstoryDataComponents() {
     }
 }

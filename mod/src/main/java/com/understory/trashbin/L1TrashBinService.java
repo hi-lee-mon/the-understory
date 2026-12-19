@@ -106,6 +106,8 @@ public final class L1TrashBinService {
             return emptyResult();
         }
 
+        com.understory.letter.LetterReplyService.recordPostedLetter(player, stack);
+
         DiscardSiteService.DiscardObjectKind kind = classify(stack);
         String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         int count = stack.getCount();
@@ -210,6 +212,7 @@ public final class L1TrashBinService {
 
     /** 累積64個超過後の次回開封でフォールバック通知を発火する。 */
     public static void onOpened(ServerPlayer player, L1TrashBinBlockEntity bin) {
+        com.understory.letter.LetterReplyService.tryDeliverOnOpen(player, bin);
         InvitationRewardService.tryDeliverPending(player, bin);
         PlayerDiscards current = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get());
         if (!current.invitationTriggers().fallbackPending() || current.invitationTriggers().fallbackTriggered()) {

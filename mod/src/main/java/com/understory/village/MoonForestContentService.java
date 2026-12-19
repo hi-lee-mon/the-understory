@@ -145,7 +145,10 @@ public final class MoonForestContentService {
     public static void acceptTwiceDiscarded(ServerPlayer player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
         ItemStack recorded = held.copyWithCount(1);
-        TwiceDiscardedData.get(player.server).record(recorded, player, player.server.overworld().getGameTime());
+        String sourceKind = recorded.has(com.understory.item.UnderstoryDataComponents.MISDELIVERED_LETTER.get())
+                ? "misdelivered_letter"
+                : TwiceDiscardedData.KIND_TWICE_DISCARDED;
+        TwiceDiscardedData.get(player.server).record(recorded, player, player.server.overworld().getGameTime(), sourceKind);
         if (!player.isCreative()) {
             held.shrink(1);
         }
