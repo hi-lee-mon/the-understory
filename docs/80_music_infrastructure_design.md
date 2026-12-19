@@ -247,7 +247,7 @@ C2-09では正式boss曲が無いため、座礁船の戦闘・intermission中�
 
 読み上げBGMはserverの章状態ではなく、個人の読書・語り体験に従うためclient-local overlayとする。
 
-- すべてのbook openで鳴らさない。語り形式が判明した読み上げ・予告頁・物語書物でのみ鳴らす。停止はbook close・語り終了・次元移動・blackoutの earliest とする
+- すべてのbook openで鳴らさない。語り形式が判明した読み上げ・予告頁・物語書物でのみ鳴らす。停止はbook close・明示された語り列の終了・次元移動・blackoutのうち最も早いものとする。通常の書物器では語り列の終了を推測せず、closeを基本の停止条件とする
 - 形式は `narrative_form` または開封payloadの明示metadataから決める。class名や頁数から推測しない
 - 探索曲が鳴っている間はcrossfadeまたはduckで読み上げBGMを前景化する。serverのexploration episode自体は中断しない
 - boss戦中は読み上げBGMがboss曲を消さない。boss loopを残しつつduckし、cueの読みやすさを優先する
@@ -321,7 +321,7 @@ clientの楽曲instanceは `SoundSource.MUSIC`・非定位・relative で作り�
 - 少なくとも次の回帰を追加する
   - Chapter 1：開始intro→loop、intermissionで停止、復帰loop、完了outro、restart再構成
   - Chapter 2：`music.boss.02`適用、港テーマ抑制解除、intermission復帰でintro非再生
-  - blackout：音楽停止後に未完episodeだけ復帰する
+  - blackout：音楽停止後にboss loopなど継続対象だけ復帰し、中断した有限探索episodeとoutroは復帰しない
   - reading BGM：boss loopを消さずduckする
   - 無音抑制：発火せず、字幕も出ない
 
@@ -333,7 +333,7 @@ clientの楽曲instanceは `SoundSource.MUSIC`・非定位・relative で作り�
 | **MUS-02** | `music.boss.01` stemsと月欠狼接続 | intro/loop/outro、intermission、復帰、restart、途中参加を検証できる |
 | **MUS-03** | `music.boss.02` stemsと座礁船接続・暫定抑制解除 | Chapter 2で正式boss曲が鳴り、MUS-02と同じ遷移を検証できる |
 | **MUS-04** | wave/moon cue・ducking config/rule | cueはSE層のままで、boss loopがcueを埋めない。docs/63の暫定configを実装し、重要音だけduckする |
-| **MUS-05** | 読み上げBGM接続 | 形式metadataから形式別BGMを選び、探索曲/ boss曲との重なりを制御できる |
+| **MUS-05** | 読み上げBGM素材と接続 | 形式metadataから形式別BGMを選び、探索曲/boss曲との重なりを制御できる。`music.reading.*` の素材登録・生成・台帳を含む |
 | **MUS-06** | 無音区画・blackout・multiplayer/performance総合 | 抑制・復帰・複数playerの個別状態・ heartbeat負荷・measurement証跡を統合検証する |
 
 MUS-01はChapter 1/2に固有のstem素材が無くても作れる。MUS-02でstem実運用を証明し、MUS-03でC2-09の暫定抑制を外す順が安全である。MUS-04以降は並行可能だが、cue実装はChapter 2のwave cue登録を伴うためMUS-03の後が自然である。
