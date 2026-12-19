@@ -1,0 +1,4 @@
+# 生成assetのbyte一致検証で使うPython依存。再現性のためexact pinする。
+numpy==2.2.6
+scipy==1.15.3
+Pillow==12.3.0
