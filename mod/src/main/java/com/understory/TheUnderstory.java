@@ -166,10 +166,10 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs17DiscardHeapVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs18OriginDeliveryVerification::onServerStarted);
         // VS-19：ノミの随伴・出会い・迷子リカバリ
-        NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onPlayerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.prologue.PrologueService::onPlayerTick);
+        addGameplayPlayerTickListener(com.understory.nomi.NomiService::onPlayerTick);
+        addGameplayPlayerTickListener(com.understory.prologue.PrologueService::onPlayerTick);
         // VS-22：村初到達・固定NPC対話・器の接触点・手記写し
-        NeoForge.EVENT_BUS.addListener(com.understory.village.VillageContentService::onPlayerTick);
+        addGameplayPlayerTickListener(com.understory.village.VillageContentService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageContentService::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageContentService::onRightClickBlock);
         addGameplayServerTickListener(com.understory.village.VillageDailyLifeService::onServerTick);
@@ -177,7 +177,7 @@ public class TheUnderstory {
         addGameplayServerTickListener(com.understory.village.EdgeDumpKeeperService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.village.EdgeDumpKeeperService::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(com.understory.village.VillageDailyLifeService::onEntityJoinLevel);
-        NeoForge.EVENT_BUS.addListener(com.understory.village.MoonForestContentService::onPlayerTick);
+        addGameplayPlayerTickListener(com.understory.village.MoonForestContentService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.village.MoonForestContentService::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(com.understory.chapter.ChapterEndingService::onEntityInteract);
         NeoForge.EVENT_BUS.addListener(com.understory.village.MoonForestContentService::onRightClickBlock);
@@ -236,7 +236,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs59CompassAttunementVerification::onServerStarted);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs60Chapter2FinalPolishVerification::onServerTick);
         // C2-04：開封・共有霧cell・読まれなかった文字
-        NeoForge.EVENT_BUS.addListener(com.understory.letter.LetterOpeningService::onPlayerTick);
+        addGameplayPlayerTickListener(com.understory.letter.LetterOpeningService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.letter.LetterOpeningService::onLivingDamagePre);
         NeoForge.EVENT_BUS.addListener(com.understory.letter.LetterOpeningService::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(com.understory.letter.LetterOpeningService::onServerStopping);
@@ -255,7 +255,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.UnreadShipEncounterService::onBlockBreak);
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.UnreadShipEncounterService::onServerStopping);
         // S2-02：個人没腐度経済・住人敵対化・素材の精
-        NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerTick);
+        addGameplayPlayerTickListener(com.understory.molder.MolderEconomyService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onPlayerLoggedIn);
         NeoForge.EVENT_BUS.addListener(com.understory.molder.MolderEconomyService::onIncomingDamage);
         addGameplayServerTickListener(com.understory.molder.ResidentMolderService::onServerTick);
@@ -283,7 +283,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.encounter.MoonWolfService::onPlayerLoggedIn);
         // VS-26：結末綴じ・幕切れ・月見翁救出・村変化
         addGameplayServerTickListener(com.understory.chapter.ChapterEndingService::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.chapter.ChapterEndingService::onPlayerTick);
+        addGameplayPlayerTickListener(com.understory.chapter.ChapterEndingService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.discard.DiscardHeapService::onServerStopping);
         addGameplayServerTickListener(event -> com.understory.discard.DiscardHeapService.onServerTick(event));
         // VS-18：由来物スナップショットの未配達キューと章内配達
@@ -300,7 +300,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(VisibilityVerification::onServerTick);
         // S2-01：縁の地・異物チャンク・縁の羅針盤・片道入口フォールバック。
         // H-06 案A2の本実装として、偽表示送信・実ブロック追従・採掘/設置抑制を扱う。
-        NeoForge.EVENT_BUS.addListener(ForeignChunkService::onPlayerTick);
+        addGameplayPlayerTickListener(ForeignChunkService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(ForeignChunkService::onPlayerLogout);
         addGameplayServerTickListener(ForeignChunkService::onServerTick);
         NeoForge.EVENT_BUS.addListener(ForeignChunkService::onChunkWatch);
@@ -317,6 +317,17 @@ public class TheUnderstory {
             java.util.function.Consumer<net.neoforged.neoforge.event.tick.ServerTickEvent.Post> listener) {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) -> {
             if (!com.understory.verify.VerificationShutdownService.isHaltPending(event.getServer())) {
+                listener.accept(event);
+            }
+        });
+    }
+
+    /** player位置や入力を見る周期処理も、検証終了後のsettle中は進めない。 */
+    private static void addGameplayPlayerTickListener(
+            java.util.function.Consumer<net.neoforged.neoforge.event.tick.PlayerTickEvent.Post> listener) {
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) -> {
+            net.minecraft.server.MinecraftServer server = event.getEntity().getServer();
+            if (server == null || !com.understory.verify.VerificationShutdownService.isHaltPending(server)) {
                 listener.accept(event);
             }
         });
