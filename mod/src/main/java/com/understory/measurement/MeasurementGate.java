@@ -19,7 +19,7 @@ public final class MeasurementGate {
     public static synchronized MeasurementGate get() {
         if (instance == null) {
             boolean property = Boolean.parseBoolean(System.getProperty("understory.measurement.playtest", "false"));
-            boolean playtest = MeasurementBuildInfo.get().playtestBuild();
+            boolean playtest = com.understory.MeasurementRuntime.get().playtestBuild();
             MeasurementConfig config = MeasurementConfig.disabled("");
             if (property && playtest) {
                 config = MeasurementConfig.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("understory-measurement.json"));

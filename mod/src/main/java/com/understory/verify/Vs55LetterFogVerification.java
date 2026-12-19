@@ -175,15 +175,23 @@ public final class Vs55LetterFogVerification {
             check.expect(BuiltInRegistries.SOUND_EVENT.containsKey(id("event.letter.peel"))
                             && BuiltInRegistries.SOUND_EVENT.containsKey(id("mob.letters.swarm")),
                     "event.letter.peelとmob.letters.swarmがsound registryへ登録される");
-            check.expect(com.understory.measurement.MeasurementContent.soundEntry("understory:event.letter.peel").isPresent()
-                            && com.understory.measurement.MeasurementContent.soundEntry("understory:mob.letters.swarm").isPresent(),
-                    "2件の新規soundがmeasurement sound catalogへ登録される");
-            check.expect(com.understory.measurement.MeasurementContent.trigger("M-02-1").isPresent()
-                            && com.understory.measurement.MeasurementContent.trigger("M-02-2").isPresent()
-                            && com.understory.measurement.MeasurementContent.trigger("M-02-3").isPresent()
-                            && !com.understory.measurement.MeasurementContent.domainHook("chapter02_letter_opened").isEmpty()
-                            && !com.understory.measurement.MeasurementContent.domainHook("chapter02_fog_cell_cleared").isEmpty(),
-                    "M-02-1〜3がc204実装triggerとして読み込まれる");
+            boolean peelSoundEntry = com.understory.measurement.MeasurementContent.soundEntry("understory:event.letter.peel").isPresent();
+            boolean swarmSoundEntry = com.understory.measurement.MeasurementContent.soundEntry("understory:mob.letters.swarm").isPresent();
+            VerificationChecker.expectMeasurementCatalogState(check,
+                    peelSoundEntry && swarmSoundEntry,
+                    peelSoundEntry || swarmSoundEntry,
+                    "2件の新規soundがmeasurement sound catalogへ登録される",
+                    "measurement登録境界外では2件の新規sound catalogを読み込まない");
+            boolean m02Trigger1 = com.understory.measurement.MeasurementContent.trigger("M-02-1").isPresent();
+            boolean m02Trigger2 = com.understory.measurement.MeasurementContent.trigger("M-02-2").isPresent();
+            boolean m02Trigger3 = com.understory.measurement.MeasurementContent.trigger("M-02-3").isPresent();
+            boolean letterOpenedHook = !com.understory.measurement.MeasurementContent.domainHook("chapter02_letter_opened").isEmpty();
+            boolean fogClearedHook = !com.understory.measurement.MeasurementContent.domainHook("chapter02_fog_cell_cleared").isEmpty();
+            VerificationChecker.expectMeasurementCatalogState(check,
+                    m02Trigger1 && m02Trigger2 && m02Trigger3 && letterOpenedHook && fogClearedHook,
+                    m02Trigger1 || m02Trigger2 || m02Trigger3 || letterOpenedHook || fogClearedHook,
+                    "M-02-1〜3がc204実装triggerとして読み込まれる",
+                    "measurement登録境界外ではM-02-1〜3 trigger catalogを読み込まない");
             check.expect(PayloadPrivacyRegistry.row("FogCellSyncPayload").privacyClass() == PayloadPrivacyRegistry.PrivacyClass.SHARED,
                     "FogCellSyncPayloadが共有層payloadとしてprivacy台帳へ登録される");
 

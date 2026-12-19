@@ -133,13 +133,16 @@ public final class Vs59CompassAttunementVerification {
 
         private void verifyStaticDefinitionsAndAssets() {
             MeasurementContent.MomentTrigger trigger = MeasurementContent.trigger("M-02-17").orElse(null);
-            check.expect(trigger != null
+            VerificationChecker.expectMeasurementCatalogState(check,
+                    trigger != null
                             && "domain_hook".equals(trigger.type())
                             && "chapter02_compass_attuned".equals(trigger.hook())
                             && "individual".equals(trigger.layer())
                             && "c208".equals(trigger.owner())
                             && MeasurementContent.implementedTriggers().contains(trigger),
-                    "M-02-17がc208 ownerのindividual domain hookとしてruntimeへ接続される");
+                    trigger != null,
+                    "M-02-17がc208 ownerのindividual domain hookとしてruntimeへ接続される",
+                    "measurement登録境界外ではM-02-17 trigger catalogを読み込まない");
             check.expect(EdgeCompassTargetPayload.TYPE_DEATH_LEFTOVER == 2
                             && EdgeCompassTargetPayload.TYPE_AFFINITY_DELIVERY == 3
                             && EdgeCompassTargetPayload.dimensionForTargetType(EdgeCompassTargetPayload.TYPE_EDGE_LAND).equals(Level.OVERWORLD)

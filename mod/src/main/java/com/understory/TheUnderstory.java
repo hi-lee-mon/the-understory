@@ -49,6 +49,7 @@ public class TheUnderstory {
         com.understory.worldgen.feature.UnderstoryFeatures.FEATURES.register(modEventBus);
         boolean testContentActive = com.understory.content.TestPlacementActivation.testRootIncluded();
         boolean verificationListenersActive = com.understory.content.TestPlacementActivation.verificationSuiteActive();
+        boolean measurementListenersActive = MeasurementRuntime.measurementCollectionAvailable();
         // HG-0108g：test suite有効時だけ、test scopeのeffect typeをbootで登録する。
         // 本番起動（test suiteなし）では登録されず、chapters_testも読まれないためtest章は存在しない。
         if (testContentActive) {
@@ -71,29 +72,33 @@ public class TheUnderstory {
         modEventBus.addListener(UnderstoryDataGenerators::gatherData);
         modEventBus.addListener(UnderstoryNetwork::register);
         modEventBus.addListener(UnderstoryEntities::registerAttributes);
-        // HG-0107a：計測基盤。listener登録自体は行い、発火・出力・コマンド公開は3段gateへ任せる。
-        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementCommands::register);
-        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerStarted);
+        // HG-0107a：計測基盤。公開buildでは登録経路自体を持たず、playtest buildだけ3段gate付きで有効化する。
+        if (measurementListenersActive) {
+            NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementCommands::register);
+            NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerStarted);
+        }
         if (verificationListenersActive) {
             NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, com.understory.verify.VerificationShutdownService::onServerTick);
             NeoForge.EVENT_BUS.addListener(com.understory.verify.VerificationTickScheduler::onServerTick);
             NeoForge.EVENT_BUS.addListener(com.understory.verify.VerificationTickScheduler::onServerStopping);
         }
-        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onChunkLoad);
-        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onPlayerLoggedIn);
-        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onPlayerLoggedOut);
-        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerStopping);
-        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerStopped);
-        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onPlayerTick);
-        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onPlayerRespawn);
-        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onInvitationTrigger);
-        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onPlayerLoggedOut);
-        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onServerStopped);
-        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onPlayLevelSoundAtEntity);
-        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onPlayLevelSoundAtPosition);
-        if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
-            NeoForge.EVENT_BUS.addListener(com.understory.client.MeasurementClientState::onClientTick);
+        if (measurementListenersActive) {
+            NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onChunkLoad);
+            NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onPlayerLoggedIn);
+            NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onPlayerLoggedOut);
+            NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerStopping);
+            NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerStopped);
+            NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onPlayerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onPlayerRespawn);
+            NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onInvitationTrigger);
+            NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onPlayerLoggedOut);
+            NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onServerStopped);
+            NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onPlayLevelSoundAtEntity);
+            NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementGameplayService::onPlayLevelSoundAtPosition);
+            if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
+                NeoForge.EVENT_BUS.addListener(com.understory.client.MeasurementClientState::onClientTick);
+            }
         }
         // VS-01：GeckoLib jarJar 同梱の API 初期化ログ（受入れ条件⑤）
         if (verificationListenersActive) {
@@ -111,7 +116,9 @@ public class TheUnderstory {
         // VS-11：静的コンテンツ JSON のデータ駆動ロードとスキーマ検証
         NeoForge.EVENT_BUS.addListener(com.understory.content.UnderstoryContentManager::onAddReloadListener);
         NeoForge.EVENT_BUS.addListener(com.understory.navigation.NavigationRouteContent::onAddReloadListener);
-        NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementContent::onAddReloadListener);
+        if (measurementListenersActive) {
+            NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementContent::onAddReloadListener);
+        }
         NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onAttackEntity);
         NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onLivingIncomingDamage);
         NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onBlockBreak);

@@ -37,12 +37,13 @@
 ## 現在有効な前提
 - HG-0107a〜hとNAV-01が完了し、48 event catalog・writer/privacy gate・wall時刻順集計・公開build gateがmainへ入っている。
 - 計測event contract fixtureも別改善として完了し、実装語彙と集計consumerのずれはCIで止められる。
+- Issue #415 / HG-0335で、公開buildではmeasurement listener・payload・client計測経路を登録しない境界が入った。playtest buildでは従来どおり3段gateとoptional payloadで計測できる。
 
 ## 残リスク
 - real client GUI/物理音声/マルチ実機の証明、厳密per-chunk CPU、enhanced迷子補助、未実装没腐度effectは未完了または欠測扱いである。
 
 ## 次の行動
-- 完了済み。計測eventを追加/変更するときはcontract fixtureと対象VS runtime validationを通す。
+- 完了済み。計測eventを追加/変更するときはcontract fixtureと対象VS runtime validationを通す。listenerやpayloadを追加するときはHG-0335の登録guardとVS-39 matrixも揃える。
 
 ## 要点
 

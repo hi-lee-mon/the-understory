@@ -153,7 +153,7 @@ public final class MeasurementService {
         started = true;
         MeasurementGate gate = MeasurementGate.get();
         config = gate.config();
-        build = sanitizeBuild(MeasurementBuildInfo.get().build());
+        build = sanitizeBuild(com.understory.MeasurementRuntime.get().build());
         seed = Long.toString(server.overworld().getSeed());
         broadcastRunId = Long.toString(System.currentTimeMillis(), 36);
         active = gate.active();
@@ -1161,8 +1161,8 @@ public final class MeasurementService {
         data.addProperty("schema_version", 1);
         data.addProperty("client_hello_state", helloState);
         data.addProperty("measurement_enabled", true);
-        data.addProperty("mod_version", MeasurementBuildInfo.get().modVersion());
-        data.addProperty("commit_sha", MeasurementBuildInfo.get().commitSha());
+        data.addProperty("mod_version", com.understory.MeasurementRuntime.get().modVersion());
+        data.addProperty("commit_sha", com.understory.MeasurementRuntime.get().commitSha());
         data.addProperty("output_dir_configured", true);
         data.addProperty("writer_queue_capacity", MeasurementWriter.QUEUE_CAPACITY);
         if (hello != null) {

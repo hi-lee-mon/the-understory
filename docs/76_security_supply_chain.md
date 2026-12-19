@@ -57,6 +57,7 @@ Maven Central からの取得が一時的に rate limit されることがある
 - 上流推移的依存の既知脆弱性は、NeoForge/Minecraft の修正版が出たら優先して追従する。MOD 側で無理に強制版へ上げない。
 - 公開jarの命名・mod metadata・`LICENSE`/`LICENSES-AUDIO.md`/`THIRD_PARTY_NOTICES.md` 同梱は `scripts/check_release_package.py` で検査する。standard gateではbuild済みjarを開き、font OFLとjarJar同梱GeckoLib licenseまで確認する。
 - 公開jarから `com/understory/verify/**` と `placements_test`/`chapters_test`/`lore_pages_test` を除外する。除外は `scripts/check_release_package.py verify-built-jar` が検査し、standard gateの `scripts/check-production-jar-startup.sh` がdev classes/resourcesをclasspathから外してbuilt jarだけをmod folderへ使い、`understory.debugCommands=true` とVERIFY propertyを付けてもtest contentが有効化されず起動できることを確認する。
+- measurement実装classは現行アルファ期の公開jarへ残す正式判断とする。残す理由は、production gameplay hookが広く入り、`PlayerMeasurementState` が保存互換へ関わるため、完全な物理除去はhook抽象化と保存migrationの別Issueにする。公開buildでは収集・出力・client echo・measurement payload登録を行わず、playtest buildだけがmeasurement listener（content reloadを含む）/network/client経路を登録する。`scripts/check_measurement_release_gate.py` がmarkerと登録guardを検査し、公開アルファ前のG-3で残存リスクを再確認する。
 
 ## 4. 残存リスクと今後
 
