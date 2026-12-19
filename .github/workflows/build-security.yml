@@ -138,7 +138,7 @@ jobs:
         run: |
           echo "runner cpus=$(nproc) mem_gb=$(awk '/MemTotal/ {printf "%.1f", $2/1024/1024}' /proc/meminfo)"
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          sudo apt-get install -y --no-install-recommends ffmpeg=7:4.4.2-0ubuntu0.22.04.1
           ffmpeg_version="$(ffmpeg -version | sed -n 's/^ffmpeg version \([^ ]*\).*/\1/p' | head -1)"
           echo "ffmpeg version: ${ffmpeg_version}"
           if [ "${ffmpeg_version}" != "4.4.2-0ubuntu0.22.04.1" ]; then
