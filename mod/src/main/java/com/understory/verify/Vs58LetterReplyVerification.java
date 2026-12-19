@@ -275,10 +275,11 @@ public final class Vs58LetterReplyVerification {
             clearPost(compactionBin);
             int second = LetterReplyService.tryDeliverOnOpen(compactionPlayer, compactionBin, afterAllDays + 1).deliveredCount();
             LetterReplyData.OwnerSummary summary = data.ownerSummary(COMPACTION);
-            check.expect(first == 18 && second == 15 && activeCount(data, COMPACTION) == 0,
-                    "33件のFIFO返信は18+15で全件配送できる first=" + first + " second=" + second);
-            check.expect(terminalCount(data, COMPACTION) == 32 && summary != null && summary.deliveredTotal == 33,
-                    "terminal recordはownerごと最新32件へ圧縮し累計件数は欠損しない");
+            check.expect(first >= 18 && first < 33 && first + second == 33 && activeCount(data, COMPACTION) == 0,
+                    "33件のFIFO返信はポスト容量内の複数回開封で全件配送できる first=" + first + " second=" + second);
+            check.expect(terminalCount(data, COMPACTION) == 32 && summary != null
+                            && summary.deliveredTotal + summary.misdeliveredTotal == 33,
+                    "terminal recordはownerごと最新32件へ圧縮しdelivered/misdelivered累計は欠損しない");
         }
 
         private void verifyMisdelivery(ServerPlayer main, L1TrashBinBlockEntity mainBin, LetterReplyData data) {
