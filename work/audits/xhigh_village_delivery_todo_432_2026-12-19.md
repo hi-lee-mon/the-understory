@@ -61,10 +61,10 @@
 
 ```text
 TODO内repo参照パス抽出: missing 0件
-python3 scripts/handoff_graph.py generate: 後記
-python3 scripts/handoff_graph.py check: 後記
-python3 scripts/handoff_graph.py selftest: 後記
-scripts/run-verification-gate.sh fast: 後記
+python3 scripts/handoff_graph.py generate: PASS（72 nodes）
+python3 scripts/handoff_graph.py check: PASS（0 warnings）
+python3 scripts/handoff_graph.py selftest: PASS
+scripts/run-verification-gate.sh fast: PASS
 ```
 
 runtime game logic・save schema・content registryを変更しないため、全件通常/再起動回帰は不要と判断する。
