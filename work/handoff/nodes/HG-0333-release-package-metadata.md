@@ -50,14 +50,14 @@
 
 ## 残リスク
 
-- `com.understory.verify` / measurementクラスは公開jarへ残ったまま。Issue #411の非目標であり、dev-only分離はHG-0112の後続Issueで行う。
+- `com.understory.verify` と検証専用contentはIssue #413 / HG-0334で公開jarから外れた。measurementクラスは残り、物理分離は後続Issue。
 - 署名、GitHub Release/Modrinth/CurseForge公開手順、private vulnerability reporting、GitHub Advanced Security設定は未完了。
 - Dependabot PR #208/#209の採否は本Issueで判断していない。
 - 公開jar検査はmetadata/rightsの整合を見るが、EULA上の再配布物分類やpublicページ文言まで網羅するものではない。
 
 ## 次の行動
 
-- 完了済み。HG-0112の次実装Issueとして、dev-only verification/measurement分離を優先する。公開操作そのものはユーザー判断が必要なPhase 5側へ残す。
+- 完了済み。HG-0112の次実装Issueとして、measurement物理分離の境界を優先する。公開操作そのものはユーザー判断が必要なPhase 5側へ残す。
 - GeckoLib版を上げるときは `gradle.properties`・`THIRD_PARTY_NOTICES.md`・実jarの3点一致をlintで確認する。font/audio台帳を更新したときはbuild済みjarへ正本どおり入ることを `verify-built-jar` で確認する。
 
 ## 要点
