@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET_ROOT = ROOT / 'mod/src/main/resources/assets/understory'
-SOURCE_GEO = ASSET_ROOT / 'geo/entity'
+SOURCE_GEO = ROOT / 'work/assets/generator_inputs/geo/entity'
 
 PALETTES = {
     'nomi': {
@@ -32,6 +32,22 @@ PALETTES = {
 }
 
 
+def set_cube_uv(cube, uv):
+    """uv key位置をsize直後へ揃え、入力JSONのkey順へ出力が依存しないようにする。"""
+    items = [(key, value) for key, value in cube.items() if key != 'uv']
+    reordered = {}
+    inserted = False
+    for key, value in items:
+        reordered[key] = value
+        if key == 'size' and not inserted:
+            reordered['uv'] = uv
+            inserted = True
+    if not inserted:
+        reordered['uv'] = uv
+    cube.clear()
+    cube.update(reordered)
+
+
 def assign_box_uvs(data):
     """cube UV占有域を128x128へ重なりなく置き直す。生成textureをUV基準にするため、手作業配置の重なりを残さない。"""
     bones = data['minecraft:geometry'][0]['bones']
@@ -52,7 +68,7 @@ def assign_box_uvs(data):
             shelf_height = 0
         if y + height >= 128:
             raise ValueError(f"UV space is full before {bone['name']}")
-        cube['uv'] = [x, y]
+        set_cube_uv(cube, [x, y])
         x += width + 1
         shelf_height = max(shelf_height, height)
 

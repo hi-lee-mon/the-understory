@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET_ROOT = ROOT / "mod/src/main/resources/assets/understory"
-SOURCE_EDGE_COMPASS_MODEL = ASSET_ROOT / "models/item/edge_compass.json"
+SOURCE_EDGE_COMPASS_MODEL = ROOT / "work/assets/generator_inputs/models/item/edge_compass.json"
 TARGET_TYPE_AFFINITY = 3.0
 SCALE = 4
 SIZE = 16 * SCALE

@@ -71,7 +71,7 @@
       "license": "project-original-generated",
       "provenance": "procedural-generation-no-external-assets",
       "author": "the-understory-project",
-      "rights_note": "プロジェクト内のtexture生成scriptによる自作asset。外部素材は使わない。",
+      "rights_note": "プロジェクト内のgeo入力とtexture生成scriptによる自作asset。外部素材は使わない。",
       "outputs": [
         "geo/entity/molder_mass.geo.json",
         "geo/entity/moon_wolf.geo.json",
@@ -115,7 +115,7 @@
       "license": "project-original-generated",
       "provenance": "procedural-generation-no-external-assets",
       "author": "the-understory-project",
-      "rights_note": "プロジェクト内のcompass生成scriptによる自作asset。vanilla textureは複製しない。",
+      "rights_note": "プロジェクト内のedge_compass入力とcompass生成scriptによる自作asset。vanilla textureは複製しない。",
       "outputs": [
         "models/item/affinity_compass.json",
         "models/item/affinity_compass_00.json",
