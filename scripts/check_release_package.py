@@ -54,6 +54,9 @@ def static_check(root: Path = ROOT) -> list[str]:
         violations.append("mod_versionにspikeが残っています")
     if mod_license != "MIT":
         violations.append(f"mod_licenseはMITである必要があります: {mod_license}")
+    geckolib_version = props.get("geckolib_version", "")
+    if not geckolib_version:
+        violations.append("geckolib_versionがgradle.propertiesへありません")
 
     build_gradle_path = root / BUILD_GRADLE
     if not build_gradle_path.is_file():
@@ -91,6 +94,8 @@ def static_check(root: Path = ROOT) -> list[str]:
         for required in ("Rounded M+", "SIL Open Font License", "GeckoLib", "MIT License"):
             if required not in notices:
                 violations.append(f"THIRD_PARTY_NOTICES.mdに必要表記がありません: {required}")
+        if geckolib_version and f"geckolib-neoforge-1.21.1-{geckolib_version}.jar" not in notices:
+            violations.append("THIRD_PARTY_NOTICES.mdのGeckoLib版がgradle.propertiesと一致しません")
     return violations
 
 
@@ -98,7 +103,13 @@ def zip_text(archive: zipfile.ZipFile, name: str) -> str:
     return archive.read(name).decode("utf-8")
 
 
-def inspect_built_jar(jar_path: Path, mod_version: str, minecraft_version: str) -> list[str]:
+def inspect_built_jar(
+    jar_path: Path,
+    mod_version: str,
+    minecraft_version: str,
+    geckolib_version: str = "",
+    source_root: Path | None = None,
+) -> list[str]:
     violations: list[str] = []
     expected_name = f"understory-{minecraft_version}-{mod_version}.jar"
     if jar_path.name != expected_name:
@@ -120,6 +131,11 @@ def inspect_built_jar(jar_path: Path, mod_version: str, minecraft_version: str) 
                     violations.append("jar内THIRD_PARTY_NOTICES.mdの第三者表記が不足しています")
             if "LICENSES-AUDIO.md" in entries and not zip_text(archive, "LICENSES-AUDIO.md").strip():
                 violations.append("jar内LICENSES-AUDIO.mdが空です")
+            if source_root is not None:
+                for required in REQUIRED_ROOT_ENTRIES:
+                    source = source_root / required
+                    if required in entries and source.is_file() and archive.read(required) != source.read_bytes():
+                        violations.append(f"jar内{required}がrepoの正本と一致しません")
 
             mods_entry = "META-INF/neoforge.mods.toml"
             if mods_entry not in entries:
@@ -153,6 +169,10 @@ def inspect_built_jar(jar_path: Path, mod_version: str, minecraft_version: str) 
             if len(geckolib_entries) != 1:
                 violations.append(f"jarJar同梱GeckoLib jarが1件ではありません: {geckolib_entries}")
             else:
+                if geckolib_version:
+                    expected_geckolib = f"META-INF/jarjar/geckolib-neoforge-1.21.1-{geckolib_version}.jar"
+                    if geckolib_entries[0] != expected_geckolib:
+                        violations.append(f"jarJar同梱GeckoLib版がgradle.propertiesと一致しません: {geckolib_entries[0]}")
                 nested_bytes = archive.read(geckolib_entries[0])
                 try:
                     with zipfile.ZipFile(io.BytesIO(nested_bytes)) as nested:
@@ -172,6 +192,7 @@ def verify_built_jar(root: Path = ROOT) -> list[str]:
     props = parse_gradle_properties(root)
     mod_version = props.get("mod_version", "")
     minecraft_version = props.get("minecraft_version", "")
+    geckolib_version = props.get("geckolib_version", "")
     libs = root / LIBS_DIR
     if not libs.is_dir():
         return [f"build済みjar directoryがありません: {LIBS_DIR}"]
@@ -182,7 +203,7 @@ def verify_built_jar(root: Path = ROOT) -> list[str]:
     if not expected.is_file():
         violations.append(f"期待するbuild jarがありません: {expected.name}")
     else:
-        violations.extend(inspect_built_jar(expected, mod_version, minecraft_version))
+        violations.extend(inspect_built_jar(expected, mod_version, minecraft_version, geckolib_version, root))
     return violations
 
 
@@ -202,7 +223,7 @@ def write_fixture_jar(path: Path, mod_version: str = "0.2.0", *, remove: set[str
         "META-INF/understory-build.properties": f"mod_version={mod_version}\ncommit_sha=fixture\n",
         "LICENSE": "MIT License\nCopyright (c) 2026 hi-lee-mon\n",
         "LICENSES-AUDIO.md": "# audio ledger\n",
-        "THIRD_PARTY_NOTICES.md": "Rounded M+\nSIL Open Font License\nGeckoLib\nMIT License\n",
+        "THIRD_PARTY_NOTICES.md": "Rounded M+\nSIL Open Font License\nGeckoLib\nMIT License\nMETA-INF/jarjar/geckolib-neoforge-1.21.1-4.9.6.jar\n",
         "assets/understory/font/ofl.txt": "Copyright 2016 The Rounded M+ Project Authors.\nSIL OPEN FONT LICENSE Version 1.1\n",
     }
     for name in remove:
@@ -217,13 +238,13 @@ def write_fixture_jar(path: Path, mod_version: str = "0.2.0", *, remove: set[str
 def write_static_fixture(root: Path, *, omit_license: bool = False) -> None:
     (root / "mod/src/main/templates/META-INF").mkdir(parents=True, exist_ok=True)
     (root / "mod").mkdir(exist_ok=True)
-    (root / GRADLE_PROPERTIES).write_text("mod_version=0.2.0\nmod_license=MIT\n", encoding="utf-8")
+    (root / GRADLE_PROPERTIES).write_text("mod_version=0.2.0\nmod_license=MIT\ngeckolib_version=4.9.6\n", encoding="utf-8")
     (root / BUILD_GRADLE).write_text(ARCHIVES_NAME_SNIPPET + "\n", encoding="utf-8")
     (root / MODS_TEMPLATE).write_text("description='''\n棄てられたものの国を舞台にする次元MOD。\n'''\n", encoding="utf-8")
     if not omit_license:
         (root / "LICENSE").write_text("MIT License\nCopyright (c) 2026 hi-lee-mon\n", encoding="utf-8")
     (root / "LICENSES-AUDIO.md").write_text("# audio ledger\n", encoding="utf-8")
-    (root / "THIRD_PARTY_NOTICES.md").write_text("Rounded M+\nSIL Open Font License\nGeckoLib\nMIT License\n", encoding="utf-8")
+    (root / "THIRD_PARTY_NOTICES.md").write_text("Rounded M+\nSIL Open Font License\nGeckoLib\nMIT License\nMETA-INF/jarjar/geckolib-neoforge-1.21.1-4.9.6.jar\n", encoding="utf-8")
 
 
 def expect_failed(name: str, violations: list[str], failures: list[str]) -> None:
@@ -249,12 +270,13 @@ def selftest() -> int:
         libs = root / LIBS_DIR
         write_fixture_jar(libs / "understory-1.21.1-0.2.0.jar")
         (root / "mod").mkdir(parents=True, exist_ok=True)
-        (root / GRADLE_PROPERTIES).write_text("mod_version=0.2.0\nminecraft_version=1.21.1\n", encoding="utf-8")
+        write_static_fixture(root)
+        (root / GRADLE_PROPERTIES).write_text("mod_version=0.2.0\nmod_license=MIT\nminecraft_version=1.21.1\ngeckolib_version=4.9.6\n", encoding="utf-8")
         if verify_built_jar(root):
             failures.append("valid built jar fixtureがpassしませんでした")
 
         write_fixture_jar(libs / "understory-0.2.0.jar")
-        expect_failed("jar名不正fixture", inspect_built_jar(libs / "understory-0.2.0.jar", "0.2.0", "1.21.1"), failures)
+        expect_failed("jar名不正fixture", inspect_built_jar(libs / "understory-0.2.0.jar", "0.2.0", "1.21.1", "4.9.6"), failures)
         (libs / "understory-0.2.0.jar").unlink()
 
         write_fixture_jar(libs / "understory-1.21.1-0.2.0.jar", remove={"LICENSE"})
@@ -267,6 +289,16 @@ def selftest() -> int:
         expect_failed("GeckoLib licenseなしfixture", verify_built_jar(root), failures)
 
         write_fixture_jar(libs / "understory-1.21.1-0.2.0.jar")
+        (root / GRADLE_PROPERTIES).write_text("mod_version=0.2.0\nmod_license=MIT\nminecraft_version=1.21.1\ngeckolib_version=9.9.9\n", encoding="utf-8")
+        expect_failed("GeckoLib版ずれfixture", verify_built_jar(root), failures)
+
+        (root / GRADLE_PROPERTIES).write_text("mod_version=0.2.0\nmod_license=MIT\nminecraft_version=1.21.1\ngeckolib_version=4.9.6\n", encoding="utf-8")
+        (root / "LICENSE").write_text("MIT License\nCopyright (c) 2026 someone-else\n", encoding="utf-8")
+        expect_failed("repo正本とのbyteずれfixture", verify_built_jar(root), failures)
+
+        write_static_fixture(root)
+        (root / GRADLE_PROPERTIES).write_text("mod_version=0.2.0\nmod_license=MIT\nminecraft_version=1.21.1\ngeckolib_version=4.9.6\n", encoding="utf-8")
+        write_fixture_jar(libs / "understory-1.21.1-0.2.0.jar")
         write_fixture_jar(libs / "understory-extra.jar")
         expect_failed("複数jar fixture", verify_built_jar(root), failures)
 
@@ -274,7 +306,7 @@ def selftest() -> int:
         for failure in failures:
             print(f"release package selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("release package selftest PASS: valid fixture passes; static/jar naming/license/spike/GeckoLib/multi-jar fixtures fail")
+    print("release package selftest PASS: valid fixture passes; static/jar naming/license/spike/GeckoLib/version/byte-diff/multi-jar fixtures fail")
     return 0
 
 
