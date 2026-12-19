@@ -75,12 +75,15 @@
   "block.understory.sealed_mail_cargo": "Sealed Mail Cargo",
   "item.understory.senderless_letter": "Senderless Letter",
   "subtitles.understory.ship_sail": "Sail tightens",
-  "subtitles.understory.letter_storm": "Letters storm",
-  "subtitles.understory.mailbag_throw": "Mailbag is thrown",
+  "subtitles.understory.letter_storm": "Paper flutters",
+  "subtitles.understory.mailbag_throw": "Mailbag flies",
   "subtitles.understory.letter_final": "Letter is delivered",
   "entity.understory.unread_ship_core": "Unread Ship Core",
   "entity.understory.letter_projectile": "Flying Letter",
   "entity.understory.mailbag_projectile": "Thrown Mailbag",
   "entity.understory.senderless_letter": "Senderless Letter",
-  "entity.understory.ship_armor_letter": "Letter Armor"
+  "entity.understory.ship_armor_letter": "Letter Armor",
+  "subtitles.understory.wave_harbor_bed": "Waves crash",
+  "subtitles.understory.whistle_far": "Whistle blows in the distance",
+  "subtitles.understory.paper_drift": "Letters rustle"
 }

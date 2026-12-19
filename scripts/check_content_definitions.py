@@ -120,6 +120,25 @@ def valid_resource(value) -> bool:
     return isinstance(value, str) and RESOURCE_ID.fullmatch(value) is not None
 
 
+def registered_verification_suites() -> set[str]:
+    """chapter metadataのsuiteが中央回帰集合から漏れないかだけを見る。実行種別の正本はverification-sets.sh。"""
+    path = REPO_ROOT / "scripts/verification-sets.sh"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return set()
+    registered: set[str] = set()
+    for array in (
+        "UNDERSTORY_NORMAL_REGRESSION_VS",
+        "UNDERSTORY_RESTART_REGRESSION_VS",
+        "UNDERSTORY_MEASUREMENT_VS",
+    ):
+        match = re.search(rf"^{re.escape(array)}=\(([^)]*)\)", text, re.MULTILINE)
+        if match:
+            registered.update(re.findall(r"vs\d+", match.group(1)))
+    return registered
+
+
 def registered_understory_items() -> set[str]:
     try:
         text = ITEMS_JAVA.read_text(encoding="utf-8")
@@ -582,9 +601,12 @@ def validate_chapters(chapters, reefs, lore_pages, placements, mob_stats, contra
             for key in ("suites", "fixtures", "measurement_trigger_files"):
                 if key in verification and not isinstance(verification.get(key), list):
                     errors.append(f"{label}: verification.{key}は配列が必要です")
+            centrally_registered = registered_verification_suites()
             for suite in verification.get("suites", []) if isinstance(verification.get("suites"), list) else []:
                 if not isinstance(suite, str) or not re.fullmatch(r"vs\d+", suite):
                     errors.append(f"{label}: verification suiteが不正です: {suite}")
+                elif centrally_registered and suite not in centrally_registered:
+                    errors.append(f"{label}: verification suiteが中央回帰集合へ登録されていません: {suite}")
             for key in ("fixtures", "measurement_trigger_files"):
                 values = verification.get(key, []) if isinstance(verification.get(key), list) else []
                 for value in values:
@@ -1661,6 +1683,10 @@ def selftest(content_root: Path, schema_root: Path) -> int:
         root, schema = copy_inputs(content_root, schema_root, tmp_path / "bad-verification-suite")
         mutate_json(root / "chapters/chapter01_moon_forest.json", lambda d: d["verification"]["suites"].__setitem__(0, "smoke"))
         results.append(expect_failure("verification suite形式不正", root, schema, "verification suiteが不正"))
+
+        root, schema = copy_inputs(content_root, schema_root, tmp_path / "unregistered-verification-suite")
+        mutate_json(root / "chapters/chapter01_moon_forest.json", lambda d: d["verification"]["suites"].append("vs999"))
+        results.append(expect_failure("verification suite中央登録漏れ", root, schema, "中央回帰集合へ登録されていません"))
 
         root, schema = copy_inputs(content_root, schema_root, tmp_path / "bad-verification-file")
         mutate_json(root / "chapters/chapter01_moon_forest.json", lambda d: d["verification"]["measurement_trigger_files"].__setitem__(0, "missing/trigger.json"))

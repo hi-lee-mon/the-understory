@@ -40,6 +40,8 @@ public final class UnderstorySoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> WORLD_MOONROOT_OPEN = register("world.moonroot.open");
     public static final DeferredHolder<SoundEvent, SoundEvent> WORLD_MOONROOT_CLOSE = register("world.moonroot.close");
     public static final DeferredHolder<SoundEvent, SoundEvent> WORLD_BELL_KYOUKAI = register("world.bell.kyoukai");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WORLD_WHISTLE_FAR = register("world.whistle.far");
+    public static final DeferredHolder<SoundEvent, SoundEvent> WORLD_PAPER_DRIFT = register("world.paper.drift");
 
     public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_TRANSIT_CLOSE = register("event.transit.close");
     public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_TRANSIT_BREAK = register("event.transit.break");
@@ -55,6 +57,7 @@ public final class UnderstorySoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_LETTER_FINAL = register("event.letter.final");
 
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WAVE_RASPY_BED = register("ambient.wave_raspy.bed");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WAVE_HARBOR_BED = register("ambient.wave_harbor.bed");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_FOREST_MOON_BED = register("ambient.forest_moon.bed");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_BEAT_BED = register("ambient.beat.bed");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_FORGE_BED = register("ambient.forge.bed");
@@ -70,6 +73,7 @@ public final class UnderstorySoundEvents {
 
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_AMB_00 = register("music.amb.00");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_THEME_01 = register("music.theme.01");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_THEME_02 = register("music.theme.02");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_VILLAGE = register("music.village");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_BOSS_01 = register("music.boss.01");
 

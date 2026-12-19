@@ -928,7 +928,10 @@
     "attack_kind": {
       "enum": [
         "melee",
-        "roar"
+        "roar",
+        "indirect",
+        "letter_storm",
+        "mailbag_throw"
       ],
       "type": "string"
     },

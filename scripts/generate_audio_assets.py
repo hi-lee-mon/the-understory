@@ -685,6 +685,98 @@ def letter_final(rng):
     return (x + shimmer) * envelope(len(x), 0.012, 0.65)
 
 
+def wave_harbor_bed(rng):
+    dur = 26.0
+    tt = t(dur)
+    # 港の波。漂着浜より低く重く、岸壁・樽・帆のある「働いていた場所」の残響を混ぜる。
+    swell_shape = 0.30 + 0.70 * (0.5 + 0.5 * np.sin(2 * np.pi * tt / 6.3 - 0.6)) ** 2
+    base = lp_noise(dur, 230, rng) * 0.12 * swell_shape
+    surf = np.zeros_like(base)
+    for center in [1.5, 6.9, 12.8, 18.4, 23.7]:
+        width = 1.25 + rng.uniform(0, 0.5)
+        surf += bp_noise(dur, 480, 2900, rng) * np.exp(-((tt - center) / width) ** 2) * rng.uniform(0.22, 0.32)
+    x = base + surf
+    # 樽や船材へ当たる軽い木音。拍子にしないよう間隔をずらす。
+    for center in [3.4, 9.7, 15.9, 21.6]:
+        knock = thump(0.24, rng, rng.uniform(95, 132), 0.0) * rng.uniform(0.055, 0.085)
+        i = int(center * SR)
+        x[i : i + len(knock)] += knock[: len(x) - i]
+    # 帆布のはためき。風が抜ける瞬間だけ高域を立て、常時ノイズにしない。
+    for center, width, gain in [(5.1, 0.42, 0.055), (13.6, 0.55, 0.070), (20.2, 0.48, 0.050)]:
+        shape = np.exp(-((tt - center) / width) ** 2)
+        flutter = bp_noise(dur, 900, 4300, rng, order=2) * shape * gain
+        flutter *= 0.55 + 0.45 * np.sin(2 * np.pi * rng.uniform(8.0, 11.0) * tt)
+        x += flutter
+    return x * envelope(len(x), 1.4, 1.9)
+
+
+def whistle_far(rng):
+    dur = 3.6
+    tt = t(dur)
+    # 遠方のかすれた汽笛。基音をわずかに揺らし、港の反響のような遅れ尾を置く。
+    freq = 116 + 2.4 * np.sin(2 * np.pi * 4.7 * tt)
+    phase = 2 * np.pi * np.cumsum(freq) / SR
+    horn = np.sin(phase) * 0.42 + np.sin(phase * 1.505) * 0.18 + np.sin(phase * 2.02) * 0.07
+    breath = lp_noise(dur, 620, rng) * 0.10
+    gate = envelope(len(horn), 0.18, 1.05) * (0.78 + 0.22 * np.sin(np.pi * np.clip(tt / dur, 0, 1)))
+    x = (horn + breath) * gate
+    echo = x.copy() * 0.28
+    delay = int(0.43 * SR)
+    x[delay:] += echo[: len(x) - delay]
+    sos = signal.butter(3, 900, btype="lowpass", fs=SR, output="sos")
+    return signal.sosfilt(sos, x) * envelope(len(x), 0.08, 1.0)
+
+
+def paper_drift(rng):
+    dur = 1.6
+    tt = t(dur)
+    x = np.zeros(int(SR * dur))
+    # 風で紙束の端がめくれる。単発の裂け音ではなく、乾いた複数枚の擦れを短く重ねる。
+    for idx in range(7):
+        center = 0.10 + idx * 0.20 + rng.uniform(-0.055, 0.055)
+        width = rng.uniform(0.035, 0.085)
+        shape = np.exp(-((tt - center) / width) ** 2)
+        x += bp_noise(dur, 1000 + idx * 180, 6800, rng, order=2) * shape * rng.uniform(0.08, 0.16)
+    gust = lp_noise(dur, 1400, rng) * np.sin(np.pi * np.clip(tt / dur, 0, 1)) ** 2 * 0.055
+    return (x + gust) * envelope(len(x), 0.025, 0.32)
+
+
+def theme02_music(rng):
+    dur = 68.0
+    tt = t(dur)
+    x = lp_noise(dur, 150, rng) * 0.022
+    # 港の低いうねりを持つpad。解決しない五声の琴/鐘を疎らに置き、「出られなかった出航」の余白にする。
+    chords = [(0, [174.61, 220.0, 293.66]), (17, [164.81, 196.0, 261.63]), (34, [146.83, 196.0, 246.94]), (51, [174.61, 220.0, 277.18])]
+    for start, freqs in chords:
+        length = 19.0
+        local = t(length)
+        for f in freqs:
+            pad = (np.sin(2 * np.pi * f * local) + 0.16 * np.sin(2 * np.pi * f * 1.503 * local)) * 0.014
+            pad *= np.sin(np.pi * local / length) ** 1.7
+            i = int(start * SR)
+            x[i : i + len(pad)] += pad[: len(x) - i]
+    # 欠けた五声。最後は主音へ戻らず半音上の濁りへ置き、読まれなかったままの余韻にする。
+    phrases = [
+        (4.0, [293.66, 349.23, 440.0, 523.25]),
+        (18.5, [261.63, 293.66, 392.0, 466.16]),
+        (35.0, [220.0, 293.66, 349.23, 440.0]),
+        (52.0, [261.63, 293.66, 349.23, 415.30]),
+    ]
+    for base_start, notes in phrases:
+        for idx, f in enumerate(notes):
+            start = base_start + idx * 2.35 + (0.35 if idx == 2 else 0.0)
+            note = pluck(f, 3.2, 0.16) * 0.038
+            bell_part = bell(f * 2.0, 2.4, 0.02, rng) * 0.010
+            i = int(start * SR)
+            x[i : i + len(note)] += note[: len(x) - i]
+            j = int((start + 0.08) * SR)
+            x[j : j + len(bell_part)] += bell_part[: len(x) - j]
+    # 遠い波の呼吸をpadの下へ薄く残す。
+    wave_shape = 0.5 + 0.5 * np.sin(2 * np.pi * tt / 9.0 - 0.8)
+    x += lp_noise(dur, 260, rng) * 0.018 * wave_shape
+    return x * envelope(len(x), 3.5, 5.5)
+
+
 ASSETS = [
     ("ui/page_turn.ogg", stereo_asset, page_turn),
     ("ui/page_open.ogg", stereo_asset, page_open),
@@ -727,12 +819,16 @@ ASSETS = [
     ("music/village.ogg", stereo_asset, village_music),
     ("music/boss_01.ogg", stereo_asset, boss01_music),
     ("music_disc/harvest_song.ogg", stereo_asset, harvest_song),
-    ("event/letter_peel.ogg", stereo_asset, letter_peel),
-    ("mob/letters_swarm.ogg", stereo_asset, letters_swarm),
-    ("event/letter_final.ogg", stereo_asset, letter_final),
-    ("mob/mailbag_throw.ogg", stereo_asset, mailbag_throw),
-    ("mob/letter_storm.ogg", stereo_asset, letter_storm),
-    ("mob/ship_sail.ogg", stereo_asset, ship_sail),
+    ("event/letter_peel.ogg", mono_asset, letter_peel),
+    ("mob/letters_swarm.ogg", mono_asset, letters_swarm),
+    ("event/letter_final.ogg", mono_asset, letter_final),
+    ("mob/mailbag_throw.ogg", mono_asset, mailbag_throw),
+    ("mob/letter_storm.ogg", mono_asset, letter_storm),
+    ("mob/ship_sail.ogg", mono_asset, ship_sail),
+    ("ambient/wave_harbor_bed.ogg", stereo_asset, wave_harbor_bed),
+    ("world/whistle_far.ogg", stereo_asset, whistle_far),
+    ("world/paper_drift.ogg", mono_asset, paper_drift),
+    ("music/theme_02.ogg", stereo_asset, theme02_music),
 ]
 
 

@@ -9,13 +9,12 @@
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
 | [HG-0001](nodes/HG-0001-project-overview.md) | orientation | 1 | The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱 |  | next→HG-0002 |
-| [HG-0002](nodes/HG-0002-current-phase.md) | phase | 2 | Phase 1の垂直スライス実装中。第2章C2-08報酬/羅針盤強化/素材経済まで完了し、次はC2-09音/演出/measurement/性能の最終polish |  | references→HG-0001 next→HG-0100 |
+| [HG-0002](nodes/HG-0002-current-phase.md) | phase | 2 | Phase 1の垂直スライス実装中。第2章はC2-09音/演出/measurement/性能最終polishまで完了し、次はIssue #399の章横断音楽stem基盤設計 |  | references→HG-0001 next→HG-0100 |
 | [HG-0003](nodes/HG-0003-operating-rules.md) | workflow | 3 | AGENTS.mdのスクラム運用、レビューchecklist、改善メモ、リスク受入を使う。設計判断は推奨案つきで行う |  | references→HG-0001 |
 | [HG-0004](nodes/HG-0004-verification-commands.md) | verification | 4 | 共通検証は scripts/run-verification-gate.sh fast/standard/full。VS回帰はjava直接起動が既定。ローカル要件はbash 5+とJava 21 |  | references→HG-0003 |
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
 | [HG-0006](nodes/HG-0006-phase-boundary-risk-review.md) | workflow | 6 | Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する | Issue #7 | part_of→HG-0003 references→HG-0005 |
 | [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0111 |
-| [HG-0209](nodes/HG-0209-chapter2-slice-implementation.md) | workstream | 120 | C2-01地形基盤・#373共通ゲート設計・#374 personal_instance修正・C2-02港構造生成・C2-03配置/配達・C2-04開封/霧/mob・C2-05 boss・C2-06結末/救出/村の手紙屋・C2-07返信/誤配・C2-08報酬/羅針盤強化/素材経済が完了。次はC2-09音/演出/measurement/性能の最終polish | Issue #372/#373/#374/#379/#385/#388/#391/#393/#395/#397/#140 | part_of→HG-0002 depends_on→HG-0108 implements→HG-0200 |
 
 ## Pending
 
@@ -56,6 +55,7 @@
 | [HG-0322](nodes/HG-0322-chapter2-ending-letter-office.md) | implementation | 2 | C2-06の結末綴じ、選択別世界差分、灯台守救出/移転、手紙屋開放、SER/NOMI/村報、VS-57を実装。次はC2-07返信/誤配/保存寿命 | Issue #393、PR #394 | part_of→HG-0209 references→HG-0321 implements→HG-0315 |
 | [HG-0323](nodes/HG-0323-chapter2-letter-replies.md) | implementation | 2 | C2-07の返信台帳、救出前投函の遅延返信、1日/FIFO、誤配、保存寿命/privacy、VS-58を実装。次はC2-08報酬/羅針盤強化/素材経済 | Issue #395、PR #396 | part_of→HG-0209 references→HG-0322 implements→HG-0315 |
 | [HG-0324](nodes/HG-0324-chapter2-rewards-compass-economy.md) | implementation | 2 | C2-08のboss報酬ORIGIN、羅針盤attunement、アフィニティ配達物案内、再取得、返信素材識別、VS-59を実装。次はC2-09音/演出/性能/最終polish | Issue #397、PR #398 | part_of→HG-0209 references→HG-0323 implements→HG-0315 |
+| [HG-0325](nodes/HG-0325-chapter2-final-polish.md) | implementation | 2 | C2-09完了。Chapter2 canonical音と港ambient、measurement trigger/scene、VS-60統合検証を実装し、第2章垂直スライス実装列を完了した | Issue #400、PR #401 | part_of→HG-0209 references→HG-0324 implements→HG-0315 |
 | [HG-0316](nodes/HG-0316-schema-regression-evidence.md) | implementation | 3 | main pushでもcommit関連PRまたはmerge件名からPR本文を解決し、schema変更の全件回帰証跡を検査する。ContentRegistries.javaも監視対象 | Issue #380、PR #381 | references→HG-0303 |
 | [HG-0317](nodes/HG-0317-verification-shutdown-settle.md) | implementation | 3 | 検証serverの停止要求がchunk generation claimの解放を待ち、VS-28型の保存停止hangを防ぐ | Issue #356、PR #383 | references→HG-0103 |
 | [HG-0308](nodes/HG-0308-parallel-vs-regression.md) | implementation | 4 | VS回帰並列化とjava直接起動は完了。startup CPU半減はIssue #358の別設計 | Issue #339/#356/#358、PR #357 | references→HG-0307 references→HG-0004 |
@@ -76,6 +76,7 @@
 | [HG-0109](nodes/HG-0109-traceability-accessibility-ux.md) | workstream | 90 | 正典IDトレーサビリティ、docs/63コンフィグ、UI/UX事前レビューとshader検証を量産前に整える |  | part_of→HG-0100 depends_on→HG-0108 next→HG-0110 |
 | [HG-0114](nodes/HG-0114-chapter1-experience-gap.md) | workstream | 95 | #317/#315/#316は完了。第1章語りの修正列は閉じ、性能検証はHG-0111へ進める | Issue #315/#316/#317 | part_of→HG-0100 depends_on→HG-0109 |
 | [HG-0110](nodes/HG-0110-multiplayer-owner-privacy-pattern.md) | implementation | 100 | 所有者限定データ・容器・UIを追加するたびに穴が出ないよう、同期/操作/描画の雛形とlintを作る |  | part_of→HG-0100 depends_on→HG-0109 next→HG-0114 |
+| [HG-0209](nodes/HG-0209-chapter2-slice-implementation.md) | workstream | 120 | C2-01地形基盤からC2-09音/演出/measurement/性能最終polishまで完了。第2章垂直スライス実装列は完了し、正式stem音楽基盤はIssue #399、実client計測はHG-0111へ引き継ぐ | Issue #372/#373/#374/#379/#385/#388/#391/#393/#395/#397/#400/#140 | part_of→HG-0002 depends_on→HG-0108 implements→HG-0200 |
 | [HG-0200](nodes/HG-0200-chapter2-gate.md) | workstream | 140 | Issue #140の第2章垂直スライス設計はdocs/79へ着地し、C2実装列はHG-0209へ移った | Issue #140/#317/#372/#373/#374 | part_of→HG-0100 depends_on→HG-0108 depends_on→HG-0114 next→HG-0209 |
 | [HG-0300](nodes/HG-0300-issue-triage-2026-12-13.md) | handoff | 200 | 長期滞留Issueを完了・常時・将来・判断待ちへ分類し、14件をクローズ。TX-LF残件はIssue #179へ分離 | Issue #33/#179 | part_of→HG-0101 |
 | [HG-0301](nodes/HG-0301-review-checklist-repair.md) | handoff | 201 | S2-07設計に混ざっていた再発防止項目の本文復元をPR #178でmainへ分離マージした | Issue #177、PR #178 | part_of→HG-0101 |

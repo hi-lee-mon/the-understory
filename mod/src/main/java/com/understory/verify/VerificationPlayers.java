@@ -237,6 +237,54 @@ final class VerificationPlayers {
             return count;
         }
 
+        int soundPacketCount(net.minecraft.resources.ResourceLocation soundId) {
+            int count = 0;
+            for (Packet<?> packet : packets) {
+                if (soundMatches(packet, soundId)) {
+                    count++;
+                }
+            }
+            return count;
+        }
+
+        float lastSoundVolume(net.minecraft.resources.ResourceLocation soundId) {
+            for (int i = packets.size() - 1; i >= 0; i--) {
+                Packet<?> packet = packets.get(i);
+                if (!soundMatches(packet, soundId)) {
+                    continue;
+                }
+                if (packet instanceof ClientboundSoundPacket sound) {
+                    return sound.getVolume();
+                }
+                return ((net.minecraft.network.protocol.game.ClientboundSoundEntityPacket) packet).getVolume();
+            }
+            return Float.NaN;
+        }
+
+        float lastSoundPitch(net.minecraft.resources.ResourceLocation soundId) {
+            for (int i = packets.size() - 1; i >= 0; i--) {
+                Packet<?> packet = packets.get(i);
+                if (!soundMatches(packet, soundId)) {
+                    continue;
+                }
+                if (packet instanceof ClientboundSoundPacket sound) {
+                    return sound.getPitch();
+                }
+                return ((net.minecraft.network.protocol.game.ClientboundSoundEntityPacket) packet).getPitch();
+            }
+            return Float.NaN;
+        }
+
+        private static boolean soundMatches(Packet<?> packet, net.minecraft.resources.ResourceLocation soundId) {
+            net.minecraft.sounds.SoundEvent event = null;
+            if (packet instanceof ClientboundSoundPacket sound) {
+                event = sound.getSound().value();
+            } else if (packet instanceof net.minecraft.network.protocol.game.ClientboundSoundEntityPacket sound) {
+                event = sound.getSound().value();
+            }
+            return event != null && soundId.equals(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.getKey(event));
+        }
+
         net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket lastParticlePacket() {
             for (int i = packets.size() - 1; i >= 0; i--) {
                 if (packets.get(i) instanceof net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket packet) {
@@ -244,6 +292,16 @@ final class VerificationPlayers {
                 }
             }
             return null;
+        }
+
+        int particlePacketCount() {
+            int count = 0;
+            for (Packet<?> packet : packets) {
+                if (packet instanceof net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket) {
+                    count++;
+                }
+            }
+            return count;
         }
 
         List<net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket> blockUpdates() {

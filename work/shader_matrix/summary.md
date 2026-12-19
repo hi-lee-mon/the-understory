@@ -46,6 +46,18 @@ frame CSVは計測開始から全行を集計する。転移・幕の立ち上�
 | t6dh_village_complementary_dh-on | t6dh | village | complementary | on | unmeasured |  |  |  |  | out_of_scope |  |
 | t6dh_village_bsl_dh-on | t6dh | village | bsl | on | unmeasured |  |  |  |  | out_of_scope |  |
 | t6dh_village_sildur_dh-on | t6dh | village | sildur | on | unmeasured |  |  |  |  | out_of_scope |  |
+| t6_ch02_ship_off_dh-off | t6 | chapter02_ship | off | off | unmeasured |  |  |  |  | out_of_scope |  |
+| t6_ch02_ship_complementary_dh-off | t6 | chapter02_ship | complementary | off | unmeasured |  |  |  |  | out_of_scope |  |
+| t6_ch02_ship_bsl_dh-off | t6 | chapter02_ship | bsl | off | unmeasured |  |  |  |  | out_of_scope |  |
+| t6_ch02_ship_sildur_dh-off | t6 | chapter02_ship | sildur | off | unmeasured |  |  |  |  | out_of_scope |  |
+| t6_ch02_fog_max_off_dh-off | t6 | chapter02_fog_max | off | off | unmeasured |  |  |  |  | out_of_scope |  |
+| t6_ch02_fog_max_complementary_dh-off | t6 | chapter02_fog_max | complementary | off | unmeasured |  |  |  |  | out_of_scope |  |
+| t6_ch02_fog_max_bsl_dh-off | t6 | chapter02_fog_max | bsl | off | unmeasured |  |  |  |  | out_of_scope |  |
+| t6_ch02_fog_max_sildur_dh-off | t6 | chapter02_fog_max | sildur | off | unmeasured |  |  |  |  | out_of_scope |  |
+| t6_ch02_cargo_mountain_off_dh-off | t6 | chapter02_cargo_mountain | off | off | unmeasured |  |  |  |  | out_of_scope |  |
+| t6_ch02_cargo_mountain_complementary_dh-off | t6 | chapter02_cargo_mountain | complementary | off | unmeasured |  |  |  |  | out_of_scope |  |
+| t6_ch02_cargo_mountain_bsl_dh-off | t6 | chapter02_cargo_mountain | bsl | off | unmeasured |  |  |  |  | out_of_scope |  |
+| t6_ch02_cargo_mountain_sildur_dh-off | t6 | chapter02_cargo_mountain | sildur | off | unmeasured |  |  |  |  | out_of_scope |  |
 
 ## 解釈
 

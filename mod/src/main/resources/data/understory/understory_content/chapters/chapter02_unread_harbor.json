@@ -165,13 +165,14 @@
       "vs56",
       "vs57",
       "vs58",
-      "vs59"
+      "vs59",
+      "vs60"
     ],
     "fixtures": [],
     "measurement_trigger_files": [
       "mod/src/main/resources/data/understory/measurement_triggers/chapter02.json"
     ],
-    "notes": "C2-02構造、C2-03配置/配達、C2-04開封/霧/mob、C2-05boss、C2-06結末/救出/村の手紙屋まで実装"
+    "notes": "C2-02構造、C2-03配置/配達、C2-04開封/霧/mob、C2-05boss、C2-06結末/救出/村の手紙屋、C2-07返信、C2-08報酬/羅針盤、C2-09音/measurement/性能統合まで実装"
   },
   "boss": {
     "adapter": "unread_ship_chapter02",

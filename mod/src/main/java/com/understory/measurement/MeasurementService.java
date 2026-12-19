@@ -937,6 +937,16 @@ public final class MeasurementService {
         session.sceneTagExpiresNanos = 0L;
     }
 
+    /** 有効期限内のexplicit sceneだけを返す。zone由来fallbackは返さない。 */
+    public synchronized String activeSceneTag(ServerPlayer player) {
+        PlayerSession session = sessions.get(player.getUUID());
+        if (!isActive() || session == null || session.sceneTag == null
+                || System.nanoTime() >= session.sceneTagExpiresNanos) {
+            return null;
+        }
+        return session.sceneTag;
+    }
+
     public synchronized boolean emit(ServerPlayer player, String event, JsonObject data) {
         if (!isActive() || !MeasurementEvents.isKnown(event)) {
             return false;

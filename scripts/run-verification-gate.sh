@@ -118,11 +118,19 @@ check_shell_syntax() {
 }
 
 check_git_whitespace() {
-  # CIではPR baseをUNDERSTORY_DIFF_BASEで受け取り、localでは未commit/staged差分を見る。
+  # CIではPR baseをUNDERSTORY_DIFF_BASEで受け取る。localでもPR branchではmerge-baseとの差分を見て、
+  # commit済みの空白だけCIで落ちるずれを防ぐ。main自体や未commit差分は従来どおりworking treeを見る。
+  local branch merge_base
   git diff --check
   git diff --cached --check
   if [ -n "${UNDERSTORY_DIFF_BASE:-}" ]; then
     git diff --check "${UNDERSTORY_DIFF_BASE}"..HEAD
+  elif git rev-parse --verify origin/main >/dev/null 2>&1; then
+    branch="$(git branch --show-current)"
+    if [ -n "$branch" ] && [ "$branch" != "main" ]; then
+      merge_base="$(git merge-base origin/main HEAD)"
+      git diff --check "$merge_base"..HEAD
+    fi
   fi
 }
 
@@ -178,6 +186,8 @@ run_fast() {
   run_check "content definitions catalog" python3 scripts/check_content_definitions.py check
   run_check "content definitions selftest" python3 scripts/check_content_definitions.py selftest
   run_check "harbor template overlap" python3 scripts/generate_structure_templates.py --check
+  run_check "audio asset catalog" python3 scripts/check_audio_assets.py check
+  run_check "audio asset selftest" python3 scripts/check_audio_assets.py selftest
   run_check "measurement content catalog" python3 scripts/check_measurement_content.py check
   run_check "measurement content selftest" python3 scripts/check_measurement_content.py selftest
   run_check "measurement privacy fixture" python3 scripts/check_measurement_privacy.py work/fixtures/measurement_analysis/privacy_clean

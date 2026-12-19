@@ -21,7 +21,8 @@ MATRIX = ROOT / "work/shader_matrix/matrix.csv"
 SUMMARY = ROOT / "work/shader_matrix/summary.md"
 REEF_LAYOUTS = ROOT / "mod/src/main/resources/data/understory/understory_content/reef_layouts"
 
-SCENES = {"boss", "curtain", "transfer", "village", "vista", "explore", "book", "ending", "combat"}
+SCENES = {"boss", "curtain", "transfer", "village", "vista", "explore", "book", "ending", "combat",
+          "chapter02_ship", "chapter02_fog_max", "chapter02_cargo_mountain"}
 SHADERS = {"off", "complementary", "bsl", "sildur"}
 DH_VALUES = {"off", "on"}
 REQUIREMENTS = {"required", "optional", "supplemental"}
@@ -38,6 +39,9 @@ SCENE_ANCHORS = {
     "transfer": ("drift_beach", "landing_point"),
     "village": ("drift_beach", "village_center"),
     "vista": ("drift_beach", "scenic_cape"),
+    "chapter02_ship": ("unread_harbor", "ship_deck_core"),
+    "chapter02_fog_max": ("unread_harbor", "sorting_return_mail_section"),
+    "chapter02_cargo_mountain": ("unread_harbor", "pier_cargo_mountain"),
 }
 
 
