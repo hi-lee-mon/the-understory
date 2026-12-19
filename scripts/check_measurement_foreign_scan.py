@@ -38,7 +38,8 @@ def violations_in_text(text: str) -> list[str]:
         return ["evaluateForeignDiscoveryを抽出できません"]
     if ".sites().values()" in body:
         violations.append("evaluateForeignDiscoveryがforeign site全件scanへ戻っています")
-    if "foreignSitesNear(player.blockPosition(), 48.0D)" not in re.sub(r"\s+", "", body):
+    compact = re.sub(r"\s+", "", body)
+    if "foreignSitesNear(player.blockPosition(),48.0D)" not in compact:
         violations.append("evaluateForeignDiscoveryが48B近傍indexを使っていません")
     return violations
 
