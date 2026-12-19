@@ -6,6 +6,8 @@
 
 ## 対象
 
+- PR #433
+
 - Issue #432
 - `work/todo/xhigh_village_delivery_362.md`
 - `work/todo/xhigh_design_delegation.md`
