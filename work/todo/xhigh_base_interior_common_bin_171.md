@@ -54,6 +54,7 @@ Issue #171は、月見の小屋の内装発見と共同箱/共同捨て場UIを1
    - `docs/52_lore_fragments.md` TX-01-F08a/F08b・TX-01-FLV01・絵本頁/草稿群の行
    - `docs/16_structures_dungeons.md` §3.1・§3.4（村・共同ゴミ箱/共同の捨て場）
    - `docs/45_nonverbal_guidance/03_environmental_storytelling.md`（Issue #171本文の `03_environmental_story.md` は存在しない。正しい正本はこちら）
+   - `docs/14_items_crafting.md` §1.1・§3（拾得図鑑・宝物/由来の扱い）
    - `docs/23_discard_grammar.md` §5.1・§7・§9（帰還、返礼経路、共同箱のmultiplayer帰属）
    - `docs/32_system_specs.md` §2.2・§6（帰れない状態を作らない、multiplayer層）
    - `docs/38_numeric_tables/02_gear_devices.md` N-DEV-007
@@ -72,10 +73,15 @@ Issue #171は、月見の小屋の内装発見と共同箱/共同捨て場UIを1
    - `mod/src/main/resources/data/understory/understory_content/placements/chapter01/moon_forest/newest_letter.json`
    - `mod/src/main/java/com/understory/salvage/SalvageObjectEntity.java`
    - `mod/src/main/java/com/understory/salvage/SalvagePickupService.java`
+   - `mod/src/main/java/com/understory/salvage/ContentPlacementService.java`
+   - `mod/src/main/java/com/understory/salvage/ContentPlacementData.java`
+   - `mod/src/main/java/com/understory/persistence/PersistentEntityLifecycleService.java`
    - `mod/src/main/java/com/understory/village/MoonForestStructureBuilder.java`
    - `mod/src/main/java/com/understory/trashbin/VillageCommonBinBlock.java`
    - `mod/src/main/java/com/understory/village/VillageCommonDiscardService.java`
    - `mod/src/main/java/com/understory/village/VillageCommonDiscardData.java`
+   - `mod/src/main/java/com/understory/village/VillageContentService.java`
+   - `mod/src/main/java/com/understory/village/TemplateStructureBuilder.java`
    - `mod/src/main/resources/data/understory/understory_content/structure_templates/common_bin_shelter.json`
    - `mod/src/main/resources/data/understory/understory_content/structure_templates/common_discard_site.json`
    - `mod/src/main/java/com/understory/verify/Vs23MoonForestVerification.java`
