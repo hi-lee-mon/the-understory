@@ -104,7 +104,7 @@ def static_check(root: Path = ROOT) -> list[str]:
 
 
 def zip_text(archive: zipfile.ZipFile, name: str) -> str:
-    return archive.read(name).decode("utf-8")
+    return archive.read(name).decode("utf-8", errors="replace")
 
 
 def inspect_built_jar(
@@ -184,7 +184,7 @@ def inspect_built_jar(
                     with zipfile.ZipFile(io.BytesIO(nested_bytes)) as nested:
                         if "GECKOLIB_LICENSE" not in nested.namelist():
                             violations.append("GeckoLib jar内にGECKOLIB_LICENSEがありません")
-                        elif "MIT License" not in nested.read("GECKOLIB_LICENSE").decode("utf-8"):
+                        elif "MIT License" not in nested.read("GECKOLIB_LICENSE").decode("utf-8", errors="replace"):
                             violations.append("GECKOLIB_LICENSEがMIT Licenseを含んでいません")
                 except zipfile.BadZipFile:
                     violations.append("GeckoLib jarを開けません")
