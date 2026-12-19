@@ -63,8 +63,8 @@ python3 scripts/check_xhigh_design_todos.py check: PASS（3 todo）
 python3 scripts/check_xhigh_design_todos.py selftest: PASS
 python3 scripts/check_review_checklist_sync.py check: PASS
 python3 scripts/check_review_checklist_sync.py selftest: PASS
-python3 scripts/handoff_graph.py generate/check/selftest: 後記
-scripts/run-verification-gate.sh fast: 後記
+python3 scripts/handoff_graph.py generate/check/selftest: PASS（73 nodes / 0 warnings）
+scripts/run-verification-gate.sh fast: PASS（x-high design todo catalog/selftestを含む）
 ```
 
 runtime game logic・save schema・content registryを変更しないため、全件通常/再起動回帰は不要と判断する。
