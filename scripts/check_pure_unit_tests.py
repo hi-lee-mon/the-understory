@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""mod/src/test がserver起動なしの純粋ロジック層に留まることを静的に確認する。"""
+
+from __future__ import annotations
+
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TEST_ROOT = ROOT / "mod" / "src" / "test" / "java"
+
+FORBIDDEN_PATTERNS = {
+    "net.minecraft.server": "MinecraftServer/ServerLevel/Bootstrapなどserver層への依存",
+    "net.minecraft.client": "client bootstrap/renderingへの依存",
+    "com.understory.verify": "実機検証ハーネスへの依存",
+    "NeoForge.EVENT_BUS": "NeoForge event busへの登録",
+    "GameTest": "GameTest/server起動を伴う検証",
+    "SharedConstants": "Minecraft bootstrap前提の共有定数初期化",
+}
+
+IMPORT_RE = re.compile(r"^\s*import\s+(?:static\s+)?([\w.]+)", re.MULTILINE)
+BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
+LINE_COMMENT_RE = re.compile(r"//.*")
+
+
+def strip_comments(source: str) -> str:
+    source = BLOCK_COMMENT_RE.sub("", source)
+    return LINE_COMMENT_RE.sub("", source)
+
+
+def violations_in_source(source: str, path: Path) -> list[str]:
+    stripped = strip_comments(source)
+    violations: list[str] = []
+    for token, reason in FORBIDDEN_PATTERNS.items():
+        if token in stripped:
+            violations.append(f"{path}: `{token}` は純粋ロジックtest層で禁止（{reason}）")
+    for match in IMPORT_RE.finditer(stripped):
+        imported = match.group(1)
+        if imported.startswith(("net.minecraft.server", "net.minecraft.client", "com.understory.verify")):
+            violations.append(f"{path}: import `{imported}` はserver/client/実機検証側へ寄りすぎている")
+    return violations
+
+
+def scan(root: Path) -> list[str]:
+    if not root.is_dir():
+        return []
+    violations: list[str] = []
+    for path in sorted(root.rglob("*.java")):
+        violations.extend(violations_in_source(path.read_text(encoding="utf-8"), path))
+    return violations
+
+
+def check() -> int:
+    violations = scan(TEST_ROOT)
+    if violations:
+        print("pure unit test boundary FAILED", file=sys.stderr)
+        for violation in violations:
+            print(violation, file=sys.stderr)
+        print("server/client/event busが必要な検証は mod/src/test へ置かず、既存のVS検証か別層へ分けてください", file=sys.stderr)
+        return 1
+    count = len(list(TEST_ROOT.rglob("*.java"))) if TEST_ROOT.is_dir() else 0
+    print(f"pure unit test boundary OK: {count} test files")
+    return 0
+
+
+def selftest() -> int:
+    bad_source = "import net.minecraft.server.MinecraftServer;\nclass BadTest { MinecraftServer server; }\n"
+    good_source = "import net.minecraft.nbt.CompoundTag;\nclass GoodTest { CompoundTag tag; }\n"
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        bad = root / "BadTest.java"
+        good = root / "GoodTest.java"
+        bad.write_text(bad_source, encoding="utf-8")
+        good.write_text(good_source, encoding="utf-8")
+        violations = scan(root)
+        if not any("BadTest.java" in violation for violation in violations):
+            print("selftest failed: bad fixture was not rejected", file=sys.stderr)
+            return 1
+        if any("GoodTest.java" in violation for violation in violations):
+            print("selftest failed: good fixture was rejected", file=sys.stderr)
+            return 1
+    print("pure unit test boundary selftest passed")
+    return 0
+
+
+def main() -> int:
+    mode = sys.argv[1] if len(sys.argv) > 1 else "check"
+    if mode == "check":
+        return check()
+    if mode == "selftest":
+        return selftest()
+    print("usage: check_pure_unit_tests.py [check|selftest]", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

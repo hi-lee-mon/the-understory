@@ -1,15 +1,17 @@
 package com.understory.save;
 
-import com.understory.TheUnderstory;
+import com.mojang.logging.LogUtils;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntTag;
 import net.minecraft.nbt.Tag;
+import org.slf4j.Logger;
 
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** 保存schema_versionの欠損・不正・未来版を一貫して扱う小さな共通部品。 */
 public final class SaveSchemaSupport {
+    private static final Logger LOGGER = LogUtils.getLogger();
     public static final int UNVERSIONED_SCHEMA_VERSION = 1;
     private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
 
@@ -33,14 +35,14 @@ public final class SaveSchemaSupport {
             int stored = intTag.getAsInt();
             if (stored >= 1) {
                 if (stored > currentVersion && WARNED.add(owner + ":future")) {
-                    TheUnderstory.LOGGER.warn("{} schema_version {} is newer than supported {}. Preserving the version and reading known v{} fields only.",
+                    LOGGER.warn("{} schema_version {} is newer than supported {}. Preserving the version and reading known v{} fields only.",
                             owner, stored, currentVersion, currentVersion);
                 }
                 return new VersionRead(Math.min(stored, currentVersion), stored, false);
             }
         }
         if (WARNED.add(owner + ":malformed")) {
-            TheUnderstory.LOGGER.warn("{} schema_version is malformed ({}). Treating it as unversioned v{} data and repairing it on the next save.",
+            LOGGER.warn("{} schema_version is malformed ({}). Treating it as unversioned v{} data and repairing it on the next save.",
                     owner, raw, UNVERSIONED_SCHEMA_VERSION);
         }
         return new VersionRead(UNVERSIONED_SCHEMA_VERSION, UNVERSIONED_SCHEMA_VERSION, true);
