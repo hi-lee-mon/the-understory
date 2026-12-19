@@ -56,6 +56,7 @@ Maven Central からの取得が一時的に rate limit されることがある
 - Gradle wrapper は CI の wrapper validation で検証する。手動で wrapper jar が差し替わった PR は通常依存更新より慎重に見る。
 - 上流推移的依存の既知脆弱性は、NeoForge/Minecraft の修正版が出たら優先して追従する。MOD 側で無理に強制版へ上げない。
 - 公開jarの命名・mod metadata・`LICENSE`/`LICENSES-AUDIO.md`/`THIRD_PARTY_NOTICES.md` 同梱は `scripts/check_release_package.py` で検査する。standard gateではbuild済みjarを開き、font OFLとjarJar同梱GeckoLib licenseまで確認する。
+- 公開jarから `com/understory/verify/**` と `placements_test`/`chapters_test`/`lore_pages_test` を除外する。除外は `scripts/check_release_package.py verify-built-jar` が検査し、standard gateの `scripts/check-production-jar-startup.sh` がdev classes/resourcesをclasspathから外してbuilt jarだけをmod folderへ使い、`understory.debugCommands=true` とVERIFY propertyを付けてもtest contentが有効化されず起動できることを確認する。
 
 ## 4. 残存リスクと今後
 

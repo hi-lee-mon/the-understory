@@ -2,8 +2,9 @@
 """公開jarの命名・metadata・権利表記を検査する。
 
 fast gateではrepo上の静的な設定を見る。standard gateではbuild済みjarを開き、
-実際の配布物へLICENSE・権利台帳・第三者表記が入ったことを確認する。
-verify/measurementクラスの配布分離は別工程であり、このscriptでは判断しない。
+実際の配布物へLICENSE・権利台帳・第三者表記が入り、検証harnessと検証専用
+contentが入っていないことを確認する。measurementクラスの配布分離は別工程であり、
+このscriptでは判断しない。
 """
 
 from __future__ import annotations
@@ -24,6 +25,13 @@ VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
 ARCHIVES_NAME_SNIPPET = 'archivesName = "${mod_id}-${minecraft_version}"'
 REQUIRED_ROOT_ENTRIES = ("LICENSE", "LICENSES-AUDIO.md", "THIRD_PARTY_NOTICES.md")
 GECKOLIB_JAR_RE = re.compile(r"^META-INF/jarjar/geckolib-neoforge-1\.21\.1-.+\.jar$")
+VERIFICATION_EXCLUDED_PATHS = (
+    "com/understory/verify/",
+    "data/understory/understory_content/placements_test/",
+    "data/understory/understory_content/chapters_test/",
+    "data/understory/understory_content/lore_pages_test/",
+)
+VERIFICATION_EXCLUDE_SNIPPETS = tuple(f"exclude '{path}**'" for path in VERIFICATION_EXCLUDED_PATHS)
 FIXTURE_LICENSE = "MIT License\nCopyright (c) 2026 hi-lee-mon\nTHIRD_PARTY_NOTICES.md\nLICENSES-AUDIO.md\n"
 
 
@@ -63,8 +71,13 @@ def static_check(root: Path = ROOT) -> list[str]:
     build_gradle_path = root / BUILD_GRADLE
     if not build_gradle_path.is_file():
         violations.append(f"{BUILD_GRADLE}がありません")
-    elif ARCHIVES_NAME_SNIPPET not in read_text(build_gradle_path):
-        violations.append("jar名がunderstory-{mc_version}-{mod_version}形式へなっていません")
+    else:
+        build_gradle = read_text(build_gradle_path)
+        if ARCHIVES_NAME_SNIPPET not in build_gradle:
+            violations.append("jar名がunderstory-{mc_version}-{mod_version}形式へなっていません")
+        for snippet in VERIFICATION_EXCLUDE_SNIPPETS:
+            if snippet not in build_gradle:
+                violations.append(f"公開jarの検証harness除外設定がありません: {snippet}")
 
     mods_template_path = root / MODS_TEMPLATE
     if not mods_template_path.is_file():
@@ -171,6 +184,11 @@ def inspect_built_jar(
                 if "Copyright 2016 The Rounded M+ Project Authors" not in ofl or "SIL OPEN FONT LICENSE" not in ofl:
                     violations.append("font OFL本文の内容が不正です")
 
+            for forbidden in VERIFICATION_EXCLUDED_PATHS:
+                matched = sorted(name for name in entries if name.startswith(forbidden))
+                if matched:
+                    violations.append(f"jarへ検証harness/test resourceが残っています: {forbidden} ({len(matched)}件)")
+
             geckolib_entries = sorted(name for name in entries if GECKOLIB_JAR_RE.fullmatch(name))
             if len(geckolib_entries) != 1:
                 violations.append(f"jarJar同梱GeckoLib jarが1件ではありません: {geckolib_entries}")
@@ -221,7 +239,16 @@ def geckolib_fixture_bytes(include_license: bool = True) -> bytes:
     return buffer.getvalue()
 
 
-def write_fixture_jar(path: Path, mod_version: str = "0.2.0", *, remove: set[str] | None = None, spike: bool = False, gecko_license: bool = True) -> None:
+def write_fixture_jar(
+    path: Path,
+    mod_version: str = "0.2.0",
+    *,
+    remove: set[str] | None = None,
+    spike: bool = False,
+    gecko_license: bool = True,
+    include_verification_class: bool = False,
+    test_resource_path: str | None = None,
+) -> None:
     remove = remove or set()
     description = "Phase 1 技術検証スパイク。" if spike else "棄てられたものの国を舞台にする次元MOD。"
     entries = {
@@ -239,13 +266,20 @@ def write_fixture_jar(path: Path, mod_version: str = "0.2.0", *, remove: set[str
         for name, text in entries.items():
             archive.writestr(name, text)
         archive.writestr("META-INF/jarjar/geckolib-neoforge-1.21.1-4.9.6.jar", geckolib_fixture_bytes(gecko_license))
+        if include_verification_class:
+            archive.writestr("com/understory/verify/VerificationChecker.class", b"fixture")
+        if test_resource_path is not None:
+            archive.writestr(test_resource_path, "{}\n")
 
 
 def write_static_fixture(root: Path, *, omit_license: bool = False) -> None:
     (root / "mod/src/main/templates/META-INF").mkdir(parents=True, exist_ok=True)
     (root / "mod").mkdir(exist_ok=True)
     (root / GRADLE_PROPERTIES).write_text("mod_version=0.2.0\nmod_license=MIT\ngeckolib_version=4.9.6\n", encoding="utf-8")
-    (root / BUILD_GRADLE).write_text(ARCHIVES_NAME_SNIPPET + "\n", encoding="utf-8")
+    (root / BUILD_GRADLE).write_text(
+        ARCHIVES_NAME_SNIPPET + "\n" + "\n".join(VERIFICATION_EXCLUDE_SNIPPETS) + "\n",
+        encoding="utf-8",
+    )
     (root / MODS_TEMPLATE).write_text("description='''\n棄てられたものの国を舞台にする次元MOD。\n'''\n", encoding="utf-8")
     if not omit_license:
         (root / "LICENSE").write_text(FIXTURE_LICENSE, encoding="utf-8")
@@ -262,6 +296,15 @@ def expect_failed(name: str, violations: list[str], failures: list[str], expecte
 
 def selftest() -> int:
     failures: list[str] = []
+    expected_verification_paths = (
+        "com/understory/verify/",
+        "data/understory/understory_content/placements_test/",
+        "data/understory/understory_content/chapters_test/",
+        "data/understory/understory_content/lore_pages_test/",
+    )
+    if VERIFICATION_EXCLUDED_PATHS != expected_verification_paths:
+        failures.append(f"検証harness除外path正本がcanonicalとずれています: {VERIFICATION_EXCLUDED_PATHS}")
+
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         write_static_fixture(root)
@@ -289,6 +332,12 @@ def selftest() -> int:
 
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
+        write_static_fixture(root)
+        (root / BUILD_GRADLE).write_text(ARCHIVES_NAME_SNIPPET + "\n", encoding="utf-8")
+        expect_failed("検証harness除外設定なしstatic fixture", static_check(root), failures, "検証harness除外設定")
+
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
         libs = root / LIBS_DIR
         write_fixture_jar(libs / "understory-1.21.1-0.2.0.jar")
         (root / "mod").mkdir(parents=True, exist_ok=True)
@@ -310,6 +359,16 @@ def selftest() -> int:
         write_fixture_jar(libs / "understory-1.21.1-0.2.0.jar", gecko_license=False)
         expect_failed("GeckoLib licenseなしfixture", verify_built_jar(root), failures, "GECKOLIB_LICENSE")
 
+        write_fixture_jar(libs / "understory-1.21.1-0.2.0.jar", include_verification_class=True)
+        expect_failed("検証class混入fixture", verify_built_jar(root), failures, "com/understory/verify/")
+
+        for forbidden_resource in VERIFICATION_EXCLUDED_PATHS[1:]:
+            write_fixture_jar(
+                libs / "understory-1.21.1-0.2.0.jar",
+                test_resource_path=forbidden_resource + "fixture.json",
+            )
+            expect_failed(f"test resource混入fixture {forbidden_resource}", verify_built_jar(root), failures, forbidden_resource)
+
         write_fixture_jar(libs / "understory-1.21.1-0.2.0.jar")
         (root / GRADLE_PROPERTIES).write_text("mod_version=0.2.0\nmod_license=MIT\nminecraft_version=1.21.1\ngeckolib_version=9.9.9\n", encoding="utf-8")
         expect_failed("GeckoLib版ずれfixture", verify_built_jar(root), failures, "jarJar同梱GeckoLib版")
@@ -328,7 +387,7 @@ def selftest() -> int:
         for failure in failures:
             print(f"release package selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("release package selftest PASS: valid fixture passes; static/jar naming/license/license-reference/spike/GeckoLib/version/byte-diff/multi-jar fixtures fail")
+    print("release package selftest PASS: valid fixture passes; static/jar naming/license/license-reference/spike/GeckoLib/version/byte-diff/multi-jar/verification-payload fixtures fail")
     return 0
 
 

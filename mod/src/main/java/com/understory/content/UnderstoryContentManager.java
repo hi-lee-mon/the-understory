@@ -236,7 +236,7 @@ public final class UnderstoryContentManager {
             // 検証loreは選択suiteのtest/<suite>/以下だけを畳み込む。章ownedの検証断片で
             // 未来の章コンテンツを模し、本番・他suiteの検証へは混入しない。
             Map<ResourceLocation, JsonElement> testLoreRaw = prepared.raw().getOrDefault("lore_pages_test", Map.of());
-            String suitePrefix = TestPlacementActivation.selectedSuite()
+            String suitePrefix = TestPlacementActivation.activeSuite()
                     .map(suite -> "test/" + suite + "/")
                     .orElse("test/~nosuite~");
             Map<ResourceLocation, JsonElement> activeTestLore = new java.util.HashMap<>();
@@ -273,7 +273,7 @@ public final class UnderstoryContentManager {
             int testChapterOverrides = 0;
             if (!testChapterRaw.isEmpty()) {
                 Map<ResourceLocation, ChapterDefinition> testChapters = decode(testChapterRaw, ChapterDefinition.CODEC);
-                java.util.Optional<String> selectedSuite = TestPlacementActivation.selectedSuite();
+                java.util.Optional<String> selectedSuite = TestPlacementActivation.activeSuite();
                 for (Map.Entry<ResourceLocation, ChapterDefinition> override : testChapters.entrySet()) {
                     ChapterDefinition production = chapters.get(override.getKey());
                     if (production == null) {
@@ -335,7 +335,7 @@ public final class UnderstoryContentManager {
                     testChapterOverrides);
             TheUnderstory.LOGGER.info("[UnderstoryContent] structureTemplates={} testPlacements={} testPlacementSuite={}",
                     loaded.structureTemplates().size(), testPlacementRaw.size(),
-                    TestPlacementActivation.selectedSuite().orElse("none"));
+                    TestPlacementActivation.activeSuite().orElse("none"));
         }
 
 
