@@ -116,7 +116,7 @@ def run_check() -> int:
         for violation in violations:
             print(f"- {violation}", file=sys.stderr)
         return 1
-    print(f"x-high design todo check passed: {len(disk_paths)} todo(s)")
+    print(f"x-high design todo check passed: {len(disk_paths - {'work/todo/xhigh_design_delegation.md'})} todo(s)")
     return 0
 
 
@@ -178,12 +178,22 @@ def run_selftest() -> int:
     complete_without_evidence = VALID_TODO.replace("INCOMPLETE", "COMPLETE").replace(
         "XHIGH_DESIGN_COMPLETED_AT:", "XHIGH_DESIGN_COMPLETED_AT: 2026-01-01"
     )
+    complete_without_date = VALID_TODO.replace("INCOMPLETE", "COMPLETE").replace(
+        "XHIGH_DESIGN_EVIDENCE:", "XHIGH_DESIGN_EVIDENCE: issue-comment"
+    )
     failures.extend(expect_case(
         "complete without evidence",
         VALID_INDEX,
         {path: complete_without_evidence},
         paths,
         "証拠が空です",
+    ))
+    failures.extend(expect_case(
+        "complete without completed date",
+        VALID_INDEX,
+        {path: complete_without_date},
+        paths,
+        "完了日が空です",
     ))
     failures.extend(expect_case(
         "missing stop gate",
