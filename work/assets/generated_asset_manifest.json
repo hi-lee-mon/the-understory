@@ -8,6 +8,7 @@
       "kind": "audio",
       "license": "project-original-generated",
       "provenance": "procedural-generation-no-external-assets",
+      "author": "the-understory-project",
       "rights_note": "プロジェクト内の音生成scriptによる自作音源。外部sample・外部素材は使わない。",
       "outputs": [
         "sounds/ambient/beat_bed.ogg",
@@ -69,6 +70,7 @@
       "kind": "entity",
       "license": "project-original-generated",
       "provenance": "procedural-generation-no-external-assets",
+      "author": "the-understory-project",
       "rights_note": "プロジェクト内のtexture生成scriptによる自作asset。外部素材は使わない。",
       "outputs": [
         "geo/entity/molder_mass.geo.json",
@@ -87,6 +89,7 @@
       "kind": "item",
       "license": "project-original-generated",
       "provenance": "procedural-generation-no-external-assets",
+      "author": "the-understory-project",
       "rights_note": "プロジェクト内のtexture生成scriptによる自作asset。外部素材は使わない。",
       "outputs": [
         "textures/item/scratched_record_harvest.png"
@@ -98,6 +101,7 @@
       "kind": "ui",
       "license": "project-original-generated",
       "provenance": "procedural-generation-no-external-assets",
+      "author": "the-understory-project",
       "rights_note": "プロジェクト内のUI生成scriptによる自作asset。外部素材は使わない。",
       "outputs": [
         "textures/gui/container/naming_stand.png",
@@ -110,6 +114,7 @@
       "kind": "compass",
       "license": "project-original-generated",
       "provenance": "procedural-generation-no-external-assets",
+      "author": "the-understory-project",
       "rights_note": "プロジェクト内のcompass生成scriptによる自作asset。vanilla textureは複製しない。",
       "outputs": [
         "models/item/affinity_compass.json",
