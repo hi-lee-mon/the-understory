@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""レビューchecklistの更新記録IDがcheckbox本文へ揃っているか検査する。"""
+"""レビューchecklistのcheckbox本文と更新記録IDが相互に揃っているか検査する。"""
 
 from __future__ import annotations
 
@@ -12,11 +12,14 @@ from review_checklist_ids import (
     UPDATE_HEADING,
     checklist_body_items,
     item_sort_key,
+    malformed_ranges_in_text,
     update_record_ids,
     update_record_rows,
 )
 
 SYNC_PREFIXES = "CDEU"
+ALLOWED_RECORD_ONLY_IDS = frozenset()
+ALLOWED_BODY_ONLY_IDS = frozenset()
 
 
 def check_text(text: str) -> list[str]:
@@ -29,25 +32,47 @@ def check_text(text: str) -> list[str]:
 
     if not any(line.strip() == UPDATE_HEADING for line in text.splitlines()):
         violations.append("更新記録sectionがありません")
-    elif not rows:
+        return violations
+    if not rows:
         violations.append("更新記録表がありません")
+        return violations
 
     for item_id, count in sorted(Counter(body_ids).items(), key=lambda pair: item_sort_key(pair[0])):
         if count > 1:
-            violations.append(f"{item_id}: checkbox本文へ重複してあります")
+            violations.append(f"{item_id}: checkbox本文で重複しています")
 
     for row in rows:
         if row.column_count != 3:
             violations.append(f"{row.line_number}行目: 更新記録の列数が3ではありません")
         if not row.ids:
             violations.append(f"{row.line_number}行目: 更新記録の項目名からIDを読めません")
+        for problem in malformed_ranges_in_text(row.first_cell):
+            violations.append(f"{row.line_number}行目: {problem}")
 
+    record_ids = update_record_ids(rows, SYNC_PREFIXES)
     missing = sorted(
-        (item_id for item_id in update_record_ids(rows, SYNC_PREFIXES) if item_id not in body_id_set),
+        (
+            item_id
+            for item_id in record_ids
+            if item_id not in body_id_set and item_id not in ALLOWED_RECORD_ONLY_IDS
+        ),
         key=item_sort_key,
     )
     for item_id in missing:
-        violations.append(f"{item_id}: 更新記録にありますがcheckbox本文へありません")
+        violations.append(f"{item_id}: 更新記録にありますがcheckbox本文にありません")
+
+    body_only = sorted(
+        (
+            item_id
+            for item_id in body_id_set
+            if item_id[0] in SYNC_PREFIXES
+            and item_id not in record_ids
+            and item_id not in ALLOWED_BODY_ONLY_IDS
+        ),
+        key=item_sort_key,
+    )
+    for item_id in body_only:
+        violations.append(f"{item_id}: checkbox本文にありますが更新記録にありません")
     return violations
 
 
@@ -119,17 +144,41 @@ def run_selftest() -> int:
     ).replace("- [ ] **D3 三件目はあるか**：x\n", "")
     failures.extend(expect_case("combined missing id", combined, "D3"))
 
+    mixed_row = BASE_CHECKLIST.replace(
+        "- [ ] **D1 基盤はあるか**：x\n",
+        "- [ ] **C1 複合一件目**：x\n- [ ] **C2 複合二件目**：x\n- [ ] **D1 基盤はあるか**：x\n",
+    ).replace(
+        "| D2〜D4 範囲 | origin | 2026-01-01 |",
+        "| D2〜D3・C1/C2、D4 複合 | origin | 2026-01-01 |",
+    ).replace("- [ ] **C2 複合二件目**：x\n", "")
+    failures.extend(expect_case("mixed range slash comma row", mixed_row, "C2"))
+
+    cross_prefix_range = BASE_CHECKLIST.replace(
+        "- [ ] **D4 四件目はあるか**：x\n",
+        "- [ ] **D4 四件目はあるか**：x\n- [ ] **E3 端点だけの項目**：x\n",
+    ).replace(
+        "| D2〜D4 範囲 | origin | 2026-01-01 |",
+        "| D2〜D4 範囲 | origin | 2026-01-01 |\n| D2〜E3 不正な範囲 | origin | 2026-01-01 |",
+    )
+    failures.extend(expect_case("cross-prefix range", cross_prefix_range, "prefix"))
+
+    descending_range = BASE_CHECKLIST.replace(
+        "| D2〜D4 範囲 | origin | 2026-01-01 |",
+        "| D2〜D4 範囲 | origin | 2026-01-01 |\n| D3〜D2 逆順の範囲 | origin | 2026-01-01 |",
+    )
+    failures.extend(expect_case("descending range", descending_range, "開始が終了より大きい"))
+
     ui_missing = BASE_CHECKLIST.replace(
-        "| D1 基盤 | origin | 2026-01-01 |",
-        "| U1 UI本文欠落 | origin | 2026-01-01 |",
+        "| D2〜D4 範囲 | origin | 2026-01-01 |",
+        "| D2〜D4 範囲 | origin | 2026-01-01 |\n| U1 UI本文欠落 | origin | 2026-01-01 |",
     )
     failures.extend(expect_case("UI missing id", ui_missing, "U1"))
 
     reverse_only = BASE_CHECKLIST.replace(
         "- [ ] **D4 四件目はあるか**：x\n",
-        "- [ ] **D4 四件目はあるか**：x\n- [ ] **D9 本文だけの歴史項目**：x\n",
+        "- [ ] **D4 四件目はあるか**：x\n- [ ] **D9 本文だけの項目**：x\n",
     )
-    failures.extend(expect_case("body-only historical item is allowed", reverse_only, None))
+    failures.extend(expect_case("body-only item", reverse_only, "D9"))
 
     escaped_pipe = BASE_CHECKLIST.replace(
         "| D1 基盤 | origin | 2026-01-01 |",
@@ -144,8 +193,8 @@ def run_selftest() -> int:
     failures.extend(expect_case("malformed update row", malformed, "列数"))
 
     no_id = BASE_CHECKLIST.replace(
-        "| D1 基盤 | origin | 2026-01-01 |",
-        "| 基盤 | origin | 2026-01-01 |",
+        "| D2〜D4 範囲 | origin | 2026-01-01 |",
+        "| D2〜D4 範囲 | origin | 2026-01-01 |\n| 基盤 | origin | 2026-01-01 |",
     )
     failures.extend(expect_case("row without id", no_id, "IDを読めません"))
 

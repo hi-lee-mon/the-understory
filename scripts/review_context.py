@@ -316,7 +316,7 @@ def selftest() -> int:
             failures.append(f"restored checklist item missing from extraction table: {expected}")
     manual_report = compact_report({"manual": ["D192", "D226", "D233"]})
     for expected in ("D192", "D226", "D233"):
-        if f"{expected} 防ぐべき型" not in manual_report:
+        if f"- {expected} " not in manual_report:
             failures.append(f"compact report does not expand restored item {expected}")
     if "(checklist本文を参照)" in manual_report:
         failures.append("compact report still marks restored representative items as missing")
@@ -326,7 +326,7 @@ def selftest() -> int:
         if expected not in verification_ids:
             failures.append(f"verification runner path does not select {expected}")
 
-    entity_ids = ids_for(["mod/src/main/java/com/understory/entity/ExampleEntity.java"])
+    entity_ids = ids_for(["mod/src/main/java/com/understory/nomi/NomiEntity.java"])
     for expected in ("D190", "D192", "D224", "D226"):
         if expected not in entity_ids:
             failures.append(f"entity path does not select {expected}")
@@ -340,12 +340,12 @@ def selftest() -> int:
     if "D223" not in compass_ids:
         failures.append("compass path does not select D223")
 
-    structure_ids = ids_for(["mod/src/main/resources/data/understory/structures/example.nbt"])
+    structure_ids = ids_for(["mod/src/main/resources/data/understory/structure/harbor/harbor_ship_bow.nbt"])
     for expected in ("D153", "D172", "D215"):
         if expected not in structure_ids:
             failures.append(f"structure path does not select {expected}")
 
-    measurement_ids = ids_for(["mod/src/main/java/com/understory/measurement/MeasurementEventCatalog.java"])
+    measurement_ids = ids_for(["mod/src/main/java/com/understory/measurement/MeasurementEvents.java"])
     for expected in ("D227", "D230"):
         if expected not in measurement_ids:
             failures.append(f"measurement path does not select {expected}")

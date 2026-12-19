@@ -12,7 +12,8 @@ CHECKLIST = ROOT / "work" / "scrum" / "review_checklist.md"
 
 ITEM_RE = re.compile(r"^- \[ \] \*\*([CDEU]\d+[a-z]?)\s*([^*]+)\*\*")
 ID_RE = re.compile(r"(?<![A-Za-z0-9])([CDEU]\d+[a-z]?)(?![A-Za-z0-9])")
-RANGE_RE = re.compile(r"(?<![A-Za-z0-9])([CDEU])(\d+)〜[CDEU]?(\d+)(?![A-Za-z0-9])")
+RANGE_RE = re.compile(r"(?<![A-Za-z0-9])([CDEU])(\d+)〜(?:\1)?(\d+)(?![A-Za-z0-9])")
+RANGE_LIKE_RE = re.compile(r"(?<![A-Za-z0-9])([CDEU])(\d+)〜([CDEU])?(\d+)(?![A-Za-z0-9])")
 UPDATE_HEADING = "## 更新記録"
 
 
@@ -51,6 +52,20 @@ def expand_ids_in_text(text: str) -> frozenset[str]:
         if start <= end:
             ids.update(f"{prefix}{number}" for number in range(start, end + 1))
     return frozenset(ids)
+
+
+def malformed_ranges_in_text(text: str) -> list[str]:
+    problems: list[str] = []
+    for match in RANGE_LIKE_RE.finditer(text):
+        prefix = match.group(1)
+        start = int(match.group(2))
+        end_prefix = match.group(3) or prefix
+        end = int(match.group(4))
+        if end_prefix != prefix:
+            problems.append(f"{match.group(0)}: 範囲のprefixが揃っていません")
+        elif start > end:
+            problems.append(f"{match.group(0)}: 範囲の開始が終了より大きいです")
+    return problems
 
 
 def checklist_body_items(text: str) -> list[BodyItem]:
