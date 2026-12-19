@@ -300,6 +300,7 @@
 - [ ] **D237 防ぐべき型：binary container正規化のchecksum算法取り違え**：Ogg/PNG/ZIPなどbinary containerをdeterministic化するとき、一般のzlib CRCや汎用hashをformat固有checksumと思い込み、readerでは読めるが仕様外のbytesをcommitする型。正規化はformat仕様のCRC実装が既存fileと一致することを確認し、decode/reader検証とbyte一致の両方を見るか（既出事例：#409実装レビューでOgg page CRCへzlib.crc32を使うprototypeの誤りを検出）
 - [ ] **D238 防ぐべき型：生成入力兼出力の自己再確認**：generatorが生成済みoutputをinputとして読むと、生成algorithmが退化してもproductionに残る正しい出力を写すだけで再生成一致へ合格しうる型。geo/modelのようにhand-authored部分を含むassetはsource inputを分離し、生成fieldを除いた正本から再生成するか（既出事例：#409実装レビューでgeo JSONとedge_compass.jsonが入力兼出力だった）
 - [ ] **D239 防ぐべき型：byte再現性のtoolchain浮動**：`ubuntu-latest`や未pinのsystem encoder/pip依存へ任せると、同じsourceでもCI/localで生成byteが変わる型。byte一致を要求する生成物はOS/encoder/Python packageのversionとhashをpinし、不一致は再生成前にfailするか（既出事例：#409実装レビューでCIへffmpeg/numpy/scipy/Pillowの用意がなかった）
+- [ ] **D240 防ぐべき型：if経由checkerでの失敗status掩蔽**：fast gateのcheckerを`if "$@"`で呼ぶとset -eが効かず、途中の`git diff --check`失敗後も後続if文のstatusで0を返しうる型。checkerは`failed=0; cmd || failed=1`で集約し、最後に`[ "$failed" -eq 0 ]`を返すか。positive/negative fixtureでfail伝播を確認する（既出事例：#419実装レビューでgit whitespace checkerがCRLF対応後も行末空白を通すことを検出）
 
 ## E. 受入れ条件の質
 
@@ -646,5 +647,6 @@
 | D237 binary container正規化のchecksum算法取り違え | #409実装レビューで検出した、Ogg/PNG/ZIPなどbinary containerのdeterministic化で一般のzlib CRCや汎用hashをformat固有checksumと思い込み、readerでは読めるが仕様外bytesをcommitしうる型。既存fileとのCRC一致・decode/reader検証・byte一致を確認する | 2026-12-19 |
 | D238 生成入力兼出力の自己再確認 | #409実装レビューで検出した、generatorが生成済みoutputをinputとして読むとalgorithm退化を再生成一致で検出できない型。geo/modelのhand-authored部分はsource inputを分離し、生成fieldを除いた正本から再生成する | 2026-12-19 |
 | D239 byte再現性のtoolchain浮動 | #409実装レビューで検出した、`ubuntu-latest`や未pinのsystem encoder/pip依存でCI/localの生成byteが変わりうる型。byte一致対象はOS/encoder/Python packageのversionとhashをpinし、不一致を再生成前にfailする | 2026-12-19 |
+| D240 if経由checkerでの失敗status掩蔽 | #419実装レビューで検出した、`if "$@"`経由ではset -eが効かずchecker途中の失敗が後続if文statusで0へ化ける型。`failed`集約と最終status返却へ直し、positive/negative fixtureでfail伝播を確認する | 2026-12-19 |
 | E43 static lintだけのruntime登録境界確認 | #415実装レビューで検出した、network payloadやlistener登録をsource lintだけで固定し、登録APIの意味・version・positive/negativeの実配線ずれを取りこぼす型。登録境界はruntime registryまたはmock connectionで登録有無とversionを観測する | 2026-12-19 |
 | E44 配布境界外catalogの無条件読込 | #415全件通常回帰で検出した、公開buildでreloadされないmeasurement catalogを無条件に読む検証が、意図した配布境界をfeature欠陥と誤認する型。runtime登録の有無とデータ内容を分け、negativeでは未読込・positiveでは内容を確認する | 2026-12-19 |
