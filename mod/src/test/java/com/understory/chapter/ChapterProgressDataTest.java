@@ -32,6 +32,7 @@ class ChapterProgressDataTest {
         ChapterProgressData data = ChapterProgressData.load(root, null);
 
         assertEquals(ChapterProgressData.CURRENT_SCHEMA_VERSION, data.schemaVersion());
+        assertTrue(data.isDirty());
         assertTrue(data.unknownFields().has("future_root_key"));
         ChapterProgressData.ChapterRecord record = data.existingChapter(ChapterProgressData.CHAPTER01_CANONICAL);
         assertNotNull(record);
