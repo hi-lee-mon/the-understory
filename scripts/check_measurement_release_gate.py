@@ -170,9 +170,14 @@ def validate_registration_guards(errors: list[str]) -> None:
     except Exception as exc:
         errors.append(f"UnderstoryNetwork.javaを読めません: {exc}")
         network = ""
-    network_guard = "if (com.understory.MeasurementRuntime.measurementCollectionAvailable()) {"
-    if network_guard not in network or "registerMeasurementPayloads(registrar);" not in network:
+    network_guard = "if (com.understory.MeasurementRuntime.measurementCollectionAvailable())"
+    if network_guard + " {" not in network or "registerMeasurementPayloads(registrar);" not in network:
         errors.append("measurement payload登録guardがありません")
+    masked_network_calls, network_guard_count = mask_guarded_if_blocks(network, network_guard)
+    if network_guard_count != 1:
+        errors.append(f"measurement payload登録guard数が不正です: {network_guard_count}")
+    if "registerMeasurementPayloads(registrar);" in masked_network_calls:
+        errors.append("measurement payload登録呼び出しがguard外にあります")
     if "CloseBookPayload.TYPE" in network and network_guard in network:
         if network.index("CloseBookPayload.TYPE") > network.index(network_guard):
             errors.append("measurement payload guardがbaseline payload登録を巻き込んでいます")
@@ -395,6 +400,16 @@ def selftest() -> int:
         broken = originals[network_rel].replace(network_guard, "", 1)
         (copied / network_rel).write_text(broken, encoding="utf-8")
         if not expect_guard_failure("unguarded measurement payload", "measurement payload登録guard"):
+            return 1
+        restore_sources()
+
+        broken = originals[network_rel].replace(
+            "            registerMeasurementPayloads(registrar);\n        }",
+            "        }\n        registerMeasurementPayloads(registrar);",
+            1,
+        )
+        (copied / network_rel).write_text(broken, encoding="utf-8")
+        if not expect_guard_failure("measurement payload call outside guard", "guard外"):
             return 1
         restore_sources()
 

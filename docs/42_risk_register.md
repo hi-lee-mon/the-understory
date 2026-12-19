@@ -911,7 +911,7 @@ Issue #7 の完了条件は「docs/42_risk_register.md 作成」。Issue 熟考�
 - **発生時対処**：流出・破綻が発生した場合は対象データを即時削除・除外し、影響範囲（分母汚染・参加者への連絡要否）を制作者が判定票に記録。募集基盤への影響が残る場合は R-21 と連動して縮退案をユーザー提示へ送る。実施主体＝制作者、記録先＝同意管理記録＋本行＋Issue #6 コメント。
 - **残存リスク**：S2×P1＝2（緑帯）——運用の定着で発生確率は下がるが、人為ミスの残存は受容する
 - **状態**：watching
-- **接続先**：docs/41 §2.6/§7.7・41-U1-Q8・41-U1-Q9・41-U1-Q11・41-U3-Q2・R-38・R-21
+- **接続先**：docs/41 §2.6/§7.7・41-U1-Q8・41-U1-Q9・41-U1-Q11・41-U3-Q2・R-38・R-21・R-62
 - **出典**：docs/41 §2.6・41-U1-Q8/41-U1-Q9/41-U1-Q11・41-U3-Q2
 
 #### R-29 コミュニティ：誹謗・パクリ疑惑（追加）
@@ -1356,6 +1356,26 @@ Issue #7 の完了条件は「docs/42_risk_register.md 作成」。Issue 熟考�
 - **出典**：Issue #400 完了時走査（docs/42 §3.2 経路①/②——C2-09で正式boss曲を章横断基盤へ送り、手続き生成theme02と暫定無音寄りboss戦を採用した際の残存）
 
 
+#### R-62 公開build同梱のmeasurement実装がguard退化で無同意計測へ戻る（追加・法務——Issue #415受入）
+
+- **分類**：法務・IP・リスク
+- **リスク記述（if/then）**：現行アルファ期はmeasurement実装classを公開jarへ残す hardened inclusion を採る——**if** listener/network/client登録guard・build marker・将来のhook変更が退化し、公開buildで計測経路が登録・発火したら、**then** 明示同意のない公開環境で行動ログ収集・client echo・measurement payload公開が起き、参加者保護と配布物の信頼を損なう。**なぜ負か**：measurementはplaytest参加者の同意運用を前提にした観測基盤であり、公開プレイヤーへ無同意で出るとR-28の個人情報・同意管理へ直結する。
+- **深刻度**：S3（工数 S3——公開物差替え・告知・データ削除判断が必要になりうる・面白さ S1——作品内容へは直接触れない）
+- **発生確率**：P1——guardはbuild marker・class存在・source lint・VS-39 matrixで固定され、公開buildでは登録されない。ただしclass同梱は残る
+- **現在スコア**：3（緑帯）
+- **早期警戒指標（発火トリガー）**：
+  ① `scripts/check_measurement_release_gate.py` のguard static検査または悪例selftestがfail（観測源＝fast/standard gate・CI）。
+  ② VS-39 negative matrixでmeasurement payload登録有無が `measurementCollectionAvailable()` とずれる、またはactive/command/出力が出る（観測源＝measurement matrix実行）。
+  ③ 公開jarで `measurement active` ログ、measurement出力jsonl、measurement payload登録を検出（観測源＝公開直前G-3確認・production jar smokeの拡張）。
+  ④ production gameplay hook抽象化や `PlayerMeasurementState` 保存migrationの設計変更で、public buildからmeasurement classを外す前に直接参照が壊れる（観測源＝該当Issueのレビュー）。
+- **緩和設計**：予防＝Issue #415の hardened inclusion。公開buildではmeasurement listener/network/client経路を登録せず、既存3段gate（config/property/build marker）に加えて登録面でも公開buildを閉じる。`MeasurementRuntime` を判定の単一正本とし、release gate lintがguard除去・guard外呼出し・順序変更・baseline payload巻き込みを拒否する。発火時＝公開を止め、該当buildを配布物へ使わない。guardを直したbuildでVS-39 matrixとrelease gate selftestを再実行し、流出済みデータがある場合はR-28の同意管理手続きへ接続する。
+- **発生時対処**：公開前検出なら対象jarを破棄し、修正版でfast/standard gate・VS-39 matrix・必要なmeasurement end-to-endを再確認する。公開後検出なら配布停止・差替え・影響範囲の確認をユーザー判断へ即時エスカレーションし、データ削除や告知はユーザー決裁とする。記録先＝本行＋Issue #415または後続の公開パッケージIssue。
+- **残存リスク**：S2×P1＝2（緑帯）——class同梱は残るが、登録guard・3段gate・lint・VS-39 matrixで公開buildの計測経路は二重に閉じている
+- **状態**：mitigating
+- **接続先**：Issue #415・HG-0112・HG-0107・docs/76_security_supply_chain.md・R-28
+- **出典**：`work/audits/measurement_distribution_boundary_2026-12-19.md`・Issue #415
+
+
 ## 3. 監視運用
 
 > §1.8 が固定したレビュー契機（週次自己点検・Issue 完了時・Phase 境界）を、「誰が・いつ・何を・どこへ記録して実行するか」まで機械化する運用節（docs/59 §5 組版。P-RR-05 外在化＝単独開発では記憶に残す運用は禁止し、本節の手順はこの文書だけを読んだ後続の作業主体——将来の自分・別の作業セッション——がそのまま実行できる粒度で書く。P-RR-08＝レビュー義務化）。
@@ -1743,6 +1763,9 @@ P-RR-06（終了条件の設計）と §1.10 の運用面：
 | RV-2026-12-19-11 | Issue 受入票 | Devin セッション（Issue #411/公開jar metadata・命名・権利表記実装工程） | R-23（mitigatingへ更新） | Issue #411（公開jar metadata・命名・権利表記）の完了時走査——P1：Issue #411本文、`LICENSE`、`THIRD_PARTY_NOTICES.md`、`LICENSES-AUDIO.md`、mod metadata/build script、`scripts/check_release_package.py`、docs/43/76、branch差分内の「Issue #7」「リスク台帳」「docs/42」参照を走査し、未処理の手渡しはなかった。P2：新規リスク・前提・依存・課題の行化なし。verify/measurementクラスが公開jarへ残る問題はIssue #411の非目標として明示された既存残件であり、HG-0112が受け皿として残る。P3：R-23をwatchingからmitigatingへ更新した。本体LICENSE、権利台帳参照、Rounded M+ OFL同梱確認、GeckoLib license同梱確認、built jar lintがgateへ入ったためだが、将来のhand-authored素材や公開操作全般が残るためclosedにはしない。P4：行化しない判断6件——(a) verify/measurementクラスの配布分離を本Issueで扱わなかったことを未修正リスクにしない。監査問題16も配布用ビルド分離を第2章中の準備とし、HG-0112の次実装Issueとして追跡する。(b) 署名・GitHub Release・Modrinth/CurseForge公開操作を実装しなかったことを独立リスクにしない。公開操作はユーザー判断が必要なPhase 5側で、今回は配布物の静的基盤だけを先に閉じた。(c) 版数lintを `0.x.y` 固定にしなかった。docs/43は正式 `1.0.0` を許すため `x.y.z` とspike禁止に留め、現在値 `0.2.0` はgradle.propertiesで管理する。(d) LICENSEへ第三者表記の詳細を複写しなかった。重複不整合を避け、`THIRD_PARTY_NOTICES.md` と `LICENSES-AUDIO.md` への参照だけを入れる正典方針に従った。(e) 全件通常/再起動回帰を実施しなかった。runtime game logic・保存schema・content registryを変えず、standard gateのbuild済みjar検査・production startup smoke・VS-37再起動で最終metadataを読んだ起動を確認した。(f) Dependabot PR #208/#209を本Issueで採否しなかった。公開package metadataとは独立した依存更新判断で、HG-0112の次行動へ残す。P5：本票を追加。検証：release package check/selftest/verify-built-jar PASS、fast gate PASS、standard gate PASS（asset再生成一致・Gradle build・公開package artifact・公開build gate・production startup smoke・startup smoke・VS-37再起動・OSV audit）。 | Issue #411完了コメントへ摘要・HG-0333追加・HG-0112/R-23更新 | PR #412・本票 |
 
 | RV-2026-12-19-12 | Issue 受入票 | Devin セッション（Issue #413/公開jar検証harness分離実装工程） | —（新規行 0 件） | Issue #413（公開jarからの検証harness分離）の完了時走査——P1：Issue #413本文、`work/audits/devonly_separation_inventory_2026-12-19.md`、対象Java/Gradle/script/docs、branch差分内の「Issue #7」「リスク台帳」「docs/42」参照を走査し、未処理の手渡しはなかった。P2：新規リスク・前提・依存・課題の行化なし。measurement物理分離とverify package外の小さいtest fixture classは既知残件であり、HG-0112/HG-0334が受け皿として残る。P3：既存行の更新なし。R-23は権利表記と台帳の行であり、verify/test resource分離だけで状態を変えるものではない。P4：行化しない判断6件——(a) measurement物理分離を今回しなかったことを未修正リスクにしない。production hookが分散しており抽象化設計が必要なため、Issue非目標どおりHG-0112の後続Issueで扱う。(b) `TestChapter02Adapter`とtest effect handlerが公開jarへ残ることを新規行にしない。VERIFY harness/test content不在では登録・実行されず、小さい既知残件としてHG-0334へ記録した。(c) `TheUnderstory`のconstant poolにguardされたverify参照が残ることを即時修正対象にしない。現行Java 21/NeoForgeでは未実行分岐のclass解決で起動しないことをbuilt jar smokeで確認し、将来の参照変更時も同じsmokeが落ちる。(d) 署名・GitHub Release・Modrinth/CurseForge公開操作を実装しなかったことを独立リスクにしない。公開操作はユーザー判断が必要なPhase 5側で、今回は配布物から検証経路を除く工程である。(e) Dependabot PR #208/#209を本Issueで採否しなかった。公開jar分離とは独立した依存更新判断で、HG-0112の次行動へ残す。(f) verify frameworkのsuite仕様を変えなかった。変更はVERIFY harness起動とtest content選択の境界を受入条件どおり分けたもので、VERIFY時の検証実行意味は保つ。P5：本票を追加。検証：release package check/selftest/verify-built-jar PASS、production jar startup smoke PASS、fast gate PASS、standard gate PASS（asset再生成一致・Gradle build・公開package artifact・公開build gate・production startup smoke・production jar startup smoke・startup smoke・VS-37再起動・OSV audit）、全件回帰実施で通常50件ALL PASS（計2323 pass）・再起動11件ALL PASS（23phase計772 pass）。 | Issue #413完了コメントへ摘要・HG-0334追加・HG-0112/HG-0333更新 | PR #414・本票 |
+
+| RV-2026-12-19-13 | Issue 受入票 | Devin セッション（Issue #415/公開build measurement登録境界実装工程） | R-62（新規・mitigating） | Issue #415（公開buildのmeasurement登録境界）の完了時走査——P1：Issue #415本文、`work/audits/measurement_distribution_boundary_2026-12-19.md`、対象Java/script/docs、branch差分内の「Issue #7」「リスク台帳」「docs/42」参照を走査し、未処理の手渡しはなかった。P2：measurement実装classを公開jarへ残す正式判断は、guard退化時に無同意計測へ戻りうる新規リスクだったためR-62を追加した。完全物理除去・hook抽象化・保存migrationはIssue非目標どおり将来課題で、R-62の接続先として追跡する。P3：R-62をmitigatingで起票。公開buildではlistener/network/client登録を持たず、release gate lintとVS-39 matrixで固定したため現在3・緑、残存2・緑。R-28はplaytest同意運用の行であり状態は変えない。P4：行化しない判断7件——(a) measurement class同梱そのものを未修正課題にしない。95箇所のhook抽象化と `PlayerMeasurementState` 保存互換を伴うため、現行アルファ期は登録経路を閉じる hardened inclusion を正式判断とした。(b) production gameplay hookがinactive時も `MeasurementService` へ到達しうることを即時修正対象にしない。収集・出力・echoは3段gateで止まり、物理除去は将来のhook抽象化Issueで扱う。(c) `ClientPerfSampler` を今回の公開境界へ含めない。HG-0111の手動client計測経路であり、用途と公開判断が別。(d) optional measurement payloadをpublic buildでも登録しないことでmixed connectionを壊す判断にしない。optional channelの意味を保ち、baseline payload登録を変えず、payload有無とversionをVS-39で確認した。(e) static lintだけを登録証明にしない。mock connectionの `NetworkPayloadSetup` でruntimeのpayload有無とversion `2` を確認し、E43へ再発防止を登録した。(f) 公開buildでmeasurement catalogを読まないことをfeature欠陥にしない。登録境界とデータ内容を分け、VS-55/56/57/59/60でnegativeは未読込・positiveは内容を見る形へ修正し、E44へ再発防止を登録した。(g) 署名・GitHub Release・Modrinth/CurseForge公開操作・Dependabot PR #208/#209を本Issueで扱わない。公開操作と依存更新はHG-0112の後続行動である。P5：本票を追加。検証：compileJava PASS、release gate check/selftest PASS、measurement listener登録順17件・network payload登録順21件がmain一致、VS-39 matrix PASS（all_gates `pass=68 fail=0`・negative 7件各 `pass=4 fail=0`、privacy files=6・contract rows=60 files=6）、VS-40 `pass=25 fail=0`（privacy files=2・contract rows=66 files=2）、公開build targeted normalでVS-55 `pass=42 fail=0`・VS-56 `pass=72 fail=0`・VS-57 `pass=86 fail=0`・VS-59 `pass=36 fail=0`・VS-60 `pass=49 fail=0`、VS-60 positive measurement `pass=66 fail=0`（privacy files=5・contract rows=272 files=5）、fast gate PASS、standard gate PASS（asset再生成一致・Gradle build・公開package artifact・公開build gate・production startup smoke・production jar startup smoke・startup smoke 5件・VS-37再起動・OSV audit）、全件回帰実施で通常50件ALL PASS（workers=4 launcher=direct、aggregate pass=2324 fail=0）・再起動11件ALL PASS（workers=4 launcher=direct、aggregate pass=772 fail=0）。 | Issue #415完了コメントへ摘要・HG-0335追加・HG-0112/HG-0107/HG-0334更新・R-62追加・review_checklist E43/E44追加 | PR #418・本票 |
+
 
 ### 3.9 台帳自体の保守と改訂権限
 

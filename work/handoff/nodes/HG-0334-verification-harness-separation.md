@@ -41,7 +41,7 @@
 ## 現在有効な前提
 
 - 公開jarへ `com/understory/verify/**`、`placements_test`、`chapters_test`、`lore_pages_test` を入れない。`scripts/check_release_package.py verify-built-jar` が実jarで0件を検査する。
-- `com.understory.measurement` は現時点で公開jarへ残る。production hookが32ファイルへ分散し、verifyのような小さい分離sliceにできないため。物理分離は別Issue。
+- `com.understory.measurement` は現行アルファ期の正式判断として公開jarへ残るが、Issue #415 / HG-0335で公開buildのlistener/network/client登録経路は閉じた。完全な物理分離はhook抽象化と保存migrationを伴う将来Issue。
 - gameplay tick凍結は製品側bridge `GameplayHaltState` を読む。`VerificationShutdownService` がmark/clearし、意味は従来のhalt pendingと同じ。
 - verify listener登録はverification class存在とVERIFY suite有効の両方が必要。test content選択（`testPlacementSuite`/`testPlacements`）だけではharness listenerを登録しない。
 - `TheUnderstory` のconstructor内listener登録順は従来どおり。VERIFY無効時はverify listenerがないだけで、有効時の相対順は変えない。
@@ -50,14 +50,14 @@
 
 ## 残リスク
 
-- measurement packageと `MeasurementClientState` の物理分離は未実施。measurementの発火・出力は既存3段gate/release gateで抑える。
+- measurement packageと `MeasurementClientState` の完全な物理分離は未実施。現行アルファ期はclass同梱を正式判断とし、公開buildの登録経路はHG-0335で閉じている。
 - `TestChapter02Adapter` とtest effect handlerなどverify package外の小さいtest fixture classは公開jarへ残る。test content/VERIFY harnessがない公開jarでは登録・実行されない。
 - `TheUnderstory` のconstant poolにはguardされたverify参照が残る。現行Java 21/NeoForge起動ではbuilt jar smokeでclass解決できることを確認したが、将来verify参照方式を変える場合は同じsmokeで確認する。
 - 署名、GitHub Release/Modrinth/CurseForge公開手順、Dependabot PR #208/#209の採否、GitHub側security設定は未完了。
 
 ## 次の行動
 
-- 完了済み。HG-0112の次はmeasurement物理分離の可否を独立Issueで詰めるか、Dependabot PR #208/#209再評価へ進む。公開操作そのものはユーザー判断が必要なPhase 5側へ残す。
+- 完了済み。measurementの公開build登録境界はIssue #415 / HG-0335で閉じた。HG-0112の次はDependabot PR #208/#209再評価、署名、GitHub Release/Modrinth/CurseForge公開手順の切り分けへ進む。公開操作そのものはユーザー判断が必要なPhase 5側へ残す。
 - verify listenerやtest resourceを追加するときは、verify package/test rootへ置き、公開jar lintとbuilt jar smokeが通ることを確認する。production gameplay codeからverify packageへ直接参照を足さない。
 
 ## 要点
