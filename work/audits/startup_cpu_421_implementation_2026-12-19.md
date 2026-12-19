@@ -30,13 +30,29 @@
 
 | 条件 | wall | CPU | pass/fail |
 |---|---:|---:|---:|
-| natural/default | 73.215秒 | 440.52 CPU秒 | 98/0 |
-| controlled-flat/C1 | 44.772秒 | 129.74 CPU秒 | 98/0 |
+| natural/default | 68.133秒 | 406.47 CPU秒 | 98/0 |
+| controlled-flat/C1 | 42.009秒 | 120.66 CPU秒 | 98/0 |
 
-削減率はwall 38.8%、CPU 70.5%。pass数は5件すべて一致し、VS-03も `pass=15 fail=0` だった。raw dataは `work/audits/startup_cpu_421/`。
+削減率はwall 38.3%、CPU 70.3%。pass数は5件すべて一致し、VS-03も `pass=15 fail=0` だった。raw dataは `work/audits/startup_cpu_421/`。
 
 実装レビューで、controlled flat化後もfull gateがstartup smokeをnatural通常回帰coverageの代替へ使うとVS-02/03/04/05/15の自然地形実行が消える問題を検出した。`filtered_normal` はstartup smokeを差し引かず全件実行へ修正し、同型退化をstatic selftestへ追加した。
 
 ## standard gateと同じ呼び出しの2回連続確認
 
-実行中。結果は下へ追記する。
+`env UNDERSTORY_REGRESSION_WORLD_PROFILE=controlled-flat UNDERSTORY_REGRESSION_JIT_PROFILE=c1 UNDERSTORY_REGRESSION_WORKERS=2 scripts/run-vs-regression.sh vs15 vs02 vs03 vs04 vs05` を2回連続実行した。
+
+- 1回目：ALL PASS、wall 49秒。VS-15 `pass=21 fail=0`、VS-02 `pass=22 fail=0`、VS-03 `pass=15 fail=0`、VS-04 `pass=12 fail=0`、VS-05 `pass=28 fail=0`
+- 2回目：ALL PASS、wall 48秒。pass/fail内訳は1回目と同じ
+
+VS-03の共有スポーン帰還を含め、controlled-flat/C1で2回連続fail=0を確認した。
+
+## 受入れ条件との対応
+
+- startup smoke 5件 workers=2 2回連続ALL PASS：達成
+- 同一machine・同一計測方法でtotal CPU 50%以上削減：70.3%削減で達成
+- workers=2 batch wallがbaselineを下回る：68.133秒→42.009秒で達成
+- controlled flatでVS-03を含めfail=0：達成
+- default natural/default JITのfixture/selftest：`check_startup_smoke_profile` とVS-15実起動で確認
+- production/built jar/通常/再起動/measurementへの漏れなし：static checkで確認。full gateではstartup smokeをnatural通常回帰coverageの代替にしない修正も入れた
+
+残りはfast/standard gate、CI時間確認、PRレビュー。
