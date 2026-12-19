@@ -4,9 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    # merge/closeでは新規runを起こさない。closed実行はmain post-merge runと同時に走り、
-    # concurrency競合や無駄なserver検証を起こしうる。
-    types: [opened, reopened, synchronize, ready_for_review]
   schedule:
     # 月曜 03:00 JST（日曜 18:00 UTC）——コード変更がなくても新規 CVE を検出する。
     - cron: "0 18 * * 0"
@@ -29,6 +26,12 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     steps:
+      - name: Log workflow concurrency context
+        shell: bash
+        run: |
+          echo "workflow event=${{ github.event_name }} ref=${{ github.ref }} run_id=${{ github.run_id }} attempt=${{ github.run_attempt }}"
+          echo "concurrency group=build-security-${{ github.event_name }}-${{ github.ref }}"
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
