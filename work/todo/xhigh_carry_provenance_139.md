@@ -63,6 +63,7 @@
    - `mod/src/main/java/com/understory/transfer/CarryFilter.java`
    - `mod/src/main/java/com/understory/transfer/CarryInteractionGuard.java`
    - `mod/src/main/java/com/understory/transfer/TransferService.java`
+   - `mod/src/main/java/com/understory/transfer/DeathLossCalculator.java`
    - `mod/src/main/java/com/understory/transfer/StrandedItemsBlockEntity.java`
    - `mod/src/main/java/com/understory/item/UnderstoryDataComponents.java`
    - `mod/src/main/java/com/understory/item/OriginData.java`
@@ -101,6 +102,7 @@ Issue #139の設計を、実装へ移せる精度まで完成させる。対象�
 - S1は静的不可区分を維持したまま自然経路が完走できることがVS-28で確認済み。現状を壊滅的な不便と決めつけず、デメリットを正確に評価する
 - `salvage_registered` は旧検証用状態で、現在の本物判定は `SalvageRegistryService` と `PlayerDiscards.registeredSalvageKeys` 側にある
 - 現在の `unprocessed_salvage` タグには `minecraft:flint`・`minecraft:paper` などバニラ品も入る。単にタグだけでは現実持込品と国側拾得品を区別できない
+- 現行実装は汎用バニラ品へ携行証明を持たない。`ORIGIN`・`SALVAGE_OBJECT`・mod namespaceのどれも無い同種バニラ品は、現実持込品と国側拾得品を見分けられず、`unprocessed_salvage`タグだけでは復路判定できない
 - `OriginData` は「誰が・どこで・何を捨てたか」の由来表示用であり、そのまま携行証明と同一視しない
 - `SALVAGE_OBJECT` は配置IDを持つ拾得実体の証明に近いが、国で加工/採取/生成された全物品を網羅するかは未設計
 - vanilla bundleはMC 1.21.1でサバイバルレシピを持たないという正典側の整理がある。UI互換判断はこの前提を無視しない
