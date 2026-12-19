@@ -10,7 +10,7 @@
 - セッション終了時はノードを追加/更新し、`python3 scripts/handoff_graph.py generate` を実行してSTATEと索引を再生成し、`check`/`selftest` を通す。
 
 ## 現在のフェーズ
-- [HG-0002](work/handoff/nodes/HG-0002-current-phase.md) Phase 1の垂直スライス実装中。第2章C2-08報酬/羅針盤強化/素材経済まで完了し、次はC2-09音/演出/measurement/性能の最終polish
+- [HG-0002](work/handoff/nodes/HG-0002-current-phase.md) Phase 1の垂直スライス実装中。第2章はC2-09音/演出/measurement/性能最終polishまで完了し、次はIssue #399の章横断音楽stem基盤設計
 
 ## プロジェクト概要
 - [HG-0001](work/handoff/nodes/HG-0001-project-overview.md) The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱
@@ -23,7 +23,6 @@
 
 ## 現在の作業
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
-- [HG-0209](work/handoff/nodes/HG-0209-chapter2-slice-implementation.md) C2-01地形基盤・#373共通ゲート設計・#374 personal_instance修正・C2-02港構造生成・C2-03配置/配達・C2-04開封/霧/mob・C2-05 boss・C2-06結末/救出/村の手紙屋・C2-07返信/誤配・C2-08報酬/羅針盤強化/素材経済が完了。次はC2-09音/演出/measurement/性能の最終polish（Issue #372/#373/#374/#379/#385/#388/#391/#393/#395/#397/#140）
 
 ## 次に進める順序
 1. [HG-0112](work/handoff/nodes/HG-0112-release-security-package.md) 公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える
@@ -41,16 +40,16 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0325](work/handoff/nodes/HG-0325-chapter2-final-polish.md) C2-09完了。Chapter2 canonical音と港ambient、measurement trigger/scene、VS-60統合検証を実装し、第2章垂直スライス実装列を完了した（Issue #400）
 - [HG-0324](work/handoff/nodes/HG-0324-chapter2-rewards-compass-economy.md) C2-08のboss報酬ORIGIN、羅針盤attunement、アフィニティ配達物案内、再取得、返信素材識別、VS-59を実装。次はC2-09音/演出/性能/最終polish（Issue #397、PR #398）
 - [HG-0323](work/handoff/nodes/HG-0323-chapter2-letter-replies.md) C2-07の返信台帳、救出前投函の遅延返信、1日/FIFO、誤配、保存寿命/privacy、VS-58を実装。次はC2-08報酬/羅針盤強化/素材経済（Issue #395、PR #396）
 - [HG-0322](work/handoff/nodes/HG-0322-chapter2-ending-letter-office.md) C2-06の結末綴じ、選択別世界差分、灯台守救出/移転、手紙屋開放、SER/NOMI/村報、VS-57を実装。次はC2-07返信/誤配/保存寿命（Issue #393、PR #394）
+- [HG-0209](work/handoff/nodes/HG-0209-chapter2-slice-implementation.md) C2-01地形基盤からC2-09音/演出/measurement/性能最終polishまで完了。第2章垂直スライス実装列は完了し、正式stem音楽基盤はIssue #399、実client計測はHG-0111へ引き継ぐ（Issue #372/#373/#374/#379/#385/#388/#391/#393/#395/#397/#400/#140）
 - [HG-0321](work/handoff/nodes/HG-0321-chapter2-unread-ship-boss.md) C2-05の3幕boss、wave供給、boss供給手紙、貨物室封鎖、F11配送、intermission/restart、VS-56を実装。全件回帰まで完了し、次はC2-06結末/救出/手紙屋（Issue #391、PR #392）
 - [HG-0320](work/handoff/nodes/HG-0320-chapter2-letter-fog.md) C2-04の開封行為、共有霧cell、N-MOB-003、素材drop、VS-55を実装。全件回帰まで完了し、次はC2-05船ボス（Issue #388、PR #390）
 - [HG-0319](work/handoff/nodes/HG-0319-chapter2-content-delivery.md) C2-03のEND/lore/素材/宝箱配置と章アフィニティ配達を実装。VS-54/全件回帰まで完了し、C2-04はHG-0320で完了した（Issue #385、PR #386）
 - [HG-0318](work/handoff/nodes/HG-0318-chapter2-harbor-structures.md) C2-02の港・灯台・座礁船構造とgate foundationを実装。VS-53/全件回帰まで完了し、worldgen移行はR-58で監視（Issue #379/#356、PR #384）
 - [HG-0317](work/handoff/nodes/HG-0317-verification-shutdown-settle.md) 検証serverの停止要求がchunk generation claimの解放を待ち、VS-28型の保存停止hangを防ぐ（Issue #356、PR #383）
-- [HG-0316](work/handoff/nodes/HG-0316-schema-regression-evidence.md) main pushでもcommit関連PRまたはmerge件名からPR本文を解決し、schema変更の全件回帰証跡を検査する。ContentRegistries.javaも監視対象（Issue #380、PR #381）
-- [HG-0315](work/handoff/nodes/HG-0315-free-chapter-access-gate.md) Issue #373のゲート設計はdocs/13 §4へ確定。地形常時生成・共有結末record判定・未クリア時コンテンツ非活性の共通ルール（Issue #373/#140）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ

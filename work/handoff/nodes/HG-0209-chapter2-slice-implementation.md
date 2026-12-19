@@ -3,11 +3,11 @@
   "id": "HG-0209",
   "title": "第2章垂直スライス実装列",
   "type": "workstream",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-19",
-  "summary": "C2-01地形基盤・#373共通ゲート設計・#374 personal_instance修正・C2-02港構造生成・C2-03配置/配達・C2-04開封/霧/mob・C2-05 boss・C2-06結末/救出/村の手紙屋・C2-07返信/誤配・C2-08報酬/羅針盤強化/素材経済が完了。次はC2-09音/演出/measurement/性能の最終polish",
+  "summary": "C2-01地形基盤からC2-09音/演出/measurement/性能最終polishまで完了。第2章垂直スライス実装列は完了し、正式stem音楽基盤はIssue #399、実client計測はHG-0111へ引き継ぐ",
   "priority": 120,
   "issues": [
     372,
@@ -20,6 +20,7 @@
     393,
     395,
     397,
+    400,
     140
   ],
   "refs": [
@@ -57,6 +58,7 @@
 - C2-06は実装済みで、結末綴じ、選択別世界差分、灯台守救出/移転、手紙屋開放、SER/NOMI/村報、VS-57まで揃った。詳細はHG-0322。
 - C2-07は実装済みで、返信台帳、救出前投函の遅延返信、1日/FIFO、誤配、保存寿命/privacy、VS-58まで揃った。詳細はHG-0323。
 - C2-08は実装済みで、boss報酬ORIGIN、羅針盤attunement、アフィニティ配達物案内、再取得、返信素材識別、VS-59まで揃った。詳細はHG-0324。
+- C2-09は実装済みで、Chapter2正典音、港ambient/theme02交代、measurement trigger/scene、VS-60、client性能matrix補助行まで揃った。詳細はHG-0325。
 - #373は完了し、地形常時生成・共有結末record判定・未クリア時コンテンツ非活性の共通ゲートがdocs/13 §4へ確定した。
 - #374は完了し、`personal_instance`・`acquiredBy`正本・旧`taken_by` migrationがC2-03へ使える状態になった。
 
@@ -64,14 +66,15 @@
 - R-57は返信台帳についてclosed。将来の住人便が同じ保存境界を外れた場合は復活させる。R-55は#373、R-56は#374、R-59は#356で解消済み。
 - R-58の初到達pop-in/tick負荷はwatching。実clientの見え方とworldgen移行判断は未完了。
 - R-60の章アフィニティ展示集積はwatching。容量規則を緩めず、開封・mob・boss報酬を追加した実clientのentity負荷と可読性を見る。
+- R-61のtheme02品質/無音寄りboss戦はwatching。正式stem基盤とboss曲はIssue #399で解く。
 - 地形・構造物・開封・ボスを1Issueへ結合するとレビュー不能になるため、docs/79のC2分割を崩さない。
 
 ## 次の行動
-- C2-09の音・演出・measurement scene・shader OFF・multiplayer/restart/performance最終polishを熟考し、実装Issueを起票する。
+- 第2章実装列は完了したため、次はIssue #399の章横断音楽stem基盤を熟考する。実client性能計測はHG-0111のユーザー手動計測を待ち、自動起動しない。
 
 ## 要点
 
-C2-01は地形・バイオーム・地表材・navigation route・環礁間接続の基盤。これがないと構造物・開封・ボス・結末の配置点を検証できない。C2-02以降はdocs/79の分割どおり、構造物、個別層/アフィニティ/配置、霧/開封/N-MOB-003、船ボス、結末/救出、返信、報酬、音/演出/マルチ/性能の順で進める。C2-08まで完了し、chapter02は報酬と素材経済までplayableになった。次は体験全体を仕上げるC2-09が主線。
+C2-01は地形・バイオーム・地表材・navigation route・環礁間接続の基盤。これがないと構造物・開封・ボス・結末の配置点を検証できない。C2-02以降はdocs/79の分割どおり、構造物、個別層/アフィニティ/配置、霧/開封/N-MOB-003、船ボス、結末/救出、返信、報酬、音/演出/マルチ/性能の順で進め、C2-09まで完了した。chapter02は音・演出・measurement・server性能sceneまで含む垂直スライスとしてplayableになった。次の主線は章横断音楽stem基盤で、実client最終確認はHG-0111へ残る。
 
 ## C2-01完了記録（2026-12-17）
 
@@ -140,6 +143,13 @@ C2-01は地形・バイオーム・地表材・navigation route・環礁間接�
 - VS-59 `pass=36 fail=0`、restart `pass=6 fail=0`、measurement `pass=38 fail=0`。全件通常回帰49件・全件再起動回帰10件ALL PASS、fast/standard gate PASS。
 - 初回通知は一度きり対話の後ろへ送り、target選択はattunementなし・他人所有・activeなし・160B外fallback・custody枯渇まで検証した。
 - 実装レビューでD221〜D225を追加した。詳細はHG-0324とPR #398を参照する。
+
+## C2-09完了記録（2026-12-19）
+
+- Chapter2正典9音と`music.theme.02`を生成/登録し、既存6音をmono化、音台帳lint、港ambient/theme02交代、共有汽笛、定位paper.drift、measurement scene、VS-60を実装した。
+- VS-60 `pass=49 fail=0`、restart first `pass=1 fail=0` / restart `pass=3 fail=0`、measurement `pass=66 fail=0`。全件通常回帰50件・全件再起動回帰11件ALL PASS、fast/standard gate PASS。
+- 正式なstem boss曲は単発実装せずIssue #399へ送り、座礁船戦の音楽抑制は暫定措置として明示した。実装レビューでD226〜D232を追加し、VS-35再起動flakeはD192どおり検証側で修正した。
+- 詳細はHG-0325とPR-C209を参照する。
 
 ## C2-02起票記録（2026-12-18）
 
