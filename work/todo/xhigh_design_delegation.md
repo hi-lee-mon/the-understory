@@ -58,6 +58,7 @@ XHIGH_DESIGN_EVIDENCE:
 - Issue #137: `work/todo/xhigh_book_ui_patchouli_137.md`
 - Issue #362: `work/todo/xhigh_village_delivery_362.md`
 - Issue #139: `work/todo/xhigh_carry_provenance_139.md`
+- Issue #171: `work/todo/xhigh_base_interior_common_bin_171.md`
 
 ## 5. 新しい設計をx-highへ渡すとき
 
