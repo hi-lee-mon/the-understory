@@ -12,6 +12,7 @@
 | [HG-0002](nodes/HG-0002-current-phase.md) | phase | 2 | Phase 1の垂直スライス実装中。第2章はC2-09音/演出/measurement/性能最終polishまで完了し、次はIssue #399の章横断音楽stem基盤設計 |  | references→HG-0001 next→HG-0100 |
 | [HG-0003](nodes/HG-0003-operating-rules.md) | workflow | 3 | AGENTS.mdのスクラム運用、レビューchecklist、改善メモ、リスク受入、x-high設計停止ゲートを使う。設計判断は推奨案つきで行う |  | references→HG-0001 |
 | [HG-0004](nodes/HG-0004-verification-commands.md) | verification | 4 | 共通検証は scripts/run-verification-gate.sh fast/standard/full。純粋ロジックtestはGradle testでserverなし実行。VS回帰はjava直接起動が既定。ローカル要件はbash 5+とJava 21 |  | references→HG-0003 |
+| [HG-0337](nodes/HG-0337-startup-cpu-reduction.md) | implementation | 4 | startup smokeだけcontrolled flat worldとC1限定JITへ切り替える設計を確定し、実装はIssue #421で行う | Issue #358/#421、PR #422 | references→HG-0308 |
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
 | [HG-0006](nodes/HG-0006-phase-boundary-risk-review.md) | workflow | 6 | Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する | Issue #7 | part_of→HG-0003 references→HG-0005 |
 | [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0111 |
@@ -61,7 +62,7 @@
 | [HG-0328](nodes/HG-0328-ticktask-delay-inventory.md) | verification | 3 | 検証のTickTask delayをVerificationTickSchedulerへ置き換え、実待機と現在tick continuationを分けた | Issue #389、PR #403 | references→HG-0308 references→HG-0327 references→HG-0317 references→HG-0004 |
 | [HG-0329](nodes/HG-0329-shutdown-async-settle.md) | verification | 3 | generation claim 0だけでなく生成task・保存・queue・lightingの静穏を確認してから検証serverを止める | Issue #404、PR #405 | supersedes→HG-0317 references→HG-0328 references→HG-0308 references→HG-0004 |
 | [HG-0330](nodes/HG-0330-pure-unit-test-foundation.md) | verification | 3 | server/bootstrapなしのJUnit層で保存schema migrationとunknown field保全を秒単位に検証する | Issue #340、PR #407 | references→HG-0004 references→HG-0108 references→HG-0308 |
-| [HG-0308](nodes/HG-0308-parallel-vs-regression.md) | implementation | 4 | VS回帰並列化とjava直接起動は完了。startup CPU半減はIssue #358の別設計 | Issue #339/#356/#358、PR #357 | references→HG-0307 references→HG-0004 |
+| [HG-0308](nodes/HG-0308-parallel-vs-regression.md) | implementation | 4 | VS回帰並列化とjava直接起動は完了。startup CPU半減はHG-0337/Issue #421の実装列 | Issue #339/#356/#358/#421、PR #357 | references→HG-0307 references→HG-0004 |
 | [HG-0306](nodes/HG-0306-process-improvement-v1.md) | implementation | 5 | merge readiness・CI分類・handoff鮮度・closeout統合で運用負荷とレビュー証跡欠落を減らす | Issue #337 | references→HG-0305 references→HG-0303 |
 | [HG-0307](nodes/HG-0307-process-improvement-v2.md) | implementation | 5 | macOSで検証が動かなかった4層を修復しローカル回帰を実証。実装全体レビューと振り返りv2を記録 | Issue #341 | references→HG-0306 references→HG-0004 |
 | [HG-0331](nodes/HG-0331-review-checklist-sync-guard.md) | verification | 5 | checkbox本文と更新記録のIDを双方向lintで同期し、review_context抽出の静かな欠落を防ぐ | Issue #406、PR #408 | references→HG-0301 references→HG-0303 references→HG-0306 |
