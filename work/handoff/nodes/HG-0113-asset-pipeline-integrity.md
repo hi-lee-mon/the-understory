@@ -3,12 +3,15 @@
   "id": "HG-0113",
   "title": "音・モデル・テクスチャpipeline整合",
   "type": "verification",
-  "status": "pending",
+  "status": "active",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-15",
+  "updated": "2026-12-19",
   "summary": "生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる",
   "priority": 130,
+  "issues": [
+    409
+  ],
   "refs": [
     "LICENSES-AUDIO.md",
     "scripts/generate_audio_assets.py",
@@ -21,7 +24,7 @@
       "target": "HG-0100"
     },
     {
-      "rel": "depends_on",
+      "rel": "references",
       "target": "HG-0112"
     }
   ]
@@ -31,13 +34,13 @@
 # 音・モデル・テクスチャpipeline整合
 
 ## 現在有効な前提
-- 音・モデル・テクスチャ生成pipelineはあるが、再生成一致と権利台帳整合の自動検査はない。
+- 生成assetのprovenance/再生成一致は公開パッケージ本体へ先行してよい。Issue #409で機械化を実装中である。
 
 ## 残リスク
-- 生成物だけ手修正すると、再生成時に意図しない差分や権利表示漏れが出る。
+- hand-authored assetは今回の再生成一致の対象外。公開jarへのLICENSE同梱はHG-0112側に残る。
 
 ## 次の行動
-- 生成scriptにmanifest/hashを出し、LICENSES-AUDIOとSoundEvent/ファイル存在をlintするIssueへ分割する。
+- Issue #409を完了し、音楽stem量産前にmanifestと再生成一致lintをmainへ入れる。
 
 ## 要点
 
