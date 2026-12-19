@@ -5,7 +5,7 @@
 正本は `work/schema/save_schema_inventory.json`。このMarkdownは生成ビューなので直接編集しない。
 schema_versionは保存データ容器ごとの版であり、プロジェクト全体で同じ番号へ揃えるものではない。追加フィールドは旧データで既定値へ読み替え、破壊的変更は同版の移行手続きを用意する（ADR-0007）。
 
-最終更新: 2026-12-17
+最終更新: 2026-12-19
 
 ## SavedData
 
@@ -16,6 +16,7 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 | `ContentPlacementData` | `understory_content_placements` | shared | 6 | versioned | コンテンツ配置の実体化状態、配置schema、座標スナップショット、巡回実体の撃破終端、discard object世代ceiling |
 | `DeathCustodyData` | `understory_death_custody` | personal_indexed_shared | 1 | versioned | 死亡時に預けられた個人インベントリと選択スロット |
 | `ForeignWorldData` | `understory_foreign_world` | shared | 2 | versioned | 異物チャンクの地点、縁の地、フェイク覆いの共有world状態 |
+| `LetterReplyData` | `understory_letter_replies` | personal_indexed_shared | 1 | versioned | C2-07返信待ち行列。owner UUID・投稿時刻・題名/署名・28字以内の引用・fingerprint・配送状態だけを保持し、active 64件/ownerとterminal最新32件/ownerへ圧縮する |
 | `MolderEconomyData` | `understory_molder_economy` | shared | 2 | versioned | 没腐度経済に関わる素材の精・獣の記録と攻撃履歴 |
 | `MoonWolfData` | `understory_moon_wolf` | shared | 1 | versioned | 月欠狼の共有戦闘状態、体力、参加者、討伐結果 |
 | `MoonlightCycleData` | `understory_moonlight_cycle` | shared | 2 | versioned | 月齢・満月窓・転相状態など月周期の共有進行 |
@@ -57,5 +58,5 @@ schema_versionは保存データ容器ごとの版であり、プロジェクト
 
 ## 静的スキャン結果
 
-- SavedData検出数: 19
+- SavedData検出数: 20
 - attachment検出数: 10

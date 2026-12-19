@@ -306,7 +306,7 @@ public final class Vs15L1TrashBinVerification {
                 && menu.slots.getFirst().mayPickup(menuPlayer);
         check.expect(takeOnly, "ポスト欄は開封して受け取れるが保管庫へ追加入力できない");
 
-        ItemStack reverseMove = menu.quickMoveStack(menuPlayer, 9);
+        ItemStack reverseMove = menu.quickMoveStack(menuPlayer, 18);
         boolean noReverseShiftInsert = reverseMove.isEmpty()
                 && menuPlayer.getInventory().getItem(9).getCount() == 2
                 && bin.postItemCount() == 3;

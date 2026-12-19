@@ -322,6 +322,10 @@ public class LetterReplyData extends SavedData {
         return nextRecordId++;
     }
 
+    public long peekNextRecordId() {
+        return nextRecordId;
+    }
+
     OwnerSummary owner(UUID owner) {
         return owners.computeIfAbsent(owner, id -> {
             OwnerSummary summary = new OwnerSummary();

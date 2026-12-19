@@ -1,6 +1,6 @@
 {
   "manifest_version": 1,
-  "updated": "2026-12-17",
+  "updated": "2026-12-19",
   "saved_data": [
     {
       "class_name": "BinBindingsData",
@@ -172,6 +172,15 @@
       "schema_version": 1,
       "migration_status": "versioned",
       "responsibility": "第2章読まれなかった港の共有霧cell初期化・clear bit・全開放終端・mob由来静止手紙cap台帳"
+    },
+    {
+      "class_name": "LetterReplyData",
+      "path": "mod/src/main/java/com/understory/letter/LetterReplyData.java",
+      "data_name": "understory_letter_replies",
+      "layer": "personal_indexed_shared",
+      "schema_version": 1,
+      "migration_status": "versioned",
+      "responsibility": "C2-07返信待ち行列。owner UUID・投稿時刻・題名/署名・28字以内の引用・fingerprint・配送状態だけを保持し、active 64件/ownerとterminal最新32件/ownerへ圧縮する"
     }
   ],
   "attachments": [
