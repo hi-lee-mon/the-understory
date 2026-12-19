@@ -71,7 +71,8 @@ public class TheUnderstory {
         // HG-0107a：計測基盤。listener登録自体は行い、発火・出力・コマンド公開は3段gateへ任せる。
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementCommands::register);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerStarted);
-        NeoForge.EVENT_BUS.addListener(com.understory.verify.VerificationShutdownService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST,
+                com.understory.verify.VerificationShutdownService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.VerificationTickScheduler::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.verify.VerificationTickScheduler::onServerStopping);
         NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementService::onServerTick);
