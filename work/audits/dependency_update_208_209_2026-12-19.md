@@ -36,6 +36,18 @@
 
 Dependabot版のwrapper propertiesは `retries` / `retryBackOffMs` を足さない最小差分なので、採用PRでもその最小形を使う。
 
+## 冷却期間
+
+Dependabot PR #208/#209はどちらも `2026-12-13T18:04Z` に作られている。2026-12-19時点で3日冷却期間は経過済み。
+
+## metadata更新で見つかった問題
+
+最初は通常の `GRADLE_USER_HOME` で `scripts/update-verification-metadata.sh` を実行したところ、通常buildは通ったが、clean `GRADLE_USER_HOME` では `junit-bom-5.9.0.module` 不足で失敗した。さらに、失敗した同じhomeでwrite modeを再実行しても、失敗artifactがcacheへ残っているためmodule checksumはmetadataへ載らなかった。毎回新規な一時 `GRADLE_USER_HOME` で再実行したところ、`junit-bom-5.9.0.module` / `.pom` の両方が載った。
+
+このため `scripts/update-verification-metadata.sh` は、毎回新規な一時 `GRADLE_USER_HOME` を使う形へ修正する。script実行後に一時homeが残らないことも確認した。
+
+最終metadata差分をcomponent/artifact単位でXML比較した結果、既存220 componentから削除・hash変更はなく、追加は12 componentだけだった。追加対象はModDev 2.0.150本体/plugin markerと、Gradle 9.9.4依存解決で必要なpom/module metadata（error_prone、j2objc、apache parent、log4j 2.19系、checker-qual 3.12、junit-bom 5.9）である。XML上の大きい差分の多くはLWJGL artifactの並べ替えで、意味差分ではない。
+
 ## 採用方針
 
 推奨：両方を1つの保守PRで取り込む。理由は、両方ともdependency verification metadataの更新が必要で、Gradle 9.9.4側の失敗もmetadata不足と同時に出ていたため。metadata差分が大きく荒れるか、通常verification有効で失敗した場合はModDevだけへ分割する。
