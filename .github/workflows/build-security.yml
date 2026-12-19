@@ -145,7 +145,7 @@ jobs:
             echo "生成audioのbyte一致検証はffmpeg 4.4.2-0ubuntu0.22.04.1を前提にしています: ${ffmpeg_version}" >&2
             exit 1
           fi
-          python3 -m pip install --user --no-cache-dir --only-binary=:all: -r requirements-assets.txt
+          python3 -m pip install --user --no-cache-dir --only-binary=:all: --require-hashes -r requirements-assets.txt
           scripts/run-verification-gate.sh standard --skip-fast
         env:
           UNDERSTORY_REGRESSION_WORKERS: "2"
