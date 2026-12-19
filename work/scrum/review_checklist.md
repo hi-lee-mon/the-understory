@@ -1,6 +1,7 @@
 # レビュー用チェックリスト（スクラムチーム共通ガード）
 
 > 運用（2026-12-06 ユーザー確定）：レビューの**最後に必ずこのリストを通し**、全項目を確認してからレビューを完了する。新しい指摘が見つかったら、**その指摘の型（再発させたくないパターン）を項目として追記**する——見つけたら更新する仕組み。チケットレビュー・実装レビューの両方で使う。
+> 項目の追加は、まず各節の `- [ ]` 本文へ入れ、`## 更新記録` は同じIDの履歴として追記する。本文だけまたは更新記録だけへの追加は `scripts/check_review_checklist_sync.py` がfast gateで落とす。
 
 ## C. 正典適合
 
@@ -207,16 +208,95 @@
 - [ ] **D144 deferred監査retryが出現gateを迂回していないか**：chunk未読で保留になった配置retryをそのままmaterializeへ戻し、時間窓・pop-in・条件判定を新規出現でも飛ばしていないか。既存身体の重複監査と新規出現を分け、新規出現側は通常の出現入口へ戻すか（既出事例：#366実装レビューでdeferred retryがpop-in遮断を迂回しうる型を検出）
 - [ ] **D145 正典の話し方制約をイベント反応へ無差別適用していないか**：対話表にspeakerがあるだけで、投棄反応・環境叫び・イベント定型のspeaker候補へしていないか。「役割の言葉だけ」「条件付きでだけ話す」など正典の制約はspeaker選出条件へ明示し、反応が単体で発火しない経路も検証するか（既出事例：#368実装レビューで、名付け前の住人がSER10定型を話しうる型を検出）
 - [ ] **D146 既存実体採用の早期returnでcanonical configureを省略していないか**：scanで既存身体が見つかるとmaterialize/reconcileを呼ばずreturnし、role・表示名・固定post補正・deferred重複監査をスキップしていないか。既存採用でもcanonical入口を通すか、早期returnなら同じ補正と監査を完了してから閉じるか（既出事例：#370実装レビューで、番人の既存body早期returnが固定post再着座を迂回する型を検出）
+- [ ] **D147 防ぐべき型：章アフィニティ配達の進行fallback化**：章未解放を理由に本/手紙を従来fallbackへ逃がし、正典の章内滞留と初訪時の個別化報酬を消す型。着弾予定は保存しcanonical materializeへ戻す（既出事例：#140設計レビュー）
+- [ ] **D148 防ぐべき型：動静二値ルールの実体分断**：「動くものは敵・止まったものは読める」を別実体の見た目だけ似た物として分け、同じ個体の静止/資源化を断つ型。状態遷移または連続した乗換で個体性を保つ（既出事例：#140設計レビュー）
 - [ ] **D149 地形featureの張り出しをlayout無所属のまま扱っていないか**：path/ellipse featureが島体falloffの外へ防波堤や舌状地形を作るとき、高さだけ先に作り、biome/地表材ではlayout未所属の海床へ戻していないか。feature影響圏も所属判定へ入れ、張り出し代表点のbiomeと地表材を検証するか（既出事例：#372実装レビューで、防波堤入口がunread_harborのpath材へ乗らない型を検出）
 - [ ] **D150 新規環礁の関係値を中心座標から再計算していないか**：relations/connectionsをテンプレートや既存章から写すとき、距離・方位を実際のcenter/from/to座標と `directionSignMatches` の基準で再計算しているか。章の追加・中心移動ではVS-06相当の全relationを機械照合するか（既出事例：#372全件回帰で、港→広場/鉱山の距離が250/310と記録され実座標361/446へ乖離した型を検出）
 - [ ] **D151 状態だけで変わる実体可視性をtracking再評価なしにしていないか**：`broadcastToPlayer` はplayer移動やentity section変更で再評価されるため、取得状態だけを変えても静止実体は既tracking clientへ残りうる。状態変更直後に接続済みplayerのtrackingを再評価するか、spawn/despawnを正本にし、未接続の検証playerを同じ経路へ入れないか（既出事例：#374実装レビューで、personal_instance拾得後も静止表示実体が本人clientへ残りうる型を検出）
 - [ ] **D152 後方互換fixtureは本当に旧状態を作れているか**：helperが既存component/fieldを保つ場合、configureへ同じ対象を渡しただけではstale状態が再現されず、昇格assertが最初から新しい値を読む恒真化へ落ちる。fixture生成後に前提値を確認するか、保存形式と同じ劣化stateを明示構築するか（既出事例：#374実装レビューで、旧layerの表示品を再現したつもりが既存personal componentを保持したままだった型を検出）
+- [ ] **D153 防ぐべき型：導線保護の構造階段消去**：route保護が構造物の意図した階段・乗船口まで配置前地形へ戻す型。保護は歩行帯へ限定し、通行可能な構造blockは残す（既出事例：#379実装レビュー）
+- [ ] **D154 防ぐべき型：複数立面の単一 surface 化**：床・階段・甲板が重なる列を最下面1つへ潰し、構造導線を誤判定する型。歩行検証は複数surfaceを保持し、幅内横移動を含む経路存在として判定する（既出事例：#379実装レビュー）
+- [ ] **D155 防ぐべき型：構造template境界の暗黙重なり**：大型構造のbboxまたはphysical blockが隣接templateへ重なり、配置順で入口・檣・導線が上書きされる型。分割構造は重なりを明示し、干渉するpieceは実block単位で確認する（既出事例：#379実装レビュー）
+- [ ] **D156 防ぐべき型：冪等性検証の点サンプル化**：代表数blockだけのsignatureでは構造重複生成を見落とす型。冪等性は対象構造の全template boxか十分な範囲を比較する（既出事例：#379実装レビュー）
+- [ ] **D157 防ぐべき型：斜め軸の方向反転**：local z増減をworld/船軸の前後へ短絡対応づけ船尾台座をbow側へ置く型。斜め構造は軸座標へ射影して前後を検証する（既出事例：#379実装レビュー）
+- [ ] **D158 防ぐべき型：存在確認の到達性代替**：部屋・甲板・貨物室のblockがあるだけで「入口から到達できる」を満たしたつもりになる型。受入が到達なら実blockの歩行経路で検証する（既出事例：#379実装レビュー）
+- [ ] **D159 防ぐべき型：構造要素境界の接続未検証**：入口・階段・最終室を個別には確認しながら、その間の床/段差接続を通しで見ない型。連続受入は起点から終点まで1本の歩行経路で検証する（既出事例：#379実装レビュー）
+- [ ] **D160 防ぐべき型：状態snapshotの部分復元**：検証前状態を少数fieldだけ写し、witness/effect/時刻やrecord未存在を復元時に落とす型。 SavedData検証は全量save/restoreか専用fixtureで状態を戻す（既出事例：#379実装レビュー）
+- [ ] **D161 防ぐべき型：経路検証の断絶リセット**：次の歩行面へ届かないとき探索状態を全surfaceへ戻し、途中切断を連続経路として通す型。連続経路検証は断絶回数を失敗条件として数える（既出事例：#379実装レビュー）
+- [ ] **D162 防ぐべき型：base-layer検証への構造混入**：構造物の自動配置を足した後も地形/biome検証が裸の地表を前提にし、門の梁や階段を地形surfaceの失敗として数える型。base-layer検証は下位構造を切り離し、構造込み導線は専用suiteへ分ける（既出事例：#379全件回帰）
+- [ ] **D163 防ぐべき型：導線確保による構造物切断**：歩行帯へ地形を戻す保護が主軸へ重なった高構造物の脚だけを消し、浮いたクレーンや塔を残す型。構造物は主軸へ重ねて切断するのでなく配置自体を退かし、保護帯との重なりを静的検査する（既出事例：#379実装レビュー）
+- [ ] **D164 防ぐべき型：静的生成器の外部依存導入**：小さなNBT生成器へ外部依存を足し、CI/開発VMのinstall差異やtransitive dependency hash固定で静的gateを壊す型。生成scriptは標準ライブラリで閉じるか、依存・hash・install手段まで同時に固定する（既出事例：#379実装レビュー）
+- [ ] **D165 防ぐべき型：template内建物bboxの暗黙重なり**：密集町の家屋/酒場をずらすとき占有矩形が1列重なり、後に書く建物が前の壁を黙って上書きする型。密集は許しても建物bboxはgeneratorで衝突検査する（既出事例：#379実装レビュー）
+- [ ] **D166 防ぐべき型：目的地anchorの経路中心化**：集配所・倉庫・門の中心anchorをそのまま歩行routeへ使い、建物や門柱を斜めに切断する型。物語anchorとは別にfront/gate/alleyのdetail anchorを引き、routeは実際の開口・道路・路地へ通す（既出事例：#379実装レビュー）
+- [ ] **D167 防ぐべき型：processor宣言とbuilder実態の乖離**：構造template JSONへweathered processorを宣言しながら専用builderがprocessorを適用しない型。構造の意味要件がdeterministicならprocessorはnoneへ落とし、適用するならbuilderと検証を同じ宣言へ揃える（既出事例：#379実装レビュー）
+- [ ] **D168 防ぐべき型：空間構図要件の検証漏れ**：寸法・到達性だけを検査し、正典が要求する灯室から船への視線のような空間構図を未検証で流す型。構造の受入に視線/重なり/開示が書かれたら、寸法とは別に実blockの視線または配置関係を検証する（既出事例：#379実装レビュー）
+- [ ] **D169 防ぐべき型：多層到達性の列判定化**：多層構造のBFSでtarget columnへ着けばよしとし、甲板へ立てただけで貨物室や灯室へ到達したと誤判定する型。到達判定はtargetのy面まで含め、列内の別層を合格へ混ぜない（既出事例：#379実装レビュー）
+- [ ] **D170 防ぐべき型：front anchorと実入口の方向逆転**：route上のfront anchorは建物へ向かうのに生成templateの扉が反対側を向き、導線が壁へ当たる型。出入口のある構造はanchor offset適用後のworld座標で扉位置を出し、route anchorを同じ側・同じ柱列へ合わせる（既出事例：#379実装レビュー）
+- [ ] **D171 防ぐべき型：部品計数の衝突**：家屋内部にもあるbarrel総数を郵便受けの証拠へ使い、対象部品が無くても合格しうる型。構造部品は単独block総数ではなく、向き・上下関係・棟ごとの内装まで含む固有構図で数える（既出事例：#379実装レビュー）
+- [ ] **D172 防ぐべき型：実装統合後のanchor座標を設計正本へ書き戻さない**：地形/構造の干渉回避でlayout anchorを動かしながら設計書の初期座標表を残し、後続配置が古い座標を正典参照する型。anchorを実装統合で動かしたら同じPRで設計正本の表と移動理由を更新する（既出事例：#379実装レビュー）
+- [ ] **D174 防ぐべき型：unlock再開時の未読chunk強制実体化**：gate待ち配置をunlock時に無条件materializeし、いったんunloadされたchunkまで即時生成しうる型。unlock時はloaded chunkだけactivateし、unload済みは次回chunk loadの通常経路へ返す（既出事例：#385実装レビュー）
+- [ ] **D175 防ぐべき型：配達巡回単位と物品個数の混同**：slot巡回のpriorCountへstack内の個数を足し、紙16枚1回を16回分の配達として扱う型。巡回順は配達record件数、容量だけactive memory個数で数える（既出事例：#385実装レビュー）
+- [ ] **D177 防ぐべき型：宣言したfallbackの未配線**：rules JSONへfallbackを宣言しながら配置欠損時はinvalid集約へ落とし、宣言どおり物品を従来目的地へ逃がさない型。fallbackをschemaへ置くなら配達serviceの異常経路で実際に付け替え、検証でも値を固定する（既出事例：#385実装レビュー）
+- [ ] **D178 防ぐべき型：検証fixture物品の意味変化**：章アフィニティ追加後も容量・degrade検証へ名付き紙を使い、汎用配達のつもりが第2章配達へ変わる型。機構検証はアフィニティを持たない中立itemを選び、章別配送は専用suiteへ分ける（既出事例：#385実装レビュー）
+- [ ] **D179 防ぐべき型：主展示overflowを別slotで吸収する**：容量付きの主slotが満杯でも独立展示や郵便受けを巡回対象へ残し、overflowを集約漂着へ落とす正典をすり抜ける型。主slotのfull判定を他slot選択より先に行い、capacity到達後の新規投入がrecordを作らないことを検証する（既出事例：#385実装レビュー）
+- [ ] **D180 防ぐべき型：独立展示をweight巡回より先へ確保する**：max1の展示slotを「見せたい」理由でweight巡回へ優先させ、2件目以降もデータの重みどおりに選ばれない型。独立展示も通常巡回へ混ぜ、max1とoverflow拒否だけを特別扱いする（既出事例：#385実装レビュー）
+- [ ] **D181 防ぐべき型：二次修復経路の進行gate迂回**：構造物完成後の環境文字repairが通常materializeのgate判定を通らず、locked中の章contentを置きうる型。修復・再配置・補助materializeにも主経路と同じgate判定を持たせ、構造のみ生成するlocked状態で検証する（既出事例：#385実装レビュー）
+- [ ] **D182 防ぐべき型：章素材の由来喪失**：章アフィニティ素材を由来componentなしで配置/宝箱生成し、拾った後の再投棄がgarbage化して章へ戻らない型。素材を供給する配置とloot tableは正典flavor付きの由来を持たせ、再分類まで検証する（既出事例：#385実装レビュー）
 - [ ] **D183 動的スコア/cacheへ消費状態を足し忘れていないか**：プレイヤーの探索・開封・拾得で減るはずの指標を、静的な配置/loot参照件数のまま計算していないか。cache fingerprintにも同じ消費状態を入れ、素材だけ消費した変化で再計算されることを検証するか（既出事例：#385全件回帰で、forecastが章素材sourceを常に未消費として数え、第2章loreを取り切っても港へ固定される型を検出）
 - [ ] **D184 再起動回帰登録を永続化検証と混同していないか**：suiteをrestart listへ入れただけで、検証内でSavedDataやplayer状態を毎回restoreしていれば、永続化は一度も確認できない。write/verify phaseか専用fixtureで、undelivered/materialized/picked・acquiredBy・interaction開封が実際に再起動をまたぐか（既出事例：#385実装レビューで、VS-54は再起動list入りだが状態復元型であり、永続化の正本確認はVS-37側へ補強が必要だった型を検出）
 - [ ] **D185 指標用ID集合を実装品目列から写していないか**：forecast・measurement・経済集計のID集合は「その章で実装する全品目」ではなく、正典が定義する指標の意味で選ぶ。素材指標へ宝物/記録物を混ぜたり、粗素材/書き物素材を落としたりしないか。分類根拠とsource消費の両方を検証するか（既出事例：#385実装レビューで、chapter_item_idsが宝物2件を含み粗素材と名札素材を落とし、forecastの素材消費が正典分類とずれる型を検出）
 
+- [ ] **D186 防ぐべき型：実体数台帳の消費ライフサイクル欠落**：mob由来一点物capをSavedData台帳へ移しながら開封消費で減らず、capが永久に埋まる型。生成・開封・破壊・dim移動のうち永続消費だけを実体removeの意味で分けて台帳へ反映し、消費後の空きを検証する（既出事例：#388実装レビュー）
+- [ ] **D187 防ぐべき型：データ許容範囲のpayload容量超過**：sync radiusは12まで許す一方payload decode上限256cellを超え、将来値がclient decode failureになる型。範囲検証は送信payloadの最大値から逆算し、lintとruntimeで同じ上限にする（既出事例：#388実装レビュー）
+- [ ] **D188 防ぐべき型：配置追加時の派生総数の片側更新漏れ**：配置表の総数は81へ更新しながらmaterialize/冪等検証の成功件数が77のまま残り、統合回帰だけが落ちる型。配置type追加時は静的集計・activate・冪等・forecastなど同じ総数を見る断言を一覧し、派生件数は配置表から動的導出する（既出事例：#388全件回帰）
+- [ ] **D189 防ぐべき型：cooldown sentinelの減算overflow**：未発生sentinel Long.MIN_VALUEからgameTimeを引くとoverflowして負値になり、初回cooldown判定が常に発動を阻害する型。sentinel参与の時間差は明示分岐し、負の経過時間を出さない（既出事例：#388実装レビュー）
+- [ ] **D190 防ぐべき型：範囲条件と局所条件の混同**：zone内に未クリアcellが残るだけで局所的に晴れたcellへもmobを出しうる型。範囲単位の活性条件と発生位置/接触位置の局所条件を分け、正典がcellや座標へ効くなら実際の発生位置で再判定する（既出事例：#388実装レビュー）
+- [ ] **D191 防ぐべき型：検証playerのspawn無敵残置**：new ServerPlayer直後のspawnInvulnerableTime=60を消さずdamage probeが常にfalseになる型。検証で即時ダメージを見るplayerはVerificationWorld.clearInvulnerabilityを通し、hurt=falseを実装不良と混同しない（既出事例：#388実装レビュー）
+- [ ] **D192 防ぐべき型：block chunk読込とentity section読込の混同**：level.getChunkでblock chunkを読んでも保存entityがPersistentEntitySectionManagerへ載らず、再起動effectが運任せにdeferredし続ける型。再起動検証で永続entityを使う範囲はupdateChunkStatusでvisibilityを明示し、実tickを待ってから検証する（再発：#389全件再起動回帰でVS-37の配置実体がcount=2になり、強制entity-ticking化とreadiness待ちを追加）（既出事例：#388全件再起動回帰）
+- [ ] **D193 防ぐべき型：tick reconcileによる休眠chunk読込**：周期reconcileがblock probeだけで貨物region chunkを読み、gate/配達のchunk-load条件とperfを歪める型。周期補修はhasChunkで既読を確認し、未読chunkは通常chunk load経路へ残す（既出事例：#391実装レビュー）
+- [ ] **D194 防ぐべき型：reflection helperの宣言class取り違え**：`Entity`へ無い`invulnerableTime`をreflectし例外握り潰しで検証helperがno-op化する型。reflection対象は実在classへ直接照合し、検証前提を壊す失敗はfail-fastにする（既出事例：#391実装レビュー）
+- [ ] **D195 防ぐべき型：保護blockの爆発/piston迂回**：破壊eventを止めてもexplosionやpistonで保護blockを外せる型。進行保護blockはevent抑止だけでなく爆破耐性・PushReactionまで実物性を確認する（既出事例：#391実装レビュー）
+- [ ] **D196 防ぐべき型：正典上限を乱数実値へすり替え**：「最大1波」など正典が上限を意味する値へ、そのwaveの乱数結果を使い閾値が低く揺れる型。cap/backpressureは正典の最大値と乱数供給量を分けて検証する（既出事例：#391実装レビュー）
+- [ ] **D197 防ぐべき型：再導出値と不可逆状態の矛盾**：参加者scalingで要求cacheが増えたとき完了済みphaseの進行値だけが旧要求へ残り、表示上永遠に埋まらないarmor差分が出る型。derived requirementが変わっても完了状態を巻き戻さず、残量計算はphase完了を優先する（既出事例：#391実装レビュー）
+- [ ] **D198 防ぐべき型：telegraphを瞬時particleだけで済ませる**：1.5秒の帆telegraphを開始瞬間のparticleだけにし、警告時間の大半で視覚根拠が消える型。予備時間がある攻撃は持続中の再描画・範囲・音を正典秒数へ合わせる（既出事例：#391実装レビュー）
+- [ ] **D199 防ぐべき型：物理封鎖と実体占有の競合**：playerだけを見てdisplay実体や住人の居るcellへ物理blockを置き、表示実体をblock内へ埋める型。block配置は占有AABBを確認し、実体が抜けるまで延期する（既出事例：#391実装レビュー）
+- [ ] **D200 防ぐべき型：hit/intermission変換の基準位置取り違え**：命中・中断した投射物を「現在位置の最寄り着弾点」でなく予定targetへ瞬間移動させ、供給位置の因果を壊す型。projectile変換は発生位置を基準にし、自然着弾だけがtargetと一致することを確認する（既出事例：#391実装レビュー）
+- [ ] **D201 防ぐべき型：measurement ownerのlint/runtime乖離**：trigger JSONとlint ownerだけ先行してもruntime implemented ownerへ無く、measurement momentが永久に発火しない型。owner追加はデータ・lint・runtime allowlistを同時に揃え、片側更新はstatic selftestで検出する（既出事例：#393実装レビュー）
+- [ ] **D202 防ぐべき型：開放演出が通行線や家具を塞ぐ**：店開きの灯りやdisplayを中央動線・家具本体へ重ね、視覚演出が歩行や可視性を壊す型。開放/差分の装飾は入口から内部への通行線・既存家具・支持面を確認し、実座標で歩行と非埋没を検証する（既出事例：#393実装レビュー）
+- [ ] **D203 防ぐべき型：世界状態遷移前の保存mobが旧ルールで残る**：霧晴れなど共有状態が進んだ後も、遷移前にhidden chunkへ保存されたmobが次回読込時に旧ルールで再出現する型。永続mobはtick開始時に現在の世界状態へ合わせ、不適合なら散開・退去・消滅のどれかへ明示的に畳む（既出事例：#393実装レビュー）
+- [ ] **D204 防ぐべき型：NPC立ち位置が家具や甲板へ埋まる**：施設anchor中心や仮anchorへNPCを置き、書見台・空中・入口動線へ重なる型。NPCの配置・巡回・救出座標は実template/甲板の歩行面を確認し、足元・頭・客側対話距離・入口動線まで実座標で検証する（既出事例：#393実装レビュー）
+- [ ] **D205 防ぐべき型：feature active化がfocused fixtureへ漏れる**：chapter playable化や結末lifecycle active化で、boss専用fixtureへ結末前NPC・最終頁・static前提の変化が乗る型。既存suiteはactive化後の正典前提へ更新し、snapshot/restoreはchapter recordだけでなく横断lifecycle entityや生成物まで畳む（既出事例：#393実装レビュー）
+- [ ] **D206 防ぐべき型：演出座標が実水面や歩行面へ落ちていない**：anchorのyや固定offsetを信用して海面演出を空中・甲板下へ置く型。水・床・甲板へ関わる演出は実ブロックを走査して面を確認し、完成形の高さと支持関係を検証する（既出事例：#393実装レビュー）
+- [ ] **D207 防ぐべき型：永続状態の観測momentを発生瞬間へ全員配信する**：救出・開放のような永続状態を発生瞬間のオンライン全員へ配り、遠方の未観測者へ気づきを捏造しつつ後到達者の観測を拾えない型。永続状態momentは生存・非spectator・近接観測を個人ごとに評価し、遅れて状態へ触れた人へも一度だけ発火させる（既出事例：#393実装レビュー）
+- [ ] **D208 防ぐべき型：動的NPC identityがstructure配置台帳を汚す**：救出NPCへstructure配置IDを借りたまま通常NPC台帳へ書き、body位置でstructure materialize済み扱いにして建物生成をskipする型。配置を持たない動的NPCはrole identityと探索鍵だけを使い、共有配置台帳へ書く対象をroleごとに明示する（既出事例：#393実装レビュー）
+- [ ] **D209 防ぐべき型：effect displayの冪等scanがvisibleだけ**：一度きり演出のdisplay実体をvisible entityだけで重複判定し、crash後のhidden sectionへ残った既存bodyを読み落として再reconcileで複製する型。effect display生成はboundedなvisible/hidden scanで既存を確認し、冪等性は表示個数まで検証する（既出事例：#393実装レビュー）
+- [ ] **D210 防ぐべき型：一度きり語りの話者が先に日常巡回へ出る**：開放セレモニー前からNPC日常巡回を回し、初回来客時に本人不在の場所へ台詞だけが出る型。共有の一度きり台詞があるNPCは、その状態が済むまで該当場所へ留めるか、台詞側に話者同席条件を持たせる（既出事例：#393実装レビュー）
+- [ ] **D211 防ぐべき型：逐次会話の完了と別儀式を同tickへ重ねる**：救出会話のsaidキーだけを見ると3段目発火直後の同じ評価で開放セレモニーが重なり、初行優先の条件を満たしても読み順が崩れる型。逐次会話の後へ続く一度きり演出は、未完了抑止に加えて1回分のsettle印または発火時刻を確認し、同tick/直後評価で重ねない（既出事例：#393実装レビュー）
+- [ ] **D212 防ぐべき型：章予告が局地の結末後対話へ割り込む**：active章ごとの予告交付が別章の開放セレモニーや救出会話と同じ評価で走り、書見画面/Nomi行が一度きり台詞へ重なる型。予告交付はadapterのpost-clear対話pendingを全章横断で先に集め、pendingがある評価では完了後であっても次回へ送らせる（既出事例：#393実装レビュー）
+- [ ] **D213 防ぐべき型：adapter常駐tickが重い例外scanを毎tick回す**：boss完了後の救出body確認がhidden chunk読込を含むのにadapter tick契約の間隔制御なく毎tick走る型。chapter adapterの常駐tickは初回即時性と検証決定性を保ちつつ、繰り返しの重いscanだけserver単位の間隔制御へ落とす（既出事例：#393実装レビュー）
+- [ ] **D214 防ぐべき型：一度きりdisplayの永続identity欠落**：bounded scanを足してもentity sectionの非同期loadへ間に合わず、crash後restartで同じdisplayを再生成しうる型。placementId一意のdisplayはdeterministic UUIDを持たせ、scanの成否に関わらずpersistent managerが同UUID重複を畳けるようにする（既出事例：#393実装レビュー）
+- [ ] **D215 防ぐべき型：進行gate付き施設を未開放worldの静的巡回検証へ混ぜる**：開放前は入口を閉じる手紙屋へ開放後の巡回route検証をそのまま要求し、意図した進行gateを回帰失敗と混同する型。gate付き施設は未開放worldで開放後経路を要求せず、開放後を作れる owning suiteで実経路を検証する（既出事例：#393全件回帰）
+- [ ] **D216 防ぐべき型：引用抽出元の別field化**：正典が最初の非空pageと指定する引用を題名から優先取得し、ページ本文と台帳quoteがずれる型。引用・要約・fingerprintは指定された原本fieldから取り、題名/署名は別metadataとして検証する（既出事例：#395実装レビュー）
+- [ ] **D217 防ぐべき型：stack内個数の単一record化**：stack済みwritten bookを1オブジェクトとして記録し、物理的に複数ある手紙の返信・誤配・FIFOが1件分へ潰れる型。個別意味を持つitemはstack countごとにrecordを起こし、上限/抽選も件数単位で検証する（既出事例：#395実装レビュー）
+- [ ] **D218 防ぐべき型：新規配送の既存critical配送優先逆転**：返信配送を招待状pendingより先へ挿し、満杯ポストで進行criticalな届きものが後ろへ回る型。同一受け口への配送は既存の進行critical配送を先に再試行し、新規配送は残り容量へ接続する（既出事例：#395実装レビュー）
+- [ ] **D219 防ぐべき型：read時の空owner summary生成**：返信のない開封でもowner summaryをcomputeIfAbsentで作り、SavedDataへ空の個人行を永久に残す型。個別indexはactive/terminalが存在するときだけ作り、read-only経路では空行を作らないことを検証する（既出事例：#395実装レビュー）
+- [ ] **D220 防ぐべき型：失効recordのschedule消費**：active上限でexpiredへ落ちる投函までschedule dayを確定消費し、後の有効な投函が理由なく遅れる型。FIFO枠のcommitはactiveへ入ったrecordだけに限定し、expired後の新規scheduleを検証する（既出事例：#395実装レビュー）
+- [ ] **D221 防ぐべき型：再取得可itemの恒久履歴遮断**：紛失後の再提示を正典要件とする個別itemでも`hasAcquired`を恒久停止へ使い、offerかpickupの片側が再取得を塞ぐ型。再取得可itemは配置種別ごとに履歴を監査・重複防止・永久停止のどれへ使うか決め、失効→再提示→再拾得まで検証する（既出事例：#397実装レビュー）
+- [ ] **D222 防ぐべき型：component無視の容量判定と部分挿入**：同名itemの別component stackを空きへ数えたり`Inventory#add`の部分成功をそのまま確定し、報酬の混同や1個だけの喪失を起こす型。報酬付与は生成factory・component厳密な空き判定・失敗時復元を一単位で検証する（既出事例：#397実装レビュー）
+- [ ] **D223 防ぐべき型：target選択の境界行列欠落**：最寄りtargetの成立系だけを見て資格なし・他人所有・activeなし・範囲外fallback・custody枯渇を通さない型。状態選択resolverは資格/所有者/候補ゼロ/距離境界/遷移後の行列を直接検証する（既出事例：#397実装レビュー）
+- [ ] **D224 防ぐべき型：機構通知の一度きり対話割込み**：進行付与のsystem chatをadapter先頭で出し、救出会話や開放セレモニーの初行証拠を機構通知で押し出す型。解放通知は機能状態を即時有効にしつつ、表示だけをpending対話の後ろへ送るか別channelへ分ける（既出事例：#397全件回帰）
+- [ ] **D225 防ぐべき型：client状態までpayload意味を通さない**：payload constantとserver targetだけを見てclientのdimension付き描画状態を実経路で確認せず、国側targetがoverworld compassへ落ちる型。dimensionや描画意味を持つpayloadは受信stateから最終描画入力までprobeし、意味ごとの写像を検証する（既出事例：#397実装レビュー）
+- [ ] **D226 防ぐべき型：次元・level離脱playerのruntime残留**：level.playersだけを回す周期serviceが次元移動したplayerを永遠に掃除できず、再入域時の古いcooldown/eligibilityを残す型。runtime cleanupはserver player listとlevel内presenceのunionで判定し、次元離脱・removeまで検証する（既出事例：#400実装レビュー）
+- [ ] **D227 防ぐべき型：measurement語彙enumの実装追随漏れ**：attack_kindなどの共有field enumが Chapter1の初期値へ固定され、後続章や既存indirect攻撃の正当な語彙をcontract validationが落とす型。measurement語彙を増やす実装ではruntime出力・contract enum・fixtureを同じPRで揃える（既出事例：#400 measurement統合）
+- [ ] **D228 防ぐべき型：tick周期refreshのwall期限切れ**：20tickごとのscene refreshへ nominal 1秒強のwall期限だけを持たせ、起動負荷で20tickが1.6秒を超えるとperf窓直前にexplicit tagが失効する型。tick周期で維持する短期tagは条件喪失時に明示clearできる範囲で、最悪tick遅延へ余裕のある期限へする（既出事例：#400 measurement検証）
+- [ ] **D229 防ぐべき型：独立channelの重なり/交代関係欠落**：bedとmusicを独立cooldownで回すだけで正典の「重なる」「交代する」の関係を落とす型。複数音channelがある演出は正典の時間関係を明示stateで繋ぎ、再生中・終了後の両側を検証する（既出事例：#400実装レビュー）
+- [ ] **D230 防ぐべき型：同一判定集合の二次複写**：measurement owner集合をruntime・content lint・event lintへ個別複写し、1箇所だけ更新が残る型。同一判定集合はimport/生成/単一正本へ寄せ、やむなく複写する場合はselftestで全写しを同期検査する（既出事例：#400 fast gate）
+- [ ] **D231 防ぐべき型：章metadataと中央回帰集合の片側登録**：新規VSをverification-setsへ登録してもchapter JSONのverification.suitesへ載せず、章別の正本台帳から責任範囲が消える型。suite追加時は中央配列・chapter metadata・measurement runnerの3面を照合し、可能ならcontent lintで中央登録を機械確認する（既出事例：#400実装レビュー）
+- [ ] **D232 防ぐべき型：字幕正本の言語別片側検査**：正典字幕名をjaだけ機械照合し、実装済みen key欠落を「揃っている」と読み違えうる型。多言語assetの受入では正典文言照合とfallback用key存在を分け、scope内の全対象へlintを効かせる（既出事例：#400実装レビュー）
+- [ ] **D233 防ぐべき型：shutdown settle中のgameplay時間進行**：検証終了後のchunk settle待ちがgameplay tickを延長し、restart fixtureのencounter stateを進める型。検証停止を遅らせる変更はgameplay server/player tickを凍結し、restart stateが終了時点からずれないことを検証する（既出事例：#404実装レビュー）
 - [ ] **D234 速いtest層はcache/launcher込みで実実行されているか**：`test` taskの存在や1回のPASSだけでなく、up-to-date/build cacheでskipされたり、MDG/FML bootstrap経由でserver級起動へ戻ったりしていないか。高速層は連続実行でtest eventが毎回出ること、個別timeout、server/client/bootstrap禁止lintで実実行と速度を検証するか（既出事例：#340実装レビューで、cache/up-to-dateによりtestが実走しない可能性とGameTest系bootstrap混入を検出）
 - [ ] **D235 dependency verificationはclean解決の全artifactを押さえているか**：新規依存でjar/moduleだけをmetadataへ入れ、BOMやmodule利用時もrepositoryが解決するpomを落としていないか。local cache済みの成功だけでなく、clean GRADLE_USER_HOMEまたはCI相当の解決で確認するか（既出事例：#340 CIでjunit-bom pomがNeoForged Releases解決だけ不足し、local成功後にbuildが落ちた）
+- [ ] **D236 checklist本文と更新記録を片側だけ更新していないか**：新しい指摘型や項目改訂を `## 更新記録` だけへ足し、review_contextが読む `- [ ]` 本文へ落としていないか。逆に本文だけへ足して由来と追加日を残さない形も同じ欠陥。新規IDは両方へ同時に登録し、sync lintの双方向一致で確認するか（既出事例：#406でD147以降79件が更新記録だけに残り、review_contextへ出ない再発を検出）
 
 ## E. 受入れ条件の質
 
@@ -261,6 +341,7 @@
 - [ ] **E38 fresh entityの即時lookupを前提にしていないか**：`addFreshEntity`直後に`getEntity`/`getEntities`で見える前提を置いていないか。entity lookupで見えるまで検証開始を待つか（既出事例：#339全件回帰でVS-31のprepared dropがlookup不可視のままmissingになった）
 - [ ] **E39 並列化見積もりはCPU飽和を測っているか**：直列1processがすでに複数コアを使う処理を、worker数だけで線形に速くなると見積もっていないか。`time`のuser timeやCPU制限下の計測で総CPU時間を確認し、worker数を増やすよりCPU削減が必要かを分けるか（既出事例：#339で検証server startup自体が4コアをほぼ使い切り、workers4はworkers2より悪化した）
 - [ ] **E40 CI秘密情報をPR checkoutコードへ渡していないか**：workflowが `GH_TOKEN` 等の秘密情報をenvへ載せたまま、checkout済みのscriptやbuildコードを実行していないか。認証が必要な外部API呼び出しはworkflow inlineのtrusted部分へ留めるか、少なくともtokenを必要とするstepからPR由来コードを排除するか（既出事例：#380実装レビューで、PR本文解決scriptへGH_TOKENを渡す初案を検出）
+- [ ] **E41 防ぐべき型：停止前のchunk generation未settle**：検証完了直後にserver haltすると進行中generation claimが残り、shutdown unloadが保存 readinessを待てず再schedule loopへ入る型。停止要求はgeneration claim解放まで次tickへ延期する（既出事例：#356実装レビュー）
 - [ ] **E42 未来tickのTickTaskを遅延予約へ使っていないか**：`server.getTickCount() + N` の `TickTask` は `MinecraftServer.haveTime()` が true の間、未来tickでも即時実行されうる。段階待ち・generation待ち・演出待ち・永続化待ちでは `ServerTickEvent` カウンタまたは `VerificationTickScheduler` など実際にtickをまたぐ仕組みを使い、`+1` でも意味のある待機かを分類しているか。イベント/非同期callbackからの再入回避に過ぎない箇所を無条件にtick待ち化せず、現在tick continuationと実待機を分けているか（既出事例：#388実装レビューでVS-55の `+40` が `ticks=1->2` で実行され、#389で検証全体の棚卸しへ拡大。VS-07は生成continuationを実待機化すると依存chunk再生成でp95が68.77msへ歪んだ）
 
 
@@ -556,3 +637,4 @@
 | D233 shutdown settle中のgameplay時間進行 | #404実装レビューで検出した、検証終了後のchunk settle待ちがgameplay tickを延長し、restart fixtureのencounter stateを進める型。検証停止を遅らせる変更はgameplay server/player tickを凍結し、restart stateが終了時点からずれないことを検証する | 2026-12-19 |
 | D234 速いtest層のcache/launcher skip | #340実装レビューで検出した、test taskがあってもcache/up-to-dateで実走しなかったり、GameTest/FML bootstrap寄りのlauncherで高速層がserver級起動へ戻る型。連続実行・timeout・禁止依存lintで確認する | 2026-12-19 |
 | D235 dependency verificationのclean解決漏れ | #340 CIで検出した、jar/moduleだけをmetadataへ入れてBOM/module利用時のpomを落とし、local成功後もfresh解決でbuildが落ちる型。clean GRADLE_USER_HOMEまたはCI相当で確認する | 2026-12-19 |
+| D236 checklist本文/更新記録の片側登録 | #406実装で検出した、新規項目を更新記録だけまたはcheckbox本文だけへ追加し、review_context抽出と履歴がずれる型。新規IDは両方へ同時に登録しsync lintで双方向一致を確認する | 2026-12-19 |
