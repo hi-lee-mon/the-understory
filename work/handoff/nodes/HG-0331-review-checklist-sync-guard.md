@@ -10,7 +10,7 @@
   "summary": "checkbox本文と更新記録のIDを双方向lintで同期し、review_context抽出の静かな欠落を防ぐ",
   "priority": 5,
   "issues": [406],
-  "prs": [],
+  "prs": [408],
   "refs": [
     "work/scrum/review_checklist.md",
     "work/audits/2026-12-19_review_checklist_restore_inventory_406.md",
