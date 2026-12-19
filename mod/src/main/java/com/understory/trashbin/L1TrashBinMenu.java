@@ -10,10 +10,13 @@ import net.minecraft.world.item.ItemStack;
 
 /** L1 ゴミ箱の受取口——ポスト欄は取り出し専用とし、保管庫化を防ぐ。 */
 public class L1TrashBinMenu extends ChestMenu {
+    private final int postSlots;
+
     public L1TrashBinMenu(int containerId, Inventory playerInventory, Container container) {
-        super(MenuType.GENERIC_9x1, containerId, playerInventory, container, 1);
-        for (int slot = 0; slot < 9; slot++) {
-            PostSlot replacement = new PostSlot(container, slot, 8 + slot * 18, 18);
+        super(MenuType.GENERIC_9x2, containerId, playerInventory, container, 2);
+        this.postSlots = container.getContainerSize();
+        for (int slot = 0; slot < postSlots; slot++) {
+            PostSlot replacement = new PostSlot(container, slot, 8 + (slot % 9) * 18, 18 + (slot / 9) * 18);
             replacement.index = slot;
             this.slots.set(slot, replacement);
         }
@@ -28,13 +31,13 @@ public class L1TrashBinMenu extends ChestMenu {
     public ItemStack quickMoveStack(Player player, int index) {
         ItemStack extracted = ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
-        if (slot == null || !slot.hasItem() || index >= 9) {
+        if (slot == null || !slot.hasItem() || index >= postSlots) {
             return ItemStack.EMPTY;
         }
 
         ItemStack slotStack = slot.getItem();
         extracted = slotStack.copy();
-        if (!this.moveItemStackTo(slotStack, 9, this.slots.size(), true)) {
+        if (!this.moveItemStackTo(slotStack, postSlots, this.slots.size(), true)) {
             return ItemStack.EMPTY;
         }
         if (slotStack.isEmpty()) {

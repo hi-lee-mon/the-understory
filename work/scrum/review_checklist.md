@@ -532,3 +532,8 @@
 | D213 adapter常駐tickが重い例外scanを毎tick回す | #393実装レビューで検出した、boss完了後の救出body確認がhidden chunk読込を含むのにadapter tick契約の間隔制御なく毎tick走る型。chapter adapterの常駐tickは初回即時性と検証決定性を保ちつつ、繰り返しの重いscanだけserver単位の間隔制御へ落とす | 2026-12-18 |
 | D214 一度きりdisplayの永続identity欠落 | #393実装レビューで検出した、bounded scanを足してもentity sectionの非同期loadへ間に合わず、crash後restartで同じdisplayを再生成しうる型。placementId一意のdisplayはdeterministic UUIDを持たせ、scanの成否に関わらずpersistent managerが同UUID重複を畳けるようにする | 2026-12-18 |
 | D215 進行gate付き施設を未開放worldの静的巡回検証へ混ぜる | #393全件回帰で検出した、開放前は入口を閉じる手紙屋へ開放後の巡回route検証をそのまま要求し、意図した進行gateを回帰失敗と混同する型。gate付き施設は未開放worldで開放後経路を要求せず、開放後を作れる owning suiteで実経路を検証する | 2026-12-19 |
+| D216 引用抽出元の別field化 | #395実装レビューで検出した、正典が最初の非空pageと指定する引用を題名から優先取得し、ページ本文と台帳quoteがずれる型。引用・要約・fingerprintは指定された原本fieldから取り、題名/署名は別metadataとして検証する | 2026-12-19 |
+| D217 stack内個数の単一record化 | #395実装レビューで検出した、stack済みwritten bookを1オブジェクトとして記録し、物理的に複数ある手紙の返信・誤配・FIFOが1件分へ潰れる型。個別意味を持つitemはstack countごとにrecordを起こし、上限/抽選も件数単位で検証する | 2026-12-19 |
+| D218 新規配送の既存critical配送優先逆転 | #395実装レビューで検出した、返信配送を招待状pendingより先へ挿し、満杯ポストで進行criticalな届きものが後ろへ回る型。同一受け口への配送は既存の進行critical配送を先に再試行し、新規配送は残り容量へ接続する | 2026-12-19 |
+| D219 read時の空owner summary生成 | #395実装レビューで検出した、返信のない開封でもowner summaryをcomputeIfAbsentで作り、SavedDataへ空の個人行を永久に残す型。個別indexはactive/terminalが存在するときだけ作り、read-only経路では空行を作らないことを検証する | 2026-12-19 |
+| D220 失効recordのschedule消費 | #395実装レビューで検出した、active上限でexpiredへ落ちる投函までschedule dayを確定消費し、後の有効な投函が理由なく遅れる型。FIFO枠のcommitはactiveへ入ったrecordだけに限定し、expired後の新規scheduleを検証する | 2026-12-19 |

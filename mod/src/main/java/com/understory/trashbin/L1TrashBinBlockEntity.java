@@ -22,7 +22,7 @@ import java.util.UUID;
  * 投入物はここに蓄積せず、返礼・届きものだけを保持する。
  */
 public class L1TrashBinBlockEntity extends RandomizableContainerBlockEntity {
-    private static final int POST_SLOTS = 9;
+    private static final int POST_SLOTS = 18;
 
     private NonNullList<ItemStack> items = NonNullList.withSize(POST_SLOTS, ItemStack.EMPTY);
     @Nullable

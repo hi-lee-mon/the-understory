@@ -54,6 +54,7 @@ public class LetterOfficeOpenEffectHandler implements EndingEffectHandler {
                 return false;
             }
             context.record().setEffectFlag(context.effect().id(), "opened", true);
+            com.understory.letter.LetterReplyService.onLetterOfficeOpened(context.server());
             // measurementは開放effectの全員配信ではなく、開いた店を観測した個人側で評価する。
         }
         return true;
