@@ -31,6 +31,23 @@ fi
 understory_validate_vs_list verification "${verifications[@]}" || exit 2
 understory_validate_vs_subset verification UNDERSTORY_NORMAL_REGRESSION_VS "${verifications[@]}" || exit 2
 
+world_profile="${UNDERSTORY_REGRESSION_WORLD_PROFILE:-natural}"
+if [ "$world_profile" != "natural" ] && [ "$world_profile" != "controlled-flat" ]; then
+  echo "UNDERSTORY_REGRESSION_WORLD_PROFILE は natural または controlled-flat で指定する（got: $world_profile）" >&2
+  exit 2
+fi
+controlled_flat_properties="$PWD/work/verification/startup_smoke_controlled_flat.properties"
+if [ "$world_profile" = "controlled-flat" ] && [ ! -f "$controlled_flat_properties" ]; then
+  echo "controlled-flat profileのpropertiesがありません: $controlled_flat_properties" >&2
+  exit 2
+fi
+
+jit_profile="${UNDERSTORY_REGRESSION_JIT_PROFILE:-default}"
+if [ "$jit_profile" != "default" ] && [ "$jit_profile" != "c1" ]; then
+  echo "UNDERSTORY_REGRESSION_JIT_PROFILE は default または c1 で指定する（got: $jit_profile）" >&2
+  exit 2
+fi
+
 # MSPT/tick計測をpass/fail判定へ使うsuiteを直列フェーズへ分ける。
 # 並列負荷ではserverがwall-clockへ追いつかず、時間計測だけでなく実体の生死や
 # アイテム移動のtick完了を見る検証までwall-clock観測の隙間で偽failする（workers=4の
@@ -106,13 +123,25 @@ run_one_suite() {
   rm -rf "$run_dir"
   mkdir -p "$run_dir"
   rm -f "$root/$verify.result"
-  printf 'level-seed=%s\nserver-port=%s\n' "${UNDERSTORY_REGRESSION_SEED:-3147572265840194426}" "$port" >"$run_dir/server.properties"
+  {
+    printf 'level-seed=%s\nserver-port=%s\n' "${UNDERSTORY_REGRESSION_SEED:-3147572265840194426}" "$port"
+    if [ "$world_profile" = "controlled-flat" ]; then
+      cat "$controlled_flat_properties"
+    fi
+  } >"$run_dir/server.properties"
   : >"$log"
 
+  # 既存JAVA_TOOL_OPTIONSより後ろへprofileを置く。後ろのVM optionが勝つため、
+  # 利用者が事前に別JIT設定を入れていても明示profileが優先される。
+  local java_tool_options="-Dunderstory.verificationHalt=false ${JAVA_TOOL_OPTIONS:-}"
+  if [ "$jit_profile" = "c1" ]; then
+    java_tool_options="$java_tool_options -XX:TieredStopAtLevel=1"
+  fi
+
   if [ "$launcher" = "direct" ]; then
-    VERIFY="$verify" JAVA_TOOL_OPTIONS="-Dunderstory.verificationHalt=false ${JAVA_TOOL_OPTIONS:-}" scripts/run-server-direct.sh "$run_dir" >"$log" 2>&1 &
+    VERIFY="$verify" JAVA_TOOL_OPTIONS="$java_tool_options" scripts/run-server-direct.sh "$run_dir" >"$log" 2>&1 &
   else
-    VERIFY="$verify" JAVA_TOOL_OPTIONS="-Dunderstory.verificationHalt=false ${JAVA_TOOL_OPTIONS:-}" scripts/gradle-run.sh runServer -PunderstoryRunDir="$run_dir" "${parallel_gradle_args[@]}" >"$log" 2>&1 &
+    VERIFY="$verify" JAVA_TOOL_OPTIONS="$java_tool_options" scripts/gradle-run.sh runServer -PunderstoryRunDir="$run_dir" "${parallel_gradle_args[@]}" >"$log" 2>&1 &
   fi
   local runner_pid=$!
   local deadline=$((SECONDS + 180))

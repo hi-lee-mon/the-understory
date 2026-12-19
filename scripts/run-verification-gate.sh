@@ -246,7 +246,7 @@ run_standard() {
   run_step "measurement release gate selftest" python3 scripts/check_measurement_release_gate.py selftest
   run_step "production startup smoke" scripts/check-production-startup.sh
   run_step "production jar startup smoke" scripts/check-production-jar-startup.sh
-  run_step "startup smoke regression (${startup_vs[*]})" scripts/run-vs-regression.sh "${startup_vs[@]}"
+  run_step "startup smoke regression (${startup_vs[*]})" env UNDERSTORY_REGRESSION_WORLD_PROFILE=controlled-flat UNDERSTORY_REGRESSION_JIT_PROFILE=c1 scripts/run-vs-regression.sh "${startup_vs[@]}"
   run_step "standard restart regression (${UNDERSTORY_STANDARD_RESTART_VS[*]})" scripts/run-vs-restart-regression.sh "${UNDERSTORY_STANDARD_RESTART_VS[@]}"
   run_step "OSV dependency audit" scripts/security-audit.py
   echo "standard gate PASS: asset再生成一致・build・公開package artifact・公開build gate・本番smoke・built jar smoke・startup smoke(${startup_vs[*]})・VS-37再起動・依存auditまで確認"
