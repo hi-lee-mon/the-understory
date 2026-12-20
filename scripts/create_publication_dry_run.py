@@ -281,6 +281,29 @@ def selftest() -> int:
             ):
                 if needle not in text:
                     failures.append(f"draftに必須記述がありません: {needle}")
+        if evidence_target is not None:
+            run_backup = (evidence_target / "WORKFLOW_RUN.txt").read_text(encoding="utf-8")
+            (evidence_target / "WORKFLOW_RUN.txt").unlink()
+            _target, missing_run = create_publication_dry_run(root)
+            if not any("WORKFLOW_RUN.txt" in violation for violation in missing_run):
+                failures.append(f"WORKFLOW_RUN欠落fixtureがfailしませんでした: {missing_run}")
+            (evidence_target / "WORKFLOW_RUN.txt").write_text(run_backup, encoding="utf-8")
+            actions_env = {
+                "UNDERSTORY_RELEASE_SERVER_URL": "https://github.com",
+                "UNDERSTORY_RELEASE_REPOSITORY": "hi-lee-mon/the-understory",
+                "UNDERSTORY_RELEASE_RUN_ID": "12345",
+                "UNDERSTORY_RELEASE_RUN_ATTEMPT": "2",
+                "UNDERSTORY_RELEASE_RUN_SHA": "a" * 40,
+                "UNDERSTORY_RELEASE_RUN_REF": "refs/tags/v0.2.0-mc1.21.1",
+            }
+            create_release_evidence.create_release_evidence(root, actions_env)
+            actions_target, actions_violations = create_publication_dry_run(root)
+            if actions_violations or actions_target is None:
+                failures.append(f"GitHub Actions run draft fixtureが生成できません: {actions_violations}")
+            else:
+                actions_text = (actions_target / "RP-DRAFT.md").read_text(encoding="utf-8")
+                if "https://github.com/hi-lee-mon/the-understory/actions/runs/12345/attempts/2" not in actions_text:
+                    failures.append("GitHub Actions run URLがdraftへ出ていません")
         target, violations = create_publication_dry_run(root, channel="stable")
         if not any("channelが不正です" in violation for violation in violations):
             failures.append(f"不正channel fixtureがfailしませんでした: {violations}")
