@@ -55,7 +55,7 @@ Issue #289は正典解釈・multiplayerの層帰属・save schema・measurement/
    - `mod/src/main/java/com/understory/chapter/ChapterEndingService.java`
    - `mod/src/main/java/com/understory/attachment/PlayerChapterStates.java`
    - `mod/src/main/java/com/understory/verify/Vs46ChapterForecastVerification.java`
-   - measurement/privacy関連は `work/schema/measurement_event_catalog.json`、`scripts/check_payload_privacy_registry.py`、必要なら`MeasurementGameplayService`
+   - measurement/privacy関連は `work/measurement/event_contract.json`、`work/measurement/event_classification.json`、`scripts/check_payload_privacy.py`、必要なら`MeasurementGameplayService`
 7. `work/todo/xhigh_forecast_page_canon_347.md` — #347の発行章/対象章問題と混ぜないための境界確認
 8. このTODOがmainへ入った後の状態を起点にする。
 
@@ -157,7 +157,7 @@ Issue #289を、実装や正典修正へ移せる精度まで確定する。対�
   python3 scripts/check_content_definitions.py check
   python3 scripts/check_content_definitions.py selftest
   python3 scripts/check_canon_traceability.py
-  python3 scripts/check_payload_privacy_registry.py check
+  python3 scripts/check_payload_privacy.py check
   scripts/run-verification-gate.sh fast
   ```
 - [ ] 明示pathだけcommitしてpushする
