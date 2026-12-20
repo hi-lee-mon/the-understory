@@ -10,7 +10,7 @@
   "summary": "ForeignChunkServiceから発見者overlay・発見・羅針盤・cue・接触の知覚実装をForeignPerceptionServiceへ分離する",
   "priority": 2,
   "issues": [538],
-  "prs": [],
+  "prs": [539],
   "refs": [
     "mod/src/main/java/com/understory/foreign/ForeignChunkService.java",
     "mod/src/main/java/com/understory/foreign/ForeignPerceptionService.java",
