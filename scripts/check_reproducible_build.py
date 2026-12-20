@@ -14,7 +14,15 @@ import sys
 import tempfile
 from pathlib import Path
 
-from release_evidence_common import find_built_jar, read_text, sha256_file
+from release_evidence_common import (
+    REPRODUCIBLE_BUILD_COMMAND,
+    expected_jar_name,
+    find_built_jar,
+    parse_gradle_properties,
+    read_text,
+    require_versions,
+    sha256_file,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD_GRADLE = Path("mod/build.gradle")
@@ -30,7 +38,10 @@ REQUIRED_GATE_SNIPPETS = (
     "python3 scripts/check_reproducible_build.py selftest",
     "python3 scripts/check_reproducible_build.py verify-built-jar",
 )
-REQUIRED_EVIDENCE_SNIPPET = "verify_reproducible_build=python3 scripts/check_reproducible_build.py verify-built-jar"
+REQUIRED_EVIDENCE_SNIPPETS = (
+    'f"verify_reproducible_build={REPRODUCIBLE_BUILD_COMMAND}"',
+    "REPRODUCIBLE_BUILD_COMMAND",
+)
 
 
 def static_check(root: Path = ROOT) -> list[str]:
@@ -56,8 +67,11 @@ def static_check(root: Path = ROOT) -> list[str]:
     create_evidence = root / CREATE_EVIDENCE
     if not create_evidence.is_file():
         violations.append(f"{CREATE_EVIDENCE}がありません")
-    elif REQUIRED_EVIDENCE_SNIPPET not in read_text(create_evidence):
-        violations.append("release evidenceの検証手順へreproducible build確認がありません")
+    else:
+        create_text = read_text(create_evidence)
+        for snippet in REQUIRED_EVIDENCE_SNIPPETS:
+            if snippet not in create_text:
+                violations.append(f"release evidenceの検証手順へreproducible build確認がありません: {snippet}")
     return violations
 
 
@@ -111,15 +125,19 @@ def rebuild_and_compare(root: Path = ROOT) -> tuple[str, str, list[str]]:
 
 
 def write_report(root: Path, first_sha: str, second_sha: str) -> Path:
+    props = parse_gradle_properties(root)
+    mod_version, minecraft_version, _violations = require_versions(props)
+    jar_name = expected_jar_name(mod_version, minecraft_version)
     report = root / "mod/build/reproducible-build.txt"
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(
         "\n".join(
             [
+                f"jar_name={jar_name}",
                 f"first_sha256={first_sha}",
                 f"rebuilt_sha256={second_sha}",
                 "result=match" if first_sha == second_sha else "result=mismatch",
-                "command=python3 scripts/check_reproducible_build.py verify-built-jar",
+                f"command={REPRODUCIBLE_BUILD_COMMAND}",
                 "",
             ]
         ),
@@ -155,7 +173,7 @@ def make_fixture(root: Path, archive_text: str | None = None, gate_text: str | N
     (root / "scripts").mkdir(exist_ok=True)
     archive_text = archive_text if archive_text is not None else "\n".join(REQUIRED_ARCHIVE_SNIPPETS) + "\n"
     gate_text = gate_text if gate_text is not None else "\n".join(REQUIRED_GATE_SNIPPETS) + "\n"
-    evidence_text = evidence_text if evidence_text is not None else REQUIRED_EVIDENCE_SNIPPET + "\n"
+    evidence_text = evidence_text if evidence_text is not None else "\n".join(REQUIRED_EVIDENCE_SNIPPETS) + "\n"
     (root / BUILD_GRADLE).write_text(archive_text, encoding="utf-8")
     (root / GATE_SCRIPT).write_text(gate_text, encoding="utf-8")
     (root / CREATE_EVIDENCE).write_text(evidence_text, encoding="utf-8")

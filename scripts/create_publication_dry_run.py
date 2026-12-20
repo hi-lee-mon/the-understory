@@ -56,8 +56,9 @@ def read_evidence(root: Path, explicit_evidence_dir: str = "") -> tuple[dict[str
     sums = evidence_dir / "SHA256SUMS.txt"
     status_path = evidence_dir / "SIGNATURE_STATUS.txt"
     run_path = evidence_dir / "WORKFLOW_RUN.txt"
-    if not sums.is_file() or not status_path.is_file() or not run_path.is_file():
-        return {}, ["release evidenceにSHA256SUMS.txt・SIGNATURE_STATUS.txt・WORKFLOW_RUN.txtがありません"]
+    repro_path = evidence_dir / "REPRODUCIBLE_BUILD.txt"
+    if not sums.is_file() or not status_path.is_file() or not run_path.is_file() or not repro_path.is_file():
+        return {}, ["release evidenceにSHA256SUMS.txt・SIGNATURE_STATUS.txt・WORKFLOW_RUN.txt・REPRODUCIBLE_BUILD.txtがありません"]
     lines = [line for line in read_text(sums).splitlines() if line.strip()]
     if len(lines) != 1 or "  " not in lines[0]:
         return {}, ["SHA256SUMS.txtが1行形式ではありません"]
@@ -71,6 +72,16 @@ def read_evidence(root: Path, explicit_evidence_dir: str = "") -> tuple[dict[str
         return {}, ["SHA256SUMS.txtとevidence内jarのsha256が一致しません"]
     status = parse_signature_status(read_text(status_path))
     workflow_run = parse_signature_status(read_text(run_path))
+    reproducible_build = parse_signature_status(read_text(repro_path))
+    reproducible_violations: list[str] = []
+    if reproducible_build.get("jar_name") != jar_name:
+        reproducible_violations.append("REPRODUCIBLE_BUILD.txtのjar名が一致しません")
+    if reproducible_build.get("result") != "match":
+        reproducible_violations.append("REPRODUCIBLE_BUILD.txtのresultがmatchではありません")
+    if reproducible_build.get("first_sha256") != digest.strip() or reproducible_build.get("rebuilt_sha256") != digest.strip():
+        reproducible_violations.append("REPRODUCIBLE_BUILD.txtのfirst/rebuilt SHAがjar SHAと一致しません")
+    if reproducible_violations:
+        return {}, reproducible_violations
     return {
         "jar_name": jar_name,
         "digest": digest.strip(),
@@ -79,6 +90,8 @@ def read_evidence(root: Path, explicit_evidence_dir: str = "") -> tuple[dict[str
         "signature_method": status.get("method", ""),
         "workflow_run_status": workflow_run.get("status", ""),
         "workflow_run_url": workflow_run.get("run_url", ""),
+        "reproducible_build_result": reproducible_build.get("result", ""),
+        "reproducible_build_first_sha256": reproducible_build.get("first_sha256", ""),
     }, []
 
 
@@ -92,6 +105,7 @@ def render_draft(root: Path, evidence: dict[str, str], channel: str, release_ref
     workflow_run_status = evidence.get("workflow_run_status", "")
     workflow_run_url = evidence.get("workflow_run_url", "")
     workflow_run_display = workflow_run_url or workflow_run_status or "unknown"
+    reproducible_display = evidence.get("reproducible_build_result", "") or "unknown"
     workflow_run_check = (
         f"- [ ] `WORKFLOW_RUN.txt` のrun URL `{workflow_run_url}` がtag `v*` push runであることを確認した"
         if workflow_run_url
@@ -113,6 +127,7 @@ def render_draft(root: Path, evidence: dict[str, str], channel: str, release_ref
 - release evidence: `{evidence_dir}`
 - signature status: `{signature_status}` ({signature_method})
 - workflow run: `{workflow_run_display}`
+- reproducible build: `{reproducible_display}`
 
 {unsigned_note}
 
@@ -145,6 +160,7 @@ python3 scripts/create_publication_dry_run.py --channel alpha \\
 - [ ] `SHA256SUMS.txt` が1行だけである
 - [ ] 署名がある場合、`.sigstore.json` も同じartifact setへ含まれている
 - [ ] `WORKFLOW_RUN.txt` のrun URL・run id・attempt・commit SHA・refを確認した
+- [ ] `REPRODUCIBLE_BUILD.txt` のresultがmatchで、first/rebuilt SHAがjar SHAと一致することを確認した
 
 ## 2. GitHub Releases
 
@@ -273,7 +289,9 @@ def selftest() -> int:
                 "tag CIの署名済みartifact",
                 "release-evidence.md",
                 "WORKFLOW_RUN.txt",
+                "REPRODUCIBLE_BUILD.txt",
                 "workflow run: `local-no-actions-run`",
+                "reproducible build: `match`",
                 "icon 256KB以下",
                 "CurseForge `Alpha` / `Beta` / `Release`",
                 "release_ref: `v0.2.0-mc1.21.1`",
@@ -288,6 +306,17 @@ def selftest() -> int:
             if not any("WORKFLOW_RUN.txt" in violation for violation in missing_run):
                 failures.append(f"WORKFLOW_RUN欠落fixtureがfailしませんでした: {missing_run}")
             (evidence_target / "WORKFLOW_RUN.txt").write_text(run_backup, encoding="utf-8")
+            repro_backup = (evidence_target / "REPRODUCIBLE_BUILD.txt").read_text(encoding="utf-8")
+            (evidence_target / "REPRODUCIBLE_BUILD.txt").unlink()
+            _target, missing_repro = create_publication_dry_run(root)
+            if not any("REPRODUCIBLE_BUILD.txt" in violation for violation in missing_repro):
+                failures.append(f"REPRODUCIBLE_BUILD欠落fixtureがfailしませんでした: {missing_repro}")
+            (evidence_target / "REPRODUCIBLE_BUILD.txt").write_text(repro_backup, encoding="utf-8")
+            (evidence_target / "REPRODUCIBLE_BUILD.txt").write_text(repro_backup.replace("result=match", "result=mismatch"), encoding="utf-8")
+            _target, mismatch_repro = create_publication_dry_run(root)
+            if not any("resultがmatchではありません" in violation for violation in mismatch_repro):
+                failures.append(f"REPRODUCIBLE_BUILD mismatch fixtureがfailしませんでした: {mismatch_repro}")
+            (evidence_target / "REPRODUCIBLE_BUILD.txt").write_text(repro_backup, encoding="utf-8")
             actions_env = {
                 "UNDERSTORY_RELEASE_SERVER_URL": "https://github.com",
                 "UNDERSTORY_RELEASE_REPOSITORY": "hi-lee-mon/the-understory",

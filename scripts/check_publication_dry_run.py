@@ -28,6 +28,7 @@ REQUIRED_SCRIPT_SNIPPETS = (
     "SPDX `MIT`",
     "release-evidence.md",
     "WORKFLOW_RUN.txt",
+    "REPRODUCIBLE_BUILD.txt",
     "icon 256KB以下",
     "CurseForge `Alpha` / `Beta` / `Release`",
 )

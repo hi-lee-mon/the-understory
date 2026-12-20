@@ -116,6 +116,23 @@ def validate_run_record_alignment(create_text: str) -> list[str]:
     return violations
 
 
+def validate_reproducible_record_alignment(create_text: str) -> list[str]:
+    violations: list[str] = []
+    active_text = strip_hash_comments(create_text)
+    for snippet in (
+        "REPRODUCIBLE_BUILD.txt",
+        "reproducible_build_report",
+        "reproducible_build_result",
+        "reproducible_build_first_sha256",
+        "reproducible_build_rebuilt_sha256",
+        "reproducible_build_unavailable",
+        "reproducible build reportが不正なため署名を実行しません",
+    ):
+        if snippet not in active_text:
+            violations.append(f"create_release_evidence.pyがreproducible build結果を記録しません: {snippet}")
+    return violations
+
+
 def validate_text(text: str) -> list[str]:
     violations: list[str] = []
     active_text = strip_hash_comments(text)
@@ -208,6 +225,7 @@ def check() -> list[str]:
         create_text = create_script.read_text(encoding="utf-8")
         violations.extend(validate_gate_record_alignment(create_text))
         violations.extend(validate_run_record_alignment(create_text))
+        violations.extend(validate_reproducible_record_alignment(create_text))
     else:
         violations.append("scripts/create_release_evidence.pyがありません")
     release_doc = ROOT / "docs/43_release_plan.md"
@@ -274,11 +292,20 @@ def selftest() -> int:
     commented_run_alignment = run_aligned.replace('f"workflow_run={run_display}"', '# f"workflow_run={run_display}"')
     if not validate_run_record_alignment(commented_run_alignment):
         failures.append("run記録alignmentのcommentのみfixtureがfailしません")
+    repro_aligned = "\n".join(("REPRODUCIBLE_BUILD.txt", "reproducible_build_report", "reproducible_build_result", "reproducible_build_first_sha256", "reproducible_build_rebuilt_sha256", "reproducible_build_unavailable", "reproducible build reportが不正なため署名を実行しません")) + "\n"
+    if validate_reproducible_record_alignment(repro_aligned):
+        failures.append(f"reproducible記録alignment fixtureがpassしません: {validate_reproducible_record_alignment(repro_aligned)}")
+    missing_repro_alignment = repro_aligned.replace("reproducible_build_result", "")
+    if not any("reproducible_build_result" in violation for violation in validate_reproducible_record_alignment(missing_repro_alignment)):
+        failures.append("reproducible記録alignmentのverification行欠落fixtureがfailしません")
+    commented_repro_alignment = repro_aligned.replace("reproducible_build_result", "# reproducible_build_result")
+    if not validate_reproducible_record_alignment(commented_repro_alignment):
+        failures.append("reproducible記録alignmentのcommentのみfixtureがfailしません")
     if failures:
         for failure in failures:
             print(f"release evidence workflow selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("release evidence workflow selftest passed: required reproducibility/measurement/osv/order/comment/signing/upload/pin/permissions/gate-record/workflow-run fixtures are verified")
+    print("release evidence workflow selftest passed: required reproducibility/measurement/osv/order/comment/signing/upload/pin/permissions/gate-record/workflow-run/reproducible-record fixtures are verified")
     return 0
 
 

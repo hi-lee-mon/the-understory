@@ -21,9 +21,12 @@ from pathlib import Path
 
 from release_evidence_common import (
     RELEASE_RUN_ENV_KEYS,
+    REPRODUCIBLE_BUILD_COMMAND,
     TAG_CI_RELEASE_GATES,
     evidence_dir_for,
     find_built_jar,
+    parse_signature_status,
+    read_text,
     sha256_file,
 )
 import release_evidence_common
@@ -120,6 +123,35 @@ def workflow_run_metadata(env: dict[str, str]) -> tuple[dict[str, str], list[str
     return metadata, violations
 
 
+def reproducible_build_report(root: Path, jar: Path, digest: str) -> tuple[dict[str, str], list[str]]:
+    report_path = root / "mod/build/reproducible-build.txt"
+    if not report_path.is_file():
+        return {}, ["reproducible build reportがありません。先に `python3 scripts/check_reproducible_build.py verify-built-jar` を実行してください"]
+    values = parse_signature_status(read_text(report_path))
+    required = ("jar_name", "first_sha256", "rebuilt_sha256", "result", "command")
+    violations: list[str] = []
+    missing = [key for key in required if not values.get(key)]
+    if missing:
+        violations.append(f"reproducible build reportに必要情報がありません: {missing}")
+    unexpected = sorted(set(values) - set(required))
+    if unexpected:
+        violations.append(f"reproducible build reportへ未知のkeyがあります: {unexpected}")
+    if values.get("jar_name") and values["jar_name"] != jar.name:
+        violations.append(f"reproducible build reportのjar名が一致しません: {values['jar_name']} != {jar.name}")
+    for key in ("first_sha256", "rebuilt_sha256"):
+        if values.get(key) and not re.fullmatch(r"[0-9a-f]{64}", values[key]):
+            violations.append(f"reproducible build reportの{key}が64桁hexではありません")
+    if values.get("result") and values["result"] != "match":
+        violations.append(f"reproducible build reportのresultがmatchではありません: {values['result']}")
+    if values.get("first_sha256") and values.get("rebuilt_sha256") and values["first_sha256"] != values["rebuilt_sha256"]:
+        violations.append("reproducible build reportのfirst/rebuilt SHAが一致しません")
+    if values.get("first_sha256") and values["first_sha256"] != digest:
+        violations.append("reproducible build reportがrelease evidence対象jarと一致しません")
+    if values.get("command") and values["command"] != REPRODUCIBLE_BUILD_COMMAND:
+        violations.append(f"reproducible build reportのcommandが一致しません: {values['command']}")
+    return values, violations
+
+
 def write_release_evidence(
     root: Path,
     jar: Path,
@@ -130,8 +162,10 @@ def write_release_evidence(
     release_channel: str = "local",
     release_ref: str = "",
     run_metadata: dict[str, str] | None = None,
+    reproducible_report: dict[str, str] | None = None,
 ) -> None:
     run_metadata = run_metadata or {"status": "local-no-actions-run"}
+    reproducible_report = reproducible_report or {}
     generated_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     commit = git_head(root)
     relative_dir = target_dir.relative_to(root).as_posix()
@@ -154,6 +188,14 @@ def write_release_evidence(
         for key in ("server_url", "repository", "run_id", "run_attempt", "run_sha", "run_ref", "run_url"):
             run_lines.append(f"{key}={run_metadata[key]}")
     (target_dir / "WORKFLOW_RUN.txt").write_text("\n".join(run_lines) + "\n", encoding="utf-8")
+    repro_lines = [
+        f"jar_name={reproducible_report.get('jar_name', '')}",
+        f"first_sha256={reproducible_report.get('first_sha256', '')}",
+        f"rebuilt_sha256={reproducible_report.get('rebuilt_sha256', '')}",
+        f"result={reproducible_report.get('result', 'unavailable')}",
+        f"command={reproducible_report.get('command', REPRODUCIBLE_BUILD_COMMAND)}",
+    ]
+    (target_dir / "REPRODUCIBLE_BUILD.txt").write_text("\n".join(repro_lines) + "\n", encoding="utf-8")
     run_display = run_metadata.get("run_url", run_metadata["status"])
     (target_dir / "verification.txt").write_text(
         "\n".join(
@@ -163,7 +205,10 @@ def write_release_evidence(
                 f"workflow_run={run_display}",
                 "verify_evidence=python3 scripts/check_release_evidence.py verify",
                 "verify_checksum=sha256sum -c SHA256SUMS.txt",
-                "verify_reproducible_build=python3 scripts/check_reproducible_build.py verify-built-jar",
+                f"verify_reproducible_build={REPRODUCIBLE_BUILD_COMMAND}",
+                f"reproducible_build_result={reproducible_report.get('result', 'unavailable')}",
+                f"reproducible_build_first_sha256={reproducible_report.get('first_sha256', '')}",
+                f"reproducible_build_rebuilt_sha256={reproducible_report.get('rebuilt_sha256', '')}",
                 *(
                     f"tag_ci_{key}={command}"
                     for key, _label, command in TAG_CI_RELEASE_GATES
@@ -223,7 +268,13 @@ def write_release_evidence(
 tag CI経路では、evidence生成前に次の確認が成功する。local/dev evidenceは署名statusが示すとおり予備確認なので、この節だけをtag CI実施済み証明と読まない。
 
 {tag_ci_gate_lines}
-- jar byte再現性: `python3 scripts/check_reproducible_build.py verify-built-jar`
+- jar byte再現性: `{REPRODUCIBLE_BUILD_COMMAND}`
+
+## jar byte再現性
+
+- result: `{reproducible_report.get('result', 'unavailable')}`
+- first_sha256: `{reproducible_report.get('first_sha256', '')}`
+- rebuilt_sha256: `{reproducible_report.get('rebuilt_sha256', '')}`
 
 ## GitHub Actions run
 
@@ -271,15 +322,22 @@ def create_release_evidence(root: Path, env: dict[str, str] | None = None) -> tu
         violations.append("release evidenceへのjarコピーが元jarと一致しません")
         return None, violations
 
+    reproducible_report, reproducible_violations = reproducible_build_report(root, jar, digest)
     run_metadata, run_violations = workflow_run_metadata(env)
-    if env.get("UNDERSTORY_RELEASE_SIGN") == "1" and run_metadata["status"] != "github-actions-run":
+    if env.get("UNDERSTORY_RELEASE_SIGN") == "1" and reproducible_violations:
+        signature_status = "unsigned"
+        signature_reason = "reproducible_build_unavailable"
+        _signature_files = []
+        signature_error = "reproducible build reportが不正なため署名を実行しません"
+    elif env.get("UNDERSTORY_RELEASE_SIGN") == "1" and run_metadata["status"] != "github-actions-run":
         signature_status = "unsigned"
         signature_reason = "run_metadata_unavailable"
         _signature_files = []
         signature_error = "GitHub Actions run情報がないため署名を実行しません"
     else:
         signature_status, signature_reason, _signature_files, signature_error = attempt_cosign(jar_copy, env)
-    write_release_evidence(root, jar, target_dir, digest, signature_status, signature_reason, env.get("UNDERSTORY_RELEASE_CHANNEL", "local"), env.get("UNDERSTORY_RELEASE_REF", ""), run_metadata)
+    write_release_evidence(root, jar, target_dir, digest, signature_status, signature_reason, env.get("UNDERSTORY_RELEASE_CHANNEL", "local"), env.get("UNDERSTORY_RELEASE_REF", ""), run_metadata, reproducible_report)
+    violations.extend(reproducible_violations)
     violations.extend(run_violations)
     if signature_status == "signed" and run_metadata["status"] != "github-actions-run":
         violations.append("signed evidenceにGitHub Actions run情報がありません")
@@ -297,6 +355,21 @@ def create_fixture_root(root: Path) -> Path:
     (root / "mod/gradle.properties").write_text("mod_version=0.2.0\nminecraft_version=1.21.1\n", encoding="utf-8")
     jar = libs / "understory-1.21.1-0.2.0.jar"
     jar.write_bytes(b"fixture-jar")
+    digest = sha256_file(jar)
+    report = root / "mod/build/reproducible-build.txt"
+    report.write_text(
+        "\n".join(
+            [
+                f"jar_name={jar.name}",
+                f"first_sha256={digest}",
+                f"rebuilt_sha256={digest}",
+                "result=match",
+                f"command={REPRODUCIBLE_BUILD_COMMAND}",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
     return jar
 
 
@@ -322,13 +395,17 @@ def selftest() -> int:
         if violations or target is None:
             failures.append(f"valid fixtureが生成できません: {violations}")
         else:
-            for required in ("SHA256SUMS.txt", "release-evidence.md", "verification.txt", "SIGNATURE_STATUS.txt"):
+            for required in ("SHA256SUMS.txt", "REPRODUCIBLE_BUILD.txt", "release-evidence.md", "verification.txt", "SIGNATURE_STATUS.txt"):
                 if not (target / required).is_file():
                     failures.append(f"生成物がありません: {required}")
             if "status=unsigned" not in (target / "SIGNATURE_STATUS.txt").read_text(encoding="utf-8"):
                 failures.append("署名未要求時にunsignedが記録されていません")
             if "status=local-no-actions-run" not in (target / "WORKFLOW_RUN.txt").read_text(encoding="utf-8"):
                 failures.append("local生成でrun情報なしが記録されていません")
+            repro_text = (target / "REPRODUCIBLE_BUILD.txt").read_text(encoding="utf-8")
+            for snippet in ("result=match", "first_sha256=", "rebuilt_sha256=", f"command={REPRODUCIBLE_BUILD_COMMAND}"):
+                if snippet not in repro_text:
+                    failures.append(f"REPRODUCIBLE_BUILD.txtへ必要情報がありません: {snippet}")
             actions_env = {
                 "UNDERSTORY_RELEASE_SERVER_URL": "https://github.com",
                 "UNDERSTORY_RELEASE_REPOSITORY": "hi-lee-mon/the-understory",
@@ -409,11 +486,28 @@ def selftest() -> int:
             failures.append(f"run情報あり署名fixtureがfailしました: {signed_violations}")
         elif "status=signed" not in (signed_target / "SIGNATURE_STATUS.txt").read_text(encoding="utf-8"):
             failures.append("run情報ありでも署名できていません")
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        create_fixture_root(root)
+        (root / "mod/build/reproducible-build.txt").unlink()
+        bin_dir = root / "bin"
+        bin_dir.mkdir()
+        cosign = bin_dir / "cosign"
+        cosign.write_text('#!/bin/sh\nwhile [ "$#" -gt 0 ]; do if [ "$1" = "--bundle" ]; then shift; echo "{}" > "$1"; fi; shift; done\nexit 0\n', encoding="utf-8")
+        cosign.chmod(0o755)
+        target, violations = create_release_evidence(root, actions_run_env_fixture(UNDERSTORY_RELEASE_SIGN="1", PATH=str(bin_dir)))
+        if not any("reproducible build reportがありません" in violation for violation in violations):
+            failures.append(f"reproducible report不在fixtureがfailしませんでした: {violations}")
+        if target is not None:
+            if (target / "understory-1.21.1-0.2.0.jar.sigstore.json").exists():
+                failures.append("reproducible report不在なのにsigstore bundleを生成しています")
+            if "status=unsigned" not in (target / "SIGNATURE_STATUS.txt").read_text(encoding="utf-8"):
+                failures.append("reproducible report不在時にunsigned statusが残っていません")
     if failures:
         for failure in failures:
             print(f"release evidence create selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("release evidence create selftest PASS: unsigned generation, regeneration cleanup, missing-cosign fallback, required-signing failure, failing-cosign error, multi-jar failure, workflow-run metadata, incomplete-run metadata, unsigned run-signing prevention are verified")
+    print("release evidence create selftest PASS: unsigned generation, regeneration cleanup, missing-cosign fallback, required-signing failure, failing-cosign error, multi-jar failure, workflow-run metadata, incomplete-run metadata, unsigned run-signing prevention, reproducible-build report recording, missing-report unsigned-signing prevention are verified")
     return 0
 
 
