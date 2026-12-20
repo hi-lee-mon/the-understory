@@ -100,7 +100,7 @@
 | [HG-0342](nodes/HG-0342-measurement-foreign-spatial-index.md) | implementation | 143 | measurement foreign discoveryの毎tick全件scanを、prime意味を保つ構造世代cacheと中心cell indexへ置き換える | Issue #436、PR #437 | part_of→HG-0003 references→HG-0111 references→HG-0335 |
 | [HG-0345](nodes/HG-0345-salvage-forge-crafting-xhigh-design-todo.md) | implementation | 143 | Issue #157の拾得鍛錬台の正典製作手続をx-highへ渡す自己完結TODOを整備する | Issue #157/#445、PR #446 | part_of→HG-0205 references→HG-0343 |
 | [HG-0347](nodes/HG-0347-stagnation-redelivery-xhigh-design-todo.md) | implementation | 143 | Issue #350の届かなかった物が淀みの窪地へ戻る一般規則をx-highへ渡す自己完結TODOを整備する | Issue #350/#451、PR #452 | part_of→HG-0002 references→HG-0319 references→HG-0324 |
-| [HG-0350](nodes/HG-0350-forecast-page-canon-xhigh-todo.md) | implementation | 144 | Issue #347の予告頁variants正典帰属をx-highへ渡す自己完結TODOを整備する | Issue #347/#457 | part_of→HG-0002 references→HG-0109 references→HG-0114 |
+| [HG-0350](nodes/HG-0350-forecast-page-canon-xhigh-todo.md) | implementation | 144 | Issue #347の予告頁variants正典帰属をx-highへ渡す自己完結TODOを整備する | Issue #347/#457、PR #458 | part_of→HG-0002 references→HG-0109 references→HG-0114 |
 | [HG-0300](nodes/HG-0300-issue-triage-2026-12-13.md) | handoff | 200 | 長期滞留Issueを完了・常時・将来・判断待ちへ分類し、14件をクローズ。TX-LF残件はIssue #179へ分離 | Issue #33/#179 | part_of→HG-0101 |
 | [HG-0301](nodes/HG-0301-review-checklist-repair.md) | handoff | 201 | S2-07設計に混ざっていた再発防止項目の本文復元をPR #178でmainへ分離マージした | Issue #177、PR #178 | part_of→HG-0101 |
 
