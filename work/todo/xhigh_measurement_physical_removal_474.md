@@ -62,6 +62,11 @@ Issue #474はmeasurement contract・公開build境界・network payload・保存
    - `mod/src/main/java/com/understory/measurement/MeasurementService.java`
    - `mod/src/main/java/com/understory/measurement/MeasurementGameplayService.java`
    - `mod/src/main/java/com/understory/measurement/MeasurementContent.java`
+   - `mod/src/main/java/com/understory/measurement/MeasurementCommands.java`
+   - `mod/src/main/java/com/understory/measurement/MeasurementConfig.java`
+   - `mod/src/main/java/com/understory/measurement/MeasurementEvents.java`
+   - `mod/src/main/java/com/understory/measurement/MeasurementSessionFile.java`
+   - `mod/src/main/java/com/understory/measurement/MeasurementWriter.java`
    - `mod/src/main/java/com/understory/client/MeasurementClientState.java`
    - `mod/src/main/java/com/understory/client/UnderstoryClient.java`
    - `mod/src/main/java/com/understory/client/OriginTooltipHandler.java`
@@ -72,6 +77,8 @@ Issue #474はmeasurement contract・公開build境界・network payload・保存
    - `mod/src/main/java/com/understory/network/MeasurementClientEventPayload.java`
    - `mod/src/main/java/com/understory/attachment/PlayerMeasurementState.java`
    - `mod/src/main/java/com/understory/attachment/UnderstoryAttachments.java`
+   - `mod/src/main/java/com/understory/content/ContentDefinitions.java`
+   - `mod/src/main/java/com/understory/content/UnderstoryContentManager.java`
    - `mod/build.gradle`
    - `mod/src/main/resources/data/understory/measurement_item_pickup_map.json`
    - `mod/src/main/resources/data/understory/measurement_sound_catalog.json`
@@ -131,6 +138,7 @@ Issue #474はmeasurement contract・公開build境界・network payload・保存
 - `mod/src/main/resources/data/understory/measurement_item_pickup_map.json`、`measurement_sound_catalog.json`、`measurement_triggers/chapter01.json`、`measurement_triggers/chapter02.json` がある
 - chapter01/chapter02のproduction content JSONには `measurement_trigger_files` と `measurement_hooks` がある
 - planned章やtest章にも `measurement_trigger_files` のschema fieldがある
+- `check_content_definitions.py` は `measurement_trigger_files` をverification用keyとして扱う。つまりgameplay正本そのものではなく、検証/計測へ渡すmetadataである可能性が高い。ただしx-highで実使用経路を確認する
 - したがってmeasurement resource/catalog除去はjar内class除去より広く、content registry schemaとlintへ触れる。inert metadataを残すか、measurement専用resourceへ分離するかを決める必要がある
 
 ### 1.5 measurementの検証依存
@@ -211,6 +219,7 @@ Issue #474を、実装Issueへ移せる精度まで確定する。対象は次�
 29. save migrationが必要な場合、schema_version 4へするか、attachmentをlegacy読み込み専用にするか。unknown fieldsの扱いはどうするか
 30. VS-39〜45・VS-60をplaytest profileで実行する際、通常回帰とmeasurement回帰のどちらへ入れるか。公開buildの全件回帰ではmeasurement absenceを確認するか
 31. 段階1をどこへ切るか。例：facade導入のみでclass同梱を維持 → hook移行完了 → playtest分離 → public absence gate、のような逐次 migration が必要か
+
 ## 5. やること（TODO）
 
 - [ ] 上記の現行境界と依存を読み、Issue #474の結論材料を作る
