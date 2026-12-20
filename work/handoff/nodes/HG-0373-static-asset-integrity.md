@@ -63,5 +63,5 @@
 - `python3 scripts/check_static_asset_integrity.py selftest` PASS
 - vanilla参照111件はclient-extra jarでmissing 0件（`/tmp/vanilla_verify_511.log`）
 - handoff graph generate/check/selftest PASS（105node、warning 0件）
-- standard gate PASS（asset再生成一致・build・公開package/evidence・本番smoke・built jar smoke・startup smoke・VS-37再起動・OSV direct 0件、`/tmp/gate511_standard.log`）
-- closeout後fast gate PASS（`/tmp/gate511_fast_final.log`）
+- standard gate PASS（asset再生成一致・build・公開package/evidence・本番smoke・built jar smoke・startup smoke・VS-37再起動・OSV direct 0件、`/tmp/gate511_standard_after_review.log`）
+- レビュー修正後fast gate PASS（`/tmp/gate511_fast_after_review.log`）

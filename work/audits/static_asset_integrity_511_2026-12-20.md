@@ -59,9 +59,9 @@ Devin Reviewの4件はすべて実在するlint抜けだったため修正した
 - `python3 scripts/check_static_asset_integrity.py selftest` PASS。positive fixtureに加え、未coverage・generated/static重複・sha256不一致・static重複・model/texture/font欠損・override参照欠損・未定義texture変数・font必須field欠損・null権利link・未登録/未使用vanilla参照・不正JSON・third-party license接続不足を確認
 - vanilla参照111件はNeoForge client-extra jarでmissing 0件（`/tmp/vanilla_verify_511.log`）
 - 初回fast gate PASS（`/tmp/gate511_fast_initial.log`）
-- standard gate PASS。fast内でstatic asset check/selftest、asset provenance check/selftestもPASSし、asset再生成一致・Gradle build・公開package/evidence・measurement release gate・本番smoke・built jar smoke・startup smoke・VS-37再起動・OSV direct 0件まで確認（`/tmp/gate511_standard.log`）
+- standard gate PASS。fast内でstatic asset check/selftest、asset provenance check/selftestもPASSし、asset再生成一致・Gradle build・公開package/evidence・measurement release gate・本番smoke・built jar smoke・startup smoke・VS-37再起動・OSV direct 0件まで確認（`/tmp/gate511_standard_after_review.log`）
 - handoff graph generate/check/selftest PASS（105node、warning 0件、`/tmp/handoff511_final.log`）
-- closeout後fast gate PASS（`/tmp/gate511_fast_final.log`）
+- レビュー修正後fast gate PASS（`/tmp/gate511_fast_after_review.log`）
 
 ## 全件回帰の判断
 
