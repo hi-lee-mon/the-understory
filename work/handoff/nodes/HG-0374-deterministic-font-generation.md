@@ -45,7 +45,7 @@
 
 - font生成scriptは `scripts/generate_understory_fonts.py`。production `body.ttf` は入力に使わず、`work/assets/generator_inputs/fonts/understory_body_source.ttf` をproject-frozen sourceとして読む。
 - 入力TTFは `understory_body_source.ttf.sha256` で固定し、generatorは生成前にsha256不一致をfailにする。
-- fontToolsは `recalcTimestamp=False` で開く。`head.modified` へ保存時刻を混ぜず、同一入力から同じbytesを出す。
+- fontToolsは `recalcTimestamp=False` で開く。`head.modified` へ保存時刻を混ぜず、optionalなHarfBuzz repackerも無効化して同一入力から同じbytesを出す。
 - 派生TTF 3件はgenerated manifestの `rounded-mplus-derived-fonts` entry、OFL本文だけはstatic manifestの `rounded-mplus-license` entryが正本である。
 
 ## 残リスク
@@ -73,9 +73,9 @@ Issue #511で残ったfont生成のD238/D239適用を解消する。入力とout
 
 - 2回生成比較: `diff=0`、productionの `body/cipher/faded` と生成hash一致
 - 入力sha256破損でexit 1（`/tmp/fontbad.log`）
-- clean venv `--require-hashes` install PASS、clean venv生成hash一致（`/tmp/fontreq_install.log`・`/tmp/fontgen_venv.log`）
+- clean venv `--require-hashes` install PASS、clean venv生成hash一致（`/tmp/fontreq_install.log`・`/tmp/fontgen_venv.log`）。`uharfbuzz` 有無の両venvでもproduction hash一致
 - `python3 scripts/check_asset_provenance.py check/selftest/verify-regeneration` PASS（`/tmp/font_verify_regeneration.log`）
 - `python3 scripts/check_static_asset_integrity.py check/selftest` PASS: `assets=243 generated=139 static=104 uncovered=0`
 - handoff graph generate/check/selftest PASS（106node、warning 0件）
-- closeout後fast gate PASS（`/tmp/gate513_fast_final.log`）
-- standard gate PASS（asset再生成一致・build・公開package/evidence・本番smoke・built jar smoke・startup smoke・VS-37再起動・OSV direct 0件、`/tmp/gate513_standard.log`）
+- PRレビュー修正後fast gate PASS（`/tmp/gate513_fast_final2.log`）
+- PRレビュー修正後standard gate PASS（asset再生成一致・build・公開package/evidence・本番smoke・built jar smoke・startup smoke・VS-37再起動・OSV direct 0件、`/tmp/gate513_standard_after_review.log`）

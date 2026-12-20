@@ -20,6 +20,10 @@ fontToolsの `TTFont.save` は既定で `head.modified` へ保存時刻を入れ
 
 あわせて、generated manifestの命名規約 `scripts/generate_*.py` に合わないhyphen名だったため、`generate_understory_fonts.py` へrenameした。運用参照はmanifestと改善メモ側を新しいpathへ合わせた。過去監査内の旧pathは当時の事実記録として残す。
 
+### PRレビュー指摘: optional HarfBuzz差分
+
+Devin Reviewで、環境に `uharfbuzz` があるとfontToolsがcipher fontのGSUB/GPOS serializationへHarfBuzz repackerを使い、同じ入力でも別bytesになる指摘が入った。実際に `fonttools==4.65.0 + uharfbuzz` のvenvで生成すると `cipher.ttf` だけhashがずれることを再現した。`font.cfg[USE_HARFBUZZ_REPACKER] = False` でpure Python serializerへ固定し、uharfbuzz有無の両方で `body/cipher/faded` がproductionとbyte一致することを確認した（`be626b1`）。
+
 ## review checklist確認
 
 `review_context.py --git-base origin/main` では core / asset-generation / verification-automation / ui-client / process-handoff が出た。重点項目の確認:
@@ -42,14 +46,15 @@ fontToolsの `TTFont.save` は既定で `head.modified` へ保存時刻を入れ
   - faded `2f0c20419373ebcd63936a3f756bbf05d3a8272d49f57240087866ff2136d616`
 - clean venv install PASS: `/tmp/fontreq_install.log`（`--require-hashes`、fonttools 4.65.0を含む）
 - clean venv生成hash一致: `/tmp/fontgen_venv.log`
+- `uharfbuzz` 有無の両venvで `body/cipher/faded` がproduction hash一致（`/tmp/font_hb_gen_fixed2.log`・`/tmp/font_nohb_gen_fixed2.log`）
 - 入力sha256破損reject: `/tmp/fontbad.log` exit 1
 - `python3 scripts/check_asset_provenance.py check` PASS
 - `python3 scripts/check_asset_provenance.py selftest` PASS
 - `python3 scripts/check_asset_provenance.py verify-regeneration` PASS（`/tmp/font_verify_regeneration.log`）
 - `python3 scripts/check_static_asset_integrity.py check` PASS: `assets=243 generated=139 static=104 uncovered=0`
 - `python3 scripts/check_static_asset_integrity.py selftest` PASS
-- closeout後fast gate PASS（`/tmp/gate513_fast_final.log`）
-- standard gate PASS（`/tmp/gate513_standard.log`）
+- PRレビュー修正後fast gate PASS（`/tmp/gate513_fast_final2.log`）
+- PRレビュー修正後standard gate PASS（`/tmp/gate513_standard_after_review.log`）
 
 ## 全件回帰の判断
 
@@ -57,6 +62,6 @@ runtime game logic・save schema・content registry意味・measurement contract
 
 ## 残リスク
 
-- fontToolsやPython runnerの版を上げるとfont bytesが変わりうる。更新時は意図的に全fontを再生成し、hash一致と画面確認を同じPRで行う。
+- fontToolsやPython runnerの版を上げるとfont bytesが変わりうる。optional dependencyの有無による差はHarfBuzz repackerを無効化して抑止済みだが、更新時は意図的に全fontを再生成し、hash一致と画面確認を同じPRで行う。
 - project-frozen inputはupstream原本そのものではなく、Rounded M+派生の固定入力である。upstream原本へ戻す場合は別Issueで正確な版とlicense確認を行う。
 - TTF bytesは現行と一致するため今回の視覚確認はshader/実clientで再確認していない。font描画結果を変える将来変更では実機確認が必要。
