@@ -331,6 +331,7 @@
 - [ ] **D267 防ぐべき型：不正入力の正規化合格化**：検証reportや証跡を後段artifactへ正規化して写すとき、形式不正・未知key・順序不正だけを落とし、有効な値部分がそのまま合格artifactにならないか。不正入力はartifact側でもinvalid/mismatchとして残し、artifact verifyと公開dry-runがfailするfixtureを持つか（既出事例：#530 Devin Reviewで、comment行付きのreproducible reportを正規化するとartifact verifyが通る型を検出）
 - [ ] **D268 防ぐべき型：分割先serviceのfacade逆依存とguard前倒し**：大きなserviceを分けた先が、発見者判定などのdomain guardを得るため元facadeへ逆依存していないか。guardを引数へ渡すときも呼出し側で早期評価せず、lazyなsupplier/predicateで元の評価地点まで遅らせるか（既出事例：#535実装レビューで、ForeignTransferServiceがForeignChunkServiceへ戻る依存とdiscoverer判定の前倒しを検出）
 - [ ] **D269 防ぐべき型：責務移動後の構造lint所有者ずれ**：実装をfacadeから新serviceへ移したとき、hotpath/構造lintがfacade側の空delegationだけを見てfailするか、逆にdelegationを許すだけで実装側の検査を失わないか。lint対象を新ownerへ移し、facade/full-scan/近傍queryのfixtureを両側で保つか（既出事例：#535実装レビューで、ensureLeftoverEntities移動後にforeign hotpath lintが実装を見失う型を検出）
+- [ ] **D270 防ぐべき型：死亡drain対象menuの追加漏れ**：transient入力を持つmenuを新規追加・変更したとき、`DeathRespawnService.hasTransientInputSlots` のwhitelist見直しをしたか。結果slotの除外はcontainer種別やSlot継承ではなく「自分の中身を置けないslot=出力専用」のmayPlace規則に依っているか（Loom出力は通常SimpleContainer、ItemCombinerMenu結果slotは匿名Slot）（既出事例：#544実装レビューで、container種別判定がLoom出力を取りこぼし生成物の二重計上になりうる型を検出）
 
 ## E. 受入れ条件の質
 
