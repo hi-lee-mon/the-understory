@@ -197,21 +197,20 @@ Issue #474を、実装Issueへ移せる精度まで確定する。対象は次�
 15. measurement event listenerをplaytest専用sourceSetへ移す場合、TheUnderstoryの3 guardは残るか。guard自体を整理するか
 16. measurement content reloadをplaytest側へ残す方法は何か
 17. verify配下の62件はproduction分離後どうするか。verifyは公開jarから除外済みでも、compile依存がある
-31. measurement resource/catalogをpublic jarから外すか。外す場合、content JSONの `measurement_trigger_files` / `measurement_hooks` とcontent definitions lintをどう整合させるか
-31. playtest buildはpublic jarへmeasurement追加jarを重ねるのか、別のplaytest jarを作るのか。release artifactの命名とmods metadataはどうするか
-31. sourceSet分割、multi-module、single source＋facade、bytecode除外、現状維持の少なくとも5案を比較する
-31. bytecode除外やjar post-processingは避けるべきか。避ける理由を明記する
-31. `MeasurementRuntime.measurementClassesPresent()` はclass不在が普通になった後も必要か。markerだけの判定へ縮退できるか
-31. `check_measurement_release_gate.py` はclass不在をfailにする現行前提をどう変えるか。public jarではabsence、playtest jarではpresenceを検査する二面にするか
-31. measurement contract/event catalog/privacy lintはpublic repoへ残すか。公開jarへの同梱とrepo内検証資産を分けるか
-31. hook抽象化でgameplay eventの発火タイミングがずれないか。特にtick順・login/logout・death/respawn・sound eventの順序をどう保存するか
-31. measurementがgameplayへ与えるtickコストを、public buildで完全に0へできるか。facade呼出し自体の微コストは許すか
-31. facadeのmethod群をどう整理するか。現行public static APIをそのまま残すと太い。event envelope化するか、用途別portへ分けるか
-31. `PlayerMeasurementState` のdedup stateはplaytest buildでだけ更新されるべきか。public buildで同じsaveをplaytest buildへ戻したとき連続性を保つか
-31. save migrationが必要な場合、schema_version 4へするか、attachmentをlegacy読み込み専用にするか。unknown fieldsの扱いはどうするか
-31. VS-39〜45・VS-60をplaytest profileで実行する際、通常回帰とmeasurement回帰のどちらへ入れるか。公開buildの全件回帰ではmeasurement absenceを確認するか
+18. measurement resource/catalogをpublic jarから外すか。外す場合、content JSONの `measurement_trigger_files` / `measurement_hooks` とcontent definitions lintをどう整合させるか
+19. playtest buildはpublic jarへmeasurement追加jarを重ねるのか、別のplaytest jarを作るのか。release artifactの命名とmods metadataはどうするか
+20. sourceSet分割、multi-module、single source＋facade、bytecode除外、現状維持の少なくとも5案を比較する
+21. bytecode除外やjar post-processingは避けるべきか。避ける理由を明記する
+22. `MeasurementRuntime.measurementClassesPresent()` はclass不在が普通になった後も必要か。markerだけの判定へ縮退できるか
+23. `check_measurement_release_gate.py` はclass不在をfailにする現行前提をどう変えるか。public jarではabsence、playtest jarではpresenceを検査する二面にするか
+24. measurement contract/event catalog/privacy lintはpublic repoへ残すか。公開jarへの同梱とrepo内検証資産を分けるか
+25. hook抽象化でgameplay eventの発火タイミングがずれないか。特にtick順・login/logout・death/respawn・sound eventの順序をどう保存するか
+26. measurementがgameplayへ与えるtickコストを、public buildで完全に0へできるか。facade呼出し自体の微コストは許すか
+27. facadeのmethod群をどう整理するか。現行public static APIをそのまま残すと太い。event envelope化するか、用途別portへ分けるか
+28. `PlayerMeasurementState` のdedup stateはplaytest buildでだけ更新されるべきか。public buildで同じsaveをplaytest buildへ戻したとき連続性を保つか
+29. save migrationが必要な場合、schema_version 4へするか、attachmentをlegacy読み込み専用にするか。unknown fieldsの扱いはどうするか
+30. VS-39〜45・VS-60をplaytest profileで実行する際、通常回帰とmeasurement回帰のどちらへ入れるか。公開buildの全件回帰ではmeasurement absenceを確認するか
 31. 段階1をどこへ切るか。例：facade導入のみでclass同梱を維持 → hook移行完了 → playtest分離 → public absence gate、のような逐次 migration が必要か
-
 ## 5. やること（TODO）
 
 - [ ] 上記の現行境界と依存を読み、Issue #474の結論材料を作る
