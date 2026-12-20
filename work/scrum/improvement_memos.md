@@ -167,6 +167,8 @@ S2-12からIssue #136へ送られた月見の小屋の個別発見は、S2-06で
 - [方針決定] (2026-12-16・振り返りv2) MeasurementService 1,676行・ForeignChunkService 1,406行・MeasurementGameplayService 1,320行の巨大サービスが修正集中先と重なる。次に大きく触るIssueのタイミングで責務分割を検討する——緊急度: 低→ Issue #507の棚卸しで、measurement系2件はx-highのmeasurement物理除去設計完了まで分割しない方針とし、`ForeignChunkService` はIssue #508で地形/worldgen捕捉の第一段分離を行う所有者へ接続する
 - [対応済] (2026-12-17・#339実装中) 並列化してもsuiteごとにgradle configurationを払い直していたため、`writeServerDirectLaunch`でrunServerの解決済みclasspath/modFoldersを1回だけ書き出し、通常/再起動回帰は`scripts/run-server-direct.sh`によるjava直接起動を既定へ切り替えた。従来経路は`UNDERSTORY_REGRESSION_LAUNCHER=gradle`で再現できる。4CPU制限のstartup smokeではGradle 117秒→direct 89秒、ローカル全件通常回帰は568秒→472秒へ短縮。server startup自体が複数コアを使い総CPU時間が下限を決めるため、workers=4はworkers=2より悪化し、CI 4 vCPUではworkers=2を維持する。CI startup smokeは従来153秒に対し134秒・162秒・108秒へ揺れて短縮は安定しない。半減にはworker追加ではなく起動CPU自体を減らす別設計が必要——緊急度: 中→ CI時間とrunner負荷へ直接効くためIssue #358で設計検討
 
+- [未対応] (2026-12-20・#511実装レビュー) `scripts/generate-understory-fonts.py` はcommit済み `body.ttf` を入力兼出力に使い、同じ入力からの2回生成でもbody/faded/cipherのsha256が変わる。fontTools version pin、timestamp/tableのdeterministic化、input分離、output-root化を行い、font生成をgenerated asset manifestの再生成一致へ登録する——緊急度: 中→ font権利・字形の説明可能性とasset再生成証明の穴なので、#511の静的sha256 pin導入後に専用Issueで扱う
+
 ## 2026-12-20 Issue #507 改善メモ棚卸し
 
 未対応4件を再確認した。公開jar検証コード分離はIssue #413で完了済みなので対応済へ変更した。複数クライアント音声分離は、player別の意味検証をserver側sound packet記録で行う方針を確定し、OS音声シンク分離は実音波形が必要な場合だけの後続手段とした。shader ONの不安定確認は、低速VM向けの単独改善をせず、公開前の章統合プレイテストとHG-0111の実client shader matrixで再確認する。エージェントは実client計測を自律実行しない。巨大serviceはmeasurement系2件をx-highのmeasurement物理除去設計待ちとし、`ForeignChunkService` だけIssue #508で第一段分離を行う。現行行数はMeasurementService 1686行、MeasurementGameplayService 1438行、ForeignChunkService 1413行。これにより未対応のまま所有者のない項目は残さない。

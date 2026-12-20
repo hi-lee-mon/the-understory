@@ -1,0 +1,66 @@
+---
+{
+  "id": "HG-0373",
+  "title": "全asset来歴分類と参照整合lint",
+  "type": "implementation",
+  "status": "active",
+  "canonicality": "operational",
+  "truth": "github",
+  "updated": "2026-12-20",
+  "summary": "生成対象外assetをstatic manifestへ分類し、全asset coverageとblockstates/model/font参照をfast gateで確認する",
+  "priority": 2,
+  "issues": [511],
+  "prs": [],
+  "refs": [
+    "work/assets/static_asset_manifest.json",
+    "work/assets/vanilla_reference_allowlist.json",
+    "scripts/check_static_asset_integrity.py",
+    "scripts/run-verification-gate.sh",
+    "work/audits/static_asset_integrity_511_2026-12-20.md",
+    "work/scrum/review_checklist.md"
+  ],
+  "links": [
+    {
+      "rel": "references",
+      "target": "HG-0113"
+    }
+  ]
+}
+---
+
+# 全asset来歴分類と参照整合lint
+
+## 現在有効な前提
+
+- generated assetの正本は従来どおり `work/assets/generated_asset_manifest.json`。生成対象外assetの正本は `work/assets/static_asset_manifest.json`。
+- 現行243 assetは generated 136件・static 107件でcoverageされ、未分類は0件である。
+- vanilla参照はbuild前fast gateでも確認できるよう、実在確認済みの `work/assets/vanilla_reference_allowlist.json` だけを許可する。
+
+## 残リスク
+
+- font生成は入力兼出力でbyte再現しない。deterministic regenerationとinput分離は後続Issueで扱う。
+- vanilla allowlistは全件catalogではなく現行使用47件の台帳。新しいvanilla参照追加時はclient-extra jarで実在確認してentryを足す。
+- model texture変数の継承解釈は完全なvanilla互換ではない。複雑な継承を導入する場合はlint強化が必要。
+
+## 次の行動
+
+- PR/CI/merge/closeoutを完了する。
+- 完了後は、font deterministic regenerationの専用Issue起票を検討する。
+
+## 要点
+
+静的asset manifestは generated/static の重複と未coverageをfailにし、project-authoredとthird-party-bundledを分ける。binaryとlicense本文はsha256でpinし、Rounded M+ fontは単純同梱ではなくproject派生fontとして記録する。参照lintは `understory:` のrepo内参照とallowlist済み `minecraft:` 参照だけを許可し、音声参照は既存 `check_audio_assets.py` へ残す。
+
+## 完了条件
+
+- `mod/src/main/resources/assets` 全件が generated/static のどちらか1系統でcoverされる
+- 静的asset lintとselftestがfast gateへ接続される
+- vanilla参照の未登録・未使用entryを検出できる
+- 監査・risk受入・fast/standard gate・PR/CI/merge/Issue #511 closeが完了する
+
+## 完了証跡
+
+- `python3 scripts/check_static_asset_integrity.py check` PASS: `assets=243 generated=136 static=107 uncovered=0`
+- `python3 scripts/check_static_asset_integrity.py selftest` PASS
+- vanilla参照47件はclient-extra jarでmissing 0件（`/tmp/vanilla_verify_511.log`）
+- 最終fast/standard gate結果はcloseout時に追記する
