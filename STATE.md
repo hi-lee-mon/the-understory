@@ -42,6 +42,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0371](work/handoff/nodes/HG-0371-improvement-memo-inventory.md) 改善メモ未対応4件を対応済/方針決定へ仕分け、公開jar分離の完了・音声/shader/巨大serviceの所有者を固定する（Issue #507）
 - [HG-0370](work/handoff/nodes/HG-0370-moonlit-floor-inscription.md) 祠の床刻印だけを立て看板から床面へ寝かせた永続TextDisplay系entityへ移し、旧生成看板は台帳位置だけ移行除去する（Issue #505、PR #506）
 - [HG-0369](work/handoff/nodes/HG-0369-moonlit-core-hitbox.md) 小島の核だけrenderer倍率と同じentity hitboxへ揃え、clientも同期済み表示品componentから追随する（Issue #503、PR #504）
 - [HG-0368](work/handoff/nodes/HG-0368-carry-visual-polish.md) 名付けの台を低い祭壇の独自model/当たり/選択形へし、携行品4種を形で分かれる専用textureへした（Issue #501、PR #502）
@@ -51,7 +52,6 @@
 - [HG-0364](work/handoff/nodes/HG-0364-xhigh-queue.md) 14件のx-high設計TODOをローカルx-highへ順に渡すため、推奨順・lane・コピー用prompt・queue lintを整備した（Issue #493、PR #494）
 - [HG-0363](work/handoff/nodes/HG-0363-review-evidence-event-payload.md) pr-review-evidence workflowがPR本文をenvへ置かず、GitHub event payloadから読むようにした（Issue #491、PR #492）
 - [HG-0362](work/handoff/nodes/HG-0362-pr-review-evidence.md) standard変更PRで独立/実装レビュー記録またはユーザー承認豁免をCIが確認し、空のmarkerでは通さないようにした（Issue #489、PR #490）
-- [HG-0361](work/handoff/nodes/HG-0361-weekly-risk-review.md) 週次点検でR-30/R-31/R-54の発火、R-03/R-07/R-23の確率低下、R-10 close、R-65追加を記録した（Issue #7、PR #488）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ

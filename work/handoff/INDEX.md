@@ -71,6 +71,7 @@
 | [HG-0368](nodes/HG-0368-carry-visual-polish.md) | implementation | 2 | 名付けの台を低い祭壇の独自model/当たり/選択形へし、携行品4種を形で分かれる専用textureへした | Issue #501、PR #502 | references→HG-0359 |
 | [HG-0369](nodes/HG-0369-moonlit-core-hitbox.md) | implementation | 2 | 小島の核だけrenderer倍率と同じentity hitboxへ揃え、clientも同期済み表示品componentから追随する | Issue #503、PR #504 | references→HG-0205 |
 | [HG-0370](nodes/HG-0370-moonlit-floor-inscription.md) | implementation | 2 | 祠の床刻印だけを立て看板から床面へ寝かせた永続TextDisplay系entityへ移し、旧生成看板は台帳位置だけ移行除去する | Issue #505、PR #506 | references→HG-0205 references→HG-0369 |
+| [HG-0371](nodes/HG-0371-improvement-memo-inventory.md) | audit | 2 | 改善メモ未対応4件を対応済/方針決定へ仕分け、公開jar分離の完了・音声/shader/巨大serviceの所有者を固定する | Issue #507 | references→HG-0111 references→HG-0112 |
 | [HG-0316](nodes/HG-0316-schema-regression-evidence.md) | implementation | 3 | main pushでもcommit関連PRまたはmerge件名からPR本文を解決し、schema変更の全件回帰証跡を検査する。ContentRegistries.javaも監視対象 | Issue #380、PR #381 | references→HG-0303 |
 | [HG-0327](nodes/HG-0327-vs22-village-entity-section-wait.md) | verification | 3 | VS-22は村lifecycle監査域をentity-tickingへ明示し、entity section準備完了まで検証開始を待つ | Issue #382、PR #402 | references→HG-0308 references→HG-0317 references→HG-0004 |
 | [HG-0328](nodes/HG-0328-ticktask-delay-inventory.md) | verification | 3 | 検証のTickTask delayをVerificationTickSchedulerへ置き換え、実待機と現在tick continuationを分けた | Issue #389、PR #403 | references→HG-0308 references→HG-0327 references→HG-0317 references→HG-0004 |
