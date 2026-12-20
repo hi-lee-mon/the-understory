@@ -24,6 +24,10 @@ ASSET_ROOT = ROOT / 'mod/src/main/resources/assets/understory'
 INPUT = ROOT / 'work/assets/generator_inputs/fonts/understory_body_source.ttf'
 
 def copy_font():
+    expected = INPUT.with_name(INPUT.name + '.sha256').read_text().strip()
+    actual = hashlib.sha256(INPUT.read_bytes()).hexdigest()
+    if actual != expected:
+        raise ValueError(f'font入力のsha256が一致しません: {INPUT}')
     return TTFont(INPUT, recalcTimestamp=False)
 
 def set_family(font, family, full, ps, extra_copy):

@@ -221,7 +221,8 @@
       "id": "rounded-mplus-derived-fonts",
       "generator": "scripts/generate_understory_fonts.py",
       "inputs": [
-        "work/assets/generator_inputs/fonts/understory_body_source.ttf"
+        "work/assets/generator_inputs/fonts/understory_body_source.ttf",
+        "work/assets/generator_inputs/fonts/understory_body_source.ttf.sha256"
       ],
       "kind": "font",
       "license": "OFL-1.1",
