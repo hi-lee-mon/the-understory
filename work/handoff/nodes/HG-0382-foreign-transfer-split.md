@@ -10,7 +10,7 @@
   "summary": "ForeignChunkServiceから転移filter・rollback・残置責務をForeignTransferServiceへ分離する",
   "priority": 2,
   "issues": [535],
-  "prs": [],
+  "prs": [536],
   "refs": [
     "mod/src/main/java/com/understory/foreign/ForeignChunkService.java",
     "mod/src/main/java/com/understory/foreign/ForeignTransferService.java",
@@ -78,3 +78,4 @@
 - standard gate PASS（`/tmp/gate535_standard.log`、OSV direct 0件）
 - D268/D269をreview checklistへ追加
 - risk受入票RV-2026-12-20-38をdocs/42へ記録
+- PR #536を作成
