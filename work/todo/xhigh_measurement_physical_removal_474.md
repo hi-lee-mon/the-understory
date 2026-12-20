@@ -8,7 +8,7 @@
 
 ## 0.0 他エージェント向け停止ゲート
 
-**Issue #474、measurement packageの削除、measurement network payload削除、`MeasurementClientState`削除、production gameplay hook抽象化、`PlayerMeasurementState` attachment/保存migration、public/playtest build分離、measurement release gateの意味変更を行うエージェントは、まずこのファイルの `XHIGH_DESIGN_STATUS` を確認すること。`COMPLETE` 以外なら実装・build構成変更・save schema変更へ進まず停止する。**
+**Issue #474、measurement packageの削除、measurement network payload削除、`MeasurementClientState`削除、measurement resource/catalog削除、production gameplay hook抽象化、`PlayerMeasurementState` attachment/保存migration、public/playtest build分離、measurement release gateの意味変更を行うエージェントは、まずこのファイルの `XHIGH_DESIGN_STATUS` を確認すること。`COMPLETE` 以外なら実装・build構成変更・save schema変更へ進まず停止する。**
 
 例外：登録guardやrelease gateの明確なbugで、物理除去や保存意味を変えない修正は別Issueへ分けてよい。例外かどうか不明なら停止してx-highへ返す。
 
@@ -73,9 +73,16 @@ Issue #474はmeasurement contract・公開build境界・network payload・保存
    - `mod/src/main/java/com/understory/attachment/PlayerMeasurementState.java`
    - `mod/src/main/java/com/understory/attachment/UnderstoryAttachments.java`
    - `mod/build.gradle`
+   - `mod/src/main/resources/data/understory/measurement_item_pickup_map.json`
+   - `mod/src/main/resources/data/understory/measurement_sound_catalog.json`
+   - `mod/src/main/resources/data/understory/measurement_triggers/chapter01.json`
+   - `mod/src/main/resources/data/understory/measurement_triggers/chapter02.json`
+   - `mod/src/main/resources/data/understory/understory_content/chapters/chapter01_moon_forest.json`
+   - `mod/src/main/resources/data/understory/understory_content/chapters/chapter02_unread_harbor.json`
    - `scripts/check_measurement_release_gate.py`
    - `scripts/check_release_package.py`
    - `scripts/run-vs39-measurement-foundation.sh`
+   - `scripts/check_measurement_content.py`
    - `work/measurement/event_contract.json`
    - `work/measurement/event_classification.json`
 7. このTODOがmainへ入った後の状態を起点にする。
@@ -119,7 +126,14 @@ Issue #474はmeasurement contract・公開build境界・network payload・保存
 - measurement側はこのstateをdedup/session跨ぎ連続性へ使う
 - 現行のgameplay本体がこのstateを意味決定へ読む証拠は見つかっていないが、x-highで再確認する
 
-### 1.4 measurementの検証依存
+### 1.4 resource/content依存
+
+- `mod/src/main/resources/data/understory/measurement_item_pickup_map.json`、`measurement_sound_catalog.json`、`measurement_triggers/chapter01.json`、`measurement_triggers/chapter02.json` がある
+- chapter01/chapter02のproduction content JSONには `measurement_trigger_files` と `measurement_hooks` がある
+- planned章やtest章にも `measurement_trigger_files` のschema fieldがある
+- したがってmeasurement resource/catalog除去はjar内class除去より広く、content registry schemaとlintへ触れる。inert metadataを残すか、measurement専用resourceへ分離するかを決める必要がある
+
+### 1.5 measurementの検証依存
 
 - VS-39はfoundation/matrixとpayload登録境界を見る
 - VS-40はgameplay measurementとforeign discovery、再起動write/verifyを見る
@@ -149,6 +163,7 @@ Issue #474を、実装Issueへ移せる精度まで確定する。対象は次�
 - `MeasurementClientState` についても、client gameplay/表示側からの直接呼出しを小さいclient観測portへ寄せる必要がありそうである
 - `PlayerMeasurementState` は保存schema型として残し、measurement収集実装とは分離する案が有力である。ただしmeasurementデータを公開buildへ残す意味と privacy 解釈を確認する必要がある
 - measurement payloadはpublic buildに無くてもoptional設計の意味が保てる可能性があるが、混在時のネゴシエーション実挙動を確認する必要がある
+- measurement resourceはinertなmetadataとactiveな収集実装を分けて考える必要がある。章JSONの `measurement_hooks` / `measurement_trigger_files` はgameplay側facadeへhook名を渡す入力でもあるため、実装class除去と同じ扱いで消せるとは限らない
 - GradleのsourceSet分割だけでは、production classがmeasurement classを直接参照している限りcompileもruntimeも成立しない。hook抽象化が先である
 
 ## 3. 現時点で確定している前提（壊さない骨格）
@@ -182,19 +197,20 @@ Issue #474を、実装Issueへ移せる精度まで確定する。対象は次�
 15. measurement event listenerをplaytest専用sourceSetへ移す場合、TheUnderstoryの3 guardは残るか。guard自体を整理するか
 16. measurement content reloadをplaytest側へ残す方法は何か
 17. verify配下の62件はproduction分離後どうするか。verifyは公開jarから除外済みでも、compile依存がある
-18. playtest buildはpublic jarへmeasurement追加jarを重ねるのか、別のplaytest jarを作るのか。release artifactの命名とmods metadataはどうするか
-19. sourceSet分割、multi-module、single source＋facade、bytecode除外、現状維持の少なくとも5案を比較する
-20. bytecode除外やjar post-processingは避けるべきか。避ける理由を明記する
-21. `MeasurementRuntime.measurementClassesPresent()` はclass不在が普通になった後も必要か。markerだけの判定へ縮退できるか
-22. `check_measurement_release_gate.py` はclass不在をfailにする現行前提をどう変えるか。public jarではabsence、playtest jarではpresenceを検査する二面にするか
-23. measurement contract/event catalog/privacy lintはpublic repoへ残すか。公開jarへの同梱とrepo内検証資産を分けるか
-24. hook抽象化でgameplay eventの発火タイミングがずれないか。特にtick順・login/logout・death/respawn・sound eventの順序をどう保存するか
-25. measurementがgameplayへ与えるtickコストを、public buildで完全に0へできるか。facade呼出し自体の微コストは許すか
-26. facadeのmethod群をどう整理するか。現行public static APIをそのまま残すと太い。event envelope化するか、用途別portへ分けるか
-27. `PlayerMeasurementState` のdedup stateはplaytest buildでだけ更新されるべきか。public buildで同じsaveをplaytest buildへ戻したとき連続性を保つか
-28. save migrationが必要な場合、schema_version 4へするか、attachmentをlegacy読み込み専用にするか。unknown fieldsの扱いはどうするか
-29. VS-39〜45・VS-60をplaytest profileで実行する際、通常回帰とmeasurement回帰のどちらへ入れるか。公開buildの全件回帰ではmeasurement absenceを確認するか
-30. 段階1をどこへ切るか。例：facade導入のみでclass同梱を維持 → hook移行完了 → playtest分離 → public absence gate、のような逐次 migration が必要か
+31. measurement resource/catalogをpublic jarから外すか。外す場合、content JSONの `measurement_trigger_files` / `measurement_hooks` とcontent definitions lintをどう整合させるか
+31. playtest buildはpublic jarへmeasurement追加jarを重ねるのか、別のplaytest jarを作るのか。release artifactの命名とmods metadataはどうするか
+31. sourceSet分割、multi-module、single source＋facade、bytecode除外、現状維持の少なくとも5案を比較する
+31. bytecode除外やjar post-processingは避けるべきか。避ける理由を明記する
+31. `MeasurementRuntime.measurementClassesPresent()` はclass不在が普通になった後も必要か。markerだけの判定へ縮退できるか
+31. `check_measurement_release_gate.py` はclass不在をfailにする現行前提をどう変えるか。public jarではabsence、playtest jarではpresenceを検査する二面にするか
+31. measurement contract/event catalog/privacy lintはpublic repoへ残すか。公開jarへの同梱とrepo内検証資産を分けるか
+31. hook抽象化でgameplay eventの発火タイミングがずれないか。特にtick順・login/logout・death/respawn・sound eventの順序をどう保存するか
+31. measurementがgameplayへ与えるtickコストを、public buildで完全に0へできるか。facade呼出し自体の微コストは許すか
+31. facadeのmethod群をどう整理するか。現行public static APIをそのまま残すと太い。event envelope化するか、用途別portへ分けるか
+31. `PlayerMeasurementState` のdedup stateはplaytest buildでだけ更新されるべきか。public buildで同じsaveをplaytest buildへ戻したとき連続性を保つか
+31. save migrationが必要な場合、schema_version 4へするか、attachmentをlegacy読み込み専用にするか。unknown fieldsの扱いはどうするか
+31. VS-39〜45・VS-60をplaytest profileで実行する際、通常回帰とmeasurement回帰のどちらへ入れるか。公開buildの全件回帰ではmeasurement absenceを確認するか
+31. 段階1をどこへ切るか。例：facade導入のみでclass同梱を維持 → hook移行完了 → playtest分離 → public absence gate、のような逐次 migration が必要か
 
 ## 5. やること（TODO）
 
