@@ -43,7 +43,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
-- [HG-0358](work/handoff/nodes/HG-0358-publication-dry-run.md) 公開操作をせずにGitHub Releases/Modrinth/CurseForgeの公開実施票draftを生成する（Issue #481）
+- [HG-0358](work/handoff/nodes/HG-0358-publication-dry-run.md) 公開操作をせずにGitHub Releases/Modrinth/CurseForgeの公開実施票draftを生成する（Issue #481、PR #482）
 - [HG-0357](work/handoff/nodes/HG-0357-security-policy.md) SECURITY.mdで脆弱性報告の非公開導線とdocs/76接続lintを整備する（Issue #478、PR #479）
 - [HG-0356](work/handoff/nodes/HG-0356-measurement-removal-xhigh-todo.md) Issue #474のmeasurement物理除去設計をx-highへ渡す自己完結TODOを整備する（Issue #474/#475、PR #476）
 - [HG-0355](work/handoff/nodes/HG-0355-txlf-lore-xhigh-todo.md) Issue #179のTX-LF系実文着地をx-highへ渡す自己完結TODOを整備する（Issue #179/#471、PR #472）

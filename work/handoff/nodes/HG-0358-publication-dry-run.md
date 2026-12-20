@@ -12,7 +12,9 @@
   "issues": [
     481
   ],
-  "prs": [],
+  "prs": [
+    482
+  ],
   "refs": [
     "docs/43_release_plan.md",
     "docs/76_security_supply_chain.md",
@@ -69,6 +71,7 @@ dry-runは公開操作を自動化しない。操作者が見るべき値と確�
 
 ## 完了証跡
 
-- fast gate PASS。
+- fast/standard gate PASS。
 - 実生成で `mod/build/publication-dry-run/RP-DRAFT.md` を確認した。
+- PR #482を作成した。
 - 詳細レビューと残件は `work/audits/publication_dry_run_481_2026-12-20.md`。
