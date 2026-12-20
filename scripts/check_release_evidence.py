@@ -389,6 +389,16 @@ def selftest() -> int:
         repro_path.write_text(read_text(repro_path) + "unexpected=1\n", encoding="utf-8")
         expect_failed("reproducible未知key fixture", verify_evidence(root), "未知のkey")
 
+        source_report = root / "mod/build/reproducible-build.txt"
+        source_backup = read_text(source_report)
+        source_report.write_text(source_backup + "# malformed trailing line\n", encoding="utf-8")
+        malformed_target, malformed_create_violations = create_release_evidence.create_release_evidence(root, {})
+        if not malformed_create_violations or malformed_target is None:
+            failures.append(f"非正規source reportの生成がfailしませんでした: {malformed_create_violations}")
+        else:
+            expect_failed("非正規source report由来artifact fixture", verify_evidence(root), "resultがmatchではありません")
+        source_report.write_text(source_backup, encoding="utf-8")
+
         incomplete = dict(actions_env)
         incomplete.pop("UNDERSTORY_RELEASE_RUN_ATTEMPT")
         create_release_evidence.create_release_evidence(root, incomplete)
