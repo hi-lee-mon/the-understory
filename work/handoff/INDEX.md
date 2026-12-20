@@ -10,7 +10,6 @@
 |---|---|---:|---:|---|---|
 | [HG-0001](nodes/HG-0001-project-overview.md) | orientation | 1 | The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱 |  | next→HG-0002 |
 | [HG-0002](nodes/HG-0002-current-phase.md) | phase | 2 | Phase 1の垂直スライス実装中。第2章はC2-09音/演出/measurement/性能最終polishまで完了し、次はIssue #399の章横断音楽stem基盤設計 |  | references→HG-0001 next→HG-0100 |
-| [HG-0382](nodes/HG-0382-foreign-transfer-split.md) | implementation | 2 | ForeignChunkServiceから転移filter・rollback・残置責務をForeignTransferServiceへ分離する | Issue #535、PR #536 | references→HG-0372 |
 | [HG-0003](nodes/HG-0003-operating-rules.md) | workflow | 3 | AGENTS.mdのスクラム運用、レビューchecklist、改善メモ、リスク受入、x-high設計停止ゲートを使う。設計判断は推奨案つきで行う |  | references→HG-0001 |
 | [HG-0004](nodes/HG-0004-verification-commands.md) | verification | 4 | 共通検証は scripts/run-verification-gate.sh fast/standard/full。純粋ロジックtestはGradle testでserverなし実行。VS回帰はjava直接起動が既定。ローカル要件はbash 5+とJava 21 |  | references→HG-0003 |
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
@@ -83,6 +82,7 @@
 | [HG-0379](nodes/HG-0379-release-evidence-gate-record.md) | implementation | 2 | release evidenceへtag CI公開gateの検証コマンドを記録する | Issue #524、PR #525 | part_of→HG-0112 references→HG-0378 |
 | [HG-0380](nodes/HG-0380-release-evidence-workflow-run.md) | implementation | 2 | release evidenceへGitHub Actions run情報を記録する | Issue #527、PR #528 | part_of→HG-0112 references→HG-0379 |
 | [HG-0381](nodes/HG-0381-release-evidence-reproducible-result.md) | implementation | 2 | release evidenceへjar byte再現性の結果を記録する | Issue #530、PR #531 | part_of→HG-0112 references→HG-0376 references→HG-0380 |
+| [HG-0382](nodes/HG-0382-foreign-transfer-split.md) | implementation | 2 | ForeignChunkServiceから転移filter・rollback・残置責務をForeignTransferServiceへ分離する | Issue #535、PR #536 | references→HG-0372 |
 | [HG-0316](nodes/HG-0316-schema-regression-evidence.md) | implementation | 3 | main pushでもcommit関連PRまたはmerge件名からPR本文を解決し、schema変更の全件回帰証跡を検査する。ContentRegistries.javaも監視対象 | Issue #380、PR #381 | references→HG-0303 |
 | [HG-0327](nodes/HG-0327-vs22-village-entity-section-wait.md) | verification | 3 | VS-22は村lifecycle監査域をentity-tickingへ明示し、entity section準備完了まで検証開始を待つ | Issue #382、PR #402 | references→HG-0308 references→HG-0317 references→HG-0004 |
 | [HG-0328](nodes/HG-0328-ticktask-delay-inventory.md) | verification | 3 | 検証のTickTask delayをVerificationTickSchedulerへ置き換え、実待機と現在tick continuationを分けた | Issue #389、PR #403 | references→HG-0308 references→HG-0327 references→HG-0317 references→HG-0004 |
