@@ -3,7 +3,7 @@
   "id": "HG-0381",
   "title": "release evidence reproducible build結果記録",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-20",
@@ -55,7 +55,7 @@
 
 ## 次の行動
 
-- PR/CI/merge/Issue #530 closeまで進める。
+- 完了済み。参照のみ。実公開runのonline確認はHG-0112の公開実施時確認へ引き継ぐ。
 
 ## 要点
 
@@ -85,3 +85,4 @@
 - PRレビュー修正後evidence verify PASS（`/tmp/repro530_evidence_verify_reviewfix.log`）
 - D266/D267をreview checklistへ追加
 - risk受入票RV-2026-12-20-37をdocs/42へ記録
+- PR #531をmain `ce6081f`へmerge
