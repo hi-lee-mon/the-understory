@@ -61,7 +61,7 @@
 | [HG-0338](nodes/HG-0338-chapter2-initial-fog-clear.md) | implementation | 2 | Chapter 2初期霧のgate clearがcell中心へ0件だった問題を、gate実幅データ・active cell検証・中心ヒットlintで修正した | Issue #428、PR #429 | references→HG-0320 part_of→HG-0209 |
 | [HG-0359](nodes/HG-0359-portable-container-ui-capacity.md) | implementation | 2 | 携行品の容量表示・部分収納・vanilla bundle互換を、共有計上規則で一致させた | Issue #138、PR #485 | part_of→HG-0205 references→HG-0101 |
 | [HG-0360](nodes/HG-0360-death-transient-loss.md) | implementation | 2 | 画面を開いたまま国で死んでも、カーソルと2x2クラフト入力が同じ死亡喪失計算へ乗るようにした | Issue #486、PR #487 | references→HG-0359 references→HG-0205 |
-| [HG-0361](nodes/HG-0361-weekly-risk-review.md) | audit | 2 | 週次点検でR-30/R-31/R-54の発火、R-03/R-07/R-23の確率低下、R-10 close、R-65追加を記録した | Issue #7 | references→HG-0202 references→HG-0112 |
+| [HG-0361](nodes/HG-0361-weekly-risk-review.md) | audit | 2 | 週次点検でR-30/R-31/R-54の発火、R-03/R-07/R-23の確率低下、R-10 close、R-65追加を記録した | Issue #7、PR #488 | references→HG-0202 references→HG-0112 |
 | [HG-0316](nodes/HG-0316-schema-regression-evidence.md) | implementation | 3 | main pushでもcommit関連PRまたはmerge件名からPR本文を解決し、schema変更の全件回帰証跡を検査する。ContentRegistries.javaも監視対象 | Issue #380、PR #381 | references→HG-0303 |
 | [HG-0327](nodes/HG-0327-vs22-village-entity-section-wait.md) | verification | 3 | VS-22は村lifecycle監査域をentity-tickingへ明示し、entity section準備完了まで検証開始を待つ | Issue #382、PR #402 | references→HG-0308 references→HG-0317 references→HG-0004 |
 | [HG-0328](nodes/HG-0328-ticktask-delay-inventory.md) | verification | 3 | 検証のTickTask delayをVerificationTickSchedulerへ置き換え、実待機と現在tick continuationを分けた | Issue #389、PR #403 | references→HG-0308 references→HG-0327 references→HG-0317 references→HG-0004 |

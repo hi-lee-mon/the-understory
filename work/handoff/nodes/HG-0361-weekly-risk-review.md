@@ -10,7 +10,7 @@
   "summary": "週次点検でR-30/R-31/R-54の発火、R-03/R-07/R-23の確率低下、R-10 close、R-65追加を記録した",
   "priority": 2,
   "issues": [7],
-  "prs": [],
+  "prs": [488],
   "refs": [
     "docs/42_risk_register.md",
     "docs/21_research_dimension_mod_precedents.md",
