@@ -45,3 +45,7 @@ runtime game logic・codec/schema必須項目・保存schema・measurement contr
 - server側sound packet記録は音の意味と宛先を検証できるが、実音の音量バランスやOS出力の混ざり方までは証明しない。
 - shader ON4件は依然として実client確認待ちである。`[方針決定]` は解決済みではなく、実施主体と判断を固定した状態である。
 - `ForeignChunkService` の分割はIssue #508の未完作業であり、メモの方針決定だけで巨大さは解消していない。
+
+## PR
+
+- PR #509

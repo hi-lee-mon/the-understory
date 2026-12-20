@@ -42,7 +42,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
-- [HG-0371](work/handoff/nodes/HG-0371-improvement-memo-inventory.md) 改善メモ未対応4件を対応済/方針決定へ仕分け、公開jar分離の完了・音声/shader/巨大serviceの所有者を固定する（Issue #507）
+- [HG-0371](work/handoff/nodes/HG-0371-improvement-memo-inventory.md) 改善メモ未対応4件を対応済/方針決定へ仕分け、公開jar分離の完了・音声/shader/巨大serviceの所有者を固定する（Issue #507、PR #509）
 - [HG-0370](work/handoff/nodes/HG-0370-moonlit-floor-inscription.md) 祠の床刻印だけを立て看板から床面へ寝かせた永続TextDisplay系entityへ移し、旧生成看板は台帳位置だけ移行除去する（Issue #505、PR #506）
 - [HG-0369](work/handoff/nodes/HG-0369-moonlit-core-hitbox.md) 小島の核だけrenderer倍率と同じentity hitboxへ揃え、clientも同期済み表示品componentから追随する（Issue #503、PR #504）
 - [HG-0368](work/handoff/nodes/HG-0368-carry-visual-polish.md) 名付けの台を低い祭壇の独自model/当たり/選択形へし、携行品4種を形で分かれる専用textureへした（Issue #501、PR #502）

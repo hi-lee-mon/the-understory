@@ -10,7 +10,7 @@
   "summary": "改善メモ未対応4件を対応済/方針決定へ仕分け、公開jar分離の完了・音声/shader/巨大serviceの所有者を固定する",
   "priority": 2,
   "issues": [507],
-  "prs": [],
+  "prs": [509],
   "refs": [
     "work/scrum/improvement_memos.md",
     "work/audits/memo_inventory_507_2026-12-20.md",
@@ -65,4 +65,4 @@
 
 - built jarで `com/understory/verify/` entriesと検証専用contentが0件。
 - `grep -c '^- \[未対応\]' work/scrum/improvement_memos.md` が0件。
-- 詳細レビューは `work/audits/memo_inventory_507_2026-12-20.md`。
+- fast/standard gate PASS。詳細レビューは `work/audits/memo_inventory_507_2026-12-20.md`。
