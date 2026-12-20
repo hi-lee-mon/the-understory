@@ -1,3 +1,96 @@
 {
-  "parent": "minecraft:block/anvil"
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "understory:block/naming_stand_side",
+    "side": "understory:block/naming_stand_side",
+    "top": "understory:block/naming_stand_top",
+    "paper": "understory:block/naming_paper",
+    "gilt": "understory:block/naming_gilt"
+  },
+  "elements": [
+    {
+      "from": [2, 0, 2],
+      "to": [14, 3, 14],
+      "faces": {
+        "down": {"texture": "#side"},
+        "up": {"texture": "#side"},
+        "north": {"texture": "#side"},
+        "south": {"texture": "#side"},
+        "west": {"texture": "#side"},
+        "east": {"texture": "#side"}
+      }
+    },
+    {
+      "from": [1, 3, 1],
+      "to": [15, 6, 15],
+      "faces": {
+        "down": {"texture": "#side"},
+        "up": {"texture": "#top"},
+        "north": {"texture": "#side"},
+        "south": {"texture": "#side"},
+        "west": {"texture": "#side"},
+        "east": {"texture": "#side"}
+      }
+    },
+    {
+      "from": [3, 6, 5],
+      "to": [8, 7, 12],
+      "faces": {
+        "down": {"texture": "#paper"},
+        "up": {"texture": "#paper"},
+        "north": {"texture": "#paper"},
+        "south": {"texture": "#paper"},
+        "west": {"texture": "#paper"},
+        "east": {"texture": "#paper"}
+      }
+    },
+    {
+      "from": [8, 6, 5],
+      "to": [13, 7, 12],
+      "faces": {
+        "down": {"texture": "#paper"},
+        "up": {"texture": "#paper"},
+        "north": {"texture": "#paper"},
+        "south": {"texture": "#paper"},
+        "west": {"texture": "#paper"},
+        "east": {"texture": "#paper"}
+      }
+    },
+    {
+      "from": [7, 6, 4],
+      "to": [9, 8, 13],
+      "faces": {
+        "down": {"texture": "#gilt"},
+        "up": {"texture": "#gilt"},
+        "north": {"texture": "#gilt"},
+        "south": {"texture": "#gilt"},
+        "west": {"texture": "#gilt"},
+        "east": {"texture": "#gilt"}
+      }
+    },
+    {
+      "from": [10, 7, 4],
+      "to": [13, 11, 6],
+      "faces": {
+        "down": {"texture": "#paper"},
+        "up": {"texture": "#paper"},
+        "north": {"texture": "#paper"},
+        "south": {"texture": "#paper"},
+        "west": {"texture": "#paper"},
+        "east": {"texture": "#paper"}
+      }
+    },
+    {
+      "from": [1, 6, 1],
+      "to": [3, 8, 2],
+      "faces": {
+        "down": {"texture": "#gilt"},
+        "up": {"texture": "#gilt"},
+        "north": {"texture": "#gilt"},
+        "south": {"texture": "#gilt"},
+        "west": {"texture": "#gilt"},
+        "east": {"texture": "#gilt"}
+      }
+    }
+  ]
 }

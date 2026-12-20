@@ -100,7 +100,27 @@
       "author": "the-understory-project",
       "rights_note": "プロジェクト内のtexture生成scriptによる自作asset。外部素材は使わない。",
       "outputs": [
+        "textures/item/picking_basket.png",
+        "textures/item/salvage_pouch.png",
+        "textures/item/salvage_pouch_expanded.png",
+        "textures/item/salvage_pouch_large.png",
         "textures/item/scratched_record_harvest.png"
+      ]
+    },
+    {
+      "id": "block-textures",
+      "generator": "scripts/generate_block_textures.py",
+      "inputs": [],
+      "kind": "block",
+      "license": "project-original-generated",
+      "provenance": "procedural-generation-no-external-assets",
+      "author": "the-understory-project",
+      "rights_note": "プロジェクト内のtexture生成scriptによる自作asset。外部素材は使わない。",
+      "outputs": [
+        "textures/block/naming_gilt.png",
+        "textures/block/naming_paper.png",
+        "textures/block/naming_stand_side.png",
+        "textures/block/naming_stand_top.png"
       ]
     },
     {
