@@ -21,7 +21,7 @@ ALLOWLIST_KINDS = {"model", "texture", "font"}
 BASE_ENTRY_KEYS = {"id", "classification", "kind", "license", "provenance", "author", "rights_note", "files"}
 ENTRY_KEYS = BASE_ENTRY_KEYS | {"license_file", "notice_file", "sha256"}
 CLASSIFICATIONS = {"project-authored", "third-party-bundled"}
-KINDS = {"resource-json", "texture", "font-bundle"}
+KINDS = {"resource-json", "texture", "font-bundle", "license-text"}
 PROJECT_LICENSE = "project-original-authored"
 PROJECT_AUTHOR = "the-understory-project"
 PROJECT_PROVENANCE_BY_KIND = {
@@ -152,6 +152,8 @@ def validate_manifest_data(data: object, repo_root: Path = ROOT) -> list[str]:
                 violations.append(f"{entry_id}: textureにPNG以外があります: {path}")
             if kind == "font-bundle" and not (path.endswith(".ttf") or path.endswith(".txt")):
                 violations.append(f"{entry_id}: font-bundleにttf/txt以外があります: {path}")
+            if kind == "license-text" and not path.endswith(".txt"):
+                violations.append(f"{entry_id}: license-textにtxt以外があります: {path}")
             if not (repo_root / asset_root / path).is_file():
                 violations.append(f"{entry_id}: manifest登録assetがありません: {path}")
 
@@ -641,6 +643,33 @@ def selftest() -> int:
         reference_violations = validate_reference_integrity(valid, repo)
         if reference_violations:
             failures.append(f"valid reference fixtureがrejectされました: {reference_violations}")
+
+        license_path = asset_root / "understory/font/test-license.txt"
+        license_path.parent.mkdir(parents=True, exist_ok=True)
+        license_path.write_bytes(b"license fixture")
+        license_valid = json.loads(json.dumps(valid))
+        license_valid["entries"].append({
+            "id": "fixture-license",
+            "classification": "third-party-bundled",
+            "kind": "license-text",
+            "license": "OFL-1.1",
+            "provenance": "upstream-license-text",
+            "author": "Upstream Authors",
+            "rights_note": "fixture",
+            "files": ["understory/font/test-license.txt"],
+            "license_file": "understory/font/test-license.txt",
+            "notice_file": "THIRD_PARTY_NOTICES.md",
+            "sha256": {"understory/font/test-license.txt": hashlib.sha256(b"license fixture").hexdigest()},
+        })
+        (repo / "THIRD_PARTY_NOTICES.md").write_text("fixture\n")
+        if validate_manifest_data(license_valid, repo):
+            failures.append("validなlicense-text fixtureがrejectされました")
+        license_wrong_file = json.loads(json.dumps(license_valid))
+        license_wrong_file["entries"][-1]["files"] = ["understory/font/test-license.ttf"]
+        license_wrong_file["entries"][-1]["license_file"] = "understory/font/test-license.ttf"
+        license_wrong_file["entries"][-1]["sha256"] = {"understory/font/test-license.ttf": "0" * 64}
+        if not any("license-textにtxt以外" in row for row in validate_manifest_data(license_wrong_file, repo)):
+            failures.append("license-textへのttf混在を検出できません")
 
         uncovered = json.loads(json.dumps(valid))
         uncovered["entries"] = uncovered["entries"][:1]

@@ -1,33 +1,35 @@
 #!/usr/bin/env python3
 """The Understory の font 資産を生成する。
 
-入力は Rounded Mplus 1c Regular（SIL OFL 1.1）のTrueType輪郭。既定では、
-輪郭を原文庫から変えず名前面だけ調整して commit 済みの `body.ttf` を入力に使う。
-上流TTFからやり直す場合は第1引数へそのパスを渡す。生成物は
-- body.ttf: 本文用（外形は原文庫のまま、同梱名だけ調整）
+入力は Rounded Mplus 1c Regular（SIL OFL 1.1）を母型にしたproject-frozen sourceで、
+`work/assets/generator_inputs/fonts/understory_body_source.ttf` に固定する。productionの
+`body.ttf` は入力に使わない。生成物は
+- body.ttf: 本文用（外形は入力のまま、同梱名だけ調整）
 - faded.ttf: 読めるが崩れた日本語用の派生字形
 - cipher.ttf: 46清音+PUA部品/記号を幾何学的な行列文字へ置き換えた幻想文字
 
 実行例:
-  python3 scripts/generate-understory-fonts.py [/path/to/MPLUSRounded1c-Regular.ttf]
-fontTools が必要。生成物はリポジトリへ commit 済みで、通常のビルドではこの script を実行しない。
+  python3 scripts/generate_understory_fonts.py [--output-root /tmp/font-out]
+fontTools が必要。`recalcTimestamp=False` で開き、保存時刻をbytesへ混ぜない。
 """
-import math, hashlib, sys
+import argparse, math, hashlib
 from fontTools.ttLib import TTFont
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools import subset
+from fontTools.ttLib.tables.otBase import USE_HARFBUZZ_REPACKER
 
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FONT_DIR = ROOT / 'mod/src/main/resources/assets/understory/font'
-BODY = str(FONT_DIR / 'body.ttf')
-SRC = sys.argv[1] if len(sys.argv) > 1 else BODY
-FADED = str(FONT_DIR / 'faded.ttf')
-CIPHER = str(FONT_DIR / 'cipher.ttf')
+ASSET_ROOT = ROOT / 'mod/src/main/resources/assets/understory'
+INPUT = ROOT / 'work/assets/generator_inputs/fonts/understory_body_source.ttf'
 
 def copy_font():
-    return TTFont(SRC)
+    expected = INPUT.with_name(INPUT.name + '.sha256').read_text().strip()
+    actual = hashlib.sha256(INPUT.read_bytes()).hexdigest()
+    if actual != expected:
+        raise ValueError(f'font入力のsha256が一致しません: {INPUT}')
+    return TTFont(INPUT, recalcTimestamp=False)
 
 def set_family(font, family, full, ps, extra_copy):
     name=font['name']
@@ -42,7 +44,7 @@ def set_family(font, family, full, ps, extra_copy):
 def stable(seed):
     return int(hashlib.sha256(seed.encode()).hexdigest()[:12],16)/float(0xffffffffffff)
 
-def make_faded():
+def make_faded(font_dir: Path):
     font=copy_font(); glyf=font['glyf']
     for glyph_name in font.getGlyphOrder():
         glyph=glyf[glyph_name]
@@ -69,7 +71,8 @@ def make_faded():
         glyph.coordinates=type(glyph.coordinates)(new)
         glyph.recalcBounds(glyf)
     set_family(font,'Understory Faded Mplus','Understory Faded Mplus Regular','UnderstoryFadedMplus-Regular','Modified for The Understory under the SIL Open Font License 1.1.')
-    font.save(FADED)
+    font_dir.mkdir(parents=True, exist_ok=True)
+    font.save(font_dir / "faded.ttf")
 
 def stroke(pen,x1,y1,x2,y2,w):
     w *= 1.8
@@ -135,7 +138,7 @@ seq=[('あ',0,0),('い',0,1),('う',0,2),('え',0,3),('お',0,4),
      ('ら',8,0),('り',8,1),('る',8,2),('れ',8,3),('ろ',8,4),
      ('わ',9,0),('を',9,4),('ん',9,-1)]
 
-def make_cipher():
+def make_cipher(font_dir: Path):
     font=copy_font(); glyf=font['glyf']; hmtx=font['hmtx']; cmap=font.getBestCmap()
     missing=[]
     for ch,row,vowel in seq:
@@ -168,15 +171,27 @@ def make_cipher():
     ss=subset.Subsetter(opts)
     ss.populate(unicodes=sorted(keep))
     ss.subset(font)
-    font.save(CIPHER)
+    font.cfg[USE_HARFBUZZ_REPACKER] = False
+    font_dir.mkdir(parents=True, exist_ok=True)
+    font.save(font_dir / "cipher.ttf")
 
 def main():
-    make_faded()
-    make_cipher()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        '--output-root',
+        type=Path,
+        default=ASSET_ROOT,
+        help='assets/understory相当の出力root。検証時は一時directoryを渡す',
+    )
+    args = parser.parse_args()
+    font_dir = args.output_root / 'font'
+    make_faded(font_dir)
+    make_cipher(font_dir)
     # body は輪郭を変えず、同梱名だけを揃える。
     font=copy_font()
     set_family(font,'Understory Body Mplus','Understory Body Mplus Regular','UnderstoryBodyMplus-Regular','Bundled unmodified except family metadata for The Understory under the SIL Open Font License 1.1.')
-    font.save(BODY)
+    font_dir.mkdir(parents=True, exist_ok=True)
+    font.save(font_dir / 'body.ttf')
 
 
 if __name__ == '__main__':

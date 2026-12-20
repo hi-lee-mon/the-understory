@@ -16,6 +16,7 @@
     "work/assets/generator_inputs/",
     "scripts/check_asset_provenance.py",
     "scripts/asset_ogg.py",
+    "scripts/generate_understory_fonts.py",
     "scripts/generate_audio_assets.py",
     "scripts/generate_entity_textures.py",
     "scripts/generate_affinity_compass_assets.py",
@@ -45,11 +46,11 @@
 
 ## 現在有効な前提
 
-- 生成assetの機械可読な正本は `work/assets/generated_asset_manifest.json`。generator・入力・出力・license/provenance・作者を1箇所で読む。
+- 生成assetの正本は `work/assets/generated_asset_manifest.json`。Issue #513からRounded M+派生fontだけkind別contractのOFL派生生成物として登録する。
 - fast gateはmanifest schema・asset存在・重複出力・未登録input/output・audio Ogg serial/CRCをlintし、selftestで悪例が落ちることを確認する。
 - standard gateは一時output rootへ再生成し、production assetとbyte一致を比較する。作業treeは汚さない。
 - audioはOgg bitstream serialの固定とOgg仕様CRCの再計算だけを行う。音声packet本体は正規化しない。
-- geo JSONと `edge_compass.json` のhand-authored入力は `work/assets/generator_inputs/` へ分離する。生成fieldを除いた入力から再計算し、入力兼出力の自己再確認を防ぐ。
+- geo JSONと `edge_compass.json` のhand-authored入力、fontのproject-frozen sourceは `work/assets/generator_inputs/` へ分離する。生成fieldを除いた入力から再計算し、入力兼出力の自己再確認を防ぐ。
 - CIは `ubuntu-22.04`、ffmpeg `7:4.4.2-0ubuntu0.22.04.1`、hash pin済みPython wheelを使う。byte再現性を持つ生成assetのtoolchainを浮かせない。
 
 ## 残リスク
@@ -65,7 +66,7 @@
 
 ## 要点
 
-Issue #409では、音楽stem量産前に生成assetの再現性と権利台帳を機械化した。manifestは5 entry・128出力・5入力を持つ。audio 51件、entity geo/texture 8件、item 1件、UI 2件、compass 66件を対象にする。
+Issue #409では、音楽stem量産前に生成assetの再現性と権利台帳を機械化した。Issue #513時点のmanifestは7 entry・139出力・7入力を持ち、audio 51件、entity geo/texture 8件、item 5件、UI 2件、block 4件、compass 66件、font 3件を対象にする。
 
 Ogg正規化では、ffmpegが毎回変えるbitstream serialだけを固定し、Ogg page CRCをMSB-first CRC32で計算し直す。zlib CRCとは算法が違うため、既存fileのCRC一致で実装を確認した。selftestはserial不一致・不正CRC・serial/CRC以外のbyte変化を悪例で検出する。
 

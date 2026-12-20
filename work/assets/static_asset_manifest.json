@@ -233,25 +233,19 @@
       }
     },
     {
-      "id": "rounded-mplus-fonts",
+      "id": "rounded-mplus-license",
       "classification": "third-party-bundled",
-      "kind": "font-bundle",
+      "kind": "license-text",
       "license": "OFL-1.1",
-      "provenance": "upstream-rounded-mplus-derived-project-font",
+      "provenance": "upstream-sil-open-font-license-text",
       "author": "Rounded M+ Project Authors",
-      "rights_note": "SIL Open Font License 1.1のRounded M+を母型にし、bodyは輪郭を保ち、faded/cipherはscripts/generate-understory-fonts.pyによる派生font。OFL本文を同梱しTHIRD_PARTY_NOTICES.mdへ記載する。binaryなのでsha256で変更を明示する。",
+      "rights_note": "Rounded M+派生fontへ適用するSIL Open Font License 1.1本文。派生TTFはgenerated manifestのrounded-mplus-derived-fonts entryで再生成一致まで管理し、THIRD_PARTY_NOTICES.mdへ権利表示を記載する。",
       "files": [
-        "understory/font/body.ttf",
-        "understory/font/cipher.ttf",
-        "understory/font/faded.ttf",
         "understory/font/ofl.txt"
       ],
       "license_file": "understory/font/ofl.txt",
       "notice_file": "THIRD_PARTY_NOTICES.md",
       "sha256": {
-        "understory/font/body.ttf": "77f20faf61cdc490e7adeb8aa1e08f78a1f3089a68f20de02c3c605ad0ae2c78",
-        "understory/font/cipher.ttf": "931395b2827e93bbffa1e4ce954443a63aa1a6a15733510c575a55efd7808e1e",
-        "understory/font/faded.ttf": "2f0c20419373ebcd63936a3f756bbf05d3a8272d49f57240087866ff2136d616",
         "understory/font/ofl.txt": "7de73e85e8fd2858f8d44936a6c9c498512daaa7b26332a5279034469324cea0"
       }
     }
