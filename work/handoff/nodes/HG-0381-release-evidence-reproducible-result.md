@@ -10,7 +10,7 @@
   "summary": "release evidenceへjar byte再現性の結果を記録する",
   "priority": 2,
   "issues": [530],
-  "prs": [],
+  "prs": [531],
   "refs": [
     "scripts/release_evidence_common.py",
     "scripts/check_reproducible_build.py",
