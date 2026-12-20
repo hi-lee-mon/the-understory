@@ -3,7 +3,7 @@
   "id": "HG-0354",
   "title": "release evidence cosign keyless CI",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-20",
@@ -56,8 +56,8 @@
 
 ## 次の行動
 
-- 実装進行中。PR #469のCI・マージ・closeoutまで行う。
-- 完了後のHG-0112残件はGitHub側security設定、実際の公開手順の運用練習、measurement物理除去判断である。
+- 完了済み。参照のみ。実際のtag pushによる初回疎通確認は公開実施票で行う。
+- HG-0112残件はGitHub側security設定、実際の公開手順の運用練習、measurement物理除去判断である。
 
 ## 要点
 
