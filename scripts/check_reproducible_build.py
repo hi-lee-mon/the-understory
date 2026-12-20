@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """公開jarのbyte再現性を検査する。
 
-fast gateではGradle設定とgate接続を静的に見る。standard gateではbuild済みjarを
-一度目の標本にし、jar出力だけを削除して再packし、SHA-256が変わらないことを確認する。
+fast gateではGradle設定とgate接続を静的に見る。standard gateでは現在のworking treeで
+jarを作り、jar出力だけを削除して再packし、SHA-256が変わらないことを確認する。
 """
 
 from __future__ import annotations
@@ -61,7 +61,32 @@ def static_check(root: Path = ROOT) -> list[str]:
     return violations
 
 
+def run_gradle_jar(root: Path) -> tuple[bool, str]:
+    command = [str(root / "scripts/gradle-run.sh"), "jar"]
+    try:
+        result = subprocess.run(
+            command,
+            cwd=root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            timeout=180,
+        )
+    except subprocess.TimeoutExpired as exc:
+        output = exc.stdout if isinstance(exc.stdout, str) else ""
+        return False, f"jar buildが180秒以内に完了しませんでした\n{output[-2000:]}"
+    except OSError as exc:
+        return False, f"jar buildを起動できませんでした: {exc}"
+    if result.returncode != 0:
+        return False, f"jar buildに失敗しました: exit={result.returncode}\n{result.stdout[-2000:]}"
+    return True, ""
+
+
 def rebuild_and_compare(root: Path = ROOT) -> tuple[str, str, list[str]]:
+    violations: list[str] = []
+    ok, error = run_gradle_jar(root)
+    if not ok:
+        return "", "", [error]
     jar, violations = find_built_jar(root)
     if jar is None:
         return "", "", violations
@@ -71,18 +96,12 @@ def rebuild_and_compare(root: Path = ROOT) -> tuple[str, str, list[str]]:
         backup = Path(temp) / jar.name
         shutil.copy2(jar, backup)
         jar.unlink()
-        command = [str(root / "scripts/gradle-run.sh"), "jar"]
-        result = subprocess.run(
-            command,
-            cwd=root,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            timeout=180,
-        )
-        if result.returncode != 0 or not jar.is_file():
+        ok, error = run_gradle_jar(root)
+        if not ok or not jar.is_file():
             shutil.copy2(backup, jar)
-            violations.append(f"jar再buildに失敗しました: exit={result.returncode}\n{result.stdout[-2000:]}")
+            if ok:
+                error = "jar再buildは成功を返しましたが出力jarがありません"
+            violations.append(error)
             return first_sha, "", violations
 
     second_sha = sha256_file(jar)
