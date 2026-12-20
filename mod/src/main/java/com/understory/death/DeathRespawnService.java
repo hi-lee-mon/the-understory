@@ -20,6 +20,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -36,15 +37,40 @@ public final class DeathRespawnService {
         }
         com.understory.measurement.MeasurementGameplayService.recordPlayerDeath(player, event.getSource());
         com.understory.molder.MolderEconomyService.onCountryDeath(player);
-        DeathLossCalculator.Result loss = DeathLossCalculator.compute(player.getInventory(), stack -> com.understory.registry.SalvageRegistryService.isRegistered(player, stack));
         MinecraftServer server = player.getServer();
         if (server == null) {
             return;
         }
+        List<ItemStack> transientItems = takeTransientCarriedItems(player);
+        DeathLossCalculator.Result loss = DeathLossCalculator.compute(player.getInventory(),
+                stack -> com.understory.registry.SalvageRegistryService.isRegistered(player, stack), transientItems);
+        List<ItemStack> overflow = DeathLossCalculator.mergeTransientSlots(
+                loss.retainedSlots(), loss.retainedTransientSlots(), player.getInventory().selected);
         custody(server).put(player.getUUID(), loss.retainedSlots(), player.getInventory().selected);
         if (!loss.lostItems().isEmpty()) {
             placeRemains((ServerLevel) player.level(), player.blockPosition(), loss.lostItems());
         }
+        for (ItemStack stack : overflow) {
+            player.drop(stack.copy(), false);
+        }
+    }
+
+    /** 画面を開いたまま死んだ場合だけ残りうるカーソル/2x2クラフト入力を、死亡計算前に実スロットから外す。 */
+    private static List<ItemStack> takeTransientCarriedItems(ServerPlayer player) {
+        List<ItemStack> transientItems = new ArrayList<>();
+        ItemStack carried = player.containerMenu.getCarried();
+        if (!carried.isEmpty()) {
+            transientItems.add(carried.copy());
+            player.containerMenu.setCarried(ItemStack.EMPTY);
+        }
+        for (int slot = 0; slot < player.inventoryMenu.getCraftSlots().getContainerSize(); slot++) {
+            ItemStack stack = player.inventoryMenu.getCraftSlots().getItem(slot);
+            if (!stack.isEmpty()) {
+                transientItems.add(stack.copy());
+                player.inventoryMenu.getCraftSlots().setItem(slot, ItemStack.EMPTY);
+            }
+        }
+        return transientItems;
     }
 
     /** 国ではバニラの全インベントリドロップを止める。保持品は Clone 時に戻し、喪失品だけを遺留物へ置く。 */

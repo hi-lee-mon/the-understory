@@ -78,6 +78,8 @@ public final class Vs04DeathRespawnVerification {
 
         try {
             verifyDeathLossAndRemains(check, server, country, players);
+            verifyTransientDeathLoss(check, server, country, players);
+            verifyTransientOverflowDrop(check, server, country, players);
             verifyRespawnCells(check, server, country, shared, players, temporaryPlayerFiles, generatedSiteSnapshot);
             verifyOverworldDeathStaysVanilla(check, server, overworld, players);
         } catch (Exception e) {
@@ -182,6 +184,80 @@ public final class Vs04DeathRespawnVerification {
                 && countInventory(respawned, Items.FLINT) == 3
                 && !country.getBlockState(remainsPos.get()).is(UnderstoryBlocks.MOLDER_REMAINS.get());
         check.expect(recovered, "死亡地点へ戻ると没腐遺留物から失われた品を拾い直せる");
+    }
+
+    private static void verifyTransientDeathLoss(VerificationChecker check, MinecraftServer server, ServerLevel country, List<ServerPlayer> players) {
+        prepareFloor(country, COUNTRY_DEATH);
+        ServerPlayer victim = VerificationPlayers.realPlayer(country, "vs04_transient_death");
+        players.add(victim);
+        victim.moveTo(COUNTRY_DEATH.getX() + 0.5, COUNTRY_DEATH.getY(), COUNTRY_DEATH.getZ() + 0.5, 0.0F, 0.0F);
+
+        victim.getInventory().setItem(0, salvage(new ItemStack(Items.PAPER, 4), victim.getUUID(), false));
+        victim.inventoryMenu.getCraftSlots().setItem(0, salvage(new ItemStack(Items.PAPER, 4), victim.getUUID(), false));
+        victim.inventoryMenu.getCraftSlots().setItem(1, new ItemStack(Items.DIAMOND));
+        ItemStack bundle = new ItemStack(Items.BUNDLE);
+        bundle.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(salvage(new ItemStack(Items.FLINT, 3), victim.getUUID(), false))));
+        victim.containerMenu.setCarried(bundle);
+
+        victim.die(victim.damageSources().generic());
+        boolean transientCleared = transientSlotsEmpty(victim);
+        Optional<BlockPos> remainsPos = findRemainsNear(country, COUNTRY_DEATH);
+        check.expect(transientCleared && remainsPos.isPresent(), "死亡計算前にカーソルと2x2クラフト入力を取り出して重複を防ぐ");
+        if (remainsPos.isEmpty() || !(country.getBlockEntity(remainsPos.get()) instanceof MolderRemainsBlockEntity remains)) {
+            return;
+        }
+
+        boolean lostShape = countItems(remains, Items.PAPER) == 2
+                && countItems(remains, Items.FLINT) == 3
+                && countItems(remains, Items.DIAMOND) == 0;
+        check.expect(lostShape, "カーソルと2x2クラフト入力を合算した25%喪失と携行品の中身剥がしが働く");
+
+        ServerPlayer respawned = respawn(server, victim);
+        players.add(respawned);
+        boolean kept = countInventory(respawned, Items.PAPER) == 6
+                && countInventory(respawned, Items.DIAMOND) == 1
+                && countInventory(respawned, Items.BUNDLE) == 1
+                && transientSlotsEmpty(respawned);
+        boolean bundleEmpty = false;
+        for (int slot = 0; slot < respawned.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = respawned.getInventory().getItem(slot);
+            if (stack.is(Items.BUNDLE) && CarrySchema.containedItems(stack).isEmpty()) {
+                bundleEmpty = true;
+            }
+        }
+        check.expect(kept && bundleEmpty, "保持された一時所持品はリスポーン後インベントリへ畳み込まれ消滅・重複しない");
+    }
+
+    private static void verifyTransientOverflowDrop(VerificationChecker check, MinecraftServer server, ServerLevel country, List<ServerPlayer> players) {
+        prepareFloor(country, COUNTRY_DEATH);
+        ServerPlayer victim = VerificationPlayers.realPlayer(country, "vs04_transient_full");
+        players.add(victim);
+        victim.moveTo(COUNTRY_DEATH.getX() + 0.5, COUNTRY_DEATH.getY(), COUNTRY_DEATH.getZ() + 0.5, 0.0F, 0.0F);
+        for (int slot = 0; slot < 36; slot++) {
+            victim.getInventory().setItem(slot, new ItemStack(Items.STONE, 64));
+        }
+        victim.containerMenu.setCarried(new ItemStack(Items.DIAMOND));
+
+        victim.die(victim.damageSources().generic());
+        boolean overflowed = !country.getEntitiesOfClass(ItemEntity.class, new AABB(COUNTRY_DEATH).inflate(4),
+                entity -> entity.getItem().is(Items.DIAMOND)).isEmpty();
+        ServerPlayer respawned = respawn(server, victim);
+        players.add(respawned);
+        boolean notDuplicated = countInventory(respawned, Items.DIAMOND) == 0
+                && countInventory(respawned, Items.STONE) == 36 * 64;
+        check.expect(overflowed && notDuplicated, "満杯で戻せない保持分だけ通常ドロップへ退き喪失計算や預かり品と二重化しない");
+    }
+
+    private static boolean transientSlotsEmpty(ServerPlayer player) {
+        if (!player.containerMenu.getCarried().isEmpty()) {
+            return false;
+        }
+        for (int slot = 0; slot < player.inventoryMenu.getCraftSlots().getContainerSize(); slot++) {
+            if (!player.inventoryMenu.getCraftSlots().getItem(slot).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static void verifyRespawnCells(
