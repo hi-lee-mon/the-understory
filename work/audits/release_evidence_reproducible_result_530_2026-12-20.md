@@ -7,7 +7,7 @@
 
 - checklist: C1/C2/E2/E5/E26/E31/D120/D230/D239/D264/D265/E7。
 - 指摘: 再現性verifyが失敗したとき、以前成功した `mod/build/reproducible-build.txt` が残ると、失敗後のevidenceが古い成功報告を拾いうる。
-- 対応: 再build開始時に同じrootのreportを消し、失敗時に古いreportが残らないfixtureを追加した。
+- 対応: 再build開始時に同じrootのreportを消し、失敗時に古いreportが残らないfixtureを追加した。D266として再発防止へ登録した。
 - 指摘: `check_reproducible_build.py` のevidence接続lintがcomment内の文字列をactive扱いしうる。
 - 対応: shell/python風commentを除いて検査し、comment-only fixtureを追加した。
 - 確認: reportが無ければevidence生成はfailし、署名要求時はcosignを実行しない。
