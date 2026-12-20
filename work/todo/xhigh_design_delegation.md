@@ -14,6 +14,11 @@
 
 Maxは設計者ではなく、重要設計の最終レビューだけに使う。設計反復はx-highで行う。
 
+
+## 1.5 どれからx-highへ渡すか
+
+複数のx-high設計TODOがあるときは `work/todo/xhigh_queue.md` を見る。推奨順・衝突しやすいlane・コピー用promptだけを置き、設計の中身はここへ書かない。現在の完了状況は `python3 scripts/check_xhigh_design_todos.py queue-status` で確認する。
+
 ## 2. x-high設計TODOの必須項目
 
 x-highへ渡す設計には `work/todo/xhigh_<topic>.md` を作り、少なくとも次を入れる。
