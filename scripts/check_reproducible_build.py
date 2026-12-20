@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""公開jarのbyte再現性を検査する。
+
+fast gateではGradle設定とgate接続を静的に見る。standard gateではbuild済みjarを
+一度目の標本にし、jar出力だけを削除して再packし、SHA-256が変わらないことを確認する。
+"""
+
+from __future__ import annotations
+
+import argparse
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from release_evidence_common import find_built_jar, read_text, sha256_file
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD_GRADLE = Path("mod/build.gradle")
+GATE_SCRIPT = Path("scripts/run-verification-gate.sh")
+CREATE_EVIDENCE = Path("scripts/create_release_evidence.py")
+REQUIRED_ARCHIVE_SNIPPETS = (
+    "tasks.withType(AbstractArchiveTask).configureEach",
+    "preserveFileTimestamps = false",
+    "reproducibleFileOrder = true",
+)
+REQUIRED_GATE_SNIPPETS = (
+    "python3 scripts/check_reproducible_build.py check",
+    "python3 scripts/check_reproducible_build.py selftest",
+    "python3 scripts/check_reproducible_build.py verify-built-jar",
+)
+REQUIRED_EVIDENCE_SNIPPET = "verify_reproducible_build=python3 scripts/check_reproducible_build.py verify-built-jar"
+
+
+def static_check(root: Path = ROOT) -> list[str]:
+    violations: list[str] = []
+    build_gradle = root / BUILD_GRADLE
+    if not build_gradle.is_file():
+        violations.append(f"{BUILD_GRADLE}がありません")
+    else:
+        text = read_text(build_gradle)
+        for snippet in REQUIRED_ARCHIVE_SNIPPETS:
+            if snippet not in text:
+                violations.append(f"archive reproducibility設定がありません: {snippet}")
+
+    gate = root / GATE_SCRIPT
+    if not gate.is_file():
+        violations.append(f"{GATE_SCRIPT}がありません")
+    else:
+        text = read_text(gate)
+        for snippet in REQUIRED_GATE_SNIPPETS:
+            if snippet not in text:
+                violations.append(f"verification gateへ接続されていません: {snippet}")
+
+    create_evidence = root / CREATE_EVIDENCE
+    if not create_evidence.is_file():
+        violations.append(f"{CREATE_EVIDENCE}がありません")
+    elif REQUIRED_EVIDENCE_SNIPPET not in read_text(create_evidence):
+        violations.append("release evidenceの検証手順へreproducible build確認がありません")
+    return violations
+
+
+def rebuild_and_compare(root: Path = ROOT) -> tuple[str, str, list[str]]:
+    jar, violations = find_built_jar(root)
+    if jar is None:
+        return "", "", violations
+
+    first_sha = sha256_file(jar)
+    with tempfile.TemporaryDirectory(prefix="understory-repro-jar-") as temp:
+        backup = Path(temp) / jar.name
+        shutil.copy2(jar, backup)
+        jar.unlink()
+        command = [str(root / "scripts/gradle-run.sh"), "jar"]
+        result = subprocess.run(
+            command,
+            cwd=root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            timeout=180,
+        )
+        if result.returncode != 0 or not jar.is_file():
+            shutil.copy2(backup, jar)
+            violations.append(f"jar再buildに失敗しました: exit={result.returncode}\n{result.stdout[-2000:]}")
+            return first_sha, "", violations
+
+    second_sha = sha256_file(jar)
+    if first_sha != second_sha:
+        violations.append(f"同一sourceから再buildしたjarのSHA-256が一致しません: {first_sha} != {second_sha}")
+    return first_sha, second_sha, violations
+
+
+def write_report(root: Path, first_sha: str, second_sha: str) -> Path:
+    report = root / "mod/build/reproducible-build.txt"
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text(
+        "\n".join(
+            [
+                f"first_sha256={first_sha}",
+                f"rebuilt_sha256={second_sha}",
+                "result=match" if first_sha == second_sha else "result=mismatch",
+                "command=python3 scripts/check_reproducible_build.py verify-built-jar",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    return report
+
+
+def print_check() -> int:
+    violations = static_check()
+    if violations:
+        for violation in violations:
+            print(f"reproducible build check FAIL: {violation}", file=sys.stderr)
+        return 1
+    print("reproducible build check passed")
+    return 0
+
+
+def print_verify() -> int:
+    first_sha, second_sha, violations = rebuild_and_compare()
+    if first_sha and second_sha:
+        write_report(ROOT, first_sha, second_sha)
+    if violations:
+        for violation in violations:
+            print(f"reproducible build verify FAIL: {violation}", file=sys.stderr)
+        return 1
+    print(f"reproducible build verify passed: SHA-256一致 {first_sha}")
+    return 0
+
+
+def make_fixture(root: Path, archive_text: str | None = None, gate_text: str | None = None, evidence_text: str | None = None) -> None:
+    (root / "mod").mkdir(parents=True, exist_ok=True)
+    (root / "scripts").mkdir(exist_ok=True)
+    archive_text = archive_text if archive_text is not None else "\n".join(REQUIRED_ARCHIVE_SNIPPETS) + "\n"
+    gate_text = gate_text if gate_text is not None else "\n".join(REQUIRED_GATE_SNIPPETS) + "\n"
+    evidence_text = evidence_text if evidence_text is not None else REQUIRED_EVIDENCE_SNIPPET + "\n"
+    (root / BUILD_GRADLE).write_text(archive_text, encoding="utf-8")
+    (root / GATE_SCRIPT).write_text(gate_text, encoding="utf-8")
+    (root / CREATE_EVIDENCE).write_text(evidence_text, encoding="utf-8")
+
+
+def selftest() -> int:
+    failures: list[str] = []
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        make_fixture(root)
+        if static_check(root):
+            failures.append(f"valid fixtureがpassしませんでした: {static_check(root)}")
+
+        make_fixture(root, archive_text="preserveFileTimestamps = false\n")
+        if not any("reproducibleFileOrder" in violation for violation in static_check(root)):
+            failures.append("reproducibleFileOrder欠落を検出できませんでした")
+
+        make_fixture(root, gate_text="python3 scripts/check_reproducible_build.py check\n")
+        missing = static_check(root)
+        if not any("verify-built-jar" in violation for violation in missing):
+            failures.append("standard gate接続欠落を検出できませんでした")
+
+        make_fixture(root, evidence_text="# no command\n")
+        if not any("release evidence" in violation for violation in static_check(root)):
+            failures.append("release evidence手順欠落を検出できませんでした")
+
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        first, second, violations = rebuild_and_compare(root)
+        if not violations or first or second:
+            failures.append(f"jar不在fixtureがfailしませんでした: first={first} second={second} violations={violations}")
+
+    if failures:
+        for failure in failures:
+            print(f"reproducible build selftest FAIL: {failure}", file=sys.stderr)
+        return 1
+    print("reproducible build selftest passed: archive settings, gate wiring, evidence handoff, and missing-jar failure are verified")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("command", choices=["check", "selftest", "verify-built-jar"])
+    args = parser.parse_args()
+    if args.command == "check":
+        return print_check()
+    if args.command == "selftest":
+        return selftest()
+    return print_verify()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

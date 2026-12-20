@@ -102,6 +102,7 @@ def write_release_evidence(
                 f"sha256={digest}",
                 "verify_evidence=python3 scripts/check_release_evidence.py verify",
                 "verify_checksum=sha256sum -c SHA256SUMS.txt",
+                "verify_reproducible_build=python3 scripts/check_reproducible_build.py verify-built-jar",
                 "compare_three_channels=download each published jar and compare sha256 before upload completion is recorded",
                 "verify_sigstore=cosign verify-blob --bundle " + jar.name + ".sigstore.json --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\\.com/hi-lee-mon/the-understory/\\.github/workflows/release-evidence\\.yml@' " + jar.name,
                 "",

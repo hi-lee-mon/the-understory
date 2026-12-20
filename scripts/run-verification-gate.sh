@@ -210,6 +210,8 @@ run_fast() {
   run_check "static asset integrity selftest" python3 scripts/check_static_asset_integrity.py selftest
   run_check "release package static" python3 scripts/check_release_package.py check
   run_check "release package selftest" python3 scripts/check_release_package.py selftest
+  run_check "reproducible build static" python3 scripts/check_reproducible_build.py check
+  run_check "reproducible build selftest" python3 scripts/check_reproducible_build.py selftest
   run_check "release evidence static" python3 scripts/check_release_evidence.py check
   run_check "release evidence selftest" python3 scripts/check_release_evidence.py selftest
   run_check "release evidence create selftest" python3 scripts/create_release_evidence.py selftest
@@ -267,6 +269,7 @@ run_standard() {
   assert_no_active_run_server
   run_step "asset regeneration consistency" python3 scripts/check_asset_provenance.py verify-regeneration
   run_step "Gradle build" scripts/gradle-run.sh build
+  run_step "reproducible jar rebuild" python3 scripts/check_reproducible_build.py verify-built-jar
   run_step "release package artifact" python3 scripts/check_release_package.py verify-built-jar
   run_step "release evidence generation" python3 scripts/create_release_evidence.py
   run_step "release evidence artifact" python3 scripts/check_release_evidence.py verify
@@ -277,7 +280,7 @@ run_standard() {
   run_step "startup smoke regression (${startup_vs[*]})" env UNDERSTORY_REGRESSION_WORLD_PROFILE=controlled-flat UNDERSTORY_REGRESSION_JIT_PROFILE=c1 scripts/run-vs-regression.sh "${startup_vs[@]}"
   run_step "standard restart regression (${UNDERSTORY_STANDARD_RESTART_VS[*]})" scripts/run-vs-restart-regression.sh "${UNDERSTORY_STANDARD_RESTART_VS[@]}"
   run_step "OSV dependency audit" scripts/security-audit.py
-  echo "standard gate PASS: asset再生成一致・build・公開package artifact・公開build gate・本番smoke・built jar smoke・startup smoke(${startup_vs[*]}, controlled-flat/C1)・VS-37再起動・依存auditまで確認"
+  echo "standard gate PASS: asset再生成一致・build・jar再現性・公開package artifact・公開build gate・本番smoke・built jar smoke・startup smoke(${startup_vs[*]}, controlled-flat/C1)・VS-37再起動・依存auditまで確認"
 }
 
 run_full() {
