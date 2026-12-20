@@ -34,8 +34,8 @@ client側では配置IDを使わず、TextDisplayが同期する本文・向き�
 - `python3 scripts/check_review_checklist_sync.py` PASS
 - `python3 scripts/check_review_checklist_sync.py selftest` PASS
 - `python3 scripts/review_context.py --selftest` PASS
-- VS-32 最終 `pass=49 fail=0`（`/tmp/vs32_floor2.log`）
-- VS-16/VS-28/VS-35/VS-38（`/tmp/vs_floor_relevant.log`、結果は追記）
+- VS-32 最終 `pass=50 fail=0`（`/tmp/vs32_floor_final.log`）
+- VS-16 `pass=36 fail=0`、VS-28 `pass=69 fail=0`、VS-35 `pass=95 fail=0`、VS-38 `pass=39 fail=0`（`/tmp/vs_floor_relevant_final.log`）
 - fast/standard gate（結果は追記）
 
 ## 全件回帰の判断
