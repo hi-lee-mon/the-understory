@@ -10,7 +10,7 @@
   "summary": "release evidenceへGitHub Actions run情報を記録する",
   "priority": 2,
   "issues": [527],
-  "prs": [],
+  "prs": [528],
   "refs": [
     ".github/workflows/release-evidence.yml",
     "scripts/release_evidence_common.py",
@@ -79,3 +79,4 @@ artifactがどのtag CI runで作られたかを示せないと、署名済みev
 - fast gate PASS（`/tmp/gate527_fast_initial.log`）
 - standard gate PASS（`/tmp/gate527_standard.log`、OSV direct 0件）
 - risk受入票RV-2026-12-20-36をdocs/42へ記録
+- PR #528を作成
