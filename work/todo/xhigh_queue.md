@@ -33,20 +33,20 @@
 8. Issue #350: `work/todo/xhigh_stagnation_redelivery_350.md` — 淀み戻りの一般規則。#362の配達意味と衝突しやすいので後へ置く
 9. Issue #347: `work/todo/xhigh_forecast_page_canon_347.md` — 予告頁の正典帰属。予告頁系の基準を先に決める
 10. Issue #289: `work/todo/xhigh_forecast_multiplayer_selection_289.md` — 予告頁のmultiplayer選択。#347の帰属確定後に進める
-11. Issue #179: `work/todo/xhigh_txlf_lore_landing_179.md` — TX-LF実文着地。採番/正典配置の判断を見てから書く
-12. Issue #354: `work/todo/xhigh_villager_aftermath_spawn_354.md` — TX-VIL後続住人。#362/#350と村・save・content registryが近いので後へ置く
-13. Issue #239: `work/todo/xhigh_device_memory_identity_239.md` — 装置記憶の同一性。独立laneだがsave/正典を跨ぐ重い判断
+11. Issue #354: `work/todo/xhigh_villager_aftermath_spawn_354.md` — TX-VIL後続住人。#362/#350と村・save・content registryが近いので後へ置く
+12. Issue #239: `work/todo/xhigh_device_memory_identity_239.md` — 装置記憶の同一性。独立laneだがsave/正典を跨ぐ重い判断
+13. Issue #179: `work/todo/xhigh_txlf_lore_landing_179.md` — TX-LF実文着地。実文そのものが成果で、コード側の詰まりを直接解かないので後半へ置く
 14. Issue #474: `work/todo/xhigh_measurement_physical_removal_474.md` — measurement物理除去。技術・公開境界laneで、gameplay本体の設計渋滞を優先した後でも遅くない
 
 ## 3. 並列で回す場合のlane
 
-並列は推奨しない。やる場合でも、次の同じlane内は同時に進めない。特に同じ正典表・save schema・content registryへ触れるためである。
+並列は推奨しない。やる場合でも、次の同じlane内は同時に進めない。特に同じ正典表・save schema・content registryへ触れるためである。矢印は厳密な設計依存だけでなく、同じ意味領域を二重に決めないための順序づけも含む。
 
 - 携行/拠点lane：#139 → #171
 - 経済/制作lane：#160 → #157
 - 村/配達lane：#362 → #350、#362 → #354
-- 予告頁/TX-LF lane：#347 → #289、#347 → #179
-- 独立lane：#399、#239、#474
+- 予告頁lane：#347 → #289
+- 独立lane：#399、#239、#179、#474
 
 独立lane同士なら設計内容は衝突しにくいが、handoff/STATE生成物の結合衝突は残る。並列時はbranchを分け、完了PRを1件ずつmainへ入れてから次を再開する。
 
