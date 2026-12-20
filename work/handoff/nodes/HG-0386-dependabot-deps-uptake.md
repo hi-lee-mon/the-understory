@@ -3,7 +3,7 @@
   "id": "HG-0386",
   "title": "dependabot通知の手動取り込みと運用方針の確立",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-20",
@@ -35,7 +35,7 @@
 
 ## 次の行動
 
-- PR作成・CI・merge・closeout・Issue close。dependabot PR #533/#534は取り込み先をコメントしてcloseする。
+- なし。PR #548はmain `3b25365` へマージ済み。dependabot PR #533/#534は取り込み先をコメントしてclose済み。
 
 ## 参照
 
