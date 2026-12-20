@@ -241,7 +241,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
         ),
         [
             "D120", "D123", "D124", "D125", "D126", "D134", "D135", "D136", "D138",
-            "D230", "D231", "D236", "D256", "E7", "E31",
+            "D230", "D231", "D236", "D256", "D257", "E7", "E31",
         ],
     ),
 ]
@@ -395,20 +395,20 @@ def selftest() -> int:
     )
     for todo_path, unexpected in todo_process_cases:
         todo_process_ids = ids_for([todo_path])
-        for expected in ("D123", "D134", "D136", "D256", "E31"):
+        for expected in ("D123", "D134", "D136", "D256", "D257", "E31"):
             if expected not in todo_process_ids:
                 failures.append(f"x-high todo path does not select {expected}: {todo_path}")
         if unexpected and unexpected in todo_process_ids:
             failures.append(f"x-high todo path must not select product item {unexpected}: {todo_path}")
 
     risk_process_ids = ids_for(["docs/42_risk_register.md"])
-    for expected in ("D123", "D134", "D136", "D256", "E31"):
+    for expected in ("D123", "D134", "D136", "D256", "D257", "E31"):
         if expected not in risk_process_ids:
             failures.append(f"risk register path does not select {expected}")
 
     for process_path in ("work/audits/example.md", "work/design/example.md"):
         audit_process_ids = ids_for([process_path])
-        for expected in ("D123", "D134", "D136", "D256", "E31"):
+        for expected in ("D123", "D134", "D136", "D256", "D257", "E31"):
             if expected not in audit_process_ids:
                 failures.append(f"audit/design path does not select {expected}: {process_path}")
 

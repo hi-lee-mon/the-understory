@@ -22,6 +22,7 @@ REQUIRED_BOOTSTRAP_LINES = (
     "あなたがx-highセッションとしてこのファイルを渡された場合は、次の手順で先頭INCOMPLETEを1件だけ完了して停止してください。",
     "2. queueを実行する前に、現在branchがmainで未commit変更がないことを確認し、`git fetch origin main` と `git pull --ff-only origin main` で最新化する。最新化できない場合は `queue-status` を信用せず、その旨を報告して停止する。",
     "3. `python3 scripts/check_xhigh_design_todos.py queue-status` を実行し、推奨順の最初のINCOMPLETEを1件だけ選ぶ。INCOMPLETEがなければ設計を開始せず、その旨を報告して停止する。",
+    "4. 選んだTODOファイルだけを設計の起点にする。読む順番・禁止事項・停止ゲート・完了条件はそのTODOへ従い、実装はしない。TODOが継続ブランチを指定する場合は、設計へ入る前にそのブランチへmainを取り込み、古い実装参照で判断しない。merge衝突が設計判断を必要とする場合は最初の設計論点として記録して解消し、解消できない場合は `COMPLETE` にせず停止する。",
     "7. TODOが別ブランチを指定する場合は、その指示へ従ってよい。完了または中断の変更をcommit/pushし、未commit変更がないならmainへ戻す。未commit変更がある場合は無理に戻さず、次回queue再開前にmainへ戻す必要があると報告する。別ブランチの完了はmainへ入るまでqueue上は未完了なので、PR/mergeが必要なことを報告へ書く。",
     "8. 1件の設計完了または中断報告をしたら停止する。次のTODOへ自動で進まない。",
 )
@@ -347,6 +348,9 @@ def run_selftest() -> int:
     queue_without_bootstrap = valid_queue.replace(REQUIRED_BOOTSTRAP_LINES[0] + "\n", "")
     if not any("起動手順" in violation for violation in validate_queue_text(queue_without_bootstrap, {path}, paths)):
         failures.append("queueの起動手順欠落を検出できません")
+    queue_without_branch_freshness = valid_queue.replace(REQUIRED_BOOTSTRAP_LINES[3] + "\n", "")
+    if not any("起動手順" in violation for violation in validate_queue_text(queue_without_branch_freshness, {path}, paths)):
+        failures.append("queueの継続ブランチ追従手順欠落を検出できません")
     queue_without_guidance = "1. Issue #1: `work/todo/xhigh_sample_1.md` — sample\n"
     if not any("必須案内" in violation for violation in validate_queue_text(queue_without_guidance, {path}, paths)):
         failures.append("queue必須案内欠落を検出できません")
