@@ -32,14 +32,15 @@ public class ForeignWorldData extends SavedData {
     public static final String GENERATION_RUNTIME_IMMEDIATE = "runtime_immediate";
     public static final String GENERATION_WORLDGEN_STAGED = "worldgen_staged";
     public static final String GENERATION_WORLDGEN_READY = "worldgen_ready";
-    private static final int FOREIGN_CENTER_INDEX_CELL_SIZE = 64;
+    private static final int CENTER_INDEX_CELL_SIZE = 64;
 
     private int schemaVersion = CURRENT_SCHEMA_VERSION;
     private final Map<String, ForeignSite> sites = new LinkedHashMap<>();
     private transient long nextInsertionOrder;
     private transient long structureVersion;
     private transient long indexedStructureVersion = -1L;
-    private transient Map<Long, List<ForeignSite>> foreignCenterIndex = Map.of();
+    private transient Map<Long, List<ForeignSite>> centerIndex = Map.of();
+    private transient int indexedMaxSiteRadius;
 
     public record OverlayBlock(BlockState baseState, BlockState fakeState) {
     }
@@ -234,22 +235,22 @@ public class ForeignWorldData extends SavedData {
     }
 
     /**
-     * 中心までの水平距離が半径以内のforeign siteだけを、既存台帳の挿入順で返す。
+     * 中心までの水平距離が半径以内のsiteを、既存台帳の挿入順で返す。
      * 64B cellの中心indexを使い、player tickごとの全件scanを避ける。
      */
-    public List<ForeignSite> foreignSitesNear(BlockPos pos, double horizontalRadius) {
+    public List<ForeignSite> sitesNear(BlockPos pos, double horizontalRadius) {
         if (horizontalRadius < 0.0D) {
             return List.of();
         }
-        ensureForeignCenterIndex();
-        int cellRange = Math.max(1, (int) Math.ceil(horizontalRadius / FOREIGN_CENTER_INDEX_CELL_SIZE));
-        int centerCellX = Math.floorDiv(pos.getX(), FOREIGN_CENTER_INDEX_CELL_SIZE);
-        int centerCellZ = Math.floorDiv(pos.getZ(), FOREIGN_CENTER_INDEX_CELL_SIZE);
+        ensureCenterIndex();
+        int cellRange = Math.max(1, (int) Math.ceil(horizontalRadius / CENTER_INDEX_CELL_SIZE));
+        int centerCellX = Math.floorDiv(pos.getX(), CENTER_INDEX_CELL_SIZE);
+        int centerCellZ = Math.floorDiv(pos.getZ(), CENTER_INDEX_CELL_SIZE);
         double radiusSqr = horizontalRadius * horizontalRadius;
         Map<String, ForeignSite> candidates = new LinkedHashMap<>();
         for (int dx = -cellRange; dx <= cellRange; dx++) {
             for (int dz = -cellRange; dz <= cellRange; dz++) {
-                List<ForeignSite> bucket = foreignCenterIndex.get(indexKey(centerCellX + dx, centerCellZ + dz));
+                List<ForeignSite> bucket = centerIndex.get(indexKey(centerCellX + dx, centerCellZ + dz));
                 if (bucket == null) {
                     continue;
                 }
@@ -267,21 +268,57 @@ public class ForeignWorldData extends SavedData {
         return List.copyOf(ordered);
     }
 
-    private void ensureForeignCenterIndex() {
+    /** 中心までの水平距離が半径以内のforeign siteだけを、既存台帳の挿入順で返す。 */
+    public List<ForeignSite> foreignSitesNear(BlockPos pos, double horizontalRadius) {
+        List<ForeignSite> result = new ArrayList<>();
+        for (ForeignSite site : sitesNear(pos, horizontalRadius)) {
+            if (site.isForeign()) {
+                result.add(site);
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    /**
+     * 中心が `max(minimumRadius, site.radius)` 以内にあるforeign siteを返す。
+     * 候補はindex内の最大site半径で広く取り、厳密な半径はsiteごとに判定する。
+     */
+    public List<ForeignSite> foreignSitesWithinOwnRadius(BlockPos pos, int minimumRadius) {
+        if (minimumRadius < 0) {
+            return List.of();
+        }
+        ensureCenterIndex();
+        List<ForeignSite> result = new ArrayList<>();
+        for (ForeignSite site : foreignSitesNear(pos, Math.max(minimumRadius, indexedMaxSiteRadius))) {
+            double allowedRadius = Math.max(minimumRadius, site.radius);
+            if (horizontalDistanceSqr(pos, site.centerPos()) <= allowedRadius * allowedRadius) {
+                result.add(site);
+            }
+        }
+        return List.copyOf(result);
+    }
+
+    /** index構築時点のsite半径の最大値。候補queryの保守半径に使う。 */
+    public int maxSiteRadius() {
+        ensureCenterIndex();
+        return indexedMaxSiteRadius;
+    }
+
+    private void ensureCenterIndex() {
         if (indexedStructureVersion == structureVersion) {
             return;
         }
         Map<Long, List<ForeignSite>> index = new LinkedHashMap<>();
+        int maxRadius = 0;
         for (ForeignSite site : sites.values()) {
-            if (!site.isForeign()) {
-                continue;
-            }
             BlockPos center = site.centerPos();
-            int cellX = Math.floorDiv(center.getX(), FOREIGN_CENTER_INDEX_CELL_SIZE);
-            int cellZ = Math.floorDiv(center.getZ(), FOREIGN_CENTER_INDEX_CELL_SIZE);
+            int cellX = Math.floorDiv(center.getX(), CENTER_INDEX_CELL_SIZE);
+            int cellZ = Math.floorDiv(center.getZ(), CENTER_INDEX_CELL_SIZE);
             index.computeIfAbsent(indexKey(cellX, cellZ), key -> new ArrayList<>()).add(site);
+            maxRadius = Math.max(maxRadius, site.radius);
         }
-        foreignCenterIndex = index;
+        centerIndex = index;
+        indexedMaxSiteRadius = maxRadius;
         indexedStructureVersion = structureVersion;
     }
 
