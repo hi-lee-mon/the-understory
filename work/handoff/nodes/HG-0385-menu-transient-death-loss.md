@@ -3,7 +3,7 @@
   "id": "HG-0385",
   "title": "死亡時の作業台menu入力品を喪失計算へ乗せる",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-20",
@@ -40,7 +40,7 @@
 
 ## 次の行動
 
-- PR作成・CI・merge・closeout・Issue close。
+- なし。PR #545はmain `49b810b` へマージ済み。
 
 ## 参照
 
