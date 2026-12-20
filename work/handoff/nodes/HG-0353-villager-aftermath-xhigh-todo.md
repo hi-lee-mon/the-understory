@@ -13,7 +13,9 @@
     354,
     465
   ],
-  "prs": [],
+  "prs": [
+    466
+  ],
   "refs": [
     "work/todo/xhigh_villager_aftermath_spawn_354.md",
     "work/todo/xhigh_design_delegation.md",
@@ -70,7 +72,7 @@
 
 ## 次の行動
 
-- packaging進行中。Issue #465のPR・CI・マージ・closeoutまで行う。
+- packaging進行中。Issue #465のPR #466のCI・マージ・closeoutまで行う。
 - x-highへは `work/todo/xhigh_villager_aftermath_spawn_354.md` を渡す。
 
 ## 要点

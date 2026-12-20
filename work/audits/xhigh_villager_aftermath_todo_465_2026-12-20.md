@@ -37,3 +37,4 @@ TODO内repo参照欠落: 0件
 - 本IssueはTODO・索引・監査・引き継ぎだけを整備するpackagingであり、runtime game logic・保存schema・measurement contract・content registry形状を変更しない。
 - 全件通常/再起動回帰は不要。fast gateで十分。
 - Issue #354の本体結論はx-highでの設計まで保留する。K5の村同行は承認済みなので再審議せず、実装設計だけを詰める。
+- PR: #466
