@@ -3,7 +3,7 @@
   "id": "HG-0379",
   "title": "release evidence公開gate記録",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-20",
@@ -49,7 +49,7 @@
 
 ## 次の行動
 
-- PR/CI/merge/Issue #524 closeまで進める。
+- 完了済み。参照のみ。初回tag/manual validation実行時は公開gate記録が署名済みartifactへ入ることを確認する。
 
 ## 要点
 
@@ -74,4 +74,5 @@ tag CIで署名前に通る公開gateをevidenceへ記録しないと、署名�
 - fast gate PASS（`/tmp/gate524_fast_initial.log`）
 - standard gate PASS（`/tmp/gate524_standard.log`、OSV direct 0件）
 - risk受入票RV-2026-12-20-35をdocs/42へ記録
-- PR #525を作成
+- PR #525 CI PASS・Devin Review指摘なし
+- main `96759fd5539f1e6221df302fe985d4749ed61ec1` へmerge
