@@ -228,6 +228,8 @@ public final class Vs32MoonlitIsletVerification {
         SalvageObjectEntity book = findObject(level, "understory:chapter01/moonlit_islet/tx01_f10");
         SalvageObjectEntity record = findObject(level, "understory:chapter01/moonlit_islet/tx01_rec01");
         check.expect(book != null && record != null, "祠へ絵本断片とレコードが置かれる");
+        check.expect(book != null && book.getBbWidth() < 0.70F && book.getBbHeight() < 0.70F,
+                "通常の拾得物は従来の接触判定サイズのまま");
         if (book != null) {
             WrittenBookContent content = book.carriedItem().get(DataComponents.WRITTEN_BOOK_CONTENT);
             // TX-01-F10正典完全一致——framing括弧（祠に置かれた絵本の頁）を含む2頁構成。
@@ -282,6 +284,15 @@ public final class Vs32MoonlitIsletVerification {
         check.expect(core != null && core.carriedItem().get(DataComponents.CUSTOM_NAME) != null
                         && core.carriedItem().get(DataComponents.CUSTOM_NAME).getString().contains("大もの"),
                 "小島の核が大もののフレーバー名で見える");
+        check.expect(core != null && core.getBbWidth() > 1.0F && core.getBbHeight() > 1.0F,
+                "小島の核は大きな見た目へ追いつく接触判定を持つ");
+        if (core != null) {
+            CompoundTag savedCore = core.saveWithoutId(new CompoundTag());
+            SalvageObjectEntity restoredCore = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
+            restoredCore.load(savedCore);
+            check.expect(restoredCore.getBbWidth() > 1.0F && restoredCore.getBbHeight() > 1.0F,
+                    "小島の核はNBT復元後も大きな接触判定を保つ");
+        }
         check.expect(core != null && !SalvagePickupService.tryPickup(player, core),
                 "静まる前の固定核は拾えない");
         if (mass == null) {
