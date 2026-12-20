@@ -7,12 +7,13 @@
 あなたがx-highセッションとしてこのファイルを渡された場合は、次の手順で先頭INCOMPLETEを1件だけ完了して停止してください。
 
 1. `AGENTS.md`・`STATE.md`・`work/todo/xhigh_design_delegation.md` を読み、x-high設計ゲートを復元する。
-2. `python3 scripts/check_xhigh_design_todos.py queue-status` を実行し、推奨順の最初のINCOMPLETEを1件だけ選ぶ。INCOMPLETEがなければ設計を開始せず、その旨を報告して停止する。
-3. 選んだTODOファイルだけを設計の起点にする。読む順番・禁止事項・停止ゲート・完了条件はそのTODOへ従い、実装はしない。
-4. 完了時はTODOの `XHIGH_DESIGN_STATUS` を `COMPLETE` にし、完了日・証拠を記録し、元Issueへ設計完了コメントを残す。最初の実装Issueが必要なら起票し、不要ならclose条件を満たす理由をTODOと元Issueへ明記する。
-5. handoff nodeを更新し、`python3 scripts/handoff_graph.py generate`・`check`・`selftest` を実行する。完了できない場合は `COMPLETE` にせず、不足しているものと次の再開手順をTODOへ追記する。
-6. TODOが別ブランチを指定する場合は、その指示へ従ってよい。完了または中断の変更をcommit/pushし、未commit変更がないならmainへ戻す。未commit変更がある場合は無理に戻さず、次回queue再開前にmainへ戻す必要があると報告する。別ブランチの完了はmainへ入るまでqueue上は未完了なので、PR/mergeが必要なことを報告へ書く。
-7. 1件の設計完了または中断報告をしたら停止する。次のTODOへ自動で進まない。
+2. queueを実行する前に、現在branchがmainで未commit変更がないことを確認し、`git fetch origin main` と `git pull --ff-only origin main` で最新化する。最新化できない場合は `queue-status` を信用せず、その旨を報告して停止する。
+3. `python3 scripts/check_xhigh_design_todos.py queue-status` を実行し、推奨順の最初のINCOMPLETEを1件だけ選ぶ。INCOMPLETEがなければ設計を開始せず、その旨を報告して停止する。
+4. 選んだTODOファイルだけを設計の起点にする。読む順番・禁止事項・停止ゲート・完了条件はそのTODOへ従い、実装はしない。
+5. 完了時はTODOの `XHIGH_DESIGN_STATUS` を `COMPLETE` にし、完了日・証拠を記録し、元Issueへ設計完了コメントを残す。最初の実装Issueが必要なら起票し、不要ならclose条件を満たす理由をTODOと元Issueへ明記する。
+6. handoff nodeを更新し、`python3 scripts/handoff_graph.py generate`・`check`・`selftest` を実行する。完了できない場合は `COMPLETE` にせず、不足しているものと次の再開手順をTODOへ追記する。
+7. TODOが別ブランチを指定する場合は、その指示へ従ってよい。完了または中断の変更をcommit/pushし、未commit変更がないならmainへ戻す。未commit変更がある場合は無理に戻さず、次回queue再開前にmainへ戻す必要があると報告する。別ブランチの完了はmainへ入るまでqueue上は未完了なので、PR/mergeが必要なことを報告へ書く。
+8. 1件の設計完了または中断報告をしたら停止する。次のTODOへ自動で進まない。
 
 ## 1. 使い方
 
