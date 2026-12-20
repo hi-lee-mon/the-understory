@@ -517,8 +517,14 @@ def validate_reference_integrity(data: dict, repo_root: Path = ROOT) -> list[str
             if not isinstance(provider, dict):
                 violations.append(f"{rel}: font providerがobjectではありません")
                 continue
-            reference = provider.get("id") if provider.get("type") == "reference" else None
-            if reference is not None:
+            provider_type = provider.get("type")
+            if not isinstance(provider_type, str) or not provider_type:
+                violations.append(f"{rel}: font provider typeは空でない文字列である必要があります")
+                continue
+            reference = provider.get("id") if provider_type == "reference" else None
+            if provider_type == "reference" and (not isinstance(reference, str) or not reference):
+                violations.append(f"{rel}: reference font providerにはidが必要です")
+            elif reference is not None:
                 parsed = split_resource_location(reference)
                 if parsed is None:
                     violations.append(f"{rel}: font referenceが不正です: {reference}")
@@ -528,6 +534,8 @@ def validate_reference_integrity(data: dict, repo_root: Path = ROOT) -> list[str
                         violations.append(f"{rel}: font referenceがありません: {reference}")
                     violations.extend(validate_nonlocal_reference(namespace, path, "font", rel, reference, vanilla_allowed, used_vanilla))
             font_file = provider.get("file")
+            if provider_type in {"ttf", "bitmap"} and (not isinstance(font_file, str) or not font_file):
+                violations.append(f"{rel}: {provider_type} font providerにはfileが必要です")
             if font_file is not None:
                 parsed = split_resource_location(font_file)
                 if parsed is None:
@@ -728,6 +736,15 @@ def selftest() -> int:
             failures.append("欠損font referenceを検出できません")
         if not any("font fileがありません" in row for row in font_violations):
             failures.append("欠損font fileを検出できません")
+        font_definition.write_text(json.dumps({"providers": [
+            {"type": "reference"},
+            {"type": "ttf"},
+        ]}))
+        font_violations = validate_reference_integrity(valid, repo)
+        if not any("reference font providerにはidが必要" in row for row in font_violations):
+            failures.append("id欠損font referenceを検出できません")
+        if not any("ttf font providerにはfileが必要" in row for row in font_violations):
+            failures.append("file欠損ttf fontを検出できません")
         font_definition.unlink()
 
         original_model = model.read_text()
