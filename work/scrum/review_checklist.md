@@ -326,6 +326,7 @@
 - [ ] **D262 防ぐべき型：分割先helperへの汎用機能閉じ込め**：巨大serviceを分けるとき、特定責務のhelperへ汎用なSavedDataアクセスや決定論hashまで閉じ込め、coordinatorが内部helperへ逆依存していないか。汎用機能はdata classまたは小さいutilityへ置き、feature helperは自分の責務だけを持つか（既出事例：#508実装レビューで、terrain helperへ`data(server)`と決定論hashを移し、coordinatorの汎用処理までhelper依存になった型を検出）
 - [ ] **D263 防ぐべき型：派生assetの単純upstream扱い**：第三者素材を母型にproject scriptで変形したfont/texture/binaryを、upstream原本の同梱とだけ書いて加工経路を失っていないか。provenanceはupstream由来のproject派生と分け、generator/派生意味・license本文・binary hashを接続し、byte再現未対応なら残リスクとして明示するか（既出事例：#511実装レビューで、Rounded M+のfaded/cipherがproject script派生なのに単純bundled fontへ分類されかけた型を検出）
 - [ ] **D264 防ぐべき型：静的lintのcomment混入判定**：workflow/script/docへ必須文字列や順序を要求するとき、commentアウトされた記述を実行済みと誤認したり、先頭commentで実step位置をずらして誤failさせていないか。必須snippet・順序判定はcomment除去後のactive textへ行い、commentのみ・先頭comment・comment残置+移動の否定/肯定fixtureを持つか（既出事例：#519 Devin Reviewで、再現性stepをcommentへ書くだけでlintを通し、先頭commentでは順序誤判定しうる型を検出）
+- [ ] **D265 防ぐべき型：証跡照合の部分一致**：署名・公開・再現性の証跡やID/URL/SHAを照合するとき、文字列containsで前方一致や別attempt/runを誤passしていないか。key=valueはparseして厳密比較し、md側はURL/ID/SHA/ref行を個別照合するか（既出事例：#527 Devin Reviewで、`attempts/1`が`attempts/10`の部分文字列になり、mdのSHA/ref不一致まで残りうる型を検出）
 
 ## E. 受入れ条件の質
 
@@ -701,3 +702,4 @@
 | D262 分割先helperへの汎用機能閉じ込め | #508実装レビューで検出した、terrain helperへ汎用なSavedDataアクセスと決定論hashを閉じ込め、coordinatorが内部helperへ逆依存する型。汎用機能はdata classまたはutilityへ置く | 2026-12-20 |
 | D263 派生assetの単純upstream扱い | #511実装レビューで検出した、Rounded M+を母型にしたproject派生fontを単純なupstream同梱とだけ書き、加工経路を失いうる型。provenance・派生意味・license・hashを接続し、byte再現未対応は残リスクへ明示する | 2026-12-20 |
 | D264 静的lintのcomment混入判定 | #519 Devin Reviewで検出した、必須stepや順序をcomment文字列から誤判定する型。必須snippet・順序はactive textで判定し、comment-only/comment残置/先頭commentのfixtureを残す | 2026-12-20 |
+| D265 証跡照合の部分一致 | #527 Devin Reviewで検出した、run URL/attemptをcontains照合して前方一致を誤passし、mdのSHA/ref不一致を残す型。key=valueはparse後に厳密比較し、md行も個別照合する | 2026-12-20 |

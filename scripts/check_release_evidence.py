@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -83,6 +84,79 @@ def static_check(root: Path = ROOT, *, inspect_git: bool = True) -> list[str]:
     return violations
 
 
+def validate_workflow_run(target: Path, evidence_text: str, verification_text: str, signature_state: str) -> list[str]:
+    violations: list[str] = []
+    run_path = target / "WORKFLOW_RUN.txt"
+    if not run_path.is_file():
+        return violations
+    values = parse_signature_status(read_text(run_path))
+    state = values.get("status", "")
+    if state == "local-no-actions-run":
+        unexpected = sorted(set(values) - {"status"})
+        if unexpected:
+            violations.append(f"local-no-actions-runなのにrun情報があります: {unexpected}")
+        expected_display = state
+    elif state == "github-actions-run":
+        required = ("server_url", "repository", "run_id", "run_attempt", "run_sha", "run_ref", "run_url")
+        missing = [key for key in required if not values.get(key)]
+        if missing:
+            violations.append(f"WORKFLOW_RUN.txtに必要情報がありません: {missing}")
+            expected_display = state
+        else:
+            server_url = values["server_url"].rstrip("/")
+            repository = values["repository"]
+            run_id = values["run_id"]
+            run_attempt = values["run_attempt"]
+            expected_url = f"{server_url}/{repository}/actions/runs/{run_id}/attempts/{run_attempt}"
+            if values["run_url"] != expected_url:
+                violations.append(f"WORKFLOW_RUN.txtのrun_urlがrun id/attemptと一致しません: {values['run_url']} != {expected_url}")
+            if server_url != "https://github.com" or repository != "hi-lee-mon/the-understory":
+                violations.append(f"WORKFLOW_RUN.txtのrepository境界が不正です: {server_url}/{repository}")
+            if not run_id.isdigit() or not run_attempt.isdigit():
+                violations.append("WORKFLOW_RUN.txtのrun id/attemptが数字ではありません")
+            if not re.fullmatch(r"[0-9a-f]{40}", values["run_sha"]):
+                violations.append("WORKFLOW_RUN.txtのrun_shaが40桁hexではありません")
+            if not values["run_ref"]:
+                violations.append("WORKFLOW_RUN.txtのrun_refがありません")
+            elif re.search(r"\s", values["run_ref"]):
+                violations.append("WORKFLOW_RUN.txtのrun_refへ空白があります")
+            if any(re.search(r"[\r\n]", values[key]) for key in ("server_url", "repository", "run_id", "run_attempt", "run_sha", "run_url")):
+                violations.append("WORKFLOW_RUN.txtのrun情報へ改行があります")
+            expected_display = values["run_url"]
+    elif state == "invalid-incomplete":
+        violations.append("WORKFLOW_RUN.txtがinvalid-incompleteです。公開物に使えません")
+        expected_display = state
+    else:
+        violations.append(f"WORKFLOW_RUN.txtのstatusが不正です: {state}")
+        expected_display = ""
+
+    if expected_display:
+        verification_values = parse_signature_status(verification_text)
+        if verification_values.get("workflow_run") != expected_display:
+            violations.append(f"verification.txtとWORKFLOW_RUN.txtが一致しません: workflow_run={expected_display}")
+        evidence_lines = evidence_text.splitlines()
+        if state == "github-actions-run" and not missing:
+            expected_evidence_lines = (
+                f"- run: {values['run_url']}",
+                f"- run_id: `{values['run_id']}`",
+                f"- run_attempt: `{values['run_attempt']}`",
+                f"- run_sha: `{values['run_sha']}`",
+                f"- run_ref: `{values['run_ref']}`",
+            )
+        if state == "github-actions-run" and not missing:
+            missing_lines = [line for line in expected_evidence_lines if line not in evidence_lines]
+        else:
+            expected_prefix = f"- status: `{state}`"
+            missing_lines = [] if any(candidate.startswith(expected_prefix) for candidate in evidence_lines) else [expected_prefix]
+        if missing_lines:
+            violations.append(f"release-evidence.mdとWORKFLOW_RUN.txtが一致しません: {missing_lines}")
+    if "## GitHub Actions run" not in evidence_text:
+        violations.append("release-evidence.mdにGitHub Actions run節がありません")
+    if signature_state == "signed" and state != "github-actions-run":
+        violations.append("signed evidenceにGitHub Actions run情報がありません")
+    return violations
+
+
 def verify_evidence(root: Path = ROOT) -> list[str]:
     violations: list[str] = []
     jar, jar_violations = find_built_jar(root)
@@ -110,18 +184,22 @@ def verify_evidence(root: Path = ROOT) -> list[str]:
         expected_line = f"{copy_digest}  {jar.name}"
         if raw_lines != [expected_line]:
             violations.append(f"SHA256SUMS.txtがevidence jarと1行形式で一致しません: {raw_lines}")
+    evidence_text = ""
     evidence_md = target / "release-evidence.md"
     if evidence_md.is_file():
-        text = read_text(evidence_md)
+        evidence_text = read_text(evidence_md)
+        text = evidence_text
         for snippet in (jar.name, copy_digest, "公開実施票", "tag CI公開gate", "python3 scripts/check_release_evidence.py verify", "cosign verify-blob", "certificate-identity-regexp"):
             if snippet not in text:
                 violations.append(f"release-evidence.mdに必要情報がありません: {snippet}")
         for _key, label, command in TAG_CI_RELEASE_GATES:
             if label not in text or command not in text:
                 violations.append(f"release-evidence.mdにtag CI公開gateがありません: {label}")
+    verification_text = ""
     verification = target / "verification.txt"
     if verification.is_file():
-        text = read_text(verification)
+        verification_text = read_text(verification)
+        text = verification_text
         for snippet in (copy_digest, "sha256sum -c SHA256SUMS.txt", "python3 scripts/check_release_evidence.py verify", "cosign verify-blob", "certificate-oidc-issuer"):
             if snippet not in text:
                 violations.append(f"verification.txtに必要情報がありません: {snippet}")
@@ -129,10 +207,12 @@ def verify_evidence(root: Path = ROOT) -> list[str]:
             if f"tag_ci_{key}={command}" not in text:
                 violations.append(f"verification.txtにtag CI公開gateがありません: tag_ci_{key}")
 
+    signature_state = ""
     status_path = target / "SIGNATURE_STATUS.txt"
     if status_path.is_file():
         status = parse_signature_status(read_text(status_path))
         state = status.get("status", "")
+        signature_state = state
         legacy_signatures = sorted(path for path in target.glob("*.sig") if path.stat().st_size > 0)
         legacy_certificates = sorted(path for path in target.glob("*.crt") if path.stat().st_size > 0)
         bundles = sorted(path for path in target.glob("*.sigstore.json") if path.stat().st_size > 0)
@@ -162,6 +242,7 @@ def verify_evidence(root: Path = ROOT) -> list[str]:
                 violations.append("unsignedなのにsigstore bundleが残っています")
         else:
             violations.append(f"SIGNATURE_STATUS.txtのstatusが不正です: {state}")
+    violations.extend(validate_workflow_run(target, evidence_text, verification_text, signature_state))
     return violations
 
 
@@ -199,6 +280,50 @@ def selftest() -> int:
         expect_failed("tag CI gate本文欠落fixture", verify_evidence(root), "release-evidence.mdにtag CI公開gate")
 
         create_release_evidence.create_release_evidence(root, {})
+        verification_path = target / "verification.txt"
+        verification_path.write_text(read_text(verification_path).replace("workflow_run=local-no-actions-run\n", ""), encoding="utf-8")
+        expect_failed("workflow run行欠落fixture", verify_evidence(root), "workflow_run=local-no-actions-run")
+
+        actions_env = {
+            "UNDERSTORY_RELEASE_SERVER_URL": "https://github.com",
+            "UNDERSTORY_RELEASE_REPOSITORY": "hi-lee-mon/the-understory",
+            "UNDERSTORY_RELEASE_RUN_ID": "12345",
+            "UNDERSTORY_RELEASE_RUN_ATTEMPT": "2",
+            "UNDERSTORY_RELEASE_RUN_SHA": "a" * 40,
+            "UNDERSTORY_RELEASE_RUN_REF": "refs/tags/v0.2.0-mc1.21.1",
+        }
+        create_release_evidence.create_release_evidence(root, actions_env)
+        if verify_evidence(root):
+            failures.append(f"GitHub Actions run fixtureがpassしませんでした: {verify_evidence(root)}")
+        run_path = target / "WORKFLOW_RUN.txt"
+        run_path.write_text(read_text(run_path).replace("run_id=12345", "run_id=12346"), encoding="utf-8")
+        expect_failed("workflow run内部矛盾fixture", verify_evidence(root), "run_urlがrun id/attemptと一致しません")
+
+        create_release_evidence.create_release_evidence(root, actions_env)
+        run_path.write_text(read_text(run_path).replace("run_id=12345\n", ""), encoding="utf-8")
+        expect_failed("workflow run必須key欠落fixture", verify_evidence(root), "必要情報がありません")
+
+        incomplete = dict(actions_env)
+        incomplete.pop("UNDERSTORY_RELEASE_RUN_ATTEMPT")
+        create_release_evidence.create_release_evidence(root, incomplete)
+        expect_failed("workflow run incomplete fixture", verify_evidence(root), "invalid-incomplete")
+
+        create_release_evidence.create_release_evidence(root, actions_env)
+        evidence_md_path = target / "release-evidence.md"
+        evidence_md_path.write_text(read_text(evidence_md_path).replace("https://github.com/hi-lee-mon/the-understory/actions/runs/12345/attempts/2", "run-url-removed"), encoding="utf-8")
+        expect_failed("workflow run本文欠落fixture", verify_evidence(root), "release-evidence.mdとWORKFLOW_RUN.txt")
+
+        create_release_evidence.create_release_evidence(root, actions_env)
+        for name in ("verification.txt", "release-evidence.md"):
+            path = target / name
+            path.write_text(read_text(path).replace("attempts/2", "attempts/20"), encoding="utf-8")
+        expect_failed("workflow run attempt前方一致fixture", verify_evidence(root), "WORKFLOW_RUN.txtが一致しません")
+
+        create_release_evidence.create_release_evidence(root, actions_env)
+        evidence_md_path.write_text(read_text(evidence_md_path).replace("- run_sha: `" + "a" * 40 + "`", "- run_sha: `" + "b" * 40 + "`"), encoding="utf-8")
+        expect_failed("workflow run sha本文矛盾fixture", verify_evidence(root), "run_sha")
+
+        create_release_evidence.create_release_evidence(root, {})
         (target / "SIGNATURE_STATUS.txt").write_text("status=signed\nmethod=fake\n", encoding="utf-8")
         expect_failed("署名status矛盾fixture", verify_evidence(root), "signedなのに")
 
@@ -212,6 +337,12 @@ def selftest() -> int:
         expect_failed("checksum形式不正fixture", verify_evidence(root), "1行形式")
 
         create_release_evidence.create_release_evidence(root, {})
+        (target / "SIGNATURE_STATUS.txt").write_text("status=signed\nmethod=cosign-keyless-bundle\n", encoding="utf-8")
+        missing_run_bundle = target / "understory-1.21.1-0.2.0.jar.sigstore.json"
+        missing_run_bundle.write_text('{"mediaType":"application/vnd.dev.sigstore.bundle.v0.3+json","verificationMaterial":{"certificate":{"rawBytes":"AA"}},"messageSignature":{"signature":"AA"}}\n', encoding="utf-8")
+        expect_failed("signed run情報欠落fixture", verify_evidence(root), "signed evidenceにGitHub Actions run情報がありません")
+
+        create_release_evidence.create_release_evidence(root, actions_env)
         (target / "SIGNATURE_STATUS.txt").write_text("status=signed\nmethod=cosign-keyless-bundle\n", encoding="utf-8")
         bundle = target / "understory-1.21.1-0.2.0.jar.sigstore.json"
         bundle.write_text('{"mediaType":"application/vnd.dev.sigstore.bundle.v0.3+json","verificationMaterial":{"certificate":{"rawBytes":"AA"}},"messageSignature":{"signature":"AA"}}\n', encoding="utf-8")
@@ -248,7 +379,7 @@ def selftest() -> int:
         for failure in failures:
             print(f"release evidence check selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("release evidence check selftest PASS: unsigned and signed artifacts pass; checksum mismatch/malformed checksum/tag CI gate omission/signature contradiction/bundle corruption/legacy sig/replaced jar/static ignore fixtures fail")
+    print("release evidence check selftest PASS: unsigned and signed artifacts pass; checksum mismatch/malformed checksum/tag CI gate omission/workflow-run omission or contradiction/signature contradiction/bundle corruption/legacy sig/replaced jar/static ignore fixtures fail")
     return 0
 
 

@@ -84,6 +84,12 @@ jobs:
           UNDERSTORY_RELEASE_REQUIRE_SIGNED: "1"
           UNDERSTORY_RELEASE_CHANNEL: ${{ steps.release-names.outputs.release_channel }}
           UNDERSTORY_RELEASE_REF: ${{ github.ref }}
+          UNDERSTORY_RELEASE_SERVER_URL: ${{ github.server_url }}
+          UNDERSTORY_RELEASE_REPOSITORY: ${{ github.repository }}
+          UNDERSTORY_RELEASE_RUN_ID: ${{ github.run_id }}
+          UNDERSTORY_RELEASE_RUN_ATTEMPT: ${{ github.run_attempt }}
+          UNDERSTORY_RELEASE_RUN_SHA: ${{ github.sha }}
+          UNDERSTORY_RELEASE_RUN_REF: ${{ github.ref }}
 
       - name: Verify signed release evidence
         shell: bash

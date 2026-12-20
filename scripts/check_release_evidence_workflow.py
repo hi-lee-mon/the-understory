@@ -7,7 +7,7 @@ import re
 import sys
 from pathlib import Path
 
-from release_evidence_common import TAG_CI_RELEASE_GATES
+from release_evidence_common import RELEASE_RUN_ENV_KEYS, TAG_CI_RELEASE_GATES
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github/workflows/release-evidence.yml"
@@ -43,6 +43,12 @@ REQUIRED_SNIPPETS = (
     "${{ steps.release-names.outputs.artifact_name }}",
     "UNDERSTORY_RELEASE_CHANNEL",
     "UNDERSTORY_RELEASE_REF",
+    "UNDERSTORY_RELEASE_SERVER_URL",
+    "UNDERSTORY_RELEASE_REPOSITORY",
+    "UNDERSTORY_RELEASE_RUN_ID",
+    "UNDERSTORY_RELEASE_RUN_ATTEMPT",
+    "UNDERSTORY_RELEASE_RUN_SHA",
+    "UNDERSTORY_RELEASE_RUN_REF",
     "${{ steps.release-names.outputs.evidence_dir }}/",
     "if-no-files-found: error",
 )
@@ -91,6 +97,22 @@ def validate_gate_record_alignment(create_text: str) -> list[str]:
     ):
         if snippet not in active_text:
             violations.append(f"create_release_evidence.pyがtag CI公開gateをverification.txtへ記録しません: {snippet}")
+    return violations
+
+
+def validate_run_record_alignment(create_text: str) -> list[str]:
+    violations: list[str] = []
+    active_text = strip_hash_comments(create_text)
+    for snippet in (
+        *RELEASE_RUN_ENV_KEYS,
+        "WORKFLOW_RUN.txt",
+        "workflow_run_metadata",
+        'f"workflow_run={run_display}"',
+        'run_metadata["status"] != "github-actions-run"',
+        "GitHub Actions run情報がないため署名を実行しません",
+    ):
+        if snippet not in active_text:
+            violations.append(f"create_release_evidence.pyがGitHub Actions run情報を記録しません: {snippet}")
     return violations
 
 
@@ -183,7 +205,9 @@ def check() -> list[str]:
         violations.append("docs/76へrelease evidence署名workflowの参照がありません")
     create_script = ROOT / "scripts/create_release_evidence.py"
     if create_script.is_file():
-        violations.extend(validate_gate_record_alignment(create_script.read_text(encoding="utf-8")))
+        create_text = create_script.read_text(encoding="utf-8")
+        violations.extend(validate_gate_record_alignment(create_text))
+        violations.extend(validate_run_record_alignment(create_text))
     else:
         violations.append("scripts/create_release_evidence.pyがありません")
     release_doc = ROOT / "docs/43_release_plan.md"
@@ -240,11 +264,21 @@ def selftest() -> int:
     commented_alignment = aligned.replace('f"tag_ci_{key}={command}"', '# f"tag_ci_{key}={command}"')
     if not validate_gate_record_alignment(commented_alignment):
         failures.append("gate記録alignmentのcommentのみfixtureがfailしません")
+    expect("run id env欠落", valid.replace("UNDERSTORY_RELEASE_RUN_ID", ""), False, "UNDERSTORY_RELEASE_RUN_ID")
+    run_aligned = "\n".join((*RELEASE_RUN_ENV_KEYS, "WORKFLOW_RUN.txt", "workflow_run_metadata", 'f"workflow_run={run_display}"', 'run_metadata["status"] != "github-actions-run"', "GitHub Actions run情報がないため署名を実行しません")) + "\n"
+    if validate_run_record_alignment(run_aligned):
+        failures.append(f"run記録alignment fixtureがpassしません: {validate_run_record_alignment(run_aligned)}")
+    missing_run_alignment = run_aligned.replace('f"workflow_run={run_display}"', "")
+    if not any("workflow_run" in violation for violation in validate_run_record_alignment(missing_run_alignment)):
+        failures.append("run記録alignmentのverification行欠落fixtureがfailしません")
+    commented_run_alignment = run_aligned.replace('f"workflow_run={run_display}"', '# f"workflow_run={run_display}"')
+    if not validate_run_record_alignment(commented_run_alignment):
+        failures.append("run記録alignmentのcommentのみfixtureがfailしません")
     if failures:
         for failure in failures:
             print(f"release evidence workflow selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("release evidence workflow selftest passed: required reproducibility/measurement/osv/order/comment/signing/upload/pin/permissions/gate-record fixtures are verified")
+    print("release evidence workflow selftest passed: required reproducibility/measurement/osv/order/comment/signing/upload/pin/permissions/gate-record/workflow-run fixtures are verified")
     return 0
 
 
