@@ -65,6 +65,7 @@ XHIGH_DESIGN_EVIDENCE:
 - Issue #347: `work/todo/xhigh_forecast_page_canon_347.md`
 - Issue #289: `work/todo/xhigh_forecast_multiplayer_selection_289.md`
 - Issue #239: `work/todo/xhigh_device_memory_identity_239.md`
+- Issue #354: `work/todo/xhigh_villager_aftermath_spawn_354.md`
 
 ## 5. 新しい設計をx-highへ渡すとき
 
