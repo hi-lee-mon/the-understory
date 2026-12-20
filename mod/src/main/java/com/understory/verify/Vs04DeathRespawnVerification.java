@@ -80,6 +80,7 @@ public final class Vs04DeathRespawnVerification {
             verifyDeathLossAndRemains(check, server, country, players);
             verifyTransientDeathLoss(check, server, country, players);
             verifyTransientOverflowDrop(check, server, country, players);
+            verifyMenuTransientDeathLoss(check, server, country, players);
             verifyRespawnCells(check, server, country, shared, players, temporaryPlayerFiles, generatedSiteSnapshot);
             verifyOverworldDeathStaysVanilla(check, server, overworld, players);
         } catch (Exception e) {
@@ -226,6 +227,51 @@ public final class Vs04DeathRespawnVerification {
             }
         }
         check.expect(kept && bundleEmpty, "保持された一時所持品はリスポーン後インベントリへ畳み込まれ消滅・重複しない");
+    }
+
+    private static void verifyMenuTransientDeathLoss(VerificationChecker check, MinecraftServer server, ServerLevel country, List<ServerPlayer> players) {
+        prepareFloor(country, COUNTRY_DEATH);
+        discardItemEntities(country, COUNTRY_DEATH, 6);
+        ServerPlayer victim = VerificationPlayers.realPlayer(country, "vs04_menu_death");
+        players.add(victim);
+        victim.moveTo(COUNTRY_DEATH.getX() + 0.5, COUNTRY_DEATH.getY(), COUNTRY_DEATH.getZ() + 0.5, 0.0F, 0.0F);
+
+        victim.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 2));
+        com.understory.menu.SalvageForgeMenu menu = new com.understory.menu.SalvageForgeMenu(1, victim.getInventory(),
+                net.minecraft.world.inventory.ContainerLevelAccess.create(country, COUNTRY_DEATH));
+        victim.containerMenu = menu;
+        // template(0)/addition(2)には鍛錬台が受け付けるmolder_plank、base(1)には登録済みの農具を置く
+        menu.getSlot(0).set(salvage(new ItemStack(com.understory.item.UnderstoryItems.MOLDER_PLANK.get(), 4), victim.getUUID(), false));
+        menu.getSlot(1).set(salvage(new ItemStack(com.understory.item.UnderstoryItems.WORN_FARM_TOOL.get(), 1), victim.getUUID(), true));
+        menu.getSlot(2).set(salvage(new ItemStack(com.understory.item.UnderstoryItems.MOLDER_PLANK.get(), 4), victim.getUUID(), false));
+
+        victim.die(victim.damageSources().generic());
+        boolean inputsCleared = menu.getSlot(0).getItem().isEmpty()
+                && menu.getSlot(1).getItem().isEmpty()
+                && menu.getSlot(2).getItem().isEmpty();
+        boolean noBypassDrop = country.getEntitiesOfClass(ItemEntity.class, new AABB(COUNTRY_DEATH).inflate(4),
+                entity -> entity.getItem().is(com.understory.item.UnderstoryItems.MOLDER_PLANK.get())
+                        || entity.getItem().is(com.understory.item.UnderstoryItems.WORN_FARM_TOOL.get())
+                        || entity.getItem().is(Items.DIAMOND)).isEmpty();
+        check.expect(inputsCleared && noBypassDrop, "作業台menuの入力品は死亡計算前に取り出され地面へすり抜けない");
+        Optional<BlockPos> remainsPos = findRemainsNear(country, COUNTRY_DEATH);
+        if (remainsPos.isEmpty() || !(country.getBlockEntity(remainsPos.get()) instanceof MolderRemainsBlockEntity remains)) {
+            check.expect(false, "作業台menu死亡でも没腐遺留物が生成される");
+            return;
+        }
+
+        boolean lostShape = countItems(remains, com.understory.item.UnderstoryItems.MOLDER_PLANK.get()) == 2
+                && countItems(remains, com.understory.item.UnderstoryItems.WORN_FARM_TOOL.get()) == 0
+                && countItems(remains, Items.DIAMOND) == 0;
+        check.expect(lostShape, "作業台menuの入力品はインベントリと同じ25%喪失へ乗り登録済みは失われない");
+
+        ServerPlayer respawned = respawn(server, victim);
+        players.add(respawned);
+        boolean kept = countInventory(respawned, com.understory.item.UnderstoryItems.MOLDER_PLANK.get()) == 6
+                && countInventory(respawned, com.understory.item.UnderstoryItems.WORN_FARM_TOOL.get()) == 1
+                && countInventory(respawned, Items.DIAMOND) == 2;
+        check.expect(kept, "作業台menu入力の保持分はリスポーン後インベントリへ重複なく戻る");
+        discardItemEntities(country, COUNTRY_DEATH, 6);
     }
 
     private static void verifyTransientOverflowDrop(VerificationChecker check, MinecraftServer server, ServerLevel country, List<ServerPlayer> players) {
