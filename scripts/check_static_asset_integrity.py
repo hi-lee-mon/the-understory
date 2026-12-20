@@ -13,13 +13,21 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "work/assets/static_asset_manifest.json"
 ASSET_ROOT_REL = "mod/src/main/resources/assets"
 GENERATED_MANIFEST_REL = "work/assets/generated_asset_manifest.json"
-TOP_LEVEL_KEYS = {"schema_version", "asset_root", "generated_manifest", "entries"}
+VANILLA_ALLOWLIST_REL = "work/assets/vanilla_reference_allowlist.json"
+TOP_LEVEL_KEYS = {"schema_version", "asset_root", "generated_manifest", "vanilla_reference_allowlist", "entries"}
+ALLOWLIST_TOP_LEVEL_KEYS = {"schema_version", "minecraft_version", "neo_version", "source", "verification_note", "entries"}
+ALLOWLIST_ENTRY_KEYS = {"kind", "id"}
+ALLOWLIST_KINDS = {"model", "texture", "font"}
 BASE_ENTRY_KEYS = {"id", "classification", "kind", "license", "provenance", "author", "rights_note", "files"}
 ENTRY_KEYS = BASE_ENTRY_KEYS | {"license_file", "notice_file", "sha256"}
 CLASSIFICATIONS = {"project-authored", "third-party-bundled"}
 KINDS = {"resource-json", "texture", "font-bundle"}
 PROJECT_LICENSE = "project-original-authored"
 PROJECT_AUTHOR = "the-understory-project"
+PROJECT_PROVENANCE_BY_KIND = {
+    "resource-json": "hand-authored-project-resource-definition",
+    "texture": "hand-authored-project-pixel-art",
+}
 RESOURCE_PATH_RE = re.compile(r"^[a-z0-9_./-]+$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 HEX_DIGEST_LENGTH = 64
@@ -55,6 +63,8 @@ def validate_manifest_data(data: object, repo_root: Path = ROOT) -> list[str]:
         violations.append(f"asset_rootは{ASSET_ROOT_REL}である必要があります")
     if data.get("generated_manifest") != GENERATED_MANIFEST_REL:
         violations.append(f"generated_manifestは{GENERATED_MANIFEST_REL}である必要があります")
+    if data.get("vanilla_reference_allowlist") != VANILLA_ALLOWLIST_REL:
+        violations.append(f"vanilla_reference_allowlistは{VANILLA_ALLOWLIST_REL}である必要があります")
     entries = data.get("entries")
     if not isinstance(entries, list) or not entries:
         violations.append("entriesは1件以上のlistである必要があります")
@@ -98,11 +108,17 @@ def validate_manifest_data(data: object, repo_root: Path = ROOT) -> list[str]:
                 violations.append(f"{entry_id}: project-authoredのlicenseは{PROJECT_LICENSE}である必要があります")
             if entry.get("author") != PROJECT_AUTHOR:
                 violations.append(f"{entry_id}: project-authoredのauthorは{PROJECT_AUTHOR}である必要があります")
+            expected_provenance = PROJECT_PROVENANCE_BY_KIND.get(str(kind))
+            if expected_provenance is not None and entry.get("provenance") != expected_provenance:
+                violations.append(f"{entry_id}: project-authored {kind}のprovenanceは{expected_provenance}である必要があります")
             if "license_file" in entry or "notice_file" in entry:
                 violations.append(f"{entry_id}: project-authoredにlicense_file/notice_fileを書けません")
         elif classification == "third-party-bundled":
             if entry.get("license") == PROJECT_LICENSE or entry.get("author") == PROJECT_AUTHOR:
                 violations.append(f"{entry_id}: third-party-bundledにproject-authoredのlicense/authorを書けません")
+            provenance = entry.get("provenance")
+            if not isinstance(provenance, str) or not provenance.startswith("upstream-"):
+                violations.append(f"{entry_id}: third-party-bundledのprovenanceはupstream-で始める必要があります")
             if "license_file" not in entry or "notice_file" not in entry:
                 violations.append(f"{entry_id}: third-party-bundledにはlicense_fileとnotice_fileが必要です")
 
@@ -185,7 +201,12 @@ def load_manifest(manifest_path: Path = MANIFEST, repo_root: Path = ROOT) -> tup
 def static_files(data: dict) -> dict[str, str]:
     result: dict[str, str] = {}
     for entry in data.get("entries", []):
-        for path in entry.get("files", []):
+        if not isinstance(entry, dict):
+            continue
+        files = entry.get("files", [])
+        if not isinstance(files, list):
+            continue
+        for path in files:
             result[path] = str(entry.get("id"))
     return result
 
@@ -265,6 +286,91 @@ def split_resource_location(value: object) -> tuple[str, str] | None:
     return namespace, path
 
 
+def gradle_property(repo_root: Path, key: str) -> str | None:
+    properties = repo_root / "mod/gradle.properties"
+    try:
+        for line in properties.read_text().splitlines():
+            if line.startswith(f"{key}="):
+                return line.split("=", 1)[1].strip()
+    except OSError:
+        return None
+    return None
+
+
+def canonical_resource_id(namespace: str, path: str) -> str:
+    return f"{namespace}:{path}"
+
+
+def load_vanilla_allowlist(data: dict, repo_root: Path = ROOT) -> tuple[dict[str, set[str]], list[str]]:
+    empty: dict[str, set[str]] = {kind: set() for kind in ALLOWLIST_KINDS}
+    allowlist_path = repo_root / str(data.get("vanilla_reference_allowlist", VANILLA_ALLOWLIST_REL))
+    try:
+        allowlist = json.loads(allowlist_path.read_text())
+    except (OSError, json.JSONDecodeError) as exc:
+        return empty, [f"vanilla reference allowlistを読めません: {exc}"]
+    violations: list[str] = []
+    if not isinstance(allowlist, dict):
+        return empty, ["vanilla reference allowlist top-levelはobjectである必要があります"]
+    extra_top_level = set(allowlist) - ALLOWLIST_TOP_LEVEL_KEYS
+    if extra_top_level:
+        violations.append(f"vanilla reference allowlist top-levelに未知keyがあります: {sorted(extra_top_level)}")
+    if allowlist.get("schema_version") != 1:
+        violations.append("vanilla reference allowlist schema_versionは1である必要があります")
+    minecraft_version = gradle_property(repo_root, "minecraft_version")
+    neo_version = gradle_property(repo_root, "neo_version")
+    if minecraft_version is None or neo_version is None:
+        violations.append("mod/gradle.propertiesからminecraft_version/neo_versionを読めません")
+    else:
+        if allowlist.get("minecraft_version") != minecraft_version:
+            violations.append("vanilla reference allowlistのminecraft_versionがgradle.propertiesと一致しません")
+        if allowlist.get("neo_version") != neo_version:
+            violations.append("vanilla reference allowlistのneo_versionがgradle.propertiesと一致しません")
+        source = allowlist.get("source")
+        if not isinstance(source, str) or f"neoforge-{neo_version}-client-extra" not in source:
+            violations.append("vanilla reference allowlistのsourceが対象NeoForge client-extra jarを示していません")
+    if not isinstance(allowlist.get("verification_note"), str) or not allowlist.get("verification_note"):
+        violations.append("vanilla reference allowlist verification_noteは空でない文字列である必要があります")
+    entries = allowlist.get("entries")
+    if not isinstance(entries, list) or not entries:
+        violations.append("vanilla reference allowlist entriesは1件以上のlistである必要があります")
+        return empty, violations
+    sortable: list[tuple[str, str]] = []
+    for entry in entries:
+        if isinstance(entry, dict):
+            sortable.append((str(entry.get("kind")), str(entry.get("id"))))
+    if sortable != sorted(sortable):
+        violations.append("vanilla reference allowlist entriesはkind/id順にsort済みである必要があります")
+    seen: set[tuple[str, str]] = set()
+    allowed: dict[str, set[str]] = {kind: set() for kind in ALLOWLIST_KINDS}
+    for index, entry in enumerate(entries):
+        label = f"vanilla entries[{index}]"
+        if not isinstance(entry, dict):
+            violations.append(f"{label}はobjectである必要があります")
+            continue
+        if set(entry) != ALLOWLIST_ENTRY_KEYS:
+            violations.append(f"{label}のkeyは{sorted(ALLOWLIST_ENTRY_KEYS)}である必要があります")
+            continue
+        kind = entry.get("kind")
+        resource_id = entry.get("id")
+        if kind not in ALLOWLIST_KINDS:
+            violations.append(f"{label}.kindが不正です: {kind}")
+            continue
+        parsed = split_resource_location(resource_id)
+        if parsed is None:
+            violations.append(f"{label}.idが不正です: {resource_id}")
+            continue
+        namespace, path = parsed
+        if namespace != "minecraft":
+            violations.append(f"{label}.idはminecraft namespaceである必要があります: {resource_id}")
+            continue
+        key = (str(kind), canonical_resource_id(namespace, path))
+        if key in seen:
+            violations.append(f"{label}.idが重複しています: {resource_id}")
+        seen.add(key)
+        allowed[str(kind)].add(canonical_resource_id(namespace, path))
+    return allowed, violations
+
+
 def namespace_file(asset_root: Path, namespace: str, kind: str, path: str, suffix: str = "") -> Path:
     return asset_root / namespace / kind / f"{path}{suffix}"
 
@@ -280,24 +386,35 @@ def walk_model_refs(value: object):
             yield from walk_model_refs(child)
 
 
-def validate_model_reference(asset_root: Path, source: Path, reference: str) -> list[str]:
+def validate_nonlocal_reference(namespace: str, path: str, kind: str, source: Path, reference: str, vanilla_allowed: dict[str, set[str]], used_vanilla: dict[str, set[str]]) -> list[str]:
+    if namespace == "minecraft":
+        resource_id = canonical_resource_id(namespace, path)
+        used_vanilla.setdefault(kind, set()).add(resource_id)
+        if resource_id not in vanilla_allowed.get(kind, set()):
+            return [f"{source}: vanilla reference allowlistへ未登録です: {reference}"]
+    elif namespace != "understory":
+        return [f"{source}: 外部namespace参照は未確認です: {reference}"]
+    return []
+
+
+def validate_model_reference(asset_root: Path, source: Path, reference: str, vanilla_allowed: dict[str, set[str]], used_vanilla: dict[str, set[str]]) -> list[str]:
     parsed = split_resource_location(reference)
     if parsed is None:
         return [f"{source}: model参照が不正です: {reference}"]
     namespace, path = parsed
     if namespace == "understory" and not namespace_file(asset_root, namespace, "models", path, ".json").is_file():
         return [f"{source}: model参照がありません: {reference}"]
-    return []
+    return validate_nonlocal_reference(namespace, path, "model", source, reference, vanilla_allowed, used_vanilla)
 
 
-def validate_texture_reference(asset_root: Path, source: Path, reference: str) -> list[str]:
+def validate_texture_reference(asset_root: Path, source: Path, reference: str, vanilla_allowed: dict[str, set[str]], used_vanilla: dict[str, set[str]]) -> list[str]:
     parsed = split_resource_location(reference)
     if parsed is None:
         return [f"{source}: texture参照が不正です: {reference}"]
     namespace, path = parsed
     if namespace == "understory" and not namespace_file(asset_root, namespace, "textures", path, ".png").is_file():
         return [f"{source}: texture参照がありません: {reference}"]
-    return []
+    return validate_nonlocal_reference(namespace, path, "texture", source, reference, vanilla_allowed, used_vanilla)
 
 
 def resolve_texture_value(textures: dict, raw: object) -> str | None:
@@ -315,17 +432,23 @@ def resolve_texture_value(textures: dict, raw: object) -> str | None:
 def validate_reference_integrity(data: dict, repo_root: Path = ROOT) -> list[str]:
     violations: list[str] = []
     asset_root = repo_root / str(data.get("asset_root", ASSET_ROOT_REL))
+    vanilla_allowed, allowlist_violations = load_vanilla_allowlist(data, repo_root)
+    violations.extend(allowlist_violations)
+    if not any(vanilla_allowed.values()) and allowlist_violations:
+        return violations
 
-    for source in sorted(asset_root.glob("understory/blockstates/*.json")):
+    used_vanilla: dict[str, set[str]] = {kind: set() for kind in ALLOWLIST_KINDS}
+
+    for source in sorted(asset_root.glob("*/blockstates/*.json")):
         rel = source.relative_to(asset_root)
         try:
             blockstate = json.loads(source.read_text())
         except (OSError, json.JSONDecodeError):
             continue
         for reference in walk_model_refs(blockstate):
-            violations.extend(validate_model_reference(asset_root, rel, reference))
+            violations.extend(validate_model_reference(asset_root, rel, reference, vanilla_allowed, used_vanilla))
 
-    for source in sorted(asset_root.glob("understory/models/**/*.json")):
+    for source in sorted(asset_root.glob("*/models/**/*.json")):
         rel = source.relative_to(asset_root)
         try:
             model = json.loads(source.read_text())
@@ -333,13 +456,13 @@ def validate_reference_integrity(data: dict, repo_root: Path = ROOT) -> list[str
             continue
         parent = model.get("parent")
         if parent is not None:
-            violations.extend(validate_model_reference(asset_root, rel, parent))
+            violations.extend(validate_model_reference(asset_root, rel, parent, vanilla_allowed, used_vanilla))
         textures = model.get("textures", {})
         if isinstance(textures, dict):
             for key, raw in sorted(textures.items()):
                 reference = resolve_texture_value(textures, raw)
                 if reference is not None and not reference.startswith("#"):
-                    violations.extend(validate_texture_reference(asset_root, rel, reference))
+                    violations.extend(validate_texture_reference(asset_root, rel, reference, vanilla_allowed, used_vanilla))
 
     for source in sorted(asset_root.glob("*/font/*.json")):
         rel = source.relative_to(asset_root)
@@ -364,6 +487,7 @@ def validate_reference_integrity(data: dict, repo_root: Path = ROOT) -> list[str
                     namespace, path = parsed
                     if namespace == "understory" and not namespace_file(asset_root, namespace, "font", path, ".json").is_file():
                         violations.append(f"{rel}: font referenceがありません: {reference}")
+                    violations.extend(validate_nonlocal_reference(namespace, path, "font", rel, reference, vanilla_allowed, used_vanilla))
             font_file = provider.get("file")
             if font_file is not None:
                 parsed = split_resource_location(font_file)
@@ -373,13 +497,18 @@ def validate_reference_integrity(data: dict, repo_root: Path = ROOT) -> list[str
                     namespace, path = parsed
                     if namespace == "understory" and not namespace_file(asset_root, namespace, "font", path).is_file():
                         violations.append(f"{rel}: font fileがありません: {font_file}")
+                    violations.extend(validate_nonlocal_reference(namespace, path, "font", rel, font_file, vanilla_allowed, used_vanilla))
+    for kind in sorted(ALLOWLIST_KINDS):
+        unused = sorted(vanilla_allowed.get(kind, set()) - used_vanilla.get(kind, set()))
+        if unused:
+            violations.append(f"vanilla reference allowlistに未使用entryがあります: {kind}: {unused}")
     return violations
 
 
 def run_check(manifest_path: Path = MANIFEST, repo_root: Path = ROOT) -> int:
     data, violations = load_manifest(manifest_path, repo_root)
     total = generated_count = static_count = 0
-    if data:
+    if data and not violations:
         coverage_violations, total, generated_count, static_count = validate_coverage(data, repo_root)
         violations.extend(coverage_violations)
         violations.extend(validate_json_assets(data, repo_root))
@@ -412,18 +541,29 @@ def selftest() -> int:
         blockstate.write_text(json.dumps({"variants": {"": {"model": "understory:block/test"}}}))
         model.write_text(json.dumps({"parent": "minecraft:block/cube_all", "textures": {"all": "understory:block/test"}}))
         write_json(repo / GENERATED_MANIFEST_REL, {"schema_version": 1, "asset_root": "mod/src/main/resources/assets/understory", "entries": []})
+        (repo / "mod").mkdir(parents=True, exist_ok=True)
+        (repo / "mod/gradle.properties").write_text("minecraft_version=1.21.1\nneo_version=21.1.268\n")
+        write_json(repo / VANILLA_ALLOWLIST_REL, {
+            "schema_version": 1,
+            "minecraft_version": "1.21.1",
+            "neo_version": "21.1.268",
+            "source": "mod/build/moddev/artifacts/neoforge-21.1.268-client-extra-aka-minecraft-resources.jar",
+            "verification_note": "fixture",
+            "entries": [{"kind": "model", "id": "minecraft:block/cube_all"}],
+        })
         texture_hash = hashlib.sha256(texture.read_bytes()).hexdigest()
         valid = {
             "schema_version": 1,
             "asset_root": ASSET_ROOT_REL,
             "generated_manifest": GENERATED_MANIFEST_REL,
+            "vanilla_reference_allowlist": VANILLA_ALLOWLIST_REL,
             "entries": [
                 {
                     "id": "fixture-json",
                     "classification": "project-authored",
                     "kind": "resource-json",
                     "license": PROJECT_LICENSE,
-                    "provenance": "fixture",
+                    "provenance": "hand-authored-project-resource-definition",
                     "author": PROJECT_AUTHOR,
                     "rights_note": "fixture",
                     "files": [
@@ -436,7 +576,7 @@ def selftest() -> int:
                     "classification": "project-authored",
                     "kind": "texture",
                     "license": PROJECT_LICENSE,
-                    "provenance": "fixture",
+                    "provenance": "hand-authored-project-pixel-art",
                     "author": PROJECT_AUTHOR,
                     "rights_note": "fixture",
                     "files": ["understory/textures/block/test.png"],
@@ -485,6 +625,44 @@ def selftest() -> int:
         if not any("model参照がありません" in row for row in validate_reference_integrity(valid, repo)):
             failures.append("欠損model参照を検出できません")
         blockstate.write_text(original_blockstate)
+
+        original_model = model.read_text()
+        model.write_text(json.dumps({"parent": "minecraft:block/cube_all", "textures": {"all": "understory:block/missing"}}))
+        if not any("texture参照がありません" in row for row in validate_reference_integrity(valid, repo)):
+            failures.append("欠損texture参照を検出できません")
+        model.write_text(json.dumps({"parent": "minecraft:block/not_in_allowlist", "textures": {"all": "understory:block/test"}}))
+        if not any("allowlistへ未登録" in row for row in validate_reference_integrity(valid, repo)):
+            failures.append("未登録vanilla参照を検出できません")
+        model.write_text(original_model)
+
+        original_allowlist = (repo / VANILLA_ALLOWLIST_REL).read_text()
+        write_json(repo / VANILLA_ALLOWLIST_REL, {
+            "schema_version": 1,
+            "minecraft_version": "1.21.1",
+            "neo_version": "21.1.268",
+            "source": "mod/build/moddev/artifacts/neoforge-21.1.268-client-extra-aka-minecraft-resources.jar",
+            "verification_note": "fixture",
+            "entries": [
+                {"kind": "model", "id": "minecraft:block/aaextra"},
+                {"kind": "model", "id": "minecraft:block/cube_all"},
+            ],
+        })
+        if not any("未使用entry" in row for row in validate_reference_integrity(valid, repo)):
+            failures.append("未使用vanilla allowlist entryを検出できません")
+        (repo / VANILLA_ALLOWLIST_REL).write_text(original_allowlist)
+
+        font_definition = asset_root / "understory/font/test.json"
+        font_definition.parent.mkdir(parents=True, exist_ok=True)
+        font_definition.write_text(json.dumps({"providers": [
+            {"type": "reference", "id": "understory:missing"},
+            {"type": "ttf", "file": "understory:missing.ttf"},
+        ]}))
+        font_violations = validate_reference_integrity(valid, repo)
+        if not any("font referenceがありません" in row for row in font_violations):
+            failures.append("欠損font referenceを検出できません")
+        if not any("font fileがありません" in row for row in font_violations):
+            failures.append("欠損font fileを検出できません")
+        font_definition.unlink()
 
         original_model = model.read_text()
         model.write_text("{bad json")

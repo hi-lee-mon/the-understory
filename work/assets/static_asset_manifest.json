@@ -2,6 +2,7 @@
   "schema_version": 1,
   "asset_root": "mod/src/main/resources/assets",
   "generated_manifest": "work/assets/generated_asset_manifest.json",
+  "vanilla_reference_allowlist": "work/assets/vanilla_reference_allowlist.json",
   "entries": [
     {
       "id": "minecraft-font-overrides",
@@ -236,9 +237,9 @@
       "classification": "third-party-bundled",
       "kind": "font-bundle",
       "license": "OFL-1.1",
-      "provenance": "upstream-rounded-mplus-bundled-font",
+      "provenance": "upstream-rounded-mplus-derived-project-font",
       "author": "Rounded M+ Project Authors",
-      "rights_note": "SIL Open Font License 1.1で再配布されるRounded M+ font。OFL本文を同梱し、THIRD_PARTY_NOTICES.mdへ記載する。binaryなのでsha256で変更を明示する。",
+      "rights_note": "SIL Open Font License 1.1のRounded M+を母型にし、bodyは輪郭を保ち、faded/cipherはscripts/generate-understory-fonts.pyによる派生font。OFL本文を同梱しTHIRD_PARTY_NOTICES.mdへ記載する。binaryなのでsha256で変更を明示する。",
       "files": [
         "understory/font/body.ttf",
         "understory/font/cipher.ttf",
