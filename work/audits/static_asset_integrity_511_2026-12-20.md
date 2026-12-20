@@ -48,7 +48,9 @@ modelのtexture変数解釈はvanilla互換の完全な継承解決までは行�
 - `python3 scripts/check_static_asset_integrity.py selftest` PASS。positive fixtureに加え、未coverage・generated/static重複・sha256不一致・static重複・model/texture/font欠損・未登録/未使用vanilla参照・不正JSON・third-party license接続不足を確認
 - vanilla参照47件はNeoForge client-extra jarでmissing 0件（`/tmp/vanilla_verify_511.log`）
 - 初回fast gate PASS（`/tmp/gate511_fast_initial.log`）
-- 最終fast/standard gateはPR作成前に再実行して記録する
+- standard gate PASS。fast内でstatic asset check/selftest、asset provenance check/selftestもPASSし、asset再生成一致・Gradle build・公開package/evidence・measurement release gate・本番smoke・built jar smoke・startup smoke・VS-37再起動・OSV direct 0件まで確認（`/tmp/gate511_standard.log`）
+- handoff graph generate/check/selftest PASS（105node、warning 0件、`/tmp/handoff511_final.log`）
+- closeout後fast gateの結果はPR作成後に追記する
 
 ## 全件回帰の判断
 
@@ -62,4 +64,4 @@ runtime game logic・save schema・content registry意味・measurement contract
 
 ## PR
 
-- PR作成後に記録する
+- PR作成後に記録する。closeout後fast gate結果もここへ追記する
