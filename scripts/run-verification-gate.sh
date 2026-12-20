@@ -213,6 +213,8 @@ run_fast() {
   run_check "release evidence workflow selftest" python3 scripts/check_release_evidence_workflow.py selftest
   run_check "release tag catalog" python3 scripts/check_release_tag.py check
   run_check "release tag selftest" python3 scripts/check_release_tag.py selftest
+  run_check "security policy" python3 scripts/check_security_policy.py check
+  run_check "security policy selftest" python3 scripts/check_security_policy.py selftest
   run_check "measurement foreign scan" python3 scripts/check_measurement_foreign_scan.py check
   run_check "measurement foreign scan selftest" python3 scripts/check_measurement_foreign_scan.py selftest
   run_check "foreign hotpath scan" python3 scripts/check_foreign_hotpath_scan.py check

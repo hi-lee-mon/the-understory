@@ -5,7 +5,7 @@ The Understoryの脆弱性は、公開Issue・PR・コメントへ詳細を書�
 ## 報告窓口
 
 1. GitHubリポジトリの **Security** タブから **Private Vulnerability Reporting** / **Report a vulnerability** が使える場合は、そこへ報告してください。
-2. その窓口が見えない場合は、詳細を書かずに `[security-contact]` で始まるタイトルのIssueだけを作り、「脆弱性の可能性があるため非公開の連絡手段がほしい」ことだけを書いてください。再現手順、悪用コード、影響範囲、save、ログはそのIssueへ書かないでください。メンテナーが非公開の連絡方法を用意します。
+2. その窓口が見えない場合は、詳細を書かずに `[security-contact]` で始まるタイトルのIssueだけを作り、「脆弱性の可能性があるため非公開の連絡手段がほしい」ことだけを書いてください。再現手順、悪用コード、影響範囲、save、ログはそのIssueへ書かないでください。メンテナーがdraft security advisory等の非公開経路を用意し、そこへ移動を案内します。
 3. GitHub側のPrivate Vulnerability Reporting有効化はリポジトリ所有者の設定作業です。公開前に有効化されない場合でも、2番の低暴露経路だけは使えるようにします。
 
 ## 対象範囲

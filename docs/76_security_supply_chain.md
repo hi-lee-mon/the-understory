@@ -67,5 +67,6 @@ Maven Central からの取得が一時的に rate limit されることがある
 - Netty・Log4j・lz4 等の上流依存は、MOD 単独で安全な修正版へ統一できない。上流更新待ちの間は公開サーバー運用側で、不要な外部公開・無制限アクセスを避ける。
 - `DiscardSiteService` がローカル playerdata を読む際に `NbtAccounter.unlimitedHeap()` を使っている。これは信頼できるサーバーローカルデータ前提で受容するが、将来プレイヤー入力由来の NBT を読む経路が増えた場合は上限付きへ変更する。
 - Gradle wrapper/Gradle の更新は定期確認し、CI wrapper validation と併せて扱う。Issue #419ではGradle 9.9.4へ更新し、Dependabot差分と公式生成物のSHA-256一致を確認する運用へ寄せた。
-- release evidence生成・checksum検証・tag CIでのcosign keyless署名は整備済み。checksumだけの公開はR-63で監視する。長期秘密鍵やtokenをrepoへ入れない。残件は、実際のtag pushでworkflowがSigstore OIDC署名とartifact保存まで通ることの初回確認、透明ログを含むbundle検証手順の公開実施票への組込み、脆弱性報告窓口、実際の公開手順の運用練習である。
+- release evidence生成・checksum検証・tag CIでのcosign keyless署名は整備済み。checksumだけの公開はR-63で監視する。長期秘密鍵やtokenをrepoへ入れない。残件は、実際のtag pushでworkflowがSigstore OIDC署名とartifact保存まで通ることの初回確認、透明ログを含むbundle検証手順の公開実施票への組込み、実際の公開手順の運用練習である。
+- 脆弱性報告窓口はrepo rootの `SECURITY.md` が正本である。公開Issue・PR・コメントへ詳細を書かせない導線、Private Vulnerability Reporting、過渡期の低暴露連絡Issue、対象範囲、報告情報、個人情報除去、SLAを約束しない対応方針を定める。`scripts/check_security_policy.py` がSECURITY.mdと本書の接続を検査する。残件はGitHub側private vulnerability reportingの有効化だけであり、リポジトリ所有者がSettingsから行う。
 - GitHub 側の dependency alerts・Dependabot security updates・private vulnerability reporting は API 権限不足で有効化できなかった。リポジトリ所有者が GitHub の Settings > Advanced Security から有効化する。
