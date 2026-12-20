@@ -72,4 +72,4 @@ merge順はvanilla `Inventory.placeItemBackInInventory` に近い順へ寄せた
 - 全件通常回帰：`ALL PASS: 50 verifications`
 - 全件再起動回帰：`ALL PASS: 11 restart verifications`
 
-fast/standard gateはPR前に最終コードで実施し、結果をPR本文へ記載する。
+fast/standard gate：ともにPASS。standardではasset再生成一致・build・公開package artifact・公開build gate・本番smoke・built jar smoke・startup smoke・VS-37再起動・依存auditまで確認した。
