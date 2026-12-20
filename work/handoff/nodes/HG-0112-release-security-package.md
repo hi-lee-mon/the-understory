@@ -14,7 +14,9 @@
     "docs/43_release_plan.md",
     "work/audits/2026-12-13_problem_inventory.md",
     "work/todo/xhigh_measurement_physical_removal_474.md",
-    "work/handoff/nodes/HG-0356-measurement-removal-xhigh-todo.md"
+    "work/handoff/nodes/HG-0356-measurement-removal-xhigh-todo.md",
+    "SECURITY.md",
+    "work/handoff/nodes/HG-0357-security-policy.md"
   ],
   "links": [
     {
@@ -38,18 +40,19 @@
 ## 現在有効な前提
 - 公開jarの版数・命名・mods metadata・LICENSE/第三者表記はIssue #411 / HG-0333で整い、fast/standard gateの機械検査へ入った。
 - 検証harnessと検証専用contentはIssue #413 / HG-0334で公開jarから外れ、built jar smokeとabsence lintへ入った。
-- measurement登録境界はHG-0335、Dependabot採用はHG-0336、cosign keyless CIはHG-0354で完了。measurement物理除去はIssue #474 / HG-0356でx-high設計TODOへ切り分け済み。GitHub側security設定と実公開手順は未完了。
+- measurement登録境界はHG-0335、Dependabot採用はHG-0336、cosign keyless CIはHG-0354で完了。measurement物理除去はIssue #474 / HG-0356でx-high TODOへ切り分け済み。
+- 脆弱性報告窓口はHG-0357でrepo内整備済み。GitHub側security設定と実公開手順は未完了。
 - measurement公開build gateと登録guardは入ったが、配布パッケージ全体の完了ではない。release evidence生成はIssue #453 / PR #454で整備済みである。
 
 ## 残リスク
 - 公開直前まで放置すると、guard退化による無同意計測、署名/配布手順の漏れが出る。verify class/test resourceは除外済みで、measurementクラスは正式判断どおり公開jarへ残るが公開buildの登録経路は閉じている。依存更新手順はHG-0336でclean検証へ固定済み。guard退化はR-62で監視する。
 
 ## 次の行動
-- 次はGitHub Release/Modrinth/CurseForge公開手順、GitHub側security設定を分ける。measurement完全物理除去は `work/todo/xhigh_measurement_physical_removal_474.md` がCOMPLETEになるまで実装しない。
+- 次はGitHub Release/Modrinth/CurseForge公開手順の運用練習を分ける。GitHub側security設定は所有者操作。measurement完全物理除去は `work/todo/xhigh_measurement_physical_removal_474.md` がCOMPLETEになるまで実装しない。
 
 ## 要点
 
-監査問題16。公開前でよいが、第2章中に配布分離だけ先に済ませる。Issue #411でspike名残のmetadataと権利表記を閉じ、Issue #413で検証harnessと検証専用contentの同梱を閉じ、Issue #415でmeasurementの公開build登録経路を閉じ、Issue #419でModDev/Gradle更新とdependency verificationの保守手順を閉じた。残りは実公開手順とGitHub側security設定を整理する。measurement完全物理除去は保存migrationとhook抽象化を伴うx-high設計課題として切り分けた。
+監査問題16。公開前でよいが、第2章中に配布分離だけ先に済ませる。Issue #411でspike名残のmetadataと権利表記を閉じ、Issue #413で検証harnessと検証専用contentの同梱を閉じ、Issue #415でmeasurementの公開build登録経路を閉じ、Issue #419でModDev/Gradle更新とdependency verificationの保守手順を閉じた。残りは実公開手順の運用練習とGitHub側security設定である。measurement完全物理除去は保存migrationとhook抽象化を伴うx-high設計課題として切り分けた。
 
 ## 推奨方針
 
