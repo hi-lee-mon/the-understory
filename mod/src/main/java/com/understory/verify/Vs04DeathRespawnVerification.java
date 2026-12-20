@@ -236,20 +236,23 @@ public final class Vs04DeathRespawnVerification {
         players.add(victim);
         victim.moveTo(COUNTRY_DEATH.getX() + 0.5, COUNTRY_DEATH.getY(), COUNTRY_DEATH.getZ() + 0.5, 0.0F, 0.0F);
 
-        victim.getInventory().setItem(0, salvage(new ItemStack(Items.PAPER, 4), victim.getUUID(), false));
+        victim.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 2));
         com.understory.menu.SalvageForgeMenu menu = new com.understory.menu.SalvageForgeMenu(1, victim.getInventory(),
                 net.minecraft.world.inventory.ContainerLevelAccess.create(country, COUNTRY_DEATH));
         victim.containerMenu = menu;
-        menu.getSlot(0).set(salvage(new ItemStack(Items.PAPER, 4), victim.getUUID(), false));
-        menu.getSlot(1).set(salvage(new ItemStack(Items.FLINT, 3), victim.getUUID(), true));
-        menu.getSlot(2).set(new ItemStack(Items.DIAMOND, 2));
+        // template(0)/addition(2)には鍛錬台が受け付けるmolder_plank、base(1)には登録済みの農具を置く
+        menu.getSlot(0).set(salvage(new ItemStack(com.understory.item.UnderstoryItems.MOLDER_PLANK.get(), 4), victim.getUUID(), false));
+        menu.getSlot(1).set(salvage(new ItemStack(com.understory.item.UnderstoryItems.WORN_FARM_TOOL.get(), 1), victim.getUUID(), true));
+        menu.getSlot(2).set(salvage(new ItemStack(com.understory.item.UnderstoryItems.MOLDER_PLANK.get(), 4), victim.getUUID(), false));
 
         victim.die(victim.damageSources().generic());
         boolean inputsCleared = menu.getSlot(0).getItem().isEmpty()
                 && menu.getSlot(1).getItem().isEmpty()
                 && menu.getSlot(2).getItem().isEmpty();
         boolean noBypassDrop = country.getEntitiesOfClass(ItemEntity.class, new AABB(COUNTRY_DEATH).inflate(4),
-                entity -> entity.getItem().is(Items.PAPER) || entity.getItem().is(Items.FLINT) || entity.getItem().is(Items.DIAMOND)).isEmpty();
+                entity -> entity.getItem().is(com.understory.item.UnderstoryItems.MOLDER_PLANK.get())
+                        || entity.getItem().is(com.understory.item.UnderstoryItems.WORN_FARM_TOOL.get())
+                        || entity.getItem().is(Items.DIAMOND)).isEmpty();
         check.expect(inputsCleared && noBypassDrop, "作業台menuの入力品は死亡計算前に取り出され地面へすり抜けない");
         Optional<BlockPos> remainsPos = findRemainsNear(country, COUNTRY_DEATH);
         if (remainsPos.isEmpty() || !(country.getBlockEntity(remainsPos.get()) instanceof MolderRemainsBlockEntity remains)) {
@@ -257,15 +260,15 @@ public final class Vs04DeathRespawnVerification {
             return;
         }
 
-        boolean lostShape = countItems(remains, Items.PAPER) == 2
-                && countItems(remains, Items.FLINT) == 0
+        boolean lostShape = countItems(remains, com.understory.item.UnderstoryItems.MOLDER_PLANK.get()) == 2
+                && countItems(remains, com.understory.item.UnderstoryItems.WORN_FARM_TOOL.get()) == 0
                 && countItems(remains, Items.DIAMOND) == 0;
         check.expect(lostShape, "作業台menuの入力品はインベントリと同じ25%喪失へ乗り登録済みは失われない");
 
         ServerPlayer respawned = respawn(server, victim);
         players.add(respawned);
-        boolean kept = countInventory(respawned, Items.PAPER) == 6
-                && countInventory(respawned, Items.FLINT) == 3
+        boolean kept = countInventory(respawned, com.understory.item.UnderstoryItems.MOLDER_PLANK.get()) == 6
+                && countInventory(respawned, com.understory.item.UnderstoryItems.WORN_FARM_TOOL.get()) == 1
                 && countInventory(respawned, Items.DIAMOND) == 2;
         check.expect(kept, "作業台menu入力の保持分はリスポーン後インベントリへ重複なく戻る");
         discardItemEntities(country, COUNTRY_DEATH, 6);
