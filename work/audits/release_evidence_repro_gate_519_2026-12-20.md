@@ -48,6 +48,12 @@
 - 完全なOS差・JDK差・Gradle cache差の再現buildは別判断。
 - YAMLの静的lintはstep存在と順序を見るが、GitHub Actions runner上の環境差までは保証しない。
 
+## Devin Review対応
+
+- 指摘: 必須stepや順序判定がcomment内の文字列も拾い、commentのみのstepで誤pass、先頭commentで誤failしうる。
+- 対応: `#` commentを除いたactive textで必須snippetと順序を判定するようにし、commentのみ・先頭comment・comment残置+署名後実行のfixtureを追加した。`python3 scripts/check_release_evidence_workflow.py check/selftest` PASS。
+- 再発防止: D264「静的lintのcomment混入判定」を `work/scrum/review_checklist.md` へ追加した。
+
 ## 結論
 
-実装レビュー3回でクリティカルな未修正指摘は残っていない。署名対象jarを作る正本workflowで、署名前にjar再現性を確認できる。runtime game logic・save schema・content registry意味・measurement contractは変更していないため、全件通常/再起動回帰は不要と判断する。
+実装レビュー3回とDevin Review対応後、クリティカルな未修正指摘は残っていない。署名対象jarを作る正本workflowで、署名前にjar再現性を確認できる。runtime game logic・save schema・content registry意味・measurement contractは変更していないため、全件通常/再起動回帰は不要と判断する。
