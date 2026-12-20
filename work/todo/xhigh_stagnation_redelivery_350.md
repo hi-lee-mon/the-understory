@@ -59,8 +59,11 @@ Issue #350は配達法則・正典解釈・章アフィニティ・未配達キ�
    - `mod/src/main/java/com/understory/discard/ChapterAffinityService.java`
    - `mod/src/main/resources/data/understory/understory_content/chapter_affinity_rules.json`
    - `mod/src/main/java/com/understory/foreign/ForeignLeftoverStore.java`
+   - `mod/src/main/java/com/understory/salvage/ContentPlacementIds.java`
    - `mod/src/main/java/com/understory/salvage/ContentPlacementService.java`
    - `mod/src/main/java/com/understory/salvage/ContentPlacementData.java`
+   - `mod/src/main/java/com/understory/item/UnderstoryItems.java` TX-00-FLV01登録行
+   - `work/schema/save_schema_inventory.json` OriginDeliveryData行
    - `mod/src/main/java/com/understory/salvage/SalvageObjectEntity.java`
    - `mod/src/main/java/com/understory/salvage/SalvagePickupService.java`
    - `mod/src/main/resources/data/understory/understory_content/placements/chapter01/drift_beach/hollow_unaddressed_parcel.json`
@@ -113,7 +116,7 @@ Issue #350の設計を、実装へ移せる精度まで完成させる。対象�
 - 滞留（章内で受け取れない）と淀み（環礁へ届かない）は別機構。滞留→座の二度棄て規則と混ぜない
 - 窪地7品はIssue #316でworld_uniqueの拾得物として実装済み。説明文は正典どおり
 - 現行 `L1TrashBinService.chapterAffinity` はoversizedを`draft_seat`、bin/molder/unclassifiableを`drift_beach`、paper系rulesをchapter02、植物/農具をchapter01、武器道具をchapter04、食べ物/装飾をchapter03、残るorigin objectを`drift_beach`へ分類する
-- 現行 `OriginDeliveryService.destinationFor` は招待状呼び水だけ`stagnation`、月アフィニティを`orchard`、それ以外を`path_corner`へ返す。`ChapterAffinityService` ruleがある場合だけ章アフィニティslot encoded destinationへ置き換わる。Issue #350本文の「浜/自分の捨て場へ流れる」は古い表現または記録分類の話であり、x-highは7品ごとの現在の実着弾先を実コードから再棚卸しする
+- 現行 `OriginDeliveryService.destinationFor` は`invitationBait=true`のrecordだけ`stagnation`、月アフィニティを`orchard`、それ以外を`path_corner`へ返す。`invitationBait` はitem種別でなく投入トリガーのflagなので、x-highは誰がtrueを渡すかを`L1TrashBinService`と検証から確認する。`ChapterAffinityService` ruleがある場合だけ章アフィニティslot encoded destinationへ置き換わる。Issue #350本文の「浜/自分の捨て場へ流れる」は古い表現または記録分類の話であり、x-highは7品ごとの現在の実着弾先を実コードから再棚卸しする
 - 窪地7品のうち使い古した農具は `WORN_FARM_TOOL` として浜の即興武器/鍛錬素材と同じitem idを共有する。item id列挙だけで淀み判定をすると普通の `worn_farm_tool` まで構造的不成立へ誤分類しうるため、instance由来・placement provenance・専用componentのどれで識別するかが設計の急所である
 - C2-03の章アフィニティ配達は物理1件の`shared_origin`で、ownerごとのslot選択・容量・fallbackを持つ
 - 配達物は`OriginDeliveryData`のrecordとして保存され、`SalvageObjectEntity`として実体化する。拾われた後はplacement rowとrecord状態のterminal性がある
@@ -140,7 +143,7 @@ Issue #350の設計を、実装へ移せる精度まで完成させる。対象�
 17. 旧record復活はsave migrationと冪等性を壊さないか。原則として新recordの方が安全か
 18. 配達先の座標選定。現行`DESTINATION_STAGNATION`の螺旋散開で十分か、窪地の地形内へ収めるlintが必要か
 19. 2〜3%のランダム着弾失敗をどう解釈するか。docs/38/04の「採用済み」を優先するならseed・保存・multiplayer公平・検証をどうするか。「不要なら0%」を実装選択と読むなら誰がどの根拠で決めるか。0%へするなら正典変更または明示的な解釈記録をどこへ残すか
-20. 招待状呼び水由来物100%淀みとの関係。一般規則へ統合できるか、特例のまま残すか
+20. 呼び水由来物100%淀みとの関係。`invitationBait`は現在item種別でなく投入トリガーのflagなので、正典の「招待状の呼び水由来物」と実装flagの意味が一致しているかを確認する。一般規則へ統合できるか、特例のまま残すか
 21. overflowやNBT過大でaggregate fallbackへ落ちた物は淀みへ行かないか。容量を超えた個別記憶の喪失と正典「必ず届く」の関係
 22. chapter gate locked中に淀みへ配達してよいか。prologue/drift_beachはgate対象外か
 23. chunk未load時の扱い。`defer_until_chunk_load`を淀みへも使うか
