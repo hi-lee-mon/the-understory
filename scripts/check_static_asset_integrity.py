@@ -429,6 +429,21 @@ def resolve_texture_value(textures: dict, raw: object) -> str | None:
     return current if isinstance(current, str) else None
 
 
+def walk_face_texture_refs(model: dict):
+    elements = model.get("elements")
+    if not isinstance(elements, list):
+        return
+    for element in elements:
+        if not isinstance(element, dict):
+            continue
+        faces = element.get("faces")
+        if not isinstance(faces, dict):
+            continue
+        for face in faces.values():
+            if isinstance(face, dict) and isinstance(face.get("texture"), str):
+                yield face["texture"]
+
+
 def validate_reference_integrity(data: dict, repo_root: Path = ROOT) -> list[str]:
     violations: list[str] = []
     asset_root = repo_root / str(data.get("asset_root", ASSET_ROOT_REL))
@@ -472,11 +487,21 @@ def validate_reference_integrity(data: dict, repo_root: Path = ROOT) -> list[str
                         continue
                     violations.extend(validate_model_reference(asset_root, rel, reference, vanilla_allowed, used_vanilla))
         textures = model.get("textures", {})
-        if isinstance(textures, dict):
-            for key, raw in sorted(textures.items()):
-                reference = resolve_texture_value(textures, raw)
-                if reference is not None and not reference.startswith("#"):
-                    violations.extend(validate_texture_reference(asset_root, rel, reference, vanilla_allowed, used_vanilla))
+        if not isinstance(textures, dict):
+            violations.append(f"{rel}: texturesはobjectである必要があります")
+            textures = {}
+        texture_keys = set(textures)
+        for key, raw in sorted(textures.items()):
+            reference = resolve_texture_value(textures, raw)
+            if reference is None:
+                violations.append(f"{rel}: texture変数を解決できません: {key}")
+            elif not reference.startswith("#"):
+                violations.extend(validate_texture_reference(asset_root, rel, reference, vanilla_allowed, used_vanilla))
+        for reference in sorted(set(walk_face_texture_refs(model))):
+            if not reference.startswith("#"):
+                violations.append(f"{rel}: element face textureは#変数である必要があります: {reference}")
+            elif reference[1:] not in texture_keys:
+                violations.append(f"{rel}: 未定義のtexture変数をfaceで使っています: {reference}")
 
     for source in sorted(asset_root.glob("*/font/*.json")):
         rel = source.relative_to(asset_root)
@@ -661,6 +686,19 @@ def selftest() -> int:
         }))
         if not any("allowlistへ未登録" in row for row in validate_reference_integrity(valid, repo)):
             failures.append("overrideの未登録vanilla model参照を検出できません")
+        model.write_text(json.dumps({
+            "parent": "minecraft:block/cube_all",
+            "textures": {"all": "understory:block/test"},
+            "elements": [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"north": {"texture": "#missing_side"}}}],
+        }))
+        if not any("未定義のtexture変数" in row for row in validate_reference_integrity(valid, repo)):
+            failures.append("faceの未定義texture変数を検出できません")
+        model.write_text(json.dumps({
+            "parent": "minecraft:block/cube_all",
+            "textures": {"all": "#missing_alias"},
+        }))
+        if not any("texture変数を解決できません" in row for row in validate_reference_integrity(valid, repo)):
+            failures.append("未解決texture aliasを検出できません")
         model.write_text(original_model)
 
         original_allowlist = (repo / VANILLA_ALLOWLIST_REL).read_text()
