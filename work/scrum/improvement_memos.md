@@ -169,7 +169,7 @@ S2-12からIssue #136へ送られた月見の小屋の個別発見は、S2-06で
 
 - [対応済] (2026-12-20・#511実装レビュー) `scripts/generate_understory_fonts.py` はcommit済み `body.ttf` を入力兼出力に使い、同じ入力からの2回生成でもbody/faded/cipherのsha256が変わる。fontTools version pin、timestamp/tableのdeterministic化、input分離、output-root化を行い、font生成をgenerated asset manifestの再生成一致へ登録する——緊急度: 中→ Issue #513で入力分離・sha256固定・recalcTimestamp無効化・fontTools hash pin・generated manifest登録を実施
 
-- [未対応] (2026-12-20・#535実装レビュー) `snapshotContainer`/`restoreContainer` が `TransferService`（通常転移）と `ForeignTransferService`（異物転移）で同一実装のまま重複している。共通化は通常転移経路まで触るため#535のscope外としたが、次に転移経路へ触るタイミングでcontainer共通helperへの集約を検討する——緊急度: 低
+- [対応済] (2026-12-20・#535実装レビュー) `snapshotContainer`/`restoreContainer` が `TransferService`（通常転移）と `ForeignTransferService`（異物転移）で同一実装のまま重複している。共通化は通常転移経路まで触るため#535のscope外としたが、次に転移経路へ触るタイミングでcontainer共通helperへの集約を検討する——緊急度: 低→ Issue #541で `com.understory.transfer.ContainerSnapshots` へ集約
 ## 2026-12-20 Issue #507 改善メモ棚卸し
 
 未対応4件を再確認した。公開jar検証コード分離はIssue #413で完了済みなので対応済へ変更した。複数クライアント音声分離は、player別の意味検証をserver側sound packet記録で行う方針を確定し、OS音声シンク分離は実音波形が必要な場合だけの後続手段とした。shader ONの不安定確認は、低速VM向けの単独改善をせず、公開前の章統合プレイテストとHG-0111の実client shader matrixで再確認する。エージェントは実client計測を自律実行しない。巨大serviceはmeasurement系2件をx-highのmeasurement物理除去設計待ちとし、`ForeignChunkService` だけIssue #508で第一段分離を行う。現行行数はMeasurementService 1686行、MeasurementGameplayService 1438行、ForeignChunkService 1413行。これにより未対応のまま所有者のない項目は残さない。
