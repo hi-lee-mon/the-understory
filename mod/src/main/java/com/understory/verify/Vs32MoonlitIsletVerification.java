@@ -17,6 +17,7 @@ import com.understory.nomi.NomiService;
 import com.understory.network.DistantSilhouetteSyncPayload;
 import com.understory.salvage.ContentPlacementData;
 import com.understory.salvage.ContentPlacementService;
+import com.understory.salvage.FloorInscriptionEntity;
 import com.understory.salvage.SalvageObjectEntity;
 import com.understory.salvage.SalvagePickupService;
 import com.understory.worldgen.DistantSilhouetteSyncService;
@@ -32,7 +33,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -219,8 +223,30 @@ public final class Vs32MoonlitIsletVerification {
                         && landingChest != null
                         && "understory:chapter01/moonlit_islet/loot_chest_landing".equals(com.understory.village.MoonForestContentService.lootChestAt(level, landingChest)),
                 "着座後の宝箱が右クリック戦利品へ結線される");
-        check.expect(signNearbyContains(level, new BlockPos(339, 66, 135), "摘まれなかった実の島"),
-                "隠しロアが読める");
+        List<FloorInscriptionEntity> inscriptions = findFloorInscriptions(level, "understory:chapter01/moonlit_islet/moonlit_hidden_lore");
+        check.expect(inscriptions.size() == 1, "床刻印が1体だけ実在する");
+        if (!inscriptions.isEmpty()) {
+            FloorInscriptionEntity inscription = inscriptions.get(0);
+            CompoundTag savedInscription = inscription.saveWithoutId(new CompoundTag());
+            String serializedText = savedInscription.getString("text");
+            check.expect(serializedText.contains("摘まれなかった実の島。眠る種は、三百六十五。"),
+                    "床刻印が正典本文を持つ");
+            check.expect(savedInscription.contains("transformation")
+                            && savedInscription.getList("Rotation", 5).size() == 2
+                            && Math.abs(savedInscription.getList("Rotation", 5).getFloat(1) + 90.0F) < 0.01F,
+                    "床刻印が床へ寝かせた向きと縮小表示を持つ");
+            check.expect(inscription.getY() > 66.3D && inscription.getY() < 67.2D,
+                    "床刻印が立て看板の高さでなく祠の床面へ沿う");
+            FloorInscriptionEntity restored = new FloorInscriptionEntity(
+                    com.understory.foreign.UnderstoryEntities.FLOOR_INSCRIPTION.get(), level);
+            restored.load(savedInscription.copy());
+            check.expect("understory:chapter01/moonlit_islet/moonlit_hidden_lore".equals(restored.placementId())
+                            && restored.saveWithoutId(new CompoundTag()).getString("text").contains("摘まれなかった実の島。眠る種は、三百六十五。"),
+                    "床刻印がNBT復元後も配置IDと本文を保つ");
+        }
+        check.expect(!signNearbyContains(level, new BlockPos(339, 66, 135), "摘まれなかった実の島"),
+                "床刻印は通常の立て看板へ残らない");
+        verifyFloorInscriptionMigration(check, level);
         check.expect(signNearbyContains(level, new BlockPos(319, 65, 115), "沖に出ると、月が近くなる"),
                 "浅瀬の落書きが読める");
         check.expect(signNearbyContains(level, new BlockPos(328, 65, 126), "ここにも、誰かの捨てた物"),
@@ -434,6 +460,68 @@ public final class Vs32MoonlitIsletVerification {
             ContentPlacementService.placementData(server).restoreFrom(placementSnapshot.copy(), server.registryAccess());
             materializeMoonlitPlacements(level);
         }
+    }
+
+    private static void verifyFloorInscriptionMigration(VerificationChecker check, ServerLevel level) {
+        String placementId = "understory:chapter01/moonlit_islet/moonlit_hidden_lore";
+        PlacementDefinition placement = UnderstoryContentManager.placements().get(ResourceLocation.parse(placementId));
+        Optional<Position> resolved = placement == null ? Optional.empty() : ContentPlacementService.resolvePosition(placement);
+        if (placement == null || resolved.isEmpty()) {
+            check.expect(false, "床刻印配置が解決できる");
+            return;
+        }
+        BlockPos legacyGenerated = new BlockPos(339, 67, 135);
+        BlockPos playerCopy = new BlockPos(338, 67, 135);
+        writeExactSign(level, legacyGenerated, "摘まれなかった実の島。眠る種は、三百六十五。");
+        writeExactSign(level, playerCopy, "摘まれなかった実の島。眠る種は、三百六十五。");
+        List<FloorInscriptionEntity> beforeRematerialize = findFloorInscriptions(level, placementId);
+        UUID inscriptionId = beforeRematerialize.isEmpty() ? null : beforeRematerialize.get(0).getUUID();
+        if (!beforeRematerialize.isEmpty()) {
+            CompoundTag tampered = beforeRematerialize.get(0).saveWithoutId(new CompoundTag());
+            tampered.putString("text", "{\"text\":\"壊れた仮表示\"}");
+            beforeRematerialize.get(0).load(tampered);
+        }
+        ContentPlacementService.placementData(level.getServer())
+                .markMaterializedAt(placementId, ContentPlacementService.PLACEMENT_SCHEMA_VERSION, legacyGenerated.asLong());
+        ContentPlacementService.materialize(level, placementId, placement, resolved.get());
+        check.expect(level.getBlockState(legacyGenerated).isAir()
+                        && level.getBlockState(playerCopy).is(Blocks.OAK_SIGN),
+                "床刻印移行では旧生成看板だけを外し、同文のプレイヤー設置物は残す");
+        List<FloorInscriptionEntity> afterRematerialize = findFloorInscriptions(level, placementId);
+        check.expect(afterRematerialize.size() == 1,
+                "床刻印は移行検証の再実体化でも重複しない");
+        check.expect(inscriptionId != null && afterRematerialize.size() == 1
+                        && inscriptionId.equals(afterRematerialize.get(0).getUUID())
+                        && afterRematerialize.get(0).saveWithoutId(new CompoundTag()).getString("text")
+                                .contains("摘まれなかった実の島。眠る種は、三百六十五。"),
+                "既存の床刻印はUUIDを保ったままcanonical本文へ再構成される");
+    }
+
+    private static void writeExactSign(ServerLevel level, BlockPos pos, String fullText) {
+        level.setBlock(pos, Blocks.OAK_SIGN.defaultBlockState().setValue(StandingSignBlock.ROTATION, 0), 3);
+        if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) {
+            return;
+        }
+        SignText front = sign.getFrontText();
+        SignText back = sign.getBackText();
+        for (int i = 0; i < 4; i++) {
+            int frontStart = i * 10;
+            int backStart = (i + 4) * 10;
+            String frontLine = frontStart < fullText.length() ? fullText.substring(frontStart, Math.min(fullText.length(), frontStart + 10)) : "";
+            String backLine = backStart < fullText.length() ? fullText.substring(backStart, Math.min(fullText.length(), backStart + 10)) : "";
+            front = front.setMessage(i, Component.literal(frontLine));
+            back = back.setMessage(i, Component.literal(backLine));
+        }
+        sign.setText(front, true);
+        sign.setText(back, false);
+        sign.setChanged();
+    }
+
+    private static List<FloorInscriptionEntity> findFloorInscriptions(ServerLevel level, String placementId) {
+        BlockPos center = new BlockPos(339, 66, 134);
+        return level.getEntitiesOfClass(FloorInscriptionEntity.class,
+                new AABB(center).inflate(8.0D, 6.0D, 8.0D),
+                entity -> placementId.equals(entity.placementId()) && !entity.isRemoved());
     }
 
     private static SalvageObjectEntity findObject(ServerLevel level, String placementId) {

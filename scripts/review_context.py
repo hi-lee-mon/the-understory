@@ -144,7 +144,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             "D139", "D141", "D142", "D143", "D144", "D146", "D148", "D151",
             "D174", "D186", "D190", "D192", "D193", "D197", "D198", "D199", "D200",
             "D203", "D204", "D206", "D208", "D209", "D210", "D211", "D212", "D213",
-            "D214", "D224", "D226", "D260", "E9", "E18", "E28", "E30",
+            "D214", "D224", "D226", "D260", "D261", "E9", "E18", "E28", "E30",
         ],
     ),
     (
@@ -355,7 +355,7 @@ def selftest() -> int:
         failures.append("checklist sync script path does not select D236")
 
     entity_ids = ids_for(["mod/src/main/java/com/understory/nomi/NomiEntity.java"])
-    for expected in ("D190", "D192", "D224", "D226", "D260"):
+    for expected in ("D190", "D192", "D224", "D226", "D260", "D261"):
         if expected not in entity_ids:
             failures.append(f"entity path does not select {expected}")
 

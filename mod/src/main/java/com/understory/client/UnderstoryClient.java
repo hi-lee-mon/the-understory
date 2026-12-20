@@ -107,6 +107,7 @@ public class UnderstoryClient {
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(UnderstoryEntities.FOREIGN_BLOCK_DISPLAY.get(), ForeignBlockDisplayRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.SALVAGE_OBJECT.get(), SalvageObjectRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.FLOOR_INSCRIPTION.get(), FloorInscriptionRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.NOMI.get(), NomiGeoRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.MOLDER_MASS.get(), MolderMassRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.WAITING_BEAST.get(), WaitingBeastRenderer::new);
@@ -119,6 +120,13 @@ public class UnderstoryClient {
         event.registerEntityRenderer(UnderstoryEntities.MAILBAG_PROJECTILE.get(), UprightItemDisplayRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.SENDERLESS_LETTER.get(), SealedLetterRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.SHIP_ARMOR_LETTER.get(), UprightItemDisplayRenderer::new);
+    }
+
+    /** 床刻印はvanillaのTextDisplay描画をそのまま使い、向きと大きさだけをserver側の表示dataで決める。 */
+    public static class FloorInscriptionRenderer extends net.minecraft.client.renderer.entity.DisplayRenderer.TextDisplayRenderer {
+        public FloorInscriptionRenderer(EntityRendererProvider.Context context) {
+            super(context);
+        }
     }
 
     /** C2-05：核心・飛来物・装甲片は床置きでなく、item本来の向きで見せる。 */

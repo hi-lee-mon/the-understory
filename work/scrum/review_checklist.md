@@ -322,6 +322,7 @@
 - [ ] **D258 防ぐべき型：block textureの透明依存**：solid render layerのblock textureで、破れ・欠け・角抜きを透明pixelへ頼っていないか。blockの外形はmodel cuboidで作り、texture内の破れは不透明な色で描くか、透明が必要ならcutout登録と実機表示まで確認するか（既出事例：#501実装レビューで、命名台textureの破れを透明pixelで描くとsolid blockで意図しない表示になりうる型を検出）
 - [ ] **D259 防ぐべき型：block modelのface UV省略**：薄い・小さなcuboidへfull-face用textureを貼るとき、face UV省略でcuboid座標由来の一部だけを拡大表示していないか。見せたい面へ `[0,0,16,16]` または意図した範囲を明示し、代表的なmodelは検証で固定するか（既出事例：#501実装レビューで、命名台の頁・名札がtexture中央の細い帯だけを表示しうる型を検出）
 - [ ] **D260 防ぐべき型：client表示倍率とserver接触hitboxの分離**：renderer/poseStackだけで実体を拡大・縮小し、server側の接触/選択hitboxはentity type既定のままにしていないか。見た目を変える倍率はhitbox倍率と同じconstantへ寄せ、configure/NBT復元後の寸法まで検証するか（既出事例：#503実装レビューで、小島の大きな結晶が1.65倍表示でも0.65hitboxのままになる型を検出）
+- [ ] **D261 防ぐべき型：移行清掃を内容類似だけで判定する**：旧表現のblock/entityを消すとき、近傍と同文・同見た目だけを根拠に広く除去していないか。配置台帳のmaterialized位置や一意な配置IDなど生成由来の証拠へ限定し、同じ内容を真似たプレイヤー設置物が残ることを検証するか（既出事例：#505実装レビューで、床刻印移行が同文看板を近傍から広く消しうる型を検出）
 
 ## E. 受入れ条件の質
 
@@ -693,3 +694,4 @@
 | D258 block textureの透明依存 | #501実装レビューで検出した、solid render layerのblock textureで破れや角抜きを透明pixelへ頼る型。外形はmodel cuboidで作り、texture内の欠けは不透明色で描くかcutout登録を確認する | 2026-12-20 |
 | D259 block modelのface UV省略 | #501実装レビューで検出した、薄い・小さなcuboidでface UV省略によりfull-face textureの一部だけを拡大表示する型。見せたい面へUV範囲を明示し代表的modelを検証で固定する | 2026-12-20 |
 | D260 client表示倍率とserver接触hitboxの分離 | #503実装レビューで検出した、rendererだけで実体を拡大しserver側hitboxをtype既定へ残す型。倍率を同じconstantへ寄せ、configure/NBT復元後の寸法まで検証する | 2026-12-20 |
+| D261 移行清掃を内容類似だけで判定する | #505実装レビューで検出した、旧表現の清掃を近傍と同文だけで行いプレイヤーの同文設置物まで消しうる型。materialized位置や配置IDなど生成由来の証拠へ限定し、同文の手設置物が残ることを検証する | 2026-12-20 |
