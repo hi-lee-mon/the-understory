@@ -9,6 +9,7 @@ import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectData;
 import com.understory.salvage.SalvageObjectEntity;
 import com.understory.transfer.CarrySchema;
+import com.understory.transfer.ContainerSnapshots;
 import com.understory.transfer.TransferService;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
@@ -151,8 +152,8 @@ final class ForeignTransferService {
     }
 
     private static UnstablePreparation prepareUnstableTransfer(ServerPlayer player, ForeignWorldData.ForeignSite site) {
-        List<ItemStack> inventoryBefore = snapshotContainer(player.getInventory());
-        List<ItemStack> enderBefore = snapshotContainer(player.getEnderChestInventory());
+        List<ItemStack> inventoryBefore = ContainerSnapshots.snapshotContainer(player.getInventory());
+        List<ItemStack> enderBefore = ContainerSnapshots.snapshotContainer(player.getEnderChestInventory());
         ItemStack carriedBefore = player.containerMenu.getCarried().copy();
         List<ItemStack> craftingBefore = new ArrayList<>();
         for (int slot = 0; slot < player.inventoryMenu.getCraftSlots().getContainerSize(); slot++) {
@@ -316,8 +317,8 @@ final class ForeignTransferService {
     }
 
     private static void rollbackUnstableTransfer(ServerPlayer player, UnstablePreparation preparation) {
-        restoreContainer(player.getInventory(), preparation.inventoryBefore());
-        restoreContainer(player.getEnderChestInventory(), preparation.enderChestBefore());
+        ContainerSnapshots.restoreContainer(player.getInventory(), preparation.inventoryBefore());
+        ContainerSnapshots.restoreContainer(player.getEnderChestInventory(), preparation.enderChestBefore());
         player.containerMenu.setCarried(preparation.carriedBefore().copy());
         for (int slot = 0; slot < player.inventoryMenu.getCraftSlots().getContainerSize()
                 && slot < preparation.craftingBefore().size(); slot++) {
@@ -413,20 +414,6 @@ final class ForeignTransferService {
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
         BlockPos ground = ForeignSiteTerrainService.findTopSolid(level, x, y - 1, z);
         return ground == null ? new BlockPos(x, y, z) : ground.above();
-    }
-
-    private static List<ItemStack> snapshotContainer(Container container) {
-        List<ItemStack> snapshot = new ArrayList<>();
-        for (int slot = 0; slot < container.getContainerSize(); slot++) {
-            snapshot.add(container.getItem(slot).copy());
-        }
-        return snapshot;
-    }
-
-    private static void restoreContainer(Container container, List<ItemStack> snapshot) {
-        for (int slot = 0; slot < container.getContainerSize() && slot < snapshot.size(); slot++) {
-            container.setItem(slot, snapshot.get(slot).copy());
-        }
     }
 
 }

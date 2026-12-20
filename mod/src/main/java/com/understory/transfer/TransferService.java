@@ -231,8 +231,8 @@ public final class TransferService {
     private static ReturnFilterPreparation applyReturnFilter(ServerPlayer traveler) {
         // カーソル上の品やクラフト欄は通常インベントリに入らないため、先に画面を閉じて所持品へ戻す。
         traveler.closeContainer();
-        List<ItemStack> inventoryBefore = snapshotContainer(traveler.getInventory());
-        List<ItemStack> enderChestBefore = snapshotContainer(traveler.getEnderChestInventory());
+        List<ItemStack> inventoryBefore = ContainerSnapshots.snapshotContainer(traveler.getInventory());
+        List<ItemStack> enderChestBefore = ContainerSnapshots.snapshotContainer(traveler.getEnderChestInventory());
         java.util.function.Predicate<ItemStack> registered = stack ->
                 com.understory.registry.SalvageRegistryService.isRegistered(traveler, stack);
         List<ItemStack> leftovers = new ArrayList<>(CarryFilter.applyReturnFilter(traveler.getInventory(), registered).leftovers());
@@ -241,22 +241,8 @@ public final class TransferService {
     }
 
     private static void rollbackReturnFilter(ServerPlayer traveler, ReturnFilterPreparation filter) {
-        restoreContainer(traveler.getInventory(), filter.inventoryBefore());
-        restoreContainer(traveler.getEnderChestInventory(), filter.enderChestBefore());
-    }
-
-    private static List<ItemStack> snapshotContainer(net.minecraft.world.Container container) {
-        List<ItemStack> snapshot = new ArrayList<>();
-        for (int slot = 0; slot < container.getContainerSize(); slot++) {
-            snapshot.add(container.getItem(slot).copy());
-        }
-        return snapshot;
-    }
-
-    private static void restoreContainer(net.minecraft.world.Container container, List<ItemStack> snapshot) {
-        for (int slot = 0; slot < container.getContainerSize() && slot < snapshot.size(); slot++) {
-            container.setItem(slot, snapshot.get(slot).copy());
-        }
+        ContainerSnapshots.restoreContainer(traveler.getInventory(), filter.inventoryBefore());
+        ContainerSnapshots.restoreContainer(traveler.getEnderChestInventory(), filter.enderChestBefore());
     }
 
     /** 復路で弾かれた品を口の足下の残置キャッシュへ入れる。置けない異常地形だけ期限なし物品へ退かす。 */
