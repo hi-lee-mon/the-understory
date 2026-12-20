@@ -3,7 +3,7 @@
   "id": "HG-0382",
   "title": "ForeignChunkService転移/残置責務の第二段分離",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-20",
@@ -45,7 +45,7 @@
 
 ## 次の行動
 
-- 全件通常/再起動回帰・fast/standard gate・risk受入を完了し、PR作成からCI・merge・closeoutまで進める。
+- 完了済み。参照のみ。羅針盤・発見者overlay・cue・接触tickの第三段分離は、残責務の利用頻度を見て別Issueで判断する。
 
 ## 要点
 
@@ -78,4 +78,4 @@
 - standard gate PASS（`/tmp/gate535_standard.log`、OSV direct 0件）
 - D268/D269をreview checklistへ追加
 - risk受入票RV-2026-12-20-38をdocs/42へ記録
-- PR #536を作成
+- PR #536をmain `7cb75d0` へmerge
