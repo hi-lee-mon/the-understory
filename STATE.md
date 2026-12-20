@@ -24,7 +24,7 @@
 ## 現在の作業
 - [HG-0326](work/handoff/nodes/HG-0326-music-infrastructure-design.md) Issue #399の設計草案・docs/19書き戻し・ADR-0012・x-high向けTODOを作成。server意味状態/client再生ミキシング分離を採用し、設計完成はx-highへ引き継ぐ（Issue #399）
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
-- [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる（Issue #409）
+- [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる（Issue #409/#511/#513）
 - [HG-0339](work/handoff/nodes/HG-0339-s207-xhigh-design-todo.md) S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した（Issue #137/#173/#174/#175/#430、PR #431）
 - [HG-0340](work/handoff/nodes/HG-0340-village-delivery-xhigh-design-todo.md) TX-VIL-LET04の村宛48h配達をx-highが設計できるよう自己完結TODOを整備した（Issue #362/#432、PR #433）
 - [HG-0341](work/handoff/nodes/HG-0341-xhigh-design-todo-guard.md) #399 TODOをmainへ揃え、x-high設計TODOの索引・status・完了証拠をfast gateで検査する（Issue #434、PR #435）
@@ -43,16 +43,16 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
-- [HG-0366](work/handoff/nodes/HG-0366-review-context-process-scope.md) work/todo・work/audits・work/design・docs/42をprocess-handoff reviewへ届く境界へ揃えた（Issue #497、PR #498）
-- [HG-0365](work/handoff/nodes/HG-0365-xhigh-queue-bootstrap.md) x-high queueをpath 1つで渡せる起動文書へ強化し、先頭INCOMPLETEを1件だけ選ばせる運用をlintで固定した（Issue #495、PR #496）
-- [HG-0364](work/handoff/nodes/HG-0364-xhigh-queue.md) 14件のx-high設計TODOをローカルx-highへ順に渡すため、推奨順・lane・コピー用prompt・queue lintを整備した（Issue #493、PR #494）
-- [HG-0363](work/handoff/nodes/HG-0363-review-evidence-event-payload.md) pr-review-evidence workflowがPR本文をenvへ置かず、GitHub event payloadから読むようにした（Issue #491、PR #492）
-- [HG-0362](work/handoff/nodes/HG-0362-pr-review-evidence.md) standard変更PRで独立/実装レビュー記録またはユーザー承認豁免をCIが確認し、空のmarkerでは通さないようにした（Issue #489、PR #490）
-- [HG-0361](work/handoff/nodes/HG-0361-weekly-risk-review.md) 週次点検でR-30/R-31/R-54の発火、R-03/R-07/R-23の確率低下、R-10 close、R-65追加を記録した（Issue #7、PR #488）
-- [HG-0360](work/handoff/nodes/HG-0360-death-transient-loss.md) 画面を開いたまま国で死んでも、カーソルと2x2クラフト入力が同じ死亡喪失計算へ乗るようにした（Issue #486、PR #487）
-- [HG-0359](work/handoff/nodes/HG-0359-portable-container-ui-capacity.md) 携行品の容量表示・部分収納・vanilla bundle互換を、共有計上規則で一致させた（Issue #138、PR #485）
-- [HG-0358](work/handoff/nodes/HG-0358-publication-dry-run.md) 公開操作をせずにGitHub Releases/Modrinth/CurseForgeの公開実施票draftを生成する（Issue #481、PR #482）
-- [HG-0357](work/handoff/nodes/HG-0357-security-policy.md) SECURITY.mdで脆弱性報告の非公開導線とdocs/76接続lintを整備する（Issue #478、PR #479）
+- [HG-0386](work/handoff/nodes/HG-0386-dependabot-deps-uptake.md) dependabot PRが構造的にmergeできない問題へ、手動取り込みの運用方針を確立しmoddev 2.0.151とwrapper-validation 6.5.0を取り込む（Issue #547、PR #548）
+- [HG-0385](work/handoff/nodes/HG-0385-menu-transient-death-loss.md) 作業台系menuを開いたまま死亡したときtransient入力slotの品が喪失計算をすり抜ける問題を、drain拡張とmayPlace規則で修正する（Issue #544、PR #545）
+- [HG-0384](work/handoff/nodes/HG-0384-container-snapshot-helper.md) TransferServiceとForeignTransferServiceで重複していたcontainer退避/復元を共通helper ContainerSnapshots へ集約する（Issue #541、PR #542）
+- [HG-0383](work/handoff/nodes/HG-0383-foreign-perception-split.md) ForeignChunkServiceから発見者overlay・発見・羅針盤・cue・接触の知覚実装をForeignPerceptionServiceへ分離する（Issue #538、PR #539）
+- [HG-0382](work/handoff/nodes/HG-0382-foreign-transfer-split.md) ForeignChunkServiceから転移filter・rollback・残置責務をForeignTransferServiceへ分離する（Issue #535、PR #536）
+- [HG-0381](work/handoff/nodes/HG-0381-release-evidence-reproducible-result.md) release evidenceへjar byte再現性の結果を記録する（Issue #530、PR #531）
+- [HG-0380](work/handoff/nodes/HG-0380-release-evidence-workflow-run.md) release evidenceへGitHub Actions run情報を記録する（Issue #527、PR #528）
+- [HG-0379](work/handoff/nodes/HG-0379-release-evidence-gate-record.md) release evidenceへtag CI公開gateの検証コマンドを記録する（Issue #524、PR #525）
+- [HG-0378](work/handoff/nodes/HG-0378-release-evidence-public-gates.md) tag署名workflowでmeasurement公開gateとOSV direct依存監査を署名前に確認する（Issue #521、PR #522）
+- [HG-0377](work/handoff/nodes/HG-0377-release-evidence-repro-gate.md) tag署名用release evidence workflowで署名前にjar byte再現性を確認する（Issue #519、PR #520）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ

@@ -55,8 +55,10 @@ def read_evidence(root: Path, explicit_evidence_dir: str = "") -> tuple[dict[str
         return {}, [f"release evidence directoryがありません: {evidence_dir}"]
     sums = evidence_dir / "SHA256SUMS.txt"
     status_path = evidence_dir / "SIGNATURE_STATUS.txt"
-    if not sums.is_file() or not status_path.is_file():
-        return {}, ["release evidenceにSHA256SUMS.txtまたはSIGNATURE_STATUS.txtがありません"]
+    run_path = evidence_dir / "WORKFLOW_RUN.txt"
+    repro_path = evidence_dir / "REPRODUCIBLE_BUILD.txt"
+    if not sums.is_file() or not status_path.is_file() or not run_path.is_file() or not repro_path.is_file():
+        return {}, ["release evidenceにSHA256SUMS.txt・SIGNATURE_STATUS.txt・WORKFLOW_RUN.txt・REPRODUCIBLE_BUILD.txtがありません"]
     lines = [line for line in read_text(sums).splitlines() if line.strip()]
     if len(lines) != 1 or "  " not in lines[0]:
         return {}, ["SHA256SUMS.txtが1行形式ではありません"]
@@ -69,12 +71,27 @@ def read_evidence(root: Path, explicit_evidence_dir: str = "") -> tuple[dict[str
     if actual_digest != digest.strip():
         return {}, ["SHA256SUMS.txtとevidence内jarのsha256が一致しません"]
     status = parse_signature_status(read_text(status_path))
+    workflow_run = parse_signature_status(read_text(run_path))
+    reproducible_build = parse_signature_status(read_text(repro_path))
+    reproducible_violations: list[str] = []
+    if reproducible_build.get("jar_name") != jar_name:
+        reproducible_violations.append("REPRODUCIBLE_BUILD.txtのjar名が一致しません")
+    if reproducible_build.get("result") != "match":
+        reproducible_violations.append("REPRODUCIBLE_BUILD.txtのresultがmatchではありません")
+    if reproducible_build.get("first_sha256") != digest.strip() or reproducible_build.get("rebuilt_sha256") != digest.strip():
+        reproducible_violations.append("REPRODUCIBLE_BUILD.txtのfirst/rebuilt SHAがjar SHAと一致しません")
+    if reproducible_violations:
+        return {}, reproducible_violations
     return {
         "jar_name": jar_name,
         "digest": digest.strip(),
         "evidence_dir": evidence_dir.relative_to(root).as_posix() if evidence_dir.is_relative_to(root) else evidence_dir.as_posix(),
         "signature_status": status.get("status", ""),
         "signature_method": status.get("method", ""),
+        "workflow_run_status": workflow_run.get("status", ""),
+        "workflow_run_url": workflow_run.get("run_url", ""),
+        "reproducible_build_result": reproducible_build.get("result", ""),
+        "reproducible_build_first_sha256": reproducible_build.get("first_sha256", ""),
     }, []
 
 
@@ -85,6 +102,15 @@ def render_draft(root: Path, evidence: dict[str, str], channel: str, release_ref
     evidence_dir = evidence["evidence_dir"]
     signature_status = evidence["signature_status"]
     signature_method = evidence["signature_method"]
+    workflow_run_status = evidence.get("workflow_run_status", "")
+    workflow_run_url = evidence.get("workflow_run_url", "")
+    workflow_run_display = workflow_run_url or workflow_run_status or "unknown"
+    reproducible_display = evidence.get("reproducible_build_result", "") or "unknown"
+    workflow_run_check = (
+        f"- [ ] `WORKFLOW_RUN.txt` のrun URL `{workflow_run_url}` がtag `v*` push runであることを確認した"
+        if workflow_run_url
+        else "- [ ] tag CI artifactへ差し替えたら `WORKFLOW_RUN.txt` のrun URLがtag `v*` push runであることを確認した"
+    )
     unsigned_note = (
         "**警告**: このevidenceはunsignedです。公開操作では使わず、tag CIの署名済みartifactへ差し替えてください。"
         if signature_status != "signed"
@@ -100,6 +126,8 @@ def render_draft(root: Path, evidence: dict[str, str], channel: str, release_ref
 - sha256: `{digest}`
 - release evidence: `{evidence_dir}`
 - signature status: `{signature_status}` ({signature_method})
+- workflow run: `{workflow_run_display}`
+- reproducible build: `{reproducible_display}`
 
 {unsigned_note}
 
@@ -122,6 +150,7 @@ python3 scripts/create_publication_dry_run.py --channel alpha \\
 - [ ] G-3または対象段の判定票が発行済みである
 - [ ] GitHub Releases / Modrinth / CurseForgeの公開対象versionとchannelが `{release_ref}` / `{channel}` で一致している
 - [ ] 公開操作に使うartifactがtag `v*` pushで動いた `release-evidence.yml` のものである
+{workflow_run_check}
 - [ ] `workflow_dispatch` artifactやlocal unsigned evidenceを公開正本にしていない
 
 ## 1. 正本artifact
@@ -130,6 +159,8 @@ python3 scripts/create_publication_dry_run.py --channel alpha \\
 - [ ] SHA-256が `{digest}` である
 - [ ] `SHA256SUMS.txt` が1行だけである
 - [ ] 署名がある場合、`.sigstore.json` も同じartifact setへ含まれている
+- [ ] `WORKFLOW_RUN.txt` のrun URL・run id・attempt・commit SHA・refを確認した
+- [ ] `REPRODUCIBLE_BUILD.txt` のresultがmatchで、first/rebuilt SHAがjar SHAと一致することを確認した
 
 ## 2. GitHub Releases
 
@@ -257,6 +288,10 @@ def selftest() -> int:
                 "JEIは `required`、Patchouliは `optional`",
                 "tag CIの署名済みartifact",
                 "release-evidence.md",
+                "WORKFLOW_RUN.txt",
+                "REPRODUCIBLE_BUILD.txt",
+                "workflow run: `local-no-actions-run`",
+                "reproducible build: `match`",
                 "icon 256KB以下",
                 "CurseForge `Alpha` / `Beta` / `Release`",
                 "release_ref: `v0.2.0-mc1.21.1`",
@@ -264,6 +299,40 @@ def selftest() -> int:
             ):
                 if needle not in text:
                     failures.append(f"draftに必須記述がありません: {needle}")
+        if evidence_target is not None:
+            run_backup = (evidence_target / "WORKFLOW_RUN.txt").read_text(encoding="utf-8")
+            (evidence_target / "WORKFLOW_RUN.txt").unlink()
+            _target, missing_run = create_publication_dry_run(root)
+            if not any("WORKFLOW_RUN.txt" in violation for violation in missing_run):
+                failures.append(f"WORKFLOW_RUN欠落fixtureがfailしませんでした: {missing_run}")
+            (evidence_target / "WORKFLOW_RUN.txt").write_text(run_backup, encoding="utf-8")
+            repro_backup = (evidence_target / "REPRODUCIBLE_BUILD.txt").read_text(encoding="utf-8")
+            (evidence_target / "REPRODUCIBLE_BUILD.txt").unlink()
+            _target, missing_repro = create_publication_dry_run(root)
+            if not any("REPRODUCIBLE_BUILD.txt" in violation for violation in missing_repro):
+                failures.append(f"REPRODUCIBLE_BUILD欠落fixtureがfailしませんでした: {missing_repro}")
+            (evidence_target / "REPRODUCIBLE_BUILD.txt").write_text(repro_backup, encoding="utf-8")
+            (evidence_target / "REPRODUCIBLE_BUILD.txt").write_text(repro_backup.replace("result=match", "result=mismatch"), encoding="utf-8")
+            _target, mismatch_repro = create_publication_dry_run(root)
+            if not any("resultがmatchではありません" in violation for violation in mismatch_repro):
+                failures.append(f"REPRODUCIBLE_BUILD mismatch fixtureがfailしませんでした: {mismatch_repro}")
+            (evidence_target / "REPRODUCIBLE_BUILD.txt").write_text(repro_backup, encoding="utf-8")
+            actions_env = {
+                "UNDERSTORY_RELEASE_SERVER_URL": "https://github.com",
+                "UNDERSTORY_RELEASE_REPOSITORY": "hi-lee-mon/the-understory",
+                "UNDERSTORY_RELEASE_RUN_ID": "12345",
+                "UNDERSTORY_RELEASE_RUN_ATTEMPT": "2",
+                "UNDERSTORY_RELEASE_RUN_SHA": "a" * 40,
+                "UNDERSTORY_RELEASE_RUN_REF": "refs/tags/v0.2.0-mc1.21.1",
+            }
+            create_release_evidence.create_release_evidence(root, actions_env)
+            actions_target, actions_violations = create_publication_dry_run(root)
+            if actions_violations or actions_target is None:
+                failures.append(f"GitHub Actions run draft fixtureが生成できません: {actions_violations}")
+            else:
+                actions_text = (actions_target / "RP-DRAFT.md").read_text(encoding="utf-8")
+                if "https://github.com/hi-lee-mon/the-understory/actions/runs/12345/attempts/2" not in actions_text:
+                    failures.append("GitHub Actions run URLがdraftへ出ていません")
         target, violations = create_publication_dry_run(root, channel="stable")
         if not any("channelが不正です" in violation for violation in violations):
             failures.append(f"不正channel fixtureがfailしませんでした: {violations}")

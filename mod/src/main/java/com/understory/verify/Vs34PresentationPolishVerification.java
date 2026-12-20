@@ -310,6 +310,30 @@ public final class Vs34PresentationPolishVerification {
         check.expect(recordTexture.length > 100 && recordModel.contains("understory:item/scratched_record_harvest")
                         && !recordModel.contains("minecraft:item/music_disc_11"),
                 "かすれたレコードがvanilla disc 11借用でなく専用テクスチャを持つ");
+        String namingModel = resourceText("/assets/understory/models/block/naming_stand.json");
+        check.expect(!namingModel.contains("minecraft:block/anvil")
+                        && namingModel.contains("understory:block/naming_stand_top")
+                        && namingModel.contains("understory:block/naming_paper")
+                        && namingModel.contains("\"uv\": [0, 0, 16, 16]"),
+                "名付けの台がvanilla anvil parentでなく低い祭壇の専用モデルを持つ");
+        String[] carryItems = {"picking_basket", "salvage_pouch", "salvage_pouch_large", "salvage_pouch_expanded"};
+        byte[][] carryTextures = new byte[carryItems.length][];
+        boolean carryModelsAreDedicated = true;
+        for (int i = 0; i < carryItems.length; i++) {
+            String itemModel = resourceText("/assets/understory/models/item/" + carryItems[i] + ".json");
+            carryModelsAreDedicated &= itemModel.contains("understory:item/" + carryItems[i])
+                    && !itemModel.contains("minecraft:item/bundle");
+            carryTextures[i] = resourceBytes("/assets/understory/textures/item/" + carryItems[i] + ".png");
+        }
+        check.expect(carryModelsAreDedicated
+                        && carryTextures[0].length > 100 && carryTextures[1].length > 100
+                        && carryTextures[2].length > 100 && carryTextures[3].length > 100,
+                "携行品4種がvanilla bundle借りでなく専用textureを持つ");
+        check.expect(!java.util.Arrays.equals(carryTextures[0], carryTextures[1])
+                        && !java.util.Arrays.equals(carryTextures[1], carryTextures[2])
+                        && !java.util.Arrays.equals(carryTextures[1], carryTextures[3])
+                        && !java.util.Arrays.equals(carryTextures[2], carryTextures[3]),
+                "携行品4種が色違いだけでなく形の異なるtextureになる");
 
         Path root = repoRoot();
         if (root == null) {

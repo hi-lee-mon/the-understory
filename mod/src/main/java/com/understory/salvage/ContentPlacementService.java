@@ -775,6 +775,9 @@ public final class ContentPlacementService {
         if (placement.text().isEmpty() || placement.text().orElseThrow().isEmpty()) {
             return false;
         }
+        if (isFloorInscription(placement)) {
+            return materializeFloorInscription(level, placementId, placement, pos, state);
+        }
         int rotation = signRotation(placement);
         BlockPos canonical = environmentTextPosition(level, pos, placement);
         if (state.isMaterialized(placementId)) {
@@ -830,6 +833,62 @@ public final class ContentPlacementService {
         writeSignText(level, canonical, placement.text().orElseThrow(), "faded".equals(placement.textStyle()));
         state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, canonical.asLong());
         return true;
+    }
+
+    private static boolean isFloorInscription(PlacementDefinition placement) {
+        return "floor_inscription".equals(placement.subject().orElse(""));
+    }
+
+    /**
+     * 床刻印は看板blockへ置かず、床面へ沿う永続TextDisplayとして実体化する。
+     * 既存entityの永続化を正本にしつつ、配置台帳は再materializeと旧看板移行だけへ使う。
+     */
+    private static boolean materializeFloorInscription(
+            ServerLevel level,
+            String placementId,
+            PlacementDefinition placement,
+            Position pos,
+            ContentPlacementData state) {
+        BlockPos floorPos = new BlockPos(pos.x(), pos.y(), pos.z());
+        String text = placement.text().orElseThrow();
+        String lifecycleKey = "floor_inscription:" + placementId;
+        PersistentEntityLifecycleService.SearchArea area = PersistentEntityLifecycleService.SearchArea.aroundBlock(floorPos, 2);
+        PersistentEntityLifecycleService.Resolution<FloorInscriptionEntity> resolution = PersistentEntityLifecycleService.reconcile(
+                level,
+                FloorInscriptionEntity.class,
+                area,
+                entity -> placementId.equals(entity.placementId()),
+                true,
+                state.isMaterialized(placementId),
+                () -> new FloorInscriptionEntity(com.understory.foreign.UnderstoryEntities.FLOOR_INSCRIPTION.get(), level),
+                entity -> entity.configure(level, placementId, text, "faded".equals(placement.textStyle()), floorPos));
+        if (resolution.action() == PersistentEntityLifecycleService.LifecycleAction.DEFERRED_UNLOADED) {
+            PersistentEntityLifecycleService.defer(level, lifecycleKey, area, floorPos,
+                    () -> materialize(level, placementId, placement, pos));
+            return true;
+        }
+        if (!resolution.presentOrDeferred()) {
+            return false;
+        }
+        resolution.entity().ifPresent(entity -> entity.configure(level, placementId, text, "faded".equals(placement.textStyle()), floorPos));
+        removeLegacyEnvironmentSign(level, placementId, text, state);
+        state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, floorPos.asLong());
+        if (!resolution.scan().sectionsLoaded()) {
+            PersistentEntityLifecycleService.defer(level, lifecycleKey, area, floorPos,
+                    () -> materialize(level, placementId, placement, pos));
+        } else {
+            PersistentEntityLifecycleService.clearDeferred(level, lifecycleKey);
+        }
+        return true;
+    }
+
+    /** 旧版が生成して台帳へ残した看板だけを除去する。近くへ同文を書いたプレイヤー設置物までは触らない。 */
+    private static void removeLegacyEnvironmentSign(ServerLevel level, String placementId, String fullText, ContentPlacementData state) {
+        state.materializedPosition(placementId)
+                .map(BlockPos::of)
+                .filter(pos -> level.getBlockState(pos).is(Blocks.OAK_SIGN)
+                        && isEnvironmentSignWithText(level, pos, fullText))
+                .ifPresent(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3));
     }
 
     private static boolean canPlaceEnvironmentSign(ServerLevel level, BlockPos pos, BlockState state, String fullText) {

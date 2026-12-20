@@ -9,11 +9,37 @@ ROOT = Path(__file__).resolve().parents[1]
 GRADLE_PROPERTIES = Path("mod/gradle.properties")
 LIBS_DIR = Path("mod/build/libs")
 EVIDENCE_ROOT = Path("mod/build/release-evidence")
+REPRODUCIBLE_BUILD_COMMAND = "python3 scripts/check_reproducible_build.py verify-built-jar"
+REPRODUCIBLE_BUILD_KEYS = ("jar_name", "first_sha256", "rebuilt_sha256", "result", "command")
+
+
+def reproducible_build_lines(values: dict[str, str]) -> list[str]:
+    return [f"{key}={values.get(key, '')}" for key in REPRODUCIBLE_BUILD_KEYS]
+
 REQUIRED_EVIDENCE_FILES = (
     "SHA256SUMS.txt",
+    "REPRODUCIBLE_BUILD.txt",
     "release-evidence.md",
     "verification.txt",
     "SIGNATURE_STATUS.txt",
+    "WORKFLOW_RUN.txt",
+)
+
+RELEASE_RUN_ENV_KEYS = (
+    "UNDERSTORY_RELEASE_SERVER_URL",
+    "UNDERSTORY_RELEASE_REPOSITORY",
+    "UNDERSTORY_RELEASE_RUN_ID",
+    "UNDERSTORY_RELEASE_RUN_ATTEMPT",
+    "UNDERSTORY_RELEASE_RUN_SHA",
+    "UNDERSTORY_RELEASE_RUN_REF",
+)
+
+TAG_CI_RELEASE_GATES = (
+    ("asset_regeneration", "asset再生成一致", "python3 scripts/check_asset_provenance.py verify-regeneration"),
+    ("release_package", "release package検査", "python3 scripts/check_release_package.py verify-built-jar"),
+    ("measurement_release_gate", "measurement公開gate", "python3 scripts/check_measurement_release_gate.py check"),
+    ("built_jar_startup", "built jar startup smoke", "scripts/check-production-jar-startup.sh"),
+    ("osv_audit", "OSV direct依存監査", "scripts/security-audit.py"),
 )
 
 

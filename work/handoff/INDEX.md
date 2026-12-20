@@ -16,7 +16,7 @@
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
 | [HG-0006](nodes/HG-0006-phase-boundary-risk-review.md) | workflow | 6 | Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する | Issue #7 | part_of→HG-0003 references→HG-0005 |
 | [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0111 |
-| [HG-0113](nodes/HG-0113-asset-pipeline-integrity.md) | verification | 130 | 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる | Issue #409 | part_of→HG-0100 references→HG-0112 references→HG-0206 |
+| [HG-0113](nodes/HG-0113-asset-pipeline-integrity.md) | verification | 130 | 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる | Issue #409/#511/#513 | part_of→HG-0100 references→HG-0112 references→HG-0206 references→HG-0373 references→HG-0374 |
 | [HG-0339](nodes/HG-0339-s207-xhigh-design-todo.md) | workstream | 140 | S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した | Issue #137/#173/#174/#175/#430、PR #431 | part_of→HG-0201 references→HG-0003 references→HG-0325 |
 | [HG-0340](nodes/HG-0340-village-delivery-xhigh-design-todo.md) | workstream | 141 | TX-VIL-LET04の村宛48h配達をx-highが設計できるよう自己完結TODOを整備した | Issue #362/#432、PR #433 | part_of→HG-0205 references→HG-0310 references→HG-0309 references→HG-0323 |
 | [HG-0341](nodes/HG-0341-xhigh-design-todo-guard.md) | implementation | 142 | #399 TODOをmainへ揃え、x-high設計TODOの索引・status・完了証拠をfast gateで検査する | Issue #434、PR #435 | part_of→HG-0003 references→HG-0339 references→HG-0340 |
@@ -68,11 +68,31 @@
 | [HG-0364](nodes/HG-0364-xhigh-queue.md) | implementation | 2 | 14件のx-high設計TODOをローカルx-highへ順に渡すため、推奨順・lane・コピー用prompt・queue lintを整備した | Issue #493、PR #494 | references→HG-0361 |
 | [HG-0365](nodes/HG-0365-xhigh-queue-bootstrap.md) | implementation | 2 | x-high queueをpath 1つで渡せる起動文書へ強化し、先頭INCOMPLETEを1件だけ選ばせる運用をlintで固定した | Issue #495、PR #496 | references→HG-0364 |
 | [HG-0366](nodes/HG-0366-review-context-process-scope.md) | implementation | 2 | work/todo・work/audits・work/design・docs/42をprocess-handoff reviewへ届く境界へ揃えた | Issue #497、PR #498 | references→HG-0365 |
+| [HG-0367](nodes/HG-0367-xhigh-branch-freshness.md) | implementation | 2 | 継続ブランチ指定TODOでは設計前にそのブランチへmainを取り込む手順をqueueとlintへ固定した | Issue #499、PR #500 | references→HG-0366 |
+| [HG-0368](nodes/HG-0368-carry-visual-polish.md) | implementation | 2 | 名付けの台を低い祭壇の独自model/当たり/選択形へし、携行品4種を形で分かれる専用textureへした | Issue #501、PR #502 | references→HG-0359 |
+| [HG-0369](nodes/HG-0369-moonlit-core-hitbox.md) | implementation | 2 | 小島の核だけrenderer倍率と同じentity hitboxへ揃え、clientも同期済み表示品componentから追随する | Issue #503、PR #504 | references→HG-0205 |
+| [HG-0370](nodes/HG-0370-moonlit-floor-inscription.md) | implementation | 2 | 祠の床刻印だけを立て看板から床面へ寝かせた永続TextDisplay系entityへ移し、旧生成看板は台帳位置だけ移行除去する | Issue #505、PR #506 | references→HG-0205 references→HG-0369 |
+| [HG-0371](nodes/HG-0371-improvement-memo-inventory.md) | audit | 2 | 改善メモ未対応4件を対応済/方針決定へ仕分け、公開jar分離の完了・音声/shader/巨大serviceの所有者を固定する | Issue #507、PR #509 | references→HG-0111 references→HG-0112 |
+| [HG-0372](nodes/HG-0372-foreign-terrain-split.md) | implementation | 2 | ForeignChunkServiceから地形生成・worldgen捕捉・地表scanをForeignSiteTerrainServiceへ分離し、公開APIとgameplay意味を保つ | Issue #508、PR #510 | references→HG-0371 |
+| [HG-0373](nodes/HG-0373-static-asset-integrity.md) | implementation | 2 | 生成対象外assetをstatic manifestへ分類し、全asset coverageとblockstates/model/font参照をfast gateで確認する | Issue #511、PR #512 | references→HG-0113 |
+| [HG-0374](nodes/HG-0374-deterministic-font-generation.md) | implementation | 2 | Rounded M+派生fontの入力分離・sha256固定・deterministic save・generated manifest登録を行う | Issue #513、PR #514 | references→HG-0113 references→HG-0332 references→HG-0373 |
+| [HG-0375](nodes/HG-0375-font-harfbuzz-guard.md) | implementation | 2 | font生成のoptional HarfBuzz差分をfast/standard検証で固定する | Issue #515、PR #516 | part_of→HG-0113 references→HG-0374 |
+| [HG-0376](nodes/HG-0376-reproducible-release-jar.md) | implementation | 2 | 公開jarを同一source・同一toolchainでbyte再現できるようarchive設定と再build比較をstandard gateへ入れる | Issue #517、PR #518 | part_of→HG-0112 |
+| [HG-0377](nodes/HG-0377-release-evidence-repro-gate.md) | implementation | 2 | tag署名用release evidence workflowで署名前にjar byte再現性を確認する | Issue #519、PR #520 | part_of→HG-0112 references→HG-0376 |
+| [HG-0378](nodes/HG-0378-release-evidence-public-gates.md) | implementation | 2 | tag署名workflowでmeasurement公開gateとOSV direct依存監査を署名前に確認する | Issue #521、PR #522 | part_of→HG-0112 references→HG-0377 |
+| [HG-0379](nodes/HG-0379-release-evidence-gate-record.md) | implementation | 2 | release evidenceへtag CI公開gateの検証コマンドを記録する | Issue #524、PR #525 | part_of→HG-0112 references→HG-0378 |
+| [HG-0380](nodes/HG-0380-release-evidence-workflow-run.md) | implementation | 2 | release evidenceへGitHub Actions run情報を記録する | Issue #527、PR #528 | part_of→HG-0112 references→HG-0379 |
+| [HG-0381](nodes/HG-0381-release-evidence-reproducible-result.md) | implementation | 2 | release evidenceへjar byte再現性の結果を記録する | Issue #530、PR #531 | part_of→HG-0112 references→HG-0376 references→HG-0380 |
+| [HG-0382](nodes/HG-0382-foreign-transfer-split.md) | implementation | 2 | ForeignChunkServiceから転移filter・rollback・残置責務をForeignTransferServiceへ分離する | Issue #535、PR #536 | references→HG-0372 |
+| [HG-0383](nodes/HG-0383-foreign-perception-split.md) | implementation | 2 | ForeignChunkServiceから発見者overlay・発見・羅針盤・cue・接触の知覚実装をForeignPerceptionServiceへ分離する | Issue #538、PR #539 | references→HG-0382 |
 | [HG-0316](nodes/HG-0316-schema-regression-evidence.md) | implementation | 3 | main pushでもcommit関連PRまたはmerge件名からPR本文を解決し、schema変更の全件回帰証跡を検査する。ContentRegistries.javaも監視対象 | Issue #380、PR #381 | references→HG-0303 |
 | [HG-0327](nodes/HG-0327-vs22-village-entity-section-wait.md) | verification | 3 | VS-22は村lifecycle監査域をentity-tickingへ明示し、entity section準備完了まで検証開始を待つ | Issue #382、PR #402 | references→HG-0308 references→HG-0317 references→HG-0004 |
 | [HG-0328](nodes/HG-0328-ticktask-delay-inventory.md) | verification | 3 | 検証のTickTask delayをVerificationTickSchedulerへ置き換え、実待機と現在tick continuationを分けた | Issue #389、PR #403 | references→HG-0308 references→HG-0327 references→HG-0317 references→HG-0004 |
 | [HG-0329](nodes/HG-0329-shutdown-async-settle.md) | verification | 3 | generation claim 0だけでなく生成task・保存・queue・lightingの静穏を確認してから検証serverを止める | Issue #404、PR #405 | supersedes→HG-0317 references→HG-0328 references→HG-0308 references→HG-0004 |
 | [HG-0330](nodes/HG-0330-pure-unit-test-foundation.md) | verification | 3 | server/bootstrapなしのJUnit層で保存schema migration・unknown field保全・配置ID migration・配置索引/座標解決・転移FX時間軸を秒単位に検証する | Issue #340/#426、PR #407/#427 | references→HG-0004 references→HG-0108 references→HG-0308 |
+| [HG-0384](nodes/HG-0384-container-snapshot-helper.md) | implementation | 3 | TransferServiceとForeignTransferServiceで重複していたcontainer退避/復元を共通helper ContainerSnapshots へ集約する | Issue #541、PR #542 | references→HG-0382 |
+| [HG-0385](nodes/HG-0385-menu-transient-death-loss.md) | implementation | 3 | 作業台系menuを開いたまま死亡したときtransient入力slotの品が喪失計算をすり抜ける問題を、drain拡張とmayPlace規則で修正する | Issue #544、PR #545 | references→HG-0360 |
+| [HG-0386](nodes/HG-0386-dependabot-deps-uptake.md) | implementation | 3 | dependabot PRが構造的にmergeできない問題へ、手動取り込みの運用方針を確立しmoddev 2.0.151とwrapper-validation 6.5.0を取り込む | Issue #547、PR #548 |  |
 | [HG-0308](nodes/HG-0308-parallel-vs-regression.md) | implementation | 4 | VS回帰並列化とjava直接起動は完了。startup CPU半減はHG-0337/Issue #421の実装列 | Issue #339/#356/#358/#421、PR #357 | references→HG-0307 references→HG-0004 |
 | [HG-0337](nodes/HG-0337-startup-cpu-reduction.md) | implementation | 4 | startup smokeだけcontrolled flat worldとC1限定JITで実行し、workers=2比較でCPU 70.3%削減を確認した | Issue #358/#421、PR #422/#423 | references→HG-0308 references→HG-0303 |
 | [HG-0306](nodes/HG-0306-process-improvement-v1.md) | implementation | 5 | merge readiness・CI分類・handoff鮮度・closeout統合で運用負荷とレビュー証跡欠落を減らす | Issue #337 | references→HG-0305 references→HG-0303 |

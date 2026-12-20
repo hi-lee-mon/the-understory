@@ -107,6 +107,7 @@ public class UnderstoryClient {
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(UnderstoryEntities.FOREIGN_BLOCK_DISPLAY.get(), ForeignBlockDisplayRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.SALVAGE_OBJECT.get(), SalvageObjectRenderer::new);
+        event.registerEntityRenderer(UnderstoryEntities.FLOOR_INSCRIPTION.get(), FloorInscriptionRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.NOMI.get(), NomiGeoRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.MOLDER_MASS.get(), MolderMassRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.WAITING_BEAST.get(), WaitingBeastRenderer::new);
@@ -119,6 +120,13 @@ public class UnderstoryClient {
         event.registerEntityRenderer(UnderstoryEntities.MAILBAG_PROJECTILE.get(), UprightItemDisplayRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.SENDERLESS_LETTER.get(), SealedLetterRenderer::new);
         event.registerEntityRenderer(UnderstoryEntities.SHIP_ARMOR_LETTER.get(), UprightItemDisplayRenderer::new);
+    }
+
+    /** 床刻印はvanillaのTextDisplay描画をそのまま使い、向きと大きさだけをserver側の表示dataで決める。 */
+    public static class FloorInscriptionRenderer extends net.minecraft.client.renderer.entity.DisplayRenderer.TextDisplayRenderer {
+        public FloorInscriptionRenderer(EntityRendererProvider.Context context) {
+            super(context);
+        }
     }
 
     /** C2-05：核心・飛来物・装甲片は床置きでなく、item本来の向きで見せる。 */
@@ -198,10 +206,11 @@ public class UnderstoryClient {
                            net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight) {
             poseStack.pushPose();
             if (entity instanceof com.understory.salvage.SalvageObjectEntity salvage
-                    && "understory:chapter01/moonlit_islet/moonlit_trial_core".equals(salvage.placementId())) {
-                // 小島の核は正典上の「大もの」。持ち品IDは通常の結晶のまま、世界内の見えだけ大きくする。
+                    && salvage.isMoonlitTrialCore()) {
+                // 小島の核は正典上の「大もの」。持ち品IDは通常の結晶のまま、世界内の見えと接触判定を同じ倍率で大きくする。
                 poseStack.translate(0.0, 0.22, 0.0);
-                poseStack.scale(1.65F, 1.65F, 1.65F);
+                float scale = com.understory.salvage.SalvageObjectEntity.MOONLIT_TRIAL_CORE_SCALE;
+                poseStack.scale(scale, scale, scale);
             }
             super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
             poseStack.popPose();

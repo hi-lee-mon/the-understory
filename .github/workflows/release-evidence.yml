@@ -59,11 +59,20 @@ jobs:
       - name: Build release jar
         run: scripts/gradle-run.sh build
 
+      - name: Verify reproducible release jar
+        run: python3 scripts/check_reproducible_build.py verify-built-jar
+
       - name: Validate release package
         run: python3 scripts/check_release_package.py verify-built-jar
 
+      - name: Validate measurement release gate
+        run: python3 scripts/check_measurement_release_gate.py check
+
       - name: Validate built jar startup
         run: scripts/check-production-jar-startup.sh
+
+      - name: Audit direct dependencies with OSV
+        run: scripts/security-audit.py
 
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
@@ -75,6 +84,12 @@ jobs:
           UNDERSTORY_RELEASE_REQUIRE_SIGNED: "1"
           UNDERSTORY_RELEASE_CHANNEL: ${{ steps.release-names.outputs.release_channel }}
           UNDERSTORY_RELEASE_REF: ${{ github.ref }}
+          UNDERSTORY_RELEASE_SERVER_URL: ${{ github.server_url }}
+          UNDERSTORY_RELEASE_REPOSITORY: ${{ github.repository }}
+          UNDERSTORY_RELEASE_RUN_ID: ${{ github.run_id }}
+          UNDERSTORY_RELEASE_RUN_ATTEMPT: ${{ github.run_attempt }}
+          UNDERSTORY_RELEASE_RUN_SHA: ${{ github.sha }}
+          UNDERSTORY_RELEASE_RUN_REF: ${{ github.ref }}
 
       - name: Verify signed release evidence
         shell: bash

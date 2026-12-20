@@ -318,6 +318,20 @@
 - [ ] **D254 防ぐべき型：生成templateの例示placeholder評価混同**：生成文書へ操作例や版数雛形を書くとき、f-string中の `{name}` が実変数として評価されてNameErrorになるか、逆に広い文字列置換で実変数側まで `{{name}}` 化し生成値が雛形文字列へ化ける型。生成器はpositive fixtureで版数・hashの実値と例示placeholderの非評価を両方確認するか（既出事例：#481実装レビューでdry-run票の操作例がNameErrorになり、修正時の広い置換がtag自動導出まで雛形化した）
 - [ ] **D255 防ぐべき型：運用進行を明示承認へ昇格する**：後続設計や実装が進んだこと・Issueがcloseされたことを根拠に、明示的なユーザー承認のない方向性や残件を「承認済み」「解決済み」と書き換えていないか。証拠が承認でないなら、運用前提・別Issue移行・新規判断必要のどれかとして分類するか（既出事例：#483実装レビューで再設計方向を後続進行だけで承認済みとしかけ、TX-LF残件をIssue closeだけで消えたと読みかけた）
 - [ ] **D256 防ぐべき型：process境界とtriggerの非対称**：`review_context.py` でprocess contextとしてproduct triggerから外すpathを増やしながら、process-handoff trigger側へ同じpathを足し忘れていないか。工程dirや工程正本docを両定義へ揃え、product語を含む工程pathでproduct項目を出さずprocess項目を出す正負selftestを残すか（既出事例：#497実装で`work/todo/`と`docs/42_risk_register.md`がcoreだけになり、queue/risk変更でD123/D134/D136/E31へ届かない型を検出）
+- [ ] **D257 防ぐべき型：継続ブランチ設計のmain取り込み忘れ**：x-high TODOが継続ブランチを指定するとき、main側だけ最新化して作業ブランチを古いまま設計へ使っていないか。設計前にそのブランチへmainを取り込み、merge衝突は設計論点として記録し、古い実装参照のまま判断しないか（既出事例：#399継続ブランチがmainより351コミット遅れ、queue bootstrapだけでは気づけない型を検出）
+- [ ] **D258 防ぐべき型：block textureの透明依存**：solid render layerのblock textureで、破れ・欠け・角抜きを透明pixelへ頼っていないか。blockの外形はmodel cuboidで作り、texture内の破れは不透明な色で描くか、透明が必要ならcutout登録と実機表示まで確認するか（既出事例：#501実装レビューで、命名台textureの破れを透明pixelで描くとsolid blockで意図しない表示になりうる型を検出）
+- [ ] **D259 防ぐべき型：block modelのface UV省略**：薄い・小さなcuboidへfull-face用textureを貼るとき、face UV省略でcuboid座標由来の一部だけを拡大表示していないか。見せたい面へ `[0,0,16,16]` または意図した範囲を明示し、代表的なmodelは検証で固定するか（既出事例：#501実装レビューで、命名台の頁・名札がtexture中央の細い帯だけを表示しうる型を検出）
+- [ ] **D260 防ぐべき型：client表示倍率とserver接触hitboxの分離**：renderer/poseStackだけで実体を拡大・縮小し、server側の接触/選択hitboxはentity type既定のままにしていないか。見た目を変える倍率はhitbox倍率と同じconstantへ寄せ、configure/NBT復元後の寸法まで検証するか（既出事例：#503実装レビューで、小島の大きな結晶が1.65倍表示でも0.65hitboxのままになる型を検出）
+- [ ] **D261 防ぐべき型：移行清掃を内容類似だけで判定する**：旧表現のblock/entityを消すとき、近傍と同文・同見た目だけを根拠に広く除去していないか。配置台帳のmaterialized位置や一意な配置IDなど生成由来の証拠へ限定し、同じ内容を真似たプレイヤー設置物が残ることを検証するか（既出事例：#505実装レビューで、床刻印移行が同文看板を近傍から広く消しうる型を検出）
+- [ ] **D262 防ぐべき型：分割先helperへの汎用機能閉じ込め**：巨大serviceを分けるとき、特定責務のhelperへ汎用なSavedDataアクセスや決定論hashまで閉じ込め、coordinatorが内部helperへ逆依存していないか。汎用機能はdata classまたは小さいutilityへ置き、feature helperは自分の責務だけを持つか（既出事例：#508実装レビューで、terrain helperへ`data(server)`と決定論hashを移し、coordinatorの汎用処理までhelper依存になった型を検出）
+- [ ] **D263 防ぐべき型：派生assetの単純upstream扱い**：第三者素材を母型にproject scriptで変形したfont/texture/binaryを、upstream原本の同梱とだけ書いて加工経路を失っていないか。provenanceはupstream由来のproject派生と分け、generator/派生意味・license本文・binary hashを接続し、byte再現未対応なら残リスクとして明示するか（既出事例：#511実装レビューで、Rounded M+のfaded/cipherがproject script派生なのに単純bundled fontへ分類されかけた型を検出）
+- [ ] **D264 防ぐべき型：静的lintのcomment混入判定**：workflow/script/docへ必須文字列や順序を要求するとき、commentアウトされた記述を実行済みと誤認したり、先頭commentで実step位置をずらして誤failさせていないか。必須snippet・順序判定はcomment除去後のactive textへ行い、commentのみ・先頭comment・comment残置+移動の否定/肯定fixtureを持つか（既出事例：#519 Devin Reviewで、再現性stepをcommentへ書くだけでlintを通し、先頭commentでは順序誤判定しうる型を検出）
+- [ ] **D265 防ぐべき型：証跡照合の部分一致**：署名・公開・再現性の証跡やID/URL/SHAを照合するとき、文字列containsで前方一致や別attempt/runを誤passしていないか。key=valueはparseして厳密比較し、md側はURL/ID/SHA/ref行を個別照合するか（既出事例：#527 Devin Reviewで、`attempts/1`が`attempts/10`の部分文字列になり、mdのSHA/ref不一致まで残りうる型を検出）
+- [ ] **D266 防ぐべき型：検証証跡のstale成功残置**：検証scriptがreport/manifestを後段証跡へ渡すとき、失敗した再実行でも前回成功のreportが残り、後段が古い合格を拾わないか。検証開始時に同じrootの出力を消し、失敗fixtureで残置がないことを確認するか（既出事例：#530実装レビューで、jar再現性の2回目build失敗後に以前成功したreproducible-build.txtが残りうる型を検出）
+- [ ] **D267 防ぐべき型：不正入力の正規化合格化**：検証reportや証跡を後段artifactへ正規化して写すとき、形式不正・未知key・順序不正だけを落とし、有効な値部分がそのまま合格artifactにならないか。不正入力はartifact側でもinvalid/mismatchとして残し、artifact verifyと公開dry-runがfailするfixtureを持つか（既出事例：#530 Devin Reviewで、comment行付きのreproducible reportを正規化するとartifact verifyが通る型を検出）
+- [ ] **D268 防ぐべき型：分割先serviceのfacade逆依存とguard前倒し**：大きなserviceを分けた先が、発見者判定などのdomain guardを得るため元facadeへ逆依存していないか。guardを引数へ渡すときも呼出し側で早期評価せず、lazyなsupplier/predicateで元の評価地点まで遅らせるか（既出事例：#535実装レビューで、ForeignTransferServiceがForeignChunkServiceへ戻る依存とdiscoverer判定の前倒しを検出）
+- [ ] **D269 防ぐべき型：責務移動後の構造lint所有者ずれ**：実装をfacadeから新serviceへ移したとき、hotpath/構造lintがfacade側の空delegationだけを見てfailするか、逆にdelegationを許すだけで実装側の検査を失わないか。lint対象を新ownerへ移し、facade/full-scan/近傍queryのfixtureを両側で保つか（既出事例：#535実装レビューで、ensureLeftoverEntities移動後にforeign hotpath lintが実装を見失う型を検出）
+- [ ] **D270 防ぐべき型：死亡drain対象menuの追加漏れ**：transient入力を持つmenuを新規追加・変更したとき、`DeathRespawnService.hasTransientInputSlots` のwhitelist見直しをしたか。結果slotの除外はcontainer種別やSlot継承ではなく「自分の中身を置けないslot=出力専用」のmayPlace規則に依っているか（Loom出力は通常SimpleContainer、ItemCombinerMenu結果slotは匿名Slot）（既出事例：#544実装レビューで、container種別判定がLoom出力を取りこぼし生成物の二重計上になりうる型を検出）
 
 ## E. 受入れ条件の質
 
@@ -685,3 +699,17 @@
 | D254 生成templateの例示placeholder評価混同 | #481実装レビューで検出した、f-string生成文書の例示 `{name}` が実変数評価され、広い修正でtag自動導出まで雛形化した型。positive fixtureで実値と非評価placeholderを両方確認する | 2026-12-20 |
 | D255 運用進行の明示承認昇格 | #483実装レビューで検出した、後続進行やIssue closeだけを根拠に明示承認なしの方向性・残件を承認済み/解決済みと書き換える型。運用前提・別Issue移行・新規判断必要へ分類する | 2026-12-20 |
 | D256 process境界とtriggerの非対称 | #497実装レビューで検出した、process contextとしてproduct triggerから外すpathへprocess-handoff triggerを揃えず、工程変更がcoreだけになる型。両定義へ揃え、product語を含む工程pathの正負selftestを残す | 2026-12-20 |
+| D257 継続ブランチ設計のmain取り込み忘れ | #499起票で検出した、mainだけ最新化してx-high継続ブランチを古いまま設計へ使う型。設計前にブランチへmainを取り込み、merge衝突は設計論点として記録する | 2026-12-20 |
+| D258 block textureの透明依存 | #501実装レビューで検出した、solid render layerのblock textureで破れや角抜きを透明pixelへ頼る型。外形はmodel cuboidで作り、texture内の欠けは不透明色で描くかcutout登録を確認する | 2026-12-20 |
+| D259 block modelのface UV省略 | #501実装レビューで検出した、薄い・小さなcuboidでface UV省略によりfull-face textureの一部だけを拡大表示する型。見せたい面へUV範囲を明示し代表的modelを検証で固定する | 2026-12-20 |
+| D260 client表示倍率とserver接触hitboxの分離 | #503実装レビューで検出した、rendererだけで実体を拡大しserver側hitboxをtype既定へ残す型。倍率を同じconstantへ寄せ、configure/NBT復元後の寸法まで検証する | 2026-12-20 |
+| D261 移行清掃を内容類似だけで判定する | #505実装レビューで検出した、旧表現の清掃を近傍と同文だけで行いプレイヤーの同文設置物まで消しうる型。materialized位置や配置IDなど生成由来の証拠へ限定し、同文の手設置物が残ることを検証する | 2026-12-20 |
+| D262 分割先helperへの汎用機能閉じ込め | #508実装レビューで検出した、terrain helperへ汎用なSavedDataアクセスと決定論hashを閉じ込め、coordinatorが内部helperへ逆依存する型。汎用機能はdata classまたはutilityへ置く | 2026-12-20 |
+| D263 派生assetの単純upstream扱い | #511実装レビューで検出した、Rounded M+を母型にしたproject派生fontを単純なupstream同梱とだけ書き、加工経路を失いうる型。provenance・派生意味・license・hashを接続し、byte再現未対応は残リスクへ明示する | 2026-12-20 |
+| D264 静的lintのcomment混入判定 | #519 Devin Reviewで検出した、必須stepや順序をcomment文字列から誤判定する型。必須snippet・順序はactive textで判定し、comment-only/comment残置/先頭commentのfixtureを残す | 2026-12-20 |
+| D265 証跡照合の部分一致 | #527 Devin Reviewで検出した、run URL/attemptをcontains照合して前方一致を誤passし、mdのSHA/ref不一致を残す型。key=valueはparse後に厳密比較し、md行も個別照合する | 2026-12-20 |
+| D266 検証証跡のstale成功残置 | #530実装レビューで検出した、再現性verify失敗後も前回成功のreportが残り、release evidenceが古い合格を拾いうる型。検証開始時にreportを消し、失敗fixtureで残置なしを確認する | 2026-12-20 |
+| D267 不正入力の正規化合格化 | #530 Devin Reviewで検出した、形式不正なreproducible reportを正規化して写すとartifact verifyが合格する型。不正入力はartifact側でもinvalidへ落とし、verify/dry-run failをfixture化する | 2026-12-20 |
+| D268 分割先serviceのfacade逆依存とguard前倒し | #535実装レビューで検出した、分割先が発見者判定のため元facadeへ逆依存し、boolean化でguard評価地点まで前倒しになる型。lazyなsupplier/predicateで元の評価地点へ戻す | 2026-12-20 |
+| D269 責務移動後の構造lint所有者ずれ | #535実装レビューで検出した、実装移動後にhotpath lintがfacade delegationだけを見て実装側検査を失う型。lint対象を新ownerへ移し、両側fixtureを保つ | 2026-12-20 |
+| D270 死亡drain対象menuの追加漏れ | #544実装レビューで検出した、transient入力を持つmenuを新規追加・変更しても死亡時drainのmenu種別一覧（DeathRespawnService.hasTransientInputSlots）を見直さない型。結果slotは「自分の中身を置けないslot」判定に頼り、container種別やSlot継承では判定しない（Loom出力は通常SimpleContainer） | 2026-12-20 |

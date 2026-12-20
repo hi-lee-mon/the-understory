@@ -11,6 +11,16 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.BeaconMenu;
+import net.minecraft.world.inventory.CartographyTableMenu;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.EnchantmentMenu;
+import net.minecraft.world.inventory.GrindstoneMenu;
+import net.minecraft.world.inventory.ItemCombinerMenu;
+import net.minecraft.world.inventory.LoomMenu;
+import net.minecraft.world.inventory.MerchantMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.StonecutterMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.DimensionTransition;
@@ -70,7 +80,52 @@ public final class DeathRespawnService {
                 player.inventoryMenu.getCraftSlots().setItem(slot, ItemStack.EMPTY);
             }
         }
+        transientItems.addAll(takeTransientMenuInputItems(player));
         return transientItems;
+    }
+
+    /**
+     * 開いていた作業台系menuのtransient入力slotに置いた品を死亡計算前に取り出す。
+     * menu所有の入力containerはInventoryに入らないため、取り出さないとmenu close時に
+     * 死者扱いで地面へ落ちて喪失計算をすり抜ける。result側は生成物の二重計上になるため触らない。
+     * チェストやゴミ箱などblock entity backedなcontainerはworld側の保管物なので対象外。
+     */
+    private static List<ItemStack> takeTransientMenuInputItems(ServerPlayer player) {
+        List<ItemStack> items = new ArrayList<>();
+        if (!hasTransientInputSlots(player.containerMenu)) {
+            return items;
+        }
+        for (Slot slot : player.containerMenu.slots) {
+            if (slot.container == player.getInventory()) {
+                continue;
+            }
+            ItemStack stack = slot.getItem();
+            if (stack.isEmpty()) {
+                continue;
+            }
+            // 結果slotはLoomのように通常SimpleContainerへ匿名Slotで実装されることがある。
+            // container種別やSlot継承ではなく「自分の中身を置けないslot=出力専用」で一律に除外し、
+            // 生成物の二重計上を防ぐ。入力slotは配置時の制約を通った品が入っているので自分の中身を受け付ける。
+            if (!slot.mayPlace(stack)) {
+                continue;
+            }
+            items.add(stack.copy());
+            slot.set(ItemStack.EMPTY);
+        }
+        return items;
+    }
+
+    /** 入力をmenu所有のtransient containerへ置くmenu種別。新規menuを足すときはここも確認する。 */
+    private static boolean hasTransientInputSlots(net.minecraft.world.inventory.AbstractContainerMenu menu) {
+        return menu instanceof CraftingMenu
+                || menu instanceof ItemCombinerMenu
+                || menu instanceof StonecutterMenu
+                || menu instanceof GrindstoneMenu
+                || menu instanceof LoomMenu
+                || menu instanceof CartographyTableMenu
+                || menu instanceof EnchantmentMenu
+                || menu instanceof MerchantMenu
+                || menu instanceof BeaconMenu;
     }
 
     /** 国ではバニラの全インベントリドロップを止める。保持品は Clone 時に戻し、喪失品だけを遺留物へ置く。 */

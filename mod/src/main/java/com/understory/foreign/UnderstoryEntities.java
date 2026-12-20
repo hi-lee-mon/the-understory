@@ -23,7 +23,7 @@ public final class UnderstoryEntities {
     /** VS-16：拾得物の永続表示実体。ItemDisplay系なのでホッパー・自然消滅・合併の対象外。 */
     public static final Supplier<EntityType<com.understory.salvage.SalvageObjectEntity>> SALVAGE_OBJECT = ENTITIES.register("salvage_object",
             () -> EntityType.Builder.<com.understory.salvage.SalvageObjectEntity>of(com.understory.salvage.SalvageObjectEntity::new, MobCategory.MISC)
-                    .sized(0.65F, 0.65F)
+                    .sized(com.understory.salvage.SalvageObjectEntity.BASE_WIDTH, com.understory.salvage.SalvageObjectEntity.BASE_HEIGHT)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build("salvage_object"));
@@ -59,6 +59,14 @@ public final class UnderstoryEntities {
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build("moon_wolf"));
+
+    /** 床へ寝かせて読む環境文字。TextDisplay系なので自然消滅せず、接触hitboxは持たせない。 */
+    public static final Supplier<EntityType<com.understory.salvage.FloorInscriptionEntity>> FLOOR_INSCRIPTION = ENTITIES.register("floor_inscription",
+            () -> EntityType.Builder.<com.understory.salvage.FloorInscriptionEntity>of(com.understory.salvage.FloorInscriptionEntity::new, MobCategory.MISC)
+                    .sized(0.0F, 0.0F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build("floor_inscription"));
 
     /** C2-04：静止し、30tickの開封へ繋がる封のある手紙。 */
     public static final Supplier<EntityType<com.understory.letter.SealedLetterEntity>> SEALED_LETTER = ENTITIES.register("sealed_letter",

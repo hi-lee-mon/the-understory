@@ -100,7 +100,27 @@
       "author": "the-understory-project",
       "rights_note": "プロジェクト内のtexture生成scriptによる自作asset。外部素材は使わない。",
       "outputs": [
+        "textures/item/picking_basket.png",
+        "textures/item/salvage_pouch.png",
+        "textures/item/salvage_pouch_expanded.png",
+        "textures/item/salvage_pouch_large.png",
         "textures/item/scratched_record_harvest.png"
+      ]
+    },
+    {
+      "id": "block-textures",
+      "generator": "scripts/generate_block_textures.py",
+      "inputs": [],
+      "kind": "block",
+      "license": "project-original-generated",
+      "provenance": "procedural-generation-no-external-assets",
+      "author": "the-understory-project",
+      "rights_note": "プロジェクト内のtexture生成scriptによる自作asset。外部素材は使わない。",
+      "outputs": [
+        "textures/block/naming_gilt.png",
+        "textures/block/naming_paper.png",
+        "textures/block/naming_stand_side.png",
+        "textures/block/naming_stand_top.png"
       ]
     },
     {
@@ -195,6 +215,24 @@
         "textures/item/affinity_compass_29.png",
         "textures/item/affinity_compass_30.png",
         "textures/item/affinity_compass_31.png"
+      ]
+    },
+    {
+      "id": "rounded-mplus-derived-fonts",
+      "generator": "scripts/generate_understory_fonts.py",
+      "inputs": [
+        "work/assets/generator_inputs/fonts/understory_body_source.ttf",
+        "work/assets/generator_inputs/fonts/understory_body_source.ttf.sha256"
+      ],
+      "kind": "font",
+      "license": "OFL-1.1",
+      "provenance": "upstream-rounded-mplus-derived-project-font",
+      "author": "Rounded M+ Project Authors",
+      "rights_note": "SIL Open Font License 1.1のRounded M+を母型にしたproject-frozen sourceから生成する派生font。OFL本文はassets/understory/font/ofl.txt、権利表示はTHIRD_PARTY_NOTICES.mdで管理する。",
+      "outputs": [
+        "font/body.ttf",
+        "font/cipher.ttf",
+        "font/faded.ttf"
       ]
     }
   ]

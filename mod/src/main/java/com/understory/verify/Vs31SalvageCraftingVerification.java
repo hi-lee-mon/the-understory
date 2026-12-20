@@ -383,6 +383,17 @@ public final class Vs31SalvageCraftingVerification {
                 "命名台は材料と白紙の名札が揃った時だけ入力名を受け付ける");
         check.expect(menu.getType() == com.understory.menu.UnderstoryMenus.NAMING_STAND.get(),
                 "命名台は命名台専用のmenu typeで開く");
+        net.minecraft.world.level.block.state.BlockState namingStandState =
+                com.understory.block.UnderstoryBlocks.NAMING_STAND.get().defaultBlockState();
+        double namingStandCollisionHeight = namingStandState
+                .getCollisionShape(player.level(), net.minecraft.core.BlockPos.ZERO)
+                .max(net.minecraft.core.Direction.Axis.Y);
+        double namingStandOutlineHeight = namingStandState
+                .getShape(player.level(), net.minecraft.core.BlockPos.ZERO)
+                .max(net.minecraft.core.Direction.Axis.Y);
+        check.expect(namingStandCollisionHeight > 0.30D && namingStandCollisionHeight < 0.50D
+                        && namingStandOutlineHeight > namingStandCollisionHeight,
+                "名付けの台は当たりが低い祭壇で、頁・名札まで触れる選択形を持つ");
         ItemStack result = menu.getSlot(2).getItem();
         check.expect(result.is(UnderstoryItems.MOLDER_PLANK.get())
                         && result.has(DataComponents.CUSTOM_NAME)

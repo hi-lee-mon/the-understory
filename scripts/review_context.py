@@ -144,7 +144,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             "D139", "D141", "D142", "D143", "D144", "D146", "D148", "D151",
             "D174", "D186", "D190", "D192", "D193", "D197", "D198", "D199", "D200",
             "D203", "D204", "D206", "D208", "D209", "D210", "D211", "D212", "D213",
-            "D214", "D224", "D226", "E9", "E18", "E28", "E30",
+            "D214", "D224", "D226", "D260", "D261", "E9", "E18", "E28", "E30",
         ],
     ),
     (
@@ -213,11 +213,14 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             "shader",
             "sound",
             "work/ui_specimen/",
+            "models/block/",
+            "models/item/",
+            "blockstates/",
             ".png",
         ),
         [
             "C18", "C20", "C22", "C33", "C34", "D13", "D14", "D29", "D30",
-            "D31", "D198", "D202", "D206", "D225", "D229", "D232", "E13", "E14",
+            "D31", "D198", "D202", "D206", "D225", "D229", "D232", "D258", "D259", "D260", "E13", "E14",
             "E22", "E23", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8",
         ],
     ),
@@ -241,7 +244,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
         ),
         [
             "D120", "D123", "D124", "D125", "D126", "D134", "D135", "D136", "D138",
-            "D230", "D231", "D236", "D256", "E7", "E31",
+            "D230", "D231", "D236", "D256", "D257", "E7", "E31",
         ],
     ),
 ]
@@ -303,9 +306,12 @@ def selftest() -> int:
         return {item_id for ids in selection.values() for item_id in ids}
 
     ui_ids = ids_for(["mod/src/main/java/com/understory/client/BookScreen.java"])
-    for expected in ("U1", "U8", "C18", "E14"):
+    for expected in ("U1", "U8", "C18", "E14", "D260"):
         if expected not in ui_ids:
             failures.append(f"UI path does not select {expected}")
+    block_model_ids = ids_for(["mod/src/main/resources/assets/understory/models/block/example.json"])
+    if "D259" not in block_model_ids:
+        failures.append("block model path does not select D259")
 
     schema_ids = ids_for(["mod/src/main/java/com/understory/attachment/PlayerChapterStates.java"])
     for expected in ("C3b", "D4", "D132"):
@@ -349,7 +355,7 @@ def selftest() -> int:
         failures.append("checklist sync script path does not select D236")
 
     entity_ids = ids_for(["mod/src/main/java/com/understory/nomi/NomiEntity.java"])
-    for expected in ("D190", "D192", "D224", "D226"):
+    for expected in ("D190", "D192", "D224", "D226", "D260", "D261"):
         if expected not in entity_ids:
             failures.append(f"entity path does not select {expected}")
 
@@ -395,20 +401,20 @@ def selftest() -> int:
     )
     for todo_path, unexpected in todo_process_cases:
         todo_process_ids = ids_for([todo_path])
-        for expected in ("D123", "D134", "D136", "D256", "E31"):
+        for expected in ("D123", "D134", "D136", "D256", "D257", "E31"):
             if expected not in todo_process_ids:
                 failures.append(f"x-high todo path does not select {expected}: {todo_path}")
         if unexpected and unexpected in todo_process_ids:
             failures.append(f"x-high todo path must not select product item {unexpected}: {todo_path}")
 
     risk_process_ids = ids_for(["docs/42_risk_register.md"])
-    for expected in ("D123", "D134", "D136", "D256", "E31"):
+    for expected in ("D123", "D134", "D136", "D256", "D257", "E31"):
         if expected not in risk_process_ids:
             failures.append(f"risk register path does not select {expected}")
 
     for process_path in ("work/audits/example.md", "work/design/example.md"):
         audit_process_ids = ids_for([process_path])
-        for expected in ("D123", "D134", "D136", "D256", "E31"):
+        for expected in ("D123", "D134", "D136", "D256", "D257", "E31"):
             if expected not in audit_process_ids:
                 failures.append(f"audit/design path does not select {expected}: {process_path}")
 
