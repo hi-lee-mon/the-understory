@@ -79,7 +79,7 @@ measurement contract check passed
 
 ## PR
 
-- PR #476（作成後に記録）
+- PR #476: https://github.com/hi-lee-mon/the-understory/pull/476
 
 ## 結論
 

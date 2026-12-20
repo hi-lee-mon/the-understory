@@ -13,7 +13,9 @@
     474,
     475
   ],
-  "prs": [],
+  "prs": [
+    476
+  ],
   "refs": [
     "work/todo/xhigh_measurement_physical_removal_474.md",
     "work/todo/xhigh_design_delegation.md",

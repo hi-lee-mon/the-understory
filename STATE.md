@@ -43,7 +43,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
-- [HG-0356](work/handoff/nodes/HG-0356-measurement-removal-xhigh-todo.md) Issue #474のmeasurement物理除去設計をx-highへ渡す自己完結TODOを整備する（Issue #474/#475）
+- [HG-0356](work/handoff/nodes/HG-0356-measurement-removal-xhigh-todo.md) Issue #474のmeasurement物理除去設計をx-highへ渡す自己完結TODOを整備する（Issue #474/#475、PR #476）
 - [HG-0355](work/handoff/nodes/HG-0355-txlf-lore-xhigh-todo.md) Issue #179のTX-LF系実文着地をx-highへ渡す自己完結TODOを整備する（Issue #179/#471、PR #472）
 - [HG-0354](work/handoff/nodes/HG-0354-release-evidence-cosign-ci.md) 公開tag CIでrelease evidenceへcosign keyless署名し、検証済みartifactとして残す（Issue #468、PR #469）
 - [HG-0353](work/handoff/nodes/HG-0353-villager-aftermath-xhigh-todo.md) Issue #354のSER11原案の守とSER05〜07将来章接続をx-highへ渡す自己完結TODOを整備する（Issue #354/#465、PR #466）
