@@ -26,9 +26,8 @@ jobs:
         shell: bash
         env:
           UNDERSTORY_PR_BASE: ${{ github.event.pull_request.base.sha }}
-          UNDERSTORY_PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           set -euo pipefail
           mode="$(python3 scripts/classify_change_risk.py --git-base "$UNDERSTORY_PR_BASE")"
           echo "change risk mode: $mode"
-          python3 scripts/check_pr_review_evidence.py check --mode "$mode" --body-env UNDERSTORY_PR_BODY
+          python3 scripts/check_pr_review_evidence.py check --mode "$mode" --event-path "$GITHUB_EVENT_PATH"
