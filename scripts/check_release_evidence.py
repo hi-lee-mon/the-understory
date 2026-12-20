@@ -112,13 +112,13 @@ def verify_evidence(root: Path = ROOT) -> list[str]:
     evidence_md = target / "release-evidence.md"
     if evidence_md.is_file():
         text = read_text(evidence_md)
-        for snippet in (jar.name, copy_digest, "公開実施票", "python3 scripts/check_release_evidence.py verify"):
+        for snippet in (jar.name, copy_digest, "公開実施票", "python3 scripts/check_release_evidence.py verify", "cosign verify-blob", "certificate-identity-regexp"):
             if snippet not in text:
                 violations.append(f"release-evidence.mdに必要情報がありません: {snippet}")
     verification = target / "verification.txt"
     if verification.is_file():
         text = read_text(verification)
-        for snippet in (copy_digest, "sha256sum -c SHA256SUMS.txt", "python3 scripts/check_release_evidence.py verify"):
+        for snippet in (copy_digest, "sha256sum -c SHA256SUMS.txt", "python3 scripts/check_release_evidence.py verify", "cosign verify-blob", "certificate-oidc-issuer"):
             if snippet not in text:
                 violations.append(f"verification.txtに必要情報がありません: {snippet}")
 

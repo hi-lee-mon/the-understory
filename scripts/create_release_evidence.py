@@ -99,6 +99,7 @@ def write_release_evidence(
                 "verify_evidence=python3 scripts/check_release_evidence.py verify",
                 "verify_checksum=sha256sum -c SHA256SUMS.txt",
                 "compare_three_channels=download each published jar and compare sha256 before upload completion is recorded",
+                "verify_sigstore=cosign verify-blob --bundle " + jar.name + ".sigstore.json --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\\.com/hi-lee-mon/the-understory/\\.github/workflows/release-evidence\\.yml@' " + jar.name,
                 "",
             ]
         ),
@@ -131,6 +132,11 @@ def write_release_evidence(
 ```bash
 python3 scripts/check_release_evidence.py verify
 cd {relative_dir} && sha256sum -c SHA256SUMS.txt
+# 署名済みartifactでは次も確認する（jar名は実際のfile名へ合わせる）
+cosign verify-blob --bundle {jar.name}.sigstore.json \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity-regexp '^https://github\.com/hi-lee-mon/the-understory/\.github/workflows/release-evidence\.yml@' \
+  {jar.name}
 ```
 
 ## 公開実施票へ貼る欄

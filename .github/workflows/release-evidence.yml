@@ -78,8 +78,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          evidence_dir="${{ steps.release-names.outputs.evidence_dir }}"
+          jar_name="${{ steps.release-names.outputs.jar_name }}"
           python3 scripts/check_release_evidence.py verify
-          grep -q '^status=signed$' "${{ steps.release-names.outputs.evidence_dir }}/SIGNATURE_STATUS.txt"
+          grep -q '^status=signed$' "$evidence_dir/SIGNATURE_STATUS.txt"
+          cosign verify-blob \
+            --bundle "$evidence_dir/${jar_name}.sigstore.json" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            --certificate-identity-regexp '^https://github\.com/hi-lee-mon/the-understory/\.github/workflows/release-evidence\.yml@' \
+            "$evidence_dir/$jar_name"
 
       - name: Upload signed release evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
