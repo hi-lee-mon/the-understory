@@ -33,8 +33,10 @@
 - `python3 scripts/pr_merge_readiness.py --selftest` PASS。空のmarkerだけではreadyにならないことを追加確認
 - 手動fixture: `独立レビュー記録:` はexit 1、checklist/review_context/検証/回帰/gate/残リスクを含む実質文はexit 0
 - `python3 scripts/classify_change_risk.py --git-base origin/main` は本変更を `standard` と分類
-- fast gate: PASS（`/tmp/gate_fast_pr_review_evidence.log`）
+- fast gate: PASS（`/tmp/gate_fast_pr_review_evidence.log`、closeout後は `/tmp/gate_fast_pr_review_evidence_closeout.log`）
 - standard gate: PASS（`/tmp/gate_standard_pr_review_evidence.log`）
+- PR #490 CI: `review-evidence` PASS、`build` PASS。`Devin Review`はquota skipのため証跡へ使わない
+- `python3 scripts/pr_merge_readiness.py 490`: PASS
 - runtime game logic・保存schema・measurement contract・content registryを変更しないため、全件通常回帰・再起動回帰は不要と判断した
 
 ## 残リスク

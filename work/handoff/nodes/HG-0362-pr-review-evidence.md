@@ -73,7 +73,8 @@ R-54で、Devin Reviewがquota枯渇のskip緑でもGitHub上はSUCCESSに見え
 - `python3 scripts/check_pr_review_evidence.py selftest` PASS。
 - `python3 scripts/check_pr_review_evidence.py workflow-check` PASS。
 - `python3 scripts/pr_merge_readiness.py --selftest` PASS。
-- fast gate PASS（`/tmp/gate_fast_pr_review_evidence.log`）。
+- fast gate PASS（closeout後 `/tmp/gate_fast_pr_review_evidence_closeout.log`）。
 - standard gate PASS（`/tmp/gate_standard_pr_review_evidence.log`）。
+- PR #490 CIで `review-evidence` PASS、`build` PASS。merge readiness PASS。
 - PR #490を作成した。
 - 詳細レビューは `work/audits/pr_review_evidence_489_2026-12-20.md`。
