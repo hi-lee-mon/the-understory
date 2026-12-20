@@ -81,19 +81,6 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def parse_sha256_sums(text: str) -> dict[str, str]:
-    entries: dict[str, str] = {}
-    for raw_line in text.splitlines():
-        line = raw_line.strip()
-        if not line:
-            continue
-        parts = line.split(None, 1)
-        if len(parts) != 2:
-            continue
-        digest, name = parts
-        entries[name.lstrip("*")] = digest
-    return entries
-
 
 def parse_signature_status(text: str) -> dict[str, str]:
     values: dict[str, str] = {}

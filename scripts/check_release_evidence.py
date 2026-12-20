@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -15,7 +16,6 @@ from release_evidence_common import (
     ROOT,
     evidence_dir_for,
     find_built_jar,
-    parse_sha256_sums,
     parse_signature_status,
     read_text,
     sha256_file,
@@ -105,9 +105,10 @@ def verify_evidence(root: Path = ROOT) -> list[str]:
         violations.append("evidence jarとbuild jarのSHA-256が一致しません")
     sums_path = target / "SHA256SUMS.txt"
     if sums_path.is_file():
-        entries = parse_sha256_sums(read_text(sums_path))
-        if entries != {jar.name: copy_digest}:
-            violations.append(f"SHA256SUMS.txtがevidence jarと一致しません: {entries}")
+        raw_lines = [line for line in read_text(sums_path).splitlines() if line.strip()]
+        expected_line = f"{copy_digest}  {jar.name}"
+        if raw_lines != [expected_line]:
+            violations.append(f"SHA256SUMS.txtがevidence jarと1行形式で一致しません: {raw_lines}")
     evidence_md = target / "release-evidence.md"
     if evidence_md.is_file():
         text = read_text(evidence_md)
@@ -125,16 +126,33 @@ def verify_evidence(root: Path = ROOT) -> list[str]:
     if status_path.is_file():
         status = parse_signature_status(read_text(status_path))
         state = status.get("status", "")
-        signatures = sorted(path for path in target.glob("*.sig") if path.stat().st_size > 0)
-        certificates = sorted(path for path in target.glob("*.crt") if path.stat().st_size > 0)
+        legacy_signatures = sorted(path for path in target.glob("*.sig") if path.stat().st_size > 0)
+        legacy_certificates = sorted(path for path in target.glob("*.crt") if path.stat().st_size > 0)
+        bundles = sorted(path for path in target.glob("*.sigstore.json") if path.stat().st_size > 0)
+        if legacy_signatures or legacy_certificates:
+            violations.append("sig/crt形式ではなくsigstore bundle形式を使ってください")
         if state == "signed":
-            if not signatures:
-                violations.append("signedなのに空でない.sigがありません")
-            if not certificates:
-                violations.append("signedなのに空でない.crtがありません")
+            if len(bundles) != 1:
+                violations.append("signedなのに空でない.sigstore.jsonが1件ではありません")
+            else:
+                try:
+                    bundle = json.loads(read_text(bundles[0]))
+                except json.JSONDecodeError:
+                    violations.append("sigstore bundleがJSONではありません")
+                else:
+                    if not isinstance(bundle, dict) or not str(bundle.get("mediaType", "")).startswith("application/vnd.dev.sigstore.bundle"):
+                        violations.append("sigstore bundleのmediaTypeがありません")
+                    verification_material = bundle.get("verificationMaterial") if isinstance(bundle, dict) else None
+                    if not isinstance(verification_material, dict) or not verification_material:
+                        violations.append("sigstore bundleに検証materialがありません")
+                    content = None
+                    if isinstance(bundle, dict):
+                        content = bundle.get("dsseEnvelope") or bundle.get("messageSignature")
+                    if not isinstance(content, dict) or not content:
+                        violations.append("sigstore bundleに署名contentがありません")
         elif state == "unsigned":
-            if signatures or certificates:
-                violations.append("unsignedなのにsig/crtが残っています")
+            if bundles:
+                violations.append("unsignedなのにsigstore bundleが残っています")
         else:
             violations.append(f"SIGNATURE_STATUS.txtのstatusが不正です: {state}")
     return violations
@@ -171,6 +189,24 @@ def selftest() -> int:
         evidence_jar.write_bytes(b"corrupt")
         expect_failed("evidence jar差し替えfixture", verify_evidence(root), "SHA-256が一致しません")
 
+        create_release_evidence.create_release_evidence(root, {})
+        sums.write_text(read_text(sums) + "malformed line\n", encoding="utf-8")
+        expect_failed("checksum形式不正fixture", verify_evidence(root), "1行形式")
+
+        create_release_evidence.create_release_evidence(root, {})
+        (target / "SIGNATURE_STATUS.txt").write_text("status=signed\nmethod=cosign-keyless-bundle\n", encoding="utf-8")
+        bundle = target / "understory-1.21.1-0.2.0.jar.sigstore.json"
+        bundle.write_text('{"mediaType":"application/vnd.dev.sigstore.bundle.v0.3+json","verificationMaterial":{"certificate":{"rawBytes":"AA"}},"messageSignature":{"signature":"AA"}}\n', encoding="utf-8")
+        if verify_evidence(root):
+            failures.append(f"signed bundle fixtureがpassしませんでした: {verify_evidence(root)}")
+        bundle.write_text("not json\n", encoding="utf-8")
+        expect_failed("sigstore bundle非JSON fixture", verify_evidence(root), "JSONではありません")
+        bundle.write_text("{}\n", encoding="utf-8")
+        expect_failed("sigstore bundle material欠落fixture", verify_evidence(root), "mediaType")
+        bundle.unlink()
+        (target / "legacy.sig").write_text("legacy\n", encoding="utf-8")
+        expect_failed("legacy sig fixture", verify_evidence(root), "bundle形式")
+
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         (root / "scripts").mkdir()
@@ -194,7 +230,7 @@ def selftest() -> int:
         for failure in failures:
             print(f"release evidence check selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("release evidence check selftest PASS: valid artifact passes; checksum mismatch/signature contradiction/replaced jar/static ignore fixtures fail")
+    print("release evidence check selftest PASS: unsigned and signed artifacts pass; checksum mismatch/malformed checksum/signature contradiction/bundle corruption/legacy sig/replaced jar/static ignore fixtures fail")
     return 0
 
 

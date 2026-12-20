@@ -2,8 +2,8 @@
 """公開jarのrelease evidenceを生成する。
 
 生成物はgit管理外の `mod/build/release-evidence/` へ出す。署名は任意であり、
-`UNDERSTORY_RELEASE_SIGN=1` かつcosignが使える場合だけ試行する。署名できない場合も
-未署名であることを明記したchecksum証跡を生成する。
+`UNDERSTORY_RELEASE_SIGN=1` かつcosignが使える場合だけ公式推奨のsigstore bundle形式で試行する。
+cosign未導入なら未署名であることを明記したchecksum証跡を生成し、署名実行に失敗した場合はerrorにする。
 """
 
 from __future__ import annotations
@@ -17,10 +17,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from release_evidence_common import (
-    EVIDENCE_ROOT,
     evidence_dir_for,
     find_built_jar,
-    parse_gradle_properties,
     sha256_file,
 )
 import release_evidence_common
@@ -38,33 +36,35 @@ def git_head(root: Path) -> str:
     return result.stdout.strip() or "unknown"
 
 
-def attempt_cosign(jar_path: Path, env: dict[str, str]) -> tuple[str, str, list[Path]]:
+def attempt_cosign(jar_path: Path, env: dict[str, str]) -> tuple[str, str, list[Path], str | None]:
     if env.get("UNDERSTORY_RELEASE_SIGN") != "1":
-        return "unsigned", "signing_not_requested", []
-    cosign = shutil.which("cosign")
+        return "unsigned", "signing_not_requested", [], None
+    cosign = shutil.which("cosign", path=env.get("PATH"))
     if cosign is None:
-        return "unsigned", "cosign_not_installed", []
+        return "unsigned", "cosign_not_installed", [], None
 
-    signature = jar_path.with_name(jar_path.name + ".sig")
-    certificate = jar_path.with_name(jar_path.name + ".crt")
+    bundle = jar_path.with_name(jar_path.name + ".sigstore.json")
     command = [
         cosign,
         "sign-blob",
         "--yes",
-        "--output-signature",
-        str(signature),
-        "--output-certificate",
-        str(certificate),
+        "--bundle",
+        str(bundle),
+        str(jar_path),
     ]
-    signer = "cosign-keyless"
-    command.append(str(jar_path))
-    result = subprocess.run(command, check=False, text=True, capture_output=True, timeout=180)
-    if result.returncode == 0 and signature.is_file() and signature.stat().st_size > 0:
-        return "signed", signer, [signature, certificate]
-    for generated in (signature, certificate):
-        if generated.exists():
-            generated.unlink()
-    return "unsigned", f"cosign_failed_exit_{result.returncode}", []
+    signer = "cosign-keyless-bundle"
+    try:
+        result = subprocess.run(command, check=False, text=True, capture_output=True, timeout=180)
+    except subprocess.TimeoutExpired:
+        if bundle.exists():
+            bundle.unlink()
+        return "unsigned", "cosign_timeout", [], "cosign署名が180秒以内に完了しませんでした"
+    if result.returncode == 0 and bundle.is_file() and bundle.stat().st_size > 0:
+        return "signed", signer, [bundle], None
+    if bundle.exists():
+        bundle.unlink()
+    reason = f"cosign_failed_exit_{result.returncode}"
+    return "unsigned", reason, [], f"cosign署名要求が失敗しました: {reason}"
 
 
 def write_release_evidence(
@@ -75,7 +75,6 @@ def write_release_evidence(
     signature_status: str,
     signature_reason: str,
 ) -> None:
-    jar_copy = target_dir / jar.name
     generated_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     commit = git_head(root)
     relative_dir = target_dir.relative_to(root).as_posix()
@@ -107,9 +106,9 @@ def write_release_evidence(
     signature_lines = (
         "- 署名: **あり**（方法: "
         + signature_reason
-        + "。sig/crtをjarと一緒に添付）"
+        + "。sigstore bundleをjarと一緒に添付）"
         if signature_status == "signed"
-        else "- 署名: **なし**（checksum証跡が正本。cosign keyless CIは将来の導入候補）"
+        else "- 署名: **なし**（checksum証跡が正本。cosign keyless bundle CIは将来の導入候補）"
     )
     (target_dir / "release-evidence.md").write_text(
         f"""# The Understory release evidence
@@ -122,7 +121,7 @@ def write_release_evidence(
 
 ## 公開操作での使い方
 
-1. このdirectory `{relative_dir}` のjarをGitHub Releases / Modrinth / CurseForgeへ同じものとして添付する
+1. このdirectory `{relative_dir}` のjarと `SHA256SUMS.txt` をGitHub Releases / Modrinth / CurseForgeへ同じものとして添付する。署名がある時は `.sigstore.json` も添付する
 2. 掲載後に各系統でダウンロードしたjarのSHA-256が `{digest}` と一致することを確認する
 3. 一致確認を公開実施票（`RP-`）へ記録する
 
@@ -163,8 +162,10 @@ def create_release_evidence(root: Path, env: dict[str, str] | None = None) -> tu
         violations.append("release evidenceへのjarコピーが元jarと一致しません")
         return None, violations
 
-    signature_status, signature_reason, _signature_files = attempt_cosign(jar_copy, env)
+    signature_status, signature_reason, _signature_files, signature_error = attempt_cosign(jar_copy, env)
     write_release_evidence(root, jar, target_dir, digest, signature_status, signature_reason)
+    if signature_error is not None:
+        violations.append(signature_error)
     return target_dir, violations
 
 
@@ -194,7 +195,7 @@ def selftest() -> int:
                 failures.append("署名未要求時にunsignedが記録されていません")
             stale = target / "stale.txt"
             stale.write_text("stale", encoding="utf-8")
-            target2, violations2 = create_release_evidence(root, {"UNDERSTORY_RELEASE_SIGN": "1"})
+            target2, violations2 = create_release_evidence(root, {"UNDERSTORY_RELEASE_SIGN": "1", "PATH": str(root / "no-bin")})
             if violations2 or target2 is None:
                 failures.append(f"cosignなし署名要求fixtureが生成できません: {violations2}")
             elif stale.exists():
@@ -206,11 +207,24 @@ def selftest() -> int:
         _target, violations = create_release_evidence(root, {})
         if not any("1件ではありません" in violation for violation in violations):
             failures.append(f"複数jar fixtureがfailしませんでした: {violations}")
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        create_fixture_root(root)
+        bin_dir = root / "bin"
+        bin_dir.mkdir()
+        cosign = bin_dir / "cosign"
+        cosign.write_text("#!/bin/sh\nexit 7\n", encoding="utf-8")
+        cosign.chmod(0o755)
+        target, violations = create_release_evidence(root, {"UNDERSTORY_RELEASE_SIGN": "1", "PATH": str(bin_dir)})
+        if not any("cosign署名要求が失敗しました" in violation for violation in violations):
+            failures.append(f"cosign失敗fixtureがfailしませんでした: {violations}")
+        if target is not None and "status=unsigned" not in (target / "SIGNATURE_STATUS.txt").read_text(encoding="utf-8"):
+            failures.append("cosign失敗時にunsigned statusが残っていません")
     if failures:
         for failure in failures:
             print(f"release evidence create selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("release evidence create selftest PASS: unsigned generation, regeneration cleanup, missing-cosign fallback, multi-jar failure are verified")
+    print("release evidence create selftest PASS: unsigned generation, regeneration cleanup, missing-cosign fallback, failing-cosign error, multi-jar failure are verified")
     return 0
 
 

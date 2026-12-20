@@ -31,6 +31,29 @@
 
 指摘: fast gateで生成物の内容を要求すると、未build環境でstatic gateが常に落ちる。fast gateはscript/docs/gitignore/tracked混入の静的検査に留め、生成物の実在とhash一致はstandard gateで確認する。
 
+### 第4回（実装レビュー）
+
+指摘: cosign署名をsig/crt前提で実装しかけたが、Sigstore公式docsでは `cosign sign-blob <file> --bundle bundle.sigstore.json` のsigstore bundleが推奨形式だった。公式docsに合わせて `.sigstore.json` へ変更し、legacy sig/crtが混ざる場合はlintでfailするようにした。参照: https://docs.sigstore.dev/cosign/signing/signing_with_blobs/
+
+指摘: 署名失敗をunsigned生成の成功として返すと、利用者が署名できたと誤認する。cosign未導入だけは明示的なunsigned fallbackとし、cosign実行失敗・timeoutはerrorにした。
+
+指摘: SHA256SUMSを寛容なparseで見ると、余計な行や形式不正を通す。1行だけ・`sha256  jar名`の厳密形式へ固定し、形式不正fixtureを追加した。
+
+### 第5回（実装レビュー）
+
+指摘: sigstore bundleの存在だけを見ると空JSONや検証materialのない偽物を通す。`mediaType`・`verificationMaterial`・署名contentの最低形を確認し、signed fixtureでは実際にpassすることを確認した。
+
+指摘: `release-evidence.md` がjarだけを添付対象に書き、`SHA256SUMS.txt` と署名bundleの公開用途が曖昧だった。jarとchecksumを添付し、署名がある時はbundleも添付する手順へ修正した。
+
 ## 最終確認
 
-実装後に記録する。
+- `python3 scripts/create_release_evidence.py selftest` PASS
+- `python3 scripts/check_release_evidence.py selftest` PASS
+- `python3 scripts/check_release_evidence.py check` PASS
+- 実jarに対する `python3 scripts/create_release_evidence.py` / `python3 scripts/check_release_evidence.py verify` PASS
+- fast gate PASS（2026-12-20、初回実装後）
+- standard gate・最終fast gateはPR前の最終状態で再実行する
+
+## review checklist反映
+
+- D247 外部security toolの形式/失敗の曖昧化を追加した。
