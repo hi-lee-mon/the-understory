@@ -1416,11 +1416,11 @@ Issue #7 の完了条件は「docs/42_risk_register.md 作成」。Issue 熟考�
 - **深刻度**：S3（工数 S3——主線実装の停滞は週級の遅延になりうるが並行工程は残る・面白さ S2——既存部分の品質は落ちないが、完成密度が増えない）
 - **発生確率**：P2——2026-12-20時点でx-high TODO 14件がすべて`XHIGH_DESIGN_STATUS: INCOMPLETE`
 - **現在スコア**：6（黄帯）
-- **早期警戒指標（発火トリガー）**：① x-high TODO完了が7日以上0件 ② INCOMPLETE10件以上の状態が7日間改善しない ③ main側の新規作業が工程改善・closeout・技術lintだけへ偏り、Chapter/S2本体Issueへ2週間進入できない ④ x-high設計完了後にmain側の実装再開手順が分からない。観測源＝`work/todo/xhigh_design_delegation.md`・`work/todo/xhigh_*.md`・open Issue・週次点検。
+- **早期警戒指標（発火トリガー）**：① x-high TODO完了が7日以上0件 ② INCOMPLETE10件以上の状態が7日間改善しない ③ main側の新規作業が工程改善・closeout・技術lintだけへ偏り、Chapter/S2本体Issueへ2週間進入できない ④ x-high設計完了後にmain側の実装再開手順が分からない。観測源＝`work/todo/xhigh_design_delegation.md`・`work/todo/xhigh_queue.md`・`work/todo/xhigh_*.md`・Issue #493・open Issue・週次点検。
 - **緩和設計**：予防＝x-high TODOを自己完結にし、ユーザーがローカルx-highへパスを渡すだけで再開できる形を維持する。main側は設計ゲートに触れない範囲で、技術債務・検証・公開前準備・小さなbugfixを進める。発火時＝未完了TODOを優先順位付けし、1件ずつx-highへ投入する順番をユーザーへ提示する。実施主体＝ユーザー（x-high起動）＋main側作業者（棚卸しと再開準備）。
 - **発生時対処**：主線の滞留が確定したら、INCOMPLETE TODOを「Chapter量産に必要」「公開前に必要」「後送り可能」へ分け、mainで実施できる非依存作業だけを続ける。設計をmain側で代行してゲートを迂回しない。記録先＝本行＋`work/todo/xhigh_design_delegation.md`＋該当TODO。
 - **残存リスク**：S2×P2＝4（緑帯）——自己完結TODOと停止ゲートで再開コストは下げられるが、x-high処理能力そのものはmain側で制御できない
-- **状態**：watching
+- **状態**：watching。Issue #493でqueue/promptと網羅lintを追加
 - **接続先**：`work/todo/xhigh_design_delegation.md`・HG-0202・Issue #7・各x-high設計TODO
 - **出典**：2026-12-20 週次点検（docs/42 §3.1 P6——新規行候補）
 
