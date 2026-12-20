@@ -10,7 +10,7 @@
   "summary": "作業台系menuを開いたまま死亡したときtransient入力slotの品が喪失計算をすり抜ける問題を、drain拡張とmayPlace規則で修正する",
   "priority": 3,
   "issues": [544],
-  "prs": [],
+  "prs": [545],
   "refs": [
     "mod/src/main/java/com/understory/death/DeathRespawnService.java",
     "mod/src/main/java/com/understory/verify/Vs04DeathRespawnVerification.java",

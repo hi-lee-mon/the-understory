@@ -39,8 +39,11 @@ negative確認：`DeathRespawnService` をmain版へ戻すと新fixture 3件がf
 - `scripts/gradle-run.sh compileJava` PASS
 - targeted回帰: VS-04 `pass=19 fail=0`（新fixture3件含む）、VS-28 `pass=69 fail=0`、VS-31 `pass=48 fail=0`
 - negative確認: main版serviceでは pass=16 fail=3
-- 全件通常回帰・再起動回帰: 実行中（結果はPR本文へ記載）
-- fast/standard gate: 実施後にPR本文へ記載
+- JUnit 48件PASS
+- 全件通常回帰: 50件ALL PASS aggregate pass=2351 fail=0（`/tmp/vs_all_544.log`）
+- 全件再起動回帰: 11件ALL PASS first pass=378 fail=0・restart/verify pass=340 fail=0（`/tmp/vs_restart_544.log`）
+- fast gate PASS（`/tmp/gate544_fast2.log`）
+- standard gate PASS（`/tmp/gate544_std.log`）
 
 ## 全件回帰の判断
 
@@ -52,4 +55,4 @@ negative確認：`DeathRespawnService` をmain版へ戻すと新fixture 3件がf
 
 ## PR
 
-- 作成後に記載
+- PR #545
