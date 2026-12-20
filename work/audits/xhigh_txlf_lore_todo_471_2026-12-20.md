@@ -53,6 +53,7 @@ x-high design todo check passed: 13 todo(s)
 
 - 完了条件を「初回実文がdocs/52へ着地しているか、一字一句まで確定した最終文案が実装Issueへ入っている」ことへ強化した。
 - 「実文を書く」だけのIssueは設計未完了と明記した。
+- この指摘型をreview checklist D253へ登録した。
 
 ### 検証
 
@@ -70,6 +71,7 @@ x-high design todo selftest passed
 canon traceability lint passed: canon=104 lore=43/42 placements=56/56
 content definitions check passed: 6 chapters, 5 preview definitions
 content definitions selftest passed: 51 bad examples failed as expected
+review checklist sync check passed
 ```
 
 ## 結論
