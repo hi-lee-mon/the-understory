@@ -3,7 +3,7 @@
   "id": "HG-0353",
   "title": "TX-VIL後続住人のx-high TODO",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-20",
@@ -72,7 +72,8 @@
 
 ## 次の行動
 
-- packaging進行中。Issue #465のPR #466のCI・マージ・closeoutまで行う。
+- 完了済み。参照のみ。x-highへは `work/todo/xhigh_villager_aftermath_spawn_354.md` を渡す。
+- main/通常エージェントは別のx-high非依存backlogを進める。
 - x-highへは `work/todo/xhigh_villager_aftermath_spawn_354.md` を渡す。
 
 ## 要点
