@@ -37,6 +37,8 @@ rendererだけで実体を拡大し、server側hitboxをtype既定へ残す型�
 - VS-32 最終 `pass=42 fail=0`（`/tmp/vs32_corehit_final2.log`）
 - VS-16 `pass=36 fail=0`
 - VS-28 `pass=69 fail=0`
+- fast gate PASS（`/tmp/gate_fast_corehit.log`）
+- standard gate PASS（`/tmp/gate_standard_corehit_final.log`）
 
 ## 全件回帰の判断
 

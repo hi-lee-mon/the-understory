@@ -42,6 +42,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0369](work/handoff/nodes/HG-0369-moonlit-core-hitbox.md) 小島の核だけrenderer倍率と同じentity hitboxへ揃え、clientも同期済み表示品componentから追随する（Issue #503、PR #504）
 - [HG-0368](work/handoff/nodes/HG-0368-carry-visual-polish.md) 名付けの台を低い祭壇の独自model/当たり/選択形へし、携行品4種を形で分かれる専用textureへした（Issue #501、PR #502）
 - [HG-0367](work/handoff/nodes/HG-0367-xhigh-branch-freshness.md) 継続ブランチ指定TODOでは設計前にそのブランチへmainを取り込む手順をqueueとlintへ固定した（Issue #499、PR #500）
 - [HG-0366](work/handoff/nodes/HG-0366-review-context-process-scope.md) work/todo・work/audits・work/design・docs/42をprocess-handoff reviewへ届く境界へ揃えた（Issue #497、PR #498）
@@ -51,7 +52,6 @@
 - [HG-0362](work/handoff/nodes/HG-0362-pr-review-evidence.md) standard変更PRで独立/実装レビュー記録またはユーザー承認豁免をCIが確認し、空のmarkerでは通さないようにした（Issue #489、PR #490）
 - [HG-0361](work/handoff/nodes/HG-0361-weekly-risk-review.md) 週次点検でR-30/R-31/R-54の発火、R-03/R-07/R-23の確率低下、R-10 close、R-65追加を記録した（Issue #7、PR #488）
 - [HG-0360](work/handoff/nodes/HG-0360-death-transient-loss.md) 画面を開いたまま国で死んでも、カーソルと2x2クラフト入力が同じ死亡喪失計算へ乗るようにした（Issue #486、PR #487）
-- [HG-0359](work/handoff/nodes/HG-0359-portable-container-ui-capacity.md) 携行品の容量表示・部分収納・vanilla bundle互換を、共有計上規則で一致させた（Issue #138、PR #485）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
