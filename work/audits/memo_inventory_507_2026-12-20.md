@@ -31,7 +31,10 @@ shader ONの所有者を「章統合プレイテスト」とだけ書くと、�
 
 - built jar確認: `com/understory/verify/` entries 0件、検証専用content 0件
 - `grep -c '^- \[未対応\]' work/scrum/improvement_memos.md` = 0
-- fast gate / standard gateの最終証跡はPR本文へ記録する
+- handoff graph generate/check/selftest PASS（103 nodes, 0 warnings）
+- `python3 scripts/review_context.py --git-base origin/main` PASS。coreとprocess-handoffの対象項目を確認した
+- fast gate PASS（`/tmp/gate_fast_memo507.log`）
+- standard gate PASS（`/tmp/gate_standard_memo507.log`。asset再生成一致・build・公開package artifact・公開build gate・本番smoke・built jar smoke・startup smoke・VS-37再起動・OSV auditまでPASS）
 
 ## 全件回帰の判断
 
