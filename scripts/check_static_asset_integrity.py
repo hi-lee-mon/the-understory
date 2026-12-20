@@ -1,0 +1,527 @@
+#!/usr/bin/env python3
+"""生成対象外assetの来歴coverageと参照整合を検査する。"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST = ROOT / "work/assets/static_asset_manifest.json"
+ASSET_ROOT_REL = "mod/src/main/resources/assets"
+GENERATED_MANIFEST_REL = "work/assets/generated_asset_manifest.json"
+TOP_LEVEL_KEYS = {"schema_version", "asset_root", "generated_manifest", "entries"}
+BASE_ENTRY_KEYS = {"id", "classification", "kind", "license", "provenance", "author", "rights_note", "files"}
+ENTRY_KEYS = BASE_ENTRY_KEYS | {"license_file", "notice_file", "sha256"}
+CLASSIFICATIONS = {"project-authored", "third-party-bundled"}
+KINDS = {"resource-json", "texture", "font-bundle"}
+PROJECT_LICENSE = "project-original-authored"
+PROJECT_AUTHOR = "the-understory-project"
+RESOURCE_PATH_RE = re.compile(r"^[a-z0-9_./-]+$")
+SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+HEX_DIGEST_LENGTH = 64
+
+
+def valid_asset_relative_path(path: str) -> bool:
+    parts = path.split("/")
+    if path.startswith("/") or "\\" in path or any(part in {"", ".", ".."} for part in parts):
+        return False
+    return RESOURCE_PATH_RE.fullmatch(path) is not None
+
+
+def validate_hash_file(repo_root: Path, asset_root: str, path: str, expected: str) -> str | None:
+    file_path = repo_root / asset_root / path
+    if not file_path.is_file():
+        return f"sha256対象fileがありません: {path}"
+    actual = hashlib.sha256(file_path.read_bytes()).hexdigest()
+    if actual != expected:
+        return f"sha256が一致しません: {path}"
+    return None
+
+
+def validate_manifest_data(data: object, repo_root: Path = ROOT) -> list[str]:
+    violations: list[str] = []
+    if not isinstance(data, dict):
+        return ["manifest top-levelはobjectである必要があります"]
+    extra_top_level = set(data) - TOP_LEVEL_KEYS
+    if extra_top_level:
+        violations.append(f"manifest top-levelに未知keyがあります: {sorted(extra_top_level)}")
+    if data.get("schema_version") != 1:
+        violations.append("schema_versionは1である必要があります")
+    if data.get("asset_root") != ASSET_ROOT_REL:
+        violations.append(f"asset_rootは{ASSET_ROOT_REL}である必要があります")
+    if data.get("generated_manifest") != GENERATED_MANIFEST_REL:
+        violations.append(f"generated_manifestは{GENERATED_MANIFEST_REL}である必要があります")
+    entries = data.get("entries")
+    if not isinstance(entries, list) or not entries:
+        violations.append("entriesは1件以上のlistである必要があります")
+        return violations
+
+    seen_ids: set[str] = set()
+    seen_files: dict[str, str] = {}
+    asset_root = str(data.get("asset_root", ASSET_ROOT_REL))
+    for index, entry in enumerate(entries):
+        label = f"entries[{index}]"
+        if not isinstance(entry, dict):
+            violations.append(f"{label}はobjectである必要があります")
+            continue
+        missing = BASE_ENTRY_KEYS - set(entry)
+        extra = set(entry) - ENTRY_KEYS
+        if missing:
+            violations.append(f"{label}に必須keyがありません: {sorted(missing)}")
+        if extra:
+            violations.append(f"{label}に未知keyがあります: {sorted(extra)}")
+        entry_id = entry.get("id")
+        if not isinstance(entry_id, str) or not entry_id:
+            violations.append(f"{label}.idは空でない文字列である必要があります")
+            entry_id = label
+        elif entry_id in seen_ids:
+            violations.append(f"{entry_id}: idが重複しています")
+        else:
+            seen_ids.add(entry_id)
+
+        classification = entry.get("classification")
+        if classification not in CLASSIFICATIONS:
+            violations.append(f"{entry_id}: classificationが不正です: {classification}")
+        kind = entry.get("kind")
+        if kind not in KINDS:
+            violations.append(f"{entry_id}: kindが不正です: {kind}")
+        for key in ("license", "provenance", "author", "rights_note"):
+            if not isinstance(entry.get(key), str) or not entry.get(key):
+                violations.append(f"{entry_id}.{key}は空でない文字列である必要があります")
+
+        if classification == "project-authored":
+            if entry.get("license") != PROJECT_LICENSE:
+                violations.append(f"{entry_id}: project-authoredのlicenseは{PROJECT_LICENSE}である必要があります")
+            if entry.get("author") != PROJECT_AUTHOR:
+                violations.append(f"{entry_id}: project-authoredのauthorは{PROJECT_AUTHOR}である必要があります")
+            if "license_file" in entry or "notice_file" in entry:
+                violations.append(f"{entry_id}: project-authoredにlicense_file/notice_fileを書けません")
+        elif classification == "third-party-bundled":
+            if entry.get("license") == PROJECT_LICENSE or entry.get("author") == PROJECT_AUTHOR:
+                violations.append(f"{entry_id}: third-party-bundledにproject-authoredのlicense/authorを書けません")
+            if "license_file" not in entry or "notice_file" not in entry:
+                violations.append(f"{entry_id}: third-party-bundledにはlicense_fileとnotice_fileが必要です")
+
+        files = entry.get("files")
+        if not isinstance(files, list) or not files:
+            violations.append(f"{entry_id}.filesは1件以上のlistである必要があります")
+            continue
+        if files != sorted(files):
+            violations.append(f"{entry_id}.filesはsort済みである必要があります")
+        local_seen: set[str] = set()
+        for path in files:
+            if not isinstance(path, str) or not path:
+                violations.append(f"{entry_id}.filesに空でない文字列以外があります")
+                continue
+            if not valid_asset_relative_path(path):
+                violations.append(f"{entry_id}.filesのpathが不正です: {path}")
+                continue
+            if path in local_seen:
+                violations.append(f"{entry_id}.files内で重複しています: {path}")
+            local_seen.add(path)
+            owner = seen_files.get(path)
+            if owner is not None:
+                violations.append(f"{path}: {owner}と{entry_id}で重複登録されています")
+            else:
+                seen_files[path] = str(entry_id)
+            if kind == "resource-json" and not path.endswith(".json"):
+                violations.append(f"{entry_id}: resource-jsonにJSON以外があります: {path}")
+            if kind == "texture" and not path.endswith(".png"):
+                violations.append(f"{entry_id}: textureにPNG以外があります: {path}")
+            if kind == "font-bundle" and not (path.endswith(".ttf") or path.endswith(".txt")):
+                violations.append(f"{entry_id}: font-bundleにttf/txt以外があります: {path}")
+            if not (repo_root / asset_root / path).is_file():
+                violations.append(f"{entry_id}: manifest登録assetがありません: {path}")
+
+        license_file = entry.get("license_file")
+        if license_file is not None:
+            if not isinstance(license_file, str) or license_file not in files or not license_file.endswith(".txt"):
+                violations.append(f"{entry_id}.license_fileはfiles内のtxtである必要があります")
+        notice_file = entry.get("notice_file")
+        if notice_file is not None:
+            if not isinstance(notice_file, str) or not notice_file or notice_file.startswith("/") or ".." in notice_file.split("/"):
+                violations.append(f"{entry_id}.notice_fileのpathが不正です")
+            elif not (repo_root / notice_file).is_file():
+                violations.append(f"{entry_id}.notice_fileがありません: {notice_file}")
+
+        hashes = entry.get("sha256")
+        if kind == "resource-json":
+            if hashes is not None:
+                violations.append(f"{entry_id}: resource-jsonにsha256を書けません")
+        else:
+            if not isinstance(hashes, dict):
+                violations.append(f"{entry_id}: binary entryにはsha256 objectが必要です")
+            else:
+                if set(hashes) != set(files):
+                    violations.append(f"{entry_id}: sha256 keyがfilesと一致しません")
+                for path, expected in hashes.items():
+                    if not isinstance(expected, str) or SHA256_RE.fullmatch(expected) is None:
+                        violations.append(f"{entry_id}: sha256が64桁hexではありません: {path}")
+                    elif len(expected) == HEX_DIGEST_LENGTH:
+                        mismatch = validate_hash_file(repo_root, asset_root, path, expected)
+                        if mismatch:
+                            violations.append(f"{entry_id}: {mismatch}")
+        if kind == "font-bundle":
+            if not any(path.endswith(".ttf") for path in files):
+                violations.append(f"{entry_id}: font-bundleにttfがありません")
+            txt_files = [path for path in files if path.endswith(".txt")]
+            if len(txt_files) != 1:
+                violations.append(f"{entry_id}: font-bundleのlicense txtは1件である必要があります")
+    return violations
+
+
+def load_manifest(manifest_path: Path = MANIFEST, repo_root: Path = ROOT) -> tuple[dict, list[str]]:
+    try:
+        data = json.loads(manifest_path.read_text())
+    except (OSError, json.JSONDecodeError) as exc:
+        return {}, [f"static asset manifestを読めません: {exc}"]
+    return data, validate_manifest_data(data, repo_root)
+
+
+def static_files(data: dict) -> dict[str, str]:
+    result: dict[str, str] = {}
+    for entry in data.get("entries", []):
+        for path in entry.get("files", []):
+            result[path] = str(entry.get("id"))
+    return result
+
+
+def generated_asset_paths(data: dict, repo_root: Path = ROOT) -> tuple[set[str], list[str]]:
+    generated_manifest = repo_root / str(data.get("generated_manifest", GENERATED_MANIFEST_REL))
+    try:
+        generated_data = json.loads(generated_manifest.read_text())
+    except (OSError, json.JSONDecodeError) as exc:
+        return set(), [f"generated asset manifestを読めません: {exc}"]
+    entries = generated_data.get("entries")
+    if not isinstance(entries, list):
+        return set(), ["generated asset manifestのentriesがlistではありません"]
+    generated_root = generated_data.get("asset_root")
+    static_root = data.get("asset_root")
+    try:
+        prefix = str(Path(str(generated_root)).relative_to(Path(str(static_root))))
+    except ValueError:
+        return set(), [f"generated asset_rootがstatic asset_root配下ではありません: {generated_root}"]
+    outputs: set[str] = set()
+    violations: list[str] = []
+    for entry in entries:
+        if not isinstance(entry, dict) or not isinstance(entry.get("outputs"), list):
+            violations.append("generated asset manifestのentry outputsが不正です")
+            continue
+        for output in entry["outputs"]:
+            if not isinstance(output, str) or not valid_asset_relative_path(output):
+                violations.append(f"generated asset manifestのoutput pathが不正です: {output}")
+                continue
+            outputs.add(f"{prefix}/{output}")
+    return outputs, violations
+
+
+def validate_coverage(data: dict, repo_root: Path = ROOT) -> tuple[list[str], int, int, int]:
+    violations: list[str] = []
+    asset_root = repo_root / str(data.get("asset_root", ASSET_ROOT_REL))
+    static = static_files(data)
+    generated, generated_violations = generated_asset_paths(data, repo_root)
+    violations.extend(generated_violations)
+    overlap = sorted(set(static) & generated)
+    if overlap:
+        violations.append(f"generated/staticでasset登録が重複しています: {overlap}")
+    all_files = {
+        str(path.relative_to(asset_root))
+        for path in asset_root.rglob("*")
+        if path.is_file()
+    }
+    uncovered = sorted(all_files - generated - set(static))
+    if uncovered:
+        violations.append(f"asset provenance coverageがありません: {uncovered}")
+    return violations, len(all_files), len(generated), len(static)
+
+
+def validate_json_assets(data: dict, repo_root: Path = ROOT) -> list[str]:
+    violations: list[str] = []
+    asset_root = repo_root / str(data.get("asset_root", ASSET_ROOT_REL))
+    for path in sorted(asset_root.rglob("*.json")):
+        rel = path.relative_to(asset_root)
+        try:
+            json.loads(path.read_text())
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            violations.append(f"asset JSONをparseできません: {rel}: {exc}")
+    return violations
+
+
+def split_resource_location(value: object) -> tuple[str, str] | None:
+    if not isinstance(value, str) or not value:
+        return None
+    if ":" in value:
+        namespace, path = value.split(":", 1)
+    else:
+        namespace, path = "minecraft", value
+    if not namespace or not path or RESOURCE_PATH_RE.fullmatch(namespace) is None or RESOURCE_PATH_RE.fullmatch(path) is None:
+        return None
+    if path.startswith("/") or path.endswith("/") or "//" in path or ".." in path.split("/"):
+        return None
+    return namespace, path
+
+
+def namespace_file(asset_root: Path, namespace: str, kind: str, path: str, suffix: str = "") -> Path:
+    return asset_root / namespace / kind / f"{path}{suffix}"
+
+
+def walk_model_refs(value: object):
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if key == "model" and isinstance(child, str):
+                yield child
+            yield from walk_model_refs(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from walk_model_refs(child)
+
+
+def validate_model_reference(asset_root: Path, source: Path, reference: str) -> list[str]:
+    parsed = split_resource_location(reference)
+    if parsed is None:
+        return [f"{source}: model参照が不正です: {reference}"]
+    namespace, path = parsed
+    if namespace == "understory" and not namespace_file(asset_root, namespace, "models", path, ".json").is_file():
+        return [f"{source}: model参照がありません: {reference}"]
+    return []
+
+
+def validate_texture_reference(asset_root: Path, source: Path, reference: str) -> list[str]:
+    parsed = split_resource_location(reference)
+    if parsed is None:
+        return [f"{source}: texture参照が不正です: {reference}"]
+    namespace, path = parsed
+    if namespace == "understory" and not namespace_file(asset_root, namespace, "textures", path, ".png").is_file():
+        return [f"{source}: texture参照がありません: {reference}"]
+    return []
+
+
+def resolve_texture_value(textures: dict, raw: object) -> str | None:
+    current = raw
+    seen: set[str] = set()
+    while isinstance(current, str) and current.startswith("#"):
+        key = current[1:]
+        if key in seen or key not in textures:
+            return None
+        seen.add(key)
+        current = textures.get(key)
+    return current if isinstance(current, str) else None
+
+
+def validate_reference_integrity(data: dict, repo_root: Path = ROOT) -> list[str]:
+    violations: list[str] = []
+    asset_root = repo_root / str(data.get("asset_root", ASSET_ROOT_REL))
+
+    for source in sorted(asset_root.glob("understory/blockstates/*.json")):
+        rel = source.relative_to(asset_root)
+        try:
+            blockstate = json.loads(source.read_text())
+        except (OSError, json.JSONDecodeError):
+            continue
+        for reference in walk_model_refs(blockstate):
+            violations.extend(validate_model_reference(asset_root, rel, reference))
+
+    for source in sorted(asset_root.glob("understory/models/**/*.json")):
+        rel = source.relative_to(asset_root)
+        try:
+            model = json.loads(source.read_text())
+        except (OSError, json.JSONDecodeError):
+            continue
+        parent = model.get("parent")
+        if parent is not None:
+            violations.extend(validate_model_reference(asset_root, rel, parent))
+        textures = model.get("textures", {})
+        if isinstance(textures, dict):
+            for key, raw in sorted(textures.items()):
+                reference = resolve_texture_value(textures, raw)
+                if reference is not None and not reference.startswith("#"):
+                    violations.extend(validate_texture_reference(asset_root, rel, reference))
+
+    for source in sorted(asset_root.glob("*/font/*.json")):
+        rel = source.relative_to(asset_root)
+        try:
+            font = json.loads(source.read_text())
+        except (OSError, json.JSONDecodeError):
+            continue
+        providers = font.get("providers", [])
+        if not isinstance(providers, list):
+            violations.append(f"{rel}: font providersがlistではありません")
+            continue
+        for provider in providers:
+            if not isinstance(provider, dict):
+                violations.append(f"{rel}: font providerがobjectではありません")
+                continue
+            reference = provider.get("id") if provider.get("type") == "reference" else None
+            if reference is not None:
+                parsed = split_resource_location(reference)
+                if parsed is None:
+                    violations.append(f"{rel}: font referenceが不正です: {reference}")
+                else:
+                    namespace, path = parsed
+                    if namespace == "understory" and not namespace_file(asset_root, namespace, "font", path, ".json").is_file():
+                        violations.append(f"{rel}: font referenceがありません: {reference}")
+            font_file = provider.get("file")
+            if font_file is not None:
+                parsed = split_resource_location(font_file)
+                if parsed is None:
+                    violations.append(f"{rel}: font file参照が不正です: {font_file}")
+                else:
+                    namespace, path = parsed
+                    if namespace == "understory" and not namespace_file(asset_root, namespace, "font", path).is_file():
+                        violations.append(f"{rel}: font fileがありません: {font_file}")
+    return violations
+
+
+def run_check(manifest_path: Path = MANIFEST, repo_root: Path = ROOT) -> int:
+    data, violations = load_manifest(manifest_path, repo_root)
+    total = generated_count = static_count = 0
+    if data:
+        coverage_violations, total, generated_count, static_count = validate_coverage(data, repo_root)
+        violations.extend(coverage_violations)
+        violations.extend(validate_json_assets(data, repo_root))
+        violations.extend(validate_reference_integrity(data, repo_root))
+    if violations:
+        for violation in violations:
+            print(f"static asset integrity FAIL: {violation}", file=sys.stderr)
+        return 1
+    print(f"static asset integrity PASS: assets={total} generated={generated_count} static={static_count} uncovered=0")
+    return 0
+
+
+def write_json(path: Path, data: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+
+
+def selftest() -> int:
+    failures: list[str] = []
+    with tempfile.TemporaryDirectory(prefix="static-asset-fixture-") as temp:
+        repo = Path(temp)
+        asset_root = repo / ASSET_ROOT_REL
+        texture = asset_root / "understory/textures/block/test.png"
+        blockstate = asset_root / "understory/blockstates/test.json"
+        model = asset_root / "understory/models/block/test.json"
+        texture.parent.mkdir(parents=True)
+        blockstate.parent.mkdir(parents=True)
+        model.parent.mkdir(parents=True)
+        texture.write_bytes(b"png fixture")
+        blockstate.write_text(json.dumps({"variants": {"": {"model": "understory:block/test"}}}))
+        model.write_text(json.dumps({"parent": "minecraft:block/cube_all", "textures": {"all": "understory:block/test"}}))
+        write_json(repo / GENERATED_MANIFEST_REL, {"schema_version": 1, "asset_root": "mod/src/main/resources/assets/understory", "entries": []})
+        texture_hash = hashlib.sha256(texture.read_bytes()).hexdigest()
+        valid = {
+            "schema_version": 1,
+            "asset_root": ASSET_ROOT_REL,
+            "generated_manifest": GENERATED_MANIFEST_REL,
+            "entries": [
+                {
+                    "id": "fixture-json",
+                    "classification": "project-authored",
+                    "kind": "resource-json",
+                    "license": PROJECT_LICENSE,
+                    "provenance": "fixture",
+                    "author": PROJECT_AUTHOR,
+                    "rights_note": "fixture",
+                    "files": [
+                        "understory/blockstates/test.json",
+                        "understory/models/block/test.json",
+                    ],
+                },
+                {
+                    "id": "fixture-texture",
+                    "classification": "project-authored",
+                    "kind": "texture",
+                    "license": PROJECT_LICENSE,
+                    "provenance": "fixture",
+                    "author": PROJECT_AUTHOR,
+                    "rights_note": "fixture",
+                    "files": ["understory/textures/block/test.png"],
+                    "sha256": {"understory/textures/block/test.png": texture_hash},
+                },
+            ],
+        }
+        if validate_manifest_data(valid, repo):
+            failures.append("valid manifest fixtureがrejectされました")
+        coverage_violations, total, generated, static = validate_coverage(valid, repo)
+        if coverage_violations or (total, generated, static) != (3, 0, 3):
+            failures.append(f"valid coverage fixtureが不正です: {coverage_violations} {(total, generated, static)}")
+        reference_violations = validate_reference_integrity(valid, repo)
+        if reference_violations:
+            failures.append(f"valid reference fixtureがrejectされました: {reference_violations}")
+
+        uncovered = json.loads(json.dumps(valid))
+        uncovered["entries"] = uncovered["entries"][:1]
+        coverage_violations, _, _, _ = validate_coverage(uncovered, repo)
+        if not any("coverageがありません" in row for row in coverage_violations):
+            failures.append("未coverage assetを検出できません")
+
+        overlap = json.loads(json.dumps(valid))
+        write_json(repo / GENERATED_MANIFEST_REL, {
+            "schema_version": 1,
+            "asset_root": "mod/src/main/resources/assets/understory",
+            "entries": [{"outputs": ["textures/block/test.png"]}],
+        })
+        coverage_violations, _, _, _ = validate_coverage(overlap, repo)
+        if not any("重複" in row for row in coverage_violations):
+            failures.append("generated/static重複を検出できません")
+        write_json(repo / GENERATED_MANIFEST_REL, {"schema_version": 1, "asset_root": "mod/src/main/resources/assets/understory", "entries": []})
+
+        bad_hash = json.loads(json.dumps(valid))
+        bad_hash["entries"][1]["sha256"]["understory/textures/block/test.png"] = "0" * 64
+        if not any("sha256が一致しません" in row for row in validate_manifest_data(bad_hash, repo)):
+            failures.append("sha256不一致を検出できません")
+
+        duplicate = json.loads(json.dumps(valid))
+        duplicate["entries"].append(dict(duplicate["entries"][1], id="fixture-texture-copy"))
+        if not any("重複登録" in row for row in validate_manifest_data(duplicate, repo)):
+            failures.append("static entry間の重複を検出できません")
+
+        original_blockstate = blockstate.read_text()
+        blockstate.write_text(json.dumps({"variants": {"": {"model": "understory:block/missing"}}}))
+        if not any("model参照がありません" in row for row in validate_reference_integrity(valid, repo)):
+            failures.append("欠損model参照を検出できません")
+        blockstate.write_text(original_blockstate)
+
+        original_model = model.read_text()
+        model.write_text("{bad json")
+        if not any("parseできません" in row for row in validate_json_assets(valid, repo)):
+            failures.append("不正JSONを検出できません")
+        model.write_text(original_model)
+
+        third_party = json.loads(json.dumps(valid))
+        third_party["entries"].append({
+            "id": "fixture-font",
+            "classification": "third-party-bundled",
+            "kind": "font-bundle",
+            "license": "OFL-1.1",
+            "provenance": "fixture",
+            "author": "fixture-author",
+            "rights_note": "fixture",
+            "files": ["understory/textures/block/test.png"],
+        })
+        if not any("license_fileとnotice_fileが必要" in row for row in validate_manifest_data(third_party, repo)):
+            failures.append("third-party license接続不足を検出できません")
+
+    if failures:
+        for failure in failures:
+            print(f"selftest FAIL: {failure}", file=sys.stderr)
+        return 1
+    print("static asset integrity selftest PASS")
+    return 0
+
+
+def main() -> int:
+    if len(sys.argv) != 2 or sys.argv[1] not in {"check", "selftest"}:
+        print("usage: check_static_asset_integrity.py check|selftest", file=sys.stderr)
+        return 2
+    if sys.argv[1] == "selftest":
+        return selftest()
+    return run_check()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
