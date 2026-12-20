@@ -43,6 +43,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0347](work/handoff/nodes/HG-0347-stagnation-redelivery-xhigh-design-todo.md) Issue #350の届かなかった物が淀みの窪地へ戻る一般規則をx-highへ渡す自己完結TODOを整備する（Issue #350/#451、PR #452）
 - [HG-0346](work/handoff/nodes/HG-0346-loot-chest-xhigh-design-todo.md) Issue #160の宝箱戦利品の正典枠構成と生成方式をx-highへ渡す自己完結TODOを整備する（Issue #160/#448、PR #449）
 - [HG-0345](work/handoff/nodes/HG-0345-salvage-forge-crafting-xhigh-design-todo.md) Issue #157の拾得鍛錬台の正典製作手続をx-highへ渡す自己完結TODOを整備する（Issue #157/#445、PR #446）
 - [HG-0344](work/handoff/nodes/HG-0344-base-interior-common-bin-xhigh-design-todo.md) Issue #171の拠点内装/個別発見/共同箱・共同捨て場UI設計をx-highへ渡す自己完結TODOを整備済み（Issue #171/#442、PR #443）
@@ -52,7 +53,6 @@
 - [HG-0337](work/handoff/nodes/HG-0337-startup-cpu-reduction.md) startup smokeだけcontrolled flat worldとC1限定JITで実行し、workers=2比較でCPU 70.3%削減を確認した（Issue #358/#421、PR #422/#423）
 - [HG-0336](work/handoff/nodes/HG-0336-dependency-update-verification.md) ModDev 2.0.150とGradle 9.9.4を採用し、dependency verification metadataのclean再生成・Gradle本体checksum固定・fast gateの失敗伝播を固定する（Issue #419、PR #420）
 - [HG-0335](work/handoff/nodes/HG-0335-measurement-registration-boundary.md) measurement実装class同梱を現行アルファ期の正式判断とし、公開buildではlistener/network/client登録を持たない hardened inclusion を固定する（Issue #415、PR #418）
-- [HG-0334](work/handoff/nodes/HG-0334-verification-harness-separation.md) 公開jarからverify classと検証専用contentを外し、built jarだけの起動smokeとabsence lintで製品分離を固定する（Issue #413、PR #414）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ

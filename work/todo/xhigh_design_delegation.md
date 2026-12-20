@@ -61,6 +61,7 @@ XHIGH_DESIGN_EVIDENCE:
 - Issue #171: `work/todo/xhigh_base_interior_common_bin_171.md`
 - Issue #157: `work/todo/xhigh_salvage_forge_crafting_157.md`
 - Issue #160: `work/todo/xhigh_loot_chest_design_160.md`
+- Issue #350: `work/todo/xhigh_stagnation_redelivery_350.md`
 
 ## 5. 新しい設計をx-highへ渡すとき
 
