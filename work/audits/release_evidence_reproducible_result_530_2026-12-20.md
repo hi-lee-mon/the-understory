@@ -1,6 +1,6 @@
 # 監査メモ: release evidence reproducible build結果記録（Issue #530）
 
-日付: 2026-12-20  
+日付: 2026-12-20
 対象: `scripts/check_reproducible_build.py`・`scripts/create_release_evidence.py`・`scripts/check_release_evidence.py`・`scripts/check_release_evidence_workflow.py`・公開dry-run・docs/43/76
 
 ## 実装レビュー1回目
