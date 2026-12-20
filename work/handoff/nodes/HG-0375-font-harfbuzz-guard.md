@@ -3,14 +3,14 @@
   "id": "HG-0375",
   "title": "font HarfBuzz guard",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-20",
   "summary": "font生成のoptional HarfBuzz差分をfast/standard検証で固定する",
   "priority": 2,
   "issues": [515],
-  "prs": [],
+  "prs": [516],
   "refs": [
     "scripts/check_asset_provenance.py",
     "scripts/generate_understory_fonts.py",
@@ -43,7 +43,7 @@
 
 ## 次の行動
 
-- 実装レビュー・標準gate・PR/CI/merge/closeoutを完了し、完了後は参照のみにする。
+- 完了済み。参照のみ。font生成やfontTools版を変えるときは、このnodeと監査のfake `uharfbuzz` 前提を先に確認する。
 
 ## 要点
 
@@ -58,4 +58,10 @@ Issue #513の修正は1行のguardへ依存する。fast側ではcanonical guard
 
 ## 完了証跡
 
-- 実施中。完了時に記録する。
+- `python3 scripts/check_asset_provenance.py check/selftest` PASS
+- `python3 scripts/check_asset_provenance.py verify-regeneration` PASS（`/tmp/font_verify_fakehb_final2.log`）
+- guard削除反例はstatic fail（`/tmp/font_verify_fakehb_negative.log`）
+- 実効破損反例はfake serializer sentinelとcipher mismatchでfail（`/tmp/font_verify_fakehb_dynamic_negative.log`）
+- handoff graph generate/check/selftest PASS（107node、warning 0件）
+- closeout後fast gate PASS（`/tmp/gate515_fast_final.log`）
+- standard gate PASS（asset再生成一致・build・公開package/evidence・本番smoke・built jar smoke・startup smoke・VS-37再起動・OSV direct 0件、`/tmp/gate515_standard.log`）
