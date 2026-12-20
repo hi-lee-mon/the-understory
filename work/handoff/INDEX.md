@@ -10,12 +10,13 @@
 |---|---|---:|---:|---|---|
 | [HG-0001](nodes/HG-0001-project-overview.md) | orientation | 1 | The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱 |  | next→HG-0002 |
 | [HG-0002](nodes/HG-0002-current-phase.md) | phase | 2 | Phase 1の垂直スライス実装中。第2章はC2-09音/演出/measurement/性能最終polishまで完了し、次はIssue #399の章横断音楽stem基盤設計 |  | references→HG-0001 next→HG-0100 |
+| [HG-0374](nodes/HG-0374-deterministic-font-generation.md) | implementation | 2 | Rounded M+派生fontの入力分離・sha256固定・deterministic save・generated manifest登録を行う | Issue #513 | references→HG-0113 references→HG-0332 references→HG-0373 |
 | [HG-0003](nodes/HG-0003-operating-rules.md) | workflow | 3 | AGENTS.mdのスクラム運用、レビューchecklist、改善メモ、リスク受入、x-high設計停止ゲートを使う。設計判断は推奨案つきで行う |  | references→HG-0001 |
 | [HG-0004](nodes/HG-0004-verification-commands.md) | verification | 4 | 共通検証は scripts/run-verification-gate.sh fast/standard/full。純粋ロジックtestはGradle testでserverなし実行。VS回帰はjava直接起動が既定。ローカル要件はbash 5+とJava 21 |  | references→HG-0003 |
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
 | [HG-0006](nodes/HG-0006-phase-boundary-risk-review.md) | workflow | 6 | Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する | Issue #7 | part_of→HG-0003 references→HG-0005 |
 | [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0111 |
-| [HG-0113](nodes/HG-0113-asset-pipeline-integrity.md) | verification | 130 | 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる | Issue #409/#511 | part_of→HG-0100 references→HG-0112 references→HG-0206 references→HG-0373 |
+| [HG-0113](nodes/HG-0113-asset-pipeline-integrity.md) | verification | 130 | 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる | Issue #409/#511/#513 | part_of→HG-0100 references→HG-0112 references→HG-0206 references→HG-0373 references→HG-0374 |
 | [HG-0339](nodes/HG-0339-s207-xhigh-design-todo.md) | workstream | 140 | S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した | Issue #137/#173/#174/#175/#430、PR #431 | part_of→HG-0201 references→HG-0003 references→HG-0325 |
 | [HG-0340](nodes/HG-0340-village-delivery-xhigh-design-todo.md) | workstream | 141 | TX-VIL-LET04の村宛48h配達をx-highが設計できるよう自己完結TODOを整備した | Issue #362/#432、PR #433 | part_of→HG-0205 references→HG-0310 references→HG-0309 references→HG-0323 |
 | [HG-0341](nodes/HG-0341-xhigh-design-todo-guard.md) | implementation | 142 | #399 TODOをmainへ揃え、x-high設計TODOの索引・status・完了証拠をfast gateで検査する | Issue #434、PR #435 | part_of→HG-0003 references→HG-0339 references→HG-0340 |

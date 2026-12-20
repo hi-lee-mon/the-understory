@@ -33,18 +33,17 @@
 ## 現在有効な前提
 
 - generated assetの正本は従来どおり `work/assets/generated_asset_manifest.json`。生成対象外assetの正本は `work/assets/static_asset_manifest.json`。
-- 現行243 assetは generated 136件・static 107件でcoverageされ、未分類は0件である。
+- 現行243 assetは generated 139件・static 104件でcoverageされ、未分類は0件である。Issue #513で派生TTF 3件はgenerated manifest側へ移り、static側はOFL本文を含む104件である。
 - vanilla参照はbuild前fast gateでも確認できるよう、実在確認済みの `work/assets/vanilla_reference_allowlist.json` だけを許可する。
 
 ## 残リスク
 
-- font生成は入力兼出力でbyte再現しない。deterministic regenerationとinput分離は後続Issueで扱う。
-- vanilla allowlistは全件catalogではなく現行使用111件の台帳。新しいvanilla参照追加時はclient-extra jarで実在確認してentryを足す。
+- font生成のbyte再現性はIssue #513/HG-0374で扱う。vanilla allowlistは全件catalogではなく現行使用111件の台帳。新しいvanilla参照追加時はclient-extra jarで実在確認してentryを足す。
 - model texture変数の継承解釈は完全なvanilla互換ではない。同じmodel内で書いたface texture変数は同じmodel内で定義するprojectルールなので、parent定義へ依存する複雑な継承を導入する場合はlint設計を再確認する。
 
 ## 次の行動
 
-- 完了済み。参照のみ。font deterministic regenerationは後続Issueで扱う。
+- 完了済み。参照のみ。font deterministic regenerationはHG-0374を参照する。
 
 ## 要点
 

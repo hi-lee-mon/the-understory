@@ -49,7 +49,7 @@ fontToolsの `TTFont.save` は既定で `head.modified` へ保存時刻を入れ
 - `python3 scripts/check_static_asset_integrity.py check` PASS: `assets=243 generated=139 static=104 uncovered=0`
 - `python3 scripts/check_static_asset_integrity.py selftest` PASS
 - fast gate PASS（`/tmp/gate513_fast_initial.log`）
-- standard gate実行中（`/tmp/gate513_standard.log`）
+- standard gate PASS（`/tmp/gate513_standard.log`）
 
 ## 全件回帰の判断
 
