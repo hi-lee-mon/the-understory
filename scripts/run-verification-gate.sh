@@ -206,6 +206,9 @@ run_fast() {
   run_check "asset provenance selftest" python3 scripts/check_asset_provenance.py selftest
   run_check "release package static" python3 scripts/check_release_package.py check
   run_check "release package selftest" python3 scripts/check_release_package.py selftest
+  run_check "release evidence static" python3 scripts/check_release_evidence.py check
+  run_check "release evidence selftest" python3 scripts/check_release_evidence.py selftest
+  run_check "release evidence create selftest" python3 scripts/create_release_evidence.py selftest
   run_check "measurement foreign scan" python3 scripts/check_measurement_foreign_scan.py check
   run_check "measurement foreign scan selftest" python3 scripts/check_measurement_foreign_scan.py selftest
   run_check "measurement content catalog" python3 scripts/check_measurement_content.py check
@@ -250,6 +253,8 @@ run_standard() {
   run_step "asset regeneration consistency" python3 scripts/check_asset_provenance.py verify-regeneration
   run_step "Gradle build" scripts/gradle-run.sh build
   run_step "release package artifact" python3 scripts/check_release_package.py verify-built-jar
+  run_step "release evidence generation" python3 scripts/create_release_evidence.py
+  run_step "release evidence artifact" python3 scripts/check_release_evidence.py verify
   run_step "measurement release gate" python3 scripts/check_measurement_release_gate.py check
   run_step "measurement release gate selftest" python3 scripts/check_measurement_release_gate.py selftest
   run_step "production startup smoke" scripts/check-production-startup.sh
