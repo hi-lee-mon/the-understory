@@ -73,6 +73,8 @@ jobs:
         env:
           UNDERSTORY_RELEASE_SIGN: "1"
           UNDERSTORY_RELEASE_REQUIRE_SIGNED: "1"
+          UNDERSTORY_RELEASE_CHANNEL: ${{ steps.release-names.outputs.release_channel }}
+          UNDERSTORY_RELEASE_REF: ${{ github.ref }}
 
       - name: Verify signed release evidence
         shell: bash
@@ -91,7 +93,7 @@ jobs:
       - name: Upload signed release evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-evidence-${{ steps.release-names.outputs.jar_name }}
+          name: ${{ steps.release-names.outputs.artifact_name }}
           path: ${{ steps.release-names.outputs.evidence_dir }}/
           if-no-files-found: error
           retention-days: 90

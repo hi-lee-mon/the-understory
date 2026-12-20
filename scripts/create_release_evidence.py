@@ -75,6 +75,8 @@ def write_release_evidence(
     digest: str,
     signature_status: str,
     signature_reason: str,
+    release_channel: str = "local",
+    release_ref: str = "",
 ) -> None:
     generated_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     commit = git_head(root)
@@ -86,6 +88,8 @@ def write_release_evidence(
                 f"status={signature_status}",
                 f"method={signature_reason}",
                 "policy=checksum_required_signature_required_on_tag_ci",
+                f"release_channel={release_channel}",
+                f"release_ref={release_ref}",
                 "",
             ]
         ),
@@ -119,6 +123,8 @@ def write_release_evidence(
 - commit: `{commit}`
 - jar: `{jar.name}`
 - SHA-256: `{digest}`
+- release_channel: `{release_channel}`
+- release_ref: `{release_ref or "local"}`
 {signature_lines}
 
 ## 公開操作での使い方
@@ -170,7 +176,7 @@ def create_release_evidence(root: Path, env: dict[str, str] | None = None) -> tu
         return None, violations
 
     signature_status, signature_reason, _signature_files, signature_error = attempt_cosign(jar_copy, env)
-    write_release_evidence(root, jar, target_dir, digest, signature_status, signature_reason)
+    write_release_evidence(root, jar, target_dir, digest, signature_status, signature_reason, env.get("UNDERSTORY_RELEASE_CHANNEL", "local"), env.get("UNDERSTORY_RELEASE_REF", ""))
     if signature_error is not None:
         violations.append(signature_error)
     if env.get("UNDERSTORY_RELEASE_REQUIRE_SIGNED") == "1" and signature_status != "signed":

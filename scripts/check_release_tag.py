@@ -45,10 +45,13 @@ def validate_tag(root: Path, ref: str) -> tuple[dict[str, str], list[str]]:
                 violations.append(f"tag名がrelease命名形ではありません: {actual}")
             if actual != tag:
                 violations.append(f"tagとversionが一致しません: {actual} != {tag}")
+    artifact_prefix = "release-evidence" if ref else "manual-validation-release-evidence"
     return {
         "expected_tag": tag,
         "jar_name": jar_name,
         "evidence_dir": evidence_dir,
+        "artifact_name": f"{artifact_prefix}-{jar_name}",
+        "release_channel": "tag" if ref else "manual-validation",
     }, violations
 
 
@@ -99,11 +102,20 @@ def selftest() -> int:
         expect("tag不一致", root, "refs/tags/v0.2.1-mc1.21.1", False, "tagとversionが一致")
         expect("形式不正", root, "refs/tags/release-0.2.0", False, "release命名形")
         expect("branch ref", root, "refs/heads/main", False, "tag refではありません")
+        tag_values, tag_violations = validate_tag(root, "refs/tags/v0.2.0-mc1.21.1")
+        manual_values, manual_violations = validate_tag(root, "")
+        if tag_violations or manual_violations:
+            failures.append("artifact名fixtureのpositive解決に失敗しました")
+        else:
+            if tag_values["artifact_name"] != "release-evidence-understory-1.21.1-0.2.0.jar":
+                failures.append(f"tag artifact名が違います: {tag_values['artifact_name']}")
+            if manual_values["artifact_name"] != "manual-validation-release-evidence-understory-1.21.1-0.2.0.jar":
+                failures.append(f"manual artifact名が違います: {manual_values['artifact_name']}")
     if failures:
         for failure in failures:
             print(f"release tag check selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("release tag check selftest passed: expected tag, exact tag match, malformed tag, branch ref, and dispatch empty ref are verified")
+    print("release tag check selftest passed: expected tag, exact tag match, malformed tag, branch ref, dispatch empty ref, and artifact naming are verified")
     return 0
 
 

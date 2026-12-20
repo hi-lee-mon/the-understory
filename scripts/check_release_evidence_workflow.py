@@ -35,7 +35,9 @@ REQUIRED_SNIPPETS = (
     "--certificate-identity-regexp",
     "hi-lee-mon/the-understory",
     "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
-    "release-evidence-${{ steps.release-names.outputs.jar_name }}",
+    "${{ steps.release-names.outputs.artifact_name }}",
+    "UNDERSTORY_RELEASE_CHANNEL",
+    "UNDERSTORY_RELEASE_REF",
     "${{ steps.release-names.outputs.evidence_dir }}/",
     "if-no-files-found: error",
 )
