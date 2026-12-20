@@ -3,7 +3,7 @@
   "id": "HG-0351",
   "title": "予告頁マルチ選択のx-high TODO",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-20",
@@ -68,8 +68,7 @@
 
 ## 次の行動
 
-- 進行中。PR作成後は #459 のcloseoutとしてstatusをcompletedへ更新する。
-- x-highへは `work/todo/xhigh_forecast_multiplayer_selection_289.md` を渡す。
+- 完了済み。参照のみ。x-highへは `work/todo/xhigh_forecast_multiplayer_selection_289.md` を渡す。
 - main/通常エージェントは別のx-high非依存backlogを進める。
 
 ## 要点
