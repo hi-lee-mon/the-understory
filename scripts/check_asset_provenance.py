@@ -21,7 +21,18 @@ AUTHOR = "the-understory-project"
 INPUT_PREFIX = "work/assets/generator_inputs/"
 ENTRY_KEYS = {"id", "generator", "inputs", "kind", "license", "provenance", "author", "rights_note", "outputs"}
 TOP_LEVEL_KEYS = {"schema_version", "asset_root", "entries"}
-KINDS = {"audio", "entity", "item", "ui", "compass", "block"}
+KINDS = {"audio", "entity", "item", "ui", "compass", "block", "font"}
+PROJECT_GENERATED_CONTRACT = (LICENSE, PROVENANCE, AUTHOR)
+FONT_CONTRACT = ("OFL-1.1", "upstream-rounded-mplus-derived-project-font", "Rounded M+ Project Authors")
+KIND_CONTRACTS = {
+    "audio": PROJECT_GENERATED_CONTRACT,
+    "entity": PROJECT_GENERATED_CONTRACT,
+    "item": PROJECT_GENERATED_CONTRACT,
+    "ui": PROJECT_GENERATED_CONTRACT,
+    "compass": PROJECT_GENERATED_CONTRACT,
+    "block": PROJECT_GENERATED_CONTRACT,
+    "font": FONT_CONTRACT,
+}
 GENERATOR_TIMEOUT_SECONDS = 300
 RESOURCE_PATH_RE = re.compile(r"^[a-z0-9_./-]+$")
 GENERATOR_RE = re.compile(r"^scripts/generate_[a-z0-9_]+\.py$")
@@ -48,6 +59,8 @@ def valid_output_for_kind(kind: str, output: str) -> bool:
         ) or (
             re.fullmatch(r"models/item/(edge_compass|affinity_compass(?:_\d{2})?)\.json", output) is not None
         )
+    if kind == "font":
+        return output.startswith("font/") and output.endswith(".ttf")
     return False
 
 
@@ -120,12 +133,15 @@ def validate_manifest_data(data: object, repo_root: Path = ROOT) -> list[str]:
                     violations.append(f"{label}.inputsが存在しません: {input_path}")
         if entry.get("kind") not in KINDS:
             violations.append(f"{label}.kindが不正です: {entry.get('kind')}")
-        if entry.get("license") != LICENSE:
-            violations.append(f"{label}.licenseは{LICENSE}である必要があります")
-        if entry.get("provenance") != PROVENANCE:
-            violations.append(f"{label}.provenanceは{PROVENANCE}である必要があります")
-        if entry.get("author") != AUTHOR:
-            violations.append(f"{label}.authorは{AUTHOR}である必要があります")
+        expected_contract = KIND_CONTRACTS.get(str(entry.get("kind")))
+        if expected_contract is not None:
+            expected_license, expected_provenance, expected_author = expected_contract
+            if entry.get("license") != expected_license:
+                violations.append(f"{label}.licenseは{expected_license}である必要があります")
+            if entry.get("provenance") != expected_provenance:
+                violations.append(f"{label}.provenanceは{expected_provenance}である必要があります")
+            if entry.get("author") != expected_author:
+                violations.append(f"{label}.authorは{expected_author}である必要があります")
         if not isinstance(entry.get("rights_note"), str) or not entry.get("rights_note"):
             violations.append(f"{label}.rights_noteは空でない文字列である必要があります")
         outputs = entry.get("outputs")
@@ -317,6 +333,24 @@ def selftest() -> int:
         wrong_author["entries"][0]["author"] = "external-unknown"
         if not any("authorは" in row for row in validate_manifest_data(wrong_author, fixture_root)):
             failures.append("不正なauthorを検出できません")
+        valid_font = json.loads(json.dumps(valid))
+        valid_font["entries"][0].update({
+            "kind": "font",
+            "license": FONT_CONTRACT[0],
+            "provenance": FONT_CONTRACT[1],
+            "author": FONT_CONTRACT[2],
+            "outputs": ["font/body.ttf"],
+        })
+        if validate_manifest_data(valid_font, fixture_root):
+            failures.append("validなfont fixtureがrejectされました")
+        wrong_font_license = json.loads(json.dumps(valid_font))
+        wrong_font_license["entries"][0]["license"] = LICENSE
+        if not any("licenseはOFL-1.1" in row for row in validate_manifest_data(wrong_font_license, fixture_root)):
+            failures.append("fontのproject-generated licenseを検出できません")
+        font_with_resource_output = json.loads(json.dumps(valid_font))
+        font_with_resource_output["entries"][0]["outputs"] = ["font/body.json"]
+        if not any("kindに合いません" in row for row in validate_manifest_data(font_with_resource_output, fixture_root)):
+            failures.append("font entryへの非ttf出力混在を検出できません")
         bad_input = json.loads(json.dumps(valid))
         bad_input["entries"][0]["inputs"] = ["scripts/generate_fake.py"]
         if not any("inputsはwork/assets/generator_inputs/配下" in row for row in validate_manifest_data(bad_input, fixture_root)):
