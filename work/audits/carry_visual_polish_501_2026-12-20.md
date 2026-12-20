@@ -22,11 +22,11 @@ block textureの破れを透明pixelで描いていた。solid render layerのbl
 
 ## 実装レビュー3回目
 
-asset provenanceへ `block` kindを足しただけでは、将来block出力をitem entryへ混ぜても気づきにくい。valid block fixtureと、item entryへのblock出力混在の悪例をselftestへ追加した。あわせて、block modelのface UV未指定だと薄い頁・名札がtextureの一部だけを拡大表示するため、全faceへ `[0,0,16,16]` を明示し、VS-34で固定した。クリティカル指摘なし。
+asset provenanceへ `block` kindを足しただけでは、将来block出力をitem entryへ混ぜても気づきにくい。valid block fixtureと、item entryへのblock出力混在の悪例をselftestへ追加した。あわせて、block modelのface UV未指定だと薄い頁・名札がtextureの一部だけを拡大表示するため、全faceへ `[0,0,16,16]` を明示し、VS-34で固定した。この型はD259としてchecklistへ追加した。クリティカル指摘なし。
 
 ## review checklist通過
 
-主な確認はC5/C29/C31、D18/D237/D238/D239/D258、E5/E13、U1/U2/U3/U6。容量・命名ルール・拾得分類は変えていない。16px contact sheetで4種の携行品が形で分かれることを確認した。shader OFFでも色以外の編み目・袋口・補強帯・継ぎ目で読める。画面そのものは変更していないため `work/ui_specimen/` は更新しない。
+主な確認はC5/C29/C31、D18/D237/D238/D239/D258/D259、E5/E13、U1/U2/U3/U6。容量・命名ルール・拾得分類は変えていない。16px contact sheetで4種の携行品が形で分かれることを確認した。shader OFFでも色以外の編み目・袋口・補強帯・継ぎ目で読める。画面そのものは変更していないため `work/ui_specimen/` は更新しない。
 
 ## 検証
 
@@ -37,6 +37,7 @@ asset provenanceへ `block` kindを足しただけでは、将来block出力をi
 - `python3 scripts/check_review_checklist_sync.py` PASS
 - `python3 scripts/check_review_checklist_sync.py selftest` PASS
 - `python3 scripts/review_context.py --selftest` PASS
+- `scripts/run-verification-gate.sh standard` PASS（`/tmp/gate_standard_visual501_final.log`）
 - VS-22 `pass=111 fail=0`
 - VS-31 初回 `pass=48 fail=0`、outline/collision分離後も `pass=48 fail=0`
 - VS-34 `pass=58 fail=0`
