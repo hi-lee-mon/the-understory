@@ -329,6 +329,8 @@
 - [ ] **D265 防ぐべき型：証跡照合の部分一致**：署名・公開・再現性の証跡やID/URL/SHAを照合するとき、文字列containsで前方一致や別attempt/runを誤passしていないか。key=valueはparseして厳密比較し、md側はURL/ID/SHA/ref行を個別照合するか（既出事例：#527 Devin Reviewで、`attempts/1`が`attempts/10`の部分文字列になり、mdのSHA/ref不一致まで残りうる型を検出）
 - [ ] **D266 防ぐべき型：検証証跡のstale成功残置**：検証scriptがreport/manifestを後段証跡へ渡すとき、失敗した再実行でも前回成功のreportが残り、後段が古い合格を拾わないか。検証開始時に同じrootの出力を消し、失敗fixtureで残置がないことを確認するか（既出事例：#530実装レビューで、jar再現性の2回目build失敗後に以前成功したreproducible-build.txtが残りうる型を検出）
 - [ ] **D267 防ぐべき型：不正入力の正規化合格化**：検証reportや証跡を後段artifactへ正規化して写すとき、形式不正・未知key・順序不正だけを落とし、有効な値部分がそのまま合格artifactにならないか。不正入力はartifact側でもinvalid/mismatchとして残し、artifact verifyと公開dry-runがfailするfixtureを持つか（既出事例：#530 Devin Reviewで、comment行付きのreproducible reportを正規化するとartifact verifyが通る型を検出）
+- [ ] **D268 防ぐべき型：分割先serviceのfacade逆依存とguard前倒し**：大きなserviceを分けた先が、発見者判定などのdomain guardを得るため元facadeへ逆依存していないか。guardを引数へ渡すときも呼出し側で早期評価せず、lazyなsupplier/predicateで元の評価地点まで遅らせるか（既出事例：#535実装レビューで、ForeignTransferServiceがForeignChunkServiceへ戻る依存とdiscoverer判定の前倒しを検出）
+- [ ] **D269 防ぐべき型：責務移動後の構造lint所有者ずれ**：実装をfacadeから新serviceへ移したとき、hotpath/構造lintがfacade側の空delegationだけを見てfailするか、逆にdelegationを許すだけで実装側の検査を失わないか。lint対象を新ownerへ移し、facade/full-scan/近傍queryのfixtureを両側で保つか（既出事例：#535実装レビューで、ensureLeftoverEntities移動後にforeign hotpath lintが実装を見失う型を検出）
 
 ## E. 受入れ条件の質
 
@@ -707,3 +709,5 @@
 | D265 証跡照合の部分一致 | #527 Devin Reviewで検出した、run URL/attemptをcontains照合して前方一致を誤passし、mdのSHA/ref不一致を残す型。key=valueはparse後に厳密比較し、md行も個別照合する | 2026-12-20 |
 | D266 検証証跡のstale成功残置 | #530実装レビューで検出した、再現性verify失敗後も前回成功のreportが残り、release evidenceが古い合格を拾いうる型。検証開始時にreportを消し、失敗fixtureで残置なしを確認する | 2026-12-20 |
 | D267 不正入力の正規化合格化 | #530 Devin Reviewで検出した、形式不正なreproducible reportを正規化して写すとartifact verifyが合格する型。不正入力はartifact側でもinvalidへ落とし、verify/dry-run failをfixture化する | 2026-12-20 |
+| D268 分割先serviceのfacade逆依存とguard前倒し | #535実装レビューで検出した、分割先が発見者判定のため元facadeへ逆依存し、boolean化でguard評価地点まで前倒しになる型。lazyなsupplier/predicateで元の評価地点へ戻す | 2026-12-20 |
+| D269 責務移動後の構造lint所有者ずれ | #535実装レビューで検出した、実装移動後にhotpath lintがfacade delegationだけを見て実装側検査を失う型。lint対象を新ownerへ移し、両側fixtureを保つ | 2026-12-20 |

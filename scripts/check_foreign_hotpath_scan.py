@@ -10,18 +10,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FOREIGN_SOURCE = ROOT / "mod/src/main/java/com/understory/foreign/ForeignChunkService.java"
+TRANSFER_SOURCE = ROOT / "mod/src/main/java/com/understory/foreign/ForeignTransferService.java"
 ZONE_SOURCE = ROOT / "mod/src/main/java/com/understory/world/ZoneResolver.java"
 
 FOREIGN_HOT_METHODS = (
     ("public static void onChunkWatch(ChunkWatchEvent.Watch event)", "foreignSitesNear(chunkCenter,queryRadius)"),
     ("public static boolean shouldSuppressInteraction(ServerPlayer player, BlockPos pos)", "foreignSitesNear(pos,queryRadius)"),
-    ("public static void ensureLeftoverEntities(ServerPlayer player)", "foreignSitesNear(player.blockPosition(),42.0D)"),
     ("public static void ensureEdgeCompassOffer(ServerPlayer player)", "sitesNear(player.blockPosition(),12.0D)"),
     ("public static Optional<CompassTarget> resolveCompassTarget(ServerPlayer player)", "sitesNear(player.blockPosition(),range)"),
     ("private static void discoverSharedForeignNear(ServerPlayer player)", "foreignSitesNear(player.blockPosition(),SHARED_DISCOVERY_RADIUS)"),
     ("public static void updateForeignContact(ServerPlayer player)", "foreignSitesNear(player.blockPosition(),2.4D)"),
     ("private static void emitForeignCue(ServerPlayer player)", "foreignSitesNear(player.blockPosition(),72.0D)"),
     ("private static void resendFakeBlock(ServerPlayer player, BlockPos pos)", "foreignSitesNear(pos,queryRadius)"),
+)
+TRANSFER_HOT_METHODS = (
+    ("static void ensureLeftoverEntities(ServerPlayer player)", "foreignSitesNear(player.blockPosition(),42.0D)"),
 )
 ZONE_HOT_METHODS = (
     ("private static String resolveReality(MinecraftServer server, BlockPos pos, @Nullable UUID playerId)", "foreignSitesWithinOwnRadius(pos,4)"),
@@ -95,10 +98,12 @@ def full_scan_owner_violations(text: str, allowed: dict[str, str], label: str) -
     return violations
 
 
-def violations_in_texts(foreign_text: str, zone_text: str) -> list[str]:
+def violations_in_texts(foreign_text: str, transfer_text: str, zone_text: str) -> list[str]:
     violations = hot_method_violations(foreign_text, FOREIGN_HOT_METHODS, "ForeignChunkService")
+    violations.extend(hot_method_violations(transfer_text, TRANSFER_HOT_METHODS, "ForeignTransferService"))
     violations.extend(hot_method_violations(zone_text, ZONE_HOT_METHODS, "ZoneResolver"))
     violations.extend(full_scan_owner_violations(foreign_text, ALLOWED_FOREIGN_FULL_SCAN_METHODS, "ForeignChunkService"))
+    violations.extend(full_scan_owner_violations(transfer_text, {}, "ForeignTransferService"))
     violations.extend(full_scan_owner_violations(zone_text, {}, "ZoneResolver"))
     return violations
 
@@ -106,6 +111,7 @@ def violations_in_texts(foreign_text: str, zone_text: str) -> list[str]:
 def run_check() -> int:
     violations = violations_in_texts(
         FOREIGN_SOURCE.read_text(encoding="utf-8"),
+        TRANSFER_SOURCE.read_text(encoding="utf-8"),
         ZONE_SOURCE.read_text(encoding="utf-8"),
     )
     if violations:
@@ -121,7 +127,6 @@ def valid_foreign_fixture() -> str:
     bodies = {
         "public static void onChunkWatch(ChunkWatchEvent.Watch event)": "for (var site : worldData.foreignSitesNear(chunkCenter, queryRadius)) {}",
         "public static boolean shouldSuppressInteraction(ServerPlayer player, BlockPos pos)": "for (var site : worldData.foreignSitesNear(pos, queryRadius)) {}",
-        "public static void ensureLeftoverEntities(ServerPlayer player)": "for (var site : worldData.foreignSitesNear(player.blockPosition(), 42.0D)) {}",
         "public static void ensureEdgeCompassOffer(ServerPlayer player)": "for (var site : worldData.sitesNear(player.blockPosition(), 12.0D)) {}",
         "public static Optional<CompassTarget> resolveCompassTarget(ServerPlayer player)": "for (var site : worldData.sitesNear(player.blockPosition(), range)) {}",
         "private static void discoverSharedForeignNear(ServerPlayer player)": "for (var site : worldData.foreignSitesNear(player.blockPosition(), SHARED_DISCOVERY_RADIUS)) {}",
@@ -139,6 +144,16 @@ def valid_foreign_fixture() -> str:
     return "\n".join(parts)
 
 
+VALID_TRANSFER = """
+class X {
+    static void ensureLeftoverEntities(ServerPlayer player) {
+        for (var site : worldData.foreignSitesNear(player.blockPosition(), 42.0D)) {
+        }
+    }
+}
+"""
+
+
 VALID_ZONE = """
 class X {
     private static String resolveReality(MinecraftServer server, BlockPos pos, @Nullable UUID playerId) {
@@ -149,8 +164,8 @@ class X {
 """
 
 
-def expect(name: str, foreign_text: str, zone_text: str, expected: str | None) -> list[str]:
-    violations = violations_in_texts(foreign_text, zone_text)
+def expect(name: str, foreign_text: str, transfer_text: str, zone_text: str, expected: str | None) -> list[str]:
+    violations = violations_in_texts(foreign_text, transfer_text, zone_text)
     if expected is None and violations:
         return [f"{name}: PASS予定なのに失敗: {violations[0]}"]
     if expected is not None and not any(expected in violation for violation in violations):
@@ -161,27 +176,29 @@ def expect(name: str, foreign_text: str, zone_text: str, expected: str | None) -
 def run_selftest() -> int:
     valid = valid_foreign_fixture()
     failures: list[str] = []
-    failures.extend(expect("valid fixture", valid, VALID_ZONE, None))
+    failures.extend(expect("valid fixture", valid, VALID_TRANSFER, VALID_ZONE, None))
     hot_scan = valid.replace(
         "for (var site : worldData.foreignSitesNear(player.blockPosition(), 2.4D)) {}",
         "for (var site : worldData.sites().values()) {}",
     )
-    failures.extend(expect("hot full scan fixture", hot_scan, VALID_ZONE, "updateForeignContact"))
-    missing_index = valid.replace("foreignSitesNear(player.blockPosition(), 42.0D)", "java.util.List.of()")
-    failures.extend(expect("missing index fixture", missing_index, VALID_ZONE, "ensureLeftoverEntities"))
+    failures.extend(expect("hot full scan fixture", hot_scan, VALID_TRANSFER, VALID_ZONE, "updateForeignContact"))
+    missing_index = VALID_TRANSFER.replace("foreignSitesNear(player.blockPosition(), 42.0D)", "java.util.List.of()")
+    failures.extend(expect("missing index fixture", valid, missing_index, VALID_ZONE, "ensureLeftoverEntities"))
     unallowed_scan = valid.replace(
         "for (var site : worldData.sitesNear(player.blockPosition(), range)) {}",
         "for (var site : worldData.sitesNear(player.blockPosition(), range)) {}\n        for (var extra : data(server).sites().values()) {}",
     )
-    failures.extend(expect("unallowed extra scan fixture", unallowed_scan, VALID_ZONE, "resolveCompassTarget"))
+    failures.extend(expect("unallowed extra scan fixture", unallowed_scan, VALID_TRANSFER, VALID_ZONE, "resolveCompassTarget"))
+    transfer_scan = VALID_TRANSFER.replace("foreignSitesNear(player.blockPosition(), 42.0D)", "sites().values()")
+    failures.extend(expect("transfer full scan fixture", valid, transfer_scan, VALID_ZONE, "ensureLeftoverEntities"))
     zone_scan = VALID_ZONE.replace("foreign.foreignSitesWithinOwnRadius(pos, 4)", "foreign.sites().values()")
     whitespace_scan = valid.replace(
         "for (var site : worldData.foreignSitesNear(player.blockPosition(), 2.4D)) {}",
         "for (var site : worldData.sites()\n                .values()) {}",
     )
-    failures.extend(expect("whitespace hot scan fixture", whitespace_scan, VALID_ZONE, "updateForeignContact"))
-    failures.extend(expect("zone full scan fixture", valid, zone_scan, "resolveReality"))
-    failures.extend(expect("missing method", "class X {}", VALID_ZONE, "抽出できません"))
+    failures.extend(expect("whitespace hot scan fixture", whitespace_scan, VALID_TRANSFER, VALID_ZONE, "updateForeignContact"))
+    failures.extend(expect("zone full scan fixture", valid, VALID_TRANSFER, zone_scan, "resolveReality"))
+    failures.extend(expect("missing method", "class X {}", VALID_TRANSFER, VALID_ZONE, "抽出できません"))
     if failures:
         print("foreign hotpath scan selftest FAILED:", file=sys.stderr)
         for failure in failures:
