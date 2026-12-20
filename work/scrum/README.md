@@ -52,6 +52,14 @@
 
 実装Issueを親設計Issueから分割するときは、親Issueへの明示リンクをもって「なぜ必要か」「どんな面白さに繋がるか」「どこで使われるか」の継承とする。子Issueでは差分と追加の面白さだけを書き、同じ文を機械的に複写しない。
 
+## dependabot依存更新の取り込み（2026-12-20・Issue #547）
+
+- dependabot PRは**通知**として受け取り、直接mergeしない。取り込みは手動branchで行う
+- 構造理由：review-evidence gateはPR本文へ実装レビュー証跡を要求するがbotは書かない。Gradle dependency verification（`mod/gradle/verification-metadata.xml`）は新版をpinしていないため、bumpだけではbuildがfailする
+- 手順：(1) 更新対象を手動branchでbumpする。GitHub ActionsはSHA pinなのでtagのdereference済みcommit SHAへ更新し、commentのversion表記も揃える。(2) `bash scripts/update-verification-metadata.sh` でmetadataを再生成し、差分に意図しない削除がないかレビューする。(3) fast/standard gateで検証する——build pluginの更新ではjar再現性が特に効く。(4) dependabot PRはcloseし、取り込み先PRをコメントで追跡できるようにする
+- 更新内容の確認：breaking変更がないかrelease noteを見てから取り込む。cooldown 3日はdependabot.ymlで設定済みなので、公開直後の版ではない
+- security updateはcooldownが効かないため単独で速く出る。通常更新と混ぜずに扱う
+
 ## 改善 loop（2026-12-06 ユーザー確定）
 
 - スクラムチームの誰もが、プロセス・ツール・ドキュメントの改善点を見つけたら **`work/scrum/improvement_memos.md` に改善メモを残す**（小さなことでもよい——報告の末尾に「改善メモ: 〜」と書くだけでなく、必ずファイルにも記録する）
