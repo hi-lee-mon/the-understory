@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "minecraft_version": "1.21.1",
+  "neo_version": "21.1.268",
+  "source": "mod/build/moddev/artifacts/neoforge-21.1.268-client-extra-aka-minecraft-resources.jar",
+  "verification_note": "2026-12-20にclient-extra jar内の実在を確認したvanilla参照だけを登録する。新しいvanilla参照を追加するときは実在確認してからentriesへ追加する。",
+  "entries": [
+    {
+      "kind": "font",
+      "id": "minecraft:include/default"
+    },
+    {
+      "kind": "font",
+      "id": "minecraft:include/space"
+    },
+    {
+      "kind": "font",
+      "id": "minecraft:include/unifont"
+    },
+    {
+      "kind": "model",
+      "id": "minecraft:block/block"
+    },
+    {
+      "kind": "model",
+      "id": "minecraft:block/cross"
+    },
+    {
+      "kind": "model",
+      "id": "minecraft:block/cube_all"
+    },
+    {
+      "kind": "model",
+      "id": "minecraft:block/cube_bottom_top"
+    },
+    {
+      "kind": "model",
+      "id": "minecraft:block/mangrove_roots"
+    },
+    {
+      "kind": "model",
+      "id": "minecraft:item/generated"
+    },
+    {
+      "kind": "model",
+      "id": "minecraft:item/handheld"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:block/barrel_bottom"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:block/barrel_side"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:block/barrel_top"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:block/deepslate"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:block/glowstone"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:block/iron_block"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:block/lapis_block"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:block/oak_log"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:block/oak_planks"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:block/sculk"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:block/smithing_table_side"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:block/smithing_table_top"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:block/stone"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:block/sweet_berry_bush_stage3"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:block/torchflower"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:block/verdant_froglight_top"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/amethyst_shard"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/beetroot_seeds"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/book"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/bundle"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/clay_ball"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/compass_16"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/echo_shard"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/fishing_rod"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/glow_berries"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/honey_bottle"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/iron_ingot"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/iron_nugget"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/lantern"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/leather_boots"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/name_tag"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/netherite_scrap"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/paper"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/quartz"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/wooden_hoe"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/writable_book"
+    },
+    {
+      "kind": "texture",
+      "id": "minecraft:item/written_book"
+    }
+  ]
+}
