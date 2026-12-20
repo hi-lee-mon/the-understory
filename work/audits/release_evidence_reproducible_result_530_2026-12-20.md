@@ -40,6 +40,8 @@
 - 実生成evidenceで `python3 scripts/check_release_evidence.py verify` PASS
 - 実生成evidenceの `REPRODUCIBLE_BUILD.txt` がjar名・first/rebuilt SHA・`result=match`・commandを持つことを確認
 - `python3 scripts/create_publication_dry_run.py --channel alpha` PASS
+- fast gate PASS（`/tmp/gate530_fast_initial.log` / `/tmp/gate530_fast_final.log`）
+- standard gate PASS（`/tmp/gate530_standard.log`、OSV direct 0件）
 
 ## 残リスク
 

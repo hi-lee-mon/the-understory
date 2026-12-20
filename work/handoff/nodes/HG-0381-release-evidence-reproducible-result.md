@@ -80,4 +80,7 @@
 - `python3 scripts/check_publication_dry_run.py check/selftest` PASS
 - `python3 scripts/check_reproducible_build.py verify-built-jar` PASS
 - 実生成evidenceで `python3 scripts/check_release_evidence.py verify` PASS
-- fast gate PASS（`/tmp/gate530_fast_initial.log`）
+- fast gate PASS（`/tmp/gate530_fast_initial.log` / `/tmp/gate530_fast_final.log`）
+- standard gate PASS（`/tmp/gate530_standard.log`、OSV direct 0件）
+- D266をreview checklistへ追加
+- risk受入票RV-2026-12-20-37をdocs/42へ記録
