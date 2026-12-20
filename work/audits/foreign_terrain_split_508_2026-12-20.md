@@ -54,4 +54,4 @@ runtime game logicへ触る内部分割なので、全件通常回帰と全件�
 
 ## PR
 
-- 後記
+- [PR #510](https://github.com/hi-lee-mon/the-understory/pull/510)

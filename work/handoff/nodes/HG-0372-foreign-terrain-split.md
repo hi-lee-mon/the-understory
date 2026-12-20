@@ -10,7 +10,7 @@
   "summary": "ForeignChunkServiceから地形生成・worldgen捕捉・地表scanをForeignSiteTerrainServiceへ分離し、公開APIとgameplay意味を保つ",
   "priority": 2,
   "issues": [508],
-  "prs": [],
+  "prs": [510],
   "refs": [
     "mod/src/main/java/com/understory/foreign/ForeignChunkService.java",
     "mod/src/main/java/com/understory/foreign/ForeignSiteTerrainService.java",
