@@ -55,7 +55,7 @@ docs/76の残件「脆弱性報告窓口」をrepo内で使える形へする。
 security policy check passed
 security policy selftest passed
 bash -n scripts/run-verification-gate.sh PASS
-standard gate: 実行結果をPR本文へ記録
+standard gate PASS（asset再生成一致・Gradle build・公開package artifact・公開build gate・production startup smoke・production jar startup smoke・startup smoke5件・VS-37再起動 pass=50 fail=0・OSV direct 0件）
 ```
 
 ## PR
