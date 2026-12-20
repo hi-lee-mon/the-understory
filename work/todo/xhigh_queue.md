@@ -7,7 +7,7 @@
 1. `python3 scripts/check_xhigh_design_todos.py queue-status` で現在のINCOMPLETE/COMPLETEを見る。
 2. 下の推奨順で、最初のINCOMPLETEを1件選ぶ。
 3. ローカルx-highセッションへ、次のpromptの `<TODO_PATH>` だけを差し替えて渡す。
-4. x-highが完了したら、TODOの `XHIGH_DESIGN_STATUS: COMPLETE`・完了証拠・元Issueコメント・最初の実装Issueを確認する。
+4. x-highが完了したら、TODOの `XHIGH_DESIGN_STATUS: COMPLETE`・完了証拠・元Issueコメント・最初の実装Issueまたは「実装不要でcloseできる根拠」を確認する。
 5. 完了までは対象Issueをmain側で実装しない。例外はユーザー明示指示だけ。
 
 コピー用prompt：
@@ -15,7 +15,7 @@
 ```text
 このリポジトリで <TODO_PATH> だけを起点に設計を完了してください。
 実装はしないでください。読む順番・禁止事項・完了条件はTODOファイル内の指示に従ってください。
-完了時はTODOの XHIGH_DESIGN_STATUS を COMPLETE にし、完了日・証拠を記録し、元Issueへ設計完了コメントを残し、最初の実装Issueまで起票してください。handoff更新とgenerate/check/selftestも行ってください。
+完了時はTODOの XHIGH_DESIGN_STATUS を COMPLETE にし、完了日・証拠を記録し、元Issueへ設計完了コメントを残してください。最初の実装Issueが必要なら起票し、不要ならclose条件を満たす理由をTODOと元Issueへ明記してください。handoff更新とgenerate/check/selftestも行ってください。
 完了できない場合は COMPLETE にせず、何が足りないかと次の再開手順をTODOへ追記してください。
 ```
 
@@ -54,6 +54,6 @@
 
 - `XHIGH_DESIGN_STATUS: COMPLETE` と完了日・証拠がTODOにある
 - 元Issueへ設計完了コメントがある
-- 最初の実装Issueが起票されている
+- 最初の実装Issueが起票されている、または実装不要でcloseする根拠が明記されている
 - handoff graphのgenerate/check/selftestが通っている
-- main側は実装Issueの受入条件だけを見て実装し、x-high未完の別Issueへ横入りしない
+- main側は実装Issueがある場合はその受入条件だけを見て実装し、x-high未完の別Issueへ横入りしない。実装不要なら元Issueのclose根拠だけを確認する
