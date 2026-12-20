@@ -68,5 +68,8 @@ merge順はvanilla `Inventory.placeItemBackInInventory` に近い順へ寄せた
   - cursor上bundle内の未登録flint3個を没腐遺留物へ移す
   - 保持paper6個・通常diamond・空bundleがrespawn後インベントリへ戻る
   - 満杯時の保持overflowだけ通常ドロップになり、custodyと二重化しない
+- `scripts/run-vs-regression.sh vs28 vs31`：VS-28 `pass=69 fail=0`、VS-31 `pass=47 fail=0`
+- 全件通常回帰：`ALL PASS: 50 verifications`
+- 全件再起動回帰：`ALL PASS: 11 restart verifications`
 
-全件通常回帰・再起動回帰・fast/standard gateはPR前に最終コードで実施し、結果をPR本文へ記載する。
+fast/standard gateはPR前に最終コードで実施し、結果をPR本文へ記載する。
