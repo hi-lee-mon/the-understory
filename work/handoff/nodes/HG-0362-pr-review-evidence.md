@@ -10,7 +10,7 @@
   "summary": "standard変更PRで独立/実装レビュー記録またはユーザー承認豁免をCIが確認し、空のmarkerでは通さないようにした",
   "priority": 2,
   "issues": [489],
-  "prs": [],
+  "prs": [490],
   "refs": [
     "scripts/check_pr_review_evidence.py",
     "scripts/pr_merge_readiness.py",
@@ -66,6 +66,7 @@ R-54で、Devin Reviewがquota枯渇のskip緑でもGitHub上はSUCCESSに見え
 - PR本文editedでworkflowが再実行されるtriggerがある
 - PR templateとscrum docsへ運用が書かれている
 - fast/standard gateがPASSする
+- PR #490で初回CI確認が通る
 
 ## 完了証跡
 
@@ -74,4 +75,5 @@ R-54で、Devin Reviewがquota枯渇のskip緑でもGitHub上はSUCCESSに見え
 - `python3 scripts/pr_merge_readiness.py --selftest` PASS。
 - fast gate PASS（`/tmp/gate_fast_pr_review_evidence.log`）。
 - standard gate PASS（`/tmp/gate_standard_pr_review_evidence.log`）。
+- PR #490を作成した。
 - 詳細レビューは `work/audits/pr_review_evidence_489_2026-12-20.md`。
