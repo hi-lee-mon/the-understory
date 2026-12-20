@@ -52,7 +52,8 @@
 - `python3 scripts/check_release_evidence.py check` PASS
 - 実jarに対する `python3 scripts/create_release_evidence.py` / `python3 scripts/check_release_evidence.py verify` PASS
 - fast gate PASS（2026-12-20、初回実装後）
-- standard gate・最終fast gateはPR前の最終状態で再実行する
+- `scripts/run-verification-gate.sh standard --skip-fast` PASS（asset再生成一致・Gradle build・release package/evidence artifact・measurement release gate・production smoke・built jar smoke・startup smoke 5件・VS-37再起動・OSV audit）
+- PR作成後のcloseout差分について、最終fast gateを再実行する
 
 ## review checklist反映
 

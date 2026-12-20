@@ -67,5 +67,5 @@ Maven Central からの取得が一時的に rate limit されることがある
 - Netty・Log4j・lz4 等の上流依存は、MOD 単独で安全な修正版へ統一できない。上流更新待ちの間は公開サーバー運用側で、不要な外部公開・無制限アクセスを避ける。
 - `DiscardSiteService` がローカル playerdata を読む際に `NbtAccounter.unlimitedHeap()` を使っている。これは信頼できるサーバーローカルデータ前提で受容するが、将来プレイヤー入力由来の NBT を読む経路が増えた場合は上限付きへ変更する。
 - Gradle wrapper/Gradle の更新は定期確認し、CI wrapper validation と併せて扱う。Issue #419ではGradle 9.9.4へ更新し、Dependabot差分と公式生成物のSHA-256一致を確認する運用へ寄せた。
-- release evidence生成・checksum検証は整備済み。残る署名の本格運用は、GitHub Actions OIDCを使うcosign keyless bundleを候補に公開フェーズで導入判断する。長期秘密鍵やtokenをrepoへ入れない。脆弱性報告窓口と実際の公開手順の運用練習は残件。
+- release evidence生成・checksum検証は整備済み。残る署名の本格運用は、GitHub Actions OIDCを使うcosign keyless bundleを候補に公開フェーズで導入判断する。checksumだけの公開はR-63で監視する。長期秘密鍵やtokenをrepoへ入れない。脆弱性報告窓口と実際の公開手順の運用練習は残件。
 - GitHub 側の dependency alerts・Dependabot security updates・private vulnerability reporting は API 権限不足で有効化できなかった。リポジトリ所有者が GitHub の Settings > Advanced Security から有効化する。
