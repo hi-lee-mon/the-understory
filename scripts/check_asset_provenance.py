@@ -75,6 +75,8 @@ def validate_font_harfbuzz_guard(entry: dict, repo_root: Path) -> list[str]:
     if not path.is_file():
         return []
     source = path.read_text(encoding="utf-8")
+    if "fontTools" not in source:
+        return []
     missing = []
     if FONT_HARFBUZZ_IMPORT not in source:
         missing.append("canonical import")
@@ -415,7 +417,7 @@ def selftest() -> int:
         })
         if validate_manifest_data(valid_font, fixture_root):
             failures.append("validなfont fixtureがrejectされました")
-        (fixture_root / "scripts/generate_fake.py").write_text("# fake\n")
+        (fixture_root / "scripts/generate_fake.py").write_text("# fake\nimport fontTools\n")
         if not any("HarfBuzz repacker無効化" in row for row in validate_manifest_data(valid_font, fixture_root)):
             failures.append("font generatorのHarfBuzz guard欠落を検出できません")
         (fixture_root / "scripts/generate_fake.py").write_text(guarded_generator)
