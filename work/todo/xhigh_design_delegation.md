@@ -63,6 +63,7 @@ XHIGH_DESIGN_EVIDENCE:
 - Issue #160: `work/todo/xhigh_loot_chest_design_160.md`
 - Issue #350: `work/todo/xhigh_stagnation_redelivery_350.md`
 - Issue #347: `work/todo/xhigh_forecast_page_canon_347.md`
+- Issue #289: `work/todo/xhigh_forecast_multiplayer_selection_289.md`
 
 ## 5. 新しい設計をx-highへ渡すとき
 
