@@ -13,7 +13,9 @@
     179,
     471
   ],
-  "prs": [],
+  "prs": [
+    472
+  ],
   "refs": [
     "work/todo/xhigh_txlf_lore_landing_179.md",
     "work/todo/xhigh_design_delegation.md",

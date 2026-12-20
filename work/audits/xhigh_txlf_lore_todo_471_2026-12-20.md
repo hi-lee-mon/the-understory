@@ -74,6 +74,10 @@ content definitions selftest passed: 51 bad examples failed as expected
 review checklist sync check passed
 ```
 
+## PR
+
+- PR #472: https://github.com/hi-lee-mon/the-understory/pull/472
+
 ## 結論
 
 `work/todo/xhigh_txlf_lore_landing_179.md` は、x-highがIssue #179を再開するための前提・差分・正本矛盾・制作工程・未決論点・禁止事項・検証を自己完結で持つ。main側では実文や分量を確定していない。

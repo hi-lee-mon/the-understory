@@ -28,7 +28,7 @@
 - [HG-0340](work/handoff/nodes/HG-0340-village-delivery-xhigh-design-todo.md) TX-VIL-LET04の村宛48h配達をx-highが設計できるよう自己完結TODOを整備した（Issue #362/#432、PR #433）
 - [HG-0341](work/handoff/nodes/HG-0341-xhigh-design-todo-guard.md) #399 TODOをmainへ揃え、x-high設計TODOの索引・status・完了証拠をfast gateで検査する（Issue #434、PR #435）
 - [HG-0201](work/handoff/nodes/HG-0201-s207-suspended-design.md) S2-07設計はブランチ保存済み。x-highが現行mainへ安全に着地するための自己完結TODOを整備済み（Issue #137/#173/#174/#175）
-- [HG-0355](work/handoff/nodes/HG-0355-txlf-lore-xhigh-todo.md) Issue #179のTX-LF系実文着地をx-highへ渡す自己完結TODOを整備する（Issue #179/#471）
+- [HG-0355](work/handoff/nodes/HG-0355-txlf-lore-xhigh-todo.md) Issue #179のTX-LF系実文着地をx-highへ渡す自己完結TODOを整備する（Issue #179/#471、PR #472）
 
 ## 次に進める順序
 1. [HG-0112](work/handoff/nodes/HG-0112-release-security-package.md) 公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える

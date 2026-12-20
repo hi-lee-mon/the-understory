@@ -20,7 +20,7 @@
 | [HG-0340](nodes/HG-0340-village-delivery-xhigh-design-todo.md) | workstream | 141 | TX-VIL-LET04の村宛48h配達をx-highが設計できるよう自己完結TODOを整備した | Issue #362/#432、PR #433 | part_of→HG-0205 references→HG-0310 references→HG-0309 references→HG-0323 |
 | [HG-0341](nodes/HG-0341-xhigh-design-todo-guard.md) | implementation | 142 | #399 TODOをmainへ揃え、x-high設計TODOの索引・status・完了証拠をfast gateで検査する | Issue #434、PR #435 | part_of→HG-0003 references→HG-0339 references→HG-0340 |
 | [HG-0201](nodes/HG-0201-s207-suspended-design.md) | workstream | 150 | S2-07設計はブランチ保存済み。x-highが現行mainへ安全に着地するための自己完結TODOを整備済み | Issue #137/#173/#174/#175 | depends_on→HG-0101 references→HG-0003 |
-| [HG-0355](nodes/HG-0355-txlf-lore-xhigh-todo.md) | implementation | 180 | Issue #179のTX-LF系実文着地をx-highへ渡す自己完結TODOを整備する | Issue #179/#471 | part_of→HG-0002 implements→HG-0204 references→HG-0200 |
+| [HG-0355](nodes/HG-0355-txlf-lore-xhigh-todo.md) | implementation | 180 | Issue #179のTX-LF系実文着地をx-highへ渡す自己完結TODOを整備する | Issue #179/#471、PR #472 | part_of→HG-0002 implements→HG-0204 references→HG-0200 |
 
 ## Pending
 
