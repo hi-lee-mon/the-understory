@@ -60,6 +60,14 @@ public final class UnderstoryEntities {
                     .updateInterval(2)
                     .build("moon_wolf"));
 
+    /** 床へ寝かせて読む環境文字。TextDisplay系なので自然消滅せず、接触hitboxは持たせない。 */
+    public static final Supplier<EntityType<com.understory.salvage.FloorInscriptionEntity>> FLOOR_INSCRIPTION = ENTITIES.register("floor_inscription",
+            () -> EntityType.Builder.<com.understory.salvage.FloorInscriptionEntity>of(com.understory.salvage.FloorInscriptionEntity::new, MobCategory.MISC)
+                    .sized(0.0F, 0.0F)
+                    .clientTrackingRange(10)
+                    .updateInterval(2)
+                    .build("floor_inscription"));
+
     /** C2-04：静止し、30tickの開封へ繋がる封のある手紙。 */
     public static final Supplier<EntityType<com.understory.letter.SealedLetterEntity>> SEALED_LETTER = ENTITIES.register("sealed_letter",
             () -> EntityType.Builder.<com.understory.letter.SealedLetterEntity>of(com.understory.letter.SealedLetterEntity::new, MobCategory.MISC)

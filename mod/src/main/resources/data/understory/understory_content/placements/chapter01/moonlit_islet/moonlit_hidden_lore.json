@@ -7,9 +7,10 @@
     "offset": {
       "x": 0,
       "y": 1,
-      "z": 2
+      "z": 1
     }
   },
+  "subject": "floor_inscription",
   "text": "摘まれなかった実の島。眠る種は、三百六十五。",
   "content_owner": "chapter01_moon_forest"
 }
