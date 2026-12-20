@@ -18,7 +18,8 @@
     "SECURITY.md",
     "work/handoff/nodes/HG-0357-security-policy.md",
     "work/handoff/nodes/HG-0358-publication-dry-run.md",
-    "work/handoff/nodes/HG-0376-reproducible-release-jar.md"
+    "work/handoff/nodes/HG-0376-reproducible-release-jar.md",
+    "work/handoff/nodes/HG-0377-release-evidence-repro-gate.md"
   ],
   "links": [
     {
@@ -44,7 +45,7 @@
 - 検証harnessと検証専用contentはIssue #413 / HG-0334で公開jarから外れ、built jar smokeとabsence lintへ入った。
 - measurement登録境界はHG-0335、Dependabot採用はHG-0336、cosign keyless CIはHG-0354で完了。measurement物理除去はIssue #474 / HG-0356でx-high TODOへ切り分け済み。
 - 脆弱性報告窓口はHG-0357でrepo内整備済み。GitHub側security設定と実公開手順は未完了。
-- measurement公開build gateと登録guardは入ったが、配布パッケージ全体の完了ではない。release evidence生成はIssue #453 / PR #454で、同一source・同一toolchainのjar byte再現性確認はIssue #517 / HG-0376で整備済みである。
+- release evidence生成はHG-0112系で整い、jar byte再現性確認とtag署名workflowへの接続はHG-0376/HG-0377で完了した。
 
 ## 残リスク
 - 公開直前まで放置すると、guard退化による無同意計測、署名/配布手順の漏れが出る。verify class/test resourceは除外済みで、measurementクラスは正式判断どおり公開jarへ残るが公開buildの登録経路は閉じている。依存更新手順はHG-0336でclean検証へ固定済み。guard退化はR-62で監視する。
