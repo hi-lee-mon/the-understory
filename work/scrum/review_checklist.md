@@ -327,6 +327,8 @@
 - [ ] **D263 防ぐべき型：派生assetの単純upstream扱い**：第三者素材を母型にproject scriptで変形したfont/texture/binaryを、upstream原本の同梱とだけ書いて加工経路を失っていないか。provenanceはupstream由来のproject派生と分け、generator/派生意味・license本文・binary hashを接続し、byte再現未対応なら残リスクとして明示するか（既出事例：#511実装レビューで、Rounded M+のfaded/cipherがproject script派生なのに単純bundled fontへ分類されかけた型を検出）
 - [ ] **D264 防ぐべき型：静的lintのcomment混入判定**：workflow/script/docへ必須文字列や順序を要求するとき、commentアウトされた記述を実行済みと誤認したり、先頭commentで実step位置をずらして誤failさせていないか。必須snippet・順序判定はcomment除去後のactive textへ行い、commentのみ・先頭comment・comment残置+移動の否定/肯定fixtureを持つか（既出事例：#519 Devin Reviewで、再現性stepをcommentへ書くだけでlintを通し、先頭commentでは順序誤判定しうる型を検出）
 - [ ] **D265 防ぐべき型：証跡照合の部分一致**：署名・公開・再現性の証跡やID/URL/SHAを照合するとき、文字列containsで前方一致や別attempt/runを誤passしていないか。key=valueはparseして厳密比較し、md側はURL/ID/SHA/ref行を個別照合するか（既出事例：#527 Devin Reviewで、`attempts/1`が`attempts/10`の部分文字列になり、mdのSHA/ref不一致まで残りうる型を検出）
+- [ ] **D266 防ぐべき型：検証証跡のstale成功残置**：検証scriptがreport/manifestを後段証跡へ渡すとき、失敗した再実行でも前回成功のreportが残り、後段が古い合格を拾わないか。検証開始時に同じrootの出力を消し、失敗fixtureで残置がないことを確認するか（既出事例：#530実装レビューで、jar再現性の2回目build失敗後に以前成功したreproducible-build.txtが残りうる型を検出）
+- [ ] **D267 防ぐべき型：不正入力の正規化合格化**：検証reportや証跡を後段artifactへ正規化して写すとき、形式不正・未知key・順序不正だけを落とし、有効な値部分がそのまま合格artifactにならないか。不正入力はartifact側でもinvalid/mismatchとして残し、artifact verifyと公開dry-runがfailするfixtureを持つか（既出事例：#530 Devin Reviewで、comment行付きのreproducible reportを正規化するとartifact verifyが通る型を検出）
 
 ## E. 受入れ条件の質
 
@@ -703,3 +705,5 @@
 | D263 派生assetの単純upstream扱い | #511実装レビューで検出した、Rounded M+を母型にしたproject派生fontを単純なupstream同梱とだけ書き、加工経路を失いうる型。provenance・派生意味・license・hashを接続し、byte再現未対応は残リスクへ明示する | 2026-12-20 |
 | D264 静的lintのcomment混入判定 | #519 Devin Reviewで検出した、必須stepや順序をcomment文字列から誤判定する型。必須snippet・順序はactive textで判定し、comment-only/comment残置/先頭commentのfixtureを残す | 2026-12-20 |
 | D265 証跡照合の部分一致 | #527 Devin Reviewで検出した、run URL/attemptをcontains照合して前方一致を誤passし、mdのSHA/ref不一致を残す型。key=valueはparse後に厳密比較し、md行も個別照合する | 2026-12-20 |
+| D266 検証証跡のstale成功残置 | #530実装レビューで検出した、再現性verify失敗後も前回成功のreportが残り、release evidenceが古い合格を拾いうる型。検証開始時にreportを消し、失敗fixtureで残置なしを確認する | 2026-12-20 |
+| D267 不正入力の正規化合格化 | #530 Devin Reviewで検出した、形式不正なreproducible reportを正規化して写すとartifact verifyが合格する型。不正入力はartifact側でもinvalidへ落とし、verify/dry-run failをfixture化する | 2026-12-20 |

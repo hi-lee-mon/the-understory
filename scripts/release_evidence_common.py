@@ -9,8 +9,16 @@ ROOT = Path(__file__).resolve().parents[1]
 GRADLE_PROPERTIES = Path("mod/gradle.properties")
 LIBS_DIR = Path("mod/build/libs")
 EVIDENCE_ROOT = Path("mod/build/release-evidence")
+REPRODUCIBLE_BUILD_COMMAND = "python3 scripts/check_reproducible_build.py verify-built-jar"
+REPRODUCIBLE_BUILD_KEYS = ("jar_name", "first_sha256", "rebuilt_sha256", "result", "command")
+
+
+def reproducible_build_lines(values: dict[str, str]) -> list[str]:
+    return [f"{key}={values.get(key, '')}" for key in REPRODUCIBLE_BUILD_KEYS]
+
 REQUIRED_EVIDENCE_FILES = (
     "SHA256SUMS.txt",
+    "REPRODUCIBLE_BUILD.txt",
     "release-evidence.md",
     "verification.txt",
     "SIGNATURE_STATUS.txt",

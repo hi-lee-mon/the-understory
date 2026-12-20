@@ -14,7 +14,16 @@ import sys
 import tempfile
 from pathlib import Path
 
-from release_evidence_common import find_built_jar, read_text, sha256_file
+from release_evidence_common import (
+    REPRODUCIBLE_BUILD_COMMAND,
+    expected_jar_name,
+    reproducible_build_lines,
+    find_built_jar,
+    parse_gradle_properties,
+    read_text,
+    require_versions,
+    sha256_file,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD_GRADLE = Path("mod/build.gradle")
@@ -30,7 +39,34 @@ REQUIRED_GATE_SNIPPETS = (
     "python3 scripts/check_reproducible_build.py selftest",
     "python3 scripts/check_reproducible_build.py verify-built-jar",
 )
-REQUIRED_EVIDENCE_SNIPPET = "verify_reproducible_build=python3 scripts/check_reproducible_build.py verify-built-jar"
+REQUIRED_EVIDENCE_SNIPPETS = (
+    'f"verify_reproducible_build={REPRODUCIBLE_BUILD_COMMAND}"',
+    "REPRODUCIBLE_BUILD_COMMAND",
+)
+
+
+def strip_hash_comments(text: str) -> str:
+    """shell/python風の `#` コメントを除いた検査用テキストを返す。"""
+    stripped_lines: list[str] = []
+    for line in text.splitlines(keepends=True):
+        newline = ""
+        body = line
+        if body.endswith("\n"):
+            newline = "\n"
+            body = body[:-1]
+        in_single = False
+        in_double = False
+        cut = len(body)
+        for index, char in enumerate(body):
+            if char == "'" and not in_double:
+                in_single = not in_single
+            elif char == '"' and not in_single and (index == 0 or body[index - 1] != "\\"):
+                in_double = not in_double
+            elif char == "#" and not in_single and not in_double and (index == 0 or body[index - 1].isspace()):
+                cut = index
+                break
+        stripped_lines.append(body[:cut] + newline)
+    return "".join(stripped_lines)
 
 
 def static_check(root: Path = ROOT) -> list[str]:
@@ -48,7 +84,7 @@ def static_check(root: Path = ROOT) -> list[str]:
     if not gate.is_file():
         violations.append(f"{GATE_SCRIPT}がありません")
     else:
-        text = read_text(gate)
+        text = strip_hash_comments(read_text(gate))
         for snippet in REQUIRED_GATE_SNIPPETS:
             if snippet not in text:
                 violations.append(f"verification gateへ接続されていません: {snippet}")
@@ -56,8 +92,11 @@ def static_check(root: Path = ROOT) -> list[str]:
     create_evidence = root / CREATE_EVIDENCE
     if not create_evidence.is_file():
         violations.append(f"{CREATE_EVIDENCE}がありません")
-    elif REQUIRED_EVIDENCE_SNIPPET not in read_text(create_evidence):
-        violations.append("release evidenceの検証手順へreproducible build確認がありません")
+    else:
+        create_text = strip_hash_comments(read_text(create_evidence))
+        for snippet in REQUIRED_EVIDENCE_SNIPPETS:
+            if snippet not in create_text:
+                violations.append(f"release evidenceの検証手順へreproducible build確認がありません: {snippet}")
     return violations
 
 
@@ -84,6 +123,7 @@ def run_gradle_jar(root: Path) -> tuple[bool, str]:
 
 def rebuild_and_compare(root: Path = ROOT) -> tuple[str, str, list[str]]:
     violations: list[str] = []
+    (root / "mod/build/reproducible-build.txt").unlink(missing_ok=True)
     ok, error = run_gradle_jar(root)
     if not ok:
         return "", "", [error]
@@ -111,20 +151,19 @@ def rebuild_and_compare(root: Path = ROOT) -> tuple[str, str, list[str]]:
 
 
 def write_report(root: Path, first_sha: str, second_sha: str) -> Path:
+    props = parse_gradle_properties(root)
+    mod_version, minecraft_version, _violations = require_versions(props)
+    jar_name = expected_jar_name(mod_version, minecraft_version)
     report = root / "mod/build/reproducible-build.txt"
     report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text(
-        "\n".join(
-            [
-                f"first_sha256={first_sha}",
-                f"rebuilt_sha256={second_sha}",
-                "result=match" if first_sha == second_sha else "result=mismatch",
-                "command=python3 scripts/check_reproducible_build.py verify-built-jar",
-                "",
-            ]
-        ),
-        encoding="utf-8",
-    )
+    values = {
+        "jar_name": jar_name,
+        "first_sha256": first_sha,
+        "rebuilt_sha256": second_sha,
+        "result": "match" if first_sha == second_sha else "mismatch",
+        "command": REPRODUCIBLE_BUILD_COMMAND,
+    }
+    report.write_text("\n".join(reproducible_build_lines(values)) + "\n", encoding="utf-8")
     return report
 
 
@@ -155,7 +194,7 @@ def make_fixture(root: Path, archive_text: str | None = None, gate_text: str | N
     (root / "scripts").mkdir(exist_ok=True)
     archive_text = archive_text if archive_text is not None else "\n".join(REQUIRED_ARCHIVE_SNIPPETS) + "\n"
     gate_text = gate_text if gate_text is not None else "\n".join(REQUIRED_GATE_SNIPPETS) + "\n"
-    evidence_text = evidence_text if evidence_text is not None else REQUIRED_EVIDENCE_SNIPPET + "\n"
+    evidence_text = evidence_text if evidence_text is not None else "\n".join(REQUIRED_EVIDENCE_SNIPPETS) + "\n"
     (root / BUILD_GRADLE).write_text(archive_text, encoding="utf-8")
     (root / GATE_SCRIPT).write_text(gate_text, encoding="utf-8")
     (root / CREATE_EVIDENCE).write_text(evidence_text, encoding="utf-8")
@@ -182,17 +221,26 @@ def selftest() -> int:
         if not any("release evidence" in violation for violation in static_check(root)):
             failures.append("release evidence手順欠落を検出できませんでした")
 
+        make_fixture(root, evidence_text='# f"verify_reproducible_build={REPRODUCIBLE_BUILD_COMMAND}"\nREPRODUCIBLE_BUILD_COMMAND\n')
+        if not any("verify_reproducible_build" in violation for violation in static_check(root)):
+            failures.append("release evidence手順のcomment-only fixtureを検出できませんでした")
+
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
+        stale_report = root / "mod/build/reproducible-build.txt"
+        stale_report.parent.mkdir(parents=True)
+        stale_report.write_text("result=match\n", encoding="utf-8")
         first, second, violations = rebuild_and_compare(root)
         if not violations or first or second:
             failures.append(f"jar不在fixtureがfailしませんでした: first={first} second={second} violations={violations}")
+        if stale_report.exists():
+            failures.append("失敗した再現性確認で古いreportが残っています")
 
     if failures:
         for failure in failures:
             print(f"reproducible build selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("reproducible build selftest passed: archive settings, gate wiring, evidence handoff, and missing-jar failure are verified")
+    print("reproducible build selftest passed: archive settings, gate wiring, evidence handoff, missing-jar failure, and stale-report cleanup are verified")
     return 0
 
 

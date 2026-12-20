@@ -14,7 +14,10 @@ import create_release_evidence
 from release_evidence_common import (
     EVIDENCE_ROOT,
     REQUIRED_EVIDENCE_FILES,
+    REPRODUCIBLE_BUILD_COMMAND,
+    REPRODUCIBLE_BUILD_KEYS,
     TAG_CI_RELEASE_GATES,
+    reproducible_build_lines,
     ROOT,
     evidence_dir_for,
     find_built_jar,
@@ -157,6 +160,61 @@ def validate_workflow_run(target: Path, evidence_text: str, verification_text: s
     return violations
 
 
+def validate_reproducible_build(target: Path, evidence_text: str, verification_text: str, jar_name: str, copy_digest: str) -> list[str]:
+    violations: list[str] = []
+    report_path = target / "REPRODUCIBLE_BUILD.txt"
+    if not report_path.is_file():
+        return violations
+    report_text = read_text(report_path)
+    values = parse_signature_status(report_text)
+    required = REPRODUCIBLE_BUILD_KEYS
+    missing = [key for key in required if not values.get(key)]
+    if missing:
+        violations.append(f"REPRODUCIBLE_BUILD.txtに必要情報がありません: {missing}")
+    unexpected = sorted(set(values) - set(required))
+    if unexpected:
+        violations.append(f"REPRODUCIBLE_BUILD.txtへ未知のkeyがあります: {unexpected}")
+    if not missing and not unexpected:
+        expected_lines = reproducible_build_lines(values)
+        if report_text.splitlines() != expected_lines:
+            violations.append("REPRODUCIBLE_BUILD.txtが正規のkey順/行形式ではありません")
+    if values.get("jar_name") and values["jar_name"] != jar_name:
+        violations.append(f"REPRODUCIBLE_BUILD.txtのjar名が一致しません: {values['jar_name']} != {jar_name}")
+    for key in ("first_sha256", "rebuilt_sha256"):
+        if values.get(key) and not re.fullmatch(r"[0-9a-f]{64}", values[key]):
+            violations.append(f"REPRODUCIBLE_BUILD.txtの{key}が64桁hexではありません")
+    if values.get("result") and values["result"] != "match":
+        violations.append(f"REPRODUCIBLE_BUILD.txtのresultがmatchではありません: {values['result']}")
+    if values.get("first_sha256") and values.get("rebuilt_sha256") and values["first_sha256"] != values["rebuilt_sha256"]:
+        violations.append("REPRODUCIBLE_BUILD.txtのfirst/rebuilt SHAが一致しません")
+    if values.get("first_sha256") and values["first_sha256"] != copy_digest:
+        violations.append("REPRODUCIBLE_BUILD.txtがevidence jarと一致しません")
+    if values.get("command") and values["command"] != REPRODUCIBLE_BUILD_COMMAND:
+        violations.append(f"REPRODUCIBLE_BUILD.txtのcommandが一致しません: {values['command']}")
+
+    verification_values = parse_signature_status(verification_text)
+    expected_verification = {
+        "reproducible_build_result": values.get("result", ""),
+        "reproducible_build_first_sha256": values.get("first_sha256", ""),
+        "reproducible_build_rebuilt_sha256": values.get("rebuilt_sha256", ""),
+    }
+    for key, expected in expected_verification.items():
+        if verification_values.get(key) != expected:
+            violations.append(f"verification.txtとREPRODUCIBLE_BUILD.txtが一致しません: {key}={expected}")
+    evidence_lines = evidence_text.splitlines()
+    expected_evidence_lines = (
+        f"- result: `{values.get('result', '')}`",
+        f"- first_sha256: `{values.get('first_sha256', '')}`",
+        f"- rebuilt_sha256: `{values.get('rebuilt_sha256', '')}`",
+    )
+    missing_lines = [line for line in expected_evidence_lines if line not in evidence_lines]
+    if missing_lines:
+        violations.append(f"release-evidence.mdとREPRODUCIBLE_BUILD.txtが一致しません: {missing_lines}")
+    if "## jar byte再現性" not in evidence_text:
+        violations.append("release-evidence.mdにjar byte再現性節がありません")
+    return violations
+
+
 def verify_evidence(root: Path = ROOT) -> list[str]:
     violations: list[str] = []
     jar, jar_violations = find_built_jar(root)
@@ -242,6 +300,7 @@ def verify_evidence(root: Path = ROOT) -> list[str]:
                 violations.append("unsignedなのにsigstore bundleが残っています")
         else:
             violations.append(f"SIGNATURE_STATUS.txtのstatusが不正です: {state}")
+    violations.extend(validate_reproducible_build(target, evidence_text, verification_text, jar.name, copy_digest))
     violations.extend(validate_workflow_run(target, evidence_text, verification_text, signature_state))
     return violations
 
@@ -302,6 +361,43 @@ def selftest() -> int:
         create_release_evidence.create_release_evidence(root, actions_env)
         run_path.write_text(read_text(run_path).replace("run_id=12345\n", ""), encoding="utf-8")
         expect_failed("workflow run必須key欠落fixture", verify_evidence(root), "必要情報がありません")
+
+        create_release_evidence.create_release_evidence(root, {})
+        repro_path = target / "REPRODUCIBLE_BUILD.txt"
+        repro_backup = read_text(repro_path)
+        repro_path.unlink()
+        expect_failed("reproducible report欠落fixture", verify_evidence(root), "REPRODUCIBLE_BUILD.txt")
+        repro_path.write_text(repro_backup, encoding="utf-8")
+
+        create_release_evidence.create_release_evidence(root, {})
+        repro_path.write_text(read_text(repro_path).replace("result=match", "result=mismatch"), encoding="utf-8")
+        expect_failed("reproducible result mismatch fixture", verify_evidence(root), "resultがmatchではありません")
+
+        create_release_evidence.create_release_evidence(root, {})
+        repro_path.write_text(read_text(repro_path).replace("first_sha256=", "first_sha256=0", 1), encoding="utf-8")
+        expect_failed("reproducible jar SHA矛盾fixture", verify_evidence(root), "evidence jarと一致しません")
+
+        create_release_evidence.create_release_evidence(root, {})
+        verification_path.write_text(read_text(verification_path).replace("reproducible_build_result=match\n", ""), encoding="utf-8")
+        expect_failed("reproducible verification欠落fixture", verify_evidence(root), "reproducible_build_result")
+
+        create_release_evidence.create_release_evidence(root, {})
+        evidence_md_path.write_text(read_text(evidence_md_path).replace("- result: `match`", "- result: `mismatch`"), encoding="utf-8")
+        expect_failed("reproducible md矛盾fixture", verify_evidence(root), "release-evidence.mdとREPRODUCIBLE_BUILD.txt")
+
+        create_release_evidence.create_release_evidence(root, {})
+        repro_path.write_text(read_text(repro_path) + "unexpected=1\n", encoding="utf-8")
+        expect_failed("reproducible未知key fixture", verify_evidence(root), "未知のkey")
+
+        source_report = root / "mod/build/reproducible-build.txt"
+        source_backup = read_text(source_report)
+        source_report.write_text(source_backup + "# malformed trailing line\n", encoding="utf-8")
+        malformed_target, malformed_create_violations = create_release_evidence.create_release_evidence(root, {})
+        if not malformed_create_violations or malformed_target is None:
+            failures.append(f"非正規source reportの生成がfailしませんでした: {malformed_create_violations}")
+        else:
+            expect_failed("非正規source report由来artifact fixture", verify_evidence(root), "resultがmatchではありません")
+        source_report.write_text(source_backup, encoding="utf-8")
 
         incomplete = dict(actions_env)
         incomplete.pop("UNDERSTORY_RELEASE_RUN_ATTEMPT")
@@ -379,7 +475,7 @@ def selftest() -> int:
         for failure in failures:
             print(f"release evidence check selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("release evidence check selftest PASS: unsigned and signed artifacts pass; checksum mismatch/malformed checksum/tag CI gate omission/workflow-run omission or contradiction/signature contradiction/bundle corruption/legacy sig/replaced jar/static ignore fixtures fail")
+    print("release evidence check selftest PASS: unsigned and signed artifacts pass; checksum mismatch/malformed checksum/tag CI gate omission/workflow-run omission or contradiction/reproducible-build omission or contradiction/signature contradiction/bundle corruption/legacy sig/replaced jar/static ignore fixtures fail")
     return 0
 
 
