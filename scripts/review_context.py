@@ -29,8 +29,9 @@ PROCESS_CONTEXT_PREFIXES = (
     "work/scrum/",
     "work/audits/",
     "work/design/",
+    "work/todo/",
 )
-PROCESS_CONTEXT_EXACT = {"state.md", "agents.md"}
+PROCESS_CONTEXT_EXACT = {"state.md", "agents.md", "docs/42_risk_register.md"}
 
 
 def is_process_context_path(path: str) -> bool:
@@ -225,6 +226,10 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
         (
             "work/handoff/",
             "work/scrum/",
+            "work/audits/",
+            "work/design/",
+            "work/todo/",
+            "docs/42_risk_register.md",
             "handoff_graph",
             "process_metrics",
             "pr_merge_readiness",
@@ -236,7 +241,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
         ),
         [
             "D120", "D123", "D124", "D125", "D126", "D134", "D135", "D136", "D138",
-            "D230", "D231", "D236", "E7", "E31",
+            "D230", "D231", "D236", "D256", "E7", "E31",
         ],
     ),
 ]
@@ -381,6 +386,35 @@ def selftest() -> int:
     for expected in ("D230", "D231", "D236"):
         if expected not in process_ids:
             failures.append(f"process path does not select {expected}")
+
+    todo_process_cases = (
+        ("work/todo/xhigh_queue.md", None),
+        ("work/todo/xhigh_measurement_physical_removal_474.md", "D227"),
+        ("work/todo/xhigh_forecast_page_canon_347.md", "C7"),
+        ("work/todo/xhigh_chest_design.md", "C6"),
+    )
+    for todo_path, unexpected in todo_process_cases:
+        todo_process_ids = ids_for([todo_path])
+        for expected in ("D123", "D134", "D136", "D256", "E31"):
+            if expected not in todo_process_ids:
+                failures.append(f"x-high todo path does not select {expected}: {todo_path}")
+        if unexpected and unexpected in todo_process_ids:
+            failures.append(f"x-high todo path must not select product item {unexpected}: {todo_path}")
+
+    risk_process_ids = ids_for(["docs/42_risk_register.md"])
+    for expected in ("D123", "D134", "D136", "D256", "E31"):
+        if expected not in risk_process_ids:
+            failures.append(f"risk register path does not select {expected}")
+
+    for process_path in ("work/audits/example.md", "work/design/example.md"):
+        audit_process_ids = ids_for([process_path])
+        for expected in ("D123", "D134", "D136", "D256", "E31"):
+            if expected not in audit_process_ids:
+                failures.append(f"audit/design path does not select {expected}: {process_path}")
+
+    runtime_ids = ids_for(["mod/src/main/java/com/understory/measurement/MeasurementEvents.java"])
+    if "D136" in runtime_ids:
+        failures.append("runtime path must not select process-only D136")
 
     handoff_privacy_ids = ids_for(["work/handoff/nodes/HG-0110-multiplayer-owner-privacy-pattern.md"])
     if "D136" not in handoff_privacy_ids:
