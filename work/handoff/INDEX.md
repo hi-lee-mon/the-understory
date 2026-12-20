@@ -15,7 +15,6 @@
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
 | [HG-0006](nodes/HG-0006-phase-boundary-risk-review.md) | workflow | 6 | Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する | Issue #7 | part_of→HG-0003 references→HG-0005 |
 | [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0111 |
-| [HG-0348](nodes/HG-0348-release-evidence-generation.md) | implementation | 121 | build済み公開jarからchecksum・公開手順・署名statusを1コマンドで生成し、厳密照合をstandard gateへ組み込む | Issue #453、PR #454 | part_of→HG-0112 |
 | [HG-0113](nodes/HG-0113-asset-pipeline-integrity.md) | verification | 130 | 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる | Issue #409 | part_of→HG-0100 references→HG-0112 references→HG-0206 |
 | [HG-0339](nodes/HG-0339-s207-xhigh-design-todo.md) | workstream | 140 | S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した | Issue #137/#173/#174/#175/#430、PR #431 | part_of→HG-0201 references→HG-0003 references→HG-0325 |
 | [HG-0340](nodes/HG-0340-village-delivery-xhigh-design-todo.md) | workstream | 141 | TX-VIL-LET04の村宛48h配達をx-highが設計できるよう自己完結TODOを整備した | Issue #362/#432、PR #433 | part_of→HG-0205 references→HG-0310 references→HG-0309 references→HG-0323 |
@@ -92,6 +91,7 @@
 | [HG-0114](nodes/HG-0114-chapter1-experience-gap.md) | workstream | 95 | #317/#315/#316は完了。第1章語りの修正列は閉じ、性能検証はHG-0111へ進める | Issue #315/#316/#317 | part_of→HG-0100 depends_on→HG-0109 |
 | [HG-0110](nodes/HG-0110-multiplayer-owner-privacy-pattern.md) | implementation | 100 | 所有者限定データ・容器・UIを追加するたびに穴が出ないよう、同期/操作/描画の雛形とlintを作る |  | part_of→HG-0100 depends_on→HG-0109 next→HG-0114 |
 | [HG-0209](nodes/HG-0209-chapter2-slice-implementation.md) | workstream | 120 | C2-01地形基盤からC2-09音/演出/measurement/性能最終polishまで完了。第2章垂直スライス実装列は完了し、正式stem音楽基盤はIssue #399、実client計測はHG-0111へ引き継ぐ | Issue #372/#373/#374/#379/#385/#388/#391/#393/#395/#397/#400/#140 | part_of→HG-0002 depends_on→HG-0108 implements→HG-0200 |
+| [HG-0348](nodes/HG-0348-release-evidence-generation.md) | implementation | 121 | build済み公開jarからchecksum・公開手順・署名statusを1コマンドで生成し、厳密照合をstandard gateへ組み込む | Issue #453、PR #454 | part_of→HG-0112 |
 | [HG-0200](nodes/HG-0200-chapter2-gate.md) | workstream | 140 | Issue #140の第2章垂直スライス設計はdocs/79へ着地し、C2実装列はHG-0209へ移った | Issue #140/#317/#372/#373/#374 | part_of→HG-0100 depends_on→HG-0108 depends_on→HG-0114 next→HG-0209 |
 | [HG-0343](nodes/HG-0343-carry-provenance-xhigh-design-todo.md) | implementation | 141 | Issue #139の携行証明/復路フィルタ設計をx-highへ渡す自己完結TODOを整備する | Issue #139/#439、PR #440 | part_of→HG-0205 references→HG-0341 |
 | [HG-0344](nodes/HG-0344-base-interior-common-bin-xhigh-design-todo.md) | implementation | 142 | Issue #171の拠点内装/個別発見/共同箱・共同捨て場UI設計をx-highへ渡す自己完結TODOを整備済み | Issue #171/#442、PR #443 | part_of→HG-0205 references→HG-0310 references→HG-0340 |

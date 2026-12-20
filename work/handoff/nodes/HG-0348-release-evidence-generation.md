@@ -3,7 +3,7 @@
   "id": "HG-0348",
   "title": "公開配布のrelease evidence生成基盤",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-20",
@@ -47,7 +47,7 @@
 - GitHub側security設定と公開操作の運用練習は所有者操作として残る。
 
 ## 次の行動
-- PR #454のCIが緑ならmergeし、Issue #453 close後に本nodeをcompletedへ更新する。
+- 完了済み。参照のみ。
 - 次の配布残件はcosign keyless CI判断、GitHub側security設定、実公開手順の運用練習である。
 
 ## 要点
@@ -59,3 +59,4 @@ fast gateはscript/docs/gitignore/tracked混入の静的検査とselftestを行�
 - create/check selftest PASS
 - 実jarに対するcreate/verify PASS
 - fast/standard gate PASS
+- PR #454はmain `6a72319`へmerge済み

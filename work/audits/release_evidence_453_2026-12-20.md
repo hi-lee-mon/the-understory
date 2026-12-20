@@ -53,7 +53,8 @@
 - 実jarに対する `python3 scripts/create_release_evidence.py` / `python3 scripts/check_release_evidence.py verify` PASS
 - fast gate PASS（2026-12-20、初回実装後）
 - `scripts/run-verification-gate.sh standard --skip-fast` PASS（asset再生成一致・Gradle build・release package/evidence artifact・measurement release gate・production smoke・built jar smoke・startup smoke 5件・VS-37再起動・OSV audit）
-- PR作成後のcloseout差分について、最終fast gateを再実行する
+- closeout差分も含む最終fast gate PASS
+- PR #454はCI/Devin Review PASS後にmain `6a72319`へmerge済み
 
 ## review checklist反映
 
