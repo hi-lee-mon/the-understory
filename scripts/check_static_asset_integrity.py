@@ -457,6 +457,20 @@ def validate_reference_integrity(data: dict, repo_root: Path = ROOT) -> list[str
         parent = model.get("parent")
         if parent is not None:
             violations.extend(validate_model_reference(asset_root, rel, parent, vanilla_allowed, used_vanilla))
+        overrides = model.get("overrides")
+        if overrides is not None:
+            if not isinstance(overrides, list):
+                violations.append(f"{rel}: overridesはlistである必要があります")
+            else:
+                for index, override in enumerate(overrides):
+                    if not isinstance(override, dict):
+                        violations.append(f"{rel}: overrides[{index}]はobjectである必要があります")
+                        continue
+                    reference = override.get("model")
+                    if not isinstance(reference, str) or not reference:
+                        violations.append(f"{rel}: overrides[{index}].modelは空でない文字列である必要があります")
+                        continue
+                    violations.extend(validate_model_reference(asset_root, rel, reference, vanilla_allowed, used_vanilla))
         textures = model.get("textures", {})
         if isinstance(textures, dict):
             for key, raw in sorted(textures.items()):
@@ -633,6 +647,20 @@ def selftest() -> int:
         model.write_text(json.dumps({"parent": "minecraft:block/not_in_allowlist", "textures": {"all": "understory:block/test"}}))
         if not any("allowlistへ未登録" in row for row in validate_reference_integrity(valid, repo)):
             failures.append("未登録vanilla参照を検出できません")
+        model.write_text(json.dumps({
+            "parent": "minecraft:block/cube_all",
+            "textures": {"all": "understory:block/test"},
+            "overrides": [{"predicate": {}, "model": "understory:block/missing_override"}],
+        }))
+        if not any("model参照がありません" in row for row in validate_reference_integrity(valid, repo)):
+            failures.append("overrideの欠損model参照を検出できません")
+        model.write_text(json.dumps({
+            "parent": "minecraft:block/cube_all",
+            "textures": {"all": "understory:block/test"},
+            "overrides": [{"predicate": {}, "model": "minecraft:block/not_in_allowlist"}],
+        }))
+        if not any("allowlistへ未登録" in row for row in validate_reference_integrity(valid, repo)):
+            failures.append("overrideの未登録vanilla model参照を検出できません")
         model.write_text(original_model)
 
         original_allowlist = (repo / VANILLA_ALLOWLIST_REL).read_text()
