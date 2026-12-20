@@ -28,6 +28,12 @@
 - 対応: first SHAを壊したfixtureで生成がfailすることを追加した。
 - 確認: 非正規report・mismatch report・report不在では署名しない。signed evidenceではrun情報とreproducible build結果の両方が必要になる。
 
+## PRレビュー追加対応
+
+- 指摘: 形式不正なsource reportでも、有効な値だけを正規化して写すとartifact verifyと公開dry-runが合格しうる。
+- 対応: reproducible reportに何らかの不正がある時はevidence側resultを `invalid` へ落とし、非正規source report由来artifactがverifyでfailするfixtureを追加した。D267として再発防止へ登録した。
+- 追加確認: 実生成evidenceで `python3 scripts/create_release_evidence.py` / `python3 scripts/check_release_evidence.py verify` PASS。
+
 ## 検証
 
 - `python3 scripts/check_reproducible_build.py check/selftest` PASS
