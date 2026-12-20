@@ -3,7 +3,7 @@
   "id": "HG-0378",
   "title": "release evidence公開前gate接続",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-20",
@@ -48,7 +48,7 @@
 
 ## 次の行動
 
-- PR/CI/merge/closeoutを完了し、完了後は参照のみにする。初回tag/manual validation実行時はmeasurement gateとOSV stepのログを確認する。
+- 完了済み。参照のみ。初回tag/manual validation実行時はmeasurement gateとOSV stepのログを確認する。
 
 ## 要点
 
@@ -67,3 +67,4 @@ main standard gateを信用するだけでは、tag対象の取り違えやmain 
 - PyYAML parseでmeasurement gate=8、built jar smoke=9、OSV=10、署名evidence生成=12を確認
 - fast gate PASS（`/tmp/gate521_fast_initial.log`）
 - standard gate PASS（`/tmp/gate521_standard.log`、OSV direct 0件）
+- PR #522 CI PASS後、main `d07ed3a0e310a4569b64e2e893d37f28bc57df02` へmerge
