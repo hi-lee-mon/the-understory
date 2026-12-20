@@ -113,9 +113,9 @@ Issue #474はmeasurement contract・公開build境界・network payload・保存
 
 2026-12-20時点の棚卸し：
 
-- `MeasurementService.` / `MeasurementGameplayService.` への直接参照はmeasurement package外に161件ある
-- そのうちverify配下は62件、verifyを除くproduction側は99件である
-- production側の主なhook集中は `TransferService` 16件、`MoonWolfService` 12件、`ForeignChunkService` 9件、`ChapterEndingService` 9件、`MolderEconomyService` 8件、`UnreadShipEncounterService` 8件である
+- `MeasurementService.` / `MeasurementGameplayService.` のgrep一致行はmeasurement package外に161件ある。これは一意な呼出し数ではなく、marker文字列・network登録・コメントを含みうる概数である
+- そのうちverify配下は62件、verifyを除くproduction側は99件である。99件をそのままgameplay hook数と読まず、x-highで実呼出し・登録・marker文字列へ分類する
+- verify外の主な参照集中は `TransferService` 16件、`MoonWolfService` 12件、`ForeignChunkService` 9件、`ChapterEndingService` 9件、`MolderEconomyService` 8件、`UnreadShipEncounterService` 8件である
 - `MeasurementClientState` への参照はlistener登録だけでなく、`OriginTooltipHandler` のtooltip処理からもある
 - `TheUnderstory` のmeasurement listener登録は3つのguard済みblockに分かれている
 - `UnderstoryNetwork` ではbaseline payloadをversion `1`、measurement payloadをversion `2` optionalとして登録する
@@ -223,7 +223,7 @@ Issue #474を、実装Issueへ移せる精度まで確定する。対象は次�
 ## 5. やること（TODO）
 
 - [ ] 上記の現行境界と依存を読み、Issue #474の結論材料を作る
-- [ ] production hook 99件を分類する。少なくともevent発火のみ、state read/write、network sync、sound/client echo、 foreign/perf補助へ分ける
+- [ ] verify外99行の参照を分類する。少なくとも実gameplay hook、listener/network登録、marker文字列、state read/write、sound/client echo、foreign/perf補助、コメント/誤検出へ分ける
 - [ ] `PlayerMeasurementState` attachmentをpublic buildで登録しない場合の既存save挙動について、NeoForge docs/codeまたは最小実験で確認する。推測で書かない
 - [ ] measurement payloadが片側に無い場合のoptional channel挙動を、NeoForge docs/codeまたは最小実験で確認する。推測で書かない
 - [ ] sourceSet分割、multi-module、single source＋facade、bytecode除外、現状維持hardened inclusionを比較し、推奨案を選ぶ
