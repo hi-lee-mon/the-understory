@@ -135,7 +135,7 @@ def validate_workflow_run(target: Path, evidence_text: str, verification_text: s
         if verification_values.get("workflow_run") != expected_display:
             violations.append(f"verification.txtとWORKFLOW_RUN.txtが一致しません: workflow_run={expected_display}")
         evidence_lines = evidence_text.splitlines()
-        if state == "github-actions-run":
+        if state == "github-actions-run" and not missing:
             expected_evidence_lines = (
                 f"- run: {values['run_url']}",
                 f"- run_id: `{values['run_id']}`",
@@ -143,7 +143,7 @@ def validate_workflow_run(target: Path, evidence_text: str, verification_text: s
                 f"- run_sha: `{values['run_sha']}`",
                 f"- run_ref: `{values['run_ref']}`",
             )
-        if state == "github-actions-run":
+        if state == "github-actions-run" and not missing:
             missing_lines = [line for line in expected_evidence_lines if line not in evidence_lines]
         else:
             expected_prefix = f"- status: `{state}`"
@@ -298,6 +298,10 @@ def selftest() -> int:
         run_path = target / "WORKFLOW_RUN.txt"
         run_path.write_text(read_text(run_path).replace("run_id=12345", "run_id=12346"), encoding="utf-8")
         expect_failed("workflow run内部矛盾fixture", verify_evidence(root), "run_urlがrun id/attemptと一致しません")
+
+        create_release_evidence.create_release_evidence(root, actions_env)
+        run_path.write_text(read_text(run_path).replace("run_id=12345\n", ""), encoding="utf-8")
+        expect_failed("workflow run必須key欠落fixture", verify_evidence(root), "必要情報がありません")
 
         incomplete = dict(actions_env)
         incomplete.pop("UNDERSTORY_RELEASE_RUN_ATTEMPT")
