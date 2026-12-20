@@ -19,7 +19,6 @@
 | [HG-0339](nodes/HG-0339-s207-xhigh-design-todo.md) | workstream | 140 | S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した | Issue #137/#173/#174/#175/#430、PR #431 | part_of→HG-0201 references→HG-0003 references→HG-0325 |
 | [HG-0340](nodes/HG-0340-village-delivery-xhigh-design-todo.md) | workstream | 141 | TX-VIL-LET04の村宛48h配達をx-highが設計できるよう自己完結TODOを整備した | Issue #362/#432、PR #433 | part_of→HG-0205 references→HG-0310 references→HG-0309 references→HG-0323 |
 | [HG-0341](nodes/HG-0341-xhigh-design-todo-guard.md) | implementation | 142 | #399 TODOをmainへ揃え、x-high設計TODOの索引・status・完了証拠をfast gateで検査する | Issue #434、PR #435 | part_of→HG-0003 references→HG-0339 references→HG-0340 |
-| [HG-0346](nodes/HG-0346-loot-chest-xhigh-design-todo.md) | implementation | 142 | Issue #160の宝箱戦利品の正典枠構成と生成方式をx-highへ渡す自己完結TODOを整備する | Issue #160/#448、PR #449 | part_of→HG-0205 |
 | [HG-0201](nodes/HG-0201-s207-suspended-design.md) | workstream | 150 | S2-07設計はブランチ保存済み。x-highが現行mainへ安全に着地するための自己完結TODOを整備済み | Issue #137/#173/#174/#175 | depends_on→HG-0101 references→HG-0003 |
 
 ## Pending
@@ -95,6 +94,7 @@
 | [HG-0200](nodes/HG-0200-chapter2-gate.md) | workstream | 140 | Issue #140の第2章垂直スライス設計はdocs/79へ着地し、C2実装列はHG-0209へ移った | Issue #140/#317/#372/#373/#374 | part_of→HG-0100 depends_on→HG-0108 depends_on→HG-0114 next→HG-0209 |
 | [HG-0343](nodes/HG-0343-carry-provenance-xhigh-design-todo.md) | implementation | 141 | Issue #139の携行証明/復路フィルタ設計をx-highへ渡す自己完結TODOを整備する | Issue #139/#439、PR #440 | part_of→HG-0205 references→HG-0341 |
 | [HG-0344](nodes/HG-0344-base-interior-common-bin-xhigh-design-todo.md) | implementation | 142 | Issue #171の拠点内装/個別発見/共同箱・共同捨て場UI設計をx-highへ渡す自己完結TODOを整備済み | Issue #171/#442、PR #443 | part_of→HG-0205 references→HG-0310 references→HG-0340 |
+| [HG-0346](nodes/HG-0346-loot-chest-xhigh-design-todo.md) | implementation | 142 | Issue #160の宝箱戦利品の正典枠構成と生成方式をx-highへ渡す自己完結TODOを整備する | Issue #160/#448、PR #449 | part_of→HG-0205 |
 | [HG-0342](nodes/HG-0342-measurement-foreign-spatial-index.md) | implementation | 143 | measurement foreign discoveryの毎tick全件scanを、prime意味を保つ構造世代cacheと中心cell indexへ置き換える | Issue #436、PR #437 | part_of→HG-0003 references→HG-0111 references→HG-0335 |
 | [HG-0345](nodes/HG-0345-salvage-forge-crafting-xhigh-design-todo.md) | implementation | 143 | Issue #157の拾得鍛錬台の正典製作手続をx-highへ渡す自己完結TODOを整備する | Issue #157/#445、PR #446 | part_of→HG-0205 references→HG-0343 |
 | [HG-0300](nodes/HG-0300-issue-triage-2026-12-13.md) | handoff | 200 | 長期滞留Issueを完了・常時・将来・判断待ちへ分類し、14件をクローズ。TX-LF残件はIssue #179へ分離 | Issue #33/#179 | part_of→HG-0101 |
