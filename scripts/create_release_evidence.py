@@ -5,11 +5,13 @@
 `UNDERSTORY_RELEASE_SIGN=1` かつcosignが使える場合だけ公式推奨のsigstore bundle形式で試行する。
 cosign未導入なら未署名であることを明記したchecksum証跡を生成し、署名実行に失敗した場合はerrorにする。
 `UNDERSTORY_RELEASE_REQUIRE_SIGNED=1` の公開CIでは、何らかの理由でsignedにならなければerrorにする。
+tag CIではGitHub Actions run情報も `WORKFLOW_RUN.txt` へ記録し、signed evidenceで欠けていればerrorにする。
 """
 
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -18,6 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from release_evidence_common import (
+    RELEASE_RUN_ENV_KEYS,
     TAG_CI_RELEASE_GATES,
     evidence_dir_for,
     find_built_jar,
@@ -69,6 +72,54 @@ def attempt_cosign(jar_path: Path, env: dict[str, str]) -> tuple[str, str, list[
     return "unsigned", reason, [], f"cosign署名要求が失敗しました: {reason}"
 
 
+def workflow_run_metadata(env: dict[str, str]) -> tuple[dict[str, str], list[str]]:
+    values = {key: env.get(key, "").strip() for key in RELEASE_RUN_ENV_KEYS}
+    if not any(values.values()):
+        return {"status": "local-no-actions-run"}, []
+
+    missing = [key for key, value in values.items() if not value]
+    if missing:
+        metadata = {"status": "invalid-incomplete"}
+        metadata.update({key.removeprefix("UNDERSTORY_RELEASE_").lower(): value for key, value in values.items() if value})
+        return metadata, [f"GitHub Actions run情報が不足しています: {missing}"]
+
+    server_url = values["UNDERSTORY_RELEASE_SERVER_URL"].rstrip("/")
+    repository = values["UNDERSTORY_RELEASE_REPOSITORY"]
+    run_id = values["UNDERSTORY_RELEASE_RUN_ID"]
+    run_attempt = values["UNDERSTORY_RELEASE_RUN_ATTEMPT"]
+    run_sha = values["UNDERSTORY_RELEASE_RUN_SHA"]
+    run_ref = values["UNDERSTORY_RELEASE_RUN_REF"]
+    run_url = f"{server_url}/{repository}/actions/runs/{run_id}/attempts/{run_attempt}"
+    metadata = {
+        "status": "github-actions-run",
+        "server_url": server_url,
+        "repository": repository,
+        "run_id": run_id,
+        "run_attempt": run_attempt,
+        "run_sha": run_sha,
+        "run_ref": run_ref,
+        "run_url": run_url,
+    }
+    violations: list[str] = []
+    if not server_url.startswith("https://"):
+        violations.append(f"GitHub Actions server URLがhttpsではありません: {server_url}")
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+        violations.append(f"GitHub Actions repository形式が不正です: {repository}")
+    if not run_id.isdigit():
+        violations.append(f"GitHub Actions run idが数字ではありません: {run_id}")
+    if not run_attempt.isdigit():
+        violations.append(f"GitHub Actions run attemptが数字ではありません: {run_attempt}")
+    if not re.fullmatch(r"[0-9a-f]{40}", run_sha):
+        violations.append(f"GitHub Actions run SHAが40桁hexではありません: {run_sha}")
+    if not run_ref:
+        violations.append("GitHub Actions run refがありません")
+    elif re.search(r"\s", run_ref):
+        violations.append(f"GitHub Actions run refへ空白があります: {run_ref}")
+    if any(re.search(r"[\r\n]", value) for value in (server_url, repository, run_id, run_attempt, run_sha)):
+        violations.append("GitHub Actions run情報へ改行があります")
+    return metadata, violations
+
+
 def write_release_evidence(
     root: Path,
     jar: Path,
@@ -78,7 +129,9 @@ def write_release_evidence(
     signature_reason: str,
     release_channel: str = "local",
     release_ref: str = "",
+    run_metadata: dict[str, str] | None = None,
 ) -> None:
+    run_metadata = run_metadata or {"status": "local-no-actions-run"}
     generated_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     commit = git_head(root)
     relative_dir = target_dir.relative_to(root).as_posix()
@@ -96,11 +149,18 @@ def write_release_evidence(
         ),
         encoding="utf-8",
     )
+    run_lines = [f"status={run_metadata['status']}"]
+    if run_metadata["status"] == "github-actions-run":
+        for key in ("server_url", "repository", "run_id", "run_attempt", "run_sha", "run_ref", "run_url"):
+            run_lines.append(f"{key}={run_metadata[key]}")
+    (target_dir / "WORKFLOW_RUN.txt").write_text("\n".join(run_lines) + "\n", encoding="utf-8")
+    run_display = run_metadata.get("run_url", run_metadata["status"])
     (target_dir / "verification.txt").write_text(
         "\n".join(
             [
                 f"jar={jar.name}",
                 f"sha256={digest}",
+                f"workflow_run={run_display}",
                 "verify_evidence=python3 scripts/check_release_evidence.py verify",
                 "verify_checksum=sha256sum -c SHA256SUMS.txt",
                 "verify_reproducible_build=python3 scripts/check_reproducible_build.py verify-built-jar",
@@ -126,6 +186,21 @@ def write_release_evidence(
         f"- {label}: `{command}`"
         for _key, label, command in TAG_CI_RELEASE_GATES
     )
+    if run_metadata["status"] == "github-actions-run":
+        run_section = "\n".join(
+            [
+                "- status: `github-actions-run`",
+                f"- run: {run_metadata['run_url']}",
+                f"- run_id: `{run_metadata['run_id']}`",
+                f"- run_attempt: `{run_metadata['run_attempt']}`",
+                f"- run_sha: `{run_metadata['run_sha']}`",
+                f"- run_ref: `{run_metadata['run_ref']}`",
+            ]
+        )
+    elif run_metadata["status"] == "local-no-actions-run":
+        run_section = "- status: `local-no-actions-run`（local/dev生成なのでGitHub Actions run情報はない）"
+    else:
+        run_section = "- status: `invalid-incomplete`（GitHub Actions run情報が不足している。公開物に使わない）"
     (target_dir / "release-evidence.md").write_text(
         f"""# The Understory release evidence
 
@@ -149,6 +224,10 @@ tag CI経路では、evidence生成前に次の確認が成功する。local/dev
 
 {tag_ci_gate_lines}
 - jar byte再現性: `python3 scripts/check_reproducible_build.py verify-built-jar`
+
+## GitHub Actions run
+
+{run_section}
 
 ## 検証コマンド
 
@@ -193,7 +272,11 @@ def create_release_evidence(root: Path, env: dict[str, str] | None = None) -> tu
         return None, violations
 
     signature_status, signature_reason, _signature_files, signature_error = attempt_cosign(jar_copy, env)
-    write_release_evidence(root, jar, target_dir, digest, signature_status, signature_reason, env.get("UNDERSTORY_RELEASE_CHANNEL", "local"), env.get("UNDERSTORY_RELEASE_REF", ""))
+    run_metadata, run_violations = workflow_run_metadata(env)
+    write_release_evidence(root, jar, target_dir, digest, signature_status, signature_reason, env.get("UNDERSTORY_RELEASE_CHANNEL", "local"), env.get("UNDERSTORY_RELEASE_REF", ""), run_metadata)
+    violations.extend(run_violations)
+    if signature_status == "signed" and run_metadata["status"] != "github-actions-run":
+        violations.append("signed evidenceにGitHub Actions run情報がありません")
     if signature_error is not None:
         violations.append(signature_error)
     if env.get("UNDERSTORY_RELEASE_REQUIRE_SIGNED") == "1" and signature_status != "signed":
@@ -225,6 +308,30 @@ def selftest() -> int:
                     failures.append(f"生成物がありません: {required}")
             if "status=unsigned" not in (target / "SIGNATURE_STATUS.txt").read_text(encoding="utf-8"):
                 failures.append("署名未要求時にunsignedが記録されていません")
+            if "status=local-no-actions-run" not in (target / "WORKFLOW_RUN.txt").read_text(encoding="utf-8"):
+                failures.append("local生成でrun情報なしが記録されていません")
+            actions_env = {
+                "UNDERSTORY_RELEASE_SERVER_URL": "https://github.com",
+                "UNDERSTORY_RELEASE_REPOSITORY": "hi-lee-mon/the-understory",
+                "UNDERSTORY_RELEASE_RUN_ID": "12345",
+                "UNDERSTORY_RELEASE_RUN_ATTEMPT": "2",
+                "UNDERSTORY_RELEASE_RUN_SHA": "a" * 40,
+                "UNDERSTORY_RELEASE_RUN_REF": "refs/tags/v0.2.0-mc1.21.1",
+            }
+            actions_target, actions_violations = create_release_evidence(root, actions_env)
+            if actions_violations or actions_target is None:
+                failures.append(f"GitHub Actions run情報fixtureが生成できません: {actions_violations}")
+            else:
+                run_text = (actions_target / "WORKFLOW_RUN.txt").read_text(encoding="utf-8")
+                for snippet in ("status=github-actions-run", "run_id=12345", "run_attempt=2", "run_url=https://github.com/hi-lee-mon/the-understory/actions/runs/12345/attempts/2"):
+                    if snippet not in run_text:
+                        failures.append(f"WORKFLOW_RUN.txtへ必要情報がありません: {snippet}")
+            incomplete = dict(actions_env)
+            incomplete.pop("UNDERSTORY_RELEASE_RUN_ATTEMPT")
+            _incomplete_target, incomplete_violations = create_release_evidence(root, incomplete)
+            if not any("GitHub Actions run情報が不足しています" in violation for violation in incomplete_violations):
+                failures.append(f"run情報不足fixtureがfailしませんでした: {incomplete_violations}")
+            create_release_evidence(root, {})
             stale = target / "stale.txt"
             stale.write_text("stale", encoding="utf-8")
             target2, violations2 = create_release_evidence(root, {"UNDERSTORY_RELEASE_SIGN": "1", "PATH": str(root / "no-bin")})
@@ -255,11 +362,22 @@ def selftest() -> int:
             failures.append(f"cosign失敗fixtureがfailしませんでした: {violations}")
         if target is not None and "status=unsigned" not in (target / "SIGNATURE_STATUS.txt").read_text(encoding="utf-8"):
             failures.append("cosign失敗時にunsigned statusが残っていません")
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        create_fixture_root(root)
+        bin_dir = root / "bin"
+        bin_dir.mkdir()
+        cosign = bin_dir / "cosign"
+        cosign.write_text('#!/bin/sh\nwhile [ "$#" -gt 0 ]; do if [ "$1" = "--bundle" ]; then shift; echo "{}" > "$1"; fi; shift; done\nexit 0\n', encoding="utf-8")
+        cosign.chmod(0o755)
+        _target, violations = create_release_evidence(root, {"UNDERSTORY_RELEASE_SIGN": "1", "PATH": str(bin_dir)})
+        if not any("signed evidenceにGitHub Actions run情報がありません" in violation for violation in violations):
+            failures.append(f"signed run情報欠落fixtureがfailしませんでした: {violations}")
     if failures:
         for failure in failures:
             print(f"release evidence create selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("release evidence create selftest PASS: unsigned generation, regeneration cleanup, missing-cosign fallback, required-signing failure, failing-cosign error, multi-jar failure are verified")
+    print("release evidence create selftest PASS: unsigned generation, regeneration cleanup, missing-cosign fallback, required-signing failure, failing-cosign error, multi-jar failure, workflow-run metadata, incomplete-run metadata, signed-run omission are verified")
     return 0
 
 
