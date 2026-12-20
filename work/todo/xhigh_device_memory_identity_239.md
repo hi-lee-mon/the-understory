@@ -40,7 +40,7 @@ Issue #239は正典解釈・save schema・multiplayerの所有/投入・容量�
    ```bash
    gh issue view 239 --comments
    gh issue view 462 --comments
-   gh issue view 238 --comments
+   gh pr view 238 --comments
    gh issue view 227 --comments
    ```
    `gh` がquotaで止まる場合はbuiltin git toolsでIssue本文とコメントを読む。
