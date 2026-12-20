@@ -29,7 +29,6 @@
 | [HG-0205](nodes/HG-0205-s2-remaining-followups.md) | workstream | 155 | S2-08/09/13とN-DEV-301/N-ECO-301は監査フォロー後に順序再評価する。S2-09/13とN-DEV-301/N-ECO-301はx-high TODO待ち、S2-07とは分けて追跡する | Issue #138/#139/#157/#160/#171 | part_of→HG-0002 depends_on→HG-0101 references→HG-0201 references→HG-0343 references→HG-0344 references→HG-0345 references→HG-0346 |
 | [HG-0203](nodes/HG-0203-future-workstreams.md) | workstream | 170 | 音楽生成アプリ連携と宣伝Webサイトは将来ワークストリーム。公開・音制作フェーズまで優先しない | Issue #26/#27 | part_of→HG-0002 depends_on→HG-0112 |
 | [HG-0204](nodes/HG-0204-txlf-lore-residual.md) | workstream | 180 | Issue #37から分離したTX-LF系実文はIssue #179で追跡し、次領域ロア実装前にdocs/52へ着地させる | Issue #179/#471 | part_of→HG-0002 references→HG-0200 references→HG-0355 |
-| [HG-0208](nodes/HG-0208-legacy-state-approval-cleanup.md) | decision | 185 | 旧STATEに残る再設計方向の承認待ち表記や旧Issueクローズ判断を、現在有効な未決事項と陳腐化した記録へ分ける |  | part_of→HG-0002 references→HG-9001 references→HG-0300 |
 
 ## Blocked
 
@@ -109,6 +108,7 @@
 | [HG-0356](nodes/HG-0356-measurement-removal-xhigh-todo.md) | release | 179 | Issue #474のmeasurement物理除去設計をx-highへ渡す自己完結TODOを整備する | Issue #474/#475、PR #476 | part_of→HG-0112 references→HG-0335 references→HG-0107 references→HG-0304 |
 | [HG-0358](nodes/HG-0358-publication-dry-run.md) | release | 179 | 公開操作をせずにGitHub Releases/Modrinth/CurseForgeの公開実施票draftを生成する | Issue #481、PR #482 | part_of→HG-0112 references→HG-0354 references→HG-0357 |
 | [HG-0355](nodes/HG-0355-txlf-lore-xhigh-todo.md) | implementation | 180 | Issue #179のTX-LF系実文着地をx-highへ渡す自己完結TODOを整備する | Issue #179/#471、PR #472 | part_of→HG-0002 implements→HG-0204 references→HG-0200 |
+| [HG-0208](nodes/HG-0208-legacy-state-approval-cleanup.md) | decision | 185 | 旧STATEの未決欄5系統を現行有効・別Issue移行・運用前提化へ分類した | Issue #483、PR #484 | part_of→HG-0002 references→HG-9001 references→HG-0300 references→HG-0202 references→HG-0206 references→HG-0207 |
 | [HG-0300](nodes/HG-0300-issue-triage-2026-12-13.md) | handoff | 200 | 長期滞留Issueを完了・常時・将来・判断待ちへ分類し、14件をクローズ。TX-LF残件はIssue #179へ分離 | Issue #33/#179 | part_of→HG-0101 |
 | [HG-0301](nodes/HG-0301-review-checklist-repair.md) | handoff | 201 | S2-07設計に混ざっていた再発防止項目の本文復元をPR #178でmainへ分離マージした | Issue #177、PR #178 | part_of→HG-0101 |
 
