@@ -131,10 +131,25 @@ def validate_workflow_run(target: Path, evidence_text: str, verification_text: s
         expected_display = ""
 
     if expected_display:
-        if f"workflow_run={expected_display}" not in verification_text:
+        verification_values = parse_signature_status(verification_text)
+        if verification_values.get("workflow_run") != expected_display:
             violations.append(f"verification.txtとWORKFLOW_RUN.txtが一致しません: workflow_run={expected_display}")
-        if expected_display not in evidence_text:
-            violations.append(f"release-evidence.mdとWORKFLOW_RUN.txtが一致しません: {expected_display}")
+        evidence_lines = evidence_text.splitlines()
+        if state == "github-actions-run":
+            expected_evidence_lines = (
+                f"- run: {values['run_url']}",
+                f"- run_id: `{values['run_id']}`",
+                f"- run_attempt: `{values['run_attempt']}`",
+                f"- run_sha: `{values['run_sha']}`",
+                f"- run_ref: `{values['run_ref']}`",
+            )
+        if state == "github-actions-run":
+            missing_lines = [line for line in expected_evidence_lines if line not in evidence_lines]
+        else:
+            expected_prefix = f"- status: `{state}`"
+            missing_lines = [] if any(candidate.startswith(expected_prefix) for candidate in evidence_lines) else [expected_prefix]
+        if missing_lines:
+            violations.append(f"release-evidence.mdとWORKFLOW_RUN.txtが一致しません: {missing_lines}")
     if "## GitHub Actions run" not in evidence_text:
         violations.append("release-evidence.mdにGitHub Actions run節がありません")
     if signature_state == "signed" and state != "github-actions-run":
@@ -293,6 +308,16 @@ def selftest() -> int:
         evidence_md_path = target / "release-evidence.md"
         evidence_md_path.write_text(read_text(evidence_md_path).replace("https://github.com/hi-lee-mon/the-understory/actions/runs/12345/attempts/2", "run-url-removed"), encoding="utf-8")
         expect_failed("workflow run本文欠落fixture", verify_evidence(root), "release-evidence.mdとWORKFLOW_RUN.txt")
+
+        create_release_evidence.create_release_evidence(root, actions_env)
+        for name in ("verification.txt", "release-evidence.md"):
+            path = target / name
+            path.write_text(read_text(path).replace("attempts/2", "attempts/20"), encoding="utf-8")
+        expect_failed("workflow run attempt前方一致fixture", verify_evidence(root), "WORKFLOW_RUN.txtが一致しません")
+
+        create_release_evidence.create_release_evidence(root, actions_env)
+        evidence_md_path.write_text(read_text(evidence_md_path).replace("- run_sha: `" + "a" * 40 + "`", "- run_sha: `" + "b" * 40 + "`"), encoding="utf-8")
+        expect_failed("workflow run sha本文矛盾fixture", verify_evidence(root), "run_sha")
 
         create_release_evidence.create_release_evidence(root, {})
         (target / "SIGNATURE_STATUS.txt").write_text("status=signed\nmethod=fake\n", encoding="utf-8")
