@@ -58,7 +58,7 @@
 ## PRレビュー追加対応
 
 - 指摘: run URLの部分一致では `attempts/1` と `attempts/10` を区別できず、mdのSHA/refも未照合だった。
-- 対応: `verification.txt` をkey/value厳密比較へ変え、mdはrun URL/id/attempt/SHA/refの行を個別照合するようにした。attempt前方一致とsha矛盾fixtureを追加した。
+- 対応: `verification.txt` をkey/value厳密比較へ変え、mdはrun URL/id/attempt/SHA/refの行を個別照合するようにした。attempt前方一致とsha矛盾fixtureを追加し、D265として再発防止へ登録した。
 - 指摘: run情報なしの署名要求では、不正なsigned evidenceを生成してから失敗していた。
 - 対応: run metadataを署名前に検証し、GitHub Actions run情報がない署名要求ではcosignを実行せずunsigned evidenceへ留めるようにした。run情報ありの署名fixtureと静的lint接続も追加した。
 
