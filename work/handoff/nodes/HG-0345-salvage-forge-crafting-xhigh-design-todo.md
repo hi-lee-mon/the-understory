@@ -3,7 +3,7 @@
   "id": "HG-0345",
   "title": "拾得鍛錬台製作設計のx-high TODO",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-19",
@@ -51,7 +51,7 @@
 - #139携行証明が材料の登録/由来消費へ影響しうるため、両設計の完了後に境界確認が必要である。
 
 ## 次の行動
-- x-highへ `work/todo/xhigh_salvage_forge_crafting_157.md` を渡して設計を完了させる。
+- 完了済み。参照のみ。x-highへは `work/todo/xhigh_salvage_forge_crafting_157.md` を渡す。
 - main/通常エージェントは別のx-high非依存backlogを進める。
 
 ## 要点
@@ -63,4 +63,4 @@
 - `work/todo/xhigh_salvage_forge_crafting_157.md` がmainへある
 - 委譲索引へ登録され、lintがPASSする
 - Issue #157へpathと停止ゲートをコメントする
-- PR/CI/merge/Issue #445 close/risk受入が完了する
+- PR/CI/merge/Issue #445 close/risk受入が完了する（PR #446・main 345f4dfで完了）
