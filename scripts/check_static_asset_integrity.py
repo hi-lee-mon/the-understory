@@ -119,7 +119,9 @@ def validate_manifest_data(data: object, repo_root: Path = ROOT) -> list[str]:
             provenance = entry.get("provenance")
             if not isinstance(provenance, str) or not provenance.startswith("upstream-"):
                 violations.append(f"{entry_id}: third-party-bundledのprovenanceはupstream-で始める必要があります")
-            if "license_file" not in entry or "notice_file" not in entry:
+            license_file = entry.get("license_file")
+            notice_file = entry.get("notice_file")
+            if not isinstance(license_file, str) or not license_file or not isinstance(notice_file, str) or not notice_file:
                 violations.append(f"{entry_id}: third-party-bundledにはlicense_fileとnotice_fileが必要です")
 
         files = entry.get("files")
@@ -154,12 +156,12 @@ def validate_manifest_data(data: object, repo_root: Path = ROOT) -> list[str]:
                 violations.append(f"{entry_id}: manifest登録assetがありません: {path}")
 
         license_file = entry.get("license_file")
-        if license_file is not None:
-            if not isinstance(license_file, str) or license_file not in files or not license_file.endswith(".txt"):
+        if isinstance(license_file, str) and license_file:
+            if license_file not in files or not license_file.endswith(".txt"):
                 violations.append(f"{entry_id}.license_fileはfiles内のtxtである必要があります")
         notice_file = entry.get("notice_file")
-        if notice_file is not None:
-            if not isinstance(notice_file, str) or not notice_file or notice_file.startswith("/") or ".." in notice_file.split("/"):
+        if isinstance(notice_file, str) and notice_file:
+            if notice_file.startswith("/") or ".." in notice_file.split("/"):
                 violations.append(f"{entry_id}.notice_fileのpathが不正です")
             elif not (repo_root / notice_file).is_file():
                 violations.append(f"{entry_id}.notice_fileがありません: {notice_file}")
@@ -766,6 +768,12 @@ def selftest() -> int:
         })
         if not any("license_fileとnotice_fileが必要" in row for row in validate_manifest_data(third_party, repo)):
             failures.append("third-party license接続不足を検出できません")
+
+        null_license_links = json.loads(json.dumps(third_party))
+        null_license_links["entries"][-1]["license_file"] = None
+        null_license_links["entries"][-1]["notice_file"] = None
+        if not any("license_fileとnotice_fileが必要" in row for row in validate_manifest_data(null_license_links, repo)):
+            failures.append("nullのthird-party license接続を検出できません")
 
     if failures:
         for failure in failures:
