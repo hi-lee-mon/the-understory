@@ -124,6 +124,7 @@ Issue #354の残件は、正典解釈だけでなく最終章/後続章の結末
 - `EndingEffectService` はchapter recordへ保存されたeffect stateを依存順にreconcileし、legacy migrationとrepairも持つ
 - chapter03/04/05とfinal_seatはproductionでは `implementation_status: planned` で、boss/ending実装はまだない
 - SER08/SER09/SER12は固定または0〜1稀滞在のroleとして実装済みで、SER10は対話ではなく村イベント反応である
+- canon traceability lintではSER05〜07が「将来章スコープ」、SER11が「原案の守の村出現スポーン未実装（Issue #354で追跡）」のknown gapとして登録済み。正典本文が無いのではなく、実装接続がまだない状態である
 
 ## 2. 目的
 
@@ -166,7 +167,7 @@ Issue #354の残件を、実装や正典修正へ移せる精度まで確定す�
 7. 巡回routeは原案の座区画内だけか、書庫/村の他地点へ出るか。SER11の「座の書庫は開けてある」という台詞と巡回範囲をどう整合するか
 8. 対話の初回行・rotation・物語反応gateはどう分けるか。現行正典4行のどれをfirstLineへするか
 9. ノミとの関係行（「ノミは、よくここに来る」）を常時rotationへ入れてよいか。ノミ同行が常時なので特別gateは要るか
-10. 「拾う」選択のbinderとwitnessがいるmultiplayerで、誰にどう出すか。actorは共有1人だが、安置イベントや村報は個別/共有どちらで見せるか
+10. 「拾う」選択のbinderとwitnessがいるmultiplayerで、誰にどう出すか。actorは共有1人だが、安置イベントや村報は個別/共有どちらで見せるか。綴っていない者・offlineだった者・後発加入者にも同じ村actorが見える以上、初回説明を個人の未体験へどう分けるか
 11. 最終章の結末effect typeを新設するか、既存の`rescuer_move`/`lighthouse_keeper_move`的な移動effectを一般化するか
 12. 王は座から村へ「移動」するのか、結末世界効果として村へ「出現」するのか。座のbodyを回収する物語とpersistent lifecycleをどう対応づけるか
 13. 安置原案と王が同じ場所にあることを、ひとつのeffectで原子性を持たせるか、依存する複数effectへ分けるか
