@@ -17,7 +17,7 @@ Maxは設計者ではなく、重要設計の最終レビューだけに使う�
 
 ## 1.5 どれからx-highへ渡すか
 
-複数のx-high設計TODOがあるときは `work/todo/xhigh_queue.md` を見る。推奨順・衝突しやすいlane・コピー用promptだけを置き、設計の中身はここへ書かない。現在の完了状況は `python3 scripts/check_xhigh_design_todos.py queue-status` で確認する。
+複数のx-high設計TODOがあるときは `work/todo/xhigh_queue.md` を見る。推奨順・衝突しやすいlane・コピー用promptだけを置き、設計の中身はここへ書かない。ローカルx-highへはqueue内のコピー用promptをそのまま渡せば、先頭INCOMPLETEを1件だけ選んで開始できる。現在の完了状況は `python3 scripts/check_xhigh_design_todos.py queue-status` で確認する。
 
 ## 2. x-high設計TODOの必須項目
 

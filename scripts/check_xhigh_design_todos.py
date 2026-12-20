@@ -18,11 +18,19 @@ STATUS_RE = re.compile(r"^>?\s*XHIGH_DESIGN_STATUS:\s*([^`\s]+)?\s*$")
 COMPLETED_AT_RE = re.compile(r"^>?\s*XHIGH_DESIGN_COMPLETED_AT:\s*(.*)$")
 EVIDENCE_RE = re.compile(r"^>?\s*XHIGH_DESIGN_EVIDENCE:\s*(.*)$")
 QUEUE_ENTRY_RE = re.compile(r"^(\d+)\.\s+Issue\s+#(\d+):\s+`(work/todo/xhigh_[^`]+\.md)`")
+REQUIRED_BOOTSTRAP_LINES = (
+    "あなたがx-highセッションとしてこのファイルを渡された場合は、次の手順で先頭INCOMPLETEを1件だけ完了して停止してください。",
+    "2. queueを実行する前に、現在branchがmainで未commit変更がないことを確認し、`git fetch origin main` と `git pull --ff-only origin main` で最新化する。最新化できない場合は `queue-status` を信用せず、その旨を報告して停止する。",
+    "3. `python3 scripts/check_xhigh_design_todos.py queue-status` を実行し、推奨順の最初のINCOMPLETEを1件だけ選ぶ。INCOMPLETEがなければ設計を開始せず、その旨を報告して停止する。",
+    "7. TODOが別ブランチを指定する場合は、その指示へ従ってよい。完了または中断の変更をcommit/pushし、未commit変更がないならmainへ戻す。未commit変更がある場合は無理に戻さず、次回queue再開前にmainへ戻す必要があると報告する。別ブランチの完了はmainへ入るまでqueue上は未完了なので、PR/mergeが必要なことを報告へ書く。",
+    "8. 1件の設計完了または中断報告をしたら停止する。次のTODOへ自動で進まない。",
+)
+REQUIRED_BOOTSTRAP_TEXT = "\n".join(REQUIRED_BOOTSTRAP_LINES)
 REQUIRED_PROMPT_LINES = (
-    "このリポジトリで <TODO_PATH> だけを起点に設計を完了してください。",
-    "実装はしないでください。読む順番・禁止事項・完了条件はTODOファイル内の指示に従ってください。",
+    "このリポジトリで work/todo/xhigh_queue.md だけを起点に、x-high設計queueの先頭INCOMPLETEを1件だけ設計完了してください。",
+    "実装はしないでください。queue内の「x-highがこのファイルを渡された場合の起動手順」と、選んだTODOファイル内の指示に従ってください。",
     "完了時はTODOの XHIGH_DESIGN_STATUS を COMPLETE にし、完了日・証拠を記録し、元Issueへ設計完了コメントを残してください。最初の実装Issueが必要なら起票し、不要ならclose条件を満たす理由をTODOと元Issueへ明記してください。handoff更新とgenerate/check/selftestも行ってください。",
-    "完了できない場合は COMPLETE にせず、何が足りないかと次の再開手順をTODOへ追記してください。",
+    "完了後は次のTODOへ進まず停止してください。完了できない場合は COMPLETE にせず、何が足りないかと次の再開手順をTODOへ追記してください。",
 )
 REQUIRED_PROMPT_TEXT = "\n".join(REQUIRED_PROMPT_LINES)
 
@@ -109,12 +117,19 @@ def validate_queue_text(queue_text: str, indexed_paths: set[str], disk_paths: se
         violations.append(f"{path}: x-high queueだけにあり、委譲索引へありません")
     for path in sorted(queue_paths - design_paths):
         violations.append(f"{path}: x-high queueの参照先が存在しません")
-    orders = sorted(order for order, _, _ in entries)
+    entry_orders = [order for order, _, _ in entries]
+    orders = sorted(entry_orders)
     if orders != list(range(1, len(entries) + 1)):
         violations.append("x-high queue番号は1から連番である必要があります")
+    elif entry_orders != orders:
+        violations.append("x-high queue行は番号順に並べてください")
     for needle in ("コピー用prompt", "単独で1本ずつ", "並列"):
         if needle not in queue_text:
             violations.append(f"x-high queueに必須案内がありません: {needle}")
+    for line in REQUIRED_BOOTSTRAP_LINES:
+        if line not in queue_text:
+            violations.append("x-high queueのx-high向け起動手順が欠けています")
+            break
     for line in REQUIRED_PROMPT_LINES:
         if line not in queue_text:
             violations.append("x-high queueのコピー用prompt本文が欠けています")
@@ -201,15 +216,24 @@ def run_queue_status() -> int:
     if not QUEUE.exists():
         print("x-high queue status FAILED: queueがありません", file=sys.stderr)
         return 1
-    entries, violations = parse_queue_entries(QUEUE.read_text(encoding="utf-8"))
+    queue_text = QUEUE.read_text(encoding="utf-8")
+    disk_paths = {
+        path.relative_to(ROOT).as_posix()
+        for path in TODO_DIR.glob("xhigh_*.md")
+        if path.is_file()
+    }
+    index_entries, _ = parse_index_entries(INDEX.read_text(encoding="utf-8")) if INDEX.exists() else ([], [])
+    indexed_paths = {path for _, path in index_entries}
+    violations = validate_queue_text(queue_text, indexed_paths, disk_paths)
     if violations:
         for violation in violations:
             print(f"x-high queue status FAILED: {violation}", file=sys.stderr)
         return 1
+    entries, _ = parse_queue_entries(queue_text)
     incomplete = 0
     complete = 0
     invalid = 0
-    for order, issue, path in entries:
+    for order, issue, path in sorted(entries):
         todo_path = ROOT / path
         status = "MISSING"
         if todo_path.exists():
@@ -310,7 +334,7 @@ def run_selftest() -> int:
     duplicate_index = VALID_INDEX + "- Issue #1: `work/todo/xhigh_sample_1.md`\n"
     failures.extend(expect_case("duplicate index", duplicate_index, todos, paths, "重複"))
 
-    valid_queue = "コピー用prompt 単独で1本ずつ 並列\n" + REQUIRED_PROMPT_TEXT + "\n1. Issue #1: `work/todo/xhigh_sample_1.md` — sample\n"
+    valid_queue = "コピー用prompt 単独で1本ずつ 並列\n" + REQUIRED_BOOTSTRAP_TEXT + "\n" + REQUIRED_PROMPT_TEXT + "\n1. Issue #1: `work/todo/xhigh_sample_1.md` — sample\n"
     queue_violations = validate_queue_text(valid_queue, {path}, paths)
     if queue_violations:
         failures.append(f"valid queue fixture: {queue_violations}")
@@ -320,6 +344,9 @@ def run_selftest() -> int:
     queue_without_prompt = valid_queue.replace(REQUIRED_PROMPT_LINES[0] + "\n", "")
     if not any("コピー用prompt本文" in violation for violation in validate_queue_text(queue_without_prompt, {path}, paths)):
         failures.append("queueのprompt本文欠落を検出できません")
+    queue_without_bootstrap = valid_queue.replace(REQUIRED_BOOTSTRAP_LINES[0] + "\n", "")
+    if not any("起動手順" in violation for violation in validate_queue_text(queue_without_bootstrap, {path}, paths)):
+        failures.append("queueの起動手順欠落を検出できません")
     queue_without_guidance = "1. Issue #1: `work/todo/xhigh_sample_1.md` — sample\n"
     if not any("必須案内" in violation for violation in validate_queue_text(queue_without_guidance, {path}, paths)):
         failures.append("queue必須案内欠落を検出できません")
@@ -338,6 +365,10 @@ def run_selftest() -> int:
     if todo_status(duplicate_status) != "INVALID_STATUS":
         failures.append("重複statusをqueue-status用判定で検出できません")
 
+    second_path = "work/todo/xhigh_sample_2.md"
+    queue_out_of_order = "コピー用prompt 単独で1本ずつ 並列\n" + REQUIRED_BOOTSTRAP_TEXT + "\n" + REQUIRED_PROMPT_TEXT + "\n2. Issue #2: `work/todo/xhigh_sample_2.md` — second\n1. Issue #1: `work/todo/xhigh_sample_1.md` — first\n"
+    if not any("番号順" in violation for violation in validate_queue_text(queue_out_of_order, {path, second_path}, paths | {second_path})):
+        failures.append("queue行の番号順乱れを検出できません")
     if failures:
         print("x-high design todo selftest FAILED:", file=sys.stderr)
         for failure in failures:
