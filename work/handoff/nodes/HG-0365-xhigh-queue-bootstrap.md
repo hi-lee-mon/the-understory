@@ -66,6 +66,6 @@
 - `python3 scripts/check_xhigh_design_todos.py selftest` PASS。
 - `python3 scripts/check_xhigh_design_todos.py queue-status` が14件を推奨順で表示しexit 0。
 - 起動手順欠落の悪例で `queue-status` がexit 1を返すことを確認。
-- fast gate PASS（`/tmp/gate_fast_xhigh_queue_bootstrap.log`）。
-- standard gate PASS（`/tmp/gate_standard_xhigh_queue_bootstrap.log`）。
+- fast gate PASS（最終 `/tmp/gate_fast_xhigh_queue_bootstrap_final.log`）。
+- standard gate PASS（最終 `/tmp/gate_standard_xhigh_queue_bootstrap_final.log`）。
 - 詳細レビューは `work/audits/xhigh_queue_bootstrap_495_2026-12-20.md`。
