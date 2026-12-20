@@ -52,7 +52,7 @@ Issue #179は正典文体・ロア意味・後続領域設計・採番正本を�
    - `docs/67_next_regions/landfill_inhabitants.md` §4.5〜§4.7・§9〜§10
    - `docs/67_next_regions/lost_boundary.md` §4〜§5・§9〜§10
    - `docs/67_next_regions/l3_connection.md` §4.3〜§4.4・§9〜§10
-   - `docs/26_ui_text_style.md`（存在する場合。無ければdocs/52が引用する文体規範の出典をdocs/64経由で辿る）
+   - `docs/26_narrative_vectors.md`
    - `docs/25_characters.md`
    - `docs/23_discard_grammar.md` §8.4〜§8.5・§12
    - `docs/32_system_specs.md` §6（個別層/共有層）
