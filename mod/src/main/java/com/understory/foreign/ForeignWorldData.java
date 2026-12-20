@@ -6,6 +6,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 
@@ -92,6 +93,10 @@ public class ForeignWorldData extends SavedData {
 
     public static ForeignWorldData create() {
         return new ForeignWorldData();
+    }
+
+    public static ForeignWorldData get(MinecraftServer server) {
+        return server.overworld().getDataStorage().computeIfAbsent(factory(), DATA_NAME);
     }
 
     public static ForeignWorldData load(CompoundTag tag, HolderLookup.Provider registries) {
