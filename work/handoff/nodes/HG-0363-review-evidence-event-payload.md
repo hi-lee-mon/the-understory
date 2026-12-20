@@ -66,7 +66,9 @@ event payloadはpull_request workflowに最初からある入力で、追加のt
 - `python3 scripts/check_pr_review_evidence.py selftest` PASS。
 - `python3 scripts/check_pr_review_evidence.py workflow-check` PASS。
 - 手動event fixtureでvalid JSON exit 0、壊れたJSON exit 1。
-- fast gate PASS（`/tmp/gate_fast_review_event_payload.log`）。
+- fast gate PASS（closeout後 `/tmp/gate_fast_review_event_payload_final.log`）。
 - standard gate PASS（`/tmp/gate_standard_review_event_payload.log`）。
+- PR #492 CIで `review-evidence` PASS、`build` PASS、Devin Review実施済み・指摘0件。merge readiness PASS。
+- PR本文markerがworkflowログへ0件であることを確認。
 - PR #492を作成した。
 - 詳細レビューは `work/audits/pr_review_evidence_event_payload_491_2026-12-20.md`。

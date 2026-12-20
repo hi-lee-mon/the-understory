@@ -25,8 +25,11 @@
   - workflowの本文直接参照、edited欠落、pull_request_target化を検出する
 - `python3 scripts/check_pr_review_evidence.py workflow-check` PASS
 - 手動event fixture: 実質証跡を含むJSONはexit 0、壊れたJSONはexit 1で `event payloadファイルがJSONではありません: 1行1列`
-- fast gate: PASS（`/tmp/gate_fast_review_event_payload.log`）
+- fast gate: PASS（`/tmp/gate_fast_review_event_payload.log`、closeout後は `/tmp/gate_fast_review_event_payload_final.log`）
 - standard gate: PASS（`/tmp/gate_standard_review_event_payload.log`）
+- PR #492 CI: `review-evidence` PASS、`build` PASS、Devin Review実施済み・指摘0件
+- PR本文marker `EVIDENCE-LOG-MARKER-491-7f3a` はworkflow run 50600363525のログへ0件。env表示には `UNDERSTORY_PR_BASE` だけが残り、本文は出ない
+- `python3 scripts/pr_merge_readiness.py 492`: PASS
 - runtime game logic・保存schema・measurement contract・content registryを変更しないため、全件通常回帰・再起動回帰は不要と判断した
 
 ## 残リスク
