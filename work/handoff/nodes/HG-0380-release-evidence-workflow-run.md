@@ -52,7 +52,7 @@
 
 ## 次の行動
 
-- standard gate完了後、PR/CI/merge/Issue #527 closeまで進める。
+- PR/CI/merge/Issue #527 closeまで進める。
 
 ## 要点
 
@@ -77,3 +77,5 @@ artifactがどのtag CI runで作られたかを示せないと、署名済みev
 - `python3 scripts/create_publication_dry_run.py selftest` PASS
 - `python3 scripts/check_publication_dry_run.py check/selftest` PASS
 - fast gate PASS（`/tmp/gate527_fast_initial.log`）
+- standard gate PASS（`/tmp/gate527_standard.log`、OSV direct 0件）
+- risk受入票RV-2026-12-20-36をdocs/42へ記録
