@@ -10,7 +10,7 @@
   "summary": "tag署名workflowでmeasurement公開gateとOSV direct依存監査を署名前に確認する",
   "priority": 2,
   "issues": [521],
-  "prs": [],
+  "prs": [522],
   "refs": [
     ".github/workflows/release-evidence.yml",
     "scripts/check_release_evidence_workflow.py",
