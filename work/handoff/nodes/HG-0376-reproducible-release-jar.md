@@ -3,7 +3,7 @@
   "id": "HG-0376",
   "title": "公開jar byte再現性",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-20",
@@ -42,7 +42,7 @@
 
 ## 次の行動
 
-- PR/CI/merge/closeoutを完了し、完了後は参照のみにする。完全なOS差再現buildが必要になった場合は別Issueで判断する。
+- 完了済み。参照のみ。完全なOS差再現buildが必要になった場合は別Issueで判断する。
 
 ## 要点
 
