@@ -43,7 +43,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
-- [HG-0347](work/handoff/nodes/HG-0347-stagnation-redelivery-xhigh-design-todo.md) Issue #350の届かなかった物が淀みの窪地へ戻る一般規則をx-highへ渡す自己完結TODOを整備する（Issue #350/#451）
+- [HG-0347](work/handoff/nodes/HG-0347-stagnation-redelivery-xhigh-design-todo.md) Issue #350の届かなかった物が淀みの窪地へ戻る一般規則をx-highへ渡す自己完結TODOを整備する（Issue #350/#451、PR #452）
 - [HG-0346](work/handoff/nodes/HG-0346-loot-chest-xhigh-design-todo.md) Issue #160の宝箱戦利品の正典枠構成と生成方式をx-highへ渡す自己完結TODOを整備する（Issue #160/#448、PR #449）
 - [HG-0345](work/handoff/nodes/HG-0345-salvage-forge-crafting-xhigh-design-todo.md) Issue #157の拾得鍛錬台の正典製作手続をx-highへ渡す自己完結TODOを整備する（Issue #157/#445、PR #446）
 - [HG-0344](work/handoff/nodes/HG-0344-base-interior-common-bin-xhigh-design-todo.md) Issue #171の拠点内装/個別発見/共同箱・共同捨て場UI設計をx-highへ渡す自己完結TODOを整備済み（Issue #171/#442、PR #443）

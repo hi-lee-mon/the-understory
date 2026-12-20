@@ -13,7 +13,9 @@
     350,
     451
   ],
-  "prs": [],
+  "prs": [
+    452
+  ],
   "refs": [
     "work/todo/xhigh_stagnation_redelivery_350.md",
     "work/todo/xhigh_design_delegation.md",
@@ -68,4 +70,4 @@ Issue #350は窪地7品の単純な復活配置ではない。正典が失敗に
 - `work/todo/xhigh_stagnation_redelivery_350.md` がmainへある
 - 委譲索引へ登録され、lintがPASSする
 - Issue #350へpathと停止ゲートをコメントする
-- PR/CI/merge/Issue #451 close/risk受入が完了する
+- PR/CI/merge/Issue #451 close/risk受入が完了する（PR #452で進行中）
