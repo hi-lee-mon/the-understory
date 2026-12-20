@@ -10,7 +10,7 @@
   "summary": "dependabot PRが構造的にmergeできない問題へ、手動取り込みの運用方針を確立しmoddev 2.0.151とwrapper-validation 6.5.0を取り込む",
   "priority": 3,
   "issues": [547],
-  "prs": [],
+  "prs": [548],
   "refs": [
     "mod/build.gradle",
     "mod/gradle/verification-metadata.xml",
