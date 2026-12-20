@@ -3,7 +3,7 @@
   "id": "HG-0355",
   "title": "TX-LF実文着地のx-high TODO",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-20",
@@ -63,8 +63,7 @@
 
 ## 次の行動
 
-- PR/CI/merge/Issue #471 close/risk受入を完了する。
-- x-highへは `work/todo/xhigh_txlf_lore_landing_179.md` を渡す。
+- 完了済み。参照のみ。x-highへは `work/todo/xhigh_txlf_lore_landing_179.md` を渡す。
 - main/通常エージェントは別のx-high非依存backlogを進める。
 
 ## 要点
