@@ -10,7 +10,7 @@
   "summary": "公開jarを同一source・同一toolchainでbyte再現できるようarchive設定と再build比較をstandard gateへ入れる",
   "priority": 2,
   "issues": [517],
-  "prs": [],
+  "prs": [518],
   "refs": [
     "mod/build.gradle",
     "scripts/check_reproducible_build.py",
