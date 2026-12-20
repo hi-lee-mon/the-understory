@@ -45,7 +45,7 @@ Issue #347は正典解釈・TX-ID taxonomy・content schema・traceability lint�
    `gh` がquotaで止まる場合はbuiltin git toolsでIssue本文とコメントを読む。
 5. 正典・設計docs
    - `docs/52_lore_fragments.md` §1.6、§2 TX-01-NOMI02、§10台帳、§11要承認、§12手渡し
-   - `docs/48_fusion_elements/01_forecast_curtain_er.md` または該当する予告頁規格
+   - `docs/48_fusion_elements/01_episode_production.md` の予告頁規格
    - `docs/18_ui_ux_detail.md` §3.1/§3.4/§4.1
    - `docs/38_numeric_tables/04_mobs_economy.md` のN-ECO-901関連
 6. 実装・lint
@@ -152,7 +152,7 @@ Issue #347を、実装や正典修正へ移せる精度まで確定する。対�
   python3 scripts/handoff_graph.py selftest
   python3 scripts/check_content_definitions.py check
   python3 scripts/check_content_definitions.py selftest
-  python3 scripts/check_canon_traceability.py check
+  python3 scripts/check_canon_traceability.py
   scripts/run-verification-gate.sh fast
   ```
 - [ ] 明示pathだけcommitしてpushする
