@@ -115,9 +115,12 @@ def validate_queue_text(queue_text: str, indexed_paths: set[str], disk_paths: se
         violations.append(f"{path}: x-high queueだけにあり、委譲索引へありません")
     for path in sorted(queue_paths - design_paths):
         violations.append(f"{path}: x-high queueの参照先が存在しません")
-    orders = sorted(order for order, _, _ in entries)
+    entry_orders = [order for order, _, _ in entries]
+    orders = sorted(entry_orders)
     if orders != list(range(1, len(entries) + 1)):
         violations.append("x-high queue番号は1から連番である必要があります")
+    elif entry_orders != orders:
+        violations.append("x-high queue行は番号順に並べてください")
     for needle in ("コピー用prompt", "単独で1本ずつ", "並列"):
         if needle not in queue_text:
             violations.append(f"x-high queueに必須案内がありません: {needle}")
@@ -219,7 +222,7 @@ def run_queue_status() -> int:
     incomplete = 0
     complete = 0
     invalid = 0
-    for order, issue, path in entries:
+    for order, issue, path in sorted(entries):
         todo_path = ROOT / path
         status = "MISSING"
         if todo_path.exists():
@@ -351,6 +354,9 @@ def run_selftest() -> int:
     if todo_status(duplicate_status) != "INVALID_STATUS":
         failures.append("重複statusをqueue-status用判定で検出できません")
 
+    queue_out_of_order = "コピー用prompt 単独で1本ずつ 並列\n" + REQUIRED_BOOTSTRAP_TEXT + "\n" + REQUIRED_PROMPT_TEXT + "\n2. Issue #1: `work/todo/xhigh_sample_1.md` — second\n1. Issue #1: `work/todo/xhigh_sample_1.md` — first\n"
+    if not any("番号順" in violation for violation in validate_queue_text(queue_out_of_order, {path}, paths)):
+        failures.append("queue行の番号順乱れを検出できません")
     if failures:
         print("x-high design todo selftest FAILED:", file=sys.stderr)
         for failure in failures:
