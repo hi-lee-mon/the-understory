@@ -75,6 +75,7 @@
 | [HG-0372](nodes/HG-0372-foreign-terrain-split.md) | implementation | 2 | ForeignChunkServiceから地形生成・worldgen捕捉・地表scanをForeignSiteTerrainServiceへ分離し、公開APIとgameplay意味を保つ | Issue #508、PR #510 | references→HG-0371 |
 | [HG-0373](nodes/HG-0373-static-asset-integrity.md) | implementation | 2 | 生成対象外assetをstatic manifestへ分類し、全asset coverageとblockstates/model/font参照をfast gateで確認する | Issue #511、PR #512 | references→HG-0113 |
 | [HG-0374](nodes/HG-0374-deterministic-font-generation.md) | implementation | 2 | Rounded M+派生fontの入力分離・sha256固定・deterministic save・generated manifest登録を行う | Issue #513、PR #514 | references→HG-0113 references→HG-0332 references→HG-0373 |
+| [HG-0375](nodes/HG-0375-font-harfbuzz-guard.md) | implementation | 2 | font生成のoptional HarfBuzz差分をfast/standard検証で固定する | Issue #515、PR #516 | part_of→HG-0113 references→HG-0374 |
 | [HG-0316](nodes/HG-0316-schema-regression-evidence.md) | implementation | 3 | main pushでもcommit関連PRまたはmerge件名からPR本文を解決し、schema変更の全件回帰証跡を検査する。ContentRegistries.javaも監視対象 | Issue #380、PR #381 | references→HG-0303 |
 | [HG-0327](nodes/HG-0327-vs22-village-entity-section-wait.md) | verification | 3 | VS-22は村lifecycle監査域をentity-tickingへ明示し、entity section準備完了まで検証開始を待つ | Issue #382、PR #402 | references→HG-0308 references→HG-0317 references→HG-0004 |
 | [HG-0328](nodes/HG-0328-ticktask-delay-inventory.md) | verification | 3 | 検証のTickTask delayをVerificationTickSchedulerへ置き換え、実待機と現在tick continuationを分けた | Issue #389、PR #403 | references→HG-0308 references→HG-0327 references→HG-0317 references→HG-0004 |
