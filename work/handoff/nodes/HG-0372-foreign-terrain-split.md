@@ -3,7 +3,7 @@
   "id": "HG-0372",
   "title": "ForeignChunkServiceの地形worldgen第一段分離",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-20",
@@ -42,7 +42,7 @@
 
 ## 次の行動
 
-- 実装・targeted検証・全件通常/再起動回帰・fast/standard gate済み。PR/CI/merge/closeoutを完了する。
+- 完了済み。参照のみ。後続でforeign残責務を分けるときはD262を確認し、汎用data accessや決定論hashをfeature helperへ閉じ込めない。
 
 ## 要点
 
