@@ -112,7 +112,7 @@ def validate_workflow_text(text: str) -> list[str]:
         errors.append("pull_request_targetは使えません")
     if "pull-requests: write" in text:
         errors.append("pull-requests write権限は不要です")
-    if "${{ github.event.pull_request.body }}" in text:
+    if re.search(r"\$\{\{\s*github\.event\.pull_request\.body\s*\}\}", text):
         errors.append("PR本文をworkflowへ直接埋め込まずevent payloadファイルから読んでください")
     return errors
 
@@ -134,7 +134,7 @@ def body_from_event(path: str) -> str:
     except OSError as exc:
         raise ValueError(f"event payloadファイルを読めません: {exc}") from exc
     except json.JSONDecodeError as exc:
-        raise ValueError(f"event payloadファイルがJSONではありません: {exc}") from exc
+        raise ValueError(f"event payloadファイルがJSONではありません: {exc.lineno}行{exc.colno}列") from exc
     pull_request = event.get("pull_request") if isinstance(event, dict) else None
     if not isinstance(pull_request, dict):
         return ""
@@ -245,7 +245,7 @@ def selftest() -> int:
         failures.append("workflow pull_request_targetを検出できません")
     else:
         print("PASS: workflow pull_request_targetを検出")
-    if not validate_workflow_text(valid_workflow + "\n# ${{ github.event.pull_request.body }}"):
+    if not validate_workflow_text(valid_workflow + "\n# ${{ github.event.pull_request.body  }}"):
         failures.append("workflow本文直接参照を検出できません")
     else:
         print("PASS: workflow本文直接参照を検出")
