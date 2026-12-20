@@ -37,7 +37,7 @@
 - #317から分かれた核心語りIssue #343/#344/#345/#346は完了済みである。preview正典帰属の確認だけIssue #347へ残る。
 
 ## 残リスク
-- Issue #347はユーザー確認待ちのため、第1章語り本体とは分けて追跡する。
+- Issue #347はx-high設計TODO `work/todo/xhigh_forecast_page_canon_347.md` へ委譲済みで、COMPLETEになるまでcanon_id帰属やpreview章キーを変更しない。
 - lint通過は実装行の存在を示すが、核心台詞の感情効果そのものは実機プレイでしか評価できない。
 
 ## 次の行動

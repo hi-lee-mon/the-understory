@@ -43,6 +43,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0350](work/handoff/nodes/HG-0350-forecast-page-canon-xhigh-todo.md) Issue #347の予告頁variants正典帰属をx-highへ渡す自己完結TODOを整備する（Issue #347/#457、PR #458）
 - [HG-0349](work/handoff/nodes/HG-0349-foreign-hotpath-spatial-index.md) foreign/edgeのplayer近傍判定をall-site中心indexへ移し、長期投棄・複数人でもplayer tickの全件scanを避ける（Issue #455、PR #456）
 - [HG-0348](work/handoff/nodes/HG-0348-release-evidence-generation.md) build済み公開jarからchecksum・公開手順・署名statusを1コマンドで生成し、厳密照合をstandard gateへ組み込む（Issue #453、PR #454）
 - [HG-0347](work/handoff/nodes/HG-0347-stagnation-redelivery-xhigh-design-todo.md) Issue #350の届かなかった物が淀みの窪地へ戻る一般規則をx-highへ渡す自己完結TODOを整備する（Issue #350/#451、PR #452）
@@ -52,7 +53,6 @@
 - [HG-0343](work/handoff/nodes/HG-0343-carry-provenance-xhigh-design-todo.md) Issue #139の携行証明/復路フィルタ設計をx-highへ渡す自己完結TODOを整備する（Issue #139/#439、PR #440）
 - [HG-0342](work/handoff/nodes/HG-0342-measurement-foreign-spatial-index.md) measurement foreign discoveryの毎tick全件scanを、prime意味を保つ構造世代cacheと中心cell indexへ置き換える（Issue #436、PR #437）
 - [HG-0338](work/handoff/nodes/HG-0338-chapter2-initial-fog-clear.md) Chapter 2初期霧のgate clearがcell中心へ0件だった問題を、gate実幅データ・active cell検証・中心ヒットlintで修正した（Issue #428、PR #429）
-- [HG-0337](work/handoff/nodes/HG-0337-startup-cpu-reduction.md) startup smokeだけcontrolled flat worldとC1限定JITで実行し、workers=2比較でCPU 70.3%削減を確認した（Issue #358/#421、PR #422/#423）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
