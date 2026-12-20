@@ -78,4 +78,14 @@ player近傍で全件scanだった対象：
 - 全件再起動回帰: 11件ALL PASS（workers=4 launcher=direct）
   - 計測系restartも含み、VS-28 `pass=69 fail=0`、VS-35 first `pass=95 fail=0` / restart `pass=72 fail=0`、VS-53 first/restart `pass=116 fail=0`、VS-60 restart `pass=3 fail=0`
 
-VS-40 measurement・standard gateは後続で記録する。
+- VS-40 measurement gameplay: `pass=26 fail=0`、privacy lint PASS、contract rows=68
+- VS-40 restart regression: write `pass=26 fail=0` / verify `pass=8 fail=0`、privacy lint PASS、contract rows=73
+- VS-41 discovery measurement: `pass=15 fail=0`、privacy lint PASS、contract rows=57
+- standard gate: PASS（asset再生成一致・Gradle build・release package/evidence artifact・measurement release gate・production smoke・built jar smoke・startup smoke 5件・VS-37再起動・OSV audit）
+
+## closeout追記
+
+- R-64を追加し、空間index queryが厳密条件より狭い場合の残存リスクを`mitigating`で受け入れた。
+- RV-2026-12-20-04を追加した。
+- D248をreview checklist本文と更新記録へ追加し、sync lint PASSを確認した。
+- HG-0349を追加し、HG-0342の残リスクを中心index化済みの現状へ更新した。
