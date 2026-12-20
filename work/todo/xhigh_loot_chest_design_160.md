@@ -117,6 +117,7 @@ Issue #160の設計を、実装へ移せる精度まで完成させる。ただ�
 - 護石式マラソンを作らない
 - 進行必須物は固定配置のみにし、宝箱のランダムへ依存させない
 - 現行loot table schemaは`fixed_slots`、`rare_slot.chance/pool`、`junk_pool`、`junk_slot_min/max`を持つ
+- 現行 `UnderstoryContentManager.validateLootTables` は、固定枠3〜4・ガラクタ枠1〜2・レア率15/30以外禁止・tier比50/35/15・結末の欠片混入禁止・参照先存在・owner一致・寄り道配置だけ30%をload failで検査する。つまり数値構造の多くは既に機械担保されている
 - 現行生成乱数は配置IDとplayer UUIDからの決定論seedで、同じplayerは同じ結果になる
 - 現行開封状態はplayer attachment `PlayerChapterStates.interactions` へ保存され、再起動migration済み
 - 現行Chapter 1はmoon_forest 4箱＋moonlit_islet 2箱、Chapter 2はunread_harbor 7箱のloot_chest配置がある。小島2箱は移行対象に含める
@@ -151,7 +152,7 @@ Issue #160の設計を、実装へ移せる精度まで完成させる。ただ�
 25. 実装Issue分割。schema修正・pool調整・コンテナUI・経済lint・検証拡張を1本にするか分けるか
 26. Issue #160をcloseする条件。現行実装追認だけで足りる場合と、追加修正が必要な場合の分岐を明確にする
 27. R-53の状態遷移。realized継続・mitigating・closedのどれが適切か
-28. 既存実装の検証が構造と保存を証明していても、pool内容の正典性までは証明していない可能性。何を追加検証するか
+28. 既存実装のload validationは枠数・率・tier比・結末の欠片禁止までは機械担保するが、pool品目の章アフィニティや世界観、経済収支の意味までは証明していない。何を追加検証するか
 29. Chapter 3以降の量産で loot pool を作る手順。章設計者がどこへ何を書くかをテンプレート化するか
 
 ## 5. やること（TODO）
