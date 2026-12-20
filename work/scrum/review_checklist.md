@@ -312,6 +312,7 @@
 - [ ] **D249 防ぐべき型：正典確認を「挙動差なし」と決め打つ**：taxonomyや正典帰属のずれを、現行キーで同じ結果になるように見えるからと挙動差なしと断じ、順不同・発火主体・最終解禁条件でだけ現れる意味差を落とす型。正典行の発火条件と実装キーの両方を動的順序まで検証し、差がない場合も証明した範囲を書くか（既出事例：#457 TODOレビューで予告頁target05が02/03/04どの最終クリアでも発火し、TX-02-NOMI02とtarget側TX-04-NOMI02がずれうると検出）
 
 - [ ] **D250 防ぐべき型：自己完結TODOの未検証path/command**：x-high TODOや引き継ぎ手順を作るとき、別TODOからpath・script名・引数を写し、存在しないfileやusage違いのcommandを再開手順へ残す型。自己完結を売る資料では引用fileの存在を機械確認し、検証commandを実際または少なくとも`--help`/fast gateの呼び出し表で確認するか（既出事例：#457で正典docs pathとcanon lint引数を誤り、#459でもmeasurement catalog pathとpayload privacy script名を誤った）
+- [ ] **D251 防ぐべき型：Issue/PR番号の種別混同**：再開手順で番号が存在しても、対象がPull Requestなのに`gh issue view`へ書いたり、Issueなのに`gh pr view`へ書く型。番号の存在だけでなくGitHub上の種別を確認し、自己完結TODOではIssue/PRどちらを読むべきかを明記するか（既出事例：#462 TODOレビューでPR #238を`gh issue view`と書いた）
 
 ## E. 受入れ条件の質
 
@@ -673,3 +674,4 @@
 | D248 空間index queryの厳密条件混入 | #455実装レビューで検出した、全件scan置換でforeign-only indexをedge用途へ流用し、chunk矩形を中心円queryだけで拾い角を落としうる型。queryは保守候補、厳密filterは呼び出し側へ残す | 2026-12-20 |
 | D249 正典確認の挙動差なし決め打ち | #457 TODOレビューで検出した、正典帰属のずれを機能差なしとみなし、順不同攻略でだけ現れる発行章依存文のずれを落としうる型。発火条件と実装キーを動的順序まで検証する | 2026-12-20 |
 | D250 自己完結TODOの未検証path/command | #459 TODOレビューで検出した、別TODOから写したmeasurement catalog pathとpayload privacy script名が存在せず、再開手順が自己完結しない型。引用file存在と検証commandの正しさを機械確認する | 2026-12-20 |
+| D251 Issue/PR番号の種別混同 | #462 TODOレビューで検出した、番号自体は参照可能でもPull Requestを`gh issue view`へ書き、再開手順の読み順が誤る型。番号のGitHub種別とcommand種別を一致させる | 2026-12-20 |
