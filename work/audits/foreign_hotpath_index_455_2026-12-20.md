@@ -65,3 +65,15 @@ player近傍で全件scanだった対象：
 - D245 検証失敗後もcommitへ進む改行連結——以降の検証・commitは`&&`で繋ぐ
 
 新しい指摘型は現時点では未検出。回帰で新型が出れば追記する。
+
+## 検証ログ
+
+- pure unit test: `ForeignWorldDataIndexTest` 9件PASS
+- fast gate: PASS（`foreign hotpath scan` / selftestを含む）
+- 全件通常回帰: 50件ALL PASS（workers=4 launcher=direct）
+  - 集計にはVS-07/18/22/28/29/35/53/54/55/56/57/58/59/60を含む
+  - VS-54: `pass=49 fail=0`
+  - VS-29: `pass=67 fail=0`
+  - VS-18: `pass=32 fail=0`
+
+再起動回帰・VS-40 measurement・standard gateは後続で記録する。
