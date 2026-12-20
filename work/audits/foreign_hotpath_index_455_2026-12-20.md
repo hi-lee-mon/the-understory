@@ -89,3 +89,5 @@ player近傍で全件scanだった対象：
 - RV-2026-12-20-04を追加した。
 - D248をreview checklist本文と更新記録へ追加し、sync lint PASSを確認した。
 - HG-0349を追加し、HG-0342の残リスクを中心index化済みの現状へ更新した。
+
+- PR: #456

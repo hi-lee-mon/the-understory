@@ -12,7 +12,9 @@
   "issues": [
     455
   ],
-  "prs": [],
+  "prs": [
+    456
+  ],
   "refs": [
     "mod/src/main/java/com/understory/foreign/ForeignWorldData.java",
     "mod/src/main/java/com/understory/foreign/ForeignChunkService.java",

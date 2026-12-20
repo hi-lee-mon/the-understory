@@ -43,7 +43,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
-- [HG-0349](work/handoff/nodes/HG-0349-foreign-hotpath-spatial-index.md) foreign/edgeのplayer近傍判定をall-site中心indexへ移し、長期投棄・複数人でもplayer tickの全件scanを避ける（Issue #455）
+- [HG-0349](work/handoff/nodes/HG-0349-foreign-hotpath-spatial-index.md) foreign/edgeのplayer近傍判定をall-site中心indexへ移し、長期投棄・複数人でもplayer tickの全件scanを避ける（Issue #455、PR #456）
 - [HG-0348](work/handoff/nodes/HG-0348-release-evidence-generation.md) build済み公開jarからchecksum・公開手順・署名statusを1コマンドで生成し、厳密照合をstandard gateへ組み込む（Issue #453、PR #454）
 - [HG-0347](work/handoff/nodes/HG-0347-stagnation-redelivery-xhigh-design-todo.md) Issue #350の届かなかった物が淀みの窪地へ戻る一般規則をx-highへ渡す自己完結TODOを整備する（Issue #350/#451、PR #452）
 - [HG-0346](work/handoff/nodes/HG-0346-loot-chest-xhigh-design-todo.md) Issue #160の宝箱戦利品の正典枠構成と生成方式をx-highへ渡す自己完結TODOを整備する（Issue #160/#448、PR #449）
