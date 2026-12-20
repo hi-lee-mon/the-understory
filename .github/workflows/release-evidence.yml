@@ -65,8 +65,14 @@ jobs:
       - name: Validate release package
         run: python3 scripts/check_release_package.py verify-built-jar
 
+      - name: Validate measurement release gate
+        run: python3 scripts/check_measurement_release_gate.py check
+
       - name: Validate built jar startup
         run: scripts/check-production-jar-startup.sh
+
+      - name: Audit direct dependencies with OSV
+        run: scripts/security-audit.py
 
       - name: Install cosign
         uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
