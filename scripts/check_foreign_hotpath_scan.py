@@ -31,6 +31,7 @@ ALLOWED_FOREIGN_FULL_SCAN_METHODS = {
     "occupiedSiteCenters": "新規生成位置の重複回避には全中心が必要",
     "processWorldgenStaging": "全staged siteの生成進行をserver tickで進める",
 }
+SCAN_RE = re.compile(r"\.sites\(\s*\)\s*\.\s*values\(\s*\)")
 METHOD_RE = re.compile(r"^    (?:public|private|protected) static (?:<[^>]+>\s+)?[\w<>?, .]+\s+(\w+)\s*\([^;]*\)\s*\{\s*$")
 
 
@@ -74,7 +75,7 @@ def hot_method_violations(text: str, methods: tuple[tuple[str, str], ...], label
         if not body:
             violations.append(f"{label}:{method_name}を抽出できません")
             continue
-        if ".sites().values()" in body:
+        if ".sites().values()" in compact(body):
             violations.append(f"{label}:{method_name}がforeign site全件scanへ戻っています")
         if compact(required) not in compact(body):
             violations.append(f"{label}:{method_name}が近傍index query（{required}）を使っていません")
@@ -84,9 +85,8 @@ def hot_method_violations(text: str, methods: tuple[tuple[str, str], ...], label
 def full_scan_owner_violations(text: str, allowed: dict[str, str], label: str) -> list[str]:
     violations: list[str] = []
     lines = text.splitlines()
-    for index, line in enumerate(lines):
-        if ".sites().values()" not in line:
-            continue
+    for match in SCAN_RE.finditer(text):
+        index = text.count("\n", 0, match.start())
         owner = scan_owner(lines, index)
         if owner is None:
             violations.append(f"{label}:{index + 1}行目の全件scanの所属methodを特定できません")
@@ -175,6 +175,11 @@ def run_selftest() -> int:
     )
     failures.extend(expect("unallowed extra scan fixture", unallowed_scan, VALID_ZONE, "resolveCompassTarget"))
     zone_scan = VALID_ZONE.replace("foreign.foreignSitesWithinOwnRadius(pos, 4)", "foreign.sites().values()")
+    whitespace_scan = valid.replace(
+        "for (var site : worldData.foreignSitesNear(player.blockPosition(), 2.4D)) {}",
+        "for (var site : worldData.sites()\n                .values()) {}",
+    )
+    failures.extend(expect("whitespace hot scan fixture", whitespace_scan, VALID_ZONE, "updateForeignContact"))
     failures.extend(expect("zone full scan fixture", valid, zone_scan, "resolveReality"))
     failures.extend(expect("missing method", "class X {}", VALID_ZONE, "抽出できません"))
     if failures:

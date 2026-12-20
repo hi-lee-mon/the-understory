@@ -180,7 +180,7 @@ public final class ForeignChunkService {
         ChunkPos chunk = event.getPos();
         ForeignWorldData worldData = data(player.getServer());
         BlockPos chunkCenter = new BlockPos(chunk.getMinBlockX() + 8, 0, chunk.getMinBlockZ() + 8);
-        double queryRadius = Math.sqrt(2.0D) * (8.0D + worldData.maxSiteRadius());
+        double queryRadius = Math.sqrt(2.0D) * (8.0D + worldData.maxSiteRadius()) + 1.0D;
         for (ForeignWorldData.ForeignSite site : worldData.foreignSitesNear(chunkCenter, queryRadius)) {
             if (isDiscoverer(player, site) && intersectsChunk(site, chunk)) {
                 queueOverlayResend(player.getUUID(), site.id);
