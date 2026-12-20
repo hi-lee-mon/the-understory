@@ -198,7 +198,7 @@ public class UnderstoryClient {
                            net.minecraft.client.renderer.MultiBufferSource buffer, int packedLight) {
             poseStack.pushPose();
             if (entity instanceof com.understory.salvage.SalvageObjectEntity salvage
-                    && com.understory.salvage.ContentPlacementIds.MOONLIT_TRIAL_CORE_PLACEMENT_ID.equals(salvage.placementId())) {
+                    && salvage.isMoonlitTrialCore()) {
                 // 小島の核は正典上の「大もの」。持ち品IDは通常の結晶のまま、世界内の見えと接触判定を同じ倍率で大きくする。
                 poseStack.translate(0.0, 0.22, 0.0);
                 float scale = com.understory.salvage.SalvageObjectEntity.MOONLIT_TRIAL_CORE_SCALE;

@@ -299,6 +299,13 @@ public final class Vs32MoonlitIsletVerification {
             check.expect(Math.abs(restoredCore.getBbWidth() - expectedCoreWidth) < 0.001F
                             && Math.abs(restoredCore.getBbHeight() - expectedCoreHeight) < 0.001F,
                     "小島の核はNBT復元後も表示倍率と同じ接触判定を保つ");
+            SalvageObjectEntity clientLikeCore = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
+            clientLikeCore.getSlot(0).set(core.carriedItem());
+            clientLikeCore.refreshDimensions();
+            check.expect(clientLikeCore.placementId().isEmpty()
+                            && clientLikeCore.isMoonlitTrialCore()
+                            && Math.abs(clientLikeCore.getBbWidth() - expectedCoreWidth) < 0.001F,
+                    "client側は同期された表示品の配置IDから大きな寸法へ追随できる");
         }
         check.expect(core != null && !SalvagePickupService.tryPickup(player, core),
                 "静まる前の固定核は拾えない");

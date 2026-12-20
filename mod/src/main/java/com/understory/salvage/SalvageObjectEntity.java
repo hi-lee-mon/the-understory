@@ -11,6 +11,7 @@ import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.joml.Vector3f;
@@ -73,12 +74,28 @@ public class SalvageObjectEntity extends Display.ItemDisplay {
         return getSlot(0).get().copy();
     }
 
+    public boolean isMoonlitTrialCore() {
+        if (ContentPlacementIds.MOONLIT_TRIAL_CORE_PLACEMENT_ID.equals(placementId)) {
+            return true;
+        }
+        SalvageObjectData data = carriedItem().get(com.understory.item.UnderstoryDataComponents.SALVAGE_OBJECT.get());
+        return data != null && ContentPlacementIds.MOONLIT_TRIAL_CORE_PLACEMENT_ID.equals(data.placementId());
+    }
+
     @Override
     public EntityDimensions getDimensions(Pose pose) {
         EntityDimensions dimensions = super.getDimensions(pose);
-        return ContentPlacementIds.MOONLIT_TRIAL_CORE_PLACEMENT_ID.equals(placementId)
+        return isMoonlitTrialCore()
                 ? dimensions.scale(MOONLIT_TRIAL_CORE_SCALE)
                 : dimensions;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (level().isClientSide && isMoonlitTrialCore()) {
+            refreshDimensions();
+        }
     }
 
     @Override
