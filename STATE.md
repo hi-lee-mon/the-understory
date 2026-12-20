@@ -22,7 +22,6 @@
 - [HG-0006](work/handoff/nodes/HG-0006-phase-boundary-risk-review.md) Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する
 
 ## 現在の作業
-- [HG-0377](work/handoff/nodes/HG-0377-release-evidence-repro-gate.md) tag署名用release evidence workflowで署名前にjar byte再現性を確認する（Issue #519、PR #520）
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
 - [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる（Issue #409/#511/#513）
 - [HG-0339](work/handoff/nodes/HG-0339-s207-xhigh-design-todo.md) S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した（Issue #137/#173/#174/#175/#430、PR #431）
@@ -43,6 +42,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0377](work/handoff/nodes/HG-0377-release-evidence-repro-gate.md) tag署名用release evidence workflowで署名前にjar byte再現性を確認する（Issue #519、PR #520）
 - [HG-0376](work/handoff/nodes/HG-0376-reproducible-release-jar.md) 公開jarを同一source・同一toolchainでbyte再現できるようarchive設定と再build比較をstandard gateへ入れる（Issue #517、PR #518）
 - [HG-0375](work/handoff/nodes/HG-0375-font-harfbuzz-guard.md) font生成のoptional HarfBuzz差分をfast/standard検証で固定する（Issue #515、PR #516）
 - [HG-0374](work/handoff/nodes/HG-0374-deterministic-font-generation.md) Rounded M+派生fontの入力分離・sha256固定・deterministic save・generated manifest登録を行う（Issue #513、PR #514）
@@ -52,7 +52,6 @@
 - [HG-0370](work/handoff/nodes/HG-0370-moonlit-floor-inscription.md) 祠の床刻印だけを立て看板から床面へ寝かせた永続TextDisplay系entityへ移し、旧生成看板は台帳位置だけ移行除去する（Issue #505、PR #506）
 - [HG-0369](work/handoff/nodes/HG-0369-moonlit-core-hitbox.md) 小島の核だけrenderer倍率と同じentity hitboxへ揃え、clientも同期済み表示品componentから追随する（Issue #503、PR #504）
 - [HG-0368](work/handoff/nodes/HG-0368-carry-visual-polish.md) 名付けの台を低い祭壇の独自model/当たり/選択形へし、携行品4種を形で分かれる専用textureへした（Issue #501、PR #502）
-- [HG-0367](work/handoff/nodes/HG-0367-xhigh-branch-freshness.md) 継続ブランチ指定TODOでは設計前にそのブランチへmainを取り込む手順をqueueとlintへ固定した（Issue #499、PR #500）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ

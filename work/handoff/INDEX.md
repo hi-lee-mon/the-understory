@@ -10,7 +10,6 @@
 |---|---|---:|---:|---|---|
 | [HG-0001](nodes/HG-0001-project-overview.md) | orientation | 1 | The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱 |  | next→HG-0002 |
 | [HG-0002](nodes/HG-0002-current-phase.md) | phase | 2 | Phase 1の垂直スライス実装中。第2章はC2-09音/演出/measurement/性能最終polishまで完了し、次はIssue #399の章横断音楽stem基盤設計 |  | references→HG-0001 next→HG-0100 |
-| [HG-0377](nodes/HG-0377-release-evidence-repro-gate.md) | implementation | 2 | tag署名用release evidence workflowで署名前にjar byte再現性を確認する | Issue #519、PR #520 | part_of→HG-0112 references→HG-0376 |
 | [HG-0003](nodes/HG-0003-operating-rules.md) | workflow | 3 | AGENTS.mdのスクラム運用、レビューchecklist、改善メモ、リスク受入、x-high設計停止ゲートを使う。設計判断は推奨案つきで行う |  | references→HG-0001 |
 | [HG-0004](nodes/HG-0004-verification-commands.md) | verification | 4 | 共通検証は scripts/run-verification-gate.sh fast/standard/full。純粋ロジックtestはGradle testでserverなし実行。VS回帰はjava直接起動が既定。ローカル要件はbash 5+とJava 21 |  | references→HG-0003 |
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
@@ -78,6 +77,7 @@
 | [HG-0374](nodes/HG-0374-deterministic-font-generation.md) | implementation | 2 | Rounded M+派生fontの入力分離・sha256固定・deterministic save・generated manifest登録を行う | Issue #513、PR #514 | references→HG-0113 references→HG-0332 references→HG-0373 |
 | [HG-0375](nodes/HG-0375-font-harfbuzz-guard.md) | implementation | 2 | font生成のoptional HarfBuzz差分をfast/standard検証で固定する | Issue #515、PR #516 | part_of→HG-0113 references→HG-0374 |
 | [HG-0376](nodes/HG-0376-reproducible-release-jar.md) | implementation | 2 | 公開jarを同一source・同一toolchainでbyte再現できるようarchive設定と再build比較をstandard gateへ入れる | Issue #517、PR #518 | part_of→HG-0112 |
+| [HG-0377](nodes/HG-0377-release-evidence-repro-gate.md) | implementation | 2 | tag署名用release evidence workflowで署名前にjar byte再現性を確認する | Issue #519、PR #520 | part_of→HG-0112 references→HG-0376 |
 | [HG-0316](nodes/HG-0316-schema-regression-evidence.md) | implementation | 3 | main pushでもcommit関連PRまたはmerge件名からPR本文を解決し、schema変更の全件回帰証跡を検査する。ContentRegistries.javaも監視対象 | Issue #380、PR #381 | references→HG-0303 |
 | [HG-0327](nodes/HG-0327-vs22-village-entity-section-wait.md) | verification | 3 | VS-22は村lifecycle監査域をentity-tickingへ明示し、entity section準備完了まで検証開始を待つ | Issue #382、PR #402 | references→HG-0308 references→HG-0317 references→HG-0004 |
 | [HG-0328](nodes/HG-0328-ticktask-delay-inventory.md) | verification | 3 | 検証のTickTask delayをVerificationTickSchedulerへ置き換え、実待機と現在tick continuationを分けた | Issue #389、PR #403 | references→HG-0308 references→HG-0327 references→HG-0317 references→HG-0004 |

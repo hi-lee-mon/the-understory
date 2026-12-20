@@ -3,7 +3,7 @@
   "id": "HG-0377",
   "title": "release evidence jar再現性gate",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-20",
@@ -46,7 +46,7 @@
 
 ## 次の行動
 
-- PR/CI/merge/closeoutを完了し、完了後は参照のみにする。初回tag/manual validation実行時はこのnodeを参照して再現性stepのログを確認する。
+- 完了済み。参照のみ。初回tag/manual validation実行時はこのnodeを参照して再現性stepのログを確認する。
 
 ## 要点
 
@@ -65,3 +65,5 @@ build-securityのstandard gateで再現性が通っても、署名対象jarを�
 - PyYAML parseでstep順を確認（Build=5、reproducible=6、release package=7、signed evidence=10）
 - fast gate PASS（`/tmp/gate519_fast_initial.log`）
 - standard gate PASS（`/tmp/gate519_standard.log`、OSV direct 0件）
+- Devin Review指摘修正後のfast gate PASS（`/tmp/gate519_fast_reviewfix.log`）
+- PR #520 CI PASS後、main `c0a1b3d0161cd33e359588a777072dc10efe256f` へmerge
