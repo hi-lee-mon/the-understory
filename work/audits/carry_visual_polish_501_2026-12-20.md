@@ -22,7 +22,7 @@ block textureの破れを透明pixelで描いていた。solid render layerのbl
 
 ## 実装レビュー3回目
 
-asset provenanceへ `block` kindを足しただけでは、将来block出力をitem entryへ混ぜても気づきにくい。valid block fixtureと、item entryへのblock出力混在の悪例をselftestへ追加した。クリティカル指摘なし。
+asset provenanceへ `block` kindを足しただけでは、将来block出力をitem entryへ混ぜても気づきにくい。valid block fixtureと、item entryへのblock出力混在の悪例をselftestへ追加した。あわせて、block modelのface UV未指定だと薄い頁・名札がtextureの一部だけを拡大表示するため、全faceへ `[0,0,16,16]` を明示し、VS-34で固定した。クリティカル指摘なし。
 
 ## review checklist通過
 

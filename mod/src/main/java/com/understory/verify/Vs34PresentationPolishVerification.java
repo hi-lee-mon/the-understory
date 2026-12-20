@@ -313,7 +313,8 @@ public final class Vs34PresentationPolishVerification {
         String namingModel = resourceText("/assets/understory/models/block/naming_stand.json");
         check.expect(!namingModel.contains("minecraft:block/anvil")
                         && namingModel.contains("understory:block/naming_stand_top")
-                        && namingModel.contains("understory:block/naming_paper"),
+                        && namingModel.contains("understory:block/naming_paper")
+                        && namingModel.contains("\"uv\": [0, 0, 16, 16]"),
                 "名付けの台がvanilla anvil parentでなく低い祭壇の専用モデルを持つ");
         String[] carryItems = {"picking_basket", "salvage_pouch", "salvage_pouch_large", "salvage_pouch_expanded"};
         byte[][] carryTextures = new byte[carryItems.length][];
