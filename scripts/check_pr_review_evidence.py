@@ -4,9 +4,11 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -99,9 +101,9 @@ def validate_workflow_text(text: str) -> list[str]:
         "uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
         "fetch-depth: 0",
         "UNDERSTORY_PR_BASE: ${{ github.event.pull_request.base.sha }}",
-        "UNDERSTORY_PR_BODY: ${{ github.event.pull_request.body }}",
         "python3 scripts/classify_change_risk.py --git-base",
         "python3 scripts/check_pr_review_evidence.py check --mode",
+        "--event-path \"$GITHUB_EVENT_PATH\"",
     ]
     for needle in required:
         if needle not in text:
@@ -110,8 +112,8 @@ def validate_workflow_text(text: str) -> list[str]:
         errors.append("pull_request_targetは使えません")
     if "pull-requests: write" in text:
         errors.append("pull-requests write権限は不要です")
-    if text.count("${{ github.event.pull_request.body }}") > 1:
-        errors.append("PR本文をenv以外へ直接埋め込んでいます")
+    if re.search(r"\$\{\{\s*github\.event\.pull_request\.body\s*\}\}", text):
+        errors.append("PR本文をworkflowへ直接埋め込まずevent payloadファイルから読んでください")
     return errors
 
 
@@ -125,17 +127,39 @@ def workflow_check() -> int:
     return 0
 
 
+def body_from_event(path: str) -> str:
+    try:
+        with open(path, encoding="utf-8") as handle:
+            event = json.load(handle)
+    except OSError as exc:
+        raise ValueError(f"event payloadファイルを読めません: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"event payloadファイルがJSONではありません: {exc.lineno}行{exc.colno}列") from exc
+    pull_request = event.get("pull_request") if isinstance(event, dict) else None
+    if not isinstance(pull_request, dict):
+        return ""
+    body = pull_request.get("body")
+    return body if isinstance(body, str) else ""
+
+
 def read_body(args: argparse.Namespace) -> str:
     if args.body_file:
         with open(args.body_file, encoding="utf-8") as handle:
             return handle.read()
     if args.body_env:
         return os.environ.get(args.body_env, "")
+    if args.event_path:
+        return body_from_event(args.event_path)
     return sys.stdin.read()
 
 
 def check(args: argparse.Namespace) -> int:
-    body = read_body(args)
+    try:
+        body = read_body(args)
+    except ValueError as exc:
+        print(f"FAIL: {exc}", file=sys.stderr)
+        print("PR review evidence check failed", file=sys.stderr)
+        return 1
     ok, reasons = analyze(body, args.mode)
     for reason in reasons:
         print(("PASS: " if ok else "FAIL: ") + reason)
@@ -170,6 +194,26 @@ def selftest() -> int:
     expect("空の独立記録より後の実装記録を見る", "独立レビュー記録: なし\n\n実装レビュー記録: checklist C8/D134を確認し、review_contextでprocess領域を適用。fast gateと対象回帰を検証し、残リスクはquota依存だけです。", "standard", True)
     expect("未知の変更分類は落ちる", substantive, "unknown", False)
 
+    with tempfile.TemporaryDirectory() as tmpdir:
+        event_path = Path(tmpdir) / "event.json"
+        event_path.write_text(json.dumps({"pull_request": {"body": "複数行\n本文"}}, ensure_ascii=False), encoding="utf-8")
+        if body_from_event(str(event_path)) != "複数行\n本文":
+            failures.append("event payloadのUnicode/複数行本文を読めません")
+        else:
+            print("PASS: event payloadのUnicode/複数行本文")
+        event_path.write_text(json.dumps({"pull_request": {}}, ensure_ascii=False), encoding="utf-8")
+        if body_from_event(str(event_path)) != "":
+            failures.append("event payload body欠損を空本文にできません")
+        else:
+            print("PASS: event payload body欠損は空本文")
+        event_path.write_text("not json", encoding="utf-8")
+        try:
+            body_from_event(str(event_path))
+        except ValueError:
+            print("PASS: 壊れたevent payloadは日本語FAILへ変換できる")
+        else:
+            failures.append("壊れたevent payloadを検出できません")
+
     valid_workflow = "\n".join([
         "on:",
         "  pull_request:",
@@ -185,10 +229,9 @@ def selftest() -> int:
         "      fetch-depth: 0",
         "  - env:",
         "      UNDERSTORY_PR_BASE: ${{ github.event.pull_request.base.sha }}",
-        "      UNDERSTORY_PR_BODY: ${{ github.event.pull_request.body }}",
         "    run: |",
         "      python3 scripts/classify_change_risk.py --git-base x",
-        "      python3 scripts/check_pr_review_evidence.py check --mode x",
+        "      python3 scripts/check_pr_review_evidence.py check --mode x --event-path \"$GITHUB_EVENT_PATH\"",
     ])
     if validate_workflow_text(valid_workflow):
         failures.append("workflow正常fixtureが通りません")
@@ -202,6 +245,10 @@ def selftest() -> int:
         failures.append("workflow pull_request_targetを検出できません")
     else:
         print("PASS: workflow pull_request_targetを検出")
+    if not validate_workflow_text(valid_workflow + "\n# ${{ github.event.pull_request.body  }}"):
+        failures.append("workflow本文直接参照を検出できません")
+    else:
+        print("PASS: workflow本文直接参照を検出")
 
     if failures:
         for failure in failures:
@@ -218,6 +265,7 @@ def main() -> int:
     check_parser.add_argument("--mode", required=True, choices=["fast-only", "standard"])
     check_parser.add_argument("--body-file")
     check_parser.add_argument("--body-env")
+    check_parser.add_argument("--event-path")
     subparsers.add_parser("workflow-check")
     subparsers.add_parser("selftest")
     args = parser.parse_args()
