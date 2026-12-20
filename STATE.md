@@ -42,7 +42,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
-- [HG-0364](work/handoff/nodes/HG-0364-xhigh-queue.md) 14件のx-high設計TODOをローカルx-highへ順に渡すため、推奨順・lane・コピー用prompt・queue lintを整備した（Issue #493）
+- [HG-0364](work/handoff/nodes/HG-0364-xhigh-queue.md) 14件のx-high設計TODOをローカルx-highへ順に渡すため、推奨順・lane・コピー用prompt・queue lintを整備した（Issue #493、PR #494）
 - [HG-0363](work/handoff/nodes/HG-0363-review-evidence-event-payload.md) pr-review-evidence workflowがPR本文をenvへ置かず、GitHub event payloadから読むようにした（Issue #491、PR #492）
 - [HG-0362](work/handoff/nodes/HG-0362-pr-review-evidence.md) standard変更PRで独立/実装レビュー記録またはユーザー承認豁免をCIが確認し、空のmarkerでは通さないようにした（Issue #489、PR #490）
 - [HG-0361](work/handoff/nodes/HG-0361-weekly-risk-review.md) 週次点検でR-30/R-31/R-54の発火、R-03/R-07/R-23の確率低下、R-10 close、R-65追加を記録した（Issue #7、PR #488）

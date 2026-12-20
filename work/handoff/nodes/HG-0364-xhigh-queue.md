@@ -10,7 +10,7 @@
   "summary": "14件のx-high設計TODOをローカルx-highへ順に渡すため、推奨順・lane・コピー用prompt・queue lintを整備した",
   "priority": 2,
   "issues": [493],
-  "prs": [],
+  "prs": [494],
   "refs": [
     "work/todo/xhigh_queue.md",
     "work/todo/xhigh_design_delegation.md",
