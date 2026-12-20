@@ -27,6 +27,7 @@ REQUIRED_SCRIPT_SNIPPETS = (
     "client_and_server",
     "SPDX `MIT`",
     "release-evidence.md",
+    "WORKFLOW_RUN.txt",
     "icon 256KB以下",
     "CurseForge `Alpha` / `Beta` / `Release`",
 )

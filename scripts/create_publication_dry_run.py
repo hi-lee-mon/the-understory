@@ -55,8 +55,9 @@ def read_evidence(root: Path, explicit_evidence_dir: str = "") -> tuple[dict[str
         return {}, [f"release evidence directoryがありません: {evidence_dir}"]
     sums = evidence_dir / "SHA256SUMS.txt"
     status_path = evidence_dir / "SIGNATURE_STATUS.txt"
-    if not sums.is_file() or not status_path.is_file():
-        return {}, ["release evidenceにSHA256SUMS.txtまたはSIGNATURE_STATUS.txtがありません"]
+    run_path = evidence_dir / "WORKFLOW_RUN.txt"
+    if not sums.is_file() or not status_path.is_file() or not run_path.is_file():
+        return {}, ["release evidenceにSHA256SUMS.txt・SIGNATURE_STATUS.txt・WORKFLOW_RUN.txtがありません"]
     lines = [line for line in read_text(sums).splitlines() if line.strip()]
     if len(lines) != 1 or "  " not in lines[0]:
         return {}, ["SHA256SUMS.txtが1行形式ではありません"]
@@ -69,12 +70,15 @@ def read_evidence(root: Path, explicit_evidence_dir: str = "") -> tuple[dict[str
     if actual_digest != digest.strip():
         return {}, ["SHA256SUMS.txtとevidence内jarのsha256が一致しません"]
     status = parse_signature_status(read_text(status_path))
+    workflow_run = parse_signature_status(read_text(run_path))
     return {
         "jar_name": jar_name,
         "digest": digest.strip(),
         "evidence_dir": evidence_dir.relative_to(root).as_posix() if evidence_dir.is_relative_to(root) else evidence_dir.as_posix(),
         "signature_status": status.get("status", ""),
         "signature_method": status.get("method", ""),
+        "workflow_run_status": workflow_run.get("status", ""),
+        "workflow_run_url": workflow_run.get("run_url", ""),
     }, []
 
 
@@ -85,6 +89,14 @@ def render_draft(root: Path, evidence: dict[str, str], channel: str, release_ref
     evidence_dir = evidence["evidence_dir"]
     signature_status = evidence["signature_status"]
     signature_method = evidence["signature_method"]
+    workflow_run_status = evidence.get("workflow_run_status", "")
+    workflow_run_url = evidence.get("workflow_run_url", "")
+    workflow_run_display = workflow_run_url or workflow_run_status or "unknown"
+    workflow_run_check = (
+        f"- [ ] `WORKFLOW_RUN.txt` のrun URL `{workflow_run_url}` がtag `v*` push runであることを確認した"
+        if workflow_run_url
+        else "- [ ] tag CI artifactへ差し替えたら `WORKFLOW_RUN.txt` のrun URLがtag `v*` push runであることを確認した"
+    )
     unsigned_note = (
         "**警告**: このevidenceはunsignedです。公開操作では使わず、tag CIの署名済みartifactへ差し替えてください。"
         if signature_status != "signed"
@@ -100,6 +112,7 @@ def render_draft(root: Path, evidence: dict[str, str], channel: str, release_ref
 - sha256: `{digest}`
 - release evidence: `{evidence_dir}`
 - signature status: `{signature_status}` ({signature_method})
+- workflow run: `{workflow_run_display}`
 
 {unsigned_note}
 
@@ -122,6 +135,7 @@ python3 scripts/create_publication_dry_run.py --channel alpha \\
 - [ ] G-3または対象段の判定票が発行済みである
 - [ ] GitHub Releases / Modrinth / CurseForgeの公開対象versionとchannelが `{release_ref}` / `{channel}` で一致している
 - [ ] 公開操作に使うartifactがtag `v*` pushで動いた `release-evidence.yml` のものである
+{workflow_run_check}
 - [ ] `workflow_dispatch` artifactやlocal unsigned evidenceを公開正本にしていない
 
 ## 1. 正本artifact
@@ -130,6 +144,7 @@ python3 scripts/create_publication_dry_run.py --channel alpha \\
 - [ ] SHA-256が `{digest}` である
 - [ ] `SHA256SUMS.txt` が1行だけである
 - [ ] 署名がある場合、`.sigstore.json` も同じartifact setへ含まれている
+- [ ] `WORKFLOW_RUN.txt` のrun URL・run id・attempt・commit SHA・refを確認した
 
 ## 2. GitHub Releases
 
@@ -257,6 +272,8 @@ def selftest() -> int:
                 "JEIは `required`、Patchouliは `optional`",
                 "tag CIの署名済みartifact",
                 "release-evidence.md",
+                "WORKFLOW_RUN.txt",
+                "workflow run: `local-no-actions-run`",
                 "icon 256KB以下",
                 "CurseForge `Alpha` / `Beta` / `Release`",
                 "release_ref: `v0.2.0-mc1.21.1`",
