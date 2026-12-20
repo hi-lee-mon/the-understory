@@ -7,8 +7,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.joml.Vector3f;
@@ -22,6 +25,9 @@ import java.util.UUID;
  */
 public class SalvageObjectEntity extends Display.ItemDisplay {
     private static final DustParticleOptions VERMILION_DUST = new DustParticleOptions(new Vector3f(0.710F, 0.267F, 0.173F), 0.65F);
+    public static final float BASE_WIDTH = 0.65F;
+    public static final float BASE_HEIGHT = 0.65F;
+    public static final float MOONLIT_TRIAL_CORE_SCALE = 1.65F;
 
     private String placementId = "";
     private String layer = SalvageObjectData.WORLD_UNIQUE;
@@ -45,6 +51,7 @@ public class SalvageObjectEntity extends Display.ItemDisplay {
         stack.set(com.understory.item.UnderstoryDataComponents.SALVAGE_OBJECT.get(),
                 new SalvageObjectData(placementId, layer, lorePageId, targetUuid));
         getSlot(0).set(stack);
+        refreshDimensions();
     }
 
     public String placementId() {
@@ -65,6 +72,30 @@ public class SalvageObjectEntity extends Display.ItemDisplay {
 
     public ItemStack carriedItem() {
         return getSlot(0).get().copy();
+    }
+
+    public boolean isMoonlitTrialCore() {
+        if (ContentPlacementIds.MOONLIT_TRIAL_CORE_PLACEMENT_ID.equals(placementId)) {
+            return true;
+        }
+        SalvageObjectData data = carriedItem().get(com.understory.item.UnderstoryDataComponents.SALVAGE_OBJECT.get());
+        return data != null && ContentPlacementIds.MOONLIT_TRIAL_CORE_PLACEMENT_ID.equals(data.placementId());
+    }
+
+    @Override
+    public EntityDimensions getDimensions(Pose pose) {
+        EntityDimensions dimensions = super.getDimensions(pose);
+        return isMoonlitTrialCore()
+                ? dimensions.scale(MOONLIT_TRIAL_CORE_SCALE)
+                : dimensions;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (level().isClientSide && isMoonlitTrialCore()) {
+            refreshDimensions();
+        }
     }
 
     @Override
@@ -137,6 +168,7 @@ public class SalvageObjectEntity extends Display.ItemDisplay {
         }
         lorePageId = tag.getString("understory_lore_page_id");
         targetUuid = tag.hasUUID("understory_target_uuid") ? tag.getUUID("understory_target_uuid") : null;
+        refreshDimensions();
     }
 
     @Override

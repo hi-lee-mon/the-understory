@@ -23,7 +23,7 @@ public final class UnderstoryEntities {
     /** VS-16：拾得物の永続表示実体。ItemDisplay系なのでホッパー・自然消滅・合併の対象外。 */
     public static final Supplier<EntityType<com.understory.salvage.SalvageObjectEntity>> SALVAGE_OBJECT = ENTITIES.register("salvage_object",
             () -> EntityType.Builder.<com.understory.salvage.SalvageObjectEntity>of(com.understory.salvage.SalvageObjectEntity::new, MobCategory.MISC)
-                    .sized(0.65F, 0.65F)
+                    .sized(com.understory.salvage.SalvageObjectEntity.BASE_WIDTH, com.understory.salvage.SalvageObjectEntity.BASE_HEIGHT)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build("salvage_object"));

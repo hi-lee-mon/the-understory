@@ -144,7 +144,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             "D139", "D141", "D142", "D143", "D144", "D146", "D148", "D151",
             "D174", "D186", "D190", "D192", "D193", "D197", "D198", "D199", "D200",
             "D203", "D204", "D206", "D208", "D209", "D210", "D211", "D212", "D213",
-            "D214", "D224", "D226", "E9", "E18", "E28", "E30",
+            "D214", "D224", "D226", "D260", "E9", "E18", "E28", "E30",
         ],
     ),
     (
@@ -220,7 +220,7 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
         ),
         [
             "C18", "C20", "C22", "C33", "C34", "D13", "D14", "D29", "D30",
-            "D31", "D198", "D202", "D206", "D225", "D229", "D232", "D258", "D259", "E13", "E14",
+            "D31", "D198", "D202", "D206", "D225", "D229", "D232", "D258", "D259", "D260", "E13", "E14",
             "E22", "E23", "U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8",
         ],
     ),
@@ -306,7 +306,7 @@ def selftest() -> int:
         return {item_id for ids in selection.values() for item_id in ids}
 
     ui_ids = ids_for(["mod/src/main/java/com/understory/client/BookScreen.java"])
-    for expected in ("U1", "U8", "C18", "E14"):
+    for expected in ("U1", "U8", "C18", "E14", "D260"):
         if expected not in ui_ids:
             failures.append(f"UI path does not select {expected}")
     block_model_ids = ids_for(["mod/src/main/resources/assets/understory/models/block/example.json"])
@@ -355,7 +355,7 @@ def selftest() -> int:
         failures.append("checklist sync script path does not select D236")
 
     entity_ids = ids_for(["mod/src/main/java/com/understory/nomi/NomiEntity.java"])
-    for expected in ("D190", "D192", "D224", "D226"):
+    for expected in ("D190", "D192", "D224", "D226", "D260"):
         if expected not in entity_ids:
             failures.append(f"entity path does not select {expected}")
 

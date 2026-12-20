@@ -15,6 +15,7 @@ public final class ContentPlacementIds {
     public static final String RESIDENT_STILLED_PREFIX = "resident_stilled:";
     public static final String COMMON_DISCARD_OBJECT_PREFIX = "common_discard_object:";
     public static final String EDGE_COMPASS_PREFIX = "edge_compass:";
+    public static final String MOONLIT_TRIAL_CORE_PLACEMENT_ID = "understory:chapter01/moonlit_islet/moonlit_trial_core";
 
     private ContentPlacementIds() {
     }

@@ -6,6 +6,7 @@ import com.understory.content.ReefLayoutDefinitions.Position;
 import com.understory.content.ReefLayoutDefinitions.ReefLayoutDefinition;
 import com.understory.content.UnderstoryContentManager;
 import com.understory.item.UnderstoryDataComponents;
+import com.understory.salvage.ContentPlacementIds;
 import com.understory.salvage.ContentPlacementService;
 import com.understory.salvage.SalvageObjectEntity;
 import com.understory.worldgen.UnderstoryLevelStems;
@@ -30,7 +31,7 @@ import java.util.UUID;
 public final class MoonlitTrialService {
     public static final String ENCOUNTER_KEY = "moonlit_trial";
     public static final String DATA_NAME = "understory_moonlit_trial";
-    public static final String CORE_PLACEMENT_ID = "understory:chapter01/moonlit_islet/moonlit_trial_core";
+    public static final String CORE_PLACEMENT_ID = ContentPlacementIds.MOONLIT_TRIAL_CORE_PLACEMENT_ID;
     private static final int TICK_INTERVAL = 20;
     private static final int EXPOSE_TIMEOUT_TICKS = 30 * 20;
     private static final int EMPTY_REARM_TICKS = 5 * 20;
