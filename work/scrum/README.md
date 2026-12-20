@@ -31,6 +31,7 @@
 - マージ前に `python3 scripts/pr_merge_readiness.py <PR番号>` を実行し、build checkの成功とレビュー証跡を確認する。GitHubの緑表示を目視で信用しない
 - `Devin Review: SUCCESS` でも、descriptionが `Full review skipped` / `trial expired` / `no credits remaining` のものは**実施済みレビューに数えない**
 - 独立レビュー子セッションを起動できない場合は、PR本文へ `独立レビュー記録` を書く。最低限、checklist自己レビュー範囲、`review_context.py` の適用結果、検証範囲、残リスクを残す
+- standard変更PRでは、`.github/workflows/pr-review-evidence.yml` がPR本文の証跡を確認する。markerだけ・HTMLコメントだけの空証跡はFAILなので、実際に確認した内容を書く
 - docs/work/handoffだけのfast-only変更では独立レビューを必須にしない。ただしfast gateとmerge readiness確認は省略しない
 - mainのbranch protection設定はGitHub所有者作業なので、設定完了まではmerge readinessのFAILをmergeしない停止線として運用する
 
