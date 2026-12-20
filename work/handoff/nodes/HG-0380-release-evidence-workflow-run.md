@@ -77,6 +77,8 @@ artifactがどのtag CI runで作られたかを示せないと、署名済みev
 - `python3 scripts/create_publication_dry_run.py selftest` PASS
 - `python3 scripts/check_publication_dry_run.py check/selftest` PASS
 - fast gate PASS（`/tmp/gate527_fast_initial.log`）
-- standard gate PASS（`/tmp/gate527_standard.log`、OSV direct 0件）
+- standard gate PASS（`/tmp/gate527_standard_final.log`、OSV direct 0件）
+- レビュー修正後fast gate PASS（`/tmp/gate527_fast_reviewfix.log`）
+- D265をreview checklistへ追加
 - risk受入票RV-2026-12-20-36をdocs/42へ記録
 - PR #528を作成
