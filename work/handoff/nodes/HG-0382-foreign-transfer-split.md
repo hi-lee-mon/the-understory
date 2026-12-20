@@ -75,6 +75,6 @@
 - 全件再起動回帰: 11件ALL PASS、first/write `pass=382 fail=0`・restart/verify `pass=388 fail=0`（`/tmp/vs535_restart.log`）
 - handoff graph generate/check/selftest PASS（114node、warning 0件）
 - fast gate PASS（`/tmp/gate535_fast.log`）
-- standard gate PASS（記入予定）
+- standard gate PASS（`/tmp/gate535_standard.log`、OSV direct 0件）
 - D268/D269をreview checklistへ追加
 - risk受入票RV-2026-12-20-38をdocs/42へ記録

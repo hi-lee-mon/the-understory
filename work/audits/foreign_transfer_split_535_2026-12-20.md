@@ -41,7 +41,7 @@ core・process-handoffの対象項目を通した。実装レビューで見つ�
 - 全件再起動回帰: 11件ALL PASS、first/write `pass=382 fail=0`・restart/verify `pass=388 fail=0`（`/tmp/vs535_restart.log`）
 - handoff graph generate/check/selftest PASS（114node、warning 0件）（`/tmp/hg535_generate.log` / `/tmp/hg535_check.log` / `/tmp/hg535_selftest.log`）
 - fast gate PASS（`/tmp/gate535_fast.log`）
-- standard gate PASS（記入予定）
+- standard gate PASS: asset再生成一致・Gradle build・jar再現性・公開package artifact/evidence・measurement release gate・本番smoke・built jar smoke・startup smoke・VS-37再起動・OSV direct 0件（`/tmp/gate535_standard.log`）
 
 ## 全件回帰の判断
 
