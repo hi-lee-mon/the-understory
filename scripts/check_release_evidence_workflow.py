@@ -22,13 +22,13 @@ REQUIRED_SNIPPETS = (
     "python3 scripts/check_asset_provenance.py verify-regeneration",
     "scripts/gradle-run.sh build",
     "python3 scripts/check_release_package.py verify-built-jar",
-    "sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac",
+    "sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab",
     "python3 scripts/create_release_evidence.py",
     'UNDERSTORY_RELEASE_SIGN: "1"',
     'UNDERSTORY_RELEASE_REQUIRE_SIGNED: "1"',
     "python3 scripts/check_release_evidence.py verify",
     "grep -q '^status=signed$'",
-    "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+    "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
     "release-evidence-${{ steps.release-names.outputs.jar_name }}",
     "${{ steps.release-names.outputs.evidence_dir }}/",
     "if-no-files-found: error",
@@ -62,14 +62,36 @@ def validate_text(text: str) -> list[str]:
         _name, ref = use.rsplit("@", 1)
         if not re.fullmatch(r"[0-9a-f]{40}", ref):
             violations.append(f"外部Actionがcommit SHA pinではありません: {use}")
-    permissions_block = re.search(r"permissions:\n((?:\s+[A-Za-z-]+:\s+\w+\n?)+)", text)
-    if not permissions_block:
+    lines = text.splitlines()
+    job_permissions: dict[str, str] | None = None
+    for index, line in enumerate(lines):
+        if line.strip() != "signed-release-evidence:":
+            continue
+        permissions: dict[str, str] = {}
+        in_job_permissions = False
+        for candidate in lines[index + 1:]:
+            if candidate.startswith("    steps:"):
+                break
+            if candidate == "    permissions:":
+                in_job_permissions = True
+                continue
+            if in_job_permissions:
+                if candidate.strip().startswith("#"):
+                    continue
+                if candidate.startswith("      ") and ":" in candidate:
+                    key, value = candidate.strip().split(":", 1)
+                    permissions[key] = value.strip()
+                    continue
+                if candidate.strip():
+                    break
+        job_permissions = permissions
+        break
+    if job_permissions is None:
         violations.append("job permissionsがありません")
     else:
-        permissions = dict(re.findall(r"([A-Za-z-]+):\s+(\w+)", permissions_block.group(1)))
-        if permissions.get("contents") != "read" or permissions.get("id-token") != "write":
-            violations.append(f"job permissionsが最小構成ではありません: {permissions}")
-        unexpected = sorted(set(permissions) - {"contents", "id-token"})
+        if job_permissions.get("contents") != "read" or job_permissions.get("id-token") != "write":
+            violations.append(f"job permissionsが最小構成ではありません: {job_permissions}")
+        unexpected = sorted(set(job_permissions) - {"contents", "id-token"})
         if unexpected:
             violations.append(f"job permissionsへ余分な権限があります: {unexpected}")
     return violations
@@ -105,7 +127,7 @@ def check() -> list[str]:
 def selftest() -> int:
     valid = "\n".join(REQUIRED_SNIPPETS) + "\n"
     valid += "      - name: Checkout\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n"
-    valid += "permissions:\n  contents: read\n  id-token: write\n"
+    valid += "  signed-release-evidence:\n    permissions:\n      contents: read\n      id-token: write\n    steps:\n"
     failures: list[str] = []
 
     def expect(name: str, text: str, should_pass: bool, expected: str = "") -> None:
@@ -118,11 +140,11 @@ def selftest() -> int:
 
     expect("正常fixture", valid, True)
     expect("署名必須欠落", valid.replace('UNDERSTORY_RELEASE_REQUIRE_SIGNED: "1"', ""), False, "UNDERSTORY_RELEASE_REQUIRE_SIGNED")
-    expect("upload欠落", valid.replace("actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02", ""), False, "upload-artifact")
+    expect("upload欠落", valid.replace("actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9", ""), False, "upload-artifact")
     expect("major pin", valid.replace("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "actions/checkout@v7"), False, "commit SHA pin")
     expect("秘密情報", valid + "\nCOSIGN_PASSWORD: x\n", False, "COSIGN_PASSWORD")
     expect("公開操作混入", valid + "\ngh release create x\n", False, "gh release create")
-    expect("余分な権限", valid.replace("permissions:\n  contents: read\n  id-token: write\n", "permissions:\n  contents: write\n  id-token: write\n  packages: write\n"), False, "余分な権限")
+    expect("余分な権限", valid.replace("    permissions:\n      contents: read\n      id-token: write\n", "    permissions:\n      contents: write\n      id-token: write\n      packages: write\n"), False, "余分な権限")
     if failures:
         for failure in failures:
             print(f"release evidence workflow selftest FAIL: {failure}", file=sys.stderr)
