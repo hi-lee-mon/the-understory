@@ -64,3 +64,11 @@
 - `scripts/check_security_policy.py` のcheck/selftestがfast gateへ入る
 - docs/76がSECURITY.mdを正本として参照する
 - PR/CI/merge/Issue #478 close/risk受入が完了する
+
+## 完了証跡
+
+- PR #479はmain `f189fdf` へマージ済みである。
+- security policy check/selftest PASS。
+- handoff graph generate/check/selftest PASS（89 nodes / 0 warnings）、fast gate PASS。
+- standard gate PASS（startup smoke5件、VS-37再起動 `pass=50 fail=0`、OSV direct 0件）。
+- RV-2026-12-20-12をdocs/42へ記録済みである。
