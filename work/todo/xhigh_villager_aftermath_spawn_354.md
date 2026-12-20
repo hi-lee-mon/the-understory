@@ -122,6 +122,8 @@ Issue #354の残件は、正典解釈だけでなく最終章/後続章の結末
 - `VillageDailyLifeService` はroleごとの巡回routeを持ち、村の固定NPCだけを対象にする
 - `LighthouseKeeperService` はchapter02のeffectから船尾の身体を村の手紙屋へ移す。effect stateで開放やセレモニー済みを保存する
 - `EndingEffectService` はchapter recordへ保存されたeffect stateを依存順にreconcileし、legacy migrationとrepairも持つ
+- 既存 `rescuer_move` effectはchapter JSONへ`rescuer`/`destination` configがあるが、handler本体は月見翁と農園へhardcodeされ、effect idも固定の`rescuer_move`を見る。SER05〜07へそのまま再使用はできず、一般化するならconfigとeffect id解釈を設計する必要がある
+- `lighthouse_keeper_move` はhidden entityを強制的にENTITY_TICKINGまで読み込んでから移す。SER11でも同じ手段を使うか、座/村の限定探索へ寄せるかは性能と保存意味の両面で比較が要る
 - chapter03/04/05とfinal_seatはproductionでは `implementation_status: planned` で、boss/ending実装はまだない
 - SER08/SER09/SER12は固定または0〜1稀滞在のroleとして実装済みで、SER10は対話ではなく村イベント反応である
 - canon traceability lintではSER05〜07が「将来章スコープ」、SER11が「原案の守の村出現スポーン未実装（Issue #354で追跡）」のknown gapとして登録済み。正典本文が無いのではなく、実装接続がまだない状態である
@@ -175,7 +177,7 @@ Issue #354の残件を、実装や正典修正へ移せる精度まで確定す�
 15. legacy saveで最終章をクリア済みだが原案の座が未生成なworldを、どうmigration/reconcileするか
 16. 結末選択をやり直せない正典なら、誤って生成した原案の守をrollbackする必要があるか。検証用rollbackと本番save修復を分けるか
 17. SER05祭囃子・SER06鍛冶師・SER07歌姫は、それぞれ村のどこへ居場所を持つか。祭り場・拾得鍛錬の名人の居場所・鐘/歌の場所と既存村構造の関係はどうか
-18. SER05〜07を各章の救出effectへ入れる場合、`rescuer_move`系を章横断で一般化するか、個別handlerにするか
+18. SER05〜07を各章の救出effectへ入れる場合、`rescuer_move`系を章横断で一般化するか、個別handlerにするか。一般化するならhardcode済みのrole/anchor/effect idをconfig駆動へ移し、既存chapter01のmigrationと挙動保存をどう証明するか
 19. chapter03/04/05がplannedの間に、effect宣言だけをchapter JSONへ入れるべきか。load failや planned章のschema lintをどう扱うか
 20. SER05〜07の実装を将来章Issueへ渡す粒度。村人設計だけ先に確定し、構造物や章実装は各章Issueへ残すか
 21. canon traceability lintでSER11/SER05〜07をknown gapから外すタイミング。実装前に正典行を用意しても未実装扱いになる現行lintとどう整合するか
