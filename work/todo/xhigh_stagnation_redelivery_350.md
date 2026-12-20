@@ -113,7 +113,8 @@ Issue #350の設計を、実装へ移せる精度まで完成させる。対象�
 - 滞留（章内で受け取れない）と淀み（環礁へ届かない）は別機構。滞留→座の二度棄て規則と混ぜない
 - 窪地7品はIssue #316でworld_uniqueの拾得物として実装済み。説明文は正典どおり
 - 現行 `L1TrashBinService.chapterAffinity` はoversizedを`draft_seat`、bin/molder/unclassifiableを`drift_beach`、paper系rulesをchapter02、植物/農具をchapter01、武器道具をchapter04、食べ物/装飾をchapter03、残るorigin objectを`drift_beach`へ分類する
-- 現行 `OriginDeliveryService.destinationFor` は招待状呼び水だけ`stagnation`、月アフィニティを`orchard`、それ以外を`path_corner`へ返す。`ChapterAffinityService` ruleがある場合だけ章アフィニティslot encoded destinationへ置き換わる
+- 現行 `OriginDeliveryService.destinationFor` は招待状呼び水だけ`stagnation`、月アフィニティを`orchard`、それ以外を`path_corner`へ返す。`ChapterAffinityService` ruleがある場合だけ章アフィニティslot encoded destinationへ置き換わる。Issue #350本文の「浜/自分の捨て場へ流れる」は古い表現または記録分類の話であり、x-highは7品ごとの現在の実着弾先を実コードから再棚卸しする
+- 窪地7品のうち使い古した農具は `WORN_FARM_TOOL` として浜の即興武器/鍛錬素材と同じitem idを共有する。item id列挙だけで淀み判定をすると普通の `worn_farm_tool` まで構造的不成立へ誤分類しうるため、instance由来・placement provenance・専用componentのどれで識別するかが設計の急所である
 - C2-03の章アフィニティ配達は物理1件の`shared_origin`で、ownerごとのslot選択・容量・fallbackを持つ
 - 配達物は`OriginDeliveryData`のrecordとして保存され、`SalvageObjectEntity`として実体化する。拾われた後はplacement rowとrecord状態のterminal性がある
 - 現行の窪地7品は静的placementであり、拾われたら同じplacementをそのまま復活させる設計にはできない可能性が高い
@@ -126,7 +127,7 @@ Issue #350の設計を、実装へ移せる精度まで完成させる。対象�
 4. `L1TrashBinService.chapterAffinity` の記録分類と `OriginDeliveryService.destinationFor` の実配達分類がズレている現状をどう統合するか
 5. C2-03のrules JSONを全章アフィニティの正本へ拡張するか、別のaffinity tableを作るか
 6. 旧`orchard/path_corner`分岐を残すか。第1章配達はrules JSONへ移すか
-7. 窪地7品を構造的不成立として識別する方法。itemId列挙、placement由来のmark、OriginDataのflavor/originType、専用componentのどれか
+7. 窪地7品を構造的不成立として識別する方法。itemId列挙、placement由来のmark、OriginDataのflavor/originType、専用componentのどれか。特に `worn_farm_tool` は共有item idなのでitemIdだけでは不十分
 8. 窪地7品を拾って再投棄したとき、同じ説明文と由来を保つか。新しい「あなたが捨てた物」として由来を上書きしないか
 9. 7品以外の名付き道具・手紙・片方の靴なども一般規則で淀みへ来うるか。来るなら正典の7品とどう共存するか
 10. 再投棄後の戻り方。即時再配置、未配達キュー経由、一定tick後、chunk load時のどれにするか
@@ -148,7 +149,8 @@ Issue #350の設計を、実装へ移せる精度まで完成させる。対象�
 26. 経済/性能への影響。無限に配達物が増えた場合の entity 数・保存量・tick負荷
 27. ロア/図鑑への表示。淀みへ戻った物を「失われた物語」や由来表示で特別扱いするか
 28. 実装Issue分割。分類器、rules schema、配達先実装、演出、検証を1本にするか分けるか
-29. 少なくとも「7品専用の特別復活」「一般分類器＋新規配達record」「rules JSON全章化後に実装」「初回は窪地7品だけ一般規則へ接続」「ランダム失敗は実装しない」を比較する。最終推奨はx-highで決める
+29. Issue #350本文の現状認識と現在mainの差。7品それぞれについて、投入時のkind、記録上のchapterAffinity、rules一致、実着弾先を表にする
+30. 少なくとも「7品専用の特別復活」「一般分類器＋新規配達record」「rules JSON全章化後に実装」「初回は窪地7品だけ一般規則へ接続」「ランダム失敗は実装しない」を比較する。最終推奨はx-highで決める
 
 ## 5. やること（TODO）
 
