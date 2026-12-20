@@ -21,7 +21,7 @@ AUTHOR = "the-understory-project"
 INPUT_PREFIX = "work/assets/generator_inputs/"
 ENTRY_KEYS = {"id", "generator", "inputs", "kind", "license", "provenance", "author", "rights_note", "outputs"}
 TOP_LEVEL_KEYS = {"schema_version", "asset_root", "entries"}
-KINDS = {"audio", "entity", "item", "ui", "compass"}
+KINDS = {"audio", "entity", "item", "ui", "compass", "block"}
 GENERATOR_TIMEOUT_SECONDS = 300
 RESOURCE_PATH_RE = re.compile(r"^[a-z0-9_./-]+$")
 GENERATOR_RE = re.compile(r"^scripts/generate_[a-z0-9_]+\.py$")
@@ -38,6 +38,8 @@ def valid_output_for_kind(kind: str, output: str) -> bool:
         )
     if kind == "item":
         return output.startswith("textures/item/") and output.endswith(".png")
+    if kind == "block":
+        return output.startswith("textures/block/") and output.endswith(".png")
     if kind == "ui":
         return output.startswith("textures/gui/") and output.endswith(".png")
     if kind == "compass":
@@ -289,6 +291,16 @@ def selftest() -> int:
         wrong_kind_path["entries"][0]["outputs"] = ["textures/item/a.png"]
         if not any("kindに合いません" in row for row in validate_manifest_data(wrong_kind_path, fixture_root)):
             failures.append("kindに合わない出力pathを検出できません")
+        valid_block = json.loads(json.dumps(valid))
+        valid_block["entries"][0]["kind"] = "block"
+        valid_block["entries"][0]["outputs"] = ["textures/block/a.png"]
+        if validate_manifest_data(valid_block, fixture_root):
+            failures.append("validなblock fixtureがrejectされました")
+        item_with_block_output = json.loads(json.dumps(valid))
+        item_with_block_output["entries"][0]["kind"] = "item"
+        item_with_block_output["entries"][0]["outputs"] = ["textures/block/a.png"]
+        if not any("kindに合いません" in row for row in validate_manifest_data(item_with_block_output, fixture_root)):
+            failures.append("item entryへのblock出力混在を検出できません")
         double_slash = json.loads(json.dumps(valid))
         double_slash["entries"][0]["outputs"] = ["sounds//a.ogg"]
         if not any("pathが不正" in row for row in validate_manifest_data(double_slash, fixture_root)):
