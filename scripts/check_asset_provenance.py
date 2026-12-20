@@ -291,6 +291,16 @@ def selftest() -> int:
         wrong_kind_path["entries"][0]["outputs"] = ["textures/item/a.png"]
         if not any("kindに合いません" in row for row in validate_manifest_data(wrong_kind_path, fixture_root)):
             failures.append("kindに合わない出力pathを検出できません")
+        valid_block = json.loads(json.dumps(valid))
+        valid_block["entries"][0]["kind"] = "block"
+        valid_block["entries"][0]["outputs"] = ["textures/block/a.png"]
+        if validate_manifest_data(valid_block, fixture_root):
+            failures.append("validなblock fixtureがrejectされました")
+        item_with_block_output = json.loads(json.dumps(valid))
+        item_with_block_output["entries"][0]["kind"] = "item"
+        item_with_block_output["entries"][0]["outputs"] = ["textures/block/a.png"]
+        if not any("kindに合いません" in row for row in validate_manifest_data(item_with_block_output, fixture_root)):
+            failures.append("item entryへのblock出力混在を検出できません")
         double_slash = json.loads(json.dumps(valid))
         double_slash["entries"][0]["outputs"] = ["sounds//a.ogg"]
         if not any("pathが不正" in row for row in validate_manifest_data(double_slash, fixture_root)):

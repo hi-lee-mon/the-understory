@@ -57,7 +57,8 @@ def naming_stand_top(path: Path):
     # 中央へ名を預ける器の窪み。色だけでなく四角い段差にする。
     d.rectangle((5, 5, 10, 10), fill=(70, 61, 48, 255))
     d.rectangle((6, 6, 9, 9), fill=(48, 45, 40, 255))
-    d.point((13, 2), fill=(0, 0, 0, 0))
+    # blockはsolid render layerのまま使うため、破れは透明ではなく暗い欠けで描く。
+    d.point((13, 2), fill=INK)
     img.save(path / 'naming_stand_top.png')
     print('naming_stand_top.png')
 
@@ -71,7 +72,8 @@ def naming_paper(path: Path):
     for y in (4, 7, 10):
         d.line((3, y, 11, y), fill=(106, 110, 112, 255), width=1)
     d.line((2, 1, 2, 14), fill=GILT, width=1)
-    d.polygon([(12, 15), (15, 15), (15, 12)], fill=(0, 0, 0, 0))
+    d.polygon([(12, 15), (15, 15), (15, 12)], fill=BLANK)
+    d.line((12, 15, 15, 12), fill=INK, width=1)
     img.save(path / 'naming_paper.png')
     print('naming_paper.png')
 
