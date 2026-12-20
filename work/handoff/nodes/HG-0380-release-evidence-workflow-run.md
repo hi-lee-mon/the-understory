@@ -3,7 +3,7 @@
   "id": "HG-0380",
   "title": "release evidence workflow run記録",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-20",
@@ -52,7 +52,7 @@
 
 ## 次の行動
 
-- PR/CI/merge/Issue #527 closeまで進める。
+- 完了済み。参照のみ。実公開runのonline確認はHG-0112の公開実施時確認へ引き継ぐ。
 
 ## 要点
 
@@ -81,4 +81,4 @@ artifactがどのtag CI runで作られたかを示せないと、署名済みev
 - レビュー修正後fast gate PASS（`/tmp/gate527_fast_reviewfix.log` / `/tmp/gate527_fast_reviewfix2.log`）
 - D265をreview checklistへ追加
 - risk受入票RV-2026-12-20-36をdocs/42へ記録
-- PR #528を作成
+- PR #528をmain `05d7d96f1a2d093bc71bc76f7fde11c8a064c755`へmerge
