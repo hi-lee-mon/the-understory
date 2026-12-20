@@ -20,13 +20,15 @@
 
 ## 実装レビュー3回目
 
-`python3 scripts/review_context.py --git-base origin/main` でcoreとworldgen-terrainの対象項目を確認した。特にD32（worldgenスレッドでのサーバー状態直接更新）、D20（高さ参照前のchunk生成）、C9〜C12（地形補正）を確認した。worldgen中は従来どおりqueueへ入れ、server tick側でSavedDataへ反映する。地形捕捉や縁の地構築の算法自体は移動だけであり、着座補正・高さ探索・水域/樹冠の扱いを変更していない。
+`python3 scripts/review_context.py --git-base origin/main` でcore・worldgen-terrain・process-handoffの対象項目を確認した（`/tmp/review_context_508_final.log`）。特にD32（worldgenスレッドでのサーバー状態直接更新）、D20（高さ参照前のchunk生成）、C9〜C12（地形補正）を確認した。worldgen中は従来どおりqueueへ入れ、server tick側だけがSavedDataへ反映する。地形捕捉や縁の地構築の算法自体は移動だけであり、着座補正・高さ探索・水域/樹冠の扱いを変更していない。
+
+process-handoff側は、D123/D124/D126/D136のhandoff形をgenerate/check/selftestで確認し、D236のchecklist本文/更新記録の両側更新を確認した。D134どおりDevin Reviewのskip緑は証拠にせず、public API比較・method本文比較・全件回帰を証拠にする。D135を避けるためcloseout専用PRは作らず、このPR内で完了記録まで行う。D120/D230/D231/D256/D257/E7/E31は今回の変更対象に該当する新規判断がないことを確認した。
 
 新しい正典判断、配置意味、表示意味、転移持ち物filter、measurement contractの変更はない。`ForeignWorldData` へ追加した `get` はアクセス便利methodだけで、保存schemaやcodec形状は変更しない。クリティカル指摘なし。
 
 ## review checklist通過
 
-core・worldgen-terrainの対象項目を通した。実装レビュー1回目で見つけた「分割先helperへの汎用機能閉じ込め」は、measurement系の後続分割でも起きやすい型なのでD262として本文と更新記録へ追加した。それ以外の新規指摘型はなかった。
+core・worldgen-terrain・process-handoffの対象項目を通した。実装レビュー1回目で見つけた「分割先helperへの汎用機能閉じ込め」は、measurement系の後続分割でも起きやすい型なのでD262として本文と更新記録へ追加した。それ以外の新規指摘型はなかった。
 
 ## 検証
 
@@ -37,8 +39,8 @@ core・worldgen-terrainの対象項目を通した。実装レビュー1回目�
 - 全件通常回帰: 50件ALL PASS、aggregate `pass=2348 fail=0`（`/tmp/vs508_full_normal.log`）
 - 全件再起動回帰: 11件ALL PASS、aggregate `pass=772 fail=0`（`/tmp/vs508_restart.log`）
 - handoff graph generate/check/selftest PASS（104node、warning 0件）
-- fast gate PASS（後記）
-- standard gate PASS（後記）
+- fast gate PASS（standard gate内で再確認、`/tmp/gate508_standard.log`）
+- standard gate PASS: asset再生成一致・Gradle build・公開package artifact/evidence・measurement release gate・本番smoke・built jar smoke・startup smoke・VS-37再起動・OSV direct 0件（`/tmp/gate508_standard.log`）
 
 ## 全件回帰の判断
 

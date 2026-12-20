@@ -42,7 +42,7 @@
 
 ## 次の行動
 
-- 実装・targeted検証済み。全件通常/再起動回帰、fast/standard gate、PR/CI/merge/closeoutを完了する。
+- 実装・targeted検証・全件通常/再起動回帰・fast/standard gate済み。PR/CI/merge/closeoutを完了する。
 
 ## 要点
 
@@ -64,3 +64,4 @@ worldgenスレッドからの引き渡しは従来どおりqueueを使い、serv
 - 全件再起動回帰11件ALL PASS、aggregate `pass=772 fail=0`（`/tmp/vs508_restart.log`）
 - public static method 42件・public field 1件・public record 1件は分割前後で差なし（`/tmp/public_api_508.log`）
 - 移動method本文比較は19methodとoverload一致（`/tmp/method_compare_508.log`）
+- fast/standard gateはPASS。standardではasset再生成一致・公開package/evidence・本番smoke・built jar smoke・startup smoke・VS-37再起動・OSV direct 0件まで確認（`/tmp/gate508_standard.log`）
