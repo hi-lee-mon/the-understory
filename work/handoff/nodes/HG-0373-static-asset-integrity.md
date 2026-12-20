@@ -39,8 +39,8 @@
 ## 残リスク
 
 - font生成は入力兼出力でbyte再現しない。deterministic regenerationとinput分離は後続Issueで扱う。
-- vanilla allowlistは全件catalogではなく現行使用47件の台帳。新しいvanilla参照追加時はclient-extra jarで実在確認してentryを足す。
-- model texture変数の継承解釈は完全なvanilla互換ではない。複雑な継承を導入する場合はlint強化が必要。
+- vanilla allowlistは全件catalogではなく現行使用111件の台帳。新しいvanilla参照追加時はclient-extra jarで実在確認してentryを足す。
+- model texture変数の継承解釈は完全なvanilla互換ではない。同じmodel内で書いたface texture変数は同じmodel内で定義するprojectルールなので、parent定義へ依存する複雑な継承を導入する場合はlint設計を再確認する。
 
 ## 次の行動
 
@@ -61,7 +61,7 @@
 
 - `python3 scripts/check_static_asset_integrity.py check` PASS: `assets=243 generated=136 static=107 uncovered=0`
 - `python3 scripts/check_static_asset_integrity.py selftest` PASS
-- vanilla参照47件はclient-extra jarでmissing 0件（`/tmp/vanilla_verify_511.log`）
+- vanilla参照111件はclient-extra jarでmissing 0件（`/tmp/vanilla_verify_511.log`）
 - handoff graph generate/check/selftest PASS（105node、warning 0件）
 - standard gate PASS（asset再生成一致・build・公開package/evidence・本番smoke・built jar smoke・startup smoke・VS-37再起動・OSV direct 0件、`/tmp/gate511_standard.log`）
 - closeout後fast gate PASS（`/tmp/gate511_fast_final.log`）
