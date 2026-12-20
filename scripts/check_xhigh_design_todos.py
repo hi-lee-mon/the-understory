@@ -214,11 +214,20 @@ def run_queue_status() -> int:
     if not QUEUE.exists():
         print("x-high queue status FAILED: queueがありません", file=sys.stderr)
         return 1
-    entries, violations = parse_queue_entries(QUEUE.read_text(encoding="utf-8"))
+    queue_text = QUEUE.read_text(encoding="utf-8")
+    disk_paths = {
+        path.relative_to(ROOT).as_posix()
+        for path in TODO_DIR.glob("xhigh_*.md")
+        if path.is_file()
+    }
+    index_entries, _ = parse_index_entries(INDEX.read_text(encoding="utf-8")) if INDEX.exists() else ([], [])
+    indexed_paths = {path for _, path in index_entries}
+    violations = validate_queue_text(queue_text, indexed_paths, disk_paths)
     if violations:
         for violation in violations:
             print(f"x-high queue status FAILED: {violation}", file=sys.stderr)
         return 1
+    entries, _ = parse_queue_entries(queue_text)
     incomplete = 0
     complete = 0
     invalid = 0
