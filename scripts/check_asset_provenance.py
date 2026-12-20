@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -36,6 +37,62 @@ KIND_CONTRACTS = {
 GENERATOR_TIMEOUT_SECONDS = 300
 RESOURCE_PATH_RE = re.compile(r"^[a-z0-9_./-]+$")
 GENERATOR_RE = re.compile(r"^scripts/generate_[a-z0-9_]+\.py$")
+FONT_HARFBUZZ_IMPORT = "from fontTools.ttLib.tables.otBase import USE_HARFBUZZ_REPACKER"
+FONT_HARFBUZZ_GUARD = "font.cfg[USE_HARFBUZZ_REPACKER] = False"
+FAKE_UHARFBUZZ = """
+import os
+
+
+class RepackerError(Exception):
+    pass
+
+
+def _mark_called():
+    sentinel = os.environ.get("UNDERSTORY_FAKE_UHARFBUZZ_SENTINEL")
+    if sentinel:
+        with open(sentinel, "w", encoding="utf-8") as file:
+            file.write("called\\n")
+
+
+def repack(*args, **kwargs):
+    _mark_called()
+    return b"fake-harfbuzz-repacker-output"
+
+
+def serialize_with_tag(*args, **kwargs):
+    _mark_called()
+    return b"fake-harfbuzz-repacker-output"
+"""
+
+
+def validate_font_harfbuzz_guard(entry: dict, repo_root: Path) -> list[str]:
+    if entry.get("kind") != "font":
+        return []
+    generator = entry.get("generator")
+    if not isinstance(generator, str):
+        return []
+    path = repo_root / generator
+    if not path.is_file():
+        return []
+    source = path.read_text(encoding="utf-8")
+    missing = []
+    if FONT_HARFBUZZ_IMPORT not in source:
+        missing.append("canonical import")
+    if FONT_HARFBUZZ_GUARD not in source:
+        missing.append("font.cfgによる無効化")
+    if missing:
+        return [f"{entry.get('id')}: font generatorにHarfBuzz repacker無効化の{'/'.join(missing)}がありません"]
+    return []
+
+
+def fake_harfbuzz_env(fake_dir: Path, sentinel: Path) -> dict[str, str]:
+    fake_dir.mkdir(parents=True, exist_ok=True)
+    (fake_dir / "uharfbuzz.py").write_text(FAKE_UHARFBUZZ, encoding="utf-8")
+    env = os.environ.copy()
+    existing = env.get("PYTHONPATH")
+    env["PYTHONPATH"] = str(fake_dir) + ((os.pathsep + existing) if existing else "")
+    env["UNDERSTORY_FAKE_UHARFBUZZ_SENTINEL"] = str(sentinel)
+    return env
 
 
 def valid_output_for_kind(kind: str, output: str) -> bool:
@@ -142,6 +199,7 @@ def validate_manifest_data(data: object, repo_root: Path = ROOT) -> list[str]:
                 violations.append(f"{label}.provenanceは{expected_provenance}である必要があります")
             if entry.get("author") != expected_author:
                 violations.append(f"{label}.authorは{expected_author}である必要があります")
+        violations.extend(validate_font_harfbuzz_guard(entry, repo_root))
         if not isinstance(entry.get("rights_note"), str) or not entry.get("rights_note"):
             violations.append(f"{label}.rights_noteは空でない文字列である必要があります")
         outputs = entry.get("outputs")
@@ -230,12 +288,19 @@ def verify_regeneration(data: dict) -> list[str]:
     asset_root = ROOT / str(data.get("asset_root", ASSET_ROOT_REL))
     for entry in data.get("entries", []):
         with tempfile.TemporaryDirectory(prefix="asset-regen-") as temp:
-            output_root = Path(temp)
+            temp_root = Path(temp)
+            output_root = temp_root / "out"
+            output_root.mkdir()
+            env = None
+            fake_harfbuzz_sentinel = temp_root / "fake-uharfbuzz-called"
+            if entry.get("kind") == "font":
+                env = fake_harfbuzz_env(temp_root / "fake-uharfbuzz", fake_harfbuzz_sentinel)
             command = [sys.executable, str(ROOT / entry["generator"]), "--output-root", str(output_root)]
             try:
                 result = subprocess.run(
                     command,
                     cwd=ROOT,
+                    env=env,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
                     text=True,
@@ -247,6 +312,8 @@ def verify_regeneration(data: dict) -> list[str]:
             if result.returncode != 0:
                 violations.append(f"{entry['id']}: generatorが失敗しました: {result.stderr.strip()}")
                 continue
+            if fake_harfbuzz_sentinel.is_file():
+                violations.append(f"{entry['id']}: HarfBuzz repacker無効化後もfake uharfbuzz serializerが呼ばれました")
             violations.extend(compare_generated_output(entry, output_root, asset_root))
     return violations
 
@@ -266,10 +333,15 @@ def _fixture_page(serial: int, body: bytes) -> bytes:
 
 def selftest() -> int:
     failures: list[str] = []
+    try:
+        compile(FAKE_UHARFBUZZ, "uharfbuzz.py", "exec")
+    except SyntaxError as exc:
+        failures.append(f"fake uharfbuzz fixtureがPythonとして不正です: {exc}")
     with tempfile.TemporaryDirectory() as temp:
         fixture_root = Path(temp)
         (fixture_root / "scripts").mkdir()
-        (fixture_root / "scripts/generate_fake.py").write_text("# fake\n")
+        guarded_generator = FONT_HARFBUZZ_IMPORT + "\n# fake\n" + FONT_HARFBUZZ_GUARD + "\n"
+        (fixture_root / "scripts/generate_fake.py").write_text(guarded_generator)
         valid = {
             "schema_version": 1,
             "asset_root": ASSET_ROOT_REL,
@@ -343,6 +415,10 @@ def selftest() -> int:
         })
         if validate_manifest_data(valid_font, fixture_root):
             failures.append("validなfont fixtureがrejectされました")
+        (fixture_root / "scripts/generate_fake.py").write_text("# fake\n")
+        if not any("HarfBuzz repacker無効化" in row for row in validate_manifest_data(valid_font, fixture_root)):
+            failures.append("font generatorのHarfBuzz guard欠落を検出できません")
+        (fixture_root / "scripts/generate_fake.py").write_text(guarded_generator)
         wrong_font_license = json.loads(json.dumps(valid_font))
         wrong_font_license["entries"][0]["license"] = LICENSE
         if not any("licenseはOFL-1.1" in row for row in validate_manifest_data(wrong_font_license, fixture_root)):
