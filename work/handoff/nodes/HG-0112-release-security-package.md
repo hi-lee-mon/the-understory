@@ -38,7 +38,7 @@
 ## 現在有効な前提
 - 公開jarの版数・命名・mods metadata・LICENSE/第三者表記はIssue #411 / HG-0333で整い、fast/standard gateの機械検査へ入った。
 - 検証harnessと検証専用contentはIssue #413 / HG-0334で公開jarから外れ、built jar smokeとabsence lintへ入った。
-- measurementはIssue #415 / HG-0335で公開buildの登録経路を閉じた。Dependabot PR #208/#209はIssue #419 / HG-0336で採用済み。tag CIのcosign keyless署名はIssue #468 / HG-0354でmainへ入った。measurement完全物理除去はIssue #474 / HG-0356でx-high設計TODOへ切り分け済み。GitHub側security設定と実公開手順は未完了である。
+- measurement登録境界はHG-0335、Dependabot採用はHG-0336、cosign keyless CIはHG-0354で完了。measurement物理除去はIssue #474 / HG-0356でx-high設計TODOへ切り分け済み。GitHub側security設定と実公開手順は未完了。
 - measurement公開build gateと登録guardは入ったが、配布パッケージ全体の完了ではない。release evidence生成はIssue #453 / PR #454で整備済みである。
 
 ## 残リスク
