@@ -1,0 +1,33 @@
+name: pr-review-evidence
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-review-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review-evidence:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Validate PR review evidence
+        shell: bash
+        env:
+          UNDERSTORY_PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          mode="$(python3 scripts/classify_change_risk.py --git-base "$UNDERSTORY_PR_BASE")"
+          echo "change risk mode: $mode"
+          python3 scripts/check_pr_review_evidence.py check --mode "$mode" --event-path "$GITHUB_EVENT_PATH"

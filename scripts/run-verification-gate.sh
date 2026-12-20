@@ -111,27 +111,31 @@ filter_out_values() {
 }
 
 check_shell_syntax() {
-  local script
+  # fast gateでは`if "$@"`経由で呼ばれset -eが効かないため、途中の構文errorを最後のfileのstatusで隠さない。
+  local script failed=0
   for script in scripts/*.sh; do
-    bash -n "$script"
+    bash -n "$script" || failed=1
   done
+  [ "$failed" -eq 0 ]
 }
 
 check_git_whitespace() {
   # CIではPR baseをUNDERSTORY_DIFF_BASEで受け取る。localでもPR branchではmerge-baseとの差分を見て、
   # commit済みの空白だけCIで落ちるずれを防ぐ。main自体や未commit差分は従来どおりworking treeを見る。
-  local branch merge_base
-  git diff --check
-  git diff --cached --check
+  # gradlew.batなど公式Windows scriptはCRLFなので、行末CRを空白error扱いしない。
+  local branch merge_base failed=0
+  git -c core.whitespace=cr-at-eol diff --check || failed=1
+  git -c core.whitespace=cr-at-eol diff --cached --check || failed=1
   if [ -n "${UNDERSTORY_DIFF_BASE:-}" ]; then
-    git diff --check "${UNDERSTORY_DIFF_BASE}"..HEAD
+    git -c core.whitespace=cr-at-eol diff --check "${UNDERSTORY_DIFF_BASE}"..HEAD || failed=1
   elif git rev-parse --verify origin/main >/dev/null 2>&1; then
     branch="$(git branch --show-current)"
     if [ -n "$branch" ] && [ "$branch" != "main" ]; then
       merge_base="$(git merge-base origin/main HEAD)"
-      git diff --check "$merge_base"..HEAD
+      git -c core.whitespace=cr-at-eol diff --check "$merge_base"..HEAD || failed=1
     fi
   fi
+  [ "$failed" -eq 0 ]
 }
 
 assert_no_active_run_server() {
@@ -165,8 +169,14 @@ run_fast() {
   run_check "gate script selftest" scripts/run-verification-gate.sh selftest
   run_check "shell syntax" check_shell_syntax
   run_check "python compile" python3 -m py_compile scripts/*.py
+  run_check "pure unit test boundary" python3 scripts/check_pure_unit_tests.py check
+  run_check "pure unit test boundary selftest" python3 scripts/check_pure_unit_tests.py selftest
   run_check "git whitespace" check_git_whitespace
   run_check "tracked run artifacts" scripts/check_tracked_run_artifacts.sh
+  run_check "startup smoke profile" python3 scripts/check_startup_smoke_profile.py check
+  run_check "startup smoke profile selftest" python3 scripts/check_startup_smoke_profile.py selftest
+  run_check "workflow CI concurrency" python3 scripts/check_workflow_ci_concurrency.py check
+  run_check "workflow CI concurrency selftest" python3 scripts/check_workflow_ci_concurrency.py selftest
   run_check "schema change regression" scripts/check_schema_change_regression.sh
   run_check "schema change regression selftest" scripts/check_schema_change_regression.sh selftest
   run_check "schema regression body resolver selftest" scripts/resolve_schema_regression_body.sh selftest
@@ -176,7 +186,13 @@ run_fast() {
   run_check "handoff graph selftest" python3 scripts/handoff_graph.py selftest
   run_check "change risk classifier selftest" python3 scripts/classify_change_risk.py --selftest
   run_check "merge readiness selftest" python3 scripts/pr_merge_readiness.py --selftest
+  run_check "PR review evidence workflow" python3 scripts/check_pr_review_evidence.py workflow-check
+  run_check "PR review evidence selftest" python3 scripts/check_pr_review_evidence.py selftest
   run_check "review context selftest" python3 scripts/review_context.py --selftest
+  run_check "review checklist sync" python3 scripts/check_review_checklist_sync.py check
+  run_check "review checklist sync selftest" python3 scripts/check_review_checklist_sync.py selftest
+  run_check "x-high design todo catalog" python3 scripts/check_xhigh_design_todos.py check
+  run_check "x-high design todo selftest" python3 scripts/check_xhigh_design_todos.py selftest
   run_check "process metrics selftest" python3 scripts/process_metrics.py --selftest
   run_check "save schema inventory" python3 scripts/check_save_schema.py check
   run_check "discard statistics catalog" python3 scripts/check_discard_statistics.py check
@@ -188,6 +204,26 @@ run_fast() {
   run_check "harbor template overlap" python3 scripts/generate_structure_templates.py --check
   run_check "audio asset catalog" python3 scripts/check_audio_assets.py check
   run_check "audio asset selftest" python3 scripts/check_audio_assets.py selftest
+  run_check "asset provenance manifest" python3 scripts/check_asset_provenance.py check
+  run_check "asset provenance selftest" python3 scripts/check_asset_provenance.py selftest
+  run_check "release package static" python3 scripts/check_release_package.py check
+  run_check "release package selftest" python3 scripts/check_release_package.py selftest
+  run_check "release evidence static" python3 scripts/check_release_evidence.py check
+  run_check "release evidence selftest" python3 scripts/check_release_evidence.py selftest
+  run_check "release evidence create selftest" python3 scripts/create_release_evidence.py selftest
+  run_check "release evidence workflow" python3 scripts/check_release_evidence_workflow.py check
+  run_check "release evidence workflow selftest" python3 scripts/check_release_evidence_workflow.py selftest
+  run_check "release tag catalog" python3 scripts/check_release_tag.py check
+  run_check "release tag selftest" python3 scripts/check_release_tag.py selftest
+  run_check "security policy" python3 scripts/check_security_policy.py check
+  run_check "security policy selftest" python3 scripts/check_security_policy.py selftest
+  run_check "publication dry-run create selftest" python3 scripts/create_publication_dry_run.py selftest
+  run_check "publication dry-run" python3 scripts/check_publication_dry_run.py check
+  run_check "publication dry-run selftest" python3 scripts/check_publication_dry_run.py selftest
+  run_check "measurement foreign scan" python3 scripts/check_measurement_foreign_scan.py check
+  run_check "measurement foreign scan selftest" python3 scripts/check_measurement_foreign_scan.py selftest
+  run_check "foreign hotpath scan" python3 scripts/check_foreign_hotpath_scan.py check
+  run_check "foreign hotpath scan selftest" python3 scripts/check_foreign_hotpath_scan.py selftest
   run_check "measurement content catalog" python3 scripts/check_measurement_content.py check
   run_check "measurement content selftest" python3 scripts/check_measurement_content.py selftest
   run_check "measurement privacy fixture" python3 scripts/check_measurement_privacy.py work/fixtures/measurement_analysis/privacy_clean
@@ -227,14 +263,19 @@ run_standard() {
     run_fast
   fi
   assert_no_active_run_server
+  run_step "asset regeneration consistency" python3 scripts/check_asset_provenance.py verify-regeneration
   run_step "Gradle build" scripts/gradle-run.sh build
+  run_step "release package artifact" python3 scripts/check_release_package.py verify-built-jar
+  run_step "release evidence generation" python3 scripts/create_release_evidence.py
+  run_step "release evidence artifact" python3 scripts/check_release_evidence.py verify
   run_step "measurement release gate" python3 scripts/check_measurement_release_gate.py check
   run_step "measurement release gate selftest" python3 scripts/check_measurement_release_gate.py selftest
   run_step "production startup smoke" scripts/check-production-startup.sh
-  run_step "startup smoke regression (${startup_vs[*]})" scripts/run-vs-regression.sh "${startup_vs[@]}"
+  run_step "production jar startup smoke" scripts/check-production-jar-startup.sh
+  run_step "startup smoke regression (${startup_vs[*]})" env UNDERSTORY_REGRESSION_WORLD_PROFILE=controlled-flat UNDERSTORY_REGRESSION_JIT_PROFILE=c1 scripts/run-vs-regression.sh "${startup_vs[@]}"
   run_step "standard restart regression (${UNDERSTORY_STANDARD_RESTART_VS[*]})" scripts/run-vs-restart-regression.sh "${UNDERSTORY_STANDARD_RESTART_VS[@]}"
   run_step "OSV dependency audit" scripts/security-audit.py
-  echo "standard gate PASS: build・公開build gate・本番smoke・startup smoke(${startup_vs[*]})・VS-37再起動・依存auditまで確認"
+  echo "standard gate PASS: asset再生成一致・build・公開package artifact・公開build gate・本番smoke・built jar smoke・startup smoke(${startup_vs[*]}, controlled-flat/C1)・VS-37再起動・依存auditまで確認"
 }
 
 run_full() {
@@ -253,13 +294,15 @@ run_full() {
   assert_no_active_run_server
   local filtered_normal=()
   local filtered_restart=()
-  filter_out_values normal_vs filtered_normal startup_vs
+  # startup smokeはcontrolled-flat/C1なので、natural/default JITの通常回帰coverageを代替しない。
+  # VS-02/03/04/05/15もfull gateのnormal regressionでは通常profileで実行する。
+  filtered_normal=("${normal_vs[@]}")
   filter_out_values restart_vs filtered_restart UNDERSTORY_STANDARD_RESTART_VS
   echo "== full gate: 長時間回帰を開始します。server実行中はソース/scriptを編集しないでください =="
   if [ "${#filtered_normal[@]}" -gt 0 ]; then
     run_step "normal regression (${filtered_normal[*]})" scripts/run-vs-regression.sh "${filtered_normal[@]}"
   else
-    echo "SKIP: normal regressionはstandard startup smokeで全件済み"
+    echo "SKIP: normal regression対象なし"
   fi
   if [ "${#filtered_restart[@]}" -gt 0 ]; then
     run_step "restart regression (${filtered_restart[*]})" scripts/run-vs-restart-regression.sh "${filtered_restart[@]}"
@@ -320,14 +363,52 @@ selftest() {
       fi
     fi
   done
-  for script in scripts/run-vs-regression.sh scripts/run-vs-restart-regression.sh scripts/run-server-direct.sh scripts/check-production-startup.sh scripts/gradle-run.sh scripts/check_content_definitions.py; do
+  for script in scripts/run-vs-regression.sh scripts/run-vs-restart-regression.sh scripts/run-server-direct.sh scripts/check-production-startup.sh scripts/check-production-jar-startup.sh scripts/gradle-run.sh scripts/check_content_definitions.py; do
     [ -x "$script" ] || {
       echo "gate依存scriptが実行可能でありません: $script" >&2
       exit 1
     }
   done
+  local whitespace_repo
+  whitespace_repo="$(mktemp -d "${TMPDIR:-/tmp}/understory-gate-whitespace.XXXXXX")"
+  git -C "$whitespace_repo" init -q
+  printf 'echo ok\r\n' > "$whitespace_repo/test.bat"
+  git -C "$whitespace_repo" add test.bat
+  (
+    cd "$whitespace_repo"
+    # CI専用のbase指定が一時repo fixtureへ漏れると、存在しないrefでpositive fixtureがfailする。
+    unset UNDERSTORY_DIFF_BASE
+    if ! check_git_whitespace >/dev/null 2>&1; then
+      echo "CRLF fileがgit whitespace checkでfailしました" >&2
+      exit 1
+    fi
+    printf 'echo bad  \n' > bad.txt
+    git add bad.txt
+    if check_git_whitespace >/dev/null 2>&1; then
+      echo "行末空白がgit whitespace checkを通過しました" >&2
+      exit 1
+    fi
+  )
+  rm -rf -- "$whitespace_repo"
+  local shell_repo
+  shell_repo="$(mktemp -d "${TMPDIR:-/tmp}/understory-gate-shell.XXXXXX")"
+  mkdir -p "$shell_repo/scripts"
+  printf 'echo ok\n' > "$shell_repo/scripts/good.sh"
+  (
+    cd "$shell_repo"
+    if ! check_shell_syntax >/dev/null 2>&1; then
+      echo "正常なshell scriptがsyntax checkでfailしました" >&2
+      exit 1
+    fi
+    printf 'if true; then\n' > scripts/bad.sh
+    if check_shell_syntax >/dev/null 2>&1; then
+      echo "shell構文errorがsyntax checkを通過しました" >&2
+      exit 1
+    fi
+  )
+  rm -rf -- "$shell_repo"
   understory_parallel_scheduler_selftest
-  echo "verification gate selftest passed: fast/standard/full definitions, runner mappings, and parallel scheduler behavior are consistent"
+  echo "verification gate selftest passed: fast/standard/full definitions, runner mappings, CRLF whitespace handling, shell syntax failure propagation, and parallel scheduler behavior are consistent"
 }
 
 if [ "$#" -lt 1 ]; then
@@ -415,7 +496,7 @@ understory_validate_vs_list startup "${startup_vs[@]}"
 understory_validate_vs_list normal "${FULL_NORMAL_VS[@]}"
 understory_validate_vs_list restart "${FULL_RESTART_VS[@]}"
 understory_validate_vs_list measurement "${FULL_MEASUREMENT_VS[@]}"
-understory_validate_vs_subset startup UNDERSTORY_NORMAL_REGRESSION_VS "${startup_vs[@]}"
+understory_validate_vs_subset startup UNDERSTORY_STARTUP_SMOKE_VS "${startup_vs[@]}"
 understory_validate_vs_subset normal UNDERSTORY_NORMAL_REGRESSION_VS "${FULL_NORMAL_VS[@]}"
 understory_validate_vs_subset restart UNDERSTORY_RESTART_REGRESSION_VS "${FULL_RESTART_VS[@]}"
 if [ "$mode" = full ]; then

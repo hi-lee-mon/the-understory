@@ -11,23 +11,25 @@
 | [HG-0001](nodes/HG-0001-project-overview.md) | orientation | 1 | The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱 |  | next→HG-0002 |
 | [HG-0326](nodes/HG-0326-music-infrastructure-design.md) | decision | 1 | Issue #399の設計草案・docs/19書き戻し・ADR-0012・x-high向けTODOを作成。server意味状態/client再生ミキシング分離を採用し、設計完成はx-highへ引き継ぐ | Issue #399 | references→HG-0325 references→HG-0209 |
 | [HG-0002](nodes/HG-0002-current-phase.md) | phase | 2 | Phase 1の垂直スライス実装中。第2章はC2-09音/演出/measurement/性能最終polishまで完了し、次はIssue #399の章横断音楽stem基盤設計 |  | references→HG-0001 next→HG-0100 |
-| [HG-0003](nodes/HG-0003-operating-rules.md) | workflow | 3 | AGENTS.mdのスクラム運用、レビューchecklist、改善メモ、リスク受入を使う。設計判断は推奨案つきで行う |  | references→HG-0001 |
-| [HG-0004](nodes/HG-0004-verification-commands.md) | verification | 4 | 共通検証は scripts/run-verification-gate.sh fast/standard/full。VS回帰はjava直接起動が既定。ローカル要件はbash 5+とJava 21 |  | references→HG-0003 |
+| [HG-0003](nodes/HG-0003-operating-rules.md) | workflow | 3 | AGENTS.mdのスクラム運用、レビューchecklist、改善メモ、リスク受入、x-high設計停止ゲートを使う。設計判断は推奨案つきで行う |  | references→HG-0001 |
+| [HG-0004](nodes/HG-0004-verification-commands.md) | verification | 4 | 共通検証は scripts/run-verification-gate.sh fast/standard/full。純粋ロジックtestはGradle testでserverなし実行。VS回帰はjava直接起動が既定。ローカル要件はbash 5+とJava 21 |  | references→HG-0003 |
 | [HG-0005](nodes/HG-0005-risk-register-pointer.md) | risk | 5 | リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する | Issue #7 | references→HG-0003 |
 | [HG-0006](nodes/HG-0006-phase-boundary-risk-review.md) | workflow | 6 | Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する | Issue #7 | part_of→HG-0003 references→HG-0005 |
 | [HG-0100](nodes/HG-0100-audit-2026-12-13-program.md) | audit | 10 | 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する |  | part_of→HG-0002 next→HG-0111 |
+| [HG-0113](nodes/HG-0113-asset-pipeline-integrity.md) | verification | 130 | 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる | Issue #409 | part_of→HG-0100 references→HG-0112 references→HG-0206 |
+| [HG-0339](nodes/HG-0339-s207-xhigh-design-todo.md) | workstream | 140 | S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した | Issue #137/#173/#174/#175/#430、PR #431 | part_of→HG-0201 references→HG-0003 references→HG-0325 |
+| [HG-0340](nodes/HG-0340-village-delivery-xhigh-design-todo.md) | workstream | 141 | TX-VIL-LET04の村宛48h配達をx-highが設計できるよう自己完結TODOを整備した | Issue #362/#432、PR #433 | part_of→HG-0205 references→HG-0310 references→HG-0309 references→HG-0323 |
+| [HG-0341](nodes/HG-0341-xhigh-design-todo-guard.md) | implementation | 142 | #399 TODOをmainへ揃え、x-high設計TODOの索引・status・完了証拠をfast gateで検査する | Issue #434、PR #435 | part_of→HG-0003 references→HG-0339 references→HG-0340 |
+| [HG-0201](nodes/HG-0201-s207-suspended-design.md) | workstream | 150 | S2-07設計はブランチ保存済み。x-highが現行mainへ安全に着地するための自己完結TODOを整備済み | Issue #137/#173/#174/#175 | depends_on→HG-0101 references→HG-0003 |
 
 ## Pending
 
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
 | [HG-0112](nodes/HG-0112-release-security-package.md) | release | 120 | 公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える |  | part_of→HG-0100 depends_on→HG-0111 next→HG-0113 |
-| [HG-0113](nodes/HG-0113-asset-pipeline-integrity.md) | verification | 130 | 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる |  | part_of→HG-0100 depends_on→HG-0112 |
-| [HG-0201](nodes/HG-0201-s207-suspended-design.md) | workstream | 150 | S2-07設計はブランチ保存済み。監査フォロー後に、checklist以外の設計本体を安全に分解して戻る | Issue #137/#173/#174/#175 | depends_on→HG-0101 references→HG-0003 |
-| [HG-0205](nodes/HG-0205-s2-remaining-followups.md) | workstream | 155 | S2-08/09/13とN-DEV-301/N-ECO-301は監査フォロー後に順序再評価する。S2-07とは分けて追跡する | Issue #138/#139/#157/#160/#171 | part_of→HG-0002 depends_on→HG-0101 references→HG-0201 |
+| [HG-0205](nodes/HG-0205-s2-remaining-followups.md) | workstream | 155 | S2-08はHG-0359で完了。S2-09/13とN-DEV-301/N-ECO-301はx-high TODO待ち、S2-07とは分けて追跡する | Issue #139/#157/#160/#171 | part_of→HG-0002 depends_on→HG-0101 references→HG-0201 references→HG-0343 references→HG-0344 references→HG-0345 references→HG-0346 references→HG-0359 |
 | [HG-0203](nodes/HG-0203-future-workstreams.md) | workstream | 170 | 音楽生成アプリ連携と宣伝Webサイトは将来ワークストリーム。公開・音制作フェーズまで優先しない | Issue #26/#27 | part_of→HG-0002 depends_on→HG-0112 |
-| [HG-0204](nodes/HG-0204-txlf-lore-residual.md) | workstream | 180 | Issue #37から分離したTX-LF系実文はIssue #179で追跡し、次領域ロア実装前にdocs/52へ着地させる | Issue #179 | part_of→HG-0002 references→HG-0200 |
-| [HG-0208](nodes/HG-0208-legacy-state-approval-cleanup.md) | decision | 185 | 旧STATEに残る再設計方向の承認待ち表記や旧Issueクローズ判断を、現在有効な未決事項と陳腐化した記録へ分ける |  | part_of→HG-0002 references→HG-9001 references→HG-0300 |
+| [HG-0204](nodes/HG-0204-txlf-lore-residual.md) | workstream | 180 | Issue #37から分離したTX-LF系実文はIssue #179で追跡し、次領域ロア実装前にdocs/52へ着地させる | Issue #179/#471 | part_of→HG-0002 references→HG-0200 references→HG-0355 |
 
 ## Blocked
 
@@ -57,16 +59,35 @@
 | [HG-0323](nodes/HG-0323-chapter2-letter-replies.md) | implementation | 2 | C2-07の返信台帳、救出前投函の遅延返信、1日/FIFO、誤配、保存寿命/privacy、VS-58を実装。次はC2-08報酬/羅針盤強化/素材経済 | Issue #395、PR #396 | part_of→HG-0209 references→HG-0322 implements→HG-0315 |
 | [HG-0324](nodes/HG-0324-chapter2-rewards-compass-economy.md) | implementation | 2 | C2-08のboss報酬ORIGIN、羅針盤attunement、アフィニティ配達物案内、再取得、返信素材識別、VS-59を実装。次はC2-09音/演出/性能/最終polish | Issue #397、PR #398 | part_of→HG-0209 references→HG-0323 implements→HG-0315 |
 | [HG-0325](nodes/HG-0325-chapter2-final-polish.md) | implementation | 2 | C2-09完了。Chapter2 canonical音と港ambient、measurement trigger/scene、VS-60統合検証を実装し、第2章垂直スライス実装列を完了した | Issue #400、PR #401 | part_of→HG-0209 references→HG-0324 implements→HG-0315 |
+| [HG-0338](nodes/HG-0338-chapter2-initial-fog-clear.md) | implementation | 2 | Chapter 2初期霧のgate clearがcell中心へ0件だった問題を、gate実幅データ・active cell検証・中心ヒットlintで修正した | Issue #428、PR #429 | references→HG-0320 part_of→HG-0209 |
+| [HG-0359](nodes/HG-0359-portable-container-ui-capacity.md) | implementation | 2 | 携行品の容量表示・部分収納・vanilla bundle互換を、共有計上規則で一致させた | Issue #138、PR #485 | part_of→HG-0205 references→HG-0101 |
+| [HG-0360](nodes/HG-0360-death-transient-loss.md) | implementation | 2 | 画面を開いたまま国で死んでも、カーソルと2x2クラフト入力が同じ死亡喪失計算へ乗るようにした | Issue #486、PR #487 | references→HG-0359 references→HG-0205 |
+| [HG-0361](nodes/HG-0361-weekly-risk-review.md) | audit | 2 | 週次点検でR-30/R-31/R-54の発火、R-03/R-07/R-23の確率低下、R-10 close、R-65追加を記録した | Issue #7、PR #488 | references→HG-0202 references→HG-0112 |
+| [HG-0362](nodes/HG-0362-pr-review-evidence.md) | implementation | 2 | standard変更PRで独立/実装レビュー記録またはユーザー承認豁免をCIが確認し、空のmarkerでは通さないようにした | Issue #489、PR #490 | references→HG-0361 references→HG-0207 |
+| [HG-0363](nodes/HG-0363-review-evidence-event-payload.md) | implementation | 2 | pr-review-evidence workflowがPR本文をenvへ置かず、GitHub event payloadから読むようにした | Issue #491、PR #492 | references→HG-0362 references→HG-0207 |
+| [HG-0364](nodes/HG-0364-xhigh-queue.md) | implementation | 2 | 14件のx-high設計TODOをローカルx-highへ順に渡すため、推奨順・lane・コピー用prompt・queue lintを整備した | Issue #493、PR #494 | references→HG-0361 |
+| [HG-0365](nodes/HG-0365-xhigh-queue-bootstrap.md) | implementation | 2 | x-high queueをpath 1つで渡せる起動文書へ強化し、先頭INCOMPLETEを1件だけ選ばせる運用をlintで固定した | Issue #495、PR #496 | references→HG-0364 |
+| [HG-0366](nodes/HG-0366-review-context-process-scope.md) | implementation | 2 | work/todo・work/audits・work/design・docs/42をprocess-handoff reviewへ届く境界へ揃えた | Issue #497、PR #498 | references→HG-0365 |
 | [HG-0316](nodes/HG-0316-schema-regression-evidence.md) | implementation | 3 | main pushでもcommit関連PRまたはmerge件名からPR本文を解決し、schema変更の全件回帰証跡を検査する。ContentRegistries.javaも監視対象 | Issue #380、PR #381 | references→HG-0303 |
-| [HG-0317](nodes/HG-0317-verification-shutdown-settle.md) | implementation | 3 | 検証serverの停止要求がchunk generation claimの解放を待ち、VS-28型の保存停止hangを防ぐ | Issue #356、PR #383 | references→HG-0103 |
-| [HG-0308](nodes/HG-0308-parallel-vs-regression.md) | implementation | 4 | VS回帰並列化とjava直接起動は完了。startup CPU半減はIssue #358の別設計 | Issue #339/#356/#358、PR #357 | references→HG-0307 references→HG-0004 |
+| [HG-0327](nodes/HG-0327-vs22-village-entity-section-wait.md) | verification | 3 | VS-22は村lifecycle監査域をentity-tickingへ明示し、entity section準備完了まで検証開始を待つ | Issue #382、PR #402 | references→HG-0308 references→HG-0317 references→HG-0004 |
+| [HG-0328](nodes/HG-0328-ticktask-delay-inventory.md) | verification | 3 | 検証のTickTask delayをVerificationTickSchedulerへ置き換え、実待機と現在tick continuationを分けた | Issue #389、PR #403 | references→HG-0308 references→HG-0327 references→HG-0317 references→HG-0004 |
+| [HG-0329](nodes/HG-0329-shutdown-async-settle.md) | verification | 3 | generation claim 0だけでなく生成task・保存・queue・lightingの静穏を確認してから検証serverを止める | Issue #404、PR #405 | supersedes→HG-0317 references→HG-0328 references→HG-0308 references→HG-0004 |
+| [HG-0330](nodes/HG-0330-pure-unit-test-foundation.md) | verification | 3 | server/bootstrapなしのJUnit層で保存schema migration・unknown field保全・配置ID migration・配置索引/座標解決・転移FX時間軸を秒単位に検証する | Issue #340/#426、PR #407/#427 | references→HG-0004 references→HG-0108 references→HG-0308 |
+| [HG-0308](nodes/HG-0308-parallel-vs-regression.md) | implementation | 4 | VS回帰並列化とjava直接起動は完了。startup CPU半減はHG-0337/Issue #421の実装列 | Issue #339/#356/#358/#421、PR #357 | references→HG-0307 references→HG-0004 |
+| [HG-0337](nodes/HG-0337-startup-cpu-reduction.md) | implementation | 4 | startup smokeだけcontrolled flat worldとC1限定JITで実行し、workers=2比較でCPU 70.3%削減を確認した | Issue #358/#421、PR #422/#423 | references→HG-0308 references→HG-0303 |
 | [HG-0306](nodes/HG-0306-process-improvement-v1.md) | implementation | 5 | merge readiness・CI分類・handoff鮮度・closeout統合で運用負荷とレビュー証跡欠落を減らす | Issue #337 | references→HG-0305 references→HG-0303 |
 | [HG-0307](nodes/HG-0307-process-improvement-v2.md) | implementation | 5 | macOSで検証が動かなかった4層を修復しローカル回帰を実証。実装全体レビューと振り返りv2を記録 | Issue #341 | references→HG-0306 references→HG-0004 |
+| [HG-0331](nodes/HG-0331-review-checklist-sync-guard.md) | verification | 5 | checkbox本文と更新記録のIDを双方向lintで同期し、review_context抽出の静かな欠落を防ぐ | Issue #406、PR #408 | references→HG-0301 references→HG-0303 references→HG-0306 |
+| [HG-0332](nodes/HG-0332-generated-asset-provenance.md) | verification | 5 | 生成assetの作者・入力・出力をmanifestへ集約し、Ogg正規化とCI toolchain pinで再生成byte一致を機械確認する | Issue #409、PR #410 | part_of→HG-0113 references→HG-0112 references→HG-0206 |
+| [HG-0333](nodes/HG-0333-release-package-metadata.md) | release | 5 | 公開jarの版数・命名・mods metadata・LICENSE/第三者表記を正典へ揃え、build済みjar検査をfast/standard gateへ接続する | Issue #411、PR #412 | part_of→HG-0112 references→HG-0332 |
+| [HG-0334](nodes/HG-0334-verification-harness-separation.md) | release | 5 | 公開jarからverify classと検証専用contentを外し、built jarだけの起動smokeとabsence lintで製品分離を固定する | Issue #413、PR #414 | part_of→HG-0112 references→HG-0333 |
+| [HG-0335](nodes/HG-0335-measurement-registration-boundary.md) | release | 5 | measurement実装class同梱を現行アルファ期の正式判断とし、公開buildではlistener/network/client登録を持たない hardened inclusion を固定する | Issue #415、PR #418 | part_of→HG-0112 references→HG-0107 references→HG-0334 |
+| [HG-0336](nodes/HG-0336-dependency-update-verification.md) | release | 5 | ModDev 2.0.150とGradle 9.9.4を採用し、dependency verification metadataのclean再生成・Gradle本体checksum固定・fast gateの失敗伝播を固定する | Issue #419、PR #420 | part_of→HG-0112 references→HG-0335 |
 | [HG-0101](nodes/HG-0101-operations-stopgap.md) | workstream | 11 | checklist修復・Issue棚卸し・引き継ぎグラフ最小schemaを先に終わらせ、後続作業の土台を整える | Issue #177/#180、PR #178/#181 | part_of→HG-0100 next→HG-0302 next→HG-0102 |
 | [HG-0302](nodes/HG-0302-handoff-graph-implementation.md) | implementation | 11 | STATE肥大化を止めるため、ノード正本・生成STATE/INDEX・validate/generate/check scriptを導入した | Issue #180、PR #181 | part_of→HG-0101 verifies→HG-0101 |
 | [HG-0304](nodes/HG-0304-measurement-event-contract.md) | verification | 11 | 48 eventのdata field契約を機械可読化し、fast gate・measurement runtime fixture・posthoc appendで実装語彙と集計consumerのずれを止める | Issue #275、PR #276 | part_of→HG-0101 references→HG-0107 references→HG-0303 |
 | [HG-0305](nodes/HG-0305-handoff-node-quickread.md) | workflow | 11 | schema v2とbrief/selftestを導入し、全node先頭から前提・残リスク・次行動だけを読めるようにした | Issue #278、PR #279 | part_of→HG-0100 references→HG-0302 next→HG-0108 |
-| [HG-0303](nodes/HG-0303-verification-gates.md) | verification | 12 | 検証をfast/standard/fullへ分け、CIは変更分類に応じてfast-onlyまたはstandardを実行する。fullは明示選択した長時間回帰とする | Issue #272、PR #273 | part_of→HG-0101 references→HG-0004 |
+| [HG-0303](nodes/HG-0303-verification-gates.md) | verification | 12 | 検証をfast/standard/fullへ分け、CIはfast-onlyまたはstandardを実行する。standard startup smokeはcontrolled-flat/C1、full normal regressionはnatural/default JIT | Issue #272/#421/#424、PR #273/#423/#425 | part_of→HG-0101 references→HG-0004 |
 | [HG-0102](nodes/HG-0102-save-schema-foundation.md) | implementation | 20 | 全保存データのschema_version・移行手続き・raw CompoundTag脱却方針を統一する | Issue #183/#186/#187/#188/#189、PR #184/#190/#192/#194/#196 | part_of→HG-0100 depends_on→HG-0101 next→HG-0103 |
 | [HG-0103](nodes/HG-0103-restart-regression.md) | verification | 30 | 正常停止・全dimension保存・同一world再起動・再起動後の永続化読み戻しを通る代表回帰を導入した | Issue #198、PR #199 | part_of→HG-0100 depends_on→HG-0102 verifies→HG-0102 next→HG-0104 |
 | [HG-0104](nodes/HG-0104-persistent-entity-lifecycle.md) | implementation | 40 | 共通基盤・拾得表示・固定NPC/待ちぼうけの獣・環境物語・foreign表示を移行し、hidden/chunk再読込/次元往復/再起動の回帰を固定した | Issue #201/#202/#203/#204、PR #205/#206/#210/#212 | part_of→HG-0100 depends_on→HG-0103 next→HG-0105 |
@@ -78,7 +99,25 @@
 | [HG-0114](nodes/HG-0114-chapter1-experience-gap.md) | workstream | 95 | #317/#315/#316は完了。第1章語りの修正列は閉じ、性能検証はHG-0111へ進める | Issue #315/#316/#317 | part_of→HG-0100 depends_on→HG-0109 |
 | [HG-0110](nodes/HG-0110-multiplayer-owner-privacy-pattern.md) | implementation | 100 | 所有者限定データ・容器・UIを追加するたびに穴が出ないよう、同期/操作/描画の雛形とlintを作る |  | part_of→HG-0100 depends_on→HG-0109 next→HG-0114 |
 | [HG-0209](nodes/HG-0209-chapter2-slice-implementation.md) | workstream | 120 | C2-01地形基盤からC2-09音/演出/measurement/性能最終polishまで完了。第2章垂直スライス実装列は完了し、正式stem音楽基盤はIssue #399、実client計測はHG-0111へ引き継ぐ | Issue #372/#373/#374/#379/#385/#388/#391/#393/#395/#397/#400/#140 | part_of→HG-0002 depends_on→HG-0108 implements→HG-0200 |
+| [HG-0348](nodes/HG-0348-release-evidence-generation.md) | implementation | 121 | build済み公開jarからchecksum・公開手順・署名statusを1コマンドで生成し、厳密照合をstandard gateへ組み込む | Issue #453、PR #454 | part_of→HG-0112 |
 | [HG-0200](nodes/HG-0200-chapter2-gate.md) | workstream | 140 | Issue #140の第2章垂直スライス設計はdocs/79へ着地し、C2実装列はHG-0209へ移った | Issue #140/#317/#372/#373/#374 | part_of→HG-0100 depends_on→HG-0108 depends_on→HG-0114 next→HG-0209 |
+| [HG-0343](nodes/HG-0343-carry-provenance-xhigh-design-todo.md) | implementation | 141 | Issue #139の携行証明/復路フィルタ設計をx-highへ渡す自己完結TODOを整備する | Issue #139/#439、PR #440 | part_of→HG-0205 references→HG-0341 |
+| [HG-0344](nodes/HG-0344-base-interior-common-bin-xhigh-design-todo.md) | implementation | 142 | Issue #171の拠点内装/個別発見/共同箱・共同捨て場UI設計をx-highへ渡す自己完結TODOを整備済み | Issue #171/#442、PR #443 | part_of→HG-0205 references→HG-0310 references→HG-0340 |
+| [HG-0346](nodes/HG-0346-loot-chest-xhigh-design-todo.md) | implementation | 142 | Issue #160の宝箱戦利品の正典枠構成と生成方式をx-highへ渡す自己完結TODOを整備する | Issue #160/#448、PR #449 | part_of→HG-0205 |
+| [HG-0349](nodes/HG-0349-foreign-hotpath-spatial-index.md) | implementation | 142 | foreign/edgeのplayer近傍判定をall-site中心indexへ移し、長期投棄・複数人でもplayer tickの全件scanを避ける | Issue #455、PR #456 | part_of→HG-0003 references→HG-0111 references→HG-0342 |
+| [HG-0342](nodes/HG-0342-measurement-foreign-spatial-index.md) | implementation | 143 | measurement foreign discoveryの毎tick全件scanを、prime意味を保つ構造世代cacheと中心cell indexへ置き換える | Issue #436、PR #437 | part_of→HG-0003 references→HG-0111 references→HG-0335 |
+| [HG-0345](nodes/HG-0345-salvage-forge-crafting-xhigh-design-todo.md) | implementation | 143 | Issue #157の拾得鍛錬台の正典製作手続をx-highへ渡す自己完結TODOを整備する | Issue #157/#445、PR #446 | part_of→HG-0205 references→HG-0343 |
+| [HG-0347](nodes/HG-0347-stagnation-redelivery-xhigh-design-todo.md) | implementation | 143 | Issue #350の届かなかった物が淀みの窪地へ戻る一般規則をx-highへ渡す自己完結TODOを整備する | Issue #350/#451、PR #452 | part_of→HG-0002 references→HG-0319 references→HG-0324 |
+| [HG-0353](nodes/HG-0353-villager-aftermath-xhigh-todo.md) | implementation | 143 | Issue #354のSER11原案の守とSER05〜07将来章接続をx-highへ渡す自己完結TODOを整備する | Issue #354/#465、PR #466 | part_of→HG-0002 references→HG-0109 references→HG-0309 references→HG-0310 references→HG-0322 |
+| [HG-0350](nodes/HG-0350-forecast-page-canon-xhigh-todo.md) | implementation | 144 | Issue #347の予告頁variants正典帰属をx-highへ渡す自己完結TODOを整備する | Issue #347/#457、PR #458 | part_of→HG-0002 references→HG-0109 references→HG-0114 |
+| [HG-0352](nodes/HG-0352-device-memory-identity-xhigh-todo.md) | implementation | 144 | Issue #239の装置置き直し時の個別記憶同一性をx-highへ渡す自己完結TODOを整備する | Issue #239/#462、PR #463 | part_of→HG-0002 references→HG-0106 references→HG-0108 references→HG-0205 |
+| [HG-0354](nodes/HG-0354-release-evidence-cosign-ci.md) | implementation | 144 | 公開tag CIでrelease evidenceへcosign keyless署名し、検証済みartifactとして残す | Issue #468、PR #469 | part_of→HG-0112 references→HG-0348 |
+| [HG-0351](nodes/HG-0351-forecast-multiplayer-selection-xhigh-todo.md) | implementation | 145 | Issue #289の予告頁マルチ選択正典整合をx-highへ渡す自己完結TODOを整備する | Issue #289/#459、PR #460 | part_of→HG-0002 references→HG-0108 references→HG-0202 references→HG-0350 |
+| [HG-0357](nodes/HG-0357-security-policy.md) | release | 178 | SECURITY.mdで脆弱性報告の非公開導線とdocs/76接続lintを整備する | Issue #478、PR #479 | part_of→HG-0112 references→HG-0354 |
+| [HG-0356](nodes/HG-0356-measurement-removal-xhigh-todo.md) | release | 179 | Issue #474のmeasurement物理除去設計をx-highへ渡す自己完結TODOを整備する | Issue #474/#475、PR #476 | part_of→HG-0112 references→HG-0335 references→HG-0107 references→HG-0304 |
+| [HG-0358](nodes/HG-0358-publication-dry-run.md) | release | 179 | 公開操作をせずにGitHub Releases/Modrinth/CurseForgeの公開実施票draftを生成する | Issue #481、PR #482 | part_of→HG-0112 references→HG-0354 references→HG-0357 |
+| [HG-0355](nodes/HG-0355-txlf-lore-xhigh-todo.md) | implementation | 180 | Issue #179のTX-LF系実文着地をx-highへ渡す自己完結TODOを整備する | Issue #179/#471、PR #472 | part_of→HG-0002 implements→HG-0204 references→HG-0200 |
+| [HG-0208](nodes/HG-0208-legacy-state-approval-cleanup.md) | decision | 185 | 旧STATEの未決欄5系統を現行有効・別Issue移行・運用前提化へ分類した | Issue #483、PR #484 | part_of→HG-0002 references→HG-9001 references→HG-0300 references→HG-0202 references→HG-0206 references→HG-0207 |
 | [HG-0300](nodes/HG-0300-issue-triage-2026-12-13.md) | handoff | 200 | 長期滞留Issueを完了・常時・将来・判断待ちへ分類し、14件をクローズ。TX-LF残件はIssue #179へ分離 | Issue #33/#179 | part_of→HG-0101 |
 | [HG-0301](nodes/HG-0301-review-checklist-repair.md) | handoff | 201 | S2-07設計に混ざっていた再発防止項目の本文復元をPR #178でmainへ分離マージした | Issue #177、PR #178 | part_of→HG-0101 |
 
@@ -87,3 +126,9 @@
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
 | [HG-9001](nodes/HG-9001-state-2026-12-13.md) | archive | 9999 | 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ |  | archived_from→HG-0002 |
+
+## Superseded
+
+| ID | type | priority | summary | refs | links |
+|---|---|---:|---:|---|---|
+| [HG-0317](nodes/HG-0317-verification-shutdown-settle.md) | implementation | 3 | generation claim待ちを導入した履歴ノード。現行の停止条件はHG-0329 | Issue #356、PR #383 | references→HG-0103 |

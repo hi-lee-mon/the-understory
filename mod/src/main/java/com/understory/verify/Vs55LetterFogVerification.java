@@ -27,14 +27,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.ArrayList;
@@ -60,8 +58,6 @@ public final class Vs55LetterFogVerification {
     private static final UUID OTHER = UUID.fromString("55555555-5555-4555-8555-555555555502");
     private static final UUID MOB_PLAYER = UUID.fromString("55555555-5555-4555-8555-555555555503");
     private static final AABB SORTING_ZONE_BOX = new AABB(440, 45, -168, 486, 100, -124);
-    private static Run pendingRestartRun;
-    private static int pendingRestartTicks;
 
     private Vs55LetterFogVerification() {
     }
@@ -71,29 +67,16 @@ public final class Vs55LetterFogVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        server.tell(new TickTask(server.getTickCount() + 1, () -> {
+        VerificationServerContinuation.run(server, () -> {
             Run run = new Run(server);
             if ("restart".equals(System.getProperty("understory.restartRegressionPhase", ""))) {
-                // TickTaskのtickは遅延予約ではなく実行期限なので、段階待ちはserver tick eventで数える。
+                // 再起動後のentity section反映を待つ固定40tickは、即時実行されない検証schedulerで数える。
                 run.preloadRestartChunks();
-                pendingRestartRun = run;
-                pendingRestartTicks = 40;
+                VerificationTickScheduler.schedule(server, 40, run::run);
                 return;
             }
             run.run();
-        }));
-    }
-
-    public static void onServerTick(ServerTickEvent.Post event) {
-        Run run = pendingRestartRun;
-        if (run == null || event.getServer() != run.server) {
-            return;
-        }
-        if (--pendingRestartTicks > 0) {
-            return;
-        }
-        pendingRestartRun = null;
-        run.run();
+        });
     }
 
     private static ResourceLocation id(String path) {
@@ -192,15 +175,23 @@ public final class Vs55LetterFogVerification {
             check.expect(BuiltInRegistries.SOUND_EVENT.containsKey(id("event.letter.peel"))
                             && BuiltInRegistries.SOUND_EVENT.containsKey(id("mob.letters.swarm")),
                     "event.letter.peelとmob.letters.swarmがsound registryへ登録される");
-            check.expect(com.understory.measurement.MeasurementContent.soundEntry("understory:event.letter.peel").isPresent()
-                            && com.understory.measurement.MeasurementContent.soundEntry("understory:mob.letters.swarm").isPresent(),
-                    "2件の新規soundがmeasurement sound catalogへ登録される");
-            check.expect(com.understory.measurement.MeasurementContent.trigger("M-02-1").isPresent()
-                            && com.understory.measurement.MeasurementContent.trigger("M-02-2").isPresent()
-                            && com.understory.measurement.MeasurementContent.trigger("M-02-3").isPresent()
-                            && !com.understory.measurement.MeasurementContent.domainHook("chapter02_letter_opened").isEmpty()
-                            && !com.understory.measurement.MeasurementContent.domainHook("chapter02_fog_cell_cleared").isEmpty(),
-                    "M-02-1〜3がc204実装triggerとして読み込まれる");
+            boolean peelSoundEntry = com.understory.measurement.MeasurementContent.soundEntry("understory:event.letter.peel").isPresent();
+            boolean swarmSoundEntry = com.understory.measurement.MeasurementContent.soundEntry("understory:mob.letters.swarm").isPresent();
+            VerificationChecker.expectMeasurementCatalogState(check,
+                    peelSoundEntry && swarmSoundEntry,
+                    peelSoundEntry || swarmSoundEntry,
+                    "2件の新規soundがmeasurement sound catalogへ登録される",
+                    "measurement登録境界外では2件の新規sound catalogを読み込まない");
+            boolean m02Trigger1 = com.understory.measurement.MeasurementContent.trigger("M-02-1").isPresent();
+            boolean m02Trigger2 = com.understory.measurement.MeasurementContent.trigger("M-02-2").isPresent();
+            boolean m02Trigger3 = com.understory.measurement.MeasurementContent.trigger("M-02-3").isPresent();
+            boolean letterOpenedHook = !com.understory.measurement.MeasurementContent.domainHook("chapter02_letter_opened").isEmpty();
+            boolean fogClearedHook = !com.understory.measurement.MeasurementContent.domainHook("chapter02_fog_cell_cleared").isEmpty();
+            VerificationChecker.expectMeasurementCatalogState(check,
+                    m02Trigger1 && m02Trigger2 && m02Trigger3 && letterOpenedHook && fogClearedHook,
+                    m02Trigger1 || m02Trigger2 || m02Trigger3 || letterOpenedHook || fogClearedHook,
+                    "M-02-1〜3がc204実装triggerとして読み込まれる",
+                    "measurement登録境界外ではM-02-1〜3 trigger catalogを読み込まない");
             check.expect(PayloadPrivacyRegistry.row("FogCellSyncPayload").privacyClass() == PayloadPrivacyRegistry.PrivacyClass.SHARED,
                     "FogCellSyncPayloadが共有層payloadとしてprivacy台帳へ登録される");
 
@@ -223,12 +214,12 @@ public final class Vs55LetterFogVerification {
             lockedPlayer.setPos(410.0D, 66.0D, -100.0D);
             UnreadHarborFogService.sendSync(lockedPlayer);
             FogCellSyncPayload payload = packets(lockedPlayer).lastFogCellSync();
-            FogCellSyncPayload.Entry initial = payload == null ? null : entry(payload, 25, -6);
+            FogCellSyncPayload.Entry initial = payload == null ? null : entry(payload, 25, -7);
             FogCellSyncPayload.Entry interior = payload == null ? null : entry(payload, 27, -8);
             check.expect(payload != null && UnreadHarborFogService.MODE_LOCKED.equals(payload.mode())
-                            && initial != null && initial.cleared()
+                            && initial != null && initial.cleared() && initial.density() > 0
                             && interior != null && !interior.cleared() && interior.density() > 0,
-                    "locked中も初期gate外縁clearと内部densityをclientへ同期しclear進行は開始しない");
+                    "locked中もactiveな初期gate clear cellと内部densityをclientへ同期しclear進行は開始しない");
 
             SealedLetterEntity lockedLetter = new SealedLetterEntity(com.understory.foreign.UnderstoryEntities.SEALED_LETTER.get(), level);
             lockedLetter.configureAuthored(GATE1);
@@ -249,8 +240,9 @@ public final class Vs55LetterFogVerification {
             bindChapter(CH01);
             UnreadHarborFogService.initializeAndSyncForVerification(server);
             check.expect(UnreadHarborFogService.data(server).initialized()
+                            && UnreadHarborFogService.data(server).isCleared(25, -7)
                             && UnreadHarborFogService.MODE_ACTIVE.equals(UnreadHarborFogService.mode(server)),
-                    "Chapter 1綴じ後に初期霧へ移りshared fog dataが初期化される");
+                    "Chapter 1綴じ後に初期霧へ移りactiveなgate clear cellがshared fog dataへ保存される");
 
             for (String placementId : List.of(GATE1, GATE2, CARGO1, CARGO2)) {
                 ContentDefinitions.PlacementDefinition placement = placement(placementId);

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """S2-05のUIテクスチャを生成する。docs/18 §1 の色トークンだけを使う。"""
+import argparse
 from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'mod/src/main/resources/assets/understory/textures/gui/container'
-OUT.mkdir(parents=True, exist_ok=True)
+ASSET_ROOT = ROOT / 'mod/src/main/resources/assets/understory'
 
 INK = (43, 46, 51, 255)
 PAPER = (230, 225, 211, 255)
@@ -37,7 +37,7 @@ def player_inventory(draw):
         slot(draw, 8 + col * 18, 142)
 
 
-def base(name, input_slots, result_slot, marks):
+def base(texture_dir: Path, name, input_slots, result_slot, marks):
     img = Image.new('RGBA', (176, 166), PAPER)
     draw = ImageDraw.Draw(img)
     # 灰青の器の外縁と古金の罫。
@@ -83,10 +83,25 @@ def base(name, input_slots, result_slot, marks):
     # 紙の繊維。読む面を濁らない程度の薄さに留める。
     for x, y, length in [(18, 14, 22), (92, 19, 34), (121, 72, 20), (36, 70, 28), (138, 10, 18)]:
         draw.line((x, y, x + length, y), fill=(217, 211, 193, 255), width=1)
-    img.save(OUT / name)
+    texture_dir.mkdir(parents=True, exist_ok=True)
+    img.save(texture_dir / name)
     print(name)
 
 
-# salvage forge: template/base/addition + result。鎚・欠片・余白の三角形をスロットへ入れる。
-base('salvage_forge.png', [(8, 48), (26, 48), (44, 48)], (98, 48), [(73, 55), (132, 55)])
-base('naming_stand.png', [(27, 47), (76, 47)], (134, 47), [(55, 55), (108, 55)])
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        '--output-root',
+        type=Path,
+        default=ASSET_ROOT,
+        help='assets/understory相当の出力root。検証時は一時directoryを渡す',
+    )
+    args = parser.parse_args()
+    texture_dir = args.output_root / 'textures/gui/container'
+    # salvage forge: template/base/addition + result。鎚・欠片・余白の三角形をスロットへ入れる。
+    base(texture_dir, 'salvage_forge.png', [(8, 48), (26, 48), (44, 48)], (98, 48), [(73, 55), (132, 55)])
+    base(texture_dir, 'naming_stand.png', [(27, 47), (76, 47)], (134, 47), [(55, 55), (108, 55)])
+
+
+if __name__ == '__main__':
+    main()

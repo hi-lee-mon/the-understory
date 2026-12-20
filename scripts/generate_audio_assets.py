@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import argparse
 import subprocess
 import tempfile
 from pathlib import Path
@@ -13,8 +14,10 @@ import numpy as np
 from scipy.io import wavfile
 from scipy import signal
 
+from asset_ogg import normalize_ogg_file
+
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "mod/src/main/resources/assets/understory/sounds"
+ASSET_ROOT = ROOT / "mod/src/main/resources/assets/understory"
 SR = 44100
 MASTER = 0.72
 
@@ -128,14 +131,14 @@ def reverse_swell(duration: float, rng: np.random.Generator, bright: bool = Fals
     return norm((x * 0.32 + tone_part) * swell * envelope(len(x), 0.02, 0.16), 0.62)
 
 
-def write_ogg(rel: str, data: np.ndarray, sr: int = SR) -> None:
+def write_ogg(out_dir: Path, rel: str, data: np.ndarray, sr: int = SR) -> None:
     data = np.asarray(data)
     if data.ndim == 1:
         data = data[:, None]
     data = norm(data, MASTER)
     pcm = np.clip(data, -1.0, 1.0)
     pcm = (pcm * 32767).astype(np.int16)
-    path = OUT / rel
+    path = out_dir / rel
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
         wavfile.write(tmp.name, sr, pcm)
@@ -147,6 +150,7 @@ def write_ogg(rel: str, data: np.ndarray, sr: int = SR) -> None:
         )
     finally:
         Path(wav_path).unlink(missing_ok=True)
+    normalize_ogg_file(path)
     print(rel)
 
 
@@ -833,11 +837,20 @@ ASSETS = [
 
 
 def main() -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--output-root",
+        type=Path,
+        default=ASSET_ROOT,
+        help="assets/understory相当の出力root。検証時は一時directoryを渡す",
+    )
+    args = parser.parse_args()
+    out_dir = args.output_root / "sounds"
+    out_dir.mkdir(parents=True, exist_ok=True)
     for idx, (rel, wrap, fn) in enumerate(ASSETS):
         rng = np.random.default_rng(20261212 + idx * 977)
         data = wrap(fn, rng)
-        write_ogg(rel, data)
+        write_ogg(out_dir, rel, data)
 
 
 if __name__ == "__main__":

@@ -23,6 +23,10 @@
 
 このゲートは「設計前に実装へ進んで手戻りする」ことを防ぐ運用停止線であり、ビルド失敗ではない。実装エージェントが勝手に緩めない。例外はユーザー明示指示だけ。
 
+## 0.-1 mainを起点にする場合の注意
+
+`docs/80_music_infrastructure_design.md` と `docs/30_adr/0012_music_state_authority.md` はmainでは未作成の作業中ファイルであり、継続ブランチ `devin/1797664542-music-infrastructure-399` 上にある。まずそのブランチをfetch/checkoutしてから読むこと。このTODO自体はmainへあるが、設計本体をmainへ機械コピーしてx-high作業を横取りしない。
+
 ## 0. まず読むもの（順番厳守）
 
 1. `AGENTS.md`
@@ -146,7 +150,8 @@ Issue #399の設計を、実装へ移せる精度まで完成させる。対象�
   python3 scripts/handoff_graph.py generate
   python3 scripts/handoff_graph.py check
   python3 scripts/handoff_graph.py selftest
-  python3 scripts/check_audio_assets.py
+  python3 scripts/check_audio_assets.py check
+  python3 scripts/check_audio_assets.py selftest
   scripts/run-verification-gate.sh fast
   ```
 - [ ] 明示pathだけcommitしてpushする
@@ -168,7 +173,7 @@ Issue #399の設計を、実装へ移せる精度まで完成させる。対象�
 
 ## 7. 検証と品質基準
 
-設計だけなので全件回帰は不要。ただしdocs/19や音lintへ触れたら `python3 scripts/check_audio_assets.py` を必須とする。payload codec/schema/save schema/measured contractを変える実装へ踏み込んだ場合は設計TODOの範囲外なので停止し、mainセッションへ戻す。
+設計だけなので全件回帰は不要。ただしdocs/19や音lintへ触れたら `python3 scripts/check_audio_assets.py check` と `python3 scripts/check_audio_assets.py selftest` を必須とする。payload codec/schema/save schema/measured contractを変える実装へ踏み込んだ場合は設計TODOの範囲外なので停止し、mainセッションへ戻す。
 
 レビューは発見件数よりも深さを優先する。少なくとも次の観点で1巡ずつ見る。
 

@@ -36,7 +36,6 @@ import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -86,7 +85,7 @@ public final class Vs59CompassAttunementVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        server.tell(new TickTask(server.getTickCount() + 1, () -> new Run(server).run()));
+        VerificationServerContinuation.run(server, () -> new Run(server).run());
     }
 
     private static final class Run {
@@ -134,13 +133,16 @@ public final class Vs59CompassAttunementVerification {
 
         private void verifyStaticDefinitionsAndAssets() {
             MeasurementContent.MomentTrigger trigger = MeasurementContent.trigger("M-02-17").orElse(null);
-            check.expect(trigger != null
+            VerificationChecker.expectMeasurementCatalogState(check,
+                    trigger != null
                             && "domain_hook".equals(trigger.type())
                             && "chapter02_compass_attuned".equals(trigger.hook())
                             && "individual".equals(trigger.layer())
                             && "c208".equals(trigger.owner())
                             && MeasurementContent.implementedTriggers().contains(trigger),
-                    "M-02-17がc208 ownerのindividual domain hookとしてruntimeへ接続される");
+                    trigger != null,
+                    "M-02-17がc208 ownerのindividual domain hookとしてruntimeへ接続される",
+                    "measurement登録境界外ではM-02-17 trigger catalogを読み込まない");
             check.expect(EdgeCompassTargetPayload.TYPE_DEATH_LEFTOVER == 2
                             && EdgeCompassTargetPayload.TYPE_AFFINITY_DELIVERY == 3
                             && EdgeCompassTargetPayload.dimensionForTargetType(EdgeCompassTargetPayload.TYPE_EDGE_LAND).equals(Level.OVERWORLD)

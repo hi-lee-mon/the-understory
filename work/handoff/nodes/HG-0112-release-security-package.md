@@ -6,13 +6,18 @@
   "status": "pending",
   "canonicality": "operational",
   "truth": "node",
-  "updated": "2026-12-15",
+  "updated": "2026-12-20",
   "summary": "公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える",
   "priority": 120,
   "refs": [
     "docs/76_security_supply_chain.md",
     "docs/43_release_plan.md",
-    "work/audits/2026-12-13_problem_inventory.md"
+    "work/audits/2026-12-13_problem_inventory.md",
+    "work/todo/xhigh_measurement_physical_removal_474.md",
+    "work/handoff/nodes/HG-0356-measurement-removal-xhigh-todo.md",
+    "SECURITY.md",
+    "work/handoff/nodes/HG-0357-security-policy.md",
+    "work/handoff/nodes/HG-0358-publication-dry-run.md"
   ],
   "links": [
     {
@@ -34,22 +39,24 @@
 # 配布・依存・公開パッケージ
 
 ## 現在有効な前提
-- 公開用jar・依存同梱・署名/配布形態・dev-only検証分離は未完了である。
-- measurement公開build gateは別改善で入ったが、配布パッケージ全体の完了ではない。
+- 公開jarの版数・命名・mods metadata・LICENSE/第三者表記はIssue #411 / HG-0333で整い、fast/standard gateの機械検査へ入った。
+- 検証harnessと検証専用contentはIssue #413 / HG-0334で公開jarから外れ、built jar smokeとabsence lintへ入った。
+- measurement登録境界はHG-0335、Dependabot採用はHG-0336、cosign keyless CIはHG-0354で完了。measurement物理除去はIssue #474 / HG-0356でx-high TODOへ切り分け済み。
+- 脆弱性報告窓口はHG-0357でrepo内整備済み。GitHub側security設定と実公開手順は未完了。
+- measurement公開build gateと登録guardは入ったが、配布パッケージ全体の完了ではない。release evidence生成はIssue #453 / PR #454で整備済みである。
 
 ## 残リスク
-- 公開直前まで放置すると、debug/検証機能や計測prod有効化、素材権利表記の漏れが出る。
+- 公開直前まで放置すると、guard退化による無同意計測、署名/配布手順の漏れが出る。verify class/test resourceは除外済みで、measurementクラスは正式判断どおり公開jarへ残るが公開buildの登録経路は閉じている。依存更新手順はHG-0336でclean検証へ固定済み。guard退化はR-62で監視する。
 
 ## 次の行動
-- dev-only検証分離、mod metadata、LICENSES-AUDIO同梱、Dependabot PR #62再評価を公開前ゲートとして分割する。
+- 次は実公開操作または公開前ゲート残件の確認へ進む。GitHub側security設定は所有者操作。measurement完全物理除去は `work/todo/xhigh_measurement_physical_removal_474.md` がCOMPLETEになるまで実装しない。
 
 ## 要点
 
-監査問題16。公開前でよいが、第2章中に配布分離だけ先に済ませる。スパイク名残のmetadata、検証コードの同梱、依存配布、署名を整理する。
+監査問題16。公開前でよいが、第2章中に配布分離だけ先に済ませる。Issue #411でspike名残のmetadataと権利表記を閉じ、Issue #413で検証harnessと検証専用contentの同梱を閉じ、Issue #415でmeasurementの公開build登録経路を閉じ、Issue #419でModDev/Gradle更新とdependency verificationの保守手順を閉じた。残りは実公開操作・tag CI端到端確認・GitHub側security設定である。measurement完全物理除去は保存migrationとhook抽象化を伴うx-high設計課題として切り分けた。
 
 ## 推奨方針
 
-- dev-only検証と公開runtimeを分離する
-- mod metadataを公開向けに整える
-- LICENSES-AUDIOと第三者素材表示をjarへ含めるか決める
-- Dependabot PR #62を依存更新の一環として再評価する
+- mod metadataとLICENSE/第三者素材表示はHG-0333で完了
+- measurementクラスは現行アルファ期公開同梱の正式判断済み。公開buildの登録経路はHG-0335で閉じた。完全物理除去は将来Issueで判断する
+- Dependabot PR #208/#209はIssue #419で採用済み。将来の依存更新はHG-0336のclean metadata再生成手順へ従う

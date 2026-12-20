@@ -22,6 +22,7 @@
 - **意思決定の分業**（ユーザー方針）：Devinは設計・調査を深く考えて**推奨案まで作る**。ユーザーはその提案を元に最終決定する——**面白さの根幹の決定権はユーザー**。エージェントは選択肢を丸投げせず、比較材料と推奨を提示する。
 - **重要な決定はADRにする**（`docs/30_adr/`）。テンプレートは `docs/30_adr/README.md`。ADRは追記修正しない——覆すときは新しいADRで「supersedes」と書く。
 - **未決・要調査事項は GitHub Issue にする**。todo.md は Issue への案内役（個人メモ的な残件だけ記載）。
+- **x-high設計ゲート（2026-12-19 ユーザー確定）**：章横断基盤・新規システム・正典解釈・multiplayer/save/schema/measurementを跨ぐ設計はx-highへ委譲する。対象Issueにx-high設計TODOが紐付いている場合、実装着手前に `XHIGH_DESIGN_STATUS: COMPLETE` を確認し、未完なら実装へ進まず停止する。運用正本は `work/todo/xhigh_design_delegation.md`。
 - ユーザー（hi-lee-mon / 65banseki）の承認が必要な決定（方向性・範囲・公開物）は Issue と該当する引き継ぎノードに「要ユーザー承認」と明記する。
 
 ## プロジェクトのフィロソフィー（作業の進め方・不変）

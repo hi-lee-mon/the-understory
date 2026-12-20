@@ -2,7 +2,7 @@
 
 <!-- GENERATED FILE: do not edit directly. Edit or add a node in work/handoff/nodes/ and run `python3 scripts/handoff_graph.py generate`. -->
 
-最終更新：2026-12-19
+最終更新：2026-12-20
 
 ## 使い方
 - 正本は `work/handoff/nodes/` のノード群。STATE.md は読みやすい生成ビュー。
@@ -16,23 +16,25 @@
 - [HG-0001](work/handoff/nodes/HG-0001-project-overview.md) The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱
 
 ## 常時参照
-- [HG-0003](work/handoff/nodes/HG-0003-operating-rules.md) AGENTS.mdのスクラム運用、レビューchecklist、改善メモ、リスク受入を使う。設計判断は推奨案つきで行う
-- [HG-0004](work/handoff/nodes/HG-0004-verification-commands.md) 共通検証は scripts/run-verification-gate.sh fast/standard/full。VS回帰はjava直接起動が既定。ローカル要件はbash 5+とJava 21
+- [HG-0003](work/handoff/nodes/HG-0003-operating-rules.md) AGENTS.mdのスクラム運用、レビューchecklist、改善メモ、リスク受入、x-high設計停止ゲートを使う。設計判断は推奨案つきで行う
+- [HG-0004](work/handoff/nodes/HG-0004-verification-commands.md) 共通検証は scripts/run-verification-gate.sh fast/standard/full。純粋ロジックtestはGradle testでserverなし実行。VS回帰はjava直接起動が既定。ローカル要件はbash 5+とJava 21
 - [HG-0005](work/handoff/nodes/HG-0005-risk-register-pointer.md) リスクの正本はdocs/42。Issue完了時・Phase境界・週次自己点検で受入/更新する
 - [HG-0006](work/handoff/nodes/HG-0006-phase-boundary-risk-review.md) Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する
 
 ## 現在の作業
 - [HG-0326](work/handoff/nodes/HG-0326-music-infrastructure-design.md) Issue #399の設計草案・docs/19書き戻し・ADR-0012・x-high向けTODOを作成。server意味状態/client再生ミキシング分離を採用し、設計完成はx-highへ引き継ぐ（Issue #399）
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
+- [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる（Issue #409）
+- [HG-0339](work/handoff/nodes/HG-0339-s207-xhigh-design-todo.md) S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した（Issue #137/#173/#174/#175/#430、PR #431）
+- [HG-0340](work/handoff/nodes/HG-0340-village-delivery-xhigh-design-todo.md) TX-VIL-LET04の村宛48h配達をx-highが設計できるよう自己完結TODOを整備した（Issue #362/#432、PR #433）
+- [HG-0341](work/handoff/nodes/HG-0341-xhigh-design-todo-guard.md) #399 TODOをmainへ揃え、x-high設計TODOの索引・status・完了証拠をfast gateで検査する（Issue #434、PR #435）
+- [HG-0201](work/handoff/nodes/HG-0201-s207-suspended-design.md) S2-07設計はブランチ保存済み。x-highが現行mainへ安全に着地するための自己完結TODOを整備済み（Issue #137/#173/#174/#175）
 
 ## 次に進める順序
 1. [HG-0112](work/handoff/nodes/HG-0112-release-security-package.md) 公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える
-2. [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる
-3. [HG-0201](work/handoff/nodes/HG-0201-s207-suspended-design.md) S2-07設計はブランチ保存済み。監査フォロー後に、checklist以外の設計本体を安全に分解して戻る（Issue #137/#173/#174/#175）
-4. [HG-0205](work/handoff/nodes/HG-0205-s2-remaining-followups.md) S2-08/09/13とN-DEV-301/N-ECO-301は監査フォロー後に順序再評価する。S2-07とは分けて追跡する（Issue #138/#139/#157/#160/#171）
-5. [HG-0203](work/handoff/nodes/HG-0203-future-workstreams.md) 音楽生成アプリ連携と宣伝Webサイトは将来ワークストリーム。公開・音制作フェーズまで優先しない（Issue #26/#27）
-6. [HG-0204](work/handoff/nodes/HG-0204-txlf-lore-residual.md) Issue #37から分離したTX-LF系実文はIssue #179で追跡し、次領域ロア実装前にdocs/52へ着地させる（Issue #179）
-7. [HG-0208](work/handoff/nodes/HG-0208-legacy-state-approval-cleanup.md) 旧STATEに残る再設計方向の承認待ち表記や旧Issueクローズ判断を、現在有効な未決事項と陳腐化した記録へ分ける
+2. [HG-0205](work/handoff/nodes/HG-0205-s2-remaining-followups.md) S2-08はHG-0359で完了。S2-09/13とN-DEV-301/N-ECO-301はx-high TODO待ち、S2-07とは分けて追跡する（Issue #139/#157/#160/#171）
+3. [HG-0203](work/handoff/nodes/HG-0203-future-workstreams.md) 音楽生成アプリ連携と宣伝Webサイトは将来ワークストリーム。公開・音制作フェーズまで優先しない（Issue #26/#27）
+4. [HG-0204](work/handoff/nodes/HG-0204-txlf-lore-residual.md) Issue #37から分離したTX-LF系実文はIssue #179で追跡し、次領域ロア実装前にdocs/52へ着地させる（Issue #179/#471）
 
 ## 未決事項・ブロック中
 - [HG-0111](work/handoff/nodes/HG-0111-client-performance-verification.md) 手動計測packは整備済み。必須24行の実client計測はユーザー実施待ち（Issue #364、PR #365）
@@ -41,16 +43,16 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
-- [HG-0325](work/handoff/nodes/HG-0325-chapter2-final-polish.md) C2-09完了。Chapter2 canonical音と港ambient、measurement trigger/scene、VS-60統合検証を実装し、第2章垂直スライス実装列を完了した（Issue #400、PR #401）
-- [HG-0324](work/handoff/nodes/HG-0324-chapter2-rewards-compass-economy.md) C2-08のboss報酬ORIGIN、羅針盤attunement、アフィニティ配達物案内、再取得、返信素材識別、VS-59を実装。次はC2-09音/演出/性能/最終polish（Issue #397、PR #398）
-- [HG-0323](work/handoff/nodes/HG-0323-chapter2-letter-replies.md) C2-07の返信台帳、救出前投函の遅延返信、1日/FIFO、誤配、保存寿命/privacy、VS-58を実装。次はC2-08報酬/羅針盤強化/素材経済（Issue #395、PR #396）
-- [HG-0322](work/handoff/nodes/HG-0322-chapter2-ending-letter-office.md) C2-06の結末綴じ、選択別世界差分、灯台守救出/移転、手紙屋開放、SER/NOMI/村報、VS-57を実装。次はC2-07返信/誤配/保存寿命（Issue #393、PR #394）
-- [HG-0209](work/handoff/nodes/HG-0209-chapter2-slice-implementation.md) C2-01地形基盤からC2-09音/演出/measurement/性能最終polishまで完了。第2章垂直スライス実装列は完了し、正式stem音楽基盤はIssue #399、実client計測はHG-0111へ引き継ぐ（Issue #372/#373/#374/#379/#385/#388/#391/#393/#395/#397/#400/#140）
-- [HG-0321](work/handoff/nodes/HG-0321-chapter2-unread-ship-boss.md) C2-05の3幕boss、wave供給、boss供給手紙、貨物室封鎖、F11配送、intermission/restart、VS-56を実装。全件回帰まで完了し、次はC2-06結末/救出/手紙屋（Issue #391、PR #392）
-- [HG-0320](work/handoff/nodes/HG-0320-chapter2-letter-fog.md) C2-04の開封行為、共有霧cell、N-MOB-003、素材drop、VS-55を実装。全件回帰まで完了し、次はC2-05船ボス（Issue #388、PR #390）
-- [HG-0319](work/handoff/nodes/HG-0319-chapter2-content-delivery.md) C2-03のEND/lore/素材/宝箱配置と章アフィニティ配達を実装。VS-54/全件回帰まで完了し、C2-04はHG-0320で完了した（Issue #385、PR #386）
-- [HG-0318](work/handoff/nodes/HG-0318-chapter2-harbor-structures.md) C2-02の港・灯台・座礁船構造とgate foundationを実装。VS-53/全件回帰まで完了し、worldgen移行はR-58で監視（Issue #379/#356、PR #384）
-- [HG-0317](work/handoff/nodes/HG-0317-verification-shutdown-settle.md) 検証serverの停止要求がchunk generation claimの解放を待ち、VS-28型の保存停止hangを防ぐ（Issue #356、PR #383）
+- [HG-0366](work/handoff/nodes/HG-0366-review-context-process-scope.md) work/todo・work/audits・work/design・docs/42をprocess-handoff reviewへ届く境界へ揃えた（Issue #497、PR #498）
+- [HG-0365](work/handoff/nodes/HG-0365-xhigh-queue-bootstrap.md) x-high queueをpath 1つで渡せる起動文書へ強化し、先頭INCOMPLETEを1件だけ選ばせる運用をlintで固定した（Issue #495、PR #496）
+- [HG-0364](work/handoff/nodes/HG-0364-xhigh-queue.md) 14件のx-high設計TODOをローカルx-highへ順に渡すため、推奨順・lane・コピー用prompt・queue lintを整備した（Issue #493、PR #494）
+- [HG-0363](work/handoff/nodes/HG-0363-review-evidence-event-payload.md) pr-review-evidence workflowがPR本文をenvへ置かず、GitHub event payloadから読むようにした（Issue #491、PR #492）
+- [HG-0362](work/handoff/nodes/HG-0362-pr-review-evidence.md) standard変更PRで独立/実装レビュー記録またはユーザー承認豁免をCIが確認し、空のmarkerでは通さないようにした（Issue #489、PR #490）
+- [HG-0361](work/handoff/nodes/HG-0361-weekly-risk-review.md) 週次点検でR-30/R-31/R-54の発火、R-03/R-07/R-23の確率低下、R-10 close、R-65追加を記録した（Issue #7、PR #488）
+- [HG-0360](work/handoff/nodes/HG-0360-death-transient-loss.md) 画面を開いたまま国で死んでも、カーソルと2x2クラフト入力が同じ死亡喪失計算へ乗るようにした（Issue #486、PR #487）
+- [HG-0359](work/handoff/nodes/HG-0359-portable-container-ui-capacity.md) 携行品の容量表示・部分収納・vanilla bundle互換を、共有計上規則で一致させた（Issue #138、PR #485）
+- [HG-0358](work/handoff/nodes/HG-0358-publication-dry-run.md) 公開操作をせずにGitHub Releases/Modrinth/CurseForgeの公開実施票draftを生成する（Issue #481、PR #482）
+- [HG-0357](work/handoff/nodes/HG-0357-security-policy.md) SECURITY.mdで脆弱性報告の非公開導線とdocs/76接続lintを整備する（Issue #478、PR #479）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ

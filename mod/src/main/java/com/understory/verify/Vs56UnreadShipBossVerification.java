@@ -26,7 +26,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -39,7 +38,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -61,8 +59,6 @@ public final class Vs56UnreadShipBossVerification {
     private static final UUID SECOND = UUID.fromString("56565656-5656-4565-8656-565656565602");
     private static final UUID THIRD = UUID.fromString("56565656-5656-4565-8656-565656565603");
     private static final AABB ARENA_SEARCH = new AABB(492, 50, -286, 592, 112, -192);
-    private static Run pendingRestartRun;
-    private static int pendingRestartTicks;
 
     private Vs56UnreadShipBossVerification() {
     }
@@ -72,29 +68,16 @@ public final class Vs56UnreadShipBossVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        server.tell(new TickTask(server.getTickCount() + 1, () -> {
+        VerificationServerContinuation.run(server, () -> {
             Run run = new Run(server);
             String restartPhase = System.getProperty("understory.restartRegressionPhase", "");
             if ("restart".equals(restartPhase) || "restart_f11".equals(restartPhase)) {
                 run.preloadRestartChunks();
-                pendingRestartRun = run;
-                pendingRestartTicks = 40;
+                VerificationTickScheduler.schedule(server, 40, run::run);
                 return;
             }
             run.run();
-        }));
-    }
-
-    public static void onServerTick(ServerTickEvent.Post event) {
-        Run run = pendingRestartRun;
-        if (run == null || event.getServer() != run.server) {
-            return;
-        }
-        if (--pendingRestartTicks > 0) {
-            return;
-        }
-        pendingRestartRun = null;
-        run.run();
+        });
     }
 
     private static ResourceLocation id(String path) {
@@ -199,12 +182,21 @@ public final class Vs56UnreadShipBossVerification {
                             && BuiltInRegistries.SOUND_EVENT.containsKey(id("mob.mailbag.throw"))
                             && BuiltInRegistries.SOUND_EVENT.containsKey(id("event.letter.final")),
                     "帆telegraph・手紙雨・郵袋・完了音がsound registryへ登録される");
-            check.expect(UnderstorySoundEvents.EVENT_LETTER_FINAL.getId().equals(id("event.letter.final"))
-                            && com.understory.measurement.MeasurementContent.soundEntry("understory:event.letter.final").isPresent(),
-                    "event.letter.finalがmeasurement sound catalogへ登録される");
-            check.expect(com.understory.measurement.MeasurementContent.trigger("M-02-4").isPresent()
-                            && com.understory.measurement.MeasurementContent.trigger("M-02-10").isPresent(),
-                    "M-02-4〜10のboss triggerがmeasurement catalogへ登録される");
+            check.expect(UnderstorySoundEvents.EVENT_LETTER_FINAL.getId().equals(id("event.letter.final")),
+                    "event.letter.finalがsound registryへ登録される");
+            boolean finalSoundEntry = com.understory.measurement.MeasurementContent.soundEntry("understory:event.letter.final").isPresent();
+            VerificationChecker.expectMeasurementCatalogState(check,
+                    finalSoundEntry,
+                    finalSoundEntry,
+                    "event.letter.finalがmeasurement sound catalogへ登録される",
+                    "measurement登録境界外ではevent.letter.final sound catalogを読み込まない");
+            boolean bossTriggerFirst = com.understory.measurement.MeasurementContent.trigger("M-02-4").isPresent();
+            boolean bossTriggerLast = com.understory.measurement.MeasurementContent.trigger("M-02-10").isPresent();
+            VerificationChecker.expectMeasurementCatalogState(check,
+                    bossTriggerFirst && bossTriggerLast,
+                    bossTriggerFirst || bossTriggerLast,
+                    "M-02-4〜10のboss triggerがmeasurement catalogへ登録される",
+                    "measurement登録境界外ではM-02-4〜10 trigger catalogを読み込まない");
             ContentDefinitions.LorePageDefinition lore = UnderstoryContentManager.lorePages().get(ResourceLocation.parse("understory:chapter02_f11"));
             check.expect(lore != null
                             && lore.pageData().pages().size() == 1

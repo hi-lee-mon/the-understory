@@ -3,11 +3,11 @@
   "id": "HG-0201",
   "title": "S2-07書物/図鑑器の保留中設計",
   "type": "workstream",
-  "status": "pending",
+  "status": "active",
   "canonicality": "operational",
   "truth": "github",
-  "updated": "2026-12-15",
-  "summary": "S2-07設計はブランチ保存済み。監査フォロー後に、checklist以外の設計本体を安全に分解して戻る",
+  "updated": "2026-12-19",
+  "summary": "S2-07設計はブランチ保存済み。x-highが現行mainへ安全に着地するための自己完結TODOを整備済み",
   "priority": 150,
   "issues": [
     137,
@@ -17,7 +17,8 @@
   ],
   "refs": [
     "branch:devin/1797134592-s207-design",
-    "docs/75_vertical_slice_implementation_design.md"
+    "docs/75_vertical_slice_implementation_design.md",
+    "work/todo/xhigh_book_ui_patchouli_137.md"
   ],
   "links": [
     {
@@ -36,14 +37,16 @@
 
 ## 現在有効な前提
 - S2-07設計は `devin/1797134592-s207-design` に保存済みで、Issue #137と実装チケット #173/#174/#175 は未完了である。
+- x-high再開用TODOは `work/todo/xhigh_book_ui_patchouli_137.md` にあり、現時点では `INCOMPLETE` である。
 - checklist修復だけはPR #178でmainへ分離済みである。
 
 ## 残リスク
 - 保存ブランチには設計とchecklist修復が混在しているため、そのままmergeすると重複や意図しない差分が入る。
-- 監査フォロー中に再開すると優先順位が崩れる。
+- 旧保存設計は第2章実装前のため、結末・返信・音演出との整合をx-highで再検証しないと実装Issueが古いまま進む。
 
 ## 次の行動
-- 監査フォロー後に、設計本体だけをcherry-pickまたは手作業で安全に分解して再開する。
+- x-highへ `work/todo/xhigh_book_ui_patchouli_137.md` を渡し、設計本体だけを現行mainへ安全に着地させる。
+- `COMPLETE` になるまで #173/#174/#175 の実装へ着手しない。
 
 ## 要点
 

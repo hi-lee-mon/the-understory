@@ -42,5 +42,5 @@
 1. **closeout統合**：handoff更新やリスク受入だけのPRを量産しない。実装PRの差分へ入れ、PR本文で受入れ条件と一緒に確認する。複数Issueの棚卸しなど、実装PRへ入れられない整理だけbatched closeoutを使う
 2. **CI分類**：`scripts/classify_change_risk.py` がdocs/work/handoffだけの変更をfast-only、mod/resources/scripts/workflow/schema等を含む変更をstandardへ分ける。迷ったらstandardを選ぶ
 3. **レビュー文脈**：レビュー前に `python3 scripts/review_context.py --git-base origin/main`（baseが違う場合は適切なref）を実行し、core＋該当領域のchecklist IDを使う
-4. **レビュー証跡**：Devin Reviewがquotaでskipなら、PR本文へ `独立レビュー記録` を書く。記録にはchecklist自己レビューの対象ID、`review_context.py` の出力要約、実行したgate/回帰、残リスクを入れる
+4. **レビュー証跡**：Devin Reviewがquotaでskipなら、PR本文へ `独立レビュー記録` を書く。記録にはchecklist自己レビューの対象ID、`review_context.py` の出力要約、実行したgate/回帰、残リスクを入れる。standard変更PRでは `pr-review-evidence` workflowがこの記録を確認し、markerだけの空証跡はFAILになる
 5. **merge readiness**：`pr_merge_readiness.py` がFAILのままマージしない。build失敗・レビュー証跡なし・review skipだけの状態は停止線である

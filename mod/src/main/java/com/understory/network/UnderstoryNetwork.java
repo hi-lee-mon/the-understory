@@ -88,6 +88,12 @@ public final class UnderstoryNetwork {
                     }
                 }));
 
+        if (com.understory.MeasurementRuntime.measurementCollectionAvailable()) {
+            registerMeasurementPayloads(registrar);
+        }
+    }
+
+    private static void registerMeasurementPayloads(PayloadRegistrar registrar) {
         // HG-0107a：計測payloadはoptional登録し、未対応peerとの接続自体は拒否しない。
         PayloadRegistrar measurement = registrar.versioned(VERSION).optional();
         if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {

@@ -23,7 +23,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
@@ -106,8 +105,12 @@ public final class DiscardHeapService {
             double z) {
     }
 
+    private record PendingOwnerSync(String ownerName, int remainingTicks) {
+    }
+
     /** key は世代なしの placementBaseId。同種へ続けて捨てた場合は最新世代で上書きする。 */
     private static final Map<String, PendingPhysicalSpawn> PENDING_PHYSICAL_SPAWNS = new HashMap<>();
+    private static final Map<UUID, PendingOwnerSync> PENDING_OWNER_SYNCS = new HashMap<>();
     private static final List<SalvageObjectEntity> MATERIALIZED_FOR_TEST = new ArrayList<>();
 
     private DiscardHeapService() {
@@ -125,13 +128,9 @@ public final class DiscardHeapService {
             player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), current.withExpansionStage(result.stage()));
         }
         // 新規実体は同一tick内のentity sectionへすぐ見えないことがある。
-        // 仮区画から捨て場への移動を確実に拾うため、次tickでもう一度冪等同期する。
-        MinecraftServer server = player.getServer();
-        server.tell(new TickTask(server.getTickCount() + 1, () -> syncOwner(
-                server,
-                player.getUUID(),
-                player.getGameProfile().getName(),
-                player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()))));
+        // 仮区画から捨て場への移動を確実に拾うため、実体生成の次tickでもう一度冪等同期する。
+        // TickTaskの未来tick指定はhaveTime()中に即時実行されうるので、server tick後段のカウンタで待つ。
+        PENDING_OWNER_SYNCS.put(player.getUUID(), new PendingOwnerSync(player.getGameProfile().getName(), 2));
         return result;
     }
 
@@ -740,6 +739,25 @@ public final class DiscardHeapService {
      */
     public static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
         processPendingPhysicalSpawns(event.getServer());
+        processPendingOwnerSyncs(event.getServer());
+    }
+
+    private static void processPendingOwnerSyncs(MinecraftServer server) {
+        if (PENDING_OWNER_SYNCS.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<UUID, PendingOwnerSync> entry : List.copyOf(PENDING_OWNER_SYNCS.entrySet())) {
+            UUID owner = entry.getKey();
+            PendingOwnerSync pending = entry.getValue();
+            int remaining = pending.remainingTicks() - 1;
+            if (remaining > 0) {
+                PENDING_OWNER_SYNCS.put(owner, new PendingOwnerSync(pending.ownerName(), remaining));
+                continue;
+            }
+            if (PENDING_OWNER_SYNCS.remove(owner, pending)) {
+                syncOwner(server, owner, pending.ownerName());
+            }
+        }
     }
 
     private static void processPendingPhysicalSpawns(MinecraftServer server) {
@@ -812,6 +830,7 @@ public final class DiscardHeapService {
 
     public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
         PENDING_PHYSICAL_SPAWNS.clear();
+        PENDING_OWNER_SYNCS.clear();
         MATERIALIZED_FOR_TEST.clear();
     }
 

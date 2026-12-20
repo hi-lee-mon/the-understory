@@ -46,7 +46,7 @@ authors="hi-lee-mon"
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-The Understory — 棄てられたものの国。Phase 1 技術検証スパイク。
+棄てられたものの国を舞台に、捨てられた物の行方と手紙の往復をたどる次元MOD。第2章垂直スライスまでを含む開発版。
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.

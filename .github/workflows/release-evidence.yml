@@ -1,0 +1,99 @@
+name: release-evidence
+
+on:
+  push:
+    tags:
+      - "v*-mc*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-evidence-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  signed-release-evidence:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      # cosign keyless署名はGitHub Actions OIDC tokenをSigstoreへ示す。
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Resolve expected release names
+        id: release-names
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref=""
+          if [ "${{ github.event_name }}" = "push" ]; then
+            ref="${{ github.ref }}"
+          fi
+          python3 scripts/check_release_tag.py resolve --ref "$ref" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Java 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Install asset toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg=7:4.4.2-0ubuntu0.22.04.1
+          python3 -m pip install --user --no-cache-dir --only-binary=:all: --require-hashes -r requirements-assets.txt
+
+      - name: Verify generated assets match sources
+        run: python3 scripts/check_asset_provenance.py verify-regeneration
+
+      - name: Build release jar
+        run: scripts/gradle-run.sh build
+
+      - name: Validate release package
+        run: python3 scripts/check_release_package.py verify-built-jar
+
+      - name: Validate built jar startup
+        run: scripts/check-production-jar-startup.sh
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Create signed release evidence
+        run: python3 scripts/create_release_evidence.py
+        env:
+          UNDERSTORY_RELEASE_SIGN: "1"
+          UNDERSTORY_RELEASE_REQUIRE_SIGNED: "1"
+          UNDERSTORY_RELEASE_CHANNEL: ${{ steps.release-names.outputs.release_channel }}
+          UNDERSTORY_RELEASE_REF: ${{ github.ref }}
+
+      - name: Verify signed release evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence_dir="${{ steps.release-names.outputs.evidence_dir }}"
+          jar_name="${{ steps.release-names.outputs.jar_name }}"
+          python3 scripts/check_release_evidence.py verify
+          grep -q '^status=signed$' "$evidence_dir/SIGNATURE_STATUS.txt"
+          cosign verify-blob \
+            --bundle "$evidence_dir/${jar_name}.sigstore.json" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            --certificate-identity-regexp '^https://github\.com/hi-lee-mon/the-understory/\.github/workflows/release-evidence\.yml@' \
+            "$evidence_dir/$jar_name"
+
+      - name: Upload signed release evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.release-names.outputs.artifact_name }}
+          path: ${{ steps.release-names.outputs.evidence_dir }}/
+          if-no-files-found: error
+          retention-days: 90

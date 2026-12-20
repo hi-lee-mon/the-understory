@@ -334,6 +334,13 @@ G-5 と同型の繰り返し適用——正式リリース後の追加単位（�
 
 **記録先**：公開実施票（§3.2——3チャネル同一の `RP-` 発行票に GitHub Releases の掲載結果を併記）。
 
+
+**記録前の機械確認**：公開前に `python3 scripts/create_release_evidence.py` で `mod/build/release-evidence/` を生成し、そのjar・`SHA256SUMS.txt`・`release-evidence.md` を使って添付物とハッシュを照合する。生成物はgit管理外のbuild成果物であり、公開実施票にはjar名・SHA-256・release evidence pathを記録する。
+
+**tag CIの署名済み証跡**：公開tag `v{mod_version}-mc{mc_version}` をpushすると `.github/workflows/release-evidence.yml` が公開jarをbuildし、tagと `mod/gradle.properties` の版数一致、built jar smoke、cosign keyless署名、`cosign verify-blob`によるissuer/workflow identity付き署名検証、release evidence検証まで行う。公開操作では原則としてこのGitHub Actions artifactのjar・`SHA256SUMS.txt`・`.sigstore.json`・`release-evidence.md` を使う。`workflow_dispatch` での手動実行はCI疎通確認用で、公開操作へ使う場合はtag push runのartifactであることを公開実施票で確認する。ローカル生成したunsigned evidenceは公開前の予備確認用であり、公開物の正本にはしない。
+
+**公開手順dry-run**：公開前の予行演習では、`python3 scripts/create_publication_dry_run.py --channel alpha` で `mod/build/publication-dry-run/RP-DRAFT.md` を生成する。scriptは公開操作・tag push・外部投稿を行わず、release evidenceのjar名・SHA-256・署名statusを引き写し、GitHub Releases・Modrinth・CurseForge・掲載後3系統同一バイナリ照合・cosign bundle検証・実施票記録までの確認欄を作る。生成物はgit管理外のbuild成果物である。実際の公開時はtag CI artifactを展開したevidenceを `--evidence-dir` へ渡し、署名済みの値を引き写す。
+
 ### 3.5 バージョンチャネル運用（alpha/beta/release の使い分け）
 
 両プラットフォームとも 3 段チャネルを持つ（Modrinth：`release`/`beta`/`alpha`、CF：Release/Beta/Alpha——docs/60 §1.1）。公開段階（§1）との対応を以下に固定する：
@@ -653,7 +660,7 @@ R-36（「MOD 配布形の法務前提」深刻度 S5・監視中）が前提と
 ### 6.2 素材別のネタバレ規準
 
 - **正本の構え**：除外の核心は docs/41 §2.1 除外条件②が正本（引用のみ）——本節はその公開物への適用範囲を定義する。
-- **公式素材に含めてよい範囲**：表層の世界観（「棄てられたものの国」という題名レベルの導入・章タイトル一覧・導入方法・推奨設定）＋**「play blind（事前情報を入れずに遊ぶこと）」推奨の定型文言**（「説明文に核心ネタバレを書かない・『play blind』推奨の明記・スクリーンショットは序盤のみ」——docs/60 §1.2 大型MOD一般形——引用のみ。実文は素材制作時に確定——Phase 5 実施・G-RL-01）。
+- **公式素材に含めてよい範囲**：表層の世界観（「棄てられたものの国」という題名レベルの導入・章タイトル一覧・導入方法・推奨設定）＋**「play blind（事前情報を入れずに遊ぶこと）」推奨の定型文言**（「説明文に核心ネタバレを書かない・『play blind』推奨の明記・スクリーンショットは序盤のみ」——docs/60 §1.2 大型MOD一般形——引用のみ。実文は素材制作時に確定——Phase 5 実施・G-RL-01）。独自性の説明は「失われた物の次元」一般へ置かず、公開側では**「捨てた物と物語がつながる連続ドラマ型の次元MOD」**までの表層表現に留める。個別記憶・返信/結末へ踏み込む語は核心除外へ触れうるため、実文制作時に本節の粒度表へ必ず照合する（2026-12-20 R-30発火・docs/21 §6追記——`Super Sargasso Sea`との差分）。
 - **公式素材に含めない範囲**：由来物の正体・没腐の仕組み・結末構造・章内容の実際。切り抜き瞬間の扱いは **43-U3-Q6 承認済み＝(a)**——予告頁など瞬間の存在のみ示し、瞬間そのものは素材化しない（「知らないで触れた初見の発見」の分母を公式側から毀損しないため）。瞬間の確定版は Issue #17 側の成果物として扱い、公式素材は「幕切れ→予告頁」型の存在示唆に留める。
 
 ### 6.3 公開物別の情報粒度表

@@ -25,7 +25,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -66,7 +65,7 @@ public final class Vs17DiscardHeapVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        server.tell(new TickTask(server.getTickCount() + 5, () -> new Run(server).start()));
+        VerificationTickScheduler.schedule(server, 5, () -> new Run(server).start());
     }
 
     private static final class Run {
@@ -101,6 +100,8 @@ public final class Vs17DiscardHeapVerification {
         private int siteNaturalFirstAir;
         private boolean plotChunkForcedBefore;
         private boolean siteChunkForcedBefore;
+        private int initialWaitStartedTick = -1;
+        private int initialWaitElapsedTick = -1;
 
         private Run(MinecraftServer server) {
             this.server = server;
@@ -111,7 +112,9 @@ public final class Vs17DiscardHeapVerification {
         private void start() {
             try {
                 prepare();
+                initialWaitStartedTick = server.getTickCount();
                 schedule(5, () -> {
+                    initialWaitElapsedTick = server.getTickCount() - initialWaitStartedTick;
                     performDiscards();
                     schedule(12, this::verifyMain);
                 });
@@ -208,6 +211,8 @@ public final class Vs17DiscardHeapVerification {
 
         private void verifyMain() {
             try {
+                check.expect(initialWaitElapsedTick >= 5,
+                        "捨て場検証の初期待機が即時実行されず5tick以上またぐ elapsed=" + initialWaitElapsedTick);
                 sync();
                 verifyPlacementAndAggregate();
                 verifyPhysicalObjectsAndAbsence();
@@ -479,7 +484,7 @@ public final class Vs17DiscardHeapVerification {
         }
 
         private void schedule(int delay, Runnable runnable) {
-            server.tell(new TickTask(server.getTickCount() + delay, runnable));
+            VerificationTickScheduler.schedule(server, delay, runnable);
         }
 
         private int naturalFirstAir(BlockPos center) {

@@ -236,7 +236,7 @@ public final class UnderstoryContentManager {
             // 検証loreは選択suiteのtest/<suite>/以下だけを畳み込む。章ownedの検証断片で
             // 未来の章コンテンツを模し、本番・他suiteの検証へは混入しない。
             Map<ResourceLocation, JsonElement> testLoreRaw = prepared.raw().getOrDefault("lore_pages_test", Map.of());
-            String suitePrefix = TestPlacementActivation.selectedSuite()
+            String suitePrefix = TestPlacementActivation.activeSuite()
                     .map(suite -> "test/" + suite + "/")
                     .orElse("test/~nosuite~");
             Map<ResourceLocation, JsonElement> activeTestLore = new java.util.HashMap<>();
@@ -273,7 +273,7 @@ public final class UnderstoryContentManager {
             int testChapterOverrides = 0;
             if (!testChapterRaw.isEmpty()) {
                 Map<ResourceLocation, ChapterDefinition> testChapters = decode(testChapterRaw, ChapterDefinition.CODEC);
-                java.util.Optional<String> selectedSuite = TestPlacementActivation.selectedSuite();
+                java.util.Optional<String> selectedSuite = TestPlacementActivation.activeSuite();
                 for (Map.Entry<ResourceLocation, ChapterDefinition> override : testChapters.entrySet()) {
                     ChapterDefinition production = chapters.get(override.getKey());
                     if (production == null) {
@@ -335,7 +335,7 @@ public final class UnderstoryContentManager {
                     testChapterOverrides);
             TheUnderstory.LOGGER.info("[UnderstoryContent] structureTemplates={} testPlacements={} testPlacementSuite={}",
                     loaded.structureTemplates().size(), testPlacementRaw.size(),
-                    TestPlacementActivation.selectedSuite().orElse("none"));
+                    TestPlacementActivation.activeSuite().orElse("none"));
         }
 
 
@@ -920,6 +920,9 @@ public final class UnderstoryContentManager {
                 for (ChapterFogRulesDefinition.FogRect rect : fog.initialClearRegions()) {
                     validateFogRect(chapterId, "initial_clear_regions", rect);
                     requireInsideFogRect(chapterId, fog.activeRegion(), rect, "initial_clear_regions");
+                    if (!hasFogCellCenter(rect, fog.cellSize())) {
+                        throw new IllegalStateException("chapter_fog_rulesの初期clearはcell中心を1件以上含む必要があります: " + chapterId + "/" + rect.id());
+                    }
                 }
                 for (ChapterFogRulesDefinition.FogDensityRegion region : fog.densityRegions()) {
                     validateFogRect(chapterId, "density_regions", new ChapterFogRulesDefinition.FogRect(region.id(), region.x(), region.z(), region.width(), region.length()));
@@ -966,6 +969,27 @@ public final class UnderstoryContentManager {
                     throw new IllegalStateException("chapter_fog_rulesのdrop率は0〜1です: " + chapterId);
                 }
             }
+        }
+
+        private static boolean hasFogCellCenter(ChapterFogRulesDefinition.FogRect rect, int cellSize) {
+            int half = cellSize / 2;
+            int minCellX = Math.floorDiv(rect.x(), cellSize) - 1;
+            int maxCellX = Math.floorDiv(rect.x() + rect.width() - 1, cellSize) + 1;
+            int minCellZ = Math.floorDiv(rect.z(), cellSize) - 1;
+            int maxCellZ = Math.floorDiv(rect.z() + rect.length() - 1, cellSize) + 1;
+            for (int cellX = minCellX; cellX <= maxCellX; cellX++) {
+                int centerX = cellX * cellSize + half;
+                if (centerX < rect.x() || centerX >= rect.x() + rect.width()) {
+                    continue;
+                }
+                for (int cellZ = minCellZ; cellZ <= maxCellZ; cellZ++) {
+                    int centerZ = cellZ * cellSize + half;
+                    if (centerZ >= rect.z() && centerZ < rect.z() + rect.length()) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         private static void validateFogRect(String chapterId, String field, ChapterFogRulesDefinition.FogRect rect) {

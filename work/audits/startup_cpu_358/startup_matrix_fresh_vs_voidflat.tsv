@@ -1,0 +1,11 @@
+mode	verify	wall	cpu	found
+normal	vs02	20.014	87.3	True
+normal	vs03	24.411	106.67	True
+normal	vs04	19.392	84.05	True
+normal	vs05	22.775	98.23	True
+normal	vs15	19.53	81.29	True
+voidflat	vs02	14.196	57.15	True
+voidflat	vs03	14.679	56.9	True
+voidflat	vs04	12.751	53.04	True
+voidflat	vs05	13.442	54.1	True
+voidflat	vs15	16.348	63.67	True

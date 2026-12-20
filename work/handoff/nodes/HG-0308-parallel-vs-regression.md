@@ -6,10 +6,10 @@
   "status": "completed",
   "canonicality": "operational",
   "truth": "github",
-  "updated": "2026-12-17",
-  "summary": "VS回帰並列化とjava直接起動は完了。startup CPU半減はIssue #358の別設計",
+  "updated": "2026-12-19",
+  "summary": "VS回帰並列化とjava直接起動は完了。startup CPU半減はHG-0337/Issue #421の実装列",
   "priority": 4,
-  "issues": [339, 356, 358],
+  "issues": [339, 356, 358, 421],
   "prs": [357],
   "refs": [
     "scripts/run-vs-regression.sh",
@@ -48,7 +48,7 @@
 - vs28保存停止とvs35 worldgen停止はIssue #356の既存問題で、Linux全件回帰では再現しなかったが間欠発生は残る。
 
 ## 次の行動
-- #339はPR #357のマージで完了。半減や検証server起動CPU削減はIssue #358で設計検討する。
+- #339はPR #357のマージで完了。startup smoke CPU削減の設計はHG-0337、実装はIssue #421へ進む。
 
 ## 要点
 

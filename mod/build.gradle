@@ -1,7 +1,7 @@
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.149'
+    id 'net.neoforged.moddev' version '2.0.150'
     id 'idea'
 }
 
@@ -40,7 +40,8 @@ repositories {
 }
 
 base {
-    archivesName = mod_id
+    // docs/43 §3.6 の公開命名 `understory-{mc_version}-{mod_version}.jar` へ揃える。
+    archivesName = "${mod_id}-${minecraft_version}"
 }
 
 // Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
@@ -130,6 +131,15 @@ neoForge {
     }
 }
 
+sourceSets {
+    test {
+        // 純粋ロジックtestはMinecraft/NeoForgeを起動せず、mainと同じcompile時class定義だけをclasspathへ乗せる。
+        // 実行専用modやDevLaunchは乗せない。server/world/bootstrapへ触れるtestはこの層へ置かない。
+        compileClasspath += sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.compileClasspath
+    }
+}
+
 // Sets up a dependency configuration called 'localRuntime'.
 // This configuration should be used instead of 'runtimeOnly' to declare
 // a dependency that will be present for runtime testing but that is
@@ -141,7 +151,7 @@ configurations {
 dependencies {
     // GeckoLib —— 40-Q25 承認どおり jarJar 同梱。外部必須依存にはしない。
     // implementation を内側に置くことで、開発時のコンパイル依存と本番 jar への同梱を一本化する。
-    jarJar(implementation(group: 'software.bernie.geckolib', name: 'geckolib-neoforge-1.21.1')) {
+    jarJar(implementation('software.bernie.geckolib:geckolib-neoforge-1.21.1')) {
         version {
             // サプライチェーン耐性のため厳密固定——更新は Dependabot の3日冷却付きPRで行う。
             strictly project.geckolib_version
@@ -170,6 +180,9 @@ dependencies {
 
     // Example project dependency using a sister or child project:
     // implementation project(":myproject")
+
+    testImplementation "org.junit.jupiter:junit-jupiter:${junit_jupiter_version}"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher:${junit_platform_version}"
 
     // For more info:
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html
@@ -201,6 +214,20 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
 sourceSets.main.resources.srcDir generateModMetadata
 // To avoid having to run "generateModMetadata" manually, make it run on every project reload
 neoForge.ideSyncTask generateModMetadata
+
+// 公開jarへ権利表記を同梱する。Gradle project rootはmod/なので、repo rootは1つ上。
+// 検証harnessと検証専用contentは開発runtimeのclasses/resourcesへ残し、公開jarからは外す。
+tasks.named('jar') {
+    exclude 'com/understory/verify/**'
+    exclude 'data/understory/understory_content/placements_test/**'
+    exclude 'data/understory/understory_content/chapters_test/**'
+    exclude 'data/understory/understory_content/lore_pages_test/**'
+    from(rootProject.projectDir.parentFile) {
+        include 'LICENSE'
+        include 'LICENSES-AUDIO.md'
+        include 'THIRD_PARTY_NOTICES.md'
+    }
+}
 
 // HG-0107a：build識別子と検証ビルドmarkerを生成する。
 // markerは常にtrue/falseを書き直し、増分buildへ古いtrueが残らないようにする。
@@ -316,13 +343,22 @@ publishing {
     }
     repositories {
         maven {
-            url "file://${project.projectDir}/repo"
+            url = "file://${project.projectDir}/repo"
         }
     }
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    // 2秒未満の層なのでcache/up-to-dateで黙ってskipせず、buildのたびに実際に回す。
+    outputs.upToDateWhen { false }
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+    }
 }
 
 // IDEA no longer automatically downloads sources/javadoc jars for dependencies, so we need to explicitly enable the behavior.

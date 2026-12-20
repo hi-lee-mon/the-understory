@@ -23,7 +23,7 @@
 
 - レビューは**最後に必ず `work/scrum/review_checklist.md` を通し**、全項目の確認を報告に含める
 - **画面系PRではUI/UX担当ロールをレビュー内で明示する**（2026-12-16・HG-0109c）：実装レビュー報告に「UI/UX担当としてU1〜U8を確認」と明記する。画面を含まないPRでは不要
-- 新しい指摘の型が見つかったら**チェックリストに項目を追記**する（誰でも追記してよい——追記は即時、判断が要るものは改善メモへ）
+- 新しい指摘の型が見つかったら**チェックリストに項目を追記**する（誰でも追記してよい——追記は即時、判断が要るものは改善メモへ）。新規IDは必ずcheckbox本文へ入れ、更新記録は同じIDの履歴として追記する
 - 繰り返し指摘が入るパターンは必ずチェックリスト項目化する
 
 ## merge readinessとレビュー証跡（2026-12-16・HG-0306）
@@ -31,12 +31,22 @@
 - マージ前に `python3 scripts/pr_merge_readiness.py <PR番号>` を実行し、build checkの成功とレビュー証跡を確認する。GitHubの緑表示を目視で信用しない
 - `Devin Review: SUCCESS` でも、descriptionが `Full review skipped` / `trial expired` / `no credits remaining` のものは**実施済みレビューに数えない**
 - 独立レビュー子セッションを起動できない場合は、PR本文へ `独立レビュー記録` を書く。最低限、checklist自己レビュー範囲、`review_context.py` の適用結果、検証範囲、残リスクを残す
+- standard変更PRでは、`.github/workflows/pr-review-evidence.yml` がPR本文の証跡を確認する。markerだけ・HTMLコメントだけの空証跡はFAILなので、実際に確認した内容を書く
 - docs/work/handoffだけのfast-only変更では独立レビューを必須にしない。ただしfast gateとmerge readiness確認は省略しない
 - mainのbranch protection設定はGitHub所有者作業なので、設定完了まではmerge readinessのFAILをmergeしない停止線として運用する
 
 ## レビュー文脈の抽出
 
 レビュー開始時に `python3 scripts/review_context.py --git-base <base>` を実行し、変更pathから該当するchecklist IDを出す。全項目を毎回読むのでなく、core項目＋抽出された領域を確認し、最後のガードとして `review_checklist.md` 本体を通す。抽出漏れに気づいたらpathルールを直す。
+
+## 純粋ロジック単体テスト（2026-12-19・Issue #340）
+
+- server/world/registry bootstrap/event busへ触れず、NBT・record・判定・変換だけで検証できる純粋ロジックを新規実装・修正するときは `mod/src/test` のJUnit testを伴わせる
+- 最初に固定するのは保存schema migration・unknown field保全・配置圧縮のような、欠陥がrestart後の正典破壊へ繋がる領域。実機検証を置き換えず、欠陥発見を実機より前へ移す
+- `mod/src/test` では `net.minecraft.server`・`net.minecraft.client`・`com.understory.verify`・`NeoForge.EVENT_BUS`・GameTest・bootstrap前提APIを使わない。境界は `python3 scripts/check_pure_unit_tests.py check` がfast gateで確認する
+- `./gradlew test`（通常は `scripts/gradle-run.sh test`）はserverを起動しない。CIではstandard gate内のGradle build経由で実行する。fast gateはserver実行中のGradle競合を避けるため静的checkのみへ留める。個別testには `mod/src/test/resources/junit-platform.properties` の5秒timeoutを付け、この層が分単位の検証へ戻らないようにする
+- ModDevGradleの `unitTest.enable()` はFML/NeoForge bootstrap経由なので、この層では使わない。registryやgame bootstrapが必要な検証が出たら、純粋ロジック層へ混ぜず別sourceSet/taskとして設計する
+- worldgen・実体挙動・複数tickの時間進行が必要な検証は無理に単体test化せず、従来どおりVS回帰へ残す
 
 ## 分割Issueの三問継承
 

@@ -1331,6 +1331,24 @@ def validate_chapter_fog_rules(content_root: Path, chapters, reefs, registered_i
             and inner["z"] + inner["length"] <= outer["z"] + outer["length"]
         )
 
+    def has_cell_center(rect, cell_size: int) -> bool:
+        # cell中心は cell * size + size / 2。矩形が薄い場合、角のcell範囲だけを見ても
+        # 実際には1件も中心を含まないことがある。負座標では//がfloorになる。
+        min_cell_x = rect["x"] // cell_size - 1
+        max_cell_x = (rect["x"] + rect["width"] - 1) // cell_size + 1
+        min_cell_z = rect["z"] // cell_size - 1
+        max_cell_z = (rect["z"] + rect["length"] - 1) // cell_size + 1
+        half = cell_size // 2
+        for cell_x in range(min_cell_x, max_cell_x + 1):
+            center_x = cell_x * cell_size + half
+            if not rect["x"] <= center_x < rect["x"] + rect["width"]:
+                continue
+            for cell_z in range(min_cell_z, max_cell_z + 1):
+                center_z = cell_z * cell_size + half
+                if rect["z"] <= center_z < rect["z"] + rect["length"]:
+                    return True
+        return False
+
     for chapter_id, rule in sorted(chapter_rules.items()):
         label = f"chapter_fog_rules/chapters/{chapter_id}"
         if chapter_id not in chapter_ids:
@@ -1343,7 +1361,8 @@ def validate_chapter_fog_rules(content_root: Path, chapters, reefs, registered_i
         reef_id = rule.get("reef")
         if not valid_resource(reef_id) or reef_id not in reefs:
             errors.append(f"{label}: reefを解決できません: {reef_id}")
-        if rule.get("cell_size", 16) != 16:
+        cell_size = rule.get("cell_size", 16)
+        if cell_size != 16:
             errors.append(f"{label}: cell_sizeは16が必要です")
         sync_radius = rule.get("sync_radius_cells", 5)
         if not isinstance(sync_radius, int) or sync_radius < 1 or sync_radius > 7:
@@ -1363,6 +1382,8 @@ def validate_chapter_fog_rules(content_root: Path, chapters, reefs, registered_i
                     continue
                 if active_ok and not inside(active, row):
                     errors.append(f"{row_label}: active_region外へ出ています")
+                if field == "initial_clear_regions" and active_ok and isinstance(cell_size, int) and cell_size > 0 and not has_cell_center(row, cell_size):
+                    errors.append(f"{row_label}: cell中心が1件も入らず初期clearが空です")
                 if field == "density_regions" and row.get("density") not in {1, 2, 3}:
                     errors.append(f"{row_label}: densityは1〜3が必要です")
                 if field == "spawn_zones" and row.get("max_groups", 1) != 1:
@@ -1736,6 +1757,14 @@ def selftest(content_root: Path, schema_root: Path) -> int:
         root, schema = copy_inputs(content_root, schema_root, tmp_path / "testchapter-production-adapter")
         mutate_json(root / "chapters_test/chapter03_unheld_square.json", lambda d: d.__setitem__("boss", dict(d["boss"], adapter="moon_wolf_chapter01")))
         results.append(expect_failure("test章のproduction adapter使用", root, schema, "test scope entryが必要です"))
+
+        root, schema = copy_inputs(content_root, schema_root, tmp_path / "fog-initial-clear-empty")
+        def empty_initial_clear(d):
+            row = d["chapters"]["chapter02_unread_harbor"]["initial_clear_regions"][0]
+            row["z"] = -101
+            row["length"] = 11
+        mutate_json(root / "chapter_fog_rules.json", empty_initial_clear)
+        results.append(expect_failure("霧初期clearのcell中心0件", root, schema, "初期clearが空"))
 
 
     passed = sum(1 for result in results if result)

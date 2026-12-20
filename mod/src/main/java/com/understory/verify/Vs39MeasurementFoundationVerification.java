@@ -13,18 +13,24 @@ import com.understory.measurement.MeasurementSessionFile;
 import com.understory.network.MeasurementClientEventPayload;
 import com.understory.network.MeasurementClientHelloPayload;
 import com.understory.network.MeasurementControlPayload;
+import com.understory.network.MeasurementSyncMarkerPayload;
 import com.understory.world.ZoneResolver;
 import com.understory.world.SharedWorldStateData;
 import com.understory.foreign.ForeignWorldData;
 import com.understory.discard.DiscardSiteService;
 import com.understory.worldgen.UnderstoryLevelStems;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.Connection;
+import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.registration.ChannelAttributes;
+import net.neoforged.neoforge.network.registration.NetworkChannel;
+import net.neoforged.neoforge.network.registration.NetworkPayloadSetup;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -71,12 +77,16 @@ public final class Vs39MeasurementFoundationVerification {
                     MeasurementClientEventPayload.EchoKind.FPS_SAMPLE, 0L, 0L, 60, false, ""));
             check.expect(service.outputDirectory() == null,
                     "measurement inactive時はclient echo payloadがno-opで出力先を作らない");
+            check.expect(measurementPayloadsRegistered() == com.understory.MeasurementRuntime.measurementCollectionAvailable(),
+                    "measurement payload登録有無はplaytest build境界と一致する");
             echoPlayer.discard();
             check.finish("vs39");
             return;
         }
         check.expect(server.getCommands().getDispatcher().getRoot().getChild("understory_measure") != null,
                 "operator command exists only in active playtest build");
+        check.expect(measurementPayloadsRegistered() && com.understory.MeasurementRuntime.measurementCollectionAvailable(),
+                "measurement payloadはplaytest buildでnetwork登録される");
 
         check.expect("village".equals(ZoneResolver.resolve(server, UnderstoryLevelStems.THE_UNDERSTORY_LEVEL, new BlockPos(-80, 65, 0), null)),
                 "zone resolver village region");
@@ -466,6 +476,26 @@ public final class Vs39MeasurementFoundationVerification {
             shared.assignDiscardSite(PLAYER_A, priorOwn);
         }
         check.finish("vs39");
+    }
+
+    private static boolean measurementPayloadsRegistered() {
+        Connection connection = VerificationPlayers.CapturingPackets.memoryConnection();
+        try {
+            NetworkRegistry.configureMockConnection(connection);
+            NetworkPayloadSetup setup = ChannelAttributes.getPayloadSetup(connection);
+            return setup != null
+                    && measurementPayloadChannel(setup, MeasurementControlPayload.TYPE.id())
+                    && measurementPayloadChannel(setup, MeasurementSyncMarkerPayload.TYPE.id())
+                    && measurementPayloadChannel(setup, MeasurementClientHelloPayload.TYPE.id())
+                    && measurementPayloadChannel(setup, MeasurementClientEventPayload.TYPE.id());
+        } finally {
+            connection.channel().close();
+        }
+    }
+
+    private static boolean measurementPayloadChannel(NetworkPayloadSetup setup, net.minecraft.resources.ResourceLocation id) {
+        NetworkChannel channel = setup.getChannel(ConnectionProtocol.PLAY, id);
+        return channel != null && "2".equals(channel.chosenVersion());
     }
 
     private static boolean attachmentCopyOnDeath(net.neoforged.neoforge.attachment.AttachmentType<?> type) {

@@ -47,6 +47,12 @@ if ! [[ "$workers" =~ ^[0-9]+$ ]] || [ "$workers" -lt 1 ]; then
   exit 2
 fi
 
+restart_timeout_seconds="${UNDERSTORY_RESTART_TIMEOUT_SECONDS:-300}"
+if ! [[ "$restart_timeout_seconds" =~ ^[0-9]+$ ]] || [ "$restart_timeout_seconds" -lt 10 ]; then
+  echo "UNDERSTORY_RESTART_TIMEOUT_SECONDS は10以上の整数で指定する（got: $restart_timeout_seconds）" >&2
+  exit 2
+fi
+
 root="$PWD/mod/run-restart-regression"
 mkdir -p "$root"
 
@@ -73,6 +79,52 @@ kill_disposable_server() {
   understory_kill_by_cwd "$run_dir" "$signal" "$runner_pid"
 }
 
+capture_shutdown_hang_diagnostics() {
+  local verify="$1"
+  local phase="$2"
+  local run_dir="$3"
+  local log="$4"
+  local runner_pid="$5"
+  local diagnostic_log="${log%.log}.hang-diagnostic.txt"
+  local pids
+  pids="$(understory_pids_with_cwd "$run_dir" | tr '\n' ' ')"
+  {
+    echo "verify=$verify phase=$phase"
+    echo "captured_at=$(date -Is)"
+    echo "run_dir=$run_dir"
+    echo "runner_pid=$runner_pid"
+    echo "cwd_pids=$pids"
+    echo
+    echo "== process table =="
+    if [ -n "$pids" ]; then
+      ps -o pid,ppid,stat,etime,pcpu,pmem,comm,args -p ${pids% } 2>&1 || true
+    else
+      echo "cwd一致processなし"
+    fi
+    echo
+    echo "== thread dumps =="
+    local dump_done=false
+    for pid in $pids; do
+      echo "--- pid $pid: jcmd Thread.print ---"
+      if timeout 15s jcmd "$pid" Thread.print 2>&1; then
+        dump_done=true
+      else
+        echo "jcmd failed; trying jstack"
+        timeout 15s jstack -l -e "$pid" 2>&1 && dump_done=true || true
+      fi
+      echo
+    done
+    if [ "$dump_done" = false ] && [ -n "$runner_pid" ] && kill -0 "$runner_pid" 2>/dev/null; then
+      echo "--- fallback runner pid $runner_pid: jcmd Thread.print ---"
+      timeout 15s jcmd "$runner_pid" Thread.print 2>&1 || timeout 15s jstack -l -e "$runner_pid" 2>&1 || true
+    fi
+    echo
+    echo "== server log tail =="
+    tail -160 "$log" 2>&1 || true
+  } >"$diagnostic_log" 2>&1
+  echo "$verify/$phase: hang診断を保存: $diagnostic_log" >&2
+}
+
 run_once() {
   local verify="$1"
   local phase="$2"
@@ -94,11 +146,12 @@ run_once() {
     fi
   ) >"$log" 2>&1 &
   local runner_pid=$!
-  local deadline=$((SECONDS + 300))
+  local deadline=$((SECONDS + restart_timeout_seconds))
   local timed_out=false
   while kill -0 "$runner_pid" 2>/dev/null; do
     if [ "$SECONDS" -ge "$deadline" ]; then
       timed_out=true
+      capture_shutdown_hang_diagnostics "$verify" "$phase" "$run_dir" "$log" "$runner_pid"
       kill_disposable_server "$run_dir" "$runner_pid" TERM
       sleep 1
       kill_disposable_server "$run_dir" "$runner_pid" KILL
@@ -133,7 +186,7 @@ run_once() {
   echo "$verify/$phase: $result / exit=$run_status / $save_line" | tee -a "$root/$verify.result"
 
   if [ "$timed_out" = true ]; then
-    echo "$verify/$phase: 300秒以内に自然終了しなかった（$log）" >&2
+    echo "$verify/$phase: ${restart_timeout_seconds}秒以内に自然終了しなかった（$log）" >&2
     return 1
   fi
   if [ "$run_status" -ne 0 ]; then

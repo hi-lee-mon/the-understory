@@ -42,9 +42,11 @@
 
 1. Dependabot の PR または手動で依存を更新する。
 2. 通常更新は公開から3日以上経った版だけ採用する。脆弱性修正は被害の大きさを見て冷却期間より安全側を優先する。
-3. 変更内容と互換性を確認し、`scripts/update-verification-metadata.sh` を実行する。
+3. 変更内容と互換性を確認し、`scripts/update-verification-metadata.sh` を実行する。このscriptはlocal cache済みartifactの見落としを防ぐため、毎回新規な一時 `GRADLE_USER_HOME` で依存解決する。
 4. `scripts/gradle-run.sh build`・`VERIFY=vs15 scripts/gradle-run.sh runServer`・`scripts/security-audit.py` を通す。
-5. `mod/gradle/verification-metadata.xml` の差分が、今回更新した依存と必要な推移的依存だけに収まっているか確認する。
+5. `mod/gradle/verification-metadata.xml` の差分が、今回更新した依存と必要な推移的依存だけに収まっているか確認する。Gradleの生成順が変わっただけの並べ替えと、component/artifactの追加・削除・hash変更は分けて読む。
+
+Dependabot PRでdependency verification不足とconfiguration cache serialization errorが同時に出た場合、serialization errorだけで新Gradle不適合と断定しない。破棄できるworktreeで `--dependency-verification=off` の互換性実験をしてよいが、採用PRではoffを使わず、metadata更新後の通常buildで確認する。wrapper更新PRでは、Dependabot差分のjar/scriptと公式Gradleが生成した同名ファイルのSHA-256一致を確認すると、binary差分を読まずに provenance を追いやすい。`distributionSha256Sum` は Dependabot が更新できるため、Gradle本体のdownload integrityもpropertiesへ固定する。
 
 Maven Central からの取得が一時的に rate limit されることがある。不明なミラーは依存差し替えの入口になるため追加しない。プラグイン解決では、既にビルド基盤として信頼している NeoForged 公式リポジトリを plugin portal の手前に置きつつ、`com.google.code.gson:gson` だけに content filter で限定して Central 経由の一時的な rate limit を回避する。それ以外の第三者ミラーは利用する場合に正規性と運用を別途決める。
 
@@ -55,11 +57,16 @@ Maven Central からの取得が一時的に rate limit されることがある
 - 秘密情報はリポジトリへ入れない。GitHub Actions の権限は必要最小限に保つ。
 - Gradle wrapper は CI の wrapper validation で検証する。手動で wrapper jar が差し替わった PR は通常依存更新より慎重に見る。
 - 上流推移的依存の既知脆弱性は、NeoForge/Minecraft の修正版が出たら優先して追従する。MOD 側で無理に強制版へ上げない。
+- 公開jarの命名・mod metadata・`LICENSE`/`LICENSES-AUDIO.md`/`THIRD_PARTY_NOTICES.md` 同梱は `scripts/check_release_package.py` で検査する。standard gateではbuild済みjarを開き、font OFLとjarJar同梱GeckoLib licenseまで確認する。
+- 公開前の配布証跡は `scripts/create_release_evidence.py` が `mod/build/release-evidence/` へ生成する。正本はjarと `SHA256SUMS.txt` のchecksum証跡であり、`scripts/check_release_evidence.py` が元jar・evidence jar・checksum・署名statusの一致を検査する。署名は公開tagのGitHub Actions OIDCを使うcosign keylessで行い、長期秘密鍵をrepoへ置かない。署名形式はSigstore公式推奨の `--bundle` による `.sigstore.json` とし、sig/crtへ分けない。`.github/workflows/release-evidence.yml` はtagと版数の一致、built jar smoke、`UNDERSTORY_RELEASE_SIGN=1`・`UNDERSTORY_RELEASE_REQUIRE_SIGNED=1`でのrelease evidence生成、signed status確認、`cosign verify-blob`によるissuer/workflow identity付き署名検証、artifact保存まで行う。ローカルではcosignがなくても公開前確認を止めないが、それはunsignedの予備確認であり、公開物の正本にはしない。未署名であることは `SIGNATURE_STATUS.txt` と `release-evidence.md` へ明示する。
+- 公開jarから `com/understory/verify/**` と `placements_test`/`chapters_test`/`lore_pages_test` を除外する。除外は `scripts/check_release_package.py verify-built-jar` が検査し、standard gateの `scripts/check-production-jar-startup.sh` がdev classes/resourcesをclasspathから外してbuilt jarだけをmod folderへ使い、`understory.debugCommands=true` とVERIFY propertyを付けてもtest contentが有効化されず起動できることを確認する。
+- measurement実装classは現行アルファ期の公開jarへ残す正式判断とする。残す理由は、production gameplay hookが広く入り、`PlayerMeasurementState` が保存互換へ関わるため、完全な物理除去はhook抽象化と保存migrationの別Issueにする。公開buildでは収集・出力・client echo・measurement payload登録を行わず、playtest buildだけがmeasurement listener（content reloadを含む）/network/client経路を登録する。`scripts/check_measurement_release_gate.py` がmarkerと登録guardを検査し、公開アルファ前のG-3で残存リスクを再確認する。
 
 ## 4. 残存リスクと今後
 
 - Netty・Log4j・lz4 等の上流依存は、MOD 単独で安全な修正版へ統一できない。上流更新待ちの間は公開サーバー運用側で、不要な外部公開・無制限アクセスを避ける。
 - `DiscardSiteService` がローカル playerdata を読む際に `NbtAccounter.unlimitedHeap()` を使っている。これは信頼できるサーバーローカルデータ前提で受容するが、将来プレイヤー入力由来の NBT を読む経路が増えた場合は上限付きへ変更する。
-- Dependabot は Gradle wrapper 自体の更新を十分に扱えない可能性がある。wrapper/Gradle の更新は定期確認し、CI wrapper validation と併せて扱う。
-- 現時点では実クライアント配布物の署名・公開手順が未整備。公開フェーズでは配布チャネル、再現性、署名、脆弱性報告窓口を決める。
+- Gradle wrapper/Gradle の更新は定期確認し、CI wrapper validation と併せて扱う。Issue #419ではGradle 9.9.4へ更新し、Dependabot差分と公式生成物のSHA-256一致を確認する運用へ寄せた。
+- release evidence生成・checksum検証・tag CIでのcosign keyless署名は整備済み。checksumだけの公開はR-63で監視する。長期秘密鍵やtokenをrepoへ入れない。公開手順dry-runは `scripts/create_publication_dry_run.py` が `mod/build/publication-dry-run/RP-DRAFT.md` へ生成し、透明ログを含むbundle検証手順と3系統同一バイナリ照合を公開実施票draftへ組込む。残件は、実際のtag pushでworkflowがSigstore OIDC署名とartifact保存まで通ることの初回確認と、初回公開操作での実施である。
+- 脆弱性報告窓口はrepo rootの `SECURITY.md` が正本である。公開Issue・PR・コメントへ詳細を書かせない導線、Private Vulnerability Reporting、過渡期の低暴露連絡Issue、対象範囲、報告情報、個人情報除去、SLAを約束しない対応方針を定める。`scripts/check_security_policy.py` がSECURITY.mdと本書の接続を検査する。脆弱性報告窓口についての残件はGitHub側private vulnerability reportingの有効化だけであり、リポジトリ所有者がSettingsから行う。
 - GitHub 側の dependency alerts・Dependabot security updates・private vulnerability reporting は API 権限不足で有効化できなかった。リポジトリ所有者が GitHub の Settings > Advanced Security から有効化する。

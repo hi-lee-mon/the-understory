@@ -5,7 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "TrueTypeGlyphProviderMixin",
-    "SubtitleOverlayMixin"
+    "SubtitleOverlayMixin",
+    "BundleItemMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -36,7 +36,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -47,7 +46,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -72,8 +70,6 @@ public final class Vs57Chapter2EndingVerification {
     private static final AABB SHIP_COUNT_BOX = new AABB(492, 58, -286, 592, 112, -192);
     private static final int RESTART_BLACKOUT_TICKS = 10_000;
     private static final AABB HARBOR_MOB_BOX = new AABB(330, 45, -310, 610, 135, -60);
-    private static Run pendingRestartRun;
-    private static int pendingRestartTicks;
 
     private Vs57Chapter2EndingVerification() {
     }
@@ -83,29 +79,16 @@ public final class Vs57Chapter2EndingVerification {
             return;
         }
         MinecraftServer server = event.getServer();
-        server.tell(new TickTask(server.getTickCount() + 1, () -> {
+        VerificationServerContinuation.run(server, () -> {
             Run run = new Run(server);
             String phase = System.getProperty("understory.restartRegressionPhase", "");
             if ("restart".equals(phase)) {
                 run.preloadRestartChunks();
-                pendingRestartRun = run;
-                pendingRestartTicks = 40;
+                VerificationTickScheduler.schedule(server, 40, run::run);
                 return;
             }
             run.run();
-        }));
-    }
-
-    public static void onServerTick(ServerTickEvent.Post event) {
-        Run run = pendingRestartRun;
-        if (run == null || event.getServer() != run.server) {
-            return;
-        }
-        if (--pendingRestartTicks > 0) {
-            return;
-        }
-        pendingRestartRun = null;
-        run.run();
+        });
     }
 
     private static final class Run {
@@ -258,11 +241,15 @@ public final class Vs57Chapter2EndingVerification {
                     ResourceLocation.fromNamespaceAndPath("understory", "drift_beach"));
             check.expect(drift != null && drift.anchor("village_letter_office_plot") != null,
                     "村へletter_officeの固定anchorがある");
-            check.expect(com.understory.measurement.MeasurementContent.trigger("M-02-11").isPresent()
-                            && com.understory.measurement.MeasurementContent.trigger("M-02-12").isPresent()
-                            && com.understory.measurement.MeasurementContent.trigger("M-02-13").isPresent()
-                            && com.understory.measurement.MeasurementContent.trigger("M-02-14").isPresent(),
-                    "選択・救出・開放・epilogueのmeasurement triggerが登録される");
+            boolean endingTrigger11 = com.understory.measurement.MeasurementContent.trigger("M-02-11").isPresent();
+            boolean endingTrigger12 = com.understory.measurement.MeasurementContent.trigger("M-02-12").isPresent();
+            boolean endingTrigger13 = com.understory.measurement.MeasurementContent.trigger("M-02-13").isPresent();
+            boolean endingTrigger14 = com.understory.measurement.MeasurementContent.trigger("M-02-14").isPresent();
+            VerificationChecker.expectMeasurementCatalogState(check,
+                    endingTrigger11 && endingTrigger12 && endingTrigger13 && endingTrigger14,
+                    endingTrigger11 || endingTrigger12 || endingTrigger13 || endingTrigger14,
+                    "選択・救出・開放・epilogueのmeasurement triggerが登録される",
+                    "measurement登録境界外では選択・救出・開放・epilogue trigger catalogを読み込まない");
         }
 
         private void verifyNomi03(ServerPlayer player, VerificationPlayers.CapturingPackets packets) {
