@@ -26,7 +26,7 @@
 - `python3 scripts/check_review_checklist_sync.py` PASS
 - `python3 scripts/check_review_checklist_sync.py selftest` PASS
 - fast gate PASS（`/tmp/gate_fast_process_context.log`）
-- standard gateは最終状態で実施し、結果をPR本文へ記録する
+- standard gate PASS（`/tmp/gate_standard_process_context.log`）
 
 ## 残リスク
 
