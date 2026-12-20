@@ -215,6 +215,9 @@ run_fast() {
   run_check "release tag selftest" python3 scripts/check_release_tag.py selftest
   run_check "security policy" python3 scripts/check_security_policy.py check
   run_check "security policy selftest" python3 scripts/check_security_policy.py selftest
+  run_check "publication dry-run create selftest" python3 scripts/create_publication_dry_run.py selftest
+  run_check "publication dry-run" python3 scripts/check_publication_dry_run.py check
+  run_check "publication dry-run selftest" python3 scripts/check_publication_dry_run.py selftest
   run_check "measurement foreign scan" python3 scripts/check_measurement_foreign_scan.py check
   run_check "measurement foreign scan selftest" python3 scripts/check_measurement_foreign_scan.py selftest
   run_check "foreign hotpath scan" python3 scripts/check_foreign_hotpath_scan.py check
