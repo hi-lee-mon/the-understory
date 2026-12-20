@@ -22,7 +22,6 @@
 - [HG-0006](work/handoff/nodes/HG-0006-phase-boundary-risk-review.md) Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する
 
 ## 現在の作業
-- [HG-0380](work/handoff/nodes/HG-0380-release-evidence-workflow-run.md) release evidenceへGitHub Actions run情報を記録する（Issue #527、PR #528）
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
 - [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる（Issue #409/#511/#513）
 - [HG-0339](work/handoff/nodes/HG-0339-s207-xhigh-design-todo.md) S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した（Issue #137/#173/#174/#175/#430、PR #431）
@@ -43,6 +42,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0380](work/handoff/nodes/HG-0380-release-evidence-workflow-run.md) release evidenceへGitHub Actions run情報を記録する（Issue #527、PR #528）
 - [HG-0379](work/handoff/nodes/HG-0379-release-evidence-gate-record.md) release evidenceへtag CI公開gateの検証コマンドを記録する（Issue #524、PR #525）
 - [HG-0378](work/handoff/nodes/HG-0378-release-evidence-public-gates.md) tag署名workflowでmeasurement公開gateとOSV direct依存監査を署名前に確認する（Issue #521、PR #522）
 - [HG-0377](work/handoff/nodes/HG-0377-release-evidence-repro-gate.md) tag署名用release evidence workflowで署名前にjar byte再現性を確認する（Issue #519、PR #520）
@@ -52,7 +52,6 @@
 - [HG-0373](work/handoff/nodes/HG-0373-static-asset-integrity.md) 生成対象外assetをstatic manifestへ分類し、全asset coverageとblockstates/model/font参照をfast gateで確認する（Issue #511、PR #512）
 - [HG-0372](work/handoff/nodes/HG-0372-foreign-terrain-split.md) ForeignChunkServiceから地形生成・worldgen捕捉・地表scanをForeignSiteTerrainServiceへ分離し、公開APIとgameplay意味を保つ（Issue #508、PR #510）
 - [HG-0371](work/handoff/nodes/HG-0371-improvement-memo-inventory.md) 改善メモ未対応4件を対応済/方針決定へ仕分け、公開jar分離の完了・音声/shader/巨大serviceの所有者を固定する（Issue #507、PR #509）
-- [HG-0370](work/handoff/nodes/HG-0370-moonlit-floor-inscription.md) 祠の床刻印だけを立て看板から床面へ寝かせた永続TextDisplay系entityへ移し、旧生成看板は台帳位置だけ移行除去する（Issue #505、PR #506）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
