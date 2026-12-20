@@ -42,6 +42,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0365](work/handoff/nodes/HG-0365-xhigh-queue-bootstrap.md) x-high queueをpath 1つで渡せる起動文書へ強化し、先頭INCOMPLETEを1件だけ選ばせる運用をlintで固定した（Issue #495）
 - [HG-0364](work/handoff/nodes/HG-0364-xhigh-queue.md) 14件のx-high設計TODOをローカルx-highへ順に渡すため、推奨順・lane・コピー用prompt・queue lintを整備した（Issue #493、PR #494）
 - [HG-0363](work/handoff/nodes/HG-0363-review-evidence-event-payload.md) pr-review-evidence workflowがPR本文をenvへ置かず、GitHub event payloadから読むようにした（Issue #491、PR #492）
 - [HG-0362](work/handoff/nodes/HG-0362-pr-review-evidence.md) standard変更PRで独立/実装レビュー記録またはユーザー承認豁免をCIが確認し、空のmarkerでは通さないようにした（Issue #489、PR #490）
@@ -51,7 +52,6 @@
 - [HG-0358](work/handoff/nodes/HG-0358-publication-dry-run.md) 公開操作をせずにGitHub Releases/Modrinth/CurseForgeの公開実施票draftを生成する（Issue #481、PR #482）
 - [HG-0357](work/handoff/nodes/HG-0357-security-policy.md) SECURITY.mdで脆弱性報告の非公開導線とdocs/76接続lintを整備する（Issue #478、PR #479）
 - [HG-0356](work/handoff/nodes/HG-0356-measurement-removal-xhigh-todo.md) Issue #474のmeasurement物理除去設計をx-highへ渡す自己完結TODOを整備する（Issue #474/#475、PR #476）
-- [HG-0355](work/handoff/nodes/HG-0355-txlf-lore-xhigh-todo.md) Issue #179のTX-LF系実文着地をx-highへ渡す自己完結TODOを整備する（Issue #179/#471、PR #472）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
