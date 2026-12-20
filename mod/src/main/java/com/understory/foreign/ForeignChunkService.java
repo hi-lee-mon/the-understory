@@ -206,7 +206,7 @@ public final class ForeignChunkService {
 
     /** 検証・後方互換用に、fallbackを許可した共有サイト保証を行う。 */
     public static void ensureSharedSites(MinecraftServer server) {
-        ForeignSiteTerrainService.ensureSharedSites(server, true);
+        ForeignSiteTerrainService.ensureSharedSites(server);
     }
 
     /** 共有ワールド生成分と、必要なら異物fallbackを用意する。 */
