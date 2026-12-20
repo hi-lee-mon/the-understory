@@ -5,7 +5,7 @@
 ## レビュー1回目（自己完結性）
 
 - 指摘: `gh issue view 238 --comments` と書いていたが、#238はIssueではなくPRなので再開手順として誤りだった。
-- 対応: `gh pr view 238 --comments` へ修正した。
+- 対応: `gh pr view 238 --comments` へ修正した。同型再発防止としてreview checklist D251へ登録する。
 - 確認: TODO内repo参照欠落0件、HG-0106/HG-0205のhandoff path存在、`python3 scripts/check_xhigh_design_todos.py check` PASS、同selftest PASS、`python3 scripts/check_content_definitions.py check` PASS、`python3 scripts/check_save_schema.py check` PASS。
 
 ## レビュー2回目（正典と実装の分離）
