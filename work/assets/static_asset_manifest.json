@@ -1,0 +1,258 @@
+{
+  "schema_version": 1,
+  "asset_root": "mod/src/main/resources/assets",
+  "generated_manifest": "work/assets/generated_asset_manifest.json",
+  "entries": [
+    {
+      "id": "minecraft-font-overrides",
+      "classification": "project-authored",
+      "kind": "resource-json",
+      "license": "project-original-authored",
+      "provenance": "hand-authored-project-resource-definition",
+      "author": "the-understory-project",
+      "rights_note": "vanilla font定義を差し替えるためのproject-authoredなoverride JSON。vanilla assetそのものは同梱しない。",
+      "files": [
+        "minecraft/font/default.json",
+        "minecraft/font/uniform.json"
+      ]
+    },
+    {
+      "id": "geckolib-entity-animations",
+      "classification": "project-authored",
+      "kind": "resource-json",
+      "license": "project-original-authored",
+      "provenance": "hand-authored-project-resource-definition",
+      "author": "the-understory-project",
+      "rights_note": "GeckoLib entityアニメーションを定義するproject-authoredなJSON。外部素材は使わない。",
+      "files": [
+        "understory/animations/entity/molder_mass.animation.json",
+        "understory/animations/entity/moon_wolf.animation.json",
+        "understory/animations/entity/nomi.animation.json",
+        "understory/animations/entity/waiting_beast.animation.json"
+      ]
+    },
+    {
+      "id": "blockstates",
+      "classification": "project-authored",
+      "kind": "resource-json",
+      "license": "project-original-authored",
+      "provenance": "hand-authored-project-resource-definition",
+      "author": "the-understory-project",
+      "rights_note": "blockstate対応を定義するproject-authoredなJSON。外部素材は使わない。",
+      "files": [
+        "understory/blockstates/discard_site_core.json",
+        "understory/blockstates/eve_fruit_crop.json",
+        "understory/blockstates/firefly_glow.json",
+        "understory/blockstates/full_moon_crop.json",
+        "understory/blockstates/l1_trash_bin.json",
+        "understory/blockstates/l2_trash_bin.json",
+        "understory/blockstates/letter_leaf.json",
+        "understory/blockstates/molder_remains.json",
+        "understory/blockstates/molder_root.json",
+        "understory/blockstates/moonlight_streak.json",
+        "understory/blockstates/naming_stand.json",
+        "understory/blockstates/return_mouth.json",
+        "understory/blockstates/salvage_forge.json",
+        "understory/blockstates/sealed_mail_cargo.json",
+        "understory/blockstates/stranded_items.json",
+        "understory/blockstates/unripe_moon_fruit.json",
+        "understory/blockstates/village_common_bin.json"
+      ]
+    },
+    {
+      "id": "block-models",
+      "classification": "project-authored",
+      "kind": "resource-json",
+      "license": "project-original-authored",
+      "provenance": "hand-authored-project-resource-definition",
+      "author": "the-understory-project",
+      "rights_note": "block modelを定義するproject-authoredなJSON。vanilla textureへの参照は参照のみで同梱しない。",
+      "files": [
+        "understory/models/block/discard_site_core.json",
+        "understory/models/block/eve_fruit_crop.json",
+        "understory/models/block/firefly_glow.json",
+        "understory/models/block/full_moon_crop.json",
+        "understory/models/block/l1_trash_bin.json",
+        "understory/models/block/l2_trash_bin.json",
+        "understory/models/block/letter_leaf.json",
+        "understory/models/block/molder_remains.json",
+        "understory/models/block/moonlight_streak_0.json",
+        "understory/models/block/moonlight_streak_1.json",
+        "understory/models/block/moonlight_streak_2.json",
+        "understory/models/block/naming_stand.json",
+        "understory/models/block/passage_upper.json",
+        "understory/models/block/salvage_forge.json",
+        "understory/models/block/sealed_mail_cargo.json",
+        "understory/models/block/stranded_items.json",
+        "understory/models/block/unripe_moon_fruit.json"
+      ]
+    },
+    {
+      "id": "item-models",
+      "classification": "project-authored",
+      "kind": "resource-json",
+      "license": "project-original-authored",
+      "provenance": "hand-authored-project-resource-definition",
+      "author": "the-understory-project",
+      "rights_note": "item modelを定義するproject-authoredなJSON。vanilla textureへの参照は参照のみで同梱しない。",
+      "files": [
+        "understory/models/item/blank_final_page.json",
+        "understory/models/item/blank_name_tag.json",
+        "understory/models/item/closed_mouth.json",
+        "understory/models/item/delivered_letter.json",
+        "understory/models/item/discard_site_core.json",
+        "understory/models/item/driftwood_club.json",
+        "understory/models/item/eve_fruit.json",
+        "understory/models/item/eve_fruit_seed.json",
+        "understory/models/item/full_moon_crystal.json",
+        "understory/models/item/full_moon_fruit.json",
+        "understory/models/item/invitation_card.json",
+        "understory/models/item/l1_trash_bin.json",
+        "understory/models/item/l2_trash_bin.json",
+        "understory/models/item/letter_bundle.json",
+        "understory/models/item/lighthouse_keeper_keepsake.json",
+        "understory/models/item/mold_blade_shard.json",
+        "understory/models/item/molder_gear.json",
+        "understory/models/item/molder_iron.json",
+        "understory/models/item/molder_plank.json",
+        "understory/models/item/moon_crystal_shard.json",
+        "understory/models/item/moon_dew.json",
+        "understory/models/item/moon_fragment.json",
+        "understory/models/item/named_hoe.json",
+        "understory/models/item/named_remnant.json",
+        "understory/models/item/naming_stand.json",
+        "understory/models/item/paper_piece.json",
+        "understory/models/item/picking_basket.json",
+        "understory/models/item/rune_fragment.json",
+        "understory/models/item/salvage_forge.json",
+        "understory/models/item/salvage_pouch.json",
+        "understory/models/item/salvage_pouch_expanded.json",
+        "understory/models/item/salvage_pouch_large.json",
+        "understory/models/item/scavenger_hook.json",
+        "understory/models/item/scratched_record_harvest.json",
+        "understory/models/item/senderless_letter.json",
+        "understory/models/item/single_shoe.json",
+        "understory/models/item/small_keepsake_box.json",
+        "understory/models/item/stagnant_dregs.json",
+        "understory/models/item/stranded_items.json",
+        "understory/models/item/unaddressed_parcel.json",
+        "understory/models/item/unanswered_letter.json",
+        "understory/models/item/unclassifiable_object.json",
+        "understory/models/item/undelivered_mail_bundle.json",
+        "understory/models/item/unread_letter.json",
+        "understory/models/item/unread_voyage_log.json",
+        "understory/models/item/village_journal.json",
+        "understory/models/item/worn_farm_tool.json"
+      ]
+    },
+    {
+      "id": "font-definitions",
+      "classification": "project-authored",
+      "kind": "resource-json",
+      "license": "project-original-authored",
+      "provenance": "hand-authored-project-resource-definition",
+      "author": "the-understory-project",
+      "rights_note": "font providerを定義するproject-authoredなJSON。font binaryは別entryで明示する。",
+      "files": [
+        "understory/font/body.json",
+        "understory/font/cipher.json",
+        "understory/font/faded.json"
+      ]
+    },
+    {
+      "id": "language-files",
+      "classification": "project-authored",
+      "kind": "resource-json",
+      "license": "project-original-authored",
+      "provenance": "hand-authored-project-resource-definition",
+      "author": "the-understory-project",
+      "rights_note": "表示文言を定義するproject-authoredな翻訳JSON。外部素材は使わない。",
+      "files": [
+        "understory/lang/en_us.json",
+        "understory/lang/ja_jp.json"
+      ]
+    },
+    {
+      "id": "patchouli-book-definitions",
+      "classification": "project-authored",
+      "kind": "resource-json",
+      "license": "project-original-authored",
+      "provenance": "hand-authored-project-resource-definition",
+      "author": "the-understory-project",
+      "rights_note": "拾得図鑑のPatchouli定義を行うproject-authoredなJSON。外部素材は使わない。",
+      "files": [
+        "understory/patchouli_books/salvage_guide/en_us/categories/records.json",
+        "understory/patchouli_books/salvage_guide/en_us/entries/ending_records.json",
+        "understory/patchouli_books/salvage_guide/en_us/entries/salvaged_items.json",
+        "understory/patchouli_books/salvage_guide/en_us/entries/things_you_discarded.json",
+        "understory/patchouli_books/salvage_guide/en_us/entries/village_reports.json"
+      ]
+    },
+    {
+      "id": "sky-light-profiles",
+      "classification": "project-authored",
+      "kind": "resource-json",
+      "license": "project-original-authored",
+      "provenance": "hand-authored-project-resource-definition",
+      "author": "the-understory-project",
+      "rights_note": "次元別の空色profileを定義するproject-authoredなJSON。外部素材は使わない。",
+      "files": [
+        "understory/sky_light_profiles/drift_beach.json",
+        "understory/sky_light_profiles/moon_forest.json",
+        "understory/sky_light_profiles/understory_sea.json"
+      ]
+    },
+    {
+      "id": "sound-definitions",
+      "classification": "project-authored",
+      "kind": "resource-json",
+      "license": "project-original-authored",
+      "provenance": "hand-authored-project-resource-definition",
+      "author": "the-understory-project",
+      "rights_note": "SoundEvent定義のproject-authoredなJSON。音声binaryはgenerated manifest側で管理する。",
+      "files": [
+        "understory/sounds.json"
+      ]
+    },
+    {
+      "id": "project-static-pixel-textures",
+      "classification": "project-authored",
+      "kind": "texture",
+      "license": "project-original-authored",
+      "provenance": "hand-authored-project-pixel-art",
+      "author": "the-understory-project",
+      "rights_note": "プロジェクト内で描かれた16x16 pixel texture。外部素材は使わない。binaryなのでsha256で変更を明示する。",
+      "files": [
+        "understory/textures/block/sealed_mail_cargo.png",
+        "understory/textures/item/senderless_letter.png"
+      ],
+      "sha256": {
+        "understory/textures/block/sealed_mail_cargo.png": "e23277876855961cff2a10f3dec19c26f0e12516fd707e58e02b76e35a60926c",
+        "understory/textures/item/senderless_letter.png": "3bf848f108c55e28c2b760c4367419028c949f038745bec798af23821df50712"
+      }
+    },
+    {
+      "id": "rounded-mplus-fonts",
+      "classification": "third-party-bundled",
+      "kind": "font-bundle",
+      "license": "OFL-1.1",
+      "provenance": "upstream-rounded-mplus-bundled-font",
+      "author": "Rounded M+ Project Authors",
+      "rights_note": "SIL Open Font License 1.1で再配布されるRounded M+ font。OFL本文を同梱し、THIRD_PARTY_NOTICES.mdへ記載する。binaryなのでsha256で変更を明示する。",
+      "files": [
+        "understory/font/body.ttf",
+        "understory/font/cipher.ttf",
+        "understory/font/faded.ttf",
+        "understory/font/ofl.txt"
+      ],
+      "license_file": "understory/font/ofl.txt",
+      "notice_file": "THIRD_PARTY_NOTICES.md",
+      "sha256": {
+        "understory/font/body.ttf": "77f20faf61cdc490e7adeb8aa1e08f78a1f3089a68f20de02c3c605ad0ae2c78",
+        "understory/font/cipher.ttf": "931395b2827e93bbffa1e4ce954443a63aa1a6a15733510c575a55efd7808e1e",
+        "understory/font/faded.ttf": "2f0c20419373ebcd63936a3f756bbf05d3a8272d49f57240087866ff2136d616",
+        "understory/font/ofl.txt": "7de73e85e8fd2858f8d44936a6c9c498512daaa7b26332a5279034469324cea0"
+      }
+    }
+  ]
+}
