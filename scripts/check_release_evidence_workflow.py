@@ -109,6 +109,7 @@ def validate_run_record_alignment(create_text: str) -> list[str]:
         "workflow_run_metadata",
         'f"workflow_run={run_display}"',
         'run_metadata["status"] != "github-actions-run"',
+        "GitHub Actions run情報がないため署名を実行しません",
     ):
         if snippet not in active_text:
             violations.append(f"create_release_evidence.pyがGitHub Actions run情報を記録しません: {snippet}")
@@ -264,7 +265,7 @@ def selftest() -> int:
     if not validate_gate_record_alignment(commented_alignment):
         failures.append("gate記録alignmentのcommentのみfixtureがfailしません")
     expect("run id env欠落", valid.replace("UNDERSTORY_RELEASE_RUN_ID", ""), False, "UNDERSTORY_RELEASE_RUN_ID")
-    run_aligned = "\n".join((*RELEASE_RUN_ENV_KEYS, "WORKFLOW_RUN.txt", "workflow_run_metadata", 'f"workflow_run={run_display}"', 'run_metadata["status"] != "github-actions-run"')) + "\n"
+    run_aligned = "\n".join((*RELEASE_RUN_ENV_KEYS, "WORKFLOW_RUN.txt", "workflow_run_metadata", 'f"workflow_run={run_display}"', 'run_metadata["status"] != "github-actions-run"', "GitHub Actions run情報がないため署名を実行しません")) + "\n"
     if validate_run_record_alignment(run_aligned):
         failures.append(f"run記録alignment fixtureがpassしません: {validate_run_record_alignment(run_aligned)}")
     missing_run_alignment = run_aligned.replace('f"workflow_run={run_display}"', "")
