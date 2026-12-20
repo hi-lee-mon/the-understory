@@ -318,6 +318,7 @@
 - [ ] **D254 防ぐべき型：生成templateの例示placeholder評価混同**：生成文書へ操作例や版数雛形を書くとき、f-string中の `{name}` が実変数として評価されてNameErrorになるか、逆に広い文字列置換で実変数側まで `{{name}}` 化し生成値が雛形文字列へ化ける型。生成器はpositive fixtureで版数・hashの実値と例示placeholderの非評価を両方確認するか（既出事例：#481実装レビューでdry-run票の操作例がNameErrorになり、修正時の広い置換がtag自動導出まで雛形化した）
 - [ ] **D255 防ぐべき型：運用進行を明示承認へ昇格する**：後続設計や実装が進んだこと・Issueがcloseされたことを根拠に、明示的なユーザー承認のない方向性や残件を「承認済み」「解決済み」と書き換えていないか。証拠が承認でないなら、運用前提・別Issue移行・新規判断必要のどれかとして分類するか（既出事例：#483実装レビューで再設計方向を後続進行だけで承認済みとしかけ、TX-LF残件をIssue closeだけで消えたと読みかけた）
 - [ ] **D256 防ぐべき型：process境界とtriggerの非対称**：`review_context.py` でprocess contextとしてproduct triggerから外すpathを増やしながら、process-handoff trigger側へ同じpathを足し忘れていないか。工程dirや工程正本docを両定義へ揃え、product語を含む工程pathでproduct項目を出さずprocess項目を出す正負selftestを残すか（既出事例：#497実装で`work/todo/`と`docs/42_risk_register.md`がcoreだけになり、queue/risk変更でD123/D134/D136/E31へ届かない型を検出）
+- [ ] **D257 防ぐべき型：継続ブランチ設計のmain取り込み忘れ**：x-high TODOが継続ブランチを指定するとき、main側だけ最新化して作業ブランチを古いまま設計へ使っていないか。設計前にそのブランチへmainを取り込み、merge衝突は設計論点として記録し、古い実装参照のまま判断しないか（既出事例：#399継続ブランチがmainより351コミット遅れ、queue bootstrapだけでは気づけない型を検出）
 
 ## E. 受入れ条件の質
 
@@ -685,3 +686,4 @@
 | D254 生成templateの例示placeholder評価混同 | #481実装レビューで検出した、f-string生成文書の例示 `{name}` が実変数評価され、広い修正でtag自動導出まで雛形化した型。positive fixtureで実値と非評価placeholderを両方確認する | 2026-12-20 |
 | D255 運用進行の明示承認昇格 | #483実装レビューで検出した、後続進行やIssue closeだけを根拠に明示承認なしの方向性・残件を承認済み/解決済みと書き換える型。運用前提・別Issue移行・新規判断必要へ分類する | 2026-12-20 |
 | D256 process境界とtriggerの非対称 | #497実装レビューで検出した、process contextとしてproduct triggerから外すpathへprocess-handoff triggerを揃えず、工程変更がcoreだけになる型。両定義へ揃え、product語を含む工程pathの正負selftestを残す | 2026-12-20 |
+| D257 継続ブランチ設計のmain取り込み忘れ | #499起票で検出した、mainだけ最新化してx-high継続ブランチを古いまま設計へ使う型。設計前にブランチへmainを取り込み、merge衝突は設計論点として記録する | 2026-12-20 |
