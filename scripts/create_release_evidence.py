@@ -85,7 +85,7 @@ def write_release_evidence(
             [
                 f"status={signature_status}",
                 f"method={signature_reason}",
-                "policy=checksum_required_signature_optional_until_cosign_ci",
+                "policy=checksum_required_signature_required_on_tag_ci",
                 "",
             ]
         ),
@@ -109,7 +109,7 @@ def write_release_evidence(
         + signature_reason
         + "。sigstore bundleをjarと一緒に添付）"
         if signature_status == "signed"
-        else "- 署名: **なし**（checksum証跡が正本。cosign keyless bundle CIは将来の導入候補）"
+        else "- 署名: **なし**（checksum証跡だけのlocal/dev証跡。公開操作ではtag CIの署名済みartifactを使う）"
     )
     (target_dir / "release-evidence.md").write_text(
         f"""# The Understory release evidence

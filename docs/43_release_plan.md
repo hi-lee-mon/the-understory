@@ -337,6 +337,8 @@ G-5 と同型の繰り返し適用——正式リリース後の追加単位（�
 
 **記録前の機械確認**：公開前に `python3 scripts/create_release_evidence.py` で `mod/build/release-evidence/` を生成し、そのjar・`SHA256SUMS.txt`・`release-evidence.md` を使って添付物とハッシュを照合する。生成物はgit管理外のbuild成果物であり、公開実施票にはjar名・SHA-256・release evidence pathを記録する。
 
+**tag CIの署名済み証跡**：公開tag `v{mod_version}-mc{mc_version}` をpushすると `.github/workflows/release-evidence.yml` が公開jarをbuildし、tagと `mod/gradle.properties` の版数一致、built jar smoke、cosign keyless署名、release evidence検証まで行う。公開操作では原則としてこのGitHub Actions artifactのjar・`SHA256SUMS.txt`・`.sigstore.json`・`release-evidence.md` を使う。`workflow_dispatch` での手動実行はCI疎通確認用で、公開操作へ使う場合はtag push runのartifactであることを公開実施票で確認する。ローカル生成したunsigned evidenceは公開前の予備確認用であり、公開物の正本にはしない。
+
 ### 3.5 バージョンチャネル運用（alpha/beta/release の使い分け）
 
 両プラットフォームとも 3 段チャネルを持つ（Modrinth：`release`/`beta`/`alpha`、CF：Release/Beta/Alpha——docs/60 §1.1）。公開段階（§1）との対応を以下に固定する：
