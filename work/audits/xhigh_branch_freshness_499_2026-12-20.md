@@ -32,7 +32,8 @@ main側が全x-highブランチを自動mergeする方式は採用しない。�
 - `python3 scripts/review_context.py --selftest` PASS
 - `python3 scripts/check_review_checklist_sync.py` PASS
 - `python3 scripts/check_review_checklist_sync.py selftest` PASS
-- fast/standard gateは最終状態で実施し、結果をPR本文へ記録する
+- fast gate PASS（`/tmp/gate_fast_xhigh_branch_freshness.log`）
+- standard gate PASS（`/tmp/gate_standard_xhigh_branch_freshness.log`）
 
 ## 残リスク
 

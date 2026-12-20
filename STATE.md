@@ -42,6 +42,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0367](work/handoff/nodes/HG-0367-xhigh-branch-freshness.md) 継続ブランチ指定TODOでは設計前にそのブランチへmainを取り込む手順をqueueとlintへ固定した（Issue #499、PR #500）
 - [HG-0366](work/handoff/nodes/HG-0366-review-context-process-scope.md) work/todo・work/audits・work/design・docs/42をprocess-handoff reviewへ届く境界へ揃えた（Issue #497、PR #498）
 - [HG-0365](work/handoff/nodes/HG-0365-xhigh-queue-bootstrap.md) x-high queueをpath 1つで渡せる起動文書へ強化し、先頭INCOMPLETEを1件だけ選ばせる運用をlintで固定した（Issue #495、PR #496）
 - [HG-0364](work/handoff/nodes/HG-0364-xhigh-queue.md) 14件のx-high設計TODOをローカルx-highへ順に渡すため、推奨順・lane・コピー用prompt・queue lintを整備した（Issue #493、PR #494）
@@ -51,7 +52,6 @@
 - [HG-0360](work/handoff/nodes/HG-0360-death-transient-loss.md) 画面を開いたまま国で死んでも、カーソルと2x2クラフト入力が同じ死亡喪失計算へ乗るようにした（Issue #486、PR #487）
 - [HG-0359](work/handoff/nodes/HG-0359-portable-container-ui-capacity.md) 携行品の容量表示・部分収納・vanilla bundle互換を、共有計上規則で一致させた（Issue #138、PR #485）
 - [HG-0358](work/handoff/nodes/HG-0358-publication-dry-run.md) 公開操作をせずにGitHub Releases/Modrinth/CurseForgeの公開実施票draftを生成する（Issue #481、PR #482）
-- [HG-0357](work/handoff/nodes/HG-0357-security-policy.md) SECURITY.mdで脆弱性報告の非公開導線とdocs/76接続lintを整備する（Issue #478、PR #479）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
