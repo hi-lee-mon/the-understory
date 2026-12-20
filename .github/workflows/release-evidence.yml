@@ -59,6 +59,9 @@ jobs:
       - name: Build release jar
         run: scripts/gradle-run.sh build
 
+      - name: Verify reproducible release jar
+        run: python3 scripts/check_reproducible_build.py verify-built-jar
+
       - name: Validate release package
         run: python3 scripts/check_release_package.py verify-built-jar
 
