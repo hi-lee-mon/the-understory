@@ -50,7 +50,7 @@ modelのtexture変数解釈はvanilla互換の完全な継承解決までは行�
 - 初回fast gate PASS（`/tmp/gate511_fast_initial.log`）
 - standard gate PASS。fast内でstatic asset check/selftest、asset provenance check/selftestもPASSし、asset再生成一致・Gradle build・公開package/evidence・measurement release gate・本番smoke・built jar smoke・startup smoke・VS-37再起動・OSV direct 0件まで確認（`/tmp/gate511_standard.log`）
 - handoff graph generate/check/selftest PASS（105node、warning 0件、`/tmp/handoff511_final.log`）
-- closeout後fast gateの結果はPR作成後に追記する
+- closeout後fast gate PASS（`/tmp/gate511_fast_final.log`）
 
 ## 全件回帰の判断
 
@@ -64,4 +64,4 @@ runtime game logic・save schema・content registry意味・measurement contract
 
 ## PR
 
-- PR作成後に記録する。closeout後fast gate結果もここへ追記する
+- [PR #512](https://github.com/hi-lee-mon/the-understory/pull/512)

@@ -3,14 +3,14 @@
   "id": "HG-0373",
   "title": "全asset来歴分類と参照整合lint",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-20",
   "summary": "生成対象外assetをstatic manifestへ分類し、全asset coverageとblockstates/model/font参照をfast gateで確認する",
   "priority": 2,
   "issues": [511],
-  "prs": [],
+  "prs": [512],
   "refs": [
     "work/assets/static_asset_manifest.json",
     "work/assets/vanilla_reference_allowlist.json",
@@ -44,8 +44,7 @@
 
 ## 次の行動
 
-- PR/CI/merge/closeoutを完了する。
-- 完了後は、font deterministic regenerationの専用Issue起票を検討する。
+- 完了済み。参照のみ。font deterministic regenerationは後続Issueで扱う。
 
 ## 要点
 
@@ -63,4 +62,6 @@
 - `python3 scripts/check_static_asset_integrity.py check` PASS: `assets=243 generated=136 static=107 uncovered=0`
 - `python3 scripts/check_static_asset_integrity.py selftest` PASS
 - vanilla参照47件はclient-extra jarでmissing 0件（`/tmp/vanilla_verify_511.log`）
-- 最終fast/standard gate結果はcloseout時に追記する
+- handoff graph generate/check/selftest PASS（105node、warning 0件）
+- standard gate PASS（asset再生成一致・build・公開package/evidence・本番smoke・built jar smoke・startup smoke・VS-37再起動・OSV direct 0件、`/tmp/gate511_standard.log`）
+- closeout後fast gate PASS（`/tmp/gate511_fast_final.log`）
