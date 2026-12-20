@@ -65,7 +65,7 @@
 | [HG-0362](nodes/HG-0362-pr-review-evidence.md) | implementation | 2 | standard変更PRで独立/実装レビュー記録またはユーザー承認豁免をCIが確認し、空のmarkerでは通さないようにした | Issue #489、PR #490 | references→HG-0361 references→HG-0207 |
 | [HG-0363](nodes/HG-0363-review-evidence-event-payload.md) | implementation | 2 | pr-review-evidence workflowがPR本文をenvへ置かず、GitHub event payloadから読むようにした | Issue #491、PR #492 | references→HG-0362 references→HG-0207 |
 | [HG-0364](nodes/HG-0364-xhigh-queue.md) | implementation | 2 | 14件のx-high設計TODOをローカルx-highへ順に渡すため、推奨順・lane・コピー用prompt・queue lintを整備した | Issue #493、PR #494 | references→HG-0361 |
-| [HG-0365](nodes/HG-0365-xhigh-queue-bootstrap.md) | implementation | 2 | x-high queueをpath 1つで渡せる起動文書へ強化し、先頭INCOMPLETEを1件だけ選ばせる運用をlintで固定した | Issue #495 | references→HG-0364 |
+| [HG-0365](nodes/HG-0365-xhigh-queue-bootstrap.md) | implementation | 2 | x-high queueをpath 1つで渡せる起動文書へ強化し、先頭INCOMPLETEを1件だけ選ばせる運用をlintで固定した | Issue #495、PR #496 | references→HG-0364 |
 | [HG-0316](nodes/HG-0316-schema-regression-evidence.md) | implementation | 3 | main pushでもcommit関連PRまたはmerge件名からPR本文を解決し、schema変更の全件回帰証跡を検査する。ContentRegistries.javaも監視対象 | Issue #380、PR #381 | references→HG-0303 |
 | [HG-0327](nodes/HG-0327-vs22-village-entity-section-wait.md) | verification | 3 | VS-22は村lifecycle監査域をentity-tickingへ明示し、entity section準備完了まで検証開始を待つ | Issue #382、PR #402 | references→HG-0308 references→HG-0317 references→HG-0004 |
 | [HG-0328](nodes/HG-0328-ticktask-delay-inventory.md) | verification | 3 | 検証のTickTask delayをVerificationTickSchedulerへ置き換え、実待機と現在tick continuationを分けた | Issue #389、PR #403 | references→HG-0308 references→HG-0327 references→HG-0317 references→HG-0004 |

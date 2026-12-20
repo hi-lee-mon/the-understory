@@ -10,7 +10,7 @@
   "summary": "x-high queueをpath 1つで渡せる起動文書へ強化し、先頭INCOMPLETEを1件だけ選ばせる運用をlintで固定した",
   "priority": 2,
   "issues": [495],
-  "prs": [],
+  "prs": [496],
   "refs": [
     "work/todo/xhigh_queue.md",
     "work/todo/xhigh_design_delegation.md",

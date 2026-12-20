@@ -36,3 +36,7 @@
 ## 結論
 
 Issue #495の受入条件を満たす。ユーザーはqueue内のpromptをそのままローカルx-highへ渡せば、先頭INCOMPLETEを1件だけ選ばせられる。R-65の確率低下は最初のTODO完了が出てから判断する。
+
+## PR
+
+- PR #496: x-high queueをpath 1つで実行開始できるようにする
