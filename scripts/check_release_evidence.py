@@ -13,6 +13,7 @@ import create_release_evidence
 from release_evidence_common import (
     EVIDENCE_ROOT,
     REQUIRED_EVIDENCE_FILES,
+    TAG_CI_RELEASE_GATES,
     ROOT,
     evidence_dir_for,
     find_built_jar,
@@ -112,15 +113,21 @@ def verify_evidence(root: Path = ROOT) -> list[str]:
     evidence_md = target / "release-evidence.md"
     if evidence_md.is_file():
         text = read_text(evidence_md)
-        for snippet in (jar.name, copy_digest, "公開実施票", "python3 scripts/check_release_evidence.py verify", "cosign verify-blob", "certificate-identity-regexp"):
+        for snippet in (jar.name, copy_digest, "公開実施票", "tag CI公開gate", "python3 scripts/check_release_evidence.py verify", "cosign verify-blob", "certificate-identity-regexp"):
             if snippet not in text:
                 violations.append(f"release-evidence.mdに必要情報がありません: {snippet}")
+        for _key, label, command in TAG_CI_RELEASE_GATES:
+            if label not in text or command not in text:
+                violations.append(f"release-evidence.mdにtag CI公開gateがありません: {label}")
     verification = target / "verification.txt"
     if verification.is_file():
         text = read_text(verification)
         for snippet in (copy_digest, "sha256sum -c SHA256SUMS.txt", "python3 scripts/check_release_evidence.py verify", "cosign verify-blob", "certificate-oidc-issuer"):
             if snippet not in text:
                 violations.append(f"verification.txtに必要情報がありません: {snippet}")
+        for key, _label, command in TAG_CI_RELEASE_GATES:
+            if f"tag_ci_{key}={command}" not in text:
+                violations.append(f"verification.txtにtag CI公開gateがありません: tag_ci_{key}")
 
     status_path = target / "SIGNATURE_STATUS.txt"
     if status_path.is_file():
@@ -180,6 +187,17 @@ def selftest() -> int:
         sums.write_text("0" * 64 + "  understory-1.21.1-0.2.0.jar\n", encoding="utf-8")
         expect_failed("checksumずれfixture", verify_evidence(root), "SHA256SUMS.txt")
 
+        for key, _label, command in TAG_CI_RELEASE_GATES:
+            create_release_evidence.create_release_evidence(root, {})
+            verification_path = target / "verification.txt"
+            verification_path.write_text(read_text(verification_path).replace(f"tag_ci_{key}={command}\n", ""), encoding="utf-8")
+            expect_failed(f"tag CI gate欠落fixture:{key}", verify_evidence(root), f"tag_ci_{key}")
+
+        create_release_evidence.create_release_evidence(root, {})
+        evidence_md_path = target / "release-evidence.md"
+        evidence_md_path.write_text(read_text(evidence_md_path).replace("measurement公開gate", "計測gate"), encoding="utf-8")
+        expect_failed("tag CI gate本文欠落fixture", verify_evidence(root), "release-evidence.mdにtag CI公開gate")
+
         create_release_evidence.create_release_evidence(root, {})
         (target / "SIGNATURE_STATUS.txt").write_text("status=signed\nmethod=fake\n", encoding="utf-8")
         expect_failed("署名status矛盾fixture", verify_evidence(root), "signedなのに")
@@ -230,7 +248,7 @@ def selftest() -> int:
         for failure in failures:
             print(f"release evidence check selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("release evidence check selftest PASS: unsigned and signed artifacts pass; checksum mismatch/malformed checksum/signature contradiction/bundle corruption/legacy sig/replaced jar/static ignore fixtures fail")
+    print("release evidence check selftest PASS: unsigned and signed artifacts pass; checksum mismatch/malformed checksum/tag CI gate omission/signature contradiction/bundle corruption/legacy sig/replaced jar/static ignore fixtures fail")
     return 0
 
 

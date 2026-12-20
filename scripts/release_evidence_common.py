@@ -16,6 +16,14 @@ REQUIRED_EVIDENCE_FILES = (
     "SIGNATURE_STATUS.txt",
 )
 
+TAG_CI_RELEASE_GATES = (
+    ("asset_regeneration", "asset再生成一致", "python3 scripts/check_asset_provenance.py verify-regeneration"),
+    ("release_package", "release package検査", "python3 scripts/check_release_package.py verify-built-jar"),
+    ("measurement_release_gate", "measurement公開gate", "python3 scripts/check_measurement_release_gate.py check"),
+    ("built_jar_startup", "built jar startup smoke", "scripts/check-production-jar-startup.sh"),
+    ("osv_audit", "OSV direct依存監査", "scripts/security-audit.py"),
+)
+
 
 def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8")

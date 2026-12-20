@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from release_evidence_common import (
+    TAG_CI_RELEASE_GATES,
     evidence_dir_for,
     find_built_jar,
     sha256_file,
@@ -103,6 +104,10 @@ def write_release_evidence(
                 "verify_evidence=python3 scripts/check_release_evidence.py verify",
                 "verify_checksum=sha256sum -c SHA256SUMS.txt",
                 "verify_reproducible_build=python3 scripts/check_reproducible_build.py verify-built-jar",
+                *(
+                    f"tag_ci_{key}={command}"
+                    for key, _label, command in TAG_CI_RELEASE_GATES
+                ),
                 "compare_three_channels=download each published jar and compare sha256 before upload completion is recorded",
                 "verify_sigstore=cosign verify-blob --bundle " + jar.name + ".sigstore.json --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\\.com/hi-lee-mon/the-understory/\\.github/workflows/release-evidence\\.yml@' " + jar.name,
                 "",
@@ -116,6 +121,10 @@ def write_release_evidence(
         + "。sigstore bundleをjarと一緒に添付）"
         if signature_status == "signed"
         else "- 署名: **なし**（checksum証跡だけのlocal/dev証跡。公開操作ではtag CIの署名済みartifactを使う）"
+    )
+    tag_ci_gate_lines = "\n".join(
+        f"- {label}: `{command}`"
+        for _key, label, command in TAG_CI_RELEASE_GATES
     )
     (target_dir / "release-evidence.md").write_text(
         f"""# The Understory release evidence
@@ -133,6 +142,13 @@ def write_release_evidence(
 1. このdirectory `{relative_dir}` のjarと `SHA256SUMS.txt` をGitHub Releases / Modrinth / CurseForgeへ同じものとして添付する。署名がある時は `.sigstore.json` も添付する
 2. 掲載後に各系統でダウンロードしたjarのSHA-256が `{digest}` と一致することを確認する
 3. 一致確認を公開実施票（`RP-`）へ記録する
+
+## tag CI公開gate
+
+tag CI経路では、evidence生成前に次の確認が成功する。local/dev evidenceは署名statusが示すとおり予備確認なので、この節だけをtag CI実施済み証明と読まない。
+
+{tag_ci_gate_lines}
+- jar byte再現性: `python3 scripts/check_reproducible_build.py verify-built-jar`
 
 ## 検証コマンド
 
