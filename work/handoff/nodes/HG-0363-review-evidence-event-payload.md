@@ -10,7 +10,7 @@
   "summary": "pr-review-evidence workflowがPR本文をenvへ置かず、GitHub event payloadから読むようにした",
   "priority": 2,
   "issues": [491],
-  "prs": [],
+  "prs": [492],
   "refs": [
     "scripts/check_pr_review_evidence.py",
     ".github/workflows/pr-review-evidence.yml",
@@ -68,4 +68,5 @@ event payloadはpull_request workflowに最初からある入力で、追加のt
 - 手動event fixtureでvalid JSON exit 0、壊れたJSON exit 1。
 - fast gate PASS（`/tmp/gate_fast_review_event_payload.log`）。
 - standard gate PASS（`/tmp/gate_standard_review_event_payload.log`）。
+- PR #492を作成した。
 - 詳細レビューは `work/audits/pr_review_evidence_event_payload_491_2026-12-20.md`。

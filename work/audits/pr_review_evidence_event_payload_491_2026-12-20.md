@@ -34,6 +34,10 @@
 - PR本文へ誤って秘密を書く行為自体は防げない。今回の修正は、それをCIログへ増殖させないための縮退である。
 - workflow/判定scriptを弱めるPRはCIだけでは完全に止められない。main branch protectionは引き続きHG-0207の所有者操作である。
 
+## PR
+
+- PR #492: https://github.com/hi-lee-mon/the-understory/pull/492
+
 ## 結論
 
 Issue #491の受入条件を満たす。実PRでは本文へ固有markerを入れ、workflowログへ出ないことを確認する。
