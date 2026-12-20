@@ -4,6 +4,7 @@
 生成物はgit管理外の `mod/build/release-evidence/` へ出す。署名は任意であり、
 `UNDERSTORY_RELEASE_SIGN=1` かつcosignが使える場合だけ公式推奨のsigstore bundle形式で試行する。
 cosign未導入なら未署名であることを明記したchecksum証跡を生成し、署名実行に失敗した場合はerrorにする。
+`UNDERSTORY_RELEASE_REQUIRE_SIGNED=1` の公開CIでは、何らかの理由でsignedにならなければerrorにする。
 """
 
 from __future__ import annotations
@@ -166,6 +167,8 @@ def create_release_evidence(root: Path, env: dict[str, str] | None = None) -> tu
     write_release_evidence(root, jar, target_dir, digest, signature_status, signature_reason)
     if signature_error is not None:
         violations.append(signature_error)
+    if env.get("UNDERSTORY_RELEASE_REQUIRE_SIGNED") == "1" and signature_status != "signed":
+        violations.append(f"署名必須のrelease evidenceがsignedではありません: {signature_status}/{signature_reason}")
     return target_dir, violations
 
 
@@ -200,6 +203,9 @@ def selftest() -> int:
                 failures.append(f"cosignなし署名要求fixtureが生成できません: {violations2}")
             elif stale.exists():
                 failures.append("再生成時に古い証跡が残っています")
+            _target3, violations3 = create_release_evidence(root, {"UNDERSTORY_RELEASE_SIGN": "1", "UNDERSTORY_RELEASE_REQUIRE_SIGNED": "1", "PATH": str(root / "no-bin")})
+            if not any("署名必須のrelease evidenceがsignedではありません" in violation for violation in violations3):
+                failures.append(f"署名必須fixtureがfailしませんでした: {violations3}")
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         jar = create_fixture_root(root)
@@ -224,7 +230,7 @@ def selftest() -> int:
         for failure in failures:
             print(f"release evidence create selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("release evidence create selftest PASS: unsigned generation, regeneration cleanup, missing-cosign fallback, failing-cosign error, multi-jar failure are verified")
+    print("release evidence create selftest PASS: unsigned generation, regeneration cleanup, missing-cosign fallback, required-signing failure, failing-cosign error, multi-jar failure are verified")
     return 0
 
 
