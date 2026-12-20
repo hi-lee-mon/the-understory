@@ -3,7 +3,7 @@
   "id": "HG-0346",
   "title": "宝箱戦利品設計のx-high TODO",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-20",
@@ -49,7 +49,7 @@
 - 既存実装の明確なbug修正は別Issueで進められるが、意味変更との境界を誤ると設計競合が起きる。
 
 ## 次の行動
-- x-highへ `work/todo/xhigh_loot_chest_design_160.md` を渡して設計を完了させる。
+- 完了済み。参照のみ。x-highへは `work/todo/xhigh_loot_chest_design_160.md` を渡す。
 - main/通常エージェントは別のx-high非依存backlogを進める。
 
 ## 要点
@@ -61,4 +61,4 @@ Issue #160はグリーンフィールドではない。現行mainにはloot tabl
 - `work/todo/xhigh_loot_chest_design_160.md` がmainへある
 - 委譲索引へ登録され、lintがPASSする
 - Issue #160へpathと停止ゲートをコメントする
-- PR/CI/merge/Issue #448 close/risk受入が完了する
+- PR/CI/merge/Issue #448 close/risk受入が完了する（PR #449で完了）
