@@ -66,6 +66,7 @@ XHIGH_DESIGN_EVIDENCE:
 - Issue #289: `work/todo/xhigh_forecast_multiplayer_selection_289.md`
 - Issue #239: `work/todo/xhigh_device_memory_identity_239.md`
 - Issue #354: `work/todo/xhigh_villager_aftermath_spawn_354.md`
+- Issue #474: `work/todo/xhigh_measurement_physical_removal_474.md`
 - Issue #179: `work/todo/xhigh_txlf_lore_landing_179.md`
 
 ## 5. 新しい設計をx-highへ渡すとき
