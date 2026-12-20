@@ -22,6 +22,7 @@ REQUIRED_SNIPPETS = (
     "python3 scripts/check_asset_provenance.py verify-regeneration",
     "scripts/gradle-run.sh build",
     "python3 scripts/check_release_package.py verify-built-jar",
+    "scripts/check-production-jar-startup.sh",
     "sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab",
     "python3 scripts/create_release_evidence.py",
     'UNDERSTORY_RELEASE_SIGN: "1"',
