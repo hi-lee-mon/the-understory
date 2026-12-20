@@ -4,6 +4,7 @@
 生成物はgit管理外の `mod/build/release-evidence/` へ出す。署名は任意であり、
 `UNDERSTORY_RELEASE_SIGN=1` かつcosignが使える場合だけ公式推奨のsigstore bundle形式で試行する。
 cosign未導入なら未署名であることを明記したchecksum証跡を生成し、署名実行に失敗した場合はerrorにする。
+`UNDERSTORY_RELEASE_REQUIRE_SIGNED=1` の公開CIでは、何らかの理由でsignedにならなければerrorにする。
 """
 
 from __future__ import annotations
@@ -74,6 +75,8 @@ def write_release_evidence(
     digest: str,
     signature_status: str,
     signature_reason: str,
+    release_channel: str = "local",
+    release_ref: str = "",
 ) -> None:
     generated_at = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     commit = git_head(root)
@@ -84,7 +87,9 @@ def write_release_evidence(
             [
                 f"status={signature_status}",
                 f"method={signature_reason}",
-                "policy=checksum_required_signature_optional_until_cosign_ci",
+                "policy=checksum_required_signature_required_on_tag_ci",
+                f"release_channel={release_channel}",
+                f"release_ref={release_ref}",
                 "",
             ]
         ),
@@ -98,6 +103,7 @@ def write_release_evidence(
                 "verify_evidence=python3 scripts/check_release_evidence.py verify",
                 "verify_checksum=sha256sum -c SHA256SUMS.txt",
                 "compare_three_channels=download each published jar and compare sha256 before upload completion is recorded",
+                "verify_sigstore=cosign verify-blob --bundle " + jar.name + ".sigstore.json --certificate-oidc-issuer https://token.actions.githubusercontent.com --certificate-identity-regexp '^https://github\\.com/hi-lee-mon/the-understory/\\.github/workflows/release-evidence\\.yml@' " + jar.name,
                 "",
             ]
         ),
@@ -108,7 +114,7 @@ def write_release_evidence(
         + signature_reason
         + "。sigstore bundleをjarと一緒に添付）"
         if signature_status == "signed"
-        else "- 署名: **なし**（checksum証跡が正本。cosign keyless bundle CIは将来の導入候補）"
+        else "- 署名: **なし**（checksum証跡だけのlocal/dev証跡。公開操作ではtag CIの署名済みartifactを使う）"
     )
     (target_dir / "release-evidence.md").write_text(
         f"""# The Understory release evidence
@@ -117,6 +123,8 @@ def write_release_evidence(
 - commit: `{commit}`
 - jar: `{jar.name}`
 - SHA-256: `{digest}`
+- release_channel: `{release_channel}`
+- release_ref: `{release_ref or "local"}`
 {signature_lines}
 
 ## 公開操作での使い方
@@ -130,6 +138,11 @@ def write_release_evidence(
 ```bash
 python3 scripts/check_release_evidence.py verify
 cd {relative_dir} && sha256sum -c SHA256SUMS.txt
+# 署名済みartifactでは次も確認する（jar名は実際のfile名へ合わせる）
+cosign verify-blob --bundle {jar.name}.sigstore.json \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity-regexp '^https://github\.com/hi-lee-mon/the-understory/\.github/workflows/release-evidence\.yml@' \
+  {jar.name}
 ```
 
 ## 公開実施票へ貼る欄
@@ -163,9 +176,11 @@ def create_release_evidence(root: Path, env: dict[str, str] | None = None) -> tu
         return None, violations
 
     signature_status, signature_reason, _signature_files, signature_error = attempt_cosign(jar_copy, env)
-    write_release_evidence(root, jar, target_dir, digest, signature_status, signature_reason)
+    write_release_evidence(root, jar, target_dir, digest, signature_status, signature_reason, env.get("UNDERSTORY_RELEASE_CHANNEL", "local"), env.get("UNDERSTORY_RELEASE_REF", ""))
     if signature_error is not None:
         violations.append(signature_error)
+    if env.get("UNDERSTORY_RELEASE_REQUIRE_SIGNED") == "1" and signature_status != "signed":
+        violations.append(f"署名必須のrelease evidenceがsignedではありません: {signature_status}/{signature_reason}")
     return target_dir, violations
 
 
@@ -200,6 +215,9 @@ def selftest() -> int:
                 failures.append(f"cosignなし署名要求fixtureが生成できません: {violations2}")
             elif stale.exists():
                 failures.append("再生成時に古い証跡が残っています")
+            _target3, violations3 = create_release_evidence(root, {"UNDERSTORY_RELEASE_SIGN": "1", "UNDERSTORY_RELEASE_REQUIRE_SIGNED": "1", "PATH": str(root / "no-bin")})
+            if not any("署名必須のrelease evidenceがsignedではありません" in violation for violation in violations3):
+                failures.append(f"署名必須fixtureがfailしませんでした: {violations3}")
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         jar = create_fixture_root(root)
@@ -224,7 +242,7 @@ def selftest() -> int:
         for failure in failures:
             print(f"release evidence create selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("release evidence create selftest PASS: unsigned generation, regeneration cleanup, missing-cosign fallback, failing-cosign error, multi-jar failure are verified")
+    print("release evidence create selftest PASS: unsigned generation, regeneration cleanup, missing-cosign fallback, required-signing failure, failing-cosign error, multi-jar failure are verified")
     return 0
 
 

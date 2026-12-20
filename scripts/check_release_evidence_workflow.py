@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""release evidence署名workflowの静的検査。"""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW = ROOT / ".github/workflows/release-evidence.yml"
+TAG_SCRIPT = ROOT / "scripts/check_release_tag.py"
+
+REQUIRED_SNIPPETS = (
+    "name: release-evidence",
+    "tags:",
+    '- "v*-mc*"',
+    "workflow_dispatch:",
+    "contents: read",
+    "id-token: write",
+    "python3 scripts/check_release_tag.py resolve",
+    "python3 scripts/check_asset_provenance.py verify-regeneration",
+    "scripts/gradle-run.sh build",
+    "python3 scripts/check_release_package.py verify-built-jar",
+    "scripts/check-production-jar-startup.sh",
+    "sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab",
+    "python3 scripts/create_release_evidence.py",
+    'UNDERSTORY_RELEASE_SIGN: "1"',
+    'UNDERSTORY_RELEASE_REQUIRE_SIGNED: "1"',
+    "python3 scripts/check_release_evidence.py verify",
+    "grep -q '^status=signed$'",
+    "cosign verify-blob",
+    "--certificate-oidc-issuer",
+    "https://token.actions.githubusercontent.com",
+    "--certificate-identity-regexp",
+    "hi-lee-mon/the-understory",
+    "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+    "${{ steps.release-names.outputs.artifact_name }}",
+    "UNDERSTORY_RELEASE_CHANNEL",
+    "UNDERSTORY_RELEASE_REF",
+    "${{ steps.release-names.outputs.evidence_dir }}/",
+    "if-no-files-found: error",
+)
+
+FORBIDDEN_SNIPPETS = (
+    "PRIVATE KEY",
+    "cosign.key",
+    "COSIGN_PASSWORD",
+    "gh release create",
+    "modrinth",
+    "curseforge",
+)
+
+
+def validate_text(text: str) -> list[str]:
+    violations: list[str] = []
+    for snippet in REQUIRED_SNIPPETS:
+        if snippet not in text:
+            violations.append(f"release evidence workflowに必要な記述がありません: {snippet}")
+    for snippet in FORBIDDEN_SNIPPETS:
+        if snippet in text:
+            violations.append(f"release evidence workflowへ公開操作または秘密情報らしき記述があります: {snippet}")
+    uses = re.findall(r"^\s*uses:\s*([^\s#]+)", text, flags=re.MULTILINE)
+    if not uses:
+        violations.append("release evidence workflowにuses stepがありません")
+    for use in uses:
+        if "@" not in use:
+            violations.append(f"外部Actionがpinされていません: {use}")
+            continue
+        _name, ref = use.rsplit("@", 1)
+        if not re.fullmatch(r"[0-9a-f]{40}", ref):
+            violations.append(f"外部Actionがcommit SHA pinではありません: {use}")
+    lines = text.splitlines()
+    job_permissions: dict[str, str] | None = None
+    for index, line in enumerate(lines):
+        if line.strip() != "signed-release-evidence:":
+            continue
+        permissions: dict[str, str] = {}
+        in_job_permissions = False
+        for candidate in lines[index + 1:]:
+            if candidate.startswith("    steps:"):
+                break
+            if candidate == "    permissions:":
+                in_job_permissions = True
+                continue
+            if in_job_permissions:
+                if candidate.strip().startswith("#"):
+                    continue
+                if candidate.startswith("      ") and ":" in candidate:
+                    key, value = candidate.strip().split(":", 1)
+                    permissions[key] = value.strip()
+                    continue
+                if candidate.strip():
+                    break
+        job_permissions = permissions
+        break
+    if job_permissions is None:
+        violations.append("job permissionsがありません")
+    else:
+        if job_permissions.get("contents") != "read" or job_permissions.get("id-token") != "write":
+            violations.append(f"job permissionsが最小構成ではありません: {job_permissions}")
+        unexpected = sorted(set(job_permissions) - {"contents", "id-token"})
+        if unexpected:
+            violations.append(f"job permissionsへ余分な権限があります: {unexpected}")
+    return violations
+
+
+def check() -> list[str]:
+    violations: list[str] = []
+    if not WORKFLOW.is_file():
+        return ["release evidence workflowがありません: .github/workflows/release-evidence.yml"]
+    violations.extend(validate_text(WORKFLOW.read_text(encoding="utf-8")))
+    if not TAG_SCRIPT.is_file():
+        violations.append("scripts/check_release_tag.pyがありません")
+    gate = ROOT / "scripts/run-verification-gate.sh"
+    if gate.is_file():
+        gate_text = gate.read_text(encoding="utf-8")
+        for snippet in (
+            "python3 scripts/check_release_evidence_workflow.py check",
+            "python3 scripts/check_release_evidence_workflow.py selftest",
+            "python3 scripts/check_release_tag.py check",
+            "python3 scripts/check_release_tag.py selftest",
+        ):
+            if snippet not in gate_text:
+                violations.append(f"verification gateへrelease evidence workflow検査がありません: {snippet}")
+    security_doc = ROOT / "docs/76_security_supply_chain.md"
+    if security_doc.is_file() and ".github/workflows/release-evidence.yml" not in security_doc.read_text(encoding="utf-8"):
+        violations.append("docs/76へrelease evidence署名workflowの参照がありません")
+    release_doc = ROOT / "docs/43_release_plan.md"
+    if release_doc.is_file() and ".github/workflows/release-evidence.yml" not in release_doc.read_text(encoding="utf-8"):
+        violations.append("docs/43へrelease evidence署名workflowの参照がありません")
+    return violations
+
+
+def selftest() -> int:
+    valid = "\n".join(REQUIRED_SNIPPETS) + "\n"
+    valid += "      - name: Checkout\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n"
+    valid += "  signed-release-evidence:\n    permissions:\n      contents: read\n      id-token: write\n    steps:\n"
+    failures: list[str] = []
+
+    def expect(name: str, text: str, should_pass: bool, expected: str = "") -> None:
+        violations = validate_text(text)
+        passed = not violations
+        if passed != should_pass:
+            failures.append(f"{name}の結果が期待と違います: {violations}")
+        elif expected and not any(expected in violation for violation in violations):
+            failures.append(f"{name}のfail理由が期待と違います: {violations}")
+
+    expect("正常fixture", valid, True)
+    expect("署名必須欠落", valid.replace('UNDERSTORY_RELEASE_REQUIRE_SIGNED: "1"', ""), False, "UNDERSTORY_RELEASE_REQUIRE_SIGNED")
+    expect("upload欠落", valid.replace("actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9", ""), False, "upload-artifact")
+    expect("major pin", valid.replace("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", "actions/checkout@v7"), False, "commit SHA pin")
+    expect("秘密情報", valid + "\nCOSIGN_PASSWORD: x\n", False, "COSIGN_PASSWORD")
+    expect("公開操作混入", valid + "\ngh release create x\n", False, "gh release create")
+    expect("余分な権限", valid.replace("    permissions:\n      contents: read\n      id-token: write\n", "    permissions:\n      contents: write\n      id-token: write\n      packages: write\n"), False, "余分な権限")
+    if failures:
+        for failure in failures:
+            print(f"release evidence workflow selftest FAIL: {failure}", file=sys.stderr)
+        return 1
+    print("release evidence workflow selftest passed: required signing/upload/pin/permissions fixtures are verified")
+    return 0
+
+
+def print_result(violations: list[str]) -> int:
+    if violations:
+        for violation in violations:
+            print(f"release evidence workflow check FAIL: {violation}", file=sys.stderr)
+        return 1
+    print("release evidence workflow check passed: tag/OIDC/cosign/signing/artifact/pin boundary is consistent")
+    return 0
+
+
+def main() -> int:
+    if len(sys.argv) != 2 or sys.argv[1] not in {"check", "selftest"}:
+        print("使い方: python3 scripts/check_release_evidence_workflow.py [check|selftest]", file=sys.stderr)
+        return 2
+    if sys.argv[1] == "selftest":
+        return selftest()
+    return print_result(check())
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
