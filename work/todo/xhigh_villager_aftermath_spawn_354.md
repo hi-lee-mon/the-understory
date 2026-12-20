@@ -78,7 +78,7 @@ Issue #354の残件は、正典解釈だけでなく最終章/後続章の結末
    - `mod/src/main/resources/data/understory/understory_content/chapters/chapter05_unsung_tower.json`
    - `mod/src/main/resources/data/understory/understory_content/chapters/final_seat.json`
    - `mod/src/main/java/com/understory/verify/Vs50VillagerReactionVerification.java`
-   - `mod/src/main/java/com/understory/verify/Vs22VillageSectionVerification.java`
+   - `mod/src/main/java/com/understory/verify/Vs22VillageCoreVerification.java`
    - `mod/src/main/java/com/understory/verify/Vs36SaveSchemaVerification.java`
    - `mod/src/main/java/com/understory/verify/Vs37RestartPersistenceVerification.java`
 7. このTODOがmainへ入った後の状態を起点にする。
