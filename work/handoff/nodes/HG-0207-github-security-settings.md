@@ -6,9 +6,12 @@
   "status": "blocked",
   "canonicality": "operational",
   "truth": "external",
-  "updated": "2026-12-16",
+  "updated": "2026-12-20",
   "summary": "dependency alerts・Dependabot security updates・private vulnerability reporting・main branch protectionは所有者がGitHub設定で有効化する必要がある",
   "priority": 150,
+  "refs": [
+    "work/audits/legacy_state_approval_cleanup_483_2026-12-20.md"
+  ],
   "links": [
     {
       "rel": "part_of",

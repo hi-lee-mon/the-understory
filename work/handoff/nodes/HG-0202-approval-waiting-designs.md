@@ -6,12 +6,15 @@
   "status": "blocked",
   "canonicality": "operational",
   "truth": "github",
-  "updated": "2026-12-16",
+  "updated": "2026-12-20",
   "summary": "Issue #39の没mob/没構造設計は要承認27件が残り、#289の予告頁マルチ選択もユーザー判断待ち。承認なしに正典確定や実装方針の確定へ進めない",
   "priority": 160,
   "issues": [
     39,
     289
+  ],
+  "refs": [
+    "work/audits/legacy_state_approval_cleanup_483_2026-12-20.md"
   ],
   "links": [
     {
