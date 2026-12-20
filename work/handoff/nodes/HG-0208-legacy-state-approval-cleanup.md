@@ -12,7 +12,9 @@
   "issues": [
     483
   ],
-  "prs": [],
+  "prs": [
+    484
+  ],
   "refs": [
     "work/audits/legacy_state_approval_cleanup_483_2026-12-20.md"
   ],
