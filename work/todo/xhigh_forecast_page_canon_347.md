@@ -53,6 +53,8 @@ Issue #347は正典解釈・TX-ID taxonomy・content schema・traceability lint�
    - `scripts/check_content_definitions.py` のpreview検査
    - `scripts/check_canon_traceability.py` のpreview variants検査
    - `mod/src/main/java/com/understory/attachment/PlayerChapterStates.java`
+   - `mod/src/main/java/com/understory/chapter/ChapterEndingService.java` の`ensureForecastPage`と`previewFor`
+   - `work/schema/canonical_text_contract.json`
    - `mod/src/main/java/com/understory/verify/Vs11SchemaVerification.java`
    - `mod/src/main/java/com/understory/verify/Vs46ChapterForecastVerification.java`
 7. このTODOがmainへ入った後の状態を起点にする。TODO自体を編集する場合は、結論をmainセッションが先取りしないように注意する。
@@ -73,6 +75,8 @@ Issue #347は正典解釈・TX-ID taxonomy・content schema・traceability lint�
 - `chapter05_unsung_tower` は `TX-04-NOMI02`
 - `final_seat` は `TX-05-NOMI02`
 - `PlayerChapterStates.PreviewDelivery` は対象章keyで `written` と `line` を保存する
+- `ChapterEndingService.previewFor` には「preview definitionはtarget章側が正本——source chapterへ文言を複写しない」という実装コメントがある
+- `work/schema/canonical_text_contract.json` はすでに `preview_shared_direction`（TX-01-NOMI02のtarget別方角variants）と `preview_target`（TX-03/04/05-NOMI02のtarget別本文）を分けている。意図した二軸設計なのか、実装都合でできた混在なのかを読み直す必要がある
 - `Vs11SchemaVerification` はchapter04 previewが`TX-03-NOMI02`を持つことを期待する
 
 ### 1.3 混ぜてはいけない概念
@@ -83,6 +87,11 @@ Issue #347は正典解釈・TX-ID taxonomy・content schema・traceability lint�
 - **canon_id正本**：その語り本文をdocs/52でどのTX-IDが権威として持つか
 
 これらは同じ章番号を使うことがあっても、意味は同じではない。
+
+### 1.4 挙動差がないと決めてはいけない具体例
+
+target05は03・04クリア後に解禁される。02/03/04の攻略順は順不同なので、05への予告は02クリア・03クリア・04クリアのどれを最後に終えたかで発火しうる。docs/52は`TX-02-NOMI02`へ「→05（03・04もクリア済み）」を持ち、TX-01-NOMI02備考では→04/→05の実文正本を発行章側（TX-03/TX-04）と読める。一方、現行実装は対象章`chapter05_unsung_tower`のpreviewだけを引き、`TX-04-NOMI02`を使う。つまり「02を最後にクリアして05解禁」では、正典に見えるTX-02-NOMI02と実装のTX-04-NOMI02がずれうる。機能差なしと仮定せず、発行章依存の文が必要なケースとして必ず検証する。
+
 
 ## 2. 目的
 
@@ -100,8 +109,8 @@ Issue #347を、実装や正典修正へ移せる精度まで確定する。対�
 
 - 第一候補は二軸分離。語りのcanon_idは発行章側または発火契機側を正本とし、previewの配達・保存キーは対象章を正本とする
 - ただしdocs/52は「TX-01-NOMI02の方角変種表へ→02/03/04を集約し、→05だけTX-02-NOMI02」と読める一方、後続のTX-03/04/05-NOMI02行は対象章に寄った見出しにも読める。表の文意を厳密に読み直す必要がある
-- 現行の対象章keyは、動的選択で同じ対象へ複数の発行章から到達しうる構造を避けるためには合理的に見える。しかしcanon_idのtaxonomyとは別問題である
-- 「機能差がない」を理由に現状維持すると、lintが正本を誤って数える可能性は残る
+- 現行の対象章keyは、同一対象へ複数の発行章から到達したときに重複綴じを避ける一面では合理的に見える。しかし発行章依存の正典文があるなら、最初に綴じた章以外の正典文を保存できない。canon_id taxonomyと保存意味を分けて評価する必要がある
+- 「機能差がない」を理由に現状維持すると、lintが正本を誤って数えるだけでなく、target05解禁時の発行章依存文を落とす可能性が残る
 - docs/52側を明確化するだけで済む結論もありうる。実装キー変更ありきで考えない
 
 ## 3. 現時点で確定している前提（壊さない骨格）
@@ -134,6 +143,8 @@ Issue #347を、実装や正典修正へ移せる精度まで確定する。対�
 16. measurementや字幕/音声が`canonical_text_ids`を使うか。使うなら帰属変更の波及範囲はどこか
 17. #289の結論が未定でも、本正典帰属を独立に決められるか。依存があるならどこか
 18. 「発行章側正本」「対象章側正本」「二軸分離」「現状維持＋docs明確化」の少なくとも4案を比較する。最終推奨はx-highで決める
+19. target05が02/03/04のどの最終クリアでも発火しうる順不同性を、canon_id・本文・保存状態・検証でどう扱うか。特にTX-02-NOMI02の→05行が実装contractへ存在しない現状を正典不足・実装不足・docs解釈のどれと判断するか
+20. `preview_shared_direction`と`preview_target`の二種類が既にcontractへある意味。これを正規設計として採用するなら命名とlint規則をどうするか
 
 ## 5. やること（TODO）
 
@@ -177,7 +188,7 @@ Issue #347を、実装や正典修正へ移せる精度まで確定する。対�
 
 1. docs/52の文意とTX-ID採番規則
 2. 発行章/対象章/器/保存状態の分離
-3. Chapter 2〜5と終章の全preview
+3. Chapter 2〜5と終章の全preview、特に順不同で最後に05解禁される章が変わるケース
 4. 将来章追加時の採番
 5. content schemaとsave migration
 6. canon traceability lintの照合可能性
