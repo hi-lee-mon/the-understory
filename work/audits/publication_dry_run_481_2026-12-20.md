@@ -65,10 +65,11 @@
 - 実生成: `python3 scripts/create_publication_dry_run.py create --evidence-dir mod/build/release-evidence/understory-1.21.1-0.2.0` で `mod/build/publication-dry-run/RP-DRAFT.md` を生成
 - `python3 scripts/check_review_checklist_sync.py check` PASS
 - fast gate PASS（static checks only）
+- standard gate PASS（asset再生成一致・Gradle build・公開package artifact・公開build gate・production startup smoke・production jar startup smoke・startup smoke5件・VS-37再起動 `pass=50 fail=0`・OSV direct 0件）
 
 ## 全件回帰判断
 
-runtime game logic・保存schema・measurement contract・content registry・build.gradleを変更しない。docs/scripts/workfileのみの変更なので、全件通常/再起動回帰は不要と判断する。fast gateで十分。standard gateはPR作成前にも実施する。
+runtime game logic・保存schema・measurement contract・content registry・build.gradleを変更しない。docs/scripts/workfileのみの変更なので、全件通常/再起動回帰は不要と判断する。fast/standard gateで十分。
 
 ## 残件
 
