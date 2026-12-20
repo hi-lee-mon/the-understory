@@ -11,7 +11,7 @@
 3. 選んだTODOファイルだけを設計の起点にする。読む順番・禁止事項・停止ゲート・完了条件はそのTODOへ従い、実装はしない。
 4. 完了時はTODOの `XHIGH_DESIGN_STATUS` を `COMPLETE` にし、完了日・証拠を記録し、元Issueへ設計完了コメントを残す。最初の実装Issueが必要なら起票し、不要ならclose条件を満たす理由をTODOと元Issueへ明記する。
 5. handoff nodeを更新し、`python3 scripts/handoff_graph.py generate`・`check`・`selftest` を実行する。完了できない場合は `COMPLETE` にせず、不足しているものと次の再開手順をTODOへ追記する。
-6. TODOが別ブランチを指定する場合は、その指示へ従ってよい。完了または中断の変更をcommit/pushし、worktreeがcleanならmainへ戻す。cleanでない場合は無理に戻さず、次回queue再開前にmainへ戻す必要があると報告する。別ブランチの完了はmainへ入るまでqueue上は未完了なので、PR/mergeが必要なことを報告へ書く。
+6. TODOが別ブランチを指定する場合は、その指示へ従ってよい。完了または中断の変更をcommit/pushし、未commit変更がないならmainへ戻す。未commit変更がある場合は無理に戻さず、次回queue再開前にmainへ戻す必要があると報告する。別ブランチの完了はmainへ入るまでqueue上は未完了なので、PR/mergeが必要なことを報告へ書く。
 7. 1件の設計完了または中断報告をしたら停止する。次のTODOへ自動で進まない。
 
 ## 1. 使い方
