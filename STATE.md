@@ -27,7 +27,6 @@
 - [HG-0339](work/handoff/nodes/HG-0339-s207-xhigh-design-todo.md) S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した（Issue #137/#173/#174/#175/#430、PR #431）
 - [HG-0340](work/handoff/nodes/HG-0340-village-delivery-xhigh-design-todo.md) TX-VIL-LET04の村宛48h配達をx-highが設計できるよう自己完結TODOを整備した（Issue #362/#432、PR #433）
 - [HG-0341](work/handoff/nodes/HG-0341-xhigh-design-todo-guard.md) #399 TODOをmainへ揃え、x-high設計TODOの索引・status・完了証拠をfast gateで検査する（Issue #434、PR #435）
-- [HG-0353](work/handoff/nodes/HG-0353-villager-aftermath-xhigh-todo.md) Issue #354のSER11原案の守とSER05〜07将来章接続をx-highへ渡す自己完結TODOを整備する（Issue #354/#465、PR #466）
 - [HG-0201](work/handoff/nodes/HG-0201-s207-suspended-design.md) S2-07設計はブランチ保存済み。x-highが現行mainへ安全に着地するための自己完結TODOを整備済み（Issue #137/#173/#174/#175）
 
 ## 次に進める順序
@@ -44,6 +43,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0353](work/handoff/nodes/HG-0353-villager-aftermath-xhigh-todo.md) Issue #354のSER11原案の守とSER05〜07将来章接続をx-highへ渡す自己完結TODOを整備する（Issue #354/#465、PR #466）
 - [HG-0352](work/handoff/nodes/HG-0352-device-memory-identity-xhigh-todo.md) Issue #239の装置置き直し時の個別記憶同一性をx-highへ渡す自己完結TODOを整備する（Issue #239/#462、PR #463）
 - [HG-0351](work/handoff/nodes/HG-0351-forecast-multiplayer-selection-xhigh-todo.md) Issue #289の予告頁マルチ選択正典整合をx-highへ渡す自己完結TODOを整備する（Issue #289/#459、PR #460）
 - [HG-0350](work/handoff/nodes/HG-0350-forecast-page-canon-xhigh-todo.md) Issue #347の予告頁variants正典帰属をx-highへ渡す自己完結TODOを整備する（Issue #347/#457、PR #458）
@@ -53,7 +53,6 @@
 - [HG-0346](work/handoff/nodes/HG-0346-loot-chest-xhigh-design-todo.md) Issue #160の宝箱戦利品の正典枠構成と生成方式をx-highへ渡す自己完結TODOを整備する（Issue #160/#448、PR #449）
 - [HG-0345](work/handoff/nodes/HG-0345-salvage-forge-crafting-xhigh-design-todo.md) Issue #157の拾得鍛錬台の正典製作手続をx-highへ渡す自己完結TODOを整備する（Issue #157/#445、PR #446）
 - [HG-0344](work/handoff/nodes/HG-0344-base-interior-common-bin-xhigh-design-todo.md) Issue #171の拠点内装/個別発見/共同箱・共同捨て場UI設計をx-highへ渡す自己完結TODOを整備済み（Issue #171/#442、PR #443）
-- [HG-0343](work/handoff/nodes/HG-0343-carry-provenance-xhigh-design-todo.md) Issue #139の携行証明/復路フィルタ設計をx-highへ渡す自己完結TODOを整備する（Issue #139/#439、PR #440）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
