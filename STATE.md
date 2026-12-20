@@ -22,7 +22,6 @@
 - [HG-0006](work/handoff/nodes/HG-0006-phase-boundary-risk-review.md) Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する
 
 ## 現在の作業
-- [HG-0383](work/handoff/nodes/HG-0383-foreign-perception-split.md) ForeignChunkServiceから発見者overlay・発見・羅針盤・cue・接触の知覚実装をForeignPerceptionServiceへ分離する（Issue #538、PR #539）
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
 - [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる（Issue #409/#511/#513）
 - [HG-0339](work/handoff/nodes/HG-0339-s207-xhigh-design-todo.md) S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した（Issue #137/#173/#174/#175/#430、PR #431）
@@ -43,6 +42,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0383](work/handoff/nodes/HG-0383-foreign-perception-split.md) ForeignChunkServiceから発見者overlay・発見・羅針盤・cue・接触の知覚実装をForeignPerceptionServiceへ分離する（Issue #538、PR #539）
 - [HG-0382](work/handoff/nodes/HG-0382-foreign-transfer-split.md) ForeignChunkServiceから転移filter・rollback・残置責務をForeignTransferServiceへ分離する（Issue #535、PR #536）
 - [HG-0381](work/handoff/nodes/HG-0381-release-evidence-reproducible-result.md) release evidenceへjar byte再現性の結果を記録する（Issue #530、PR #531）
 - [HG-0380](work/handoff/nodes/HG-0380-release-evidence-workflow-run.md) release evidenceへGitHub Actions run情報を記録する（Issue #527、PR #528）
@@ -52,7 +52,6 @@
 - [HG-0376](work/handoff/nodes/HG-0376-reproducible-release-jar.md) 公開jarを同一source・同一toolchainでbyte再現できるようarchive設定と再build比較をstandard gateへ入れる（Issue #517、PR #518）
 - [HG-0375](work/handoff/nodes/HG-0375-font-harfbuzz-guard.md) font生成のoptional HarfBuzz差分をfast/standard検証で固定する（Issue #515、PR #516）
 - [HG-0374](work/handoff/nodes/HG-0374-deterministic-font-generation.md) Rounded M+派生fontの入力分離・sha256固定・deterministic save・generated manifest登録を行う（Issue #513、PR #514）
-- [HG-0373](work/handoff/nodes/HG-0373-static-asset-integrity.md) 生成対象外assetをstatic manifestへ分類し、全asset coverageとblockstates/model/font参照をfast gateで確認する（Issue #511、PR #512）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
