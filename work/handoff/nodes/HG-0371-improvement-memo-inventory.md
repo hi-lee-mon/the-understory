@@ -15,7 +15,7 @@
     "work/scrum/improvement_memos.md",
     "work/audits/memo_inventory_507_2026-12-20.md",
     "work/handoff/nodes/HG-0111-client-performance-verification.md",
-    "work/handoff/nodes/HG-0334-public-jar-verification-separation.md"
+    "work/handoff/nodes/HG-0334-verification-harness-separation.md"
   ],
   "links": [
     {
