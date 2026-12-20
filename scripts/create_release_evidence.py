@@ -271,8 +271,14 @@ def create_release_evidence(root: Path, env: dict[str, str] | None = None) -> tu
         violations.append("release evidenceへのjarコピーが元jarと一致しません")
         return None, violations
 
-    signature_status, signature_reason, _signature_files, signature_error = attempt_cosign(jar_copy, env)
     run_metadata, run_violations = workflow_run_metadata(env)
+    if env.get("UNDERSTORY_RELEASE_SIGN") == "1" and run_metadata["status"] != "github-actions-run":
+        signature_status = "unsigned"
+        signature_reason = "run_metadata_unavailable"
+        _signature_files = []
+        signature_error = "GitHub Actions run情報がないため署名を実行しません"
+    else:
+        signature_status, signature_reason, _signature_files, signature_error = attempt_cosign(jar_copy, env)
     write_release_evidence(root, jar, target_dir, digest, signature_status, signature_reason, env.get("UNDERSTORY_RELEASE_CHANNEL", "local"), env.get("UNDERSTORY_RELEASE_REF", ""), run_metadata)
     violations.extend(run_violations)
     if signature_status == "signed" and run_metadata["status"] != "github-actions-run":
@@ -292,6 +298,19 @@ def create_fixture_root(root: Path) -> Path:
     jar = libs / "understory-1.21.1-0.2.0.jar"
     jar.write_bytes(b"fixture-jar")
     return jar
+
+
+def actions_run_env_fixture(**overrides: str) -> dict[str, str]:
+    env = {
+        "UNDERSTORY_RELEASE_SERVER_URL": "https://github.com",
+        "UNDERSTORY_RELEASE_REPOSITORY": "hi-lee-mon/the-understory",
+        "UNDERSTORY_RELEASE_RUN_ID": "12345",
+        "UNDERSTORY_RELEASE_RUN_ATTEMPT": "2",
+        "UNDERSTORY_RELEASE_RUN_SHA": "a" * 40,
+        "UNDERSTORY_RELEASE_RUN_REF": "refs/tags/v0.2.0-mc1.21.1",
+    }
+    env.update(overrides)
+    return env
 
 
 def selftest() -> int:
@@ -334,7 +353,7 @@ def selftest() -> int:
             create_release_evidence(root, {})
             stale = target / "stale.txt"
             stale.write_text("stale", encoding="utf-8")
-            target2, violations2 = create_release_evidence(root, {"UNDERSTORY_RELEASE_SIGN": "1", "PATH": str(root / "no-bin")})
+            target2, violations2 = create_release_evidence(root, actions_run_env_fixture(UNDERSTORY_RELEASE_SIGN="1", PATH=str(root / "no-bin")))
             if violations2 or target2 is None:
                 failures.append(f"cosignなし署名要求fixtureが生成できません: {violations2}")
             elif stale.exists():
@@ -357,7 +376,7 @@ def selftest() -> int:
         cosign = bin_dir / "cosign"
         cosign.write_text("#!/bin/sh\nexit 7\n", encoding="utf-8")
         cosign.chmod(0o755)
-        target, violations = create_release_evidence(root, {"UNDERSTORY_RELEASE_SIGN": "1", "PATH": str(bin_dir)})
+        target, violations = create_release_evidence(root, actions_run_env_fixture(UNDERSTORY_RELEASE_SIGN="1", PATH=str(bin_dir)))
         if not any("cosign署名要求が失敗しました" in violation for violation in violations):
             failures.append(f"cosign失敗fixtureがfailしませんでした: {violations}")
         if target is not None and "status=unsigned" not in (target / "SIGNATURE_STATUS.txt").read_text(encoding="utf-8"):
@@ -370,14 +389,31 @@ def selftest() -> int:
         cosign = bin_dir / "cosign"
         cosign.write_text('#!/bin/sh\nwhile [ "$#" -gt 0 ]; do if [ "$1" = "--bundle" ]; then shift; echo "{}" > "$1"; fi; shift; done\nexit 0\n', encoding="utf-8")
         cosign.chmod(0o755)
-        _target, violations = create_release_evidence(root, {"UNDERSTORY_RELEASE_SIGN": "1", "PATH": str(bin_dir)})
-        if not any("signed evidenceにGitHub Actions run情報がありません" in violation for violation in violations):
-            failures.append(f"signed run情報欠落fixtureがfailしませんでした: {violations}")
+        target, violations = create_release_evidence(root, {"UNDERSTORY_RELEASE_SIGN": "1", "PATH": str(bin_dir)})
+        if not any("GitHub Actions run情報がないため署名を実行しません" in violation for violation in violations):
+            failures.append(f"run情報なし署名fixtureがfailしませんでした: {violations}")
+        if target is not None and (target / "understory-1.21.1-0.2.0.jar.sigstore.json").exists():
+            failures.append("run情報なしなのにsigstore bundleを生成しています")
+        actions_env = {
+            "UNDERSTORY_RELEASE_SIGN": "1",
+            "PATH": str(bin_dir),
+            "UNDERSTORY_RELEASE_SERVER_URL": "https://github.com",
+            "UNDERSTORY_RELEASE_REPOSITORY": "hi-lee-mon/the-understory",
+            "UNDERSTORY_RELEASE_RUN_ID": "12345",
+            "UNDERSTORY_RELEASE_RUN_ATTEMPT": "2",
+            "UNDERSTORY_RELEASE_RUN_SHA": "a" * 40,
+            "UNDERSTORY_RELEASE_RUN_REF": "refs/tags/v0.2.0-mc1.21.1",
+        }
+        signed_target, signed_violations = create_release_evidence(root, actions_env)
+        if signed_violations or signed_target is None:
+            failures.append(f"run情報あり署名fixtureがfailしました: {signed_violations}")
+        elif "status=signed" not in (signed_target / "SIGNATURE_STATUS.txt").read_text(encoding="utf-8"):
+            failures.append("run情報ありでも署名できていません")
     if failures:
         for failure in failures:
             print(f"release evidence create selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("release evidence create selftest PASS: unsigned generation, regeneration cleanup, missing-cosign fallback, required-signing failure, failing-cosign error, multi-jar failure, workflow-run metadata, incomplete-run metadata, signed-run omission are verified")
+    print("release evidence create selftest PASS: unsigned generation, regeneration cleanup, missing-cosign fallback, required-signing failure, failing-cosign error, multi-jar failure, workflow-run metadata, incomplete-run metadata, unsigned run-signing prevention are verified")
     return 0
 
 
