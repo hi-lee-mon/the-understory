@@ -12,7 +12,9 @@
   "issues": [
     478
   ],
-  "prs": [],
+  "prs": [
+    479
+  ],
   "refs": [
     "SECURITY.md",
     "docs/76_security_supply_chain.md",

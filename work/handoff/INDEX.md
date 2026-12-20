@@ -105,7 +105,7 @@
 | [HG-0352](nodes/HG-0352-device-memory-identity-xhigh-todo.md) | implementation | 144 | Issue #239の装置置き直し時の個別記憶同一性をx-highへ渡す自己完結TODOを整備する | Issue #239/#462、PR #463 | part_of→HG-0002 references→HG-0106 references→HG-0108 references→HG-0205 |
 | [HG-0354](nodes/HG-0354-release-evidence-cosign-ci.md) | implementation | 144 | 公開tag CIでrelease evidenceへcosign keyless署名し、検証済みartifactとして残す | Issue #468、PR #469 | part_of→HG-0112 references→HG-0348 |
 | [HG-0351](nodes/HG-0351-forecast-multiplayer-selection-xhigh-todo.md) | implementation | 145 | Issue #289の予告頁マルチ選択正典整合をx-highへ渡す自己完結TODOを整備する | Issue #289/#459、PR #460 | part_of→HG-0002 references→HG-0108 references→HG-0202 references→HG-0350 |
-| [HG-0357](nodes/HG-0357-security-policy.md) | release | 178 | SECURITY.mdで脆弱性報告の非公開導線とdocs/76接続lintを整備する | Issue #478 | part_of→HG-0112 references→HG-0354 |
+| [HG-0357](nodes/HG-0357-security-policy.md) | release | 178 | SECURITY.mdで脆弱性報告の非公開導線とdocs/76接続lintを整備する | Issue #478、PR #479 | part_of→HG-0112 references→HG-0354 |
 | [HG-0356](nodes/HG-0356-measurement-removal-xhigh-todo.md) | release | 179 | Issue #474のmeasurement物理除去設計をx-highへ渡す自己完結TODOを整備する | Issue #474/#475、PR #476 | part_of→HG-0112 references→HG-0335 references→HG-0107 references→HG-0304 |
 | [HG-0355](nodes/HG-0355-txlf-lore-xhigh-todo.md) | implementation | 180 | Issue #179のTX-LF系実文着地をx-highへ渡す自己完結TODOを整備する | Issue #179/#471、PR #472 | part_of→HG-0002 implements→HG-0204 references→HG-0200 |
 | [HG-0300](nodes/HG-0300-issue-triage-2026-12-13.md) | handoff | 200 | 長期滞留Issueを完了・常時・将来・判断待ちへ分類し、14件をクローズ。TX-LF残件はIssue #179へ分離 | Issue #33/#179 | part_of→HG-0101 |

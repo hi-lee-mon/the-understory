@@ -60,7 +60,7 @@ standard gate PASS（asset再生成一致・Gradle build・公開package artifac
 
 ## PR
 
-- PR #479（作成後に記録）
+- PR #479: https://github.com/hi-lee-mon/the-understory/pull/479
 
 ## 結論
 
