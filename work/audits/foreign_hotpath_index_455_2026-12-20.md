@@ -75,5 +75,7 @@ player近傍で全件scanだった対象：
   - VS-54: `pass=49 fail=0`
   - VS-29: `pass=67 fail=0`
   - VS-18: `pass=32 fail=0`
+- 全件再起動回帰: 11件ALL PASS（workers=4 launcher=direct）
+  - 計測系restartも含み、VS-28 `pass=69 fail=0`、VS-35 first `pass=95 fail=0` / restart `pass=72 fail=0`、VS-53 first/restart `pass=116 fail=0`、VS-60 restart `pass=3 fail=0`
 
-再起動回帰・VS-40 measurement・standard gateは後続で記録する。
+VS-40 measurement・standard gateは後続で記録する。
