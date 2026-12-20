@@ -16,6 +16,7 @@ import argparse, math, hashlib
 from fontTools.ttLib import TTFont
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools import subset
+from fontTools.ttLib.tables.otBase import USE_HARFBUZZ_REPACKER
 
 from pathlib import Path
 
@@ -170,6 +171,7 @@ def make_cipher(font_dir: Path):
     ss=subset.Subsetter(opts)
     ss.populate(unicodes=sorted(keep))
     ss.subset(font)
+    font.cfg[USE_HARFBUZZ_REPACKER] = False
     font_dir.mkdir(parents=True, exist_ok=True)
     font.save(font_dir / "cipher.ttf")
 
