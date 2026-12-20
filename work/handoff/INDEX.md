@@ -96,6 +96,7 @@
 | [HG-0343](nodes/HG-0343-carry-provenance-xhigh-design-todo.md) | implementation | 141 | Issue #139の携行証明/復路フィルタ設計をx-highへ渡す自己完結TODOを整備する | Issue #139/#439、PR #440 | part_of→HG-0205 references→HG-0341 |
 | [HG-0344](nodes/HG-0344-base-interior-common-bin-xhigh-design-todo.md) | implementation | 142 | Issue #171の拠点内装/個別発見/共同箱・共同捨て場UI設計をx-highへ渡す自己完結TODOを整備済み | Issue #171/#442、PR #443 | part_of→HG-0205 references→HG-0310 references→HG-0340 |
 | [HG-0346](nodes/HG-0346-loot-chest-xhigh-design-todo.md) | implementation | 142 | Issue #160の宝箱戦利品の正典枠構成と生成方式をx-highへ渡す自己完結TODOを整備する | Issue #160/#448、PR #449 | part_of→HG-0205 |
+| [HG-0349](nodes/HG-0349-foreign-hotpath-spatial-index.md) | implementation | 142 | foreign/edgeのplayer近傍判定をall-site中心indexへ移し、長期投棄・複数人でもplayer tickの全件scanを避ける | Issue #455、PR #456 | part_of→HG-0003 references→HG-0111 references→HG-0342 |
 | [HG-0342](nodes/HG-0342-measurement-foreign-spatial-index.md) | implementation | 143 | measurement foreign discoveryの毎tick全件scanを、prime意味を保つ構造世代cacheと中心cell indexへ置き換える | Issue #436、PR #437 | part_of→HG-0003 references→HG-0111 references→HG-0335 |
 | [HG-0345](nodes/HG-0345-salvage-forge-crafting-xhigh-design-todo.md) | implementation | 143 | Issue #157の拾得鍛錬台の正典製作手続をx-highへ渡す自己完結TODOを整備する | Issue #157/#445、PR #446 | part_of→HG-0205 references→HG-0343 |
 | [HG-0347](nodes/HG-0347-stagnation-redelivery-xhigh-design-todo.md) | implementation | 143 | Issue #350の届かなかった物が淀みの窪地へ戻る一般規則をx-highへ渡す自己完結TODOを整備する | Issue #350/#451、PR #452 | part_of→HG-0002 references→HG-0319 references→HG-0324 |

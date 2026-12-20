@@ -119,15 +119,8 @@ public final class ZoneResolver {
         if (foreign == null) {
             return "reality";
         }
-        for (ForeignWorldData.ForeignSite site : foreign.sites().values()) {
-            if (!site.isForeign()) {
-                continue;
-            }
-            BlockPos center = site.centerPos();
-            double horizontal = Math.hypot(center.getX() - pos.getX(), center.getZ() - pos.getZ());
-            if (horizontal <= Math.max(4, site.radius)) {
-                return foreignZoneId(site, playerId);
-            }
+        for (ForeignWorldData.ForeignSite site : foreign.foreignSitesWithinOwnRadius(pos, 4)) {
+            return foreignZoneId(site, playerId);
         }
         return "reality";
     }

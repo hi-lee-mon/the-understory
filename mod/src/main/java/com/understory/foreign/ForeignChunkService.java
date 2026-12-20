@@ -178,8 +178,11 @@ public final class ForeignChunkService {
     public static void onChunkWatch(ChunkWatchEvent.Watch event) {
         ServerPlayer player = event.getPlayer();
         ChunkPos chunk = event.getPos();
-        for (ForeignWorldData.ForeignSite site : data(player.getServer()).sites().values()) {
-            if (site.isForeign() && isDiscoverer(player, site) && intersectsChunk(site, chunk)) {
+        ForeignWorldData worldData = data(player.getServer());
+        BlockPos chunkCenter = new BlockPos(chunk.getMinBlockX() + 8, 0, chunk.getMinBlockZ() + 8);
+        double queryRadius = Math.sqrt(2.0D) * (8.0D + worldData.maxSiteRadius()) + 1.0D;
+        for (ForeignWorldData.ForeignSite site : worldData.foreignSitesNear(chunkCenter, queryRadius)) {
+            if (isDiscoverer(player, site) && intersectsChunk(site, chunk)) {
                 queueOverlayResend(player.getUUID(), site.id);
             }
         }
@@ -402,8 +405,10 @@ public final class ForeignChunkService {
         if (!player.serverLevel().dimension().equals(player.getServer().overworld().dimension())) {
             return false;
         }
-        for (ForeignWorldData.ForeignSite site : data(player.getServer()).sites().values()) {
-            if (site.isForeign() && isDiscoverer(player, site) && site.overlayBlocks.containsKey(pos.immutable())) {
+        ForeignWorldData worldData = data(player.getServer());
+        double queryRadius = worldData.maxSiteRadius() + 2.0D;
+        for (ForeignWorldData.ForeignSite site : worldData.foreignSitesNear(pos, queryRadius)) {
+            if (isDiscoverer(player, site) && site.overlayBlocks.containsKey(pos.immutable())) {
                 return true;
             }
         }
@@ -718,17 +723,11 @@ public final class ForeignChunkService {
     /** 再訪時だけ、本人にだけ見える拾得表示として残置品を再発現させる。 */
     public static void ensureLeftoverEntities(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        for (ForeignWorldData.ForeignSite site : data(player.getServer()).sites().values()) {
-            if (!site.isForeign()) {
-                continue;
-            }
+        for (ForeignWorldData.ForeignSite site : data(player.getServer()).foreignSitesNear(player.blockPosition(), 42.0D)) {
             if (ForeignLeftoverStore.isEmpty(player, site.id, player.getServer().registryAccess())) {
                 continue;
             }
             BlockPos center = site.centerPos();
-            if (horizontalDistanceSqr(player.blockPosition(), center) > 42.0 * 42.0) {
-                continue;
-            }
             for (int slot : ForeignLeftoverStore.occupiedSlots(player, site.id, player.getServer().registryAccess())) {
                 ItemStack stack = ForeignLeftoverStore.stackAt(player, site.id, slot, player.getServer().registryAccess());
                 if (stack.isEmpty()) {
@@ -768,14 +767,11 @@ public final class ForeignChunkService {
         if (hasEdgeCompass(player)) {
             return;
         }
-        for (ForeignWorldData.ForeignSite site : data(player.getServer()).sites().values()) {
+        for (ForeignWorldData.ForeignSite site : data(player.getServer()).sitesNear(player.blockPosition(), 12.0D)) {
             if (!site.isEdgeLand()) {
                 continue;
             }
             BlockPos center = site.centerPos();
-            if (horizontalDistanceSqr(player.blockPosition(), center) > 12.0 * 12.0) {
-                continue;
-            }
             String placementId = ContentPlacementIds.edgeCompass(site.id, player.getUUID());
             ServerLevel level = player.serverLevel();
             ItemStack compass = new ItemStack(UnderstoryItems.EDGE_COMPASS.get(), 1);
@@ -818,7 +814,7 @@ public final class ForeignChunkService {
                 .discardStatistics().getOrDefault("total_count", 0);
         double range = COMPASS_BASE_RANGE + Math.min(COMPASS_DISCARD_RANGE_BONUS, Math.max(0, discarded));
         CompassTarget nearest = null;
-        for (ForeignWorldData.ForeignSite site : data(player.getServer()).sites().values()) {
+        for (ForeignWorldData.ForeignSite site : data(player.getServer()).sitesNear(player.blockPosition(), range)) {
             boolean visibleTarget = site.isEdgeLand()
                     || site.owner == null
                     || site.owner.equals(player.getUUID())
@@ -827,9 +823,6 @@ public final class ForeignChunkService {
                 continue;
             }
             double distance = horizontalDistanceSqr(player.blockPosition(), site.centerPos());
-            if (distance > range * range) {
-                continue;
-            }
             int type = site.isEdgeLand()
                     ? EdgeCompassTargetPayload.TYPE_EDGE_LAND
                     : EdgeCompassTargetPayload.TYPE_FOREIGN;
@@ -874,13 +867,11 @@ public final class ForeignChunkService {
     }
 
     private static void discoverSharedForeignNear(ServerPlayer player) {
-        for (ForeignWorldData.ForeignSite site : data(player.getServer()).sites().values()) {
-            if (!site.isForeign() || site.owner != null || isDiscoverer(player, site)) {
+        for (ForeignWorldData.ForeignSite site : data(player.getServer()).foreignSitesNear(player.blockPosition(), SHARED_DISCOVERY_RADIUS)) {
+            if (site.owner != null || isDiscoverer(player, site)) {
                 continue;
             }
-            if (horizontalDistanceSqr(player.blockPosition(), site.centerPos()) <= SHARED_DISCOVERY_RADIUS * SHARED_DISCOVERY_RADIUS) {
-                markDiscovered(player, site);
-            }
+            markDiscovered(player, site);
         }
     }
 
@@ -910,8 +901,8 @@ public final class ForeignChunkService {
 
     public static void updateForeignContact(ServerPlayer player) {
         boolean inContact = false;
-        for (ForeignWorldData.ForeignSite site : data(player.getServer()).sites().values()) {
-            if (!site.isForeign() || !isDiscoverer(player, site)) {
+        for (ForeignWorldData.ForeignSite site : data(player.getServer()).foreignSitesNear(player.blockPosition(), 2.4D)) {
+            if (!isDiscoverer(player, site)) {
                 continue;
             }
             BlockPos center = site.centerPos();
@@ -948,10 +939,7 @@ public final class ForeignChunkService {
         if (player.tickCount % 100 != 0) {
             return;
         }
-        for (ForeignWorldData.ForeignSite site : data(player.getServer()).sites().values()) {
-            if (!site.isForeign()) {
-                continue;
-            }
+        for (ForeignWorldData.ForeignSite site : data(player.getServer()).foreignSitesNear(player.blockPosition(), 72.0D)) {
             boolean discoverer = isDiscoverer(player, site);
             if (!discoverer && site.owner != null) {
                 continue;
@@ -1017,9 +1005,11 @@ public final class ForeignChunkService {
     }
 
     private static void resendFakeBlock(ServerPlayer player, BlockPos pos) {
-        for (ForeignWorldData.ForeignSite site : data(player.getServer()).sites().values()) {
+        ForeignWorldData worldData = data(player.getServer());
+        double queryRadius = worldData.maxSiteRadius() + 2.0D;
+        for (ForeignWorldData.ForeignSite site : worldData.foreignSitesNear(pos, queryRadius)) {
             ForeignWorldData.OverlayBlock overlay = site.overlayBlocks.get(pos.immutable());
-            if (site.isForeign() && overlay != null && isDiscoverer(player, site)) {
+            if (overlay != null && isDiscoverer(player, site)) {
                 player.connection.send(new ClientboundBlockUpdatePacket(pos, overlay.fakeState()));
                 // 採掘拒否通知がイベント処理後に実ブロックで上書きする経路があるため、
                 // 2tick後にもう一度偽表示を送って見た目を確定させる。

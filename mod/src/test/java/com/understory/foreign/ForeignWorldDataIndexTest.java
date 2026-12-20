@@ -87,6 +87,45 @@ class ForeignWorldDataIndexTest {
     }
 
     @Test
+    void sitesNearIncludesEdgeLandAndKeepsInsertionOrderAcrossKinds() {
+        ForeignWorldData data = ForeignWorldData.create();
+        data.putSite("foreign_first", ForeignWorldData.KIND_FOREIGN, new BlockPos(30, 70, 0), 8, 0, null);
+        data.putSite("edge_second", ForeignWorldData.KIND_EDGE_LAND, new BlockPos(-30, 70, 0), 8, 0, null);
+        data.putSite("foreign_far", ForeignWorldData.KIND_FOREIGN, new BlockPos(80, 70, 0), 8, 0, null);
+
+        List<ForeignWorldData.ForeignSite> result = data.sitesNear(new BlockPos(0, 70, 0), 40.0D);
+
+        assertEquals(List.of("foreign_first", "edge_second"), result.stream().map(site -> site.id).toList());
+    }
+
+    @Test
+    void ownRadiusQueryUsesEachSitesRadiusAndMinimum() {
+        ForeignWorldData data = ForeignWorldData.create();
+        data.putSite("small_inside", ForeignWorldData.KIND_FOREIGN, new BlockPos(5, 70, 0), 8, 0, null);
+        data.putSite("large_inside", ForeignWorldData.KIND_FOREIGN, new BlockPos(18, 70, 0), 20, 0, null);
+        data.putSite("outside_own_radius", ForeignWorldData.KIND_FOREIGN, new BlockPos(21, 70, 0), 20, 0, null);
+        data.putSite("edge_not_foreign", ForeignWorldData.KIND_EDGE_LAND, new BlockPos(4, 70, 0), 20, 0, null);
+
+        List<ForeignWorldData.ForeignSite> result = data.foreignSitesWithinOwnRadius(new BlockPos(0, 70, 0), 4);
+
+        assertEquals(List.of("small_inside", "large_inside"), result.stream().map(site -> site.id).toList());
+    }
+
+    @Test
+    void maxSiteRadiusTracksReplacementAndRemoval() {
+        ForeignWorldData data = ForeignWorldData.create();
+        data.putSite("small", ForeignWorldData.KIND_FOREIGN, new BlockPos(0, 70, 0), 8, 0, null);
+        data.putSite("large", ForeignWorldData.KIND_EDGE_LAND, new BlockPos(20, 70, 0), 20, 0, null);
+        assertEquals(20, data.maxSiteRadius());
+
+        data.putSite("large", ForeignWorldData.KIND_EDGE_LAND, new BlockPos(20, 70, 0), 12, 0, null);
+        assertEquals(12, data.maxSiteRadius());
+
+        data.removeSite("large");
+        assertEquals(8, data.maxSiteRadius());
+    }
+
+    @Test
     void edgeLandIsNotAForeignCandidate() {
         ForeignWorldData data = ForeignWorldData.create();
         data.putSite("edge", ForeignWorldData.KIND_EDGE_LAND, new BlockPos(10, 70, 0), 8, 0, null);

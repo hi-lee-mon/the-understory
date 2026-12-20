@@ -211,6 +211,8 @@ run_fast() {
   run_check "release evidence create selftest" python3 scripts/create_release_evidence.py selftest
   run_check "measurement foreign scan" python3 scripts/check_measurement_foreign_scan.py check
   run_check "measurement foreign scan selftest" python3 scripts/check_measurement_foreign_scan.py selftest
+  run_check "foreign hotpath scan" python3 scripts/check_foreign_hotpath_scan.py check
+  run_check "foreign hotpath scan selftest" python3 scripts/check_foreign_hotpath_scan.py selftest
   run_check "measurement content catalog" python3 scripts/check_measurement_content.py check
   run_check "measurement content selftest" python3 scripts/check_measurement_content.py selftest
   run_check "measurement privacy fixture" python3 scripts/check_measurement_privacy.py work/fixtures/measurement_analysis/privacy_clean
