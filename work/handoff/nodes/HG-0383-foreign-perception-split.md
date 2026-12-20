@@ -3,7 +3,7 @@
   "id": "HG-0383",
   "title": "ForeignChunkService知覚責務の第三段分離",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-20",
@@ -46,7 +46,7 @@
 
 ## 次の行動
 
-- 全件通常/再起動回帰・fast/standard gate・risk受入を完了し、PR作成からCI・merge・closeoutまで進める。
+- 完了済み。参照のみ。`snapshotContainer`/`restoreContainer` の転移経路間重複は、次に転移経路へ触るタイミングで改善メモどおり検討する。
 
 ## 要点
 
@@ -68,4 +68,8 @@ hotpath lintは実装owner追随へ更新し、複数行signatureのowner誤帰�
 
 ## 完了証跡
 
-（記入予定）
+- PR #539がmain `08acb73` へマージ済み。CI build/review-evidence PASS、Devin Review実施済みで指摘なし。
+- compile/JUnit 48件PASS、public API差なし（44件一致）、移動21method本文比較一致。
+- targeted VS-28/29/31/35/38 ALL PASS、VS-40 `pass=26 fail=0`、VS-41 `pass=15 fail=0`。
+- 全件通常回帰50件ALL PASS aggregate `pass=2348 fail=0`、全件再起動回帰11件ALL PASS first/write `pass=378 fail=0`・restart/verify `pass=340 fail=0`。
+- fast/standard gate PASS、RV-2026-12-20-39記録済み。
