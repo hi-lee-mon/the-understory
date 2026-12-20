@@ -40,3 +40,4 @@ scripts/run-verification-gate.sh standard --skip-fast PASS（asset再生成一�
 - runtime game logic・保存schema・measurement contract・content registry形状は変更しない。
 - 全件通常/再起動回帰は不要。workflowとrelease evidence script変更なのでstandard gateは実施する。
 - GitHub Release作成、tag push、Modrinth/CurseForge投稿はしない。
+- PR: #469

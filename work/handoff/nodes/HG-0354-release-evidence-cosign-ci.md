@@ -12,7 +12,9 @@
   "issues": [
     468
   ],
-  "prs": [],
+  "prs": [
+    469
+  ],
   "refs": [
     ".github/workflows/release-evidence.yml",
     "scripts/check_release_tag.py",
@@ -54,7 +56,7 @@
 
 ## 次の行動
 
-- 実装進行中。PR・CI・マージ・closeoutまで行う。
+- 実装進行中。PR #469のCI・マージ・closeoutまで行う。
 - 完了後のHG-0112残件はGitHub側security設定、実際の公開手順の運用練習、measurement物理除去判断である。
 
 ## 要点
