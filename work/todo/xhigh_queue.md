@@ -1,0 +1,59 @@
+# x-high設計queue
+
+> 2026-12-20作成。ここは**設計の中身を決める場所ではない**。ローカルx-highへ、どのTODOをどの順で渡すかを迷わないための案内だけを置く。個別の正典解釈・設計判断は各TODOとx-highセッションへ委ねる。
+
+## 1. 使い方
+
+1. `python3 scripts/check_xhigh_design_todos.py queue-status` で現在のINCOMPLETE/COMPLETEを見る。
+2. 下の推奨順で、最初のINCOMPLETEを1件選ぶ。
+3. ローカルx-highセッションへ、次のpromptの `<TODO_PATH>` だけを差し替えて渡す。
+4. x-highが完了したら、TODOの `XHIGH_DESIGN_STATUS: COMPLETE`・完了証拠・元Issueコメント・最初の実装Issueを確認する。
+5. 完了までは対象Issueをmain側で実装しない。例外はユーザー明示指示だけ。
+
+コピー用prompt：
+
+```text
+このリポジトリで <TODO_PATH> だけを起点に設計を完了してください。
+実装はしないでください。読む順番・禁止事項・完了条件はTODOファイル内の指示に従ってください。
+完了時はTODOの XHIGH_DESIGN_STATUS を COMPLETE にし、完了日・証拠を記録し、元Issueへ設計完了コメントを残し、最初の実装Issueまで起票してください。handoff更新とgenerate/check/selftestも行ってください。
+完了できない場合は COMPLETE にせず、何が足りないかと次の再開手順をTODOへ追記してください。
+```
+
+## 2. 単独で1本ずつ回す推奨順
+
+原則は**1本ずつ**。複数x-highを同時に走らせると、結合時にhandoff/STATEや同じ正典表へ衝突しやすい。順番は設計の正解ではなく、詰まっている実装を早くほぐすための運用推奨である。
+
+1. Issue #399: `work/todo/xhigh_music_infrastructure_399.md` — 感情山場と章量産の音楽基盤。R-61へ直接効く独立lane
+2. Issue #137: `work/todo/xhigh_book_ui_patchouli_137.md` — Issue #173/#174/#175の3件を止めている書物/図鑑基盤
+3. Issue #139: `work/todo/xhigh_carry_provenance_139.md` — S2-08完了後の携行証明・復路フィルタ。S2-09へ直接つながる
+4. Issue #171: `work/todo/xhigh_base_interior_common_bin_171.md` — 拠点内装と共同箱/共同捨て場。#139の由来判定と意味が近いので後へ置く
+5. Issue #160: `work/todo/xhigh_loot_chest_design_160.md` — 既存loot実装の追認/修正/close判断。経済供給の正本を先に決める
+6. Issue #157: `work/todo/xhigh_salvage_forge_crafting_157.md` — 鍛錬台製作コストと素材供給。#160の供給判断を見てから詰める
+7. Issue #362: `work/todo/xhigh_village_delivery_362.md` — 村宛48h配達。TX-VIL系の配達意味を先に決める
+8. Issue #350: `work/todo/xhigh_stagnation_redelivery_350.md` — 淀み戻りの一般規則。#362の配達意味と衝突しやすいので後へ置く
+9. Issue #347: `work/todo/xhigh_forecast_page_canon_347.md` — 予告頁の正典帰属。予告頁系の基準を先に決める
+10. Issue #289: `work/todo/xhigh_forecast_multiplayer_selection_289.md` — 予告頁のmultiplayer選択。#347の帰属確定後に進める
+11. Issue #179: `work/todo/xhigh_txlf_lore_landing_179.md` — TX-LF実文着地。採番/正典配置の判断を見てから書く
+12. Issue #354: `work/todo/xhigh_villager_aftermath_spawn_354.md` — TX-VIL後続住人。#362/#350と村・save・content registryが近いので後へ置く
+13. Issue #239: `work/todo/xhigh_device_memory_identity_239.md` — 装置記憶の同一性。独立laneだがsave/正典を跨ぐ重い判断
+14. Issue #474: `work/todo/xhigh_measurement_physical_removal_474.md` — measurement物理除去。技術・公開境界laneで、gameplay本体の設計渋滞を優先した後でも遅くない
+
+## 3. 並列で回す場合のlane
+
+並列は推奨しない。やる場合でも、次の同じlane内は同時に進めない。特に同じ正典表・save schema・content registryへ触れるためである。
+
+- 携行/拠点lane：#139 → #171
+- 経済/制作lane：#160 → #157
+- 村/配達lane：#362 → #350、#362 → #354
+- 予告頁/TX-LF lane：#347 → #289、#347 → #179
+- 独立lane：#399、#239、#474
+
+独立lane同士なら設計内容は衝突しにくいが、handoff/STATE生成物の結合衝突は残る。並列時はbranchを分け、完了PRを1件ずつmainへ入れてから次を再開する。
+
+## 4. 完了後にmain側が見るもの
+
+- `XHIGH_DESIGN_STATUS: COMPLETE` と完了日・証拠がTODOにある
+- 元Issueへ設計完了コメントがある
+- 最初の実装Issueが起票されている
+- handoff graphのgenerate/check/selftestが通っている
+- main側は実装Issueの受入条件だけを見て実装し、x-high未完の別Issueへ横入りしない
