@@ -16,7 +16,7 @@
 - 3回目：`queue-status`がparseだけを見て、起動手順やprompt欠落のあるqueueでも正常終了しうる点を修正した。queue契約全体を検査してから状態を出すようにした。
 - 追加確認：委譲索引はqueueを「見る」だけの説明で、path 1つで渡せることが分からなかった。コピー用promptをそのまま渡せることを明記した。
 - checklist照合：C4（正の経路）・D120（入力validate）・D230（判定複写防止）・E5（自明な検査化防止）・E26（否定系fixture）を確認した。新しい繰り返し型はなく、checklist追記は不要と判断した。
-- Devin Review指摘1件を確認し、実害があるため修正した。#399のような別ブランチ指定TODOでは、完了後に同じ作業場所からqueueを再開できず、merge前に同じTODOを再選択しうる。未commit変更がない場合はmainへ戻す手順と、merge前はqueue上未完了である旨を追加した。
+- Devin Review指摘2件を確認し、実害があるため修正した。#399のような別ブランチ指定TODOでは、完了後に同じ作業場所からqueueを再開できず、merge前に同じTODOを再選択しうる。未commit変更がない場合はmainへ戻す手順と、merge前はqueue上未完了である旨を追加した。さらに、GitHub側で設計PRをmergeしても手元mainが古いままだと完了済みTODOを再選択するため、queue実行前にmainをfast-forward最新化し、できなければ停止する手順を追加した。
 
 ## 検証
 
@@ -24,8 +24,8 @@
 - `python3 scripts/check_xhigh_design_todos.py selftest` PASS。起動手順欠落・prompt本文欠落・番号順乱れ・重複・連番欠落を検出
 - `python3 scripts/check_xhigh_design_todos.py queue-status` PASS。14件を推奨順で表示しexit 0
 - 起動手順を一時的に消した悪例で `queue-status` がexit 1・`x-high queueのx-high向け起動手順が欠けています` を出すことを確認し、直後に復元した
-- fast gate: PASS（最終 `/tmp/gate_fast_xhigh_queue_bootstrap_final.log`）
-- standard gate: PASS（最終 `/tmp/gate_standard_xhigh_queue_bootstrap_final.log`）
+- fast gate: PASS（最終 `/tmp/gate_fast_xhigh_queue_bootstrap_final2.log`）
+- standard gate: PASS（最終 `/tmp/gate_standard_xhigh_queue_bootstrap_final2.log`）
 - runtime game logic・保存schema・measurement contract・content registryを変更しないため、全件通常回帰・再起動回帰は不要と判断した
 
 ## 残リスク

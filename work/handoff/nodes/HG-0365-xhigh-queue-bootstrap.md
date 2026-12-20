@@ -31,7 +31,7 @@
 ## 現在有効な前提
 
 - ユーザーは `work/todo/xhigh_queue.md` 内のコピー用promptをそのままローカルx-highへ渡せる。pathの差し替えは不要。
-- x-highは `queue-status` で推奨順の最初のINCOMPLETEを1件だけ選び、選んだTODOの読む順番・禁止事項・停止ゲート・完了条件へ従う。
+- x-highはmainをfast-forward最新化できたことを確認してから `queue-status` を使い、推奨順の最初のINCOMPLETEを1件だけ選ぶ。選んだTODOの読む順番・禁止事項・停止ゲート・完了条件へ従う。
 - x-highは実装せず、1件の設計完了または中断報告をしたら停止する。次のTODOへ自動で進まない。
 - `queue-status` はqueue契約（網羅・重複・番号順・起動手順・prompt本文）を検査してから状態を出す。
 
@@ -66,6 +66,6 @@
 - `python3 scripts/check_xhigh_design_todos.py selftest` PASS。
 - `python3 scripts/check_xhigh_design_todos.py queue-status` が14件を推奨順で表示しexit 0。
 - 起動手順欠落の悪例で `queue-status` がexit 1を返すことを確認。
-- fast gate PASS（最終 `/tmp/gate_fast_xhigh_queue_bootstrap_final.log`）。
-- standard gate PASS（最終 `/tmp/gate_standard_xhigh_queue_bootstrap_final.log`）。
+- fast gate PASS（最終 `/tmp/gate_fast_xhigh_queue_bootstrap_final2.log`）。
+- standard gate PASS（最終 `/tmp/gate_standard_xhigh_queue_bootstrap_final2.log`）。
 - 詳細レビューは `work/audits/xhigh_queue_bootstrap_495_2026-12-20.md`。
