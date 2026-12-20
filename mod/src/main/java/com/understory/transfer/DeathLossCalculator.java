@@ -20,7 +20,8 @@ public final class DeathLossCalculator {
     private static final int MAIN_INVENTORY_END = 36;
     private static final int ARMOR_END_EXCLUSIVE = 40;
 
-    public record Result(NonNullList<ItemStack> retainedSlots, List<ItemStack> lostItems, int unregisteredCount, int lossCount) {
+    public record Result(NonNullList<ItemStack> retainedSlots, List<ItemStack> lostItems, int unregisteredCount, int lossCount,
+            List<ItemStack> retainedTransientSlots) {
     }
 
     private DeathLossCalculator() {
@@ -33,12 +34,28 @@ public final class DeathLossCalculator {
 
     /** 死亡者本人の拾得図鑑を使う喪失計算。 */
     public static Result compute(Inventory inventory, Predicate<ItemStack> registered) {
+        return compute(inventory, registered, List.of());
+    }
+
+    /** カーソルや2x2クラフト入力のような一時所持品も、同じ1回の死亡喪失へ載せる。 */
+    public static Result compute(Inventory inventory, Predicate<ItemStack> registered, List<ItemStack> transientSlots) {
         NonNullList<ItemStack> retained = copySlots(inventory);
+        List<ItemStack> retainedTransient = new ArrayList<>();
+        for (ItemStack stack : transientSlots) {
+            if (!stack.isEmpty()) {
+                retainedTransient.add(stack.copy());
+            }
+        }
         List<ItemStack> lost = new ArrayList<>();
         int unregisteredCount = 0;
         for (int slot = 0; slot < retained.size(); slot++) {
             ItemStack stack = retained.get(slot);
             if (!isProtectedEquipment(slot, stack) && isUnregisteredSalvage(stack, registered)) {
+                unregisteredCount += stack.getCount();
+            }
+        }
+        for (ItemStack stack : retainedTransient) {
+            if (isUnregisteredSalvage(stack, registered)) {
                 unregisteredCount += stack.getCount();
             }
         }
@@ -60,6 +77,21 @@ public final class DeathLossCalculator {
             }
             remainingLoss -= taken;
         }
+        for (int index = 0; index < retainedTransient.size() && remainingLoss > 0; index++) {
+            ItemStack stack = retainedTransient.get(index);
+            if (!isUnregisteredSalvage(stack, registered)) {
+                continue;
+            }
+            int taken = Math.min(stack.getCount(), remainingLoss);
+            ItemStack lostStack = stack.copy();
+            lostStack.setCount(taken);
+            lost.add(lostStack);
+            stack.shrink(taken);
+            if (stack.isEmpty()) {
+                retainedTransient.set(index, ItemStack.EMPTY);
+            }
+            remainingLoss -= taken;
+        }
 
         for (int slot = 0; slot < retained.size(); slot++) {
             ItemStack container = retained.get(slot);
@@ -68,7 +100,49 @@ public final class DeathLossCalculator {
             }
             stripContents(container, registered, lost);
         }
-        return new Result(retained, List.copyOf(lost), unregisteredCount, lossCount);
+        for (ItemStack container : retainedTransient) {
+            if (!container.isEmpty() && CarrySchema.isPortableContainer(container)) {
+                stripContents(container, registered, lost);
+            }
+        }
+        List<ItemStack> compactTransient = new ArrayList<>();
+        for (ItemStack stack : retainedTransient) {
+            if (!stack.isEmpty()) {
+                compactTransient.add(stack);
+            }
+        }
+        return new Result(retained, List.copyOf(lost), unregisteredCount, lossCount, List.copyOf(compactTransient));
+    }
+
+    /** 返却された一時所持品を通常インベントリへ vanilla の返却順に近い形で畳み込み、入らない分を返す。 */
+    public static List<ItemStack> mergeTransientSlots(NonNullList<ItemStack> retainedSlots, List<ItemStack> transientSlots, int selected) {
+        List<ItemStack> overflow = new ArrayList<>();
+        for (ItemStack transientStack : transientSlots) {
+            ItemStack remaining = transientStack.copy();
+            while (!remaining.isEmpty()) {
+                int slot = findPartialMergeSlot(retainedSlots, remaining, selected);
+                if (slot < 0) {
+                    slot = firstEmptyMainSlot(retainedSlots);
+                }
+                if (slot < 0) {
+                    overflow.add(remaining.copyAndClear());
+                    break;
+                }
+                ItemStack target = retainedSlots.get(slot);
+                if (target.isEmpty()) {
+                    retainedSlots.set(slot, remaining.copyAndClear());
+                    continue;
+                }
+                int moved = Math.min(remaining.getCount(), target.getMaxStackSize() - target.getCount());
+                if (moved <= 0) {
+                    overflow.add(remaining.copyAndClear());
+                    break;
+                }
+                target.grow(moved);
+                remaining.shrink(moved);
+            }
+        }
+        return List.copyOf(overflow);
     }
 
     public static NonNullList<ItemStack> copySlots(Inventory inventory) {
@@ -78,6 +152,36 @@ public final class DeathLossCalculator {
             slots.set(slot, inventory.getItem(slot).copy());
         }
         return slots;
+    }
+
+    private static int findPartialMergeSlot(NonNullList<ItemStack> slots, ItemStack moving, int selected) {
+        if (selected >= 0 && selected < MAIN_INVENTORY_END && canMergeInto(slots.get(selected), moving)) {
+            return selected;
+        }
+        if (canMergeInto(slots.get(40), moving)) {
+            return 40;
+        }
+        for (int slot = 0; slot < MAIN_INVENTORY_END; slot++) {
+            if (canMergeInto(slots.get(slot), moving)) {
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean canMergeInto(ItemStack target, ItemStack moving) {
+        return !target.isEmpty()
+                && target.getCount() < target.getMaxStackSize()
+                && ItemStack.isSameItemSameComponents(target, moving);
+    }
+
+    private static int firstEmptyMainSlot(NonNullList<ItemStack> slots) {
+        for (int slot = 0; slot < MAIN_INVENTORY_END; slot++) {
+            if (slots.get(slot).isEmpty()) {
+                return slot;
+            }
+        }
+        return -1;
     }
 
     public static boolean isUnregisteredSalvage(ItemStack stack) {
