@@ -96,6 +96,9 @@ def validate_queue_text(queue_text: str, indexed_paths: set[str], disk_paths: se
     orders = sorted(order for order, _, _ in entries)
     if orders != list(range(1, len(entries) + 1)):
         violations.append("x-high queue番号は1から連番である必要があります")
+    for needle in ("コピー用prompt", "<TODO_PATH>", "単独で1本ずつ", "並列"):
+        if needle not in queue_text:
+            violations.append(f"x-high queueに必須案内がありません: {needle}")
     return violations
 
 
@@ -185,6 +188,7 @@ def run_queue_status() -> int:
         return 1
     incomplete = 0
     complete = 0
+    invalid = 0
     for order, issue, path in entries:
         todo_path = ROOT / path
         status = "MISSING"
@@ -193,11 +197,13 @@ def run_queue_status() -> int:
             status = fields["status"][0] if fields["status"] else "UNKNOWN"
         if status == "COMPLETE":
             complete += 1
-        else:
+        elif status == "INCOMPLETE":
             incomplete += 1
+        else:
+            invalid += 1
         print(f"{order}. {status} Issue #{issue} {path}")
-    print(f"x-high queue status: INCOMPLETE {incomplete} / COMPLETE {complete}")
-    return 0
+    print(f"x-high queue status: INCOMPLETE {incomplete} / COMPLETE {complete} / INVALID {invalid}")
+    return 1 if invalid else 0
 
 
 VALID_INDEX = """# index
@@ -285,13 +291,16 @@ def run_selftest() -> int:
     duplicate_index = VALID_INDEX + "- Issue #1: `work/todo/xhigh_sample_1.md`\n"
     failures.extend(expect_case("duplicate index", duplicate_index, todos, paths, "重複"))
 
-    valid_queue = "1. Issue #1: `work/todo/xhigh_sample_1.md` — sample\n"
+    valid_queue = "コピー用prompt <TODO_PATH> 単独で1本ずつ 並列\n1. Issue #1: `work/todo/xhigh_sample_1.md` — sample\n"
     queue_violations = validate_queue_text(valid_queue, {path}, paths)
     if queue_violations:
         failures.append(f"valid queue fixture: {queue_violations}")
     queue_missing = "# empty\n"
     if not any("TODO行がありません" in violation for violation in validate_queue_text(queue_missing, {path}, paths)):
         failures.append("empty queueを検出できません")
+    queue_without_prompt = "1. Issue #1: `work/todo/xhigh_sample_1.md` — sample\n"
+    if not any("必須案内" in violation for violation in validate_queue_text(queue_without_prompt, {path}, paths)):
+        failures.append("queue必須案内欠落を検出できません")
     queue_duplicate = valid_queue + "2. Issue #1: `work/todo/xhigh_sample_1.md` — duplicate\n"
     if not any("重複" in violation for violation in validate_queue_text(queue_duplicate, {path}, paths)):
         failures.append("queue重複を検出できません")
