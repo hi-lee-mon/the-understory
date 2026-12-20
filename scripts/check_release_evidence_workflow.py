@@ -7,6 +7,8 @@ import re
 import sys
 from pathlib import Path
 
+from release_evidence_common import TAG_CI_RELEASE_GATES
+
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github/workflows/release-evidence.yml"
 TAG_SCRIPT = ROOT / "scripts/check_release_tag.py"
@@ -77,6 +79,19 @@ def strip_hash_comments(text: str) -> str:
                 break
         stripped_lines.append(body[:cut] + newline)
     return "".join(stripped_lines)
+
+
+def validate_gate_record_alignment(create_text: str) -> list[str]:
+    violations: list[str] = []
+    active_text = strip_hash_comments(create_text)
+    for snippet in (
+        "TAG_CI_RELEASE_GATES",
+        'f"tag_ci_{key}={command}"',
+        "for key, _label, command in TAG_CI_RELEASE_GATES",
+    ):
+        if snippet not in active_text:
+            violations.append(f"create_release_evidence.pyがtag CI公開gateをverification.txtへ記録しません: {snippet}")
+    return violations
 
 
 def validate_text(text: str) -> list[str]:
@@ -166,6 +181,11 @@ def check() -> list[str]:
     security_doc = ROOT / "docs/76_security_supply_chain.md"
     if security_doc.is_file() and ".github/workflows/release-evidence.yml" not in security_doc.read_text(encoding="utf-8"):
         violations.append("docs/76へrelease evidence署名workflowの参照がありません")
+    create_script = ROOT / "scripts/create_release_evidence.py"
+    if create_script.is_file():
+        violations.extend(validate_gate_record_alignment(create_script.read_text(encoding="utf-8")))
+    else:
+        violations.append("scripts/create_release_evidence.pyがありません")
     release_doc = ROOT / "docs/43_release_plan.md"
     if release_doc.is_file() and ".github/workflows/release-evidence.yml" not in release_doc.read_text(encoding="utf-8"):
         violations.append("docs/43へrelease evidence署名workflowの参照がありません")
@@ -207,11 +227,24 @@ def selftest() -> int:
     expect("秘密情報", valid + "\nCOSIGN_PASSWORD: x\n", False, "COSIGN_PASSWORD")
     expect("公開操作混入", valid + "\ngh release create x\n", False, "gh release create")
     expect("余分な権限", valid.replace("    permissions:\n      contents: read\n      id-token: write\n", "    permissions:\n      contents: write\n      id-token: write\n      packages: write\n"), False, "余分な権限")
+    aligned = (
+        "TAG_CI_RELEASE_GATES\n"
+        'f"tag_ci_{key}={command}"\n'
+        "for key, _label, command in TAG_CI_RELEASE_GATES\n"
+    )
+    if validate_gate_record_alignment(aligned):
+        failures.append(f"gate記録alignment fixtureがpassしません: {validate_gate_record_alignment(aligned)}")
+    missing_alignment = aligned.replace('f"tag_ci_{key}={command}"', "")
+    if not any("tag_ci_{key}" in violation for violation in validate_gate_record_alignment(missing_alignment)):
+        failures.append("gate記録alignmentのrecord生成欠落fixtureがfailしません")
+    commented_alignment = aligned.replace('f"tag_ci_{key}={command}"', '# f"tag_ci_{key}={command}"')
+    if not validate_gate_record_alignment(commented_alignment):
+        failures.append("gate記録alignmentのcommentのみfixtureがfailしません")
     if failures:
         for failure in failures:
             print(f"release evidence workflow selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("release evidence workflow selftest passed: required reproducibility/measurement/osv/order/comment/signing/upload/pin/permissions fixtures are verified")
+    print("release evidence workflow selftest passed: required reproducibility/measurement/osv/order/comment/signing/upload/pin/permissions/gate-record fixtures are verified")
     return 0
 
 
