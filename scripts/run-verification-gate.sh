@@ -206,6 +206,8 @@ run_fast() {
   run_check "audio asset selftest" python3 scripts/check_audio_assets.py selftest
   run_check "asset provenance manifest" python3 scripts/check_asset_provenance.py check
   run_check "asset provenance selftest" python3 scripts/check_asset_provenance.py selftest
+  run_check "static asset integrity" python3 scripts/check_static_asset_integrity.py check
+  run_check "static asset integrity selftest" python3 scripts/check_static_asset_integrity.py selftest
   run_check "release package static" python3 scripts/check_release_package.py check
   run_check "release package selftest" python3 scripts/check_release_package.py selftest
   run_check "release evidence static" python3 scripts/check_release_evidence.py check

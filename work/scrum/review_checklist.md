@@ -324,6 +324,7 @@
 - [ ] **D260 防ぐべき型：client表示倍率とserver接触hitboxの分離**：renderer/poseStackだけで実体を拡大・縮小し、server側の接触/選択hitboxはentity type既定のままにしていないか。見た目を変える倍率はhitbox倍率と同じconstantへ寄せ、configure/NBT復元後の寸法まで検証するか（既出事例：#503実装レビューで、小島の大きな結晶が1.65倍表示でも0.65hitboxのままになる型を検出）
 - [ ] **D261 防ぐべき型：移行清掃を内容類似だけで判定する**：旧表現のblock/entityを消すとき、近傍と同文・同見た目だけを根拠に広く除去していないか。配置台帳のmaterialized位置や一意な配置IDなど生成由来の証拠へ限定し、同じ内容を真似たプレイヤー設置物が残ることを検証するか（既出事例：#505実装レビューで、床刻印移行が同文看板を近傍から広く消しうる型を検出）
 - [ ] **D262 防ぐべき型：分割先helperへの汎用機能閉じ込め**：巨大serviceを分けるとき、特定責務のhelperへ汎用なSavedDataアクセスや決定論hashまで閉じ込め、coordinatorが内部helperへ逆依存していないか。汎用機能はdata classまたは小さいutilityへ置き、feature helperは自分の責務だけを持つか（既出事例：#508実装レビューで、terrain helperへ`data(server)`と決定論hashを移し、coordinatorの汎用処理までhelper依存になった型を検出）
+- [ ] **D263 防ぐべき型：派生assetの単純upstream扱い**：第三者素材を母型にproject scriptで変形したfont/texture/binaryを、upstream原本の同梱とだけ書いて加工経路を失っていないか。provenanceはupstream由来のproject派生と分け、generator/派生意味・license本文・binary hashを接続し、byte再現未対応なら残リスクとして明示するか（既出事例：#511実装レビューで、Rounded M+のfaded/cipherがproject script派生なのに単純bundled fontへ分類されかけた型を検出）
 
 ## E. 受入れ条件の質
 
@@ -697,3 +698,4 @@
 | D260 client表示倍率とserver接触hitboxの分離 | #503実装レビューで検出した、rendererだけで実体を拡大しserver側hitboxをtype既定へ残す型。倍率を同じconstantへ寄せ、configure/NBT復元後の寸法まで検証する | 2026-12-20 |
 | D261 移行清掃を内容類似だけで判定する | #505実装レビューで検出した、旧表現の清掃を近傍と同文だけで行いプレイヤーの同文設置物まで消しうる型。materialized位置や配置IDなど生成由来の証拠へ限定し、同文の手設置物が残ることを検証する | 2026-12-20 |
 | D262 分割先helperへの汎用機能閉じ込め | #508実装レビューで検出した、terrain helperへ汎用なSavedDataアクセスと決定論hashを閉じ込め、coordinatorが内部helperへ逆依存する型。汎用機能はdata classまたはutilityへ置く | 2026-12-20 |
+| D263 派生assetの単純upstream扱い | #511実装レビューで検出した、Rounded M+を母型にしたproject派生fontを単純なupstream同梱とだけ書き、加工経路を失いうる型。provenance・派生意味・license・hashを接続し、byte再現未対応は残リスクへ明示する | 2026-12-20 |
