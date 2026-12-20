@@ -61,6 +61,8 @@
 - 対応: `verification.txt` をkey/value厳密比較へ変え、mdはrun URL/id/attempt/SHA/refの行を個別照合するようにした。attempt前方一致とsha矛盾fixtureを追加し、D265として再発防止へ登録した。
 - 指摘: run情報なしの署名要求では、不正なsigned evidenceを生成してから失敗していた。
 - 対応: run metadataを署名前に検証し、GitHub Actions run情報がない署名要求ではcosignを実行せずunsigned evidenceへ留めるようにした。run情報ありの署名fixtureと静的lint接続も追加した。
+- 追加指摘: `WORKFLOW_RUN.txt` の必須key欠落時にmd照合がKeyErrorで止まり、欠落項目を表示できなかった。
+- 追加対応: 必須key欠落時はmd照合行を組み立てず、run_id欠落fixtureで欠落項目を返すことを確認した。
 
 ## 結論
 
