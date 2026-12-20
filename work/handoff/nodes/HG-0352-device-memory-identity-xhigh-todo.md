@@ -13,7 +13,9 @@
     239,
     462
   ],
-  "prs": [],
+  "prs": [
+    463
+  ],
   "refs": [
     "work/todo/xhigh_device_memory_identity_239.md",
     "work/todo/xhigh_design_delegation.md",
@@ -64,7 +66,7 @@
 
 ## 次の行動
 
-- packaging進行中。Issue #462のPR・CI・マージ・closeoutまで行う。
+- packaging進行中。Issue #462のPR #463のCI・マージ・closeoutまで行う。
 - x-highへは `work/todo/xhigh_device_memory_identity_239.md` を渡す。
 
 ## 要点
