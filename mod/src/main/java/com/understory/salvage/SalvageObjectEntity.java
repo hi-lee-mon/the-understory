@@ -24,6 +24,8 @@ import java.util.UUID;
  */
 public class SalvageObjectEntity extends Display.ItemDisplay {
     private static final DustParticleOptions VERMILION_DUST = new DustParticleOptions(new Vector3f(0.710F, 0.267F, 0.173F), 0.65F);
+    public static final float BASE_WIDTH = 0.65F;
+    public static final float BASE_HEIGHT = 0.65F;
     public static final float MOONLIT_TRIAL_CORE_SCALE = 1.65F;
 
     private String placementId = "";

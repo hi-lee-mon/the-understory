@@ -228,7 +228,9 @@ public final class Vs32MoonlitIsletVerification {
         SalvageObjectEntity book = findObject(level, "understory:chapter01/moonlit_islet/tx01_f10");
         SalvageObjectEntity record = findObject(level, "understory:chapter01/moonlit_islet/tx01_rec01");
         check.expect(book != null && record != null, "祠へ絵本断片とレコードが置かれる");
-        check.expect(book != null && book.getBbWidth() < 0.70F && book.getBbHeight() < 0.70F,
+        check.expect(book != null
+                        && Math.abs(book.getBbWidth() - SalvageObjectEntity.BASE_WIDTH) < 0.001F
+                        && Math.abs(book.getBbHeight() - SalvageObjectEntity.BASE_HEIGHT) < 0.001F,
                 "通常の拾得物は従来の接触判定サイズのまま");
         if (book != null) {
             WrittenBookContent content = book.carriedItem().get(DataComponents.WRITTEN_BOOK_CONTENT);
@@ -284,14 +286,19 @@ public final class Vs32MoonlitIsletVerification {
         check.expect(core != null && core.carriedItem().get(DataComponents.CUSTOM_NAME) != null
                         && core.carriedItem().get(DataComponents.CUSTOM_NAME).getString().contains("大もの"),
                 "小島の核が大もののフレーバー名で見える");
-        check.expect(core != null && core.getBbWidth() > 1.0F && core.getBbHeight() > 1.0F,
-                "小島の核は大きな見た目へ追いつく接触判定を持つ");
+        float expectedCoreWidth = SalvageObjectEntity.BASE_WIDTH * SalvageObjectEntity.MOONLIT_TRIAL_CORE_SCALE;
+        float expectedCoreHeight = SalvageObjectEntity.BASE_HEIGHT * SalvageObjectEntity.MOONLIT_TRIAL_CORE_SCALE;
+        check.expect(core != null
+                        && Math.abs(core.getBbWidth() - expectedCoreWidth) < 0.001F
+                        && Math.abs(core.getBbHeight() - expectedCoreHeight) < 0.001F,
+                "小島の核は表示倍率と同じ倍率の接触判定を持つ");
         if (core != null) {
             CompoundTag savedCore = core.saveWithoutId(new CompoundTag());
             SalvageObjectEntity restoredCore = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
             restoredCore.load(savedCore);
-            check.expect(restoredCore.getBbWidth() > 1.0F && restoredCore.getBbHeight() > 1.0F,
-                    "小島の核はNBT復元後も大きな接触判定を保つ");
+            check.expect(Math.abs(restoredCore.getBbWidth() - expectedCoreWidth) < 0.001F
+                            && Math.abs(restoredCore.getBbHeight() - expectedCoreHeight) < 0.001F,
+                    "小島の核はNBT復元後も表示倍率と同じ接触判定を保つ");
         }
         check.expect(core != null && !SalvagePickupService.tryPickup(player, core),
                 "静まる前の固定核は拾えない");
