@@ -50,6 +50,8 @@ Issue #160は宝箱・loot table・経済収支・正典供給・multiplayer開�
    - `docs/79_chapter02_slice_implementation_plan.md` 宝箱関連行
    - `docs/42_risk_register.md` R-53
    - `work/scrum/improvement_memos.md` S2-04関連行
+   - `docs/30_adr/0007_save_state_sync.md`
+   - `docs/30_adr/0008_multiplayer.md`
 6. 現行実装
    - `mod/src/main/java/com/understory/content/ContentDefinitions.java` `LootTableDefinition`
    - `mod/src/main/java/com/understory/content/UnderstoryContentManager.java` loot table読込
@@ -58,6 +60,7 @@ Issue #160は宝箱・loot table・経済収支・正典供給・multiplayer開�
    - `mod/src/main/java/com/understory/salvage/ContentPlacementService.java` `loot_chest` materialize
    - `mod/src/main/java/com/understory/attachment/PlayerChapterStates.java` interaction state
    - `mod/src/main/java/com/understory/chapter/ChapterForecastService.java` loot chest forecast
+   - `mod/src/main/java/com/understory/chapter/ChapterGateService.java` locked中の宝箱抑制
    - `mod/src/main/resources/data/understory/understory_content/loot_tables/chapter01/standard.json`
    - `mod/src/main/resources/data/understory/understory_content/loot_tables/chapter01/detour.json`
    - `mod/src/main/resources/data/understory/understory_content/loot_tables/chapter02/standard.json`
