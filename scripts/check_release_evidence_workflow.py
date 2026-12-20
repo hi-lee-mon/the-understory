@@ -23,7 +23,9 @@ REQUIRED_SNIPPETS = (
     "scripts/gradle-run.sh build",
     "python3 scripts/check_reproducible_build.py verify-built-jar",
     "python3 scripts/check_release_package.py verify-built-jar",
+    "python3 scripts/check_measurement_release_gate.py check",
     "scripts/check-production-jar-startup.sh",
+    "scripts/security-audit.py",
     "sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab",
     "python3 scripts/create_release_evidence.py",
     'UNDERSTORY_RELEASE_SIGN: "1"',
@@ -90,11 +92,14 @@ def validate_text(text: str) -> list[str]:
         "scripts/gradle-run.sh build",
         "python3 scripts/check_reproducible_build.py verify-built-jar",
         "python3 scripts/check_release_package.py verify-built-jar",
+        "python3 scripts/check_measurement_release_gate.py check",
+        "scripts/check-production-jar-startup.sh",
+        "scripts/security-audit.py",
         "python3 scripts/create_release_evidence.py",
     )
     positions = [active_text.find(snippet) for snippet in order_names]
     if all(position >= 0 for position in positions) and positions != sorted(positions):
-        violations.append("build→jar再現性→release package→署名evidence生成のstep順が不正です")
+        violations.append("build→jar再現性→release package→measurement gate→built jar smoke→OSV→署名evidence生成のstep順が不正です")
     uses = re.findall(r"^\s*uses:\s*([^\s#]+)", text, flags=re.MULTILINE)
     if not uses:
         violations.append("release evidence workflowにuses stepがありません")
@@ -185,6 +190,8 @@ def selftest() -> int:
     expect("署名必須欠落", valid.replace('UNDERSTORY_RELEASE_REQUIRE_SIGNED: "1"', ""), False, "UNDERSTORY_RELEASE_REQUIRE_SIGNED")
     expect("upload欠落", valid.replace("actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9", ""), False, "upload-artifact")
     expect("再現性step欠落", valid.replace("python3 scripts/check_reproducible_build.py verify-built-jar", ""), False, "check_reproducible_build")
+    expect("measurement gate欠落", valid.replace("python3 scripts/check_measurement_release_gate.py check", ""), False, "check_measurement_release_gate")
+    expect("OSV監査欠落", valid.replace("scripts/security-audit.py", ""), False, "security-audit")
     reordered = valid.replace("scripts/gradle-run.sh build\npython3 scripts/check_reproducible_build.py verify-built-jar", "python3 scripts/check_reproducible_build.py verify-built-jar\nscripts/gradle-run.sh build")
     expect("再現性step順不正", reordered, False, "step順")
     repro = "python3 scripts/check_reproducible_build.py verify-built-jar"
@@ -204,7 +211,7 @@ def selftest() -> int:
         for failure in failures:
             print(f"release evidence workflow selftest FAIL: {failure}", file=sys.stderr)
         return 1
-    print("release evidence workflow selftest passed: required reproducibility/order/comment/signing/upload/pin/permissions fixtures are verified")
+    print("release evidence workflow selftest passed: required reproducibility/measurement/osv/order/comment/signing/upload/pin/permissions fixtures are verified")
     return 0
 
 
