@@ -54,6 +54,14 @@ def header_fields(text: str) -> dict[str, list[str]]:
     return fields
 
 
+def todo_status(text: str) -> str:
+    fields = header_fields(text)
+    statuses = fields["status"]
+    if len(statuses) != 1 or statuses[0] not in ALLOWED_STATUS:
+        return "INVALID_STATUS"
+    return statuses[0]
+
+
 def parse_queue_entries(text: str) -> tuple[list[tuple[int, int, str]], list[str]]:
     entries: list[tuple[int, int, str]] = []
     violations: list[str] = []
@@ -193,8 +201,7 @@ def run_queue_status() -> int:
         todo_path = ROOT / path
         status = "MISSING"
         if todo_path.exists():
-            fields = header_fields(todo_path.read_text(encoding="utf-8"))
-            status = fields["status"][0] if fields["status"] else "UNKNOWN"
+            status = todo_status(todo_path.read_text(encoding="utf-8"))
         if status == "COMPLETE":
             complete += 1
         elif status == "INCOMPLETE":
@@ -307,6 +314,14 @@ def run_selftest() -> int:
     queue_gap = valid_queue + "3. Issue #2: `work/todo/xhigh_sample_2.md` — gap\n"
     if not any("連番" in violation for violation in validate_queue_text(queue_gap, {path, "work/todo/xhigh_sample_2.md"}, paths | {"work/todo/xhigh_sample_2.md"})):
         failures.append("queue連番欠落を検出できません")
+
+    duplicate_status = VALID_TODO.replace(
+        "> XHIGH_DESIGN_COMPLETED_AT:",
+        "> XHIGH_DESIGN_STATUS: COMPLETE\n> XHIGH_DESIGN_COMPLETED_AT:",
+        1,
+    )
+    if todo_status(duplicate_status) != "INVALID_STATUS":
+        failures.append("重複statusをqueue-status用判定で検出できません")
 
     if failures:
         print("x-high design todo selftest FAILED:", file=sys.stderr)
