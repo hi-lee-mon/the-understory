@@ -9,12 +9,23 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+QUEUE = ROOT / "work/todo/xhigh_queue.md"
 INDEX = ROOT / "work/todo/xhigh_design_delegation.md"
 TODO_DIR = ROOT / "work/todo"
+CONTROL_PATHS = {"work/todo/xhigh_design_delegation.md", "work/todo/xhigh_queue.md"}
 INDEX_ENTRY_RE = re.compile(r"^-\s+Issue\s+#(\d+):\s+`(work/todo/xhigh_[^`]+\.md)`\s*$")
 STATUS_RE = re.compile(r"^>?\s*XHIGH_DESIGN_STATUS:\s*([^`\s]+)?\s*$")
 COMPLETED_AT_RE = re.compile(r"^>?\s*XHIGH_DESIGN_COMPLETED_AT:\s*(.*)$")
 EVIDENCE_RE = re.compile(r"^>?\s*XHIGH_DESIGN_EVIDENCE:\s*(.*)$")
+QUEUE_ENTRY_RE = re.compile(r"^(\d+)\.\s+Issue\s+#(\d+):\s+`(work/todo/xhigh_[^`]+\.md)`")
+REQUIRED_PROMPT_LINES = (
+    "このリポジトリで <TODO_PATH> だけを起点に設計を完了してください。",
+    "実装はしないでください。読む順番・禁止事項・完了条件はTODOファイル内の指示に従ってください。",
+    "完了時はTODOの XHIGH_DESIGN_STATUS を COMPLETE にし、完了日・証拠を記録し、元Issueへ設計完了コメントを残してください。最初の実装Issueが必要なら起票し、不要ならclose条件を満たす理由をTODOと元Issueへ明記してください。handoff更新とgenerate/check/selftestも行ってください。",
+    "完了できない場合は COMPLETE にせず、何が足りないかと次の再開手順をTODOへ追記してください。",
+)
+REQUIRED_PROMPT_TEXT = "\n".join(REQUIRED_PROMPT_LINES)
+
 ALLOWED_STATUS = {"INCOMPLETE", "COMPLETE"}
 
 
@@ -51,6 +62,66 @@ def header_fields(text: str) -> dict[str, list[str]]:
     return fields
 
 
+def todo_status(text: str) -> str:
+    fields = header_fields(text)
+    statuses = fields["status"]
+    if len(statuses) != 1 or statuses[0] not in ALLOWED_STATUS:
+        return "INVALID_STATUS"
+    return statuses[0]
+
+
+def parse_queue_entries(text: str) -> tuple[list[tuple[int, int, str]], list[str]]:
+    entries: list[tuple[int, int, str]] = []
+    violations: list[str] = []
+    seen_orders: set[int] = set()
+    seen_issues: set[int] = set()
+    seen_paths: set[str] = set()
+    for line_number, line in enumerate(text.splitlines(), start=1):
+        match = QUEUE_ENTRY_RE.match(line)
+        if not match:
+            continue
+        order = int(match.group(1))
+        issue = int(match.group(2))
+        path = match.group(3)
+        if order in seen_orders:
+            violations.append(f"{line_number}行目: queue番号{order}が重複しています")
+        if issue in seen_issues:
+            violations.append(f"{line_number}行目: Issue #{issue}のqueue行が重複しています")
+        if path in seen_paths:
+            violations.append(f"{line_number}行目: {path}のqueue行が重複しています")
+        seen_orders.add(order)
+        seen_issues.add(issue)
+        seen_paths.add(path)
+        entries.append((order, issue, path))
+    return entries, violations
+
+
+def validate_queue_text(queue_text: str, indexed_paths: set[str], disk_paths: set[str]) -> list[str]:
+    entries, violations = parse_queue_entries(queue_text)
+    if not entries:
+        violations.append("x-high queueにTODO行がありません")
+        return violations
+    queue_paths = {path for _, _, path in entries}
+    design_paths = disk_paths - CONTROL_PATHS
+    for path in sorted(indexed_paths - queue_paths):
+        violations.append(f"{path}: x-high queueへ登録されていません")
+    for path in sorted(queue_paths - indexed_paths):
+        violations.append(f"{path}: x-high queueだけにあり、委譲索引へありません")
+    for path in sorted(queue_paths - design_paths):
+        violations.append(f"{path}: x-high queueの参照先が存在しません")
+    orders = sorted(order for order, _, _ in entries)
+    if orders != list(range(1, len(entries) + 1)):
+        violations.append("x-high queue番号は1から連番である必要があります")
+    for needle in ("コピー用prompt", "単独で1本ずつ", "並列"):
+        if needle not in queue_text:
+            violations.append(f"x-high queueに必須案内がありません: {needle}")
+    for line in REQUIRED_PROMPT_LINES:
+        if line not in queue_text:
+            violations.append("x-high queueのコピー用prompt本文が欠けています")
+            break
+    return violations
+
+
 def validate_todo_text(path: str, text: str) -> list[str]:
     violations: list[str] = []
     fields = header_fields(text)
@@ -82,7 +153,7 @@ def validate(index_text: str, todo_texts: dict[str, str], disk_paths: set[str]) 
         return violations
 
     indexed_paths = {path for _, path in entries}
-    actual_paths = {path for path in disk_paths if path != "work/todo/xhigh_design_delegation.md"}
+    actual_paths = {path for path in disk_paths if path not in CONTROL_PATHS}
     for issue, path in entries:
         if path not in actual_paths:
             violations.append(f"Issue #{issue}: 索引先 {path} が存在しません")
@@ -111,13 +182,47 @@ def run_check() -> int:
         for path in disk_paths
     }
     violations = validate(INDEX.read_text(encoding="utf-8"), todo_texts, disk_paths)
+    entries, _ = parse_index_entries(INDEX.read_text(encoding="utf-8"))
+    indexed_paths = {path for _, path in entries}
+    if not QUEUE.exists():
+        violations.append("work/todo/xhigh_queue.md がありません")
+    else:
+        violations.extend(validate_queue_text(QUEUE.read_text(encoding="utf-8"), indexed_paths, disk_paths))
     if violations:
         print("x-high design todo check FAILED:", file=sys.stderr)
         for violation in violations:
             print(f"- {violation}", file=sys.stderr)
         return 1
-    print(f"x-high design todo check passed: {len(disk_paths - {'work/todo/xhigh_design_delegation.md'})} todo(s)")
+    print(f"x-high design todo check passed: {len(disk_paths - CONTROL_PATHS)} todo(s)")
     return 0
+
+
+def run_queue_status() -> int:
+    if not QUEUE.exists():
+        print("x-high queue status FAILED: queueがありません", file=sys.stderr)
+        return 1
+    entries, violations = parse_queue_entries(QUEUE.read_text(encoding="utf-8"))
+    if violations:
+        for violation in violations:
+            print(f"x-high queue status FAILED: {violation}", file=sys.stderr)
+        return 1
+    incomplete = 0
+    complete = 0
+    invalid = 0
+    for order, issue, path in entries:
+        todo_path = ROOT / path
+        status = "MISSING"
+        if todo_path.exists():
+            status = todo_status(todo_path.read_text(encoding="utf-8"))
+        if status == "COMPLETE":
+            complete += 1
+        elif status == "INCOMPLETE":
+            incomplete += 1
+        else:
+            invalid += 1
+        print(f"{order}. {status} Issue #{issue} {path}")
+    print(f"x-high queue status: INCOMPLETE {incomplete} / COMPLETE {complete} / INVALID {invalid}")
+    return 1 if invalid else 0
 
 
 VALID_INDEX = """# index
@@ -205,6 +310,34 @@ def run_selftest() -> int:
     duplicate_index = VALID_INDEX + "- Issue #1: `work/todo/xhigh_sample_1.md`\n"
     failures.extend(expect_case("duplicate index", duplicate_index, todos, paths, "重複"))
 
+    valid_queue = "コピー用prompt 単独で1本ずつ 並列\n" + REQUIRED_PROMPT_TEXT + "\n1. Issue #1: `work/todo/xhigh_sample_1.md` — sample\n"
+    queue_violations = validate_queue_text(valid_queue, {path}, paths)
+    if queue_violations:
+        failures.append(f"valid queue fixture: {queue_violations}")
+    queue_missing = "# empty\n"
+    if not any("TODO行がありません" in violation for violation in validate_queue_text(queue_missing, {path}, paths)):
+        failures.append("empty queueを検出できません")
+    queue_without_prompt = valid_queue.replace(REQUIRED_PROMPT_LINES[0] + "\n", "")
+    if not any("コピー用prompt本文" in violation for violation in validate_queue_text(queue_without_prompt, {path}, paths)):
+        failures.append("queueのprompt本文欠落を検出できません")
+    queue_without_guidance = "1. Issue #1: `work/todo/xhigh_sample_1.md` — sample\n"
+    if not any("必須案内" in violation for violation in validate_queue_text(queue_without_guidance, {path}, paths)):
+        failures.append("queue必須案内欠落を検出できません")
+    queue_duplicate = valid_queue + "2. Issue #1: `work/todo/xhigh_sample_1.md` — duplicate\n"
+    if not any("重複" in violation for violation in validate_queue_text(queue_duplicate, {path}, paths)):
+        failures.append("queue重複を検出できません")
+    queue_gap = valid_queue + "3. Issue #2: `work/todo/xhigh_sample_2.md` — gap\n"
+    if not any("連番" in violation for violation in validate_queue_text(queue_gap, {path, "work/todo/xhigh_sample_2.md"}, paths | {"work/todo/xhigh_sample_2.md"})):
+        failures.append("queue連番欠落を検出できません")
+
+    duplicate_status = VALID_TODO.replace(
+        "> XHIGH_DESIGN_COMPLETED_AT:",
+        "> XHIGH_DESIGN_STATUS: COMPLETE\n> XHIGH_DESIGN_COMPLETED_AT:",
+        1,
+    )
+    if todo_status(duplicate_status) != "INVALID_STATUS":
+        failures.append("重複statusをqueue-status用判定で検出できません")
+
     if failures:
         print("x-high design todo selftest FAILED:", file=sys.stderr)
         for failure in failures:
@@ -216,9 +349,13 @@ def run_selftest() -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=("check", "selftest"))
+    parser.add_argument("command", choices=("check", "selftest", "queue-status"))
     args = parser.parse_args()
-    return run_check() if args.command == "check" else run_selftest()
+    if args.command == "check":
+        return run_check()
+    if args.command == "queue-status":
+        return run_queue_status()
+    return run_selftest()
 
 
 if __name__ == "__main__":
