@@ -10,7 +10,7 @@
   "summary": "TransferServiceとForeignTransferServiceで重複していたcontainer退避/復元を共通helper ContainerSnapshots へ集約する",
   "priority": 3,
   "issues": [541],
-  "prs": [],
+  "prs": [542],
   "refs": [
     "mod/src/main/java/com/understory/transfer/ContainerSnapshots.java",
     "mod/src/main/java/com/understory/transfer/TransferService.java",

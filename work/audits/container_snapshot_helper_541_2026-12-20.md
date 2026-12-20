@@ -47,4 +47,4 @@ runtime game logicに触る内部移動であり、転移rollbackは品の消失
 
 ## PR
 
-- （記入予定）
+- PR #542
