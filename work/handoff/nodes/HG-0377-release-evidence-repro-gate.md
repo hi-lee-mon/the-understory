@@ -10,7 +10,7 @@
   "summary": "tag署名用release evidence workflowで署名前にjar byte再現性を確認する",
   "priority": 2,
   "issues": [519],
-  "prs": [],
+  "prs": [520],
   "refs": [
     ".github/workflows/release-evidence.yml",
     "scripts/check_release_evidence_workflow.py",
