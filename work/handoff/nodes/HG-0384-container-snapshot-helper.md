@@ -3,7 +3,7 @@
   "id": "HG-0384",
   "title": "転移container退避/復元helperの共通集約",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-20",
@@ -40,7 +40,7 @@
 
 ## 次の行動
 
-- 全件通常/再起動回帰・fast/standard gate・risk受入を完了し、PR作成からCI・merge・closeoutまで進める。
+- 完了済み。参照のみ。#139（携行証明）の実装が入るとき、container退避/復元の変更は `ContainerSnapshots` の1箇所だけを見ればよい。
 
 ## 要点
 
@@ -57,4 +57,7 @@
 
 ## 完了証跡
 
-（記入予定）
+- PR #542がmain `7348538` へマージ済み。CI build/review-evidence PASS、Devin Review実施済み（Completed analysis）で指摘なし。
+- compile/JUnit 48件PASS、targeted VS-28/29/31/35/38 ALL PASS。
+- 全件通常回帰50件ALL PASS aggregate `pass=2348 fail=0`、全件再起動回帰11件ALL PASS first/write `pass=378 fail=0`・restart/verify `pass=340 fail=0`。
+- fast/standard gate PASS、RV-2026-12-20-40記録済み、改善メモ未対応0件。
