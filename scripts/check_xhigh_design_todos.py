@@ -354,8 +354,9 @@ def run_selftest() -> int:
     if todo_status(duplicate_status) != "INVALID_STATUS":
         failures.append("重複statusをqueue-status用判定で検出できません")
 
-    queue_out_of_order = "コピー用prompt 単独で1本ずつ 並列\n" + REQUIRED_BOOTSTRAP_TEXT + "\n" + REQUIRED_PROMPT_TEXT + "\n2. Issue #1: `work/todo/xhigh_sample_1.md` — second\n1. Issue #1: `work/todo/xhigh_sample_1.md` — first\n"
-    if not any("番号順" in violation for violation in validate_queue_text(queue_out_of_order, {path}, paths)):
+    second_path = "work/todo/xhigh_sample_2.md"
+    queue_out_of_order = "コピー用prompt 単独で1本ずつ 並列\n" + REQUIRED_BOOTSTRAP_TEXT + "\n" + REQUIRED_PROMPT_TEXT + "\n2. Issue #2: `work/todo/xhigh_sample_2.md` — second\n1. Issue #1: `work/todo/xhigh_sample_1.md` — first\n"
+    if not any("番号順" in violation for violation in validate_queue_text(queue_out_of_order, {path, second_path}, paths | {second_path})):
         failures.append("queue行の番号順乱れを検出できません")
     if failures:
         print("x-high design todo selftest FAILED:", file=sys.stderr)
