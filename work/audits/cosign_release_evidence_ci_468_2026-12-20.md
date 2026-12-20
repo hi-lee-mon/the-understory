@@ -33,7 +33,7 @@ python3 scripts/check_review_checklist_sync.py check PASS
 scripts/run-verification-gate.sh fast PASS
 ```
 
-standard gateは実施中/結果をPR本文へ記録する。
+scripts/run-verification-gate.sh standard --skip-fast PASS（asset再生成一致・Gradle build・release package/evidence・measurement gate・production/built jar smoke・startup smoke・VS-37再起動・OSV auditまで）。
 
 ## 判断
 
