@@ -474,14 +474,27 @@ public final class Vs32MoonlitIsletVerification {
         BlockPos playerCopy = new BlockPos(338, 67, 135);
         writeExactSign(level, legacyGenerated, "摘まれなかった実の島。眠る種は、三百六十五。");
         writeExactSign(level, playerCopy, "摘まれなかった実の島。眠る種は、三百六十五。");
+        List<FloorInscriptionEntity> beforeRematerialize = findFloorInscriptions(level, placementId);
+        UUID inscriptionId = beforeRematerialize.isEmpty() ? null : beforeRematerialize.get(0).getUUID();
+        if (!beforeRematerialize.isEmpty()) {
+            CompoundTag tampered = beforeRematerialize.get(0).saveWithoutId(new CompoundTag());
+            tampered.putString("text", "{\"text\":\"壊れた仮表示\"}");
+            beforeRematerialize.get(0).load(tampered);
+        }
         ContentPlacementService.placementData(level.getServer())
                 .markMaterializedAt(placementId, ContentPlacementService.PLACEMENT_SCHEMA_VERSION, legacyGenerated.asLong());
         ContentPlacementService.materialize(level, placementId, placement, resolved.get());
         check.expect(level.getBlockState(legacyGenerated).isAir()
                         && level.getBlockState(playerCopy).is(Blocks.OAK_SIGN),
                 "床刻印移行では旧生成看板だけを外し、同文のプレイヤー設置物は残す");
-        check.expect(findFloorInscriptions(level, placementId).size() == 1,
+        List<FloorInscriptionEntity> afterRematerialize = findFloorInscriptions(level, placementId);
+        check.expect(afterRematerialize.size() == 1,
                 "床刻印は移行検証の再実体化でも重複しない");
+        check.expect(inscriptionId != null && afterRematerialize.size() == 1
+                        && inscriptionId.equals(afterRematerialize.get(0).getUUID())
+                        && afterRematerialize.get(0).saveWithoutId(new CompoundTag()).getString("text")
+                                .contains("摘まれなかった実の島。眠る種は、三百六十五。"),
+                "既存の床刻印はUUIDを保ったままcanonical本文へ再構成される");
     }
 
     private static void writeExactSign(ServerLevel level, BlockPos pos, String fullText) {

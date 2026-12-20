@@ -65,11 +65,6 @@ public class FloorInscriptionEntity extends Display.TextDisplay {
         load(tag);
     }
 
-    /** 構造物より先へ実体化された場合でも、床が後からできた時点で同じ床面高さへ吸着し直す。 */
-    public void snapToFloor(ServerLevel level, BlockPos floorPos) {
-        setPos(floorPos.getX() + 0.5D, floorTextY(level, floorPos), floorPos.getZ() + 0.5D);
-    }
-
     private static double floorTextY(ServerLevel level, BlockPos floorPos) {
         return floorPos.getY() + surfaceHeight(level, floorPos) + 0.035D;
     }

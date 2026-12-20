@@ -870,7 +870,7 @@ public final class ContentPlacementService {
         if (!resolution.presentOrDeferred()) {
             return false;
         }
-        resolution.entity().ifPresent(entity -> entity.snapToFloor(level, floorPos));
+        resolution.entity().ifPresent(entity -> entity.configure(level, placementId, text, "faded".equals(placement.textStyle()), floorPos));
         removeLegacyEnvironmentSign(level, placementId, text, state);
         state.markMaterializedAt(placementId, PLACEMENT_SCHEMA_VERSION, floorPos.asLong());
         if (!resolution.scan().sectionsLoaded()) {

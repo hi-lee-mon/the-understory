@@ -18,7 +18,7 @@
 
 ## 実装レビュー2回目
 
-構造物より先へ床刻印が実体化されると、床が未生成の間は高さ仮置きになる。既存entityを再利用するだけではずれが残るため、再materialize時に床面のcollision shape高さへ吸着し直すようにした。床が半blockでもfull blockでも同じ手順で乗る。
+構造物より先へ床刻印が実体化されると、床が未生成の間は高さ仮置きになる。既存entityを再利用するだけではずれが残るため、再materialize時に床面のcollision shape高さへ吸着し直すようにした。床が半blockでもfull blockでも同じ手順で乗る。さらにchecklist D146の観点では、既存entity採用時に位置だけ直して本文や向きを省略するとcanonical configureが効かない。`configure` はUUIDを変えない保存形式なので、新規・既存の両方へ毎回同じcanonical構成を適用する形へ修正した。
 
 ## 実装レビュー3回目
 
