@@ -18,7 +18,7 @@
 
 ## 実装レビュー2回目
 
-Display entityの `width/height` を使う案はculling boxであり、接触hitboxを変えないことを確認した。今回の正しい変更点はentity dimensionsであり、save schemaへ新項目を足さない判断を維持した。クリティカル指摘なし。
+Display entityの `width/height` を使う案はculling boxであり、接触hitboxを変えないことを確認した。さらに、custom fieldの `placementId` はclient spawnへ自動同期されないため、rendererがentity fieldだけを見るとclientで大きな表示へ追随できない。同期済みの表示品component内の配置IDをfallbackへ使い、client-like実体でも核と寸法を識別できることをVS-32へ追加した。save schemaへ新項目を足さない判断を維持した。クリティカル指摘なし。
 
 ## 実装レビュー3回目
 
@@ -34,7 +34,7 @@ rendererだけで実体を拡大し、server側hitboxをtype既定へ残す型�
 - `python3 scripts/check_review_checklist_sync.py` PASS
 - `python3 scripts/check_review_checklist_sync.py selftest` PASS
 - `python3 scripts/review_context.py --selftest` PASS
-- VS-32 初回 `pass=41 fail=0`
+- VS-32 最終 `pass=42 fail=0`（`/tmp/vs32_corehit_final2.log`）
 - VS-16 `pass=36 fail=0`
 - VS-28 `pass=69 fail=0`
 
