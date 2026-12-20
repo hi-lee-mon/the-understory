@@ -339,6 +339,8 @@ G-5 と同型の繰り返し適用——正式リリース後の追加単位（�
 
 **tag CIの署名済み証跡**：公開tag `v{mod_version}-mc{mc_version}` をpushすると `.github/workflows/release-evidence.yml` が公開jarをbuildし、tagと `mod/gradle.properties` の版数一致、built jar smoke、cosign keyless署名、`cosign verify-blob`によるissuer/workflow identity付き署名検証、release evidence検証まで行う。公開操作では原則としてこのGitHub Actions artifactのjar・`SHA256SUMS.txt`・`.sigstore.json`・`release-evidence.md` を使う。`workflow_dispatch` での手動実行はCI疎通確認用で、公開操作へ使う場合はtag push runのartifactであることを公開実施票で確認する。ローカル生成したunsigned evidenceは公開前の予備確認用であり、公開物の正本にはしない。
 
+**公開手順dry-run**：公開前の予行演習では、`python3 scripts/create_publication_dry_run.py --channel alpha` で `mod/build/publication-dry-run/RP-DRAFT.md` を生成する。scriptは公開操作・tag push・外部投稿を行わず、release evidenceのjar名・SHA-256・署名statusを引き写し、GitHub Releases・Modrinth・CurseForge・掲載後3系統同一バイナリ照合・cosign bundle検証・実施票記録までの確認欄を作る。生成物はgit管理外のbuild成果物である。実際の公開時はtag CI artifactを展開したevidenceを `--evidence-dir` へ渡し、署名済みの値を引き写す。
+
 ### 3.5 バージョンチャネル運用（alpha/beta/release の使い分け）
 
 両プラットフォームとも 3 段チャネルを持つ（Modrinth：`release`/`beta`/`alpha`、CF：Release/Beta/Alpha——docs/60 §1.1）。公開段階（§1）との対応を以下に固定する：

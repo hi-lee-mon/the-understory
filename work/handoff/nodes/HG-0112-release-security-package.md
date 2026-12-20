@@ -16,7 +16,8 @@
     "work/todo/xhigh_measurement_physical_removal_474.md",
     "work/handoff/nodes/HG-0356-measurement-removal-xhigh-todo.md",
     "SECURITY.md",
-    "work/handoff/nodes/HG-0357-security-policy.md"
+    "work/handoff/nodes/HG-0357-security-policy.md",
+    "work/handoff/nodes/HG-0358-publication-dry-run.md"
   ],
   "links": [
     {
@@ -48,11 +49,11 @@
 - 公開直前まで放置すると、guard退化による無同意計測、署名/配布手順の漏れが出る。verify class/test resourceは除外済みで、measurementクラスは正式判断どおり公開jarへ残るが公開buildの登録経路は閉じている。依存更新手順はHG-0336でclean検証へ固定済み。guard退化はR-62で監視する。
 
 ## 次の行動
-- 次はGitHub Release/Modrinth/CurseForge公開手順の運用練習を分ける。GitHub側security設定は所有者操作。measurement完全物理除去は `work/todo/xhigh_measurement_physical_removal_474.md` がCOMPLETEになるまで実装しない。
+- 次は実公開操作または公開前ゲート残件の確認へ進む。GitHub側security設定は所有者操作。measurement完全物理除去は `work/todo/xhigh_measurement_physical_removal_474.md` がCOMPLETEになるまで実装しない。
 
 ## 要点
 
-監査問題16。公開前でよいが、第2章中に配布分離だけ先に済ませる。Issue #411でspike名残のmetadataと権利表記を閉じ、Issue #413で検証harnessと検証専用contentの同梱を閉じ、Issue #415でmeasurementの公開build登録経路を閉じ、Issue #419でModDev/Gradle更新とdependency verificationの保守手順を閉じた。残りは実公開手順の運用練習とGitHub側security設定である。measurement完全物理除去は保存migrationとhook抽象化を伴うx-high設計課題として切り分けた。
+監査問題16。公開前でよいが、第2章中に配布分離だけ先に済ませる。Issue #411でspike名残のmetadataと権利表記を閉じ、Issue #413で検証harnessと検証専用contentの同梱を閉じ、Issue #415でmeasurementの公開build登録経路を閉じ、Issue #419でModDev/Gradle更新とdependency verificationの保守手順を閉じた。残りは実公開操作・tag CI端到端確認・GitHub側security設定である。measurement完全物理除去は保存migrationとhook抽象化を伴うx-high設計課題として切り分けた。
 
 ## 推奨方針
 
