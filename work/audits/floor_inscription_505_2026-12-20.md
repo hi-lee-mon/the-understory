@@ -37,6 +37,7 @@ client側では配置IDを使わず、TextDisplayが同期する本文・向き�
 - VS-32 最終 `pass=50 fail=0`（`/tmp/vs32_floor_final.log`）
 - VS-16 `pass=36 fail=0`、VS-28 `pass=69 fail=0`、VS-35 `pass=95 fail=0`、VS-38 `pass=39 fail=0`（`/tmp/vs_floor_relevant_final.log`）
 - fast gate PASS（`/tmp/gate_fast_floor1.log`）
+- closeout後fast gate PASS（`/tmp/gate_fast_floor_closeout.log`）
 - standard gate PASS（`/tmp/gate_standard_floor1.log`）
 
 ## 全件回帰の判断
