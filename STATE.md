@@ -42,6 +42,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0362](work/handoff/nodes/HG-0362-pr-review-evidence.md) standard変更PRで独立/実装レビュー記録またはユーザー承認豁免をCIが確認し、空のmarkerでは通さないようにした（Issue #489）
 - [HG-0361](work/handoff/nodes/HG-0361-weekly-risk-review.md) 週次点検でR-30/R-31/R-54の発火、R-03/R-07/R-23の確率低下、R-10 close、R-65追加を記録した（Issue #7、PR #488）
 - [HG-0360](work/handoff/nodes/HG-0360-death-transient-loss.md) 画面を開いたまま国で死んでも、カーソルと2x2クラフト入力が同じ死亡喪失計算へ乗るようにした（Issue #486、PR #487）
 - [HG-0359](work/handoff/nodes/HG-0359-portable-container-ui-capacity.md) 携行品の容量表示・部分収納・vanilla bundle互換を、共有計上規則で一致させた（Issue #138、PR #485）
@@ -51,7 +52,6 @@
 - [HG-0355](work/handoff/nodes/HG-0355-txlf-lore-xhigh-todo.md) Issue #179のTX-LF系実文着地をx-highへ渡す自己完結TODOを整備する（Issue #179/#471、PR #472）
 - [HG-0354](work/handoff/nodes/HG-0354-release-evidence-cosign-ci.md) 公開tag CIでrelease evidenceへcosign keyless署名し、検証済みartifactとして残す（Issue #468、PR #469）
 - [HG-0353](work/handoff/nodes/HG-0353-villager-aftermath-xhigh-todo.md) Issue #354のSER11原案の守とSER05〜07将来章接続をx-highへ渡す自己完結TODOを整備する（Issue #354/#465、PR #466）
-- [HG-0352](work/handoff/nodes/HG-0352-device-memory-identity-xhigh-todo.md) Issue #239の装置置き直し時の個別記憶同一性をx-highへ渡す自己完結TODOを整備する（Issue #239/#462、PR #463）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ

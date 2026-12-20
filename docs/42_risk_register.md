@@ -1233,8 +1233,8 @@ Issue #7 の完了条件は「docs/42_risk_register.md 作成」。Issue 熟考�
 - **緩和設計**：予防＝`pr_merge_readiness.py` でbuild成功と実施済みレビュー/独立レビュー記録を確認し、`review_context.py` で該当checklistを出し、closeout更新は実装PRへ同梱する。docs/work/handoffだけの変更はfast-only、mod/scripts/workflow/schemaを含む変更はstandard gateへ分ける。main branch protectionは所有者設定としてHG-0207で追う。実施主体＝実装担当、記録先＝本行＋Issue #337＋PR本文。
 - **発生時対処**：merge readiness FAILまたは証跡欠落を検出した時点でmergeを止め、欠けたレビュー記録・検証範囲・残リスクをPR本文へ補完する。既にmainへ入った場合は影響範囲を調べて修正PRまたはrevertを出し、`process_metrics.py` で再発条件を再計測する。実施主体＝実装担当、記録先＝本行＋該当PR。
 - **残存リスク**：main branch protectionは所有者作業で、導入まではmerge readinessが代替停止線に留まる。`process_metrics.py` のPR分類は簡易heuristicで、自己レビュー代替記録は独立レビューより弱い。**想定残存スコア＝S2×P2＝4（緑）**
-- **状態**：mitigating（Issue #337で機械化を導入。2026-12-18にIssue #380でschema全件回帰証跡のmain push解決と`ContentRegistries.java`監視を補強。2026-12-20週次点検でDevin Review実施0件・skip緑30/30件、closeout/handoff系36.7%を検出。skip緑をレビュー証跡にしない追加緩和が必要。main branch protectionはHG-0207の外部blocker）
-- **接続先**：Issue #337・Issue #380・HG-0207・`.github/workflows/build-security.yml`・`scripts/check_schema_change_regression.sh`・`scripts/resolve_schema_regression_body.sh`・`scripts/pr_merge_readiness.py`・`scripts/classify_change_risk.py`・`scripts/review_context.py`・`scripts/process_metrics.py`・work/scrum/README.md・work/scrum/impl_guide.md
+- **状態**：mitigating（Issue #337で機械化を導入。2026-12-18にIssue #380でschema全件回帰証跡のmain push解決と`ContentRegistries.java`監視を補強。2026-12-20週次点検でDevin Review実施0件・skip緑30/30件、closeout/handoff系36.7%を検出。Issue #489でPR本文の実質レビュー証跡を確認する`pr-review-evidence` workflowと、merge readinessとの共通判定を追加。初回運用の観測まではmitigating継続。main branch protectionはHG-0207の外部blocker）
+- **接続先**：Issue #337・Issue #380・HG-0207・`.github/workflows/build-security.yml`・`scripts/check_schema_change_regression.sh`・`scripts/resolve_schema_regression_body.sh`・`scripts/pr_merge_readiness.py`・`scripts/check_pr_review_evidence.py`・`.github/workflows/pr-review-evidence.yml`・`scripts/classify_change_risk.py`・`scripts/review_context.py`・`scripts/process_metrics.py`・work/scrum/README.md・work/scrum/impl_guide.md・Issue #489
 - **出典**：`work/audits/2026-12-16_process_retrospective.md`・Issue #337完了時走査（docs/42 §3.2 経路①/②——skip緑statusとbuild FAILURE mergeの観測）
 
 ---
