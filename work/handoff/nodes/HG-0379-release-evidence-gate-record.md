@@ -49,7 +49,7 @@
 
 ## 次の行動
 
-- standard gate完了後、PR/CI/merge/Issue #524 closeまで進める。
+- PR/CI/merge/Issue #524 closeまで進める。
 
 ## 要点
 
@@ -72,3 +72,5 @@ tag CIで署名前に通る公開gateをevidenceへ記録しないと、署名�
 - `python3 scripts/check_release_evidence_workflow.py check/selftest` PASS
 - `python3 scripts/check_release_evidence.py verify` PASS
 - fast gate PASS（`/tmp/gate524_fast_initial.log`）
+- standard gate PASS（`/tmp/gate524_standard.log`、OSV direct 0件）
+- risk受入票RV-2026-12-20-35をdocs/42へ記録
