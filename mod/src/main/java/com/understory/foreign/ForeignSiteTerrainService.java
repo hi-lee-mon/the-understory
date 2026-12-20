@@ -37,24 +37,19 @@ final class ForeignSiteTerrainService {
     private ForeignSiteTerrainService() {
     }
 
-    static ForeignWorldData data(MinecraftServer server) {
-        return server.overworld().getDataStorage()
-                .computeIfAbsent(ForeignWorldData.factory(), ForeignWorldData.DATA_NAME);
-    }
-
     /** スポーン圏内に保証された共有縁の地。番人などの現実側接続NPCが同じ正本位置を引く。 */
     static Optional<ForeignWorldData.ForeignSite> sharedEdgeLand(MinecraftServer server) {
-        return data(server).site(SHARED_EDGE_ID);
+        return ForeignWorldData.get(server).site(SHARED_EDGE_ID);
     }
 
     /** 検証・後方互換用に、fallbackを許可した共有サイト保証を行う。 */
-    public static void ensureSharedSites(MinecraftServer server) {
+    static void ensureSharedSites(MinecraftServer server) {
         ensureSharedSites(server, true);
     }
 
     /** 共有ワールド生成分と、必要なら異物fallbackを用意する。 */
     static void ensureSharedSites(MinecraftServer server, boolean allowForeignFallback) {
-        ForeignWorldData data = data(server);
+        ForeignWorldData data = ForeignWorldData.get(server);
         if (data.site(SHARED_EDGE_ID).isEmpty()) {
             createEdgeLand(server, SHARED_EDGE_ID, plannedSharedEdgePosition(server));
         }
@@ -71,18 +66,18 @@ final class ForeignSiteTerrainService {
     }
 
     /** 生成前の検証が同じ座標を先取りして地形を保存できるよう、保証生成の計算を公開する。 */
-    public static BlockPos plannedSharedEdgePosition(MinecraftServer server) {
-        return findOpenLandPosition(server.overworld(), server.overworld().getSharedSpawnPos(), 96, hashCode("edge", server.overworld().getSeed()));
+    static BlockPos plannedSharedEdgePosition(MinecraftServer server) {
+        return findOpenLandPosition(server.overworld(), server.overworld().getSharedSpawnPos(), 96, ForeignDeterminism.hash("edge", server.overworld().getSeed()));
     }
 
-    public static BlockPos plannedSharedForeignPosition(MinecraftServer server) {
+    static BlockPos plannedSharedForeignPosition(MinecraftServer server) {
         return plannedSharedForeignPlanarPosition(server);
     }
 
     /** worldgen中に高さ探索せず比較できる、共有異物のシード決定論平面位置。 */
-    public static BlockPos plannedSharedForeignPlanarPosition(MinecraftServer server) {
+    static BlockPos plannedSharedForeignPlanarPosition(MinecraftServer server) {
         BlockPos spawn = server.overworld().getSharedSpawnPos();
-        long hash = hashCode("foreign_worldgen_plan", server.overworld().getSeed());
+        long hash = ForeignDeterminism.hash("foreign_worldgen_plan", server.overworld().getSeed());
         double angle = Math.floorMod(hash, 360) * Math.PI / 180.0D;
         int radius = 112 + Math.floorMod((int) (hash >>> 8), 5) * 8;
         int x = spawn.getX() + (int) Math.round(Math.cos(angle) * radius);
@@ -94,7 +89,7 @@ final class ForeignSiteTerrainService {
     private static boolean seedSharedForeignFallback(MinecraftServer server) {
         ServerLevel overworld = server.overworld();
         BlockPos center = findLandPosition(overworld, overworld.getSharedSpawnPos(), 112,
-                hashCode("foreign", overworld.getSeed()), occupiedSiteCenters(server), 64);
+                ForeignDeterminism.hash("foreign", overworld.getSeed()), occupiedSiteCenters(server), 64);
         return seedSharedForeignAt(server, center);
     }
 
@@ -102,7 +97,7 @@ final class ForeignSiteTerrainService {
      * worldgenスレッドではSavedDataへ触れず、論理位置だけをserver tickへ引き渡す。
      * ここでチャンク要求や台帳走査をすると、生成スレッドとサーバー本体が相互に止まりうる。
      */
-    public static boolean queueSharedForeignFromWorldgen(MinecraftServer server, int surfaceY) {
+    static boolean queueSharedForeignFromWorldgen(MinecraftServer server, int surfaceY) {
         BlockPos planar = plannedSharedForeignPlanarPosition(server);
         int centerY = surfaceY;
         if (centerY <= server.overworld().getMinBuildHeight()) {
@@ -113,13 +108,13 @@ final class ForeignSiteTerrainService {
     }
 
     /** 目標chunkへ到達したが海上/水底だったとき、worldgen評価後にだけ従来の陸地探索へ逃がす。 */
-    public static boolean queueSharedForeignFallbackFromWorldgen(MinecraftServer server) {
+    static boolean queueSharedForeignFallbackFromWorldgen(MinecraftServer server) {
         PENDING_WORLDGEN_SEEDS.add(new PendingWorldgenSeed(server, BlockPos.ZERO, true));
         return true;
     }
 
     /** server tick本体と起動時検証の双方が、worldgenスレッドからの引き渡しを同じ順序で消費する。 */
-    public static void processQueuedWorldgenSeeds(MinecraftServer server) {
+    static void processQueuedWorldgenSeeds(MinecraftServer server) {
         PendingWorldgenSeed pending;
         while ((pending = PENDING_WORLDGEN_SEEDS.poll()) != null) {
             if (pending.server() == server) {
@@ -133,11 +128,11 @@ final class ForeignSiteTerrainService {
     }
 
     private static boolean seedSharedForeignAt(MinecraftServer server, BlockPos center) {
-        ForeignWorldData data = data(server);
+        ForeignWorldData data = ForeignWorldData.get(server);
         if (data.site(SHARED_FOREIGN_ID).isPresent()) {
             return false;
         }
-        int variant = Math.floorMod(hashCode(SHARED_FOREIGN_ID, server.overworld().getSeed()), 2);
+        int variant = Math.floorMod(ForeignDeterminism.hash(SHARED_FOREIGN_ID, server.overworld().getSeed()), 2);
         data.putSite(SHARED_FOREIGN_ID, ForeignWorldData.KIND_FOREIGN, center, FOREIGN_RADIUS, variant, null,
                 ForeignWorldData.GENERATION_WORLDGEN_STAGED);
         return true;
@@ -145,13 +140,13 @@ final class ForeignSiteTerrainService {
 
     static BlockPos plannedPersonalForeignPosition(MinecraftServer server, String id) {
         return findLandPosition(server.overworld(), server.overworld().getSharedSpawnPos(), 104,
-                hashCode(id, server.overworld().getSeed()), occupiedSiteCenters(server), 64);
+                ForeignDeterminism.hash(id, server.overworld().getSeed()), occupiedSiteCenters(server), 64);
     }
 
-    public static ForeignWorldData.ForeignSite createForeignSite(MinecraftServer server, String id, BlockPos center, UUID owner) {
+    static ForeignWorldData.ForeignSite createForeignSite(MinecraftServer server, String id, BlockPos center, UUID owner) {
         long startNanos = System.nanoTime();
-        ForeignWorldData data = data(server);
-        int variant = Math.floorMod(hashCode(id, server.overworld().getSeed()), 2);
+        ForeignWorldData data = ForeignWorldData.get(server);
+        int variant = Math.floorMod(ForeignDeterminism.hash(id, server.overworld().getSeed()), 2);
         ForeignWorldData.ForeignSite site = data.putSite(id, ForeignWorldData.KIND_FOREIGN, center, FOREIGN_RADIUS, variant, owner);
         generateForeignOverlay(server.overworld(), site);
         data.setDirty();
@@ -160,9 +155,9 @@ final class ForeignSiteTerrainService {
         return site;
     }
 
-    public static ForeignWorldData.ForeignSite createEdgeLand(MinecraftServer server, String id, BlockPos center) {
+    static ForeignWorldData.ForeignSite createEdgeLand(MinecraftServer server, String id, BlockPos center) {
         long startNanos = System.nanoTime();
-        ForeignWorldData data = data(server);
+        ForeignWorldData data = ForeignWorldData.get(server);
         ForeignWorldData.ForeignSite site = data.putSite(id, ForeignWorldData.KIND_EDGE_LAND, center, EDGE_RADIUS, 0, null);
         buildEdgeLand(server.overworld(), site);
         site.edgeBuilt = true;
@@ -174,7 +169,7 @@ final class ForeignSiteTerrainService {
 
     private static List<BlockPos> occupiedSiteCenters(MinecraftServer server) {
         List<BlockPos> centers = new ArrayList<>();
-        for (ForeignWorldData.ForeignSite site : data(server).sites().values()) {
+        for (ForeignWorldData.ForeignSite site : ForeignWorldData.get(server).sites().values()) {
             centers.add(site.centerPos());
         }
         return centers;
@@ -289,7 +284,7 @@ final class ForeignSiteTerrainService {
                 if (distance > site.radius || seen.contains(packCell(dx, dz))) {
                     continue;
                 }
-                long hash = hashCode(site.id + ":" + dx + ":" + dz, site.variant);
+                long hash = ForeignDeterminism.hash(site.id + ":" + dx + ":" + dz, site.variant);
                 if (Math.floorMod(hash, 100) < 34) {
                     continue;
                 }
@@ -319,7 +314,7 @@ final class ForeignSiteTerrainService {
                     ? Blocks.CRYING_OBSIDIAN.defaultBlockState()
                     : Blocks.TINTED_GLASS.defaultBlockState();
         } else {
-            long hash = hashCode(site.id + ":" + cell.dx() + ":" + cell.dz(), site.variant);
+            long hash = ForeignDeterminism.hash(site.id + ":" + cell.dx() + ":" + cell.dz(), site.variant);
             fake = foreignSurfaceState(site.variant, hash);
         }
         site.overlayBlocks.put(solid, new ForeignWorldData.OverlayBlock(level.getBlockState(solid), fake));
@@ -335,7 +330,7 @@ final class ForeignSiteTerrainService {
     static boolean processWorldgenStaging(
             MinecraftServer server,
             java.util.function.Consumer<ForeignWorldData.ForeignSite> readyCallback) {
-        ForeignWorldData data = data(server);
+        ForeignWorldData data = ForeignWorldData.get(server);
         ServerLevel overworld = server.overworld();
         boolean didWork = false;
         for (ForeignWorldData.ForeignSite site : data.sites().values()) {
@@ -492,15 +487,4 @@ final class ForeignSiteTerrainService {
                 || state.is(Blocks.DEAD_BUSH);
     }
 
-    static long hashCode(String value, long salt) {
-        long hash = 1125899906842597L;
-        for (int i = 0; i < value.length(); i++) {
-            hash = 31 * hash + value.charAt(i);
-        }
-        hash ^= salt * 0x9E3779B97F4A7C15L;
-        hash ^= hash >>> 29;
-        hash *= 0xbf58476d1ce4e5b9L;
-        hash ^= hash >>> 32;
-        return hash;
-    }
 }

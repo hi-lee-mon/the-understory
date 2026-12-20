@@ -93,7 +93,7 @@ public final class ForeignChunkService {
     }
 
     public static ForeignWorldData data(MinecraftServer server) {
-        return ForeignSiteTerrainService.data(server);
+        return ForeignWorldData.get(server);
     }
 
     /** スポーン圏内に保証された共有縁の地。番人などの現実側接続NPCが同じ正本位置を引く。 */
@@ -414,8 +414,8 @@ public final class ForeignChunkService {
         long hash = seed
                 ^ player.getUUID().getMostSignificantBits()
                 ^ Long.rotateLeft(player.getUUID().getLeastSignificantBits(), 17)
-                ^ hashCode(site.id, slot)
-                ^ hashCode(itemId, slot * 31);
+                ^ ForeignDeterminism.hash(site.id, slot)
+                ^ ForeignDeterminism.hash(itemId, slot * 31);
         hash ^= hash >>> 33;
         hash *= 0xff51afd7ed558ccdL;
         hash ^= hash >>> 33;
@@ -799,7 +799,7 @@ public final class ForeignChunkService {
         if (data(server).site(id).isPresent()) {
             return;
         }
-        BlockPos pos = findLandPosition(server.overworld(), player.blockPosition(), 48, hashCode(id, server.overworld().getSeed()));
+        BlockPos pos = findLandPosition(server.overworld(), player.blockPosition(), 48, ForeignDeterminism.hash(id, server.overworld().getSeed()));
         ForeignWorldData.ForeignSite site = createForeignSite(server, id, pos, player.getUUID());
         markDiscovered(player, site);
     }
@@ -964,10 +964,6 @@ public final class ForeignChunkService {
 
     private static BlockPos findTopSolid(ServerLevel level, int x, int startY, int z) {
         return ForeignSiteTerrainService.findTopSolid(level, x, startY, z);
-    }
-
-    private static long hashCode(String value, long salt) {
-        return ForeignSiteTerrainService.hashCode(value, salt);
     }
 
     private static BlockPos leftoverPosition(ServerLevel level, BlockPos center, int slot) {
