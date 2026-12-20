@@ -31,10 +31,10 @@ core・privacy-containerの対象項目を通した。新規の指摘型はな�
 - `scripts/gradle-run.sh compileJava` PASS（`/tmp/compile541.log`）
 - JUnit 48件PASS（`/tmp/test541.log`）
 - targeted回帰: VS-28 `pass=69 fail=0`、VS-29 `pass=67 fail=0`、VS-31 `pass=48 fail=0`、VS-35 `pass=95 fail=0`、VS-38 `pass=39 fail=0`。5件ALL PASS（`/tmp/vs541_targeted.log`）
-- 全件通常回帰: （記入予定）
-- 全件再起動回帰: （記入予定）
-- handoff graph generate/check/selftest PASS（記入予定）
-- fast gate PASS（記入予定）
+- 全件通常回帰: 50件ALL PASS aggregate pass=2348 fail=0（`/tmp/vs541_full_normal.log`）
+- 全件再起動回帰: 11件ALL PASS first/write pass=378 fail=0・restart/verify pass=340 fail=0（`/tmp/vs541_restart.log`）
+- handoff graph generate/check/selftest PASS
+- fast gate PASS（`/tmp/gate541_fast.log`）
 - standard gate PASS（記入予定）
 
 ## 全件回帰の判断
