@@ -334,6 +334,9 @@ G-5 と同型の繰り返し適用——正式リリース後の追加単位（�
 
 **記録先**：公開実施票（§3.2——3チャネル同一の `RP-` 発行票に GitHub Releases の掲載結果を併記）。
 
+
+**記録前の機械確認**：公開前に `python3 scripts/create_release_evidence.py` で `mod/build/release-evidence/` を生成し、そのjar・`SHA256SUMS.txt`・`release-evidence.md` を使って添付物とハッシュを照合する。生成物はgit管理外のbuild成果物であり、公開実施票にはjar名・SHA-256・release evidence pathを記録する。
+
 ### 3.5 バージョンチャネル運用（alpha/beta/release の使い分け）
 
 両プラットフォームとも 3 段チャネルを持つ（Modrinth：`release`/`beta`/`alpha`、CF：Release/Beta/Alpha——docs/60 §1.1）。公開段階（§1）との対応を以下に固定する：

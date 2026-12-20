@@ -58,6 +58,7 @@ Maven Central からの取得が一時的に rate limit されることがある
 - Gradle wrapper は CI の wrapper validation で検証する。手動で wrapper jar が差し替わった PR は通常依存更新より慎重に見る。
 - 上流推移的依存の既知脆弱性は、NeoForge/Minecraft の修正版が出たら優先して追従する。MOD 側で無理に強制版へ上げない。
 - 公開jarの命名・mod metadata・`LICENSE`/`LICENSES-AUDIO.md`/`THIRD_PARTY_NOTICES.md` 同梱は `scripts/check_release_package.py` で検査する。standard gateではbuild済みjarを開き、font OFLとjarJar同梱GeckoLib licenseまで確認する。
+- 公開前の配布証跡は `scripts/create_release_evidence.py` が `mod/build/release-evidence/` へ生成する。正本はjarと `SHA256SUMS.txt` のchecksum証跡であり、`scripts/check_release_evidence.py` が元jar・evidence jar・checksum・署名statusの一致を検査する。署名は現行公開前準備では任意とし、将来は秘密鍵をrepoへ置かないcosign keylessを本線候補とする。署名形式はSigstore公式推奨の `--bundle` による `.sigstore.json` とし、sig/crtへ分けない。cosignがなくても公開前確認を止めないが、未署名であることを `SIGNATURE_STATUS.txt` と `release-evidence.md` へ明示する。
 - 公開jarから `com/understory/verify/**` と `placements_test`/`chapters_test`/`lore_pages_test` を除外する。除外は `scripts/check_release_package.py verify-built-jar` が検査し、standard gateの `scripts/check-production-jar-startup.sh` がdev classes/resourcesをclasspathから外してbuilt jarだけをmod folderへ使い、`understory.debugCommands=true` とVERIFY propertyを付けてもtest contentが有効化されず起動できることを確認する。
 - measurement実装classは現行アルファ期の公開jarへ残す正式判断とする。残す理由は、production gameplay hookが広く入り、`PlayerMeasurementState` が保存互換へ関わるため、完全な物理除去はhook抽象化と保存migrationの別Issueにする。公開buildでは収集・出力・client echo・measurement payload登録を行わず、playtest buildだけがmeasurement listener（content reloadを含む）/network/client経路を登録する。`scripts/check_measurement_release_gate.py` がmarkerと登録guardを検査し、公開アルファ前のG-3で残存リスクを再確認する。
 
@@ -66,5 +67,5 @@ Maven Central からの取得が一時的に rate limit されることがある
 - Netty・Log4j・lz4 等の上流依存は、MOD 単独で安全な修正版へ統一できない。上流更新待ちの間は公開サーバー運用側で、不要な外部公開・無制限アクセスを避ける。
 - `DiscardSiteService` がローカル playerdata を読む際に `NbtAccounter.unlimitedHeap()` を使っている。これは信頼できるサーバーローカルデータ前提で受容するが、将来プレイヤー入力由来の NBT を読む経路が増えた場合は上限付きへ変更する。
 - Gradle wrapper/Gradle の更新は定期確認し、CI wrapper validation と併せて扱う。Issue #419ではGradle 9.9.4へ更新し、Dependabot差分と公式生成物のSHA-256一致を確認する運用へ寄せた。
-- 現時点では実クライアント配布物の署名・公開手順が未整備。公開フェーズでは配布チャネル、再現性、署名、脆弱性報告窓口を決める。
+- release evidence生成・checksum検証は整備済み。残る署名の本格運用は、GitHub Actions OIDCを使うcosign keyless bundleを候補に公開フェーズで導入判断する。checksumだけの公開はR-63で監視する。長期秘密鍵やtokenをrepoへ入れない。脆弱性報告窓口と実際の公開手順の運用練習は残件。
 - GitHub 側の dependency alerts・Dependabot security updates・private vulnerability reporting は API 権限不足で有効化できなかった。リポジトリ所有者が GitHub の Settings > Advanced Security から有効化する。

@@ -307,6 +307,7 @@
 - [ ] **D244 防ぐべき型：派生indexのmutation漏れ**：保存台帳からtransientな空間indexやcacheを作るとき、put/removeだけをhookし、clear/restore/公開map直接変更でstale候補を残す型。中心・半径・kindが不変でもmembership変更を全てversionへ通し、直接変更はunmodifiable化またはcompile時に塞ぐか（既出事例：#436実装レビューでforeign台帳indexのclear/restore/直接map変更を検出）
 - [ ] **D245 防ぐべき型：検証失敗後もcommitへ進む改行連結**：shellで検証・commitを改行や`;`で並べると、lint/test失敗後も後続commitが実行され、redな中間状態を積む型。検証からcommitまでは`&&`で繋ぎ、失敗出力を見てから明示的に次へ進むか（既出事例：#436実装レビューでforeign scan lint失敗後もfixture修正前commitが走った）
 - [ ] **D246 防ぐべき型：設計引き継ぎがIssue起票時の症状を現行挙動と混同する**：後続実装で配達・分類・配置が変わったあとも、元Issue本文の「現状」だけを前提にx-high TODOや設計を作る型。設計引き継ぎでは現在mainのコードから対象品ごとの実挙動を再棚卸しし、Issue本文と現在挙動の差を明示するか（既出事例：#451レビューで#350の「浜/自分の捨て場」表現が、現行の記録分類と実着弾先の二層構造をそのまま示していない可能性を検出）
+- [ ] **D247 防ぐべき型：外部security toolの形式と失敗を曖昧にする**：署名・検証・監査など外部security toolを任意化するとき、公式推奨artifact形式を確認せず旧形式や独自形式を使い、tool未導入と実行失敗を同じ成功扱いにする型。公式docsで推奨形式を確認し、未導入は明示的なunsigned fallback・実行失敗はerrorとし、artifact形式とstatusの矛盾をlintするか（既出事例：#453実装レビューでcosign署名をsig/crt前提にしかけたが、公式推奨のsigstore bundleへ修正し、署名失敗が黙って成功になる型も検出）
 
 ## E. 受入れ条件の質
 
@@ -664,3 +665,4 @@
 | E44 配布境界外catalogの無条件読込 | #415全件通常回帰で検出した、公開buildでreloadされないmeasurement catalogを無条件に読む検証が、意図した配布境界をfeature欠陥と誤認する型。runtime登録の有無とデータ内容を分け、negativeでは未読込・positiveでは内容を確認する | 2026-12-19 |
 | E45 cell/矩形判定の空振り座標確認 | #428実装レビューで検出した、cell中心基準の初期clear矩形が中心0件で実効なしになり、検証もactive外cellのdensity 0をclearedと読む型。実データの中心ヒットをlintし、検証座標はactive cellの保存bit/同期値へ固定する | 2026-12-19 |
 | D246 設計引き継ぎの起票時症状固定 | #451レビューで検出した、後続実装で変わった配達・分類・配置を現在mainから再棚卸しせず、元Issue本文の現状認識だけでx-high TODOを作る型。対象品ごとの実挙動とIssue本文の差を明示する | 2026-12-20 |
+| D247 外部security toolの形式/失敗の曖昧化 | #453実装レビューで検出した、cosign署名を公式推奨のsigstore bundleではなくsig/crt前提にしかけ、署名失敗をunsigned生成の成功として返しうる型。公式docs確認・未導入fallbackと実行失敗の分離・artifact/status lintを行う | 2026-12-20 |
