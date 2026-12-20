@@ -26,7 +26,7 @@
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
 | [HG-0112](nodes/HG-0112-release-security-package.md) | release | 120 | 公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える |  | part_of→HG-0100 depends_on→HG-0111 next→HG-0113 |
-| [HG-0205](nodes/HG-0205-s2-remaining-followups.md) | workstream | 155 | S2-08/09/13とN-DEV-301/N-ECO-301は監査フォロー後に順序再評価する。S2-09/13とN-DEV-301/N-ECO-301はx-high TODO待ち、S2-07とは分けて追跡する | Issue #138/#139/#157/#160/#171 | part_of→HG-0002 depends_on→HG-0101 references→HG-0201 references→HG-0343 references→HG-0344 references→HG-0345 references→HG-0346 |
+| [HG-0205](nodes/HG-0205-s2-remaining-followups.md) | workstream | 155 | S2-08はHG-0359で完了。S2-09/13とN-DEV-301/N-ECO-301はx-high TODO待ち、S2-07とは分けて追跡する | Issue #139/#157/#160/#171 | part_of→HG-0002 depends_on→HG-0101 references→HG-0201 references→HG-0343 references→HG-0344 references→HG-0345 references→HG-0346 references→HG-0359 |
 | [HG-0203](nodes/HG-0203-future-workstreams.md) | workstream | 170 | 音楽生成アプリ連携と宣伝Webサイトは将来ワークストリーム。公開・音制作フェーズまで優先しない | Issue #26/#27 | part_of→HG-0002 depends_on→HG-0112 |
 | [HG-0204](nodes/HG-0204-txlf-lore-residual.md) | workstream | 180 | Issue #37から分離したTX-LF系実文はIssue #179で追跡し、次領域ロア実装前にdocs/52へ着地させる | Issue #179/#471 | part_of→HG-0002 references→HG-0200 references→HG-0355 |
 
@@ -59,6 +59,7 @@
 | [HG-0324](nodes/HG-0324-chapter2-rewards-compass-economy.md) | implementation | 2 | C2-08のboss報酬ORIGIN、羅針盤attunement、アフィニティ配達物案内、再取得、返信素材識別、VS-59を実装。次はC2-09音/演出/性能/最終polish | Issue #397、PR #398 | part_of→HG-0209 references→HG-0323 implements→HG-0315 |
 | [HG-0325](nodes/HG-0325-chapter2-final-polish.md) | implementation | 2 | C2-09完了。Chapter2 canonical音と港ambient、measurement trigger/scene、VS-60統合検証を実装し、第2章垂直スライス実装列を完了した | Issue #400、PR #401 | part_of→HG-0209 references→HG-0324 implements→HG-0315 |
 | [HG-0338](nodes/HG-0338-chapter2-initial-fog-clear.md) | implementation | 2 | Chapter 2初期霧のgate clearがcell中心へ0件だった問題を、gate実幅データ・active cell検証・中心ヒットlintで修正した | Issue #428、PR #429 | references→HG-0320 part_of→HG-0209 |
+| [HG-0359](nodes/HG-0359-portable-container-ui-capacity.md) | implementation | 2 | 携行品の容量表示・部分収納・vanilla bundle互換を、共有計上規則で一致させた | Issue #138、PR #485 | part_of→HG-0205 references→HG-0101 |
 | [HG-0316](nodes/HG-0316-schema-regression-evidence.md) | implementation | 3 | main pushでもcommit関連PRまたはmerge件名からPR本文を解決し、schema変更の全件回帰証跡を検査する。ContentRegistries.javaも監視対象 | Issue #380、PR #381 | references→HG-0303 |
 | [HG-0327](nodes/HG-0327-vs22-village-entity-section-wait.md) | verification | 3 | VS-22は村lifecycle監査域をentity-tickingへ明示し、entity section準備完了まで検証開始を待つ | Issue #382、PR #402 | references→HG-0308 references→HG-0317 references→HG-0004 |
 | [HG-0328](nodes/HG-0328-ticktask-delay-inventory.md) | verification | 3 | 検証のTickTask delayをVerificationTickSchedulerへ置き換え、実待機と現在tick continuationを分けた | Issue #389、PR #403 | references→HG-0308 references→HG-0327 references→HG-0317 references→HG-0004 |

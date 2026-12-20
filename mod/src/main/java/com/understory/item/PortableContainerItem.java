@@ -1,8 +1,5 @@
 package com.understory.item;
 
-import com.understory.transfer.CarryFilter;
-import com.understory.transfer.CarrySchema;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BundleItem;
 import net.minecraft.world.item.Item;
@@ -19,39 +16,21 @@ public class PortableContainerItem extends BundleItem {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        int capacity = CarrySchema.portableContainerCapacity(stack);
-        if (capacity > 0) {
-            int used = usageCount(stack);
-            tooltipComponents.add(Component.literal("拾得容量 " + used + "/" + capacity).withStyle(ChatFormatting.GRAY));
-        }
+        PortableContainerDisplay.appendHoverText(stack, tooltipComponents);
     }
 
     @Override
     public boolean isBarVisible(ItemStack stack) {
-        return usageCount(stack) > 0;
+        return PortableContainerDisplay.isBarVisible(stack);
     }
 
     @Override
     public int getBarWidth(ItemStack stack) {
-        int capacity = CarrySchema.portableContainerCapacity(stack);
-        if (capacity <= 0) {
-            return 0;
-        }
-        int used = usageCount(stack);
-        return Math.min(1 + used * 12 / capacity, 13);
+        return PortableContainerDisplay.getBarWidth(stack);
     }
 
-    /** 正典どおり、どの携行品でも容量へ計上するのは未登録・未加工の収め物だけ。 */
-    private int usageCount(ItemStack stack) {
-        int used = 0;
-        java.util.function.Predicate<ItemStack> registered = PortableContainerRegistrationAccess.registered();
-        for (ItemStack inner : CarryFilter.nestedContents(stack)) {
-            if (CarrySchema.isUnregisteredUnprocessedSalvage(inner, registered)) {
-                used += inner.getCount();
-            }
-        }
-        return used;
+    @Override
+    public int getBarColor(ItemStack stack) {
+        return PortableContainerDisplay.getBarColor(stack);
     }
-
-
 }

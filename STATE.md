@@ -31,7 +31,7 @@
 
 ## 次に進める順序
 1. [HG-0112](work/handoff/nodes/HG-0112-release-security-package.md) 公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える
-2. [HG-0205](work/handoff/nodes/HG-0205-s2-remaining-followups.md) S2-08/09/13とN-DEV-301/N-ECO-301は監査フォロー後に順序再評価する。S2-09/13とN-DEV-301/N-ECO-301はx-high TODO待ち、S2-07とは分けて追跡する（Issue #138/#139/#157/#160/#171）
+2. [HG-0205](work/handoff/nodes/HG-0205-s2-remaining-followups.md) S2-08はHG-0359で完了。S2-09/13とN-DEV-301/N-ECO-301はx-high TODO待ち、S2-07とは分けて追跡する（Issue #139/#157/#160/#171）
 3. [HG-0203](work/handoff/nodes/HG-0203-future-workstreams.md) 音楽生成アプリ連携と宣伝Webサイトは将来ワークストリーム。公開・音制作フェーズまで優先しない（Issue #26/#27）
 4. [HG-0204](work/handoff/nodes/HG-0204-txlf-lore-residual.md) Issue #37から分離したTX-LF系実文はIssue #179で追跡し、次領域ロア実装前にdocs/52へ着地させる（Issue #179/#471）
 
@@ -42,6 +42,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0359](work/handoff/nodes/HG-0359-portable-container-ui-capacity.md) 携行品の容量表示・部分収納・vanilla bundle互換を、共有計上規則で一致させた（Issue #138、PR #485）
 - [HG-0358](work/handoff/nodes/HG-0358-publication-dry-run.md) 公開操作をせずにGitHub Releases/Modrinth/CurseForgeの公開実施票draftを生成する（Issue #481、PR #482）
 - [HG-0357](work/handoff/nodes/HG-0357-security-policy.md) SECURITY.mdで脆弱性報告の非公開導線とdocs/76接続lintを整備する（Issue #478、PR #479）
 - [HG-0356](work/handoff/nodes/HG-0356-measurement-removal-xhigh-todo.md) Issue #474のmeasurement物理除去設計をx-highへ渡す自己完結TODOを整備する（Issue #474/#475、PR #476）
@@ -51,7 +52,6 @@
 - [HG-0352](work/handoff/nodes/HG-0352-device-memory-identity-xhigh-todo.md) Issue #239の装置置き直し時の個別記憶同一性をx-highへ渡す自己完結TODOを整備する（Issue #239/#462、PR #463）
 - [HG-0351](work/handoff/nodes/HG-0351-forecast-multiplayer-selection-xhigh-todo.md) Issue #289の予告頁マルチ選択正典整合をx-highへ渡す自己完結TODOを整備する（Issue #289/#459、PR #460）
 - [HG-0350](work/handoff/nodes/HG-0350-forecast-page-canon-xhigh-todo.md) Issue #347の予告頁variants正典帰属をx-highへ渡す自己完結TODOを整備する（Issue #347/#457、PR #458）
-- [HG-0349](work/handoff/nodes/HG-0349-foreign-hotpath-spatial-index.md) foreign/edgeのplayer近傍判定をall-site中心indexへ移し、長期投棄・複数人でもplayer tickの全件scanを避ける（Issue #455、PR #456）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ

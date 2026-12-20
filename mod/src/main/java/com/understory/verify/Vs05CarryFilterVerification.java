@@ -135,9 +135,10 @@ public final class Vs05CarryFilterVerification {
         List<net.minecraft.network.chat.Component> pouchTooltip = new ArrayList<>();
         displayPouch.getItem().appendHoverText(displayPouch, Item.TooltipContext.EMPTY, pouchTooltip, net.minecraft.world.item.TooltipFlag.NORMAL);
         check.expect(pouchTooltip.stream().anyMatch(line -> "拾得容量 3/6".equals(line.getString()))
+                        && pouchTooltip.stream().anyMatch(line -> "未登録・未加工の収め物だけを数える".equals(line.getString()))
                         && pouchTooltip.stream().noneMatch(line -> line.getString().contains("/64"))
                         && displayPouch.getItem().getBarWidth(displayPouch) == 7,
-                "拾得の携行品は vanilla /64 でなく入れ子を含む正典容量6を表示する");
+                "拾得の携行品は vanilla /64 でなく入れ子を含む正典容量6と計上対象の説明を表示する");
         ItemStack basketContent = new ItemStack(Items.PAPER, 2);
         basketContent.set(UnderstoryDataComponents.SALVAGE_OBJECT.get(),
                 new com.understory.salvage.SalvageObjectData("test_basket_content", com.understory.salvage.SalvageObjectData.WORLD_UNIQUE,
@@ -174,14 +175,33 @@ public final class Vs05CarryFilterVerification {
 
         ItemStack emptyPouch = bundle(List.of());
         ItemStack filledPouch = bundle(List.of(unprocessed(Items.FLINT, 5)));
-        check.expect(CarryInteractionGuard.shouldBlockPortableContainerInsertion(new ItemStack(Items.DIRT), emptyPouch, ClickAction.SECONDARY)
-                        && CarryInteractionGuard.shouldBlockPortableContainerInsertion(emptyPouch, new ItemStack(Items.DIRT), ClickAction.SECONDARY)
-                        && !CarryInteractionGuard.shouldBlockPortableContainerInsertion(unprocessed(Items.FLINT, 1), emptyPouch, ClickAction.SECONDARY)
-                        && !CarryInteractionGuard.shouldBlockPortableContainerInsertion(unprocessed(Items.FLINT, 1), filledPouch, ClickAction.SECONDARY)
-                        && CarryInteractionGuard.shouldBlockPortableContainerInsertion(unprocessed(Items.FLINT, 2), filledPouch, ClickAction.SECONDARY)
-                        && CarryInteractionGuard.shouldBlockPortableContainerInsertion(unprocessed(Items.FLINT, 7), emptyPouch, ClickAction.SECONDARY)
-                        && !CarryInteractionGuard.shouldBlockPortableContainerInsertion(new ItemStack(Items.DIRT), emptyPouch, ClickAction.PRIMARY),
-                "不可区分と容量超過は携行品へ入れず容量内の未登録収め物だけ入れられる");
+        var partialIntoFilled = CarryInteractionGuard.decideInsertion(filledPouch, unprocessed(Items.FLINT, 2), stack -> false);
+        var partialIntoEmpty = CarryInteractionGuard.decideInsertion(emptyPouch, unprocessed(Items.FLINT, 7), stack -> false);
+        boolean partialDecisions = partialIntoFilled.outcome() == CarryInteractionGuard.InsertionOutcome.PARTIAL
+                && partialIntoFilled.maxCanonicalInsert() == 1
+                && partialIntoEmpty.outcome() == CarryInteractionGuard.InsertionOutcome.PARTIAL
+                && partialIntoEmpty.maxCanonicalInsert() == 6;
+        check.expect(partialDecisions, "容量超過の未登録収め物は操作ごと拒否せず残り容量まで部分収納する");
+
+        ItemStack fullPouch = bundle(List.of(unprocessed(Items.FLINT, 6)));
+        ItemStack nestedDirtBox = new ItemStack(Items.SHULKER_BOX);
+        nestedDirtBox.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.DIRT, 1))));
+        ItemStack nestedSalvageBox = new ItemStack(Items.SHULKER_BOX);
+        nestedSalvageBox.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(unprocessed(Items.PAPER, 5))));
+        boolean rejectionDecisions = CarryInteractionGuard.decideInsertion(fullPouch, unprocessed(Items.FLINT, 1), stack -> false).outcome() == CarryInteractionGuard.InsertionOutcome.REJECT
+                && CarryInteractionGuard.decideInsertion(emptyPouch, new ItemStack(Items.DIRT, 1), stack -> false).outcome() == CarryInteractionGuard.InsertionOutcome.REJECT
+                && CarryInteractionGuard.decideInsertion(emptyPouch, nestedDirtBox, stack -> false).outcome() == CarryInteractionGuard.InsertionOutcome.REJECT
+                && CarryInteractionGuard.decideInsertion(bundle(List.of(unprocessed(Items.FLINT, 2))), nestedSalvageBox, stack -> false).outcome() == CarryInteractionGuard.InsertionOutcome.REJECT;
+        check.expect(rejectionDecisions, "満杯・不可区分・入れ子の不可品・容量超過の器は携行品へ入れない");
+
+        ItemStack registeredMoving = unprocessed(Items.PAPER, 2, "登録済みの投入品");
+        boolean allowanceDecisions = CarryInteractionGuard.decideInsertion(emptyPouch, unprocessed(Items.FLINT, 1), stack -> false).outcome() == CarryInteractionGuard.InsertionOutcome.ALLOW_VANILLA
+                && CarryInteractionGuard.decideInsertion(filledPouch, new ItemStack(Items.BREAD), stack -> false).outcome() == CarryInteractionGuard.InsertionOutcome.ALLOW_VANILLA
+                && CarryInteractionGuard.decideInsertion(fullPouch, registeredMoving, registeredAs(registeredMoving)).outcome() == CarryInteractionGuard.InsertionOutcome.ALLOW_VANILLA
+                && !CarryInteractionGuard.shouldBlockPortableContainerInsertion(new ItemStack(Items.DIRT), emptyPouch, ClickAction.PRIMARY)
+                && CarryInteractionGuard.shouldBlockPortableContainerInsertion(new ItemStack(Items.DIRT), emptyPouch, ClickAction.SECONDARY)
+                && CarryInteractionGuard.shouldBlockPortableContainerInsertion(emptyPouch, new ItemStack(Items.DIRT), ClickAction.SECONDARY);
+        check.expect(allowanceDecisions, "容量内・通常品・左クリックはvanilla bundle互換のまま進め不可品は両方向で止める");
 
         inv.clearContent();
         inv.setItem(0, new ItemStack(Items.NETHER_WART_BLOCK));
@@ -361,6 +381,47 @@ public final class Vs05CarryFilterVerification {
                     && countDirect(player.getInventory(), UnderstoryItems.NAMED_REMNANT.get()) >= 2
                     && cachePos.map(pos -> !country.getBlockState(pos).is(UnderstoryBlocks.STRANDED_ITEMS.get())).orElse(false);
             check.expect(recovered, "再訪して残置物を拾い直せる");
+
+            if (backInCountry) {
+                Inventory clickContainer = new Inventory(null);
+                ItemStack clickPouch = bundle(List.of(unprocessed(Items.FLINT, 5)));
+                clickContainer.setItem(0, clickPouch);
+                net.minecraft.world.inventory.Slot clickSlot = new net.minecraft.world.inventory.Slot(clickContainer, 0, 0, 0);
+                player.containerMenu.setCarried(unprocessed(Items.FLINT, 3));
+                net.minecraft.world.entity.SlotAccess carriedAccess = new net.minecraft.world.entity.SlotAccess() {
+                    @Override
+                    public ItemStack get() {
+                        return player.containerMenu.getCarried();
+                    }
+
+                    @Override
+                    public boolean set(ItemStack stack) {
+                        player.containerMenu.setCarried(stack);
+                        return true;
+                    }
+                };
+                net.neoforged.neoforge.event.ItemStackedOnOtherEvent cursorEvent = new net.neoforged.neoforge.event.ItemStackedOnOtherEvent(
+                        player.containerMenu.getCarried(), clickPouch, clickSlot, ClickAction.SECONDARY, player, carriedAccess);
+                CarryInteractionGuard.onItemStackedOnOther(cursorEvent);
+                boolean cursorPartial = cursorEvent.isCanceled()
+                        && count(CarrySchema.containedItems(clickPouch), Items.FLINT) == 6
+                        && player.containerMenu.getCarried().getCount() == 2;
+                check.expect(cursorPartial, "cursorからの容量超過投入は残り容量だけ入り超過分がcursorへ残る");
+
+                Inventory slotClickContainer = new Inventory(null);
+                slotClickContainer.setItem(0, unprocessed(Items.FLINT, 3));
+                net.minecraft.world.inventory.Slot sourceSlot = new net.minecraft.world.inventory.Slot(slotClickContainer, 0, 0, 0);
+                ItemStack carriedPouch = bundle(List.of(unprocessed(Items.FLINT, 5)));
+                player.containerMenu.setCarried(carriedPouch);
+                net.neoforged.neoforge.event.ItemStackedOnOtherEvent slotEvent = new net.neoforged.neoforge.event.ItemStackedOnOtherEvent(
+                        carriedPouch, slotClickContainer.getItem(0), sourceSlot, ClickAction.SECONDARY, player, carriedAccess);
+                CarryInteractionGuard.onItemStackedOnOther(slotEvent);
+                boolean slotPartial = slotEvent.isCanceled()
+                        && count(CarrySchema.containedItems(carriedPouch), Items.FLINT) == 6
+                        && sourceSlot.getItem().getCount() == 2;
+                check.expect(slotPartial, "slotからの容量超過投入は残り容量だけ入り超過分がslotへ残る");
+                player.containerMenu.setCarried(ItemStack.EMPTY);
+            }
 
             player.getInventory().clearContent();
             player.getInventory().setItem(0, bundle(List.of(new ItemStack(Items.DIRT, 4))));
