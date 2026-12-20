@@ -15,7 +15,9 @@ from release_evidence_common import (
     EVIDENCE_ROOT,
     REQUIRED_EVIDENCE_FILES,
     REPRODUCIBLE_BUILD_COMMAND,
+    REPRODUCIBLE_BUILD_KEYS,
     TAG_CI_RELEASE_GATES,
+    reproducible_build_lines,
     ROOT,
     evidence_dir_for,
     find_built_jar,
@@ -165,7 +167,7 @@ def validate_reproducible_build(target: Path, evidence_text: str, verification_t
         return violations
     report_text = read_text(report_path)
     values = parse_signature_status(report_text)
-    required = ("jar_name", "first_sha256", "rebuilt_sha256", "result", "command")
+    required = REPRODUCIBLE_BUILD_KEYS
     missing = [key for key in required if not values.get(key)]
     if missing:
         violations.append(f"REPRODUCIBLE_BUILD.txtに必要情報がありません: {missing}")
@@ -173,13 +175,7 @@ def validate_reproducible_build(target: Path, evidence_text: str, verification_t
     if unexpected:
         violations.append(f"REPRODUCIBLE_BUILD.txtへ未知のkeyがあります: {unexpected}")
     if not missing and not unexpected:
-        expected_lines = [
-            f"jar_name={values['jar_name']}",
-            f"first_sha256={values['first_sha256']}",
-            f"rebuilt_sha256={values['rebuilt_sha256']}",
-            f"result={values['result']}",
-            f"command={values['command']}",
-        ]
+        expected_lines = reproducible_build_lines(values)
         if report_text.splitlines() != expected_lines:
             violations.append("REPRODUCIBLE_BUILD.txtが正規のkey順/行形式ではありません")
     if values.get("jar_name") and values["jar_name"] != jar_name:
