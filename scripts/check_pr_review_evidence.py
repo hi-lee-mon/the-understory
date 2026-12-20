@@ -38,6 +38,11 @@ def strip_html_comments(text: str) -> str:
     return HTML_COMMENT_RE.sub("", text)
 
 
+def has_review_record_marker(text: str) -> bool:
+    clean = strip_html_comments(text or "")
+    return any(marker in clean for marker in REVIEW_RECORD_MARKERS)
+
+
 def evidence_segment(body: str, marker: str) -> str:
     index = body.find(marker)
     if index < 0:
@@ -66,17 +71,21 @@ def analyze(body: str, mode: str) -> tuple[bool, list[str]]:
     if all(marker in clean for marker in REVIEW_WAIVER_MARKERS):
         return True, ["ユーザー承認によるレビュー豁免が記録されています"]
 
+    failures: list[str] = []
     for marker in REVIEW_RECORD_MARKERS:
         if marker not in clean:
             continue
         segment = evidence_segment(clean, marker)
         compact_len = len(re.sub(r"\s+", "", segment))
         kinds = evidence_token_kinds(segment)
+        if compact_len >= MIN_EVIDENCE_CHARS and len(kinds) >= MIN_EVIDENCE_TOKEN_KINDS:
+            return True, [f"{marker}に実質的な証跡があります: {', '.join(kinds)}"]
         if compact_len < MIN_EVIDENCE_CHARS:
-            return False, [f"{marker}はありますが、記録本文が短すぎます。checklist・検証/回帰/gate・残リスクを具体的に書いてください"]
-        if len(kinds) < MIN_EVIDENCE_TOKEN_KINDS:
-            return False, [f"{marker}はありますが、証拠語が不足しています: {kinds or 'なし'}。checklist/review_context/検証/回帰/gate/残リスク/指摘のうち2種類以上を含めてください"]
-        return True, [f"{marker}に実質的な証跡があります: {', '.join(kinds)}"]
+            failures.append(f"{marker}はありますが、記録本文が短すぎます。checklist・検証/回帰/gate・残リスクを具体的に書いてください")
+        else:
+            failures.append(f"{marker}はありますが、証拠語が不足しています: {kinds or 'なし'}。checklist/review_context/検証/回帰/gate/残リスク/指摘のうち2種類以上を含めてください")
+    if failures:
+        return False, failures
     return False, ["standard変更ですが、独立レビュー記録/実装レビュー記録/ユーザー承認によるレビュー豁免がありません"]
 
 
@@ -158,6 +167,7 @@ def selftest() -> int:
     expect("証拠語1種類だけでは落ちる", "独立レビュー記録: checklistだけを長めに確認した記録をここへ書く。確認した。確認した。確認した。", "standard", False)
     expect("後続headingの検証語で空証跡を誤認しない", "独立レビュー記録:\n\n## 検証\nfast gateを実行し、対象回帰も長めに確認した。\n\n## 残リスク\nなし", "standard", False)
     expect("marker後の複数行証跡は通る", "独立レビュー記録:\n- checklist C8/D134を確認し、review_contextのprocess領域を適用\n- fast gateと対象回帰を検証し、残リスクはquota依存だけと記録", "standard", True)
+    expect("空の独立記録より後の実装記録を見る", "独立レビュー記録: なし\n\n実装レビュー記録: checklist C8/D134を確認し、review_contextでprocess領域を適用。fast gateと対象回帰を検証し、残リスクはquota依存だけです。", "standard", True)
     expect("未知の変更分類は落ちる", substantive, "unknown", False)
 
     valid_workflow = "\n".join([

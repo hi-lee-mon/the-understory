@@ -13,16 +13,13 @@ import subprocess
 import sys
 from typing import Any
 
+from check_pr_review_evidence import analyze as analyze_review_evidence, has_review_record_marker
 from classify_change_risk import classify_paths
 
 REVIEW_SKIP_MARKERS = (
     "full review skipped",
     "trial expired",
     "no credits remaining",
-)
-REVIEW_RECORD_MARKERS = (
-    "独立レビュー記録",
-    "実装レビュー記録",
 )
 REVIEW_WAIVER_MARKERS = (
     "レビュー豁免",
@@ -202,19 +199,26 @@ def devin_review_status(pr: dict[str, Any]) -> tuple[bool, str]:
     return False, f"Devin Reviewは実施済みとして扱えません: {description or latest.get('state', '不明')}"
 
 
-def text_contains_any(text: str, markers: tuple[str, ...]) -> bool:
-    return any(marker in text for marker in markers)
-
 
 def explicit_review_record(pr: dict[str, Any]) -> tuple[bool, str]:
     texts = [pr.get("body") or ""]
     texts.extend(review.get("body") or "" for review in pr.get("reviews") or [])
     texts.extend(comment.get("body") or "" for comment in pr.get("comments") or [])
     joined = "\n".join(texts)
-    if text_contains_any(joined, REVIEW_RECORD_MARKERS):
-        return True, "独立/実装レビュー記録がPR本文またはコメントにあります"
     if all(marker in joined for marker in REVIEW_WAIVER_MARKERS):
         return True, "ユーザー承認によるレビュー豁免が記録されています"
+    failure_reasons: list[str] = []
+    found_marker = False
+    for text in texts:
+        if not has_review_record_marker(text):
+            continue
+        found_marker = True
+        ok, reasons = analyze_review_evidence(text, "standard")
+        if ok:
+            return True, "実質的な独立/実装レビュー記録がPR本文またはコメントにあります"
+        failure_reasons.extend(reasons)
+    if found_marker:
+        return False, "レビュー記録はありますが実質不足です: " + " / ".join(failure_reasons[:2])
     return False, "独立/実装レビュー記録もユーザー承認による豁免もありません"
 
 
@@ -322,8 +326,13 @@ def selftest() -> int:
     ready, reasons = analyze_pr(skipped_pr)
     check("skipped devin review alone is not ready", not ready)
 
+    empty_substituted = json.loads(json.dumps(skipped_pr))
+    empty_substituted["body"] = "## レビュー\n独立レビュー記録:"
+    ready, reasons = analyze_pr(empty_substituted)
+    check("empty review substitute record is not ready", not ready)
+
     substituted = json.loads(json.dumps(skipped_pr))
-    substituted["body"] = "## レビュー\n独立レビュー記録: checklist自己レビューとreview_context適用結果を記録"
+    substituted["body"] = "## レビュー\n独立レビュー記録: checklist C8/D134を確認し、review_contextでprocess領域を適用。fast gateと対象回帰を検証し、残リスクはquota依存だけです。"
     ready, reasons = analyze_pr(substituted)
     check("explicit review substitute record is ready", ready)
 
