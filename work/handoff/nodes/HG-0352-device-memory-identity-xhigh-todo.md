@@ -3,7 +3,7 @@
   "id": "HG-0352",
   "title": "装置記憶同一性のx-high TODO",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "node",
   "updated": "2026-12-20",
@@ -66,7 +66,8 @@
 
 ## 次の行動
 
-- packaging進行中。Issue #462のPR #463のCI・マージ・closeoutまで行う。
+- 完了済み。参照のみ。x-highへは `work/todo/xhigh_device_memory_identity_239.md` を渡す。
+- main/通常エージェントは別のx-high非依存backlogを進める。
 - x-highへは `work/todo/xhigh_device_memory_identity_239.md` を渡す。
 
 ## 要点
