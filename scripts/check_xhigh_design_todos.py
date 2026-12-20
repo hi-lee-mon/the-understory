@@ -21,7 +21,8 @@ QUEUE_ENTRY_RE = re.compile(r"^(\d+)\.\s+Issue\s+#(\d+):\s+`(work/todo/xhigh_[^`
 REQUIRED_BOOTSTRAP_LINES = (
     "あなたがx-highセッションとしてこのファイルを渡された場合は、次の手順で先頭INCOMPLETEを1件だけ完了して停止してください。",
     "2. `python3 scripts/check_xhigh_design_todos.py queue-status` を実行し、推奨順の最初のINCOMPLETEを1件だけ選ぶ。INCOMPLETEがなければ設計を開始せず、その旨を報告して停止する。",
-    "6. 1件の設計完了または中断報告をしたら停止する。次のTODOへ自動で進まない。",
+    "6. TODOが別ブランチを指定する場合は、その指示へ従ってよい。完了または中断の変更をcommit/pushし、worktreeがcleanならmainへ戻す。cleanでない場合は無理に戻さず、次回queue再開前にmainへ戻す必要があると報告する。",
+    "7. 1件の設計完了または中断報告をしたら停止する。次のTODOへ自動で進まない。",
 )
 REQUIRED_BOOTSTRAP_TEXT = "\n".join(REQUIRED_BOOTSTRAP_LINES)
 REQUIRED_PROMPT_LINES = (
