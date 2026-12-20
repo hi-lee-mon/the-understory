@@ -2,21 +2,30 @@
 
 > 2026-12-20作成。ここは**設計の中身を決める場所ではない**。ローカルx-highへ、どのTODOをどの順で渡すかを迷わないための案内だけを置く。個別の正典解釈・設計判断は各TODOとx-highセッションへ委ねる。
 
+## 0. x-highがこのファイルを渡された場合の起動手順
+
+あなたがx-highセッションとしてこのファイルを渡された場合は、次の手順で先頭INCOMPLETEを1件だけ完了して停止してください。
+
+1. `AGENTS.md`・`STATE.md`・`work/todo/xhigh_design_delegation.md` を読み、x-high設計ゲートを復元する。
+2. `python3 scripts/check_xhigh_design_todos.py queue-status` を実行し、推奨順の最初のINCOMPLETEを1件だけ選ぶ。INCOMPLETEがなければ設計を開始せず、その旨を報告して停止する。
+3. 選んだTODOファイルだけを設計の起点にする。読む順番・禁止事項・停止ゲート・完了条件はそのTODOへ従い、実装はしない。
+4. 完了時はTODOの `XHIGH_DESIGN_STATUS` を `COMPLETE` にし、完了日・証拠を記録し、元Issueへ設計完了コメントを残す。最初の実装Issueが必要なら起票し、不要ならclose条件を満たす理由をTODOと元Issueへ明記する。
+5. handoff nodeを更新し、`python3 scripts/handoff_graph.py generate`・`check`・`selftest` を実行する。完了できない場合は `COMPLETE` にせず、不足しているものと次の再開手順をTODOへ追記する。
+6. 1件の設計完了または中断報告をしたら停止する。次のTODOへ自動で進まない。
+
 ## 1. 使い方
 
-1. `python3 scripts/check_xhigh_design_todos.py queue-status` で現在のINCOMPLETE/COMPLETEを見る。
-2. 下の推奨順で、最初のINCOMPLETEを1件選ぶ。
-3. ローカルx-highセッションへ、次のpromptの `<TODO_PATH>` だけを差し替えて渡す。
-4. x-highが完了したら、TODOの `XHIGH_DESIGN_STATUS: COMPLETE`・完了証拠・元Issueコメント・最初の実装Issueまたは「実装不要でcloseできる根拠」を確認する。
-5. 完了までは対象Issueをmain側で実装しない。例外はユーザー明示指示だけ。
+1. ローカルx-highセッションへ、次のpromptをそのまま渡す。pathの差し替えは不要。
+2. x-highが完了したら、TODOの `XHIGH_DESIGN_STATUS: COMPLETE`・完了証拠・元Issueコメント・最初の実装Issueまたは「実装不要でcloseできる根拠」を確認する。
+3. 完了までは対象Issueをmain側で実装しない。例外はユーザー明示指示だけ。
 
 コピー用prompt：
 
 ```text
-このリポジトリで <TODO_PATH> だけを起点に設計を完了してください。
-実装はしないでください。読む順番・禁止事項・完了条件はTODOファイル内の指示に従ってください。
+このリポジトリで work/todo/xhigh_queue.md だけを起点に、x-high設計queueの先頭INCOMPLETEを1件だけ設計完了してください。
+実装はしないでください。queue内の「x-highがこのファイルを渡された場合の起動手順」と、選んだTODOファイル内の指示に従ってください。
 完了時はTODOの XHIGH_DESIGN_STATUS を COMPLETE にし、完了日・証拠を記録し、元Issueへ設計完了コメントを残してください。最初の実装Issueが必要なら起票し、不要ならclose条件を満たす理由をTODOと元Issueへ明記してください。handoff更新とgenerate/check/selftestも行ってください。
-完了できない場合は COMPLETE にせず、何が足りないかと次の再開手順をTODOへ追記してください。
+完了後は次のTODOへ進まず停止してください。完了できない場合は COMPLETE にせず、何が足りないかと次の再開手順をTODOへ追記してください。
 ```
 
 ## 2. 単独で1本ずつ回す推奨順
