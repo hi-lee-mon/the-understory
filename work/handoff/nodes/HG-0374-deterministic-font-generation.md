@@ -3,14 +3,14 @@
   "id": "HG-0374",
   "title": "font deterministic generation",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-20",
   "summary": "Rounded M+派生fontの入力分離・sha256固定・deterministic save・generated manifest登録を行う",
   "priority": 2,
   "issues": [513],
-  "prs": [],
+  "prs": [514],
   "refs": [
     "scripts/generate_understory_fonts.py",
     "work/assets/generator_inputs/fonts/understory_body_source.ttf",
@@ -55,7 +55,7 @@
 
 ## 次の行動
 
-- 実装レビュー・標準gate・PR/CI/merge/closeoutを完了し、完了後は参照のみにする。
+- 完了済み。参照のみ。font inputやfontToolsを変えるときは、このnodeと監査の残リスクを先に確認する。
 
 ## 要点
 
@@ -71,4 +71,11 @@ Issue #511で残ったfont生成のD238/D239適用を解消する。入力とout
 
 ## 完了証跡
 
-- 実施中。完了時に記録する。
+- 2回生成比較: `diff=0`、productionの `body/cipher/faded` と生成hash一致
+- 入力sha256破損でexit 1（`/tmp/fontbad.log`）
+- clean venv `--require-hashes` install PASS、clean venv生成hash一致（`/tmp/fontreq_install.log`・`/tmp/fontgen_venv.log`）
+- `python3 scripts/check_asset_provenance.py check/selftest/verify-regeneration` PASS（`/tmp/font_verify_regeneration.log`）
+- `python3 scripts/check_static_asset_integrity.py check/selftest` PASS: `assets=243 generated=139 static=104 uncovered=0`
+- handoff graph generate/check/selftest PASS（106node、warning 0件）
+- closeout後fast gate PASS（`/tmp/gate513_fast_final.log`）
+- standard gate PASS（asset再生成一致・build・公開package/evidence・本番smoke・built jar smoke・startup smoke・VS-37再起動・OSV direct 0件、`/tmp/gate513_standard.log`）

@@ -22,7 +22,6 @@
 - [HG-0006](work/handoff/nodes/HG-0006-phase-boundary-risk-review.md) Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する
 
 ## 現在の作業
-- [HG-0374](work/handoff/nodes/HG-0374-deterministic-font-generation.md) Rounded M+派生fontの入力分離・sha256固定・deterministic save・generated manifest登録を行う（Issue #513）
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
 - [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる（Issue #409/#511/#513）
 - [HG-0339](work/handoff/nodes/HG-0339-s207-xhigh-design-todo.md) S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した（Issue #137/#173/#174/#175/#430、PR #431）
@@ -43,6 +42,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0374](work/handoff/nodes/HG-0374-deterministic-font-generation.md) Rounded M+派生fontの入力分離・sha256固定・deterministic save・generated manifest登録を行う（Issue #513、PR #514）
 - [HG-0373](work/handoff/nodes/HG-0373-static-asset-integrity.md) 生成対象外assetをstatic manifestへ分類し、全asset coverageとblockstates/model/font参照をfast gateで確認する（Issue #511、PR #512）
 - [HG-0372](work/handoff/nodes/HG-0372-foreign-terrain-split.md) ForeignChunkServiceから地形生成・worldgen捕捉・地表scanをForeignSiteTerrainServiceへ分離し、公開APIとgameplay意味を保つ（Issue #508、PR #510）
 - [HG-0371](work/handoff/nodes/HG-0371-improvement-memo-inventory.md) 改善メモ未対応4件を対応済/方針決定へ仕分け、公開jar分離の完了・音声/shader/巨大serviceの所有者を固定する（Issue #507、PR #509）
@@ -52,7 +52,6 @@
 - [HG-0367](work/handoff/nodes/HG-0367-xhigh-branch-freshness.md) 継続ブランチ指定TODOでは設計前にそのブランチへmainを取り込む手順をqueueとlintへ固定した（Issue #499、PR #500）
 - [HG-0366](work/handoff/nodes/HG-0366-review-context-process-scope.md) work/todo・work/audits・work/design・docs/42をprocess-handoff reviewへ届く境界へ揃えた（Issue #497、PR #498）
 - [HG-0365](work/handoff/nodes/HG-0365-xhigh-queue-bootstrap.md) x-high queueをpath 1つで渡せる起動文書へ強化し、先頭INCOMPLETEを1件だけ選ばせる運用をlintで固定した（Issue #495、PR #496）
-- [HG-0364](work/handoff/nodes/HG-0364-xhigh-queue.md) 14件のx-high設計TODOをローカルx-highへ順に渡すため、推奨順・lane・コピー用prompt・queue lintを整備した（Issue #493、PR #494）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
