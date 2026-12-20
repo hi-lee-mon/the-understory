@@ -213,6 +213,9 @@ TRIGGER_RULES: list[tuple[str, tuple[str, ...], list[str]]] = [
             "shader",
             "sound",
             "work/ui_specimen/",
+            "models/block/",
+            "models/item/",
+            "blockstates/",
             ".png",
         ),
         [
@@ -306,6 +309,9 @@ def selftest() -> int:
     for expected in ("U1", "U8", "C18", "E14"):
         if expected not in ui_ids:
             failures.append(f"UI path does not select {expected}")
+    block_model_ids = ids_for(["mod/src/main/resources/assets/understory/models/block/example.json"])
+    if "D259" not in block_model_ids:
+        failures.append("block model path does not select D259")
 
     schema_ids = ids_for(["mod/src/main/java/com/understory/attachment/PlayerChapterStates.java"])
     for expected in ("C3b", "D4", "D132"):
