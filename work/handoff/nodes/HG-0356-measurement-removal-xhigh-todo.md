@@ -79,3 +79,11 @@ measurement物理除去は、classを消す作業ではなく、gameplay hook・
 - 委譲索引へ登録され、lintがPASSする
 - Issue #474へpathと停止ゲートをコメントする
 - PR/CI/merge/Issue #475 close/risk受入が完了する
+
+## 完了証跡
+
+- PR #476はmain `f152a6e` へマージ済みである。
+- x-high design todo check/selftest PASS（14 todo）、TODO内repo参照欠落0件。
+- measurement release gate check PASS、measurement contract check PASS。
+- handoff graph generate/check/selftest PASS（88 nodes / 0 warnings）、fast gate PASS。
+- RV-2026-12-20-11をdocs/42へ記録済みである。
