@@ -101,11 +101,13 @@ public final class TransferSafetyService {
         return true;
     }
 
-    /** vanillaの窒息判定と同じく、眼の高さのブロックが窒息材かを見る。 */
+    /**
+     * vanillaの窒息判定とまったく同じ基準で頭部が埋まっているかを見る。
+     * 眼の中心ブロックだけでなく、vanillaは眼の周囲（幅×0.8）へ頭の端が食い込んだ
+     * 場合も窒息とみなすため、Entity#isInWall へ揃える（Review指摘——端だけの埋没を逃す）。
+     */
     private static boolean headBuried(ServerPlayer player, ServerLevel level) {
-        BlockPos eyePos = BlockPos.containing(player.getX(), player.getEyeY(), player.getZ());
-        BlockState state = level.getBlockState(eyePos);
-        return state.isSuffocating(level, eyePos);
+        return player.isInWall();
     }
 
     /** 着地点の近傍で立てる空き（足元空・頭上空・下が床）を螺旋走査する。 */
@@ -137,13 +139,22 @@ public final class TransferSafetyService {
                     BlockPos candidate = new BlockPos(near.getX() + dx, y, near.getZ() + dz);
                     if (level.isEmptyBlock(candidate)
                             && level.isEmptyBlock(candidate.above())
-                            && !level.isEmptyBlock(candidate.below())) {
+                            && isSafeFloor(level, candidate.below())) {
                         return Optional.of(Vec3.atBottomCenterOf(candidate));
                     }
                 }
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * 救出先の床として安全か。溶岩や水は「空気でない」だけでは床足りえず、
+     * 溶岩の真上へ救出すると焼死へ逆戻りする（Review指摘）ため、流体でない固体床だけを認める。
+     */
+    private static boolean isSafeFloor(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.isSolid() && state.getFluidState().isEmpty();
     }
 
     /** 検証用——保留中の検査件数を返す。 */
