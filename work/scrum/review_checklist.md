@@ -335,6 +335,8 @@
 - [ ] **D271 防ぐべき型：data-only変更の「vanilla同一構造」確認漏れ**：advancement/recipe/predicate等のdata JSONをvanillaに倣ったと主張するとき、文字列・配列・ネストの深さまで実物のvanilla JSONとdiff相当で突き合わせたか。特にitem predicateのtag指定は配列 `["#tag"]` だと発火せず文字列 `"#tag"` が必要。「data追加のみ・runtime変更なし」でも実機または実データでの発火確認を省略していないか（既出事例：#550でtag配列形式のunlock advancementが発火せず、実機検証で初めて検出）
 - [ ] **D272 防ぐべき型：Screen.renderでrenderBackgroundを自前呼びしてからsuper.renderする二重背景**
   - `render()`で`this.renderBackground(...)`を呼んでから`super.render(...)`を呼ぶと、Screen.render内部でも背景が描かれ、custom描画が2回目の背景blurへ巻き込まれて滲む。panel/textは`renderBackground`のoverride内で`super.renderBackground`の後に描く。実機で「ボタンだけ鮮明で他が滲む」症状が出たらこの型を疑う（Issue #559で特定）
+- [ ] **D273 防ぐべき型：生成assetの手編集**：generated_asset_manifestへ登録されたtexture/font/audio等を直接編集していないか。生成物の変更は生成器を修正してから再生成し、手編集の前にmanifestで生成由来かを確認する（既出事例：#584でUI textureを手でpaddingしregeneration consistencyが崩れ、正しい修正はgenerate_ui_textures.py側だった）
+- [ ] **D274 防ぐべき型：fast gateの外部python依存**：fast gateへ追加するlintがPillow等の外部依存を持っていないか。CIではfast gateがpip installより先に走るため、fastのlintはstdlibだけで書く。依存が要る検査はstandard以降へ置く（既出事例：#584でPillow依存lintがCI fast gateで未検査合格→必須化するとCI failとなり、最終的にpure-python PNG decoderへ書き換え）
 
 ## E. 受入れ条件の質
 
@@ -718,3 +720,5 @@
 | D270 死亡drain対象menuの追加漏れ | #544実装レビューで検出した、transient入力を持つmenuを新規追加・変更しても死亡時drainのmenu種別一覧（DeathRespawnService.hasTransientInputSlots）を見直さない型。結果slotは「自分の中身を置けないslot」判定に頼り、container種別やSlot継承では判定しない（Loom出力は通常SimpleContainer） | 2026-12-20 |
 | D271 data-only変更の「vanilla同一構造」確認漏れ | #550実機検証で検出した、data JSONをvanillaに倣ったと主張しながらtag指定の配列/文字列形式差を見落とす型。item predicateのtagは配列ではなく文字列形式が必要で、data-onlyでも発火の実証を省略しない | 2026-12-20 |
 | D272 | Screen.renderでrenderBackgroundを自前呼びしてからsuper.renderする二重背景（blur滲み） | Issue #559 |
+| D273 生成assetの手編集 | #584 Devin Reviewで検出した、生成器管理のtextureを直接編集してregeneration consistencyが崩れる型。生成物は生成器を修正してから再生成し、手編集の前にgenerated_asset_manifestを確認する | 2026-12-21 |
+| D274 fast gateの外部python依存 | #584 Devin Reviewで検出した、fast gateへPillow依存のlintを入れるとpip install前に走るCI fast gateで未検査合格またはfailする型。fast gateのlintはstdlibだけで書くか、依存が要る検査はstandard以降へ置く | 2026-12-21 |
