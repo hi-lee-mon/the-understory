@@ -184,10 +184,12 @@ public final class MolderMassService {
             }
         }
         data.entityUuid(mass.getUUID());
-        if (data.fallbackCore()) {
+        if (data.fallbackCore() && !data.fallbackCompleted()) {
             // 誰かの由来物も遭遇前から窪地中心に見える。拾えるのは静まった後だけ。
             findCoreObject(level, data, true);
         } else {
+            // fallbackCoreは完了後もフラグが残る。完了済みなら再生成も残存もさせない——
+            // 拾われたcoreを毎tick作り直すと、拾得済みアイテムと見た目が二重になる（Issue #600実機検証）。
             discardFallbackCoreObjects(level);
         }
         if (!mass.isAlive() && data.phase() != EncounterStateMachine.Phase.COMPLETED) {

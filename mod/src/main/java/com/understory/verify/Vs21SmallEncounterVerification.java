@@ -216,6 +216,12 @@ public final class Vs21SmallEncounterVerification {
         check.expect(MolderMassService.data(server).phase() == EncounterStateMachine.Phase.COMPLETED
                         && mass.stateMachine().phase() == EncounterStateMachine.Phase.COMPLETED,
                 "拾い直した後は塊が静まった殻として残る");
+        // Issue #600：完了後にfallback coreが再生成されて残ると、拾得済みアイテムと見た目が二重になる。
+        // 完了後はsyncを回しても窪地へ誰かの由来物が残らない/再生されない。
+        MolderMassService.syncNow(level);
+        MolderMassService.syncNow(level);
+        check.expect(countObjects(level, MolderMassService.FALLBACK_PLACEMENT_ID) == 0,
+                "遭遇完了後は誰かの由来物が再生成されず窪地へ残らない");
     }
 
     private static void verifyBaitEndToEnd(VerificationChecker check, MinecraftServer server, ServerLevel level, ServerPlayer player) {
