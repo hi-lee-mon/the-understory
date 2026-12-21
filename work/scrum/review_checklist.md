@@ -714,6 +714,7 @@
 | D263 派生assetの単純upstream扱い | #511実装レビューで検出した、Rounded M+を母型にしたproject派生fontを単純なupstream同梱とだけ書き、加工経路を失いうる型。provenance・派生意味・license・hashを接続し、byte再現未対応は残リスクへ明示する | 2026-12-20 |
 | D264 静的lintのcomment混入判定 | #519 Devin Reviewで検出した、必須stepや順序をcomment文字列から誤判定する型。必須snippet・順序はactive textで判定し、comment-only/comment残置/先頭commentのfixtureを残す | 2026-12-20 |
 | D265 証跡照合の部分一致 | #527 Devin Reviewで検出した、run URL/attemptをcontains照合して前方一致を誤passし、mdのSHA/ref不一致を残す型。key=valueはparse後に厳密比較し、md行も個別照合する | 2026-12-20 |
+| D276 永続実体の毎tick無条件再生成 | #600で検出した、実体検索が空なら毎tick生成する設計が、chunk読込窄みで同一配置へ数百の重複を積み上げた型。生成はisLoaded済み+単一収束+適切なphase/条件限定へ。静寂中等の意味ある窓での生成は、印のない代替を拾わせるsoftlockへ繋がる | 2026-12-21 |
 | D266 検証証跡のstale成功残置 | #530実装レビューで検出した、再現性verify失敗後も前回成功のreportが残り、release evidenceが古い合格を拾いうる型。検証開始時にreportを消し、失敗fixtureで残置なしを確認する | 2026-12-20 |
 | D267 不正入力の正規化合格化 | #530 Devin Reviewで検出した、形式不正なreproducible reportを正規化して写すとartifact verifyが合格する型。不正入力はartifact側でもinvalidへ落とし、verify/dry-run failをfixture化する | 2026-12-20 |
 | D268 分割先serviceのfacade逆依存とguard前倒し | #535実装レビューで検出した、分割先が発見者判定のため元facadeへ逆依存し、boolean化でguard評価地点まで前倒しになる型。lazyなsupplier/predicateで元の評価地点へ戻す | 2026-12-20 |
