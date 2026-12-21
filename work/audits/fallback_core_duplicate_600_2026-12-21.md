@@ -36,10 +36,10 @@
 
 ## 検証
 
-- 陽性：VS-21 pass=32 fail=0（新規check「誰かの由来物の重複は次のsyncで1個へ収束する」を含む）
-- 陰性対照：収束loopを無効化した一時revisionでVS-21 fail=1——checkが生きていることを確認
+- 陽性：VS-21 pass=33 fail=0（新規check「重複は次のsyncで1個へ収束」「完了後は再生成されず残らない」を含む）
+- 陰性対照：収束loop無効化でVS-21 fail=1、完了ガード無効化でもVS-21 fail=1——両checkが生きていることを確認
 - 全件通常/再起動回帰：実施結果はPR本文へ
-- 実機：マージ後、testing agentで小遭遇の完了まで通し確認する計画
+- 実機（testing agent・world_issue600_verify2）：露出coreがmass外へ出る・歩行接触で拾得・`fallback_completed=1`で完了・30秒未拾得の再武装cycle成立・離脱再訪3回で重複なし（各scan1個）を確認。**実機で残存bug「完了後に未露出coreが再生成されて残る」を発見し、第2修正（完了後は再生成せず残存も畳む）を追加**——fallbackCoreフラグは完了後も残るため拾われたcoreを毎tick作り直していた
 
 ## 残リスク
 
