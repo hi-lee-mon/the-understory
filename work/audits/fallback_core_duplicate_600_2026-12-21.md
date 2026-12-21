@@ -39,6 +39,7 @@
 - 陽性：VS-21 pass=33 fail=0（新規check「重複は次のsyncで1個へ収束」「完了後は再生成されず残らない」を含む）
 - 陰性対照：収束loop無効化でVS-21 fail=1、完了ガード無効化でもVS-21 fail=1——両checkが生きていることを確認
 - 全件通常/再起動回帰：実施結果はPR本文へ
+- Devin Review指摘（静寂中の再読込窄みで露出印のない核が生成される窓が残る）へ：生成をWAITING phaseへ限定する第3修正を追加。途中喪失は再武装cycleがWAITINGへ戻して作り直す自己回復構造を利用。VS-21へ「静寂中にcoreを喪失しても露出印のない代替が生成されない」checkを追加（pass=34 fail=0）
 - 実機（testing agent・world_issue600_verify2）：露出coreがmass外へ出る・歩行接触で拾得・`fallback_completed=1`で完了・30秒未拾得の再武装cycle成立・離脱再訪3回で重複なし（各scan1個）を確認。**実機で残存bug「完了後に未露出coreが再生成されて残る」を発見し、第2修正（完了後は再生成せず残存も畳む）を追加**——fallbackCoreフラグは完了後も残るため拾われたcoreを毎tick作り直していた
 
 ## 残リスク
