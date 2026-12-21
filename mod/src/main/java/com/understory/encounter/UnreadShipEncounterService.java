@@ -232,9 +232,26 @@ public final class UnreadShipEncounterService {
                     cargoRoomCenter().ifPresent(center -> level.sendParticles(ParticleTypes.END_ROD,
                             center.getX() + 0.5D, center.getY() + 0.55D, center.getZ() + 0.5D,
                             8, 0.65D, 0.16D, 0.65D, 0.008D));
+                    // 戦闘中「封じられていた扉」としてプレイヤーが既知のblockade位置でも開場を示す。
+                    // 貨物室内の粒子は甲板から壁で遮られるため、開いた戸口そのものへ出す（#558）
+                    cargoDoorwayCenter().ifPresent(doorway -> level.sendParticles(ParticleTypes.END_ROD,
+                            doorway.getX() + 0.5D, doorway.getY() + 0.9D, doorway.getZ() + 0.5D,
+                            10, 0.45D, 0.35D, 0.45D, 0.010D));
                 }
                 if (data.stateTicks() >= P3_OPEN_TICKS) {
                     data.state(EncounterState.DELIVERABLE);
+                }
+            }
+            case DELIVERABLE -> {
+                // F11が貨物室へ残っている間は、開いた戸口と手紙の上空へ弱い粒子を間欠的へ出し、
+                // 一発限りの開場音・粒子を見逃したプレイヤーへ持続的な手がかりを残す（#558）
+                if (data.p3LetterState() == P3LetterState.IN_CARGO && data.stateTicks() % 40 == 0) {
+                    cargoDoorwayCenter().ifPresent(doorway -> level.sendParticles(ParticleTypes.END_ROD,
+                            doorway.getX() + 0.5D, doorway.getY() + 0.9D, doorway.getZ() + 0.5D,
+                            4, 0.35D, 0.30D, 0.35D, 0.006D));
+                    anchorPos("ship_f11_spawn").ifPresent(spawn -> level.sendParticles(ParticleTypes.END_ROD,
+                            spawn.getX() + 0.5D, spawn.getY() + 0.75D, spawn.getZ() + 0.5D,
+                            3, 0.22D, 0.18D, 0.22D, 0.005D));
                 }
             }
             default -> {
@@ -575,6 +592,18 @@ public final class UnreadShipEncounterService {
                 36, 1.0D, 0.35D, 1.0D, 0.025D);
         level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D,
                 24, 0.8D, 0.3D, 0.8D, 0.012D);
+    }
+
+    /** 封鎖されていた戸口（boss_cargo_blockade）の中心。開放後に「あの扉が開いた」と読める位置。 */
+    private static Optional<BlockPos> cargoDoorwayCenter() {
+        LayoutRegion region = region("boss_cargo_blockade");
+        if (region == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new BlockPos(
+                region.origin().x() + region.size().x() / 2,
+                region.origin().y() + Math.max(1, region.size().y() / 2),
+                region.origin().z() + region.size().z() / 2));
     }
 
     private static Optional<BlockPos> cargoRoomCenter() {
