@@ -334,6 +334,7 @@ public class TheUnderstory {
         addGameplayPlayerTickListener(ForeignChunkService::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(ForeignChunkService::onPlayerLogout);
         addGameplayServerTickListener(ForeignChunkService::onServerTick);
+        addGameplayServerTickListener(com.understory.transfer.TransferSafetyService::onServerTick);
         NeoForge.EVENT_BUS.addListener(ForeignChunkService::onChunkWatch);
         NeoForge.EVENT_BUS.addListener(ForeignChunkService::onBlockBreak);
         NeoForge.EVENT_BUS.addListener(ForeignChunkService::onBlockPlace);
