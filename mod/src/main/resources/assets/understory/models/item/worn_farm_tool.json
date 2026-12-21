@@ -1,6 +1,6 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "minecraft:item/handheld",
   "textures": {
-    "layer0": "minecraft:block/iron_block"
+    "layer0": "understory:item/worn_farm_tool"
   }
 }
