@@ -3,14 +3,14 @@
   "id": "HG-0399",
   "title": "作業台入力品の死亡消失観測の調査とVS-04回帰カバレッジ（bugなし・確認位置ずれ）",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-21",
   "summary": "作業台UI入力品が死亡時に消失する観測を精密再現し、bugではなく遺留物配置位置と確認位置のずれによるartifactと確定。vanilla CraftingMenu経路の回帰fixtureをVS-04へ追加し全経路を固定",
   "priority": 3,
   "issues": [587],
-  "prs": [],
+  "prs": [589],
   "refs": [
     "work/audits/crafting_menu_death_loss_587_2026-12-21.md",
     "mod/src/main/java/com/understory/verify/Vs04DeathRespawnVerification.java"
