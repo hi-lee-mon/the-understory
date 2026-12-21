@@ -8,9 +8,19 @@
 set -u
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 cd "$root" || exit 0
-# HEADがmerge commit（親2以上）のときだけ再生成commitを載せる。ff mergeの場合は触らない。
-parents="$(git rev-list --parents -n1 HEAD 2>/dev/null | wc -w)"
-[ "$parents" -ge 3 ] || exit 0
+# 真のmerge完了かを MERGE_HEAD で判定する。squash mergeではMERGE_HEADが作られないため、
+# HEADがたまたまmerge commitのときに誤爆してreview前のsquash変更をcommitしない（Review指摘BUG_0003）。
+# ff mergeでもMERGE_HEADは残らないので、pulled commitを書き換える心配はない。
+git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1 || exit 0
+# merge対象外のnodeに未commitの編集があると、再生成がそれを呑んでviewだけ先行commitし
+# committed nodesとviewが不整合になる（Review指摘BUG_0002）。汚れているときは自動commitせず、
+# fast gateのcheckが検出する通常運用へ任せる。
+if ! git diff --quiet -- work/handoff/nodes 2>/dev/null; then
+    exit 0
+fi
+if ! git diff --cached --quiet -- work/handoff/nodes 2>/dev/null; then
+    exit 0
+fi
 python3 scripts/handoff_graph.py generate >/dev/null 2>&1 || exit 0
 if ! git diff --quiet -- STATE.md work/handoff/INDEX.md 2>/dev/null; then
     git add STATE.md work/handoff/INDEX.md 2>/dev/null || exit 0
