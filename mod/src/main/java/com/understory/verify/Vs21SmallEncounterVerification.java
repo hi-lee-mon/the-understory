@@ -162,6 +162,26 @@ public final class Vs21SmallEncounterVerification {
         if (mass == null) {
             return;
         }
+        // Issue #600：チャンク読込の窄みで検索が空を返したtickに生成が走ると同一配置の実体が
+        // 重複し、重複個体は露出印を持たないため拾っても遭遇完了が発火しない進行softlockへ繋がる。
+        // 重複が紛れ込んでも次のsyncで必ず1個へ収束することを固定する。
+        if (fallback != null) {
+            int duplicates = 0;
+            for (int i = 0; i < 3; i++) {
+                SalvageObjectEntity duplicate = new SalvageObjectEntity(
+                        com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
+                duplicate.setPos(fallback.getX(), fallback.getY(), fallback.getZ());
+                duplicate.configure(MolderMassService.FALLBACK_PLACEMENT_ID, fallback.layer(),
+                        fallback.lorePageId(), fallback.targetUuid(), fallback.carriedItem());
+                if (level.addFreshEntity(duplicate)) {
+                    duplicates++;
+                }
+            }
+            MolderMassService.syncNow(level);
+            int remaining = countObjects(level, MolderMassService.FALLBACK_PLACEMENT_ID);
+            check.expect(duplicates == 3 && remaining == 1,
+                    "誰かの由来物の重複は次のsyncで1個へ収束する duplicates=" + duplicates + " remaining=" + remaining);
+        }
         float min = 99.0F;
         float max = -1.0F;
         for (int i = 0; i < 64; i++) {
@@ -311,6 +331,16 @@ public final class Vs21SmallEncounterVerification {
                 new AABB(anchor).inflate(12.0D, 8.0D, 12.0D),
                 entity -> placementId.equals(entity.placementId()) && !entity.isRemoved());
         return objects.isEmpty() ? null : objects.get(0);
+    }
+
+    private static int countObjects(ServerLevel level, String placementId) {
+        BlockPos anchor = MolderMassService.hollowAnchor();
+        if (anchor == null) {
+            return 0;
+        }
+        return level.getEntitiesOfClass(SalvageObjectEntity.class,
+                new AABB(anchor).inflate(12.0D, 8.0D, 12.0D),
+                entity -> placementId.equals(entity.placementId()) && !entity.isRemoved()).size();
     }
 
     private static ItemStack findInventoryStack(ServerPlayer player, net.minecraft.world.item.Item item) {
