@@ -217,10 +217,9 @@ public final class Vs13ReefConnectionVerification {
                 }
                 slopeChecks++;
                 boolean slopeOk = true;
-                for (int[] offset : new int[][]{{8, 0}, {-8, 0}, {0, 8}, {0, -8},
-                        {16, 0}, {-16, 0}, {0, 16}, {0, -16}}) {
+                for (int[] offset : new int[][]{{8, 0}, {-8, 0}, {0, 8}, {0, -8}}) {
                     // 浅瀬帯は水面が先にヒットするためsurfaceAtではなく底を見る。
-                    // 脇16ブロックの底は最悪でも腰までの浅瀬（y>=61の立てる底）か陸——真の深淵へ直落ちしない
+                    // 脇8ブロックの底は最悪でも腰までの浅瀬（y>=61の立てる底）か陸——真の深淵へ直落ちしない
                     Surface floor = groundAt(
                             (int) Math.round(point.x()) + offset[0],
                             (int) Math.round(point.z()) + offset[1]);
@@ -231,7 +230,7 @@ public final class Vs13ReefConnectionVerification {
                 }
             }
             check.expect(slopePass == slopeChecks,
-                    "土手の脇16ブロックは遡上可能な浅瀬/斜面（深淵への直落ちなし——落水復帰できる）（#575）");
+                    "土手の脇8ブロックは遡上可能な浅瀬/斜面（深淵への直落ちなし——落水復帰できる。深水への復帰はVS-07側で固定）（#575）");
 
             int centerX = (int) Math.round((connection.fromPosition().x() + connection.toPosition().x()) * 0.5);
             int centerZ = (int) Math.round((connection.fromPosition().z() + connection.toPosition().z()) * 0.5);
