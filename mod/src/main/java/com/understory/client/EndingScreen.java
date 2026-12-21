@@ -21,6 +21,8 @@ public class EndingScreen extends Screen {
     private static final int UI_GILT = UnderstoryUiTokens.UI_GILT;
     private static final int UI_VERMILION = UnderstoryUiTokens.UI_VERMILION;
     private static final int UI_FADED = UnderstoryUiTokens.UI_FADED;
+    // ボタン20px＋直下hint10pxを収めるpitch。hintはボタンと対になって初めて意味を持つ。
+    private static final int CHOICE_PITCH = 33;
 
     private String chapterId = "";
     private String endingChoice;
@@ -60,7 +62,7 @@ public class EndingScreen extends Screen {
             // 選択肢はpayloadのschema由来リストだけを映す。clientは数も文言も決めない。
             int index = 0;
             for (OpenEndingScreenPayload.EndingChoice choice : choices) {
-                addRenderableWidget(new EndingChoiceButton(centerX - 118, y + index * 27, 236, 20,
+                addRenderableWidget(new EndingChoiceButton(centerX - 118, y + index * CHOICE_PITCH, 236, 20,
                         Component.literal(choice.label()), button -> select(choice.id())));
                 index++;
             }
@@ -122,12 +124,17 @@ public class EndingScreen extends Screen {
             }
             drawSeal(graphics, centerX + 88, this.height / 2 + 8);
         } else {
-            int hintY = bottom - 45;
+            // hintは対応する選択肢ボタンの直下へ置く——まとめて下へ並べると
+            // どちらの選択肢の説明か読み取れない（chapter01結末の実機検証で確認）。
+            int index = 0;
             for (OpenEndingScreenPayload.EndingChoice choice : choices) {
-                if (!choice.hint().isEmpty() && hintY < bottom - 20) {
-                    graphics.drawCenteredString(this.font, Component.literal(choice.hint()), centerX, hintY, UI_INK);
-                    hintY += 11;
+                if (!choice.hint().isEmpty()) {
+                    int hintY = this.height / 2 + 4 + index * CHOICE_PITCH + 22;
+                    if (hintY + 9 < bottom - 20) {
+                        graphics.drawCenteredString(this.font, Component.literal(choice.hint()), centerX, hintY, UI_INK);
+                    }
                 }
+                index++;
             }
             graphics.drawCenteredString(this.font, Component.literal("一度綴じた結末は、あとから変えられない"), centerX, bottom - 18, UI_VERMILION);
         }

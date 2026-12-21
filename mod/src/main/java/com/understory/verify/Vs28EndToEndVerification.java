@@ -645,6 +645,15 @@ public final class Vs28EndToEndVerification {
         second.moveTo(villageCenter.getX() + 1.5D, villageCenter.getY() + 1.0D, villageCenter.getZ() + 0.5D, 0.0F, 0.0F);
         VillageContentService.handleVillageArrival(first);
         VillageContentService.handleVillageArrival(second);
+        // epilogue visualの再生が終わるまで予告交付は遅延される（Issue #591）。
+        // 図鑑へ予告頁が載ることを確認するため、visualTicks＋余韻分だけ時間を進めてから評価する。
+        {
+            net.minecraft.world.level.storage.ServerLevelData levelData = server.getWorldData().overworldData();
+            long required = record.blackoutEndsAt + 200L + 40L + 20L;
+            if (record.blackoutEndsAt >= 0L && levelData.getGameTime() < required) {
+                levelData.setGameTime(required);
+            }
+        }
         ChapterEndingService.evaluatePlayer(first);
         ChapterEndingService.evaluatePlayer(second);
         check.expect(countItem(first, UnderstoryItems.VILLAGE_JOURNAL.get()) >= 1
