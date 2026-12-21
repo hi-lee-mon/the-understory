@@ -338,6 +338,7 @@
 - [ ] **D273 防ぐべき型：生成assetの手編集**：generated_asset_manifestへ登録されたtexture/font/audio等を直接編集していないか。生成物の変更は生成器を修正してから再生成し、手編集の前にmanifestで生成由来かを確認する（既出事例：#584でUI textureを手でpaddingしregeneration consistencyが崩れ、正しい修正はgenerate_ui_textures.py側だった）
 - [ ] **D274 防ぐべき型：fast gateの外部python依存**：fast gateへ追加するlintがPillow等の外部依存を持っていないか。CIではfast gateがpip installより先に走るため、fastのlintはstdlibだけで書く。依存が要る検査はstandard以降へ置く（既出事例：#584でPillow依存lintがCI fast gateで未検査合格→必須化するとCI failとなり、最終的にpure-python PNG decoderへ書き換え）
 - [ ] **D275 防ぐべき型：asset/data変更が遠いsuiteのshape assertを壊す見落とし**：texture/model/font等のassetや配置dataのshape（size・個数・座標）を変えるとき、「data-onlyなので回帰不要」と判断する前に、そのshapeを固定する検証fixtureがないかgrepする。runtime未変更でもasset shapeを直接assertするsuiteは個別再実行が要る（既出事例：#584でcontainer textureを256x256 canvasへ変更したところVS-34の176x166 assertが壊れ、#591の全件回帰で初めて検出された）
+- [ ] **D276 防ぐべき型：永続実体の毎tick無条件再生成**：配置contentの実体を「検索が空なら生成」で毎tick確認していないか。chunk読込窄みで実体検索が空を返すと同一座標へ重複が積み上がる。生成は(1)isLoaded済みのみ(2)複数発見時は1個へ収束(3)生成してよいphase/条件を限定、の3点を確認し、意味ある窓（静寂中等）での生成は印のない代替を拾わせる経路にならないかを確認するか（既出事例：#600でfallback coreが282個重複し重複個体の拾得で遭遇完了しないsoftlockへ至った）
 
 ## E. 受入れ条件の質
 
