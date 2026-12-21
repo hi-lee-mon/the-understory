@@ -208,6 +208,8 @@ run_fast() {
   run_check "asset provenance selftest" python3 scripts/check_asset_provenance.py selftest
   run_check "static asset integrity" python3 scripts/check_static_asset_integrity.py check
   run_check "static asset integrity selftest" python3 scripts/check_static_asset_integrity.py selftest
+  run_check "gui texture layout" python3 scripts/check_gui_texture_layout.py check
+  run_check "gui texture layout selftest" python3 scripts/check_gui_texture_layout.py selftest
   run_check "release package static" python3 scripts/check_release_package.py check
   run_check "release package selftest" python3 scripts/check_release_package.py selftest
   run_check "reproducible build static" python3 scripts/check_reproducible_build.py check
