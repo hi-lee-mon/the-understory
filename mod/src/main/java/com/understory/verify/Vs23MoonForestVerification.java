@@ -546,6 +546,17 @@ public final class Vs23MoonForestVerification {
                         && resident.getCustomName() != null && name.equals(resident.getCustomName().getString())
                         && !"拾い人の翁".equals(resident.getCustomName().getString()),
                 name + " が最小実体として重複せず配置される");
+        if (resident != null) {
+            // 配置セルの水平4方向に家具が2面以上接すると、立ち姿が建具へ埋まって見える（#560の実機観測）。
+            // 重要NPCの初期配置は周囲1blockのクリアランスを持つことを構造で固定する。
+            BlockPos feet = resident.blockPosition();
+            long solidNeighbors = java.util.stream.Stream.of(
+                            feet.north(), feet.south(), feet.east(), feet.west())
+                    .filter(pos -> level.getBlockState(pos).isSolidRender(level, pos))
+                    .count();
+            check.expect(solidNeighbors <= 1,
+                    name + " の初期配置は周囲にクリアランスを持つ（家具の2面以上への密着なし——#560）");
+        }
     }
 
     private static Villager findRole(ServerLevel level, String role) {
