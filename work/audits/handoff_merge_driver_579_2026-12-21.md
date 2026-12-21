@@ -36,6 +36,13 @@
 - 実装レビュー2: ff merge時にpulled commitを書き換えないガード（親2以上のmerge commitのみ）を確認
 - 実装レビュー3: hookの再生成失敗時はexit 0で静かに諦める（merge自体を壊さない）ことを確認
 
+## Devin Review対応（1回目——bug 3件・security 1件）
+
+- SEC（hookが取り込んだPRのコードを実行する）→ 却下。個人リポで信頼できないPRをlocal mergeする運用がなく、仮にあっても直後のfast gate/buildで同じrepo scriptを権限実行するため追加攻撃面は実質ゼロ
+- BUG（nodes以外conflict時にviewがstale）→ 却下。fast gateのcheckが確実に検出する設計上のbackstopで、手動解消運用はREADME記載済み
+- BUG（未commit node編集が混入）→ 修正。nodes/のunstaged/staged差分があるときhookは自動commitせずcheckへ任せるガードを追加
+- BUG（squash merge誤爆）→ 修正。MERGE_HEADの有無で真のmerge完了を判定し、squash/ff mergeでは発火しないよう変更。happy pathとsquash非発火を実機再検証済み
+
 ## 残リスク
 
 - nodes/自体がconflictするmergeではhookが走らない（mergeが止まる）——この場合は従来通り手動解消後にgenerate。SCHEMA.md運用でカバー。
