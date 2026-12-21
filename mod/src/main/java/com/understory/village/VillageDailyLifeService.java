@@ -197,6 +197,15 @@ public final class VillageDailyLifeService {
         if (!data.getBoolean("understory_daily_operated")) {
             data.putBoolean("understory_daily_operated", true);
             data.putLong("understory_daily_until", now + 110L);
+            // 到着判定は水平0.8ブロックの余裕があるため、屋内から近づいた村人は
+            // 目標の手前で歩行を止めてドア開口の内側へ残る（Issue #601 Devin Review指摘——
+            // 来客宿へ初期配置された訪問客が最初の巡回で軒下へ残る型）。
+            // 手入れの開始時に水平だけ立ち位置の中心へ揃える。歩行方向への0.8ブロック以内の
+            // 移動なので目立たず、構造物の形状へ到着余裕の幾何を結合させずに済む。
+            if (Math.abs(villager.getX() - targetCenter.x) > 1.0E-4D
+                    || Math.abs(villager.getZ() - targetCenter.z) > 1.0E-4D) {
+                villager.setPos(targetCenter.x, villager.getY(), targetCenter.z);
+            }
             operateFacility(level, villager, anchorName, target, now);
             return;
         }
@@ -212,8 +221,14 @@ public final class VillageDailyLifeService {
     public static BlockPos interactionPos(String anchorName, BlockPos anchor) {
         return switch (anchorName) {
             case "village_board_plot" -> anchor.offset(0, 1, 2);
-            case "village_common_bin", "village_archive_plot", "village_newspaper_plot", "village_visitor_plot",
-                    "village_resident_home_plot", "village_forge_plot", "village_naming_plot" -> anchor.offset(0, 1, 1);
+            // 小屋系（halfZ=2・南向きドア）は屋内中央へ立つと壁と屋根の影へ入り、
+            // 巡回中の村人が村の外から見えない。手入れの演技はanchor基準で屋内へ発生するので、
+            // 立ち位置は南ドアの屋外へ寄せて、救助した翁や住人を村の通りから見つけられるようにする。
+            // z+3 だとドア開口の縁と軒（halfZ+1まで張り出す）の下へ収まり、身体が枠へ隠れて
+            // 視認が向き依存になる（Issue #601実機検証）。z+4 で軒の外へ完全に出す。
+            case "village_archive_plot", "village_newspaper_plot", "village_visitor_plot",
+                    "village_resident_home_plot", "village_forge_plot" -> anchor.offset(0, 1, 4);
+            case "village_common_bin", "village_naming_plot" -> anchor.offset(0, 1, 1);
             case "village_listening_plot" -> anchor.offset(1, 1, 0);
             case "village_farm_expansion_plot" -> anchor.offset(0, 1, -1);
             // 手紙屋の中央には書見台がある。店主は台へ重ならず、カウンター内側へ立つ。
