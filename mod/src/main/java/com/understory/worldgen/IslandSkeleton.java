@@ -28,8 +28,10 @@ public final class IslandSkeleton {
     private static final double STAGNATION_DEPTH = 41.0;
     private static final double SHALLOWS_DEPTH = 58.0;
     private static final double BANK_CORE_WIDTH = 4.5;
-    private static final double BANK_EDGE_WIDTH = 10.0;
+    private static final double BANK_EDGE_WIDTH = 20.0;
     private static final double BANK_MIN_DECK_HEIGHT = 64.8;
+    /** 土手の縁の帯が下ろされる遡上高。深い海底へ直接補間すると水線部が壁になり落水から復帰できない（#575実機検証）。 */
+    private static final double BANK_EDGE_WADE_HEIGHT = 61.75;
     private static final double SWIM_SHALLOWS_CORE_WIDTH = 10.0;
     private static final double SWIM_SHALLOWS_EDGE_WIDTH = 14.0;
     private static final double SWIM_SHALLOWS_FLOOR_HEIGHT = 61.75;
@@ -142,14 +144,20 @@ public final class IslandSkeleton {
                     continue;
                 }
                 if ("banked_bridge_flow".equals(connection.connectionType())) {
-                    double influence = 1.0 - smoothstep(BANK_CORE_WIDTH, BANK_EDGE_WIDTH, sample.horizontalDistance());
+                    double distance = sample.horizontalDistance();
+                    double influence = 1.0 - smoothstep(BANK_CORE_WIDTH, BANK_EDGE_WIDTH, distance);
                     if (influence <= 0.0) {
                         continue;
                     }
                     double deckHeight = Math.max(sample.pathHeight(), BANK_MIN_DECK_HEIGHT);
                     deckHeight += fbm(x, z, 14.0, connection.id().hashCode() * 31L + 17, 2) * 0.12;
-                    double raised = Math.max(result, deckHeight);
-                    result = lerp(result, raised, influence);
+                    // 縁の帯はdeckから遡上高（腰までの浅瀬）へ滑らかに下ろす。深い海底へ直接lerpすると
+                    // 水線を跨ぐ斜面が潰れて壁になり、落水すると泳いでも登れない（#575実機検証の復帰失敗）。
+                    // noise cell は水平8ブロック解像度（NoiseSettings horizontal=2）なので、斜面がcellより
+                    // 狭いと補間で消える——縁の帯は少なくとも2cellへ広げないと生成へ乗らない（#575デバッグ確定）。
+                    double edgeDescent = smoothstep(BANK_CORE_WIDTH, BANK_EDGE_WIDTH, distance);
+                    double profileTarget = lerp(deckHeight, BANK_EDGE_WADE_HEIGHT, edgeDescent);
+                    result = Math.max(result, profileTarget);
                     continue;
                 }
                 if ("swim_shallows".equals(connection.connectionType())) {

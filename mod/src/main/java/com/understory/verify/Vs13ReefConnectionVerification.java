@@ -206,6 +206,33 @@ public final class Vs13ReefConnectionVerification {
             check.expect(middleTotal > 0 && middleHigh == middleTotal,
                     "海域中央の土手は全試料で海面より高い（最上面y>=64——水線との輪郭で幅員を読める）（#575）");
 
+            // 落水からの復帰性——土手の脇は深い海でなく遡上可能な斜面/浅瀬でなければならない。
+            // 実機検証で「泳いでも壁へ張り付き登れない」事故が観測されたため、構造で固定する（#575）。
+            int slopeChecks = 0;
+            int slopePass = 0;
+            for (int i = 5; i < pathPoints.size() - 5; i += 10) {
+                PathPoint point = pathPoints.get(i);
+                if (point.x() < 70 || point.x() > 225) {
+                    continue;
+                }
+                slopeChecks++;
+                boolean slopeOk = true;
+                for (int[] offset : new int[][]{{8, 0}, {-8, 0}, {0, 8}, {0, -8},
+                        {16, 0}, {-16, 0}, {0, 16}, {0, -16}}) {
+                    // 浅瀬帯は水面が先にヒットするためsurfaceAtではなく底を見る。
+                    // 脇16ブロックの底は最悪でも腰までの浅瀬（y>=61の立てる底）か陸——真の深淵へ直落ちしない
+                    Surface floor = groundAt(
+                            (int) Math.round(point.x()) + offset[0],
+                            (int) Math.round(point.z()) + offset[1]);
+                    slopeOk &= floor != null && floor.solid() && floor.y() >= 61;
+                }
+                if (slopeOk) {
+                    slopePass++;
+                }
+            }
+            check.expect(slopePass == slopeChecks,
+                    "土手の脇16ブロックは遡上可能な浅瀬/斜面（深淵への直落ちなし——落水復帰できる）（#575）");
+
             int centerX = (int) Math.round((connection.fromPosition().x() + connection.toPosition().x()) * 0.5);
             int centerZ = (int) Math.round((connection.fromPosition().z() + connection.toPosition().z()) * 0.5);
             check.expect(IslandSkeleton.bankedConnectionDistance(connection, centerX, centerZ) <= 4.0,
