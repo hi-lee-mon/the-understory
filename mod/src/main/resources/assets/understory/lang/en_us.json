@@ -85,5 +85,6 @@
   "entity.understory.ship_armor_letter": "Letter Armor",
   "subtitles.understory.wave_harbor_bed": "Waves crash",
   "subtitles.understory.whistle_far": "Whistle blows in the distance",
-  "subtitles.understory.paper_drift": "Letters rustle"
+  "subtitles.understory.paper_drift": "Letters rustle",
+  "item.understory.bin.bulk_insert_hint": "Inserts the whole stack at once"
 }

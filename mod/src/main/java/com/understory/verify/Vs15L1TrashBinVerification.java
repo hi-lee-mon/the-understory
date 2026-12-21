@@ -84,6 +84,7 @@ public final class Vs15L1TrashBinVerification {
 
             try {
                 verifySchemaMigration(check);
+                verifyBinItemPresentation(check);
                 verifyRecipe(check, server, level);
                 L1TrashBinBlockEntity bin = placeBin(check, level, player);
 
@@ -378,6 +379,12 @@ public final class Vs15L1TrashBinVerification {
                 && !level.getBlockState(BIN_POS).is(UnderstoryBlocks.L1_TRASH_BIN.get())
                 && lootedBins == 1;
         check.expect(recovered, "L1ゴミ箱を破壊できルートテーブルから本体を回収できる");
+    }
+
+    private static void verifyBinItemPresentation(VerificationChecker check) {
+        check.expect(com.understory.item.UnderstoryItems.L1_TRASH_BIN_ITEM.get() instanceof com.understory.item.BinBlockItem
+                        && com.understory.item.UnderstoryItems.L2_TRASH_BIN_ITEM.get() instanceof com.understory.item.BinBlockItem,
+                "投入の期待設定: ゴミ箱itemは一括投入を伝えるtooltipを持つBinBlockItemである（#562）");
     }
 
     private static void useBin(ServerLevel level, net.minecraft.server.level.ServerPlayer player, ItemStack held) {

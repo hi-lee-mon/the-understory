@@ -14,8 +14,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class UnderstoryItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(TheUnderstory.MODID);
 
-    public static final DeferredItem<BlockItem> L1_TRASH_BIN_ITEM = ITEMS.registerSimpleBlockItem(
-            "l1_trash_bin", UnderstoryBlocks.L1_TRASH_BIN);
+    public static final DeferredItem<BinBlockItem> L1_TRASH_BIN_ITEM = ITEMS.register(
+            "l1_trash_bin", () -> new BinBlockItem(UnderstoryBlocks.L1_TRASH_BIN.get(), new net.minecraft.world.item.Item.Properties()));
 
     public static final DeferredItem<BlockItem> DISCARD_SITE_CORE_ITEM = ITEMS.registerSimpleBlockItem(
             "discard_site_core", UnderstoryBlocks.DISCARD_SITE_CORE);
@@ -29,8 +29,8 @@ public final class UnderstoryItems {
             InvitationCardItem::new,
             new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.UNCOMMON));
 
-    public static final DeferredItem<BlockItem> L2_TRASH_BIN_ITEM = ITEMS.registerSimpleBlockItem(
-            "l2_trash_bin", UnderstoryBlocks.L2_TRASH_BIN);
+    public static final DeferredItem<BinBlockItem> L2_TRASH_BIN_ITEM = ITEMS.register(
+            "l2_trash_bin", () -> new BinBlockItem(UnderstoryBlocks.L2_TRASH_BIN.get(), new net.minecraft.world.item.Item.Properties()));
 
     /** VS-03：閉じた口の回収残滓。再設置・再転移はできない。 */
     public static final DeferredItem<Item> CLOSED_MOUTH = ITEMS.registerItem(

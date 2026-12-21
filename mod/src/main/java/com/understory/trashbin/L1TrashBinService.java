@@ -64,6 +64,24 @@ public final class L1TrashBinService {
     private L1TrashBinService() {
     }
 
+    /**
+     * 投入の音と粒子。個数が多いほど低く重い音＋まとまったpoofで「何個入ったか」の重さを身体へ返す（#562）。
+     * 64個が無音に近い一瞬で消えると初見は事故に見える——入れた重さが分かれば納得できる。
+     */
+    public static void playInsertFeedback(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, int count) {
+        float ratio = Math.min(1.0F, count / 64.0F);
+        float volume = 0.65F + ratio * 0.25F;
+        float pitch = 0.9F + level.random.nextFloat() * 0.1F - ratio * 0.25F;
+        level.playSound(null, pos, com.understory.sound.UnderstorySoundEvents.WORLD_BIN_INSERT.get(),
+                net.minecraft.sounds.SoundSource.BLOCKS, volume, pitch);
+        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            int particles = Math.min(24, 2 + count / 3);
+            serverLevel.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF,
+                    pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D,
+                    particles, 0.22D, 0.12D, 0.22D, 0.015D);
+        }
+    }
+
     /** 手持ちスタック全体を投入として消費し、個別層へ記録する。 */
     public static DiscardResult discard(ServerPlayer player, L1TrashBinBlockEntity bin, ItemStack stack) {
         DiscardResult result = discardCore(player, bin, bin.getBlockPos(), "l1", bin.namedDevice(), stack);

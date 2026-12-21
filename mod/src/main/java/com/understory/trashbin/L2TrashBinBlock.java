@@ -78,7 +78,7 @@ public class L2TrashBinBlock extends PassageBlock implements EntityBlock {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         stack.shrink(result.acceptedCount());
-        level.playSound(null, basePos, com.understory.sound.UnderstorySoundEvents.WORLD_BIN_INSERT.get(), SoundSource.BLOCKS, 0.65F, 0.9F + level.random.nextFloat() * 0.1F);
+        L1TrashBinService.playInsertFeedback(level, basePos, result.acceptedCount());
         return ItemInteractionResult.CONSUME;
     }
 
