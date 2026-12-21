@@ -71,7 +71,8 @@ public final class UnderstoryEntities {
     /** C2-04：静止し、30tickの開封へ繋がる封のある手紙。 */
     public static final Supplier<EntityType<com.understory.letter.SealedLetterEntity>> SEALED_LETTER = ENTITIES.register("sealed_letter",
             () -> EntityType.Builder.<com.understory.letter.SealedLetterEntity>of(com.understory.letter.SealedLetterEntity::new, MobCategory.MISC)
-                    .sized(0.55F, 0.18F)
+                    // 床へ平置きで約1m幅に見える表示へinteraction判定を揃える。高さ0.5は見下ろし/水平どちらの照準も拾う許容（#553）
+                    .sized(1.0F, 0.5F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build("sealed_letter"));
@@ -88,7 +89,8 @@ public final class UnderstoryEntities {
     /** C2-05：座礁船の核心。移動しない表示実体で、HPではなく手紙装甲進行を正本にする。 */
     public static final Supplier<EntityType<com.understory.encounter.UnreadShipCoreEntity>> UNREAD_SHIP_CORE = ENTITIES.register("unread_ship_core",
             () -> EntityType.Builder.<com.understory.encounter.UnreadShipCoreEntity>of(com.understory.encounter.UnreadShipCoreEntity::new, MobCategory.MISC)
-                    .sized(1.25F, 1.25F)
+                    // 表示はrendererで1.75倍。interaction/接触判定も同じspansへ揃える（#503と同型——#553）
+                    .sized(1.75F, 1.75F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build("unread_ship_core"));
@@ -112,7 +114,8 @@ public final class UnderstoryEntities {
     /** C2-05：差出人のない手紙のworld表示。 */
     public static final Supplier<EntityType<com.understory.encounter.SenderlessLetterEntity>> SENDERLESS_LETTER = ENTITIES.register("senderless_letter",
             () -> EntityType.Builder.<com.understory.encounter.SenderlessLetterEntity>of(com.understory.encounter.SenderlessLetterEntity::new, MobCategory.MISC)
-                    .sized(0.55F, 0.18F)
+                    // 床へ平置きで約1m幅に見える表示へinteraction判定を揃える。高さ0.5は見下ろし/水平どちらの照準も拾う許容（#553）
+                    .sized(1.0F, 0.5F)
                     .clientTrackingRange(10)
                     .updateInterval(2)
                     .build("senderless_letter"));
