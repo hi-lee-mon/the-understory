@@ -117,6 +117,7 @@ public final class Vs16SalvageObjectVerification {
             verifyIndividualLayer(check, server, level, playerA, playerB);
             verifyPersonalInstance(check, server, level, playerA, playerB);
             verifySharedOrigin(check, server, level, playerB);
+            verifyGlowDistance(check, level);
         } catch (Exception e) {
             check.fail++;
             TheUnderstory.LOGGER.error("[VS-16] 検証で例外: FAIL", e);
@@ -369,6 +370,22 @@ public final class Vs16SalvageObjectVerification {
         ContentPlacementService.materialize(level, PERSONAL_INSTANCE, placement, pos);
         check.expect(find(level, PERSONAL_INSTANCE, pos, 3.0D).size() == 1,
                 "personal_instance: 拾得後もcanonical materializeが同IDの重複表示を1体へ畳む");
+    }
+
+    private static void verifyGlowDistance(VerificationChecker check, ServerLevel level) {
+        check.expect(SalvageObjectEntity.shouldGlow(false, 23.9D) && SalvageObjectEntity.shouldGlow(false, 24.0D),
+                "発見補助: 発光していない実体は半径24以内で光り始める（#561）");
+        check.expect(!SalvageObjectEntity.shouldGlow(false, 25.0D),
+                "発見補助: ヒステリシス帯は光っている実体だけへ効き、消えた実体は24を超えると光らない");
+        check.expect(SalvageObjectEntity.shouldGlow(true, 29.9D) && !SalvageObjectEntity.shouldGlow(true, 30.1D),
+                "発見補助: 光っている実体は30まで光り続け境界でちらつかない");
+        SalvageObjectEntity lone = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
+        lone.setPos(0, 80, 0);
+        level.addFreshEntity(lone);
+        lone.updateGlowByPlayerDistance();
+        check.expect(!lone.isCurrentlyGlowing(),
+                "発見補助: プレイヤー不在の検証worldでは実体の発光が落ちる（無制限の壁透過をやめる）");
+        lone.discard();
     }
 
     private static void verifySharedOrigin(VerificationChecker check, MinecraftServer server, ServerLevel level, net.minecraft.server.level.ServerPlayer picker) {

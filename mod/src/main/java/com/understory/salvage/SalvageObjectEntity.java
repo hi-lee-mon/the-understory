@@ -28,6 +28,10 @@ public class SalvageObjectEntity extends Display.ItemDisplay {
     public static final float BASE_WIDTH = 0.65F;
     public static final float BASE_HEIGHT = 0.65F;
     public static final float MOONLIT_TRIAL_CORE_SCALE = 1.65F;
+    /** 発見補助の発光輪郭を有効にする距離。月の林だけで39件が同時に光る密度を、探索中の近傍だけへ絞る（#561）。 */
+    public static final double GLOW_RADIUS = 24.0D;
+    /** 境界での発光のちらつきを抑えるヒステリシス。光っている実体は半径+この分まで光り続ける。 */
+    public static final double GLOW_HYSTERESIS = 6.0D;
 
     private String placementId = "";
     private String layer = SalvageObjectData.WORLD_UNIQUE;
@@ -127,6 +131,28 @@ public class SalvageObjectEntity extends Display.ItemDisplay {
         return true;
     }
 
+    /**
+     * 発光輪郭は「近くまで来た探索者へ届く発見補助」として距離で絞る。
+     * 拾得トークン（発光＋微粒子）の正典仕様は呈示の定義であり描画距離を定めない——
+     * 無制限の壁透過輪郭は月の林39件が同時に滲み、補助として機能しなかった（#561の実機観測）。
+     */
+    /** tickから周期的に呼ばれる。検証が距離分岐を決定的に確認できるようpublicへ開ける。 */
+    public void updateGlowByPlayerDistance() {
+        boolean glowing = isCurrentlyGlowing();
+        double radius = glowing ? GLOW_RADIUS + GLOW_HYSTERESIS : GLOW_RADIUS;
+        Player nearest = level().getNearestPlayer(this, radius + GLOW_HYSTERESIS);
+        boolean shouldGlow = nearest != null && shouldGlow(glowing, nearest.distanceTo(this));
+        if (shouldGlow != glowing) {
+            setGlowingTag(shouldGlow);
+        }
+    }
+
+    /** 距離と現在の発光状態だけで次の発光を決める純粋判定。ヒステリシス帯（24〜30）では現状態を維持する。 */
+    public static boolean shouldGlow(boolean currentlyGlowing, double distance) {
+        double radius = currentlyGlowing ? GLOW_RADIUS + GLOW_HYSTERESIS : GLOW_RADIUS;
+        return distance <= radius;
+    }
+
     @Override
     public void playerTouch(Player player) {
         if (!level().isClientSide && player instanceof ServerPlayer serverPlayer
@@ -138,6 +164,9 @@ public class SalvageObjectEntity extends Display.ItemDisplay {
     @Override
     public void tick() {
         super.tick();
+        if (!level().isClientSide && (tickCount % 20 == 0 || tickCount == 1)) {
+            updateGlowByPlayerDistance();
+        }
         if (!level().isClientSide
                 && tickCount % 20 == 0
                 && ContentPlacementIds.isDiscardObject(placementId)
