@@ -3,7 +3,7 @@
   "id": "HG-0397",
   "title": "転移着地後の窒息死への防御的強化",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-21",
@@ -16,7 +16,8 @@
     "mod/src/main/java/com/understory/verify/Vs03ReturnMouthVerification.java",
     "work/audits/transfer_landing_safety_581_2026-12-21.md"
   ],
-  "links": []
+  "links": [],
+  "prs": [583]
 }
 ---
 
