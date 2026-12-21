@@ -3,7 +3,7 @@
   "id": "HG-0396",
   "title": "handoff生成物のmerge conflict自動解消",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-21",
@@ -17,7 +17,8 @@
     ".gitattributes",
     "work/audits/handoff_merge_driver_579_2026-12-21.md"
   ],
-  "links": []
+  "links": [],
+  "prs": [580]
 }
 ---
 
