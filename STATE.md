@@ -22,7 +22,6 @@
 - [HG-0006](work/handoff/nodes/HG-0006-phase-boundary-risk-review.md) Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する
 
 ## 現在の作業
-- [HG-0395](work/handoff/nodes/HG-0395-water-crossing.md) 浜→月の森のbanked_bridge_flow土手を幅員拡大・嵩上げ・専用表面材で歩行維持できる渡りへ直し、正規ルート上の溺死を解消する（Issue #575）
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
 - [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる（Issue #409/#511/#513）
 - [HG-0339](work/handoff/nodes/HG-0339-s207-xhigh-design-todo.md) S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した（Issue #137/#173/#174/#175/#430、PR #431）
@@ -43,6 +42,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0395](work/handoff/nodes/HG-0395-water-crossing.md) 浜→月の森のbanked_bridge_flow土手を幅員拡大・嵩上げ・専用表面材で歩行維持できる渡りへ直し、正規ルート上の溺死を解消する（Issue #575、PR #577）
 - [HG-0394](work/handoff/nodes/HG-0394-bin-insert-feedback.md) ゴミ箱の一括投入が初見で事故に見えないよう、tooltip事前期待・個数スケールの音/粒子feedbackで納得感を作る（Issue #562、PR #573）
 - [HG-0393](work/handoff/nodes/HG-0393-glow-density.md) SalvageObjectEntityの無条件発光を距離cap（半径24・ヒステリシス6）へ変え、月の林39件同時発光の密度混乱を解消する（Issue #561、PR #571）
 - [HG-0392](work/handoff/nodes/HG-0392-elder-placement.md) 月見翁の初期配置がカートグラフィーテーブルと樽へゼロクリアランスで挟まれ視覚埋没していた問題を、配置を小屋中央へ移して解消し、VS-23でクリアランスを構造固定する（Issue #560、PR #569）
@@ -52,7 +52,6 @@
 - [HG-0388](work/handoff/nodes/HG-0388-boss-interaction-hitbox.md) boss戦の開封手紙・F11・核心で表示約1mに対しhitboxが0.18〜0.55しかなく照準が乗っても反応しない問題を、#503と同型に表示spansへ揃えて修正する（Issue #553、PR #554）
 - [HG-0387](work/handoff/nodes/HG-0387-l1-recipe-unlock.md) 板材入手でvanillaレシピ本へL1ゴミ箱が解禁されるようにし、JEI非依存の初回発見導線を確保する（Issue #550、PR #551）
 - [HG-0386](work/handoff/nodes/HG-0386-dependabot-deps-uptake.md) dependabot PRが構造的にmergeできない問題へ、手動取り込みの運用方針を確立しmoddev 2.0.151とwrapper-validation 6.5.0を取り込む（Issue #547、PR #548）
-- [HG-0385](work/handoff/nodes/HG-0385-menu-transient-death-loss.md) 作業台系menuを開いたまま死亡したときtransient入力slotの品が喪失計算をすり抜ける問題を、drain拡張とmayPlace規則で修正する（Issue #544、PR #545）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ

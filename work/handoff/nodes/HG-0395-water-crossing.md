@@ -3,7 +3,7 @@
   "id": "HG-0395",
   "title": "月の森への水上横断ルートの溺死解消",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-21",
@@ -16,7 +16,8 @@
     "mod/src/main/java/com/understory/verify/Vs13ReefConnectionVerification.java",
     "work/audits/water_crossing_575_2026-12-21.md"
   ],
-  "links": []
+  "links": [],
+  "prs": [577]
 }
 ---
 
