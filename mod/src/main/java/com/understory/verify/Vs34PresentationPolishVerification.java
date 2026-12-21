@@ -299,8 +299,12 @@ public final class Vs34PresentationPolishVerification {
         check.expect(forgeTexture.length > 500 && namingTexture.length > 500,
                 "拾得鍛錬台・命名台がvanillaUI借りでなく専用テクスチャを持つ");
         BufferedImage forge = ImageIO.read(new java.io.ByteArrayInputStream(forgeTexture));
-        check.expect(forge.getWidth() == 176 && forge.getHeight() == 166,
-                "容器UIテクスチャが標準容器サイズへ収まる");
+        // vanillaのblitはtexture canvasを256x256と仮定するため、container textureは
+        // 176x166の内容を256x256 canvasの左上へ載せる（Issue #584）。canvas sizeをここで固定する。
+        check.expect(forge.getWidth() == 256 && forge.getHeight() == 256,
+                "容器UIテクスチャがvanilla blit前提の256x256 canvasへ収まる");
+        check.expect((forge.getRGB(200, 200) >>> 24) == 0,
+                "176x166の描画内容はcanvas左上へ載り右下は透明のまま");
         int paper = forge.getRGB(90, 20) & 0xFFFFFF;
         int gilt = forge.getRGB(4, 4) & 0xFFFFFF;
         check.expect(paper == 0xE6E1D3 && gilt == 0x8F7B4F,
