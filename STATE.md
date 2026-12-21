@@ -22,7 +22,6 @@
 - [HG-0006](work/handoff/nodes/HG-0006-phase-boundary-risk-review.md) Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する
 
 ## 現在の作業
-- [HG-0387](work/handoff/nodes/HG-0387-l1-recipe-unlock.md) 板材入手でvanillaレシピ本へL1ゴミ箱が解禁されるようにし、JEI非依存の初回発見導線を確保する（Issue #550）
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
 - [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる（Issue #409/#511/#513）
 - [HG-0339](work/handoff/nodes/HG-0339-s207-xhigh-design-todo.md) S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した（Issue #137/#173/#174/#175/#430、PR #431）
@@ -43,6 +42,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0387](work/handoff/nodes/HG-0387-l1-recipe-unlock.md) 板材入手でvanillaレシピ本へL1ゴミ箱が解禁されるようにし、JEI非依存の初回発見導線を確保する（Issue #550、PR #551）
 - [HG-0386](work/handoff/nodes/HG-0386-dependabot-deps-uptake.md) dependabot PRが構造的にmergeできない問題へ、手動取り込みの運用方針を確立しmoddev 2.0.151とwrapper-validation 6.5.0を取り込む（Issue #547、PR #548）
 - [HG-0385](work/handoff/nodes/HG-0385-menu-transient-death-loss.md) 作業台系menuを開いたまま死亡したときtransient入力slotの品が喪失計算をすり抜ける問題を、drain拡張とmayPlace規則で修正する（Issue #544、PR #545）
 - [HG-0384](work/handoff/nodes/HG-0384-container-snapshot-helper.md) TransferServiceとForeignTransferServiceで重複していたcontainer退避/復元を共通helper ContainerSnapshots へ集約する（Issue #541、PR #542）
@@ -52,7 +52,6 @@
 - [HG-0380](work/handoff/nodes/HG-0380-release-evidence-workflow-run.md) release evidenceへGitHub Actions run情報を記録する（Issue #527、PR #528）
 - [HG-0379](work/handoff/nodes/HG-0379-release-evidence-gate-record.md) release evidenceへtag CI公開gateの検証コマンドを記録する（Issue #524、PR #525）
 - [HG-0378](work/handoff/nodes/HG-0378-release-evidence-public-gates.md) tag署名workflowでmeasurement公開gateとOSV direct依存監査を署名前に確認する（Issue #521、PR #522）
-- [HG-0377](work/handoff/nodes/HG-0377-release-evidence-repro-gate.md) tag署名用release evidence workflowで署名前にjar byte再現性を確認する（Issue #519、PR #520）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
