@@ -3,14 +3,14 @@
   "id": "HG-0400",
   "title": "結末シーケンスの演出視認性——epilogue後まで予告交付遅延・本文頁直開き・hint配置",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-21",
   "summary": "epilogue visual（色の回帰）が予告頁UIへ隠れる問題を交付遅延で解消し、予告頁の初回表示を本文頁直開きへ、結末選択hintを対応ボタン直下へ修正。epilogue再生完了まで書物が開かないことをVS-26で固定",
   "priority": 3,
   "issues": [591],
-  "prs": [],
+  "prs": [592],
   "refs": [
     "work/audits/ending_visibility_591_2026-12-21.md",
     "mod/src/main/java/com/understory/chapter/ChapterEndingService.java",
@@ -37,4 +37,4 @@
 
 ## 次の行動
 
-- closeoutでstatus: completedへ
+- なし——本件は完了。漂着浜fallbackの設計論点は改善メモからx-high送りへ
