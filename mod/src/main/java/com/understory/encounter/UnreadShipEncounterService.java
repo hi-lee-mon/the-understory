@@ -43,11 +43,13 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 
 /** C2-05：未読の座礁船 boss encounter。開封で装甲を剥がし、P3の差出人のない手紙を届けて完了する。 */
@@ -514,7 +516,9 @@ public final class UnreadShipEncounterService {
             spawnLight(level, current);
             return;
         }
-        BlockPos targetPos = nearestWalkableLanding(level, BlockPos.containing(current))
+        // 既に供給手紙のあるanchorを避ける——同じ座標へ重なると開封しても見た目が変わらず、
+        // プレイヤーには開封失敗に見える（boss戦実機検証で確認）。
+        BlockPos targetPos = nearestWalkableLanding(level, BlockPos.containing(current), occupiedSupplyPositions(data))
                 .orElse(BlockPos.containing(current));
         SealedLetterEntity letter = new SealedLetterEntity(com.understory.foreign.UnderstoryEntities.SEALED_LETTER.get(), level);
         letter.configureBossSupply(projectile.waveIndex());
@@ -526,12 +530,30 @@ public final class UnreadShipEncounterService {
     }
 
     private static Optional<BlockPos> nearestWalkableLanding(ServerLevel level, BlockPos reference) {
-        return waveLandingAnchors().stream()
+        return nearestWalkableLanding(level, reference, Set.of());
+    }
+
+    /** 占有済みのanchorを避けて最近接を選ぶ。全部が埋まっていれば重なりを許容して最近接へ倒す。 */
+    private static Optional<BlockPos> nearestWalkableLanding(ServerLevel level, BlockPos reference, Set<BlockPos> occupied) {
+        List<BlockPos> walkable = waveLandingAnchors().stream()
                 .filter(pos -> insideBossArena(pos)
                         && level.getBlockState(pos).isAir()
                         && level.getBlockState(pos.above()).isAir()
                         && level.getBlockState(pos.below()).isSolid())
+                .toList();
+        Optional<BlockPos> vacant = walkable.stream()
+                .filter(pos -> !occupied.contains(pos))
                 .min(Comparator.comparingDouble(pos -> pos.distSqr(reference)));
+        return vacant.isPresent() ? vacant
+                : walkable.stream().min(Comparator.comparingDouble(pos -> pos.distSqr(reference)));
+    }
+
+    private static Set<BlockPos> occupiedSupplyPositions(UnreadShipEncounterData data) {
+        Set<BlockPos> occupied = new HashSet<>();
+        for (UnreadShipEncounterData.SupplyLetter row : data.supplyLetters().values()) {
+            occupied.add(new BlockPos(row.x(), row.y(), row.z()));
+        }
+        return occupied;
     }
 
     public static void removeSupplyLedger(MinecraftServer server, UUID uuid) {
@@ -1063,7 +1085,10 @@ public final class UnreadShipEncounterService {
             if (insideBossArena(letter.blockPosition())) {
                 continue;
             }
-            Optional<BlockPos> returned = nearestWalkableLanding(level, new BlockPos(row.x(), row.y(), row.z()));
+            // 戻し先も他の供給手紙と重ならないようにする。自分自身の台帳位置は占有判定から外す。
+            Set<BlockPos> occupied = occupiedSupplyPositions(data);
+            occupied.remove(new BlockPos(row.x(), row.y(), row.z()));
+            Optional<BlockPos> returned = nearestWalkableLanding(level, new BlockPos(row.x(), row.y(), row.z()), occupied);
             if (returned.isEmpty()) {
                 continue;
             }

@@ -311,6 +311,23 @@ public final class Vs56UnreadShipBossVerification {
                             && new BlockPos(converted.x(), converted.y(), converted.z()).distSqr(farTarget) > 4.0D,
                     "player命中した手紙は遠い本来targetへ転送せず命中位置へ最も近い歩行着弾点へ落ちる converted="
                             + (converted == null ? "none" : converted.x() + "," + converted.y() + "," + converted.z()));
+            // 供給手紙の重なり回避（Issue #594）——同じ位置へ連続で変換しても、
+            // 空いているanchorへ分散し同一anchorへ重ならない。
+            for (int i = 0; i < 3; i++) {
+                LetterProjectileEntity extra = new LetterProjectileEntity(
+                        com.understory.foreign.UnderstoryEntities.LETTER_PROJECTILE.get(), level);
+                extra.configure(start, Vec3.atCenterOf(farTarget), 40, 3.0F, 98);
+                extra.moveTo(start.x, start.y, start.z, 0.0F, 0.0F);
+                level.addFreshEntity(extra);
+                UnreadShipEncounterService.convertProjectileToSupply(level, extra);
+            }
+            List<BlockPos> spreadPositions = data.supplyLetters().values().stream()
+                    .filter(letter -> letter.waveIndex() == 98 || letter.waveIndex() == 99)
+                    .map(letter -> new BlockPos(letter.x(), letter.y(), letter.z()))
+                    .toList();
+            check.expect(spreadPositions.size() == 4
+                            && spreadPositions.stream().distinct().count() == spreadPositions.size(),
+                    "供給手紙は同一anchorへ重ならず空いているanchorへ分散する positions=" + spreadPositions);
             removePlayer(hitter);
             resetEncounter();
             cleanupEncounterEntities();
