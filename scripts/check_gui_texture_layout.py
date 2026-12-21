@@ -98,6 +98,13 @@ def check_slot_alignment(errors: list[str]) -> None:
 
 def check() -> int:
     errors: list[str] = []
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
+        # Pillowなしではcanvas sizeも枠整合も検査できない。未検査のまま合格へすると
+        # ずれを見逃すため、依存欠損はfailとする（Review指摘——黙って合格する設計の修正）。
+        print("FAIL: Pillowが導入されていないためGUI textureを検査できません。requirements-assets.txtを導入してください")
+        return 1
     check_canvas_sizes(errors)
     check_slot_alignment(errors)
     if errors:
