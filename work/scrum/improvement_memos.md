@@ -199,3 +199,10 @@ S2-12からIssue #136へ送られた月見の小屋の個別発見は、S2-06で
 ## 2026-12-20 Issue #507 改善メモ棚卸し
 
 未対応4件を再確認した。公開jar検証コード分離はIssue #413で完了済みなので対応済へ変更した。複数クライアント音声分離は、player別の意味検証をserver側sound packet記録で行う方針を確定し、OS音声シンク分離は実音波形が必要な場合だけの後続手段とした。shader ONの不安定確認は、低速VM向けの単独改善をせず、公開前の章統合プレイテストとHG-0111の実client shader matrixで再確認する。エージェントは実client計測を自律実行しない。巨大serviceはmeasurement系2件をx-highのmeasurement物理除去設計待ちとし、`ForeignChunkService` だけIssue #508で第一段分離を行う。現行行数はMeasurementService 1686行、MeasurementGameplayService 1438行、ForeignChunkService 1413行。これにより未対応のまま所有者のない項目は残さない。
+
+## 2026-12-21 村経済lane実機プレイテスト（testing agent検証——録画/観察メモは `/home/ubuntu/screenshots/understory_village_economy_observations.txt` 由来）
+
+- [未対応] 拾得鍛錬台UIのスロット位置ずれ——背景の大きな3枠と実際の入力スロットが別位置にあり、結果も大きな出力枠ではなく上部の小さい位置へ出る。初見では素材を置けない/置き場を誤認する実用上のbug。鍛錬自体（没の板材2枚＋worn farm tool→拾い人の鈎）は機能する——緊急度: 高→ bugとして個別Issue化して対応（このメモの記録と同時に起票）
+- [未対応] 共同の捨て場の成果が視認しにくい——土カテゴリはcoarse dirtで周囲地面と同化し、投棄で何が増えたか分かりにくい——緊急度: 低→ x-high #557の正典解釈（非言語feedbackの体系）へ材料として渡す候補
+- [未対応] ownerなしbinでは招待状trigger済みでも配達されず原因が分かりにくい——コマンド設置や不具合時の観察性の問題。自然設置ではownerが付くため実害は限定的——緊急度: 低→ x-high #557論点11の材料として記録済み。単独対応は不要と判断するならx-high判断後にdisposition
+- [対応不要・正典確定] 村人へ取引UIがなく売買は存在しない——正典で明示的に捨てた案（docs/75「vanilla村の職業経済を導入しない」「取引UI遮断」をVS-22/29で固定済み）。初見playerが取引を期待する摩擦は正典の意図的選択なので対応しない。記録は期待とのずれが再確認された事実のみ——緊急度: なし
