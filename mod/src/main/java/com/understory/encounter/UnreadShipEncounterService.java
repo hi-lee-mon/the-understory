@@ -48,8 +48,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 
 /** C2-05：未読の座礁船 boss encounter。開封で装甲を剥がし、P3の差出人のない手紙を届けて完了する。 */
