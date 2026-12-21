@@ -1,0 +1,3 @@
+# handoff生成物はnodes/からの派生ファイル——textual mergeせずmerge driverで再生成解消する（Issue #579）
+STATE.md merge=handoffgen
+work/handoff/INDEX.md merge=handoffgen
