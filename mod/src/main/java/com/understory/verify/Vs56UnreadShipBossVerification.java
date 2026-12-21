@@ -146,6 +146,15 @@ public final class Vs56UnreadShipBossVerification {
             check.finish("vs56");
         }
 
+        private boolean interactionHitboxMatchesDisplay(String entityId, float width, float height) {
+            var type = BuiltInRegistries.ENTITY_TYPE.get(id(entityId));
+            if (type == null) {
+                return false;
+            }
+            var dims = type.getDimensions();
+            return Math.abs(dims.width() - width) < 0.001F && Math.abs(dims.height() - height) < 0.001F;
+        }
+
         private void verifyStaticDefinitions() {
             ContentDefinitions.ChapterDefinition chapter = UnderstoryContentManager.chapters().get(ResourceLocation.parse("understory:chapter02_unread_harbor"));
             check.expect(chapter != null
@@ -177,6 +186,10 @@ public final class Vs56UnreadShipBossVerification {
                             && BuiltInRegistries.BLOCK.containsKey(id("sealed_mail_cargo"))
                             && BuiltInRegistries.ITEM.containsKey(id("senderless_letter")),
                     "boss構成entity・貨物block・F11視覚itemがregistryへ登録される");
+            check.expect(interactionHitboxMatchesDisplay("sealed_letter", 1.0F, 0.5F)
+                            && interactionHitboxMatchesDisplay("senderless_letter", 1.0F, 0.5F)
+                            && interactionHitboxMatchesDisplay("unread_ship_core", 1.75F, 1.75F),
+                    "開封手紙・F11・核心のinteraction hitboxが表示spansへ揃う（#553——表示だけ大きいと照準が乗っても反応しない）");
             check.expect(BuiltInRegistries.SOUND_EVENT.containsKey(id("mob.ship.sail"))
                             && BuiltInRegistries.SOUND_EVENT.containsKey(id("mob.letter.storm"))
                             && BuiltInRegistries.SOUND_EVENT.containsKey(id("mob.mailbag.throw"))
