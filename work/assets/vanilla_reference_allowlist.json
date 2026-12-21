@@ -323,10 +323,6 @@
     },
     {
       "kind": "texture",
-      "id": "minecraft:block/iron_block"
-    },
-    {
-      "kind": "texture",
       "id": "minecraft:block/lapis_block"
     },
     {
@@ -392,10 +388,6 @@
     {
       "kind": "texture",
       "id": "minecraft:item/echo_shard"
-    },
-    {
-      "kind": "texture",
-      "id": "minecraft:item/fishing_rod"
     },
     {
       "kind": "texture",
