@@ -557,6 +557,13 @@ public final class MolderMassService {
         if (!createFallback || !data.fallbackCore()) {
             return null;
         }
+        if (data.phase() != EncounterStateMachine.Phase.WAITING) {
+            // 戦闘/静寂の途中では生成しない。再読込の窄みで検索が空を返した静寂中に
+            // 露出印のない個体が生まれると、それを拾っても遭遇完了が発火せず台帳だけが
+            // takenになるsoftlockへ戻る（Issue #600 Devin Review指摘）。
+            // 途中で失われた場合は既存の再武装cycleがWAITINGへ戻し、そこで作り直される。
+            return null;
+        }
         BlockPos pos = surfacePosition(level, anchor);
         if (!level.isLoaded(pos)) {
             // 未読込チャンクでは実体検索が必ず空になる。ここで代替生成すると、

@@ -14,6 +14,7 @@ import com.understory.encounter.SmallEncounterData;
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.salvage.ContentPlacementData;
 import com.understory.salvage.ContentPlacementService;
+import com.understory.salvage.SalvageObjectData;
 import com.understory.salvage.SalvageObjectEntity;
 import com.understory.salvage.SalvagePickupService;
 import com.understory.worldgen.UnderstoryLevelStems;
@@ -33,6 +34,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
+import java.util.Optional;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -200,6 +202,27 @@ public final class Vs21SmallEncounterVerification {
         check.expect(exposed, "静まった後に誰かの由来物へ露出印が付く");
         check.expect(fallback != null && fallback.distanceToSqr(mass) < 4.0D,
                 "露出した由来物は塊の縁へ出た見え方になる");
+        // Issue #600 Devin Review指摘：静寂中にcore実体が失われても、その場で露出印のない
+        // 代替を生成してはいけない——生成はWAITINGへ戻った再武装cycleに限る。
+        // 露出coreを検証から消してsyncしても、STILLED中は窪地へ何も出ないことを固定する。
+        // 確認後は露出状態を検証用に再配置し、既存の拾得完了検証へ繋げる。
+        if (fallback != null) {
+            ItemStack exposedStack = fallback.carriedItem();
+            double ex = fallback.getX();
+            double ey = fallback.getY();
+            double ez = fallback.getZ();
+            fallback.discard();
+            MolderMassService.syncNow(level);
+            check.expect(countObjects(level, MolderMassService.FALLBACK_PLACEMENT_ID) == 0,
+                    "静寂中にcoreを喪失しても露出印のない代替が生成されない");
+            SalvageObjectEntity restored = new SalvageObjectEntity(
+                    com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
+            restored.setPos(ex, ey, ez);
+            restored.configure(MolderMassService.FALLBACK_PLACEMENT_ID, SalvageObjectData.SHARED_ORIGIN,
+                    Optional.empty(), Optional.empty(), exposedStack);
+            level.addFreshEntity(restored);
+            fallback = findObject(level, MolderMassService.FALLBACK_PLACEMENT_ID);
+        }
         boolean picked = fallback != null && SalvagePickupService.tryPickup(player, fallback);
         ItemStack carried = findInventoryStack(player, Items.IRON_HOE);
         check.expect(picked && !carried.isEmpty()
