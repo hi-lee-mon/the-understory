@@ -22,7 +22,6 @@
 - [HG-0006](work/handoff/nodes/HG-0006-phase-boundary-risk-review.md) Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する
 
 ## 現在の作業
-- [HG-0398](work/handoff/nodes/HG-0398-gui-texture-canvas.md) vanilla blitの256x256 canvas仮定に合わせcontainer textureをpaddingし、拾得鍛錬台・名付けの台の装飾枠とスロットのずれを解消。gui texture layoutlintで再発を防ぐ（Issue #584）
 - [HG-0399](work/handoff/nodes/HG-0399-crafting-death-loss-investigation.md) 作業台UI入力品が死亡時に消失する観測を精密再現し、bugではなく遺留物配置位置と確認位置のずれによるartifactと確定。vanilla CraftingMenu経路の回帰fixtureをVS-04へ追加し全経路を固定（Issue #587）
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
 - [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる（Issue #409/#511/#513）
@@ -44,6 +43,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0398](work/handoff/nodes/HG-0398-gui-texture-canvas.md) vanilla blitの256x256 canvas仮定に合わせcontainer textureをpaddingし、拾得鍛錬台・名付けの台の装飾枠とスロットのずれを解消。gui texture layoutlintで再発を防ぐ（Issue #584、PR #586）
 - [HG-0397](work/handoff/nodes/HG-0397-transfer-landing-safety.md) 転移着地後に頭部が窒息材へ埋まっていたら近傍の安全な空きへ再配置するpost-transfer検査を全転移経路へ入れ、初見窒息死の症状クラスを潰す（Issue #581、PR #583）
 - [HG-0396](work/handoff/nodes/HG-0396-handoff-merge-driver.md) STATE.md/INDEX.mdのmerge conflictをmerge driver（conflict消去）とpost-merge hook（正しい再生成commit）の二段構成で自動解消する（Issue #579、PR #580）
 - [HG-0395](work/handoff/nodes/HG-0395-water-crossing.md) 浜→月の森のbanked_bridge_flow土手を幅員拡大・嵩上げ・専用表面材で歩行維持できる渡りへ直し、正規ルート上の溺死を解消する（Issue #575、PR #577）
@@ -53,7 +53,6 @@
 - [HG-0391](work/handoff/nodes/HG-0391-font-readability.md) 歪み演出フォントfadedで描かれていた警告/hint/カウントをbodyへ切替え、oversampleを3.0へ上げて描画を鮮明化する（Issue #559、PR #567）
 - [HG-0390](work/handoff/nodes/HG-0390-f11-visibility.md) boss戦P3で貨物室開放に気づけない問題を、封じられていた戸口（blockade位置）での開場粒子とF11在庫中の間欠粒子で解消する（Issue #558、PR #565）
 - [HG-0389](work/handoff/nodes/HG-0389-memo-triage.md) 実client探索2回分の改善メモ17件をA:x-high(7)/B:main実装(6メモ→5Issue)/C:再現確認(2)/D:自然進行再検証(2)へ振り分け、B類をIssue #558-#562へ展開した（Issue #556/#557/#558/#559/#560/#561/#562、PR #563）
-- [HG-0388](work/handoff/nodes/HG-0388-boss-interaction-hitbox.md) boss戦の開封手紙・F11・核心で表示約1mに対しhitboxが0.18〜0.55しかなく照準が乗っても反応しない問題を、#503と同型に表示spansへ揃えて修正する（Issue #553、PR #554）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
