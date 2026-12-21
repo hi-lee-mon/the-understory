@@ -121,5 +121,6 @@
   "entity.understory.ship_armor_letter": "手紙装甲",
   "subtitles.understory.wave_harbor_bed": "波：砕ける",
   "subtitles.understory.whistle_far": "汽笛：遠くで鳴る",
-  "subtitles.understory.paper_drift": "手紙：擦れる"
+  "subtitles.understory.paper_drift": "手紙：擦れる",
+  "item.understory.bin.bulk_insert_hint": "一度にまとめて入る"
 }
