@@ -1933,6 +1933,7 @@ P-RR-06（終了条件の設計）と §1.10 の運用面：
 | RV-2026-12-21-09 | 2026-12-21 | Issue #579 | handoff生成物merge driverの導入——driver/hook未登録cloneでは従来挙動のまま（手動conflict解消）。post-merge hookはmerge commit作成時のみ動作しnodes自体のconflict時は手動解消。 | 低 | 受入 | 受入——未登録時退化なし・破損混入はdriverが構造的に防止 |
 | RV-2026-12-21-10 | 2026-12-21 | Issue #581 | 転移着地後のpost-transfer安全検査——真の発生機序は未確定で防御的強化。検査間隙を突く機序の残リスクと、respawn先矛盾（未説明）は継続観察 | 低 | 受入 | 受入——正規着地は不変更・誤動作なしをVS-03で固定 |
 | RV-2026-12-21-11 | 2026-12-21 | Issue #584 | container GUI textureを256x256 canvasへ修正——vanilla blitのcanvas仮定に起因する装飾枠ずれ。同構造の将来画面はlintで防ぐ | 低 | 受入 | 受入——実機で整合確認・lintで再発防止 |
+| RV-2026-12-21-12 | 2026-12-21 | Issue #587 | 作業台入力品の死亡消失観測——精密再現でbugなしと確定（遺留物配置位置の確認ずれ）。vanilla CraftingMenu経路をVS-04 fixtureで固定 | 低 | 受入 | 受入——新規リスクなし・回帰カバレッジで全経路固定 |
 
 ### 3.9 台帳自体の保守と改訂権限
 
