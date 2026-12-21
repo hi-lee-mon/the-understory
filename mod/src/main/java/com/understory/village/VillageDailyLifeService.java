@@ -197,6 +197,15 @@ public final class VillageDailyLifeService {
         if (!data.getBoolean("understory_daily_operated")) {
             data.putBoolean("understory_daily_operated", true);
             data.putLong("understory_daily_until", now + 110L);
+            // 到着判定は水平0.8ブロックの余裕があるため、屋内から近づいた村人は
+            // 目標の手前で歩行を止めてドア開口の内側へ残る（Issue #601 Devin Review指摘——
+            // 来客宿へ初期配置された訪問客が最初の巡回で軒下へ残る型）。
+            // 手入れの開始時に水平だけ立ち位置の中心へ揃える。歩行方向への0.8ブロック以内の
+            // 移動なので目立たず、構造物の形状へ到着余裕の幾何を結合させずに済む。
+            if (Math.abs(villager.getX() - targetCenter.x) > 1.0E-4D
+                    || Math.abs(villager.getZ() - targetCenter.z) > 1.0E-4D) {
+                villager.setPos(targetCenter.x, villager.getY(), targetCenter.z);
+            }
             operateFacility(level, villager, anchorName, target, now);
             return;
         }
