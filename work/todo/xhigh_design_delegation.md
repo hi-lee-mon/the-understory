@@ -73,6 +73,7 @@ XHIGH_DESIGN_EVIDENCE:
 - Issue #354: `work/todo/xhigh_villager_aftermath_spawn_354.md`
 - Issue #474: `work/todo/xhigh_measurement_physical_removal_474.md`
 - Issue #179: `work/todo/xhigh_txlf_lore_landing_179.md`
+- Issue #557: `work/todo/xhigh_playtest_experience_design_557.md`
 
 ## 5. 新しい設計をx-highへ渡すとき
 
