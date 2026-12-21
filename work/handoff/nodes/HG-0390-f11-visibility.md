@@ -3,13 +3,14 @@
   "id": "HG-0390",
   "title": "貨物室F11の視認性を上げる",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-21",
   "summary": "boss戦P3で貨物室開放に気づけない問題を、封じられていた戸口（blockade位置）での開場粒子とF11在庫中の間欠粒子で解消する",
   "priority": 3,
   "issues": [558],
+  "prs": [565],
   "refs": [
     "mod/src/main/java/com/understory/encounter/UnreadShipEncounterService.java",
     "work/audits/f11_visibility_558_2026-12-21.md"
