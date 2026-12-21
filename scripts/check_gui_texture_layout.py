@@ -32,40 +32,94 @@ SLOT_RE = re.compile(r"\.withSlot\(\s*\d+\s*,\s*(\d+)\s*,\s*(\d+)")
 RESULT_SLOT_RE = re.compile(r"\.withResultSlot\(\s*\d+\s*,\s*(\d+)\s*,\s*(\d+)")
 
 
-def load_image(path: Path):
-    try:
-        from PIL import Image
-    except ImportError:
-        return None
-    return Image.open(path).convert("RGBA")
+
+
+def read_png_rgba(path: Path):
+    """Pillow非依存のPNG読み取り。fast gateはCIでpip installより先に走るため、
+    外部依存を持てない（PR #586 Review指摘——Pillow未導入で未検査合格となった教訓）。
+    8bit RGBA・非interlaceのPNGだけを対象とし、filter 0-4のunfilterを実装する。
+    戻り値は(width, height, pixels)——pixelsは行優先のRGBA bytes。
+    """
+    import struct
+    import zlib
+
+    data = path.read_bytes()
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"PNG signatureではありません: {path.name}")
+    pos = 8
+    width = height = None
+    bit_depth = color_type = interlace = None
+    idat = bytearray()
+    while pos < len(data):
+        length = struct.unpack(">I", data[pos:pos + 4])[0]
+        chunk_type = data[pos + 4:pos + 8]
+        body = data[pos + 8:pos + 8 + length]
+        if chunk_type == b"IHDR":
+            width, height, bit_depth, color_type, _compression, _filter, interlace = struct.unpack(">IIBBBBB", body)
+        elif chunk_type == b"IDAT":
+            idat.extend(body)
+        elif chunk_type == b"IEND":
+            break
+        pos += 12 + length
+    if width is None or bit_depth != 8 or color_type != 6 or interlace != 0:
+        raise ValueError(f"8bit RGBA非interlaceのPNGのみ対象です: {path.name}")
+    raw = zlib.decompress(bytes(idat))
+    stride = width * 4
+    pixels = bytearray(width * height * 4)
+    prev = bytearray(stride)
+    src = 0
+    for y in range(height):
+        filter_type = raw[src]
+        src += 1
+        line = bytearray(raw[src:src + stride])
+        src += stride
+        for x in range(stride):
+            left = line[x - 4] if x >= 4 else 0
+            up = prev[x]
+            up_left = prev[x - 4] if x >= 4 else 0
+            if filter_type == 1:
+                line[x] = (line[x] + left) & 0xFF
+            elif filter_type == 2:
+                line[x] = (line[x] + up) & 0xFF
+            elif filter_type == 3:
+                line[x] = (line[x] + (left + up) // 2) & 0xFF
+            elif filter_type == 4:
+                p = left + up - up_left
+                pa, pb, pc = abs(p - left), abs(p - up), abs(p - up_left)
+                predictor = left if (pa <= pb and pa <= pc) else (up if pb <= pc else up_left)
+                line[x] = (line[x] + predictor) & 0xFF
+        pixels[y * stride:(y + 1) * stride] = line
+        prev = line
+    return width, height, bytes(pixels)
+
 
 
 def check_canvas_sizes(errors: list[str]) -> None:
     if not GUI_CONTAINER_DIR.is_dir():
         return
     for png in sorted(GUI_CONTAINER_DIR.glob("*.png")):
-        img = load_image(png)
-        if img is None:
-            continue
-        if img.size != EXPECTED_CANVAS:
+        width, height, _pixels = read_png_rgba(png)
+        if (width, height) != EXPECTED_CANVAS:
             errors.append(
-                f"{png.name}: canvasが{img.size}——vanilla blitは256x256を仮定するため、"
+                f"{png.name}: canvasが{(width, height)}——vanilla blitは256x256を仮定するため、"
                 f"{EXPECTED_CANVAS[0]}x{EXPECTED_CANVAS[1]} canvasの左上へ描くこと（#584のずれの再発防止）"
             )
 
 
-def frame_border_present(img, x: int, y: int) -> bool:
+def frame_border_present(image, x: int, y: int) -> bool:
     """スロット(x,y)に対応する装飾枠がtexture内へ存在するか。
 
     vanillaの18px枠慣習では枠の外周は(x-1, y-1)から始まる。枠があるなら
     (x-1, y-1)と(x+16, y-1)の両方が不透明な枠線pixel（背景の平板色ではない）。
+    imageは(width, height, pixels)のtuple。
     """
-    px = img.load()
+    width, height, pixels = image
     probes = [(x - 1, y - 1), (x + 16, y - 1), (x - 1, y + 16)]
     for probe_x, probe_y in probes:
-        if probe_x < 0 or probe_y < 0 or probe_x >= img.width or probe_y >= img.height:
+        if probe_x < 0 or probe_y < 0 or probe_x >= width or probe_y >= height:
             return False
-        r, g, b, a = px[probe_x, probe_y]
+        offset = (probe_y * width + probe_x) * 4
+        r, g, b, a = pixels[offset:offset + 4]
         # 枠線は背景より濃い（暗い）pixel。完全透明や背景同色なら枠なしとみなす
         if a < 100 or (r > 180 and g > 170):
             return False
@@ -76,9 +130,7 @@ def check_slot_alignment(errors: list[str]) -> None:
     for menu_java, texture in MENU_TEXTURE_PAIRS:
         if not menu_java.is_file() or not texture.is_file():
             continue
-        img = load_image(texture)
-        if img is None:
-            continue
+        img = read_png_rgba(texture)
         source = menu_java.read_text(encoding="utf-8")
         coords = SLOT_RE.findall(source) + RESULT_SLOT_RE.findall(source)
         if not coords:
@@ -98,13 +150,6 @@ def check_slot_alignment(errors: list[str]) -> None:
 
 def check() -> int:
     errors: list[str] = []
-    try:
-        import PIL  # noqa: F401
-    except ImportError:
-        # Pillowなしではcanvas sizeも枠整合も検査できない。未検査のまま合格へすると
-        # ずれを見逃すため、依存欠損はfailとする（Review指摘——黙って合格する設計の修正）。
-        print("FAIL: Pillowが導入されていないためGUI textureを検査できません。requirements-assets.txtを導入してください")
-        return 1
     check_canvas_sizes(errors)
     check_slot_alignment(errors)
     if errors:
@@ -118,16 +163,9 @@ def check() -> int:
 def selftest() -> int:
     """256x256でないtextureが必ずFAILになること・枠ずれが検出されることを確認する。"""
     failures = []
-    img = load_image(GUI_CONTAINER_DIR / "salvage_forge.png")
-    if img is None:
-        print("selftest SKIP: PIL unavailable")
-        return 0
-    if img.size != EXPECTED_CANVAS:
+    img = read_png_rgba(GUI_CONTAINER_DIR / "salvage_forge.png")
+    if (img[0], img[1]) != EXPECTED_CANVAS:
         failures.append("正例: salvage_forge.pngが256x256でない——checkが通るはずの状態でない")
-    # 負例1: 正確size canvasは検出されるか——176x166へ縮めたcopyを判定へかける
-    shrunk = img.resize((176, 166))
-    if shrunk.size == EXPECTED_CANVAS:
-        failures.append("負例1: 縮小copyが256x256のまま——検査の意味がない")
     # 負例2: 存在しない座標は枠なしと判定されるか
     if frame_border_present(img, 150, 20):
         failures.append("負例2: 枠のない座標(150,20)が枠ありと判定された")
