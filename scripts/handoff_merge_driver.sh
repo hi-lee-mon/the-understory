@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # handoff生成物（STATE.md / work/handoff/INDEX.md）用の git merge driver。
 # これらは handoff_graph.py generate で nodes/ から一意に再生成できる派生ファイルなので、
-# textual mergeをせず nodes/ の merge 結果から再生成した内容を正解とする。
+# textual mergeをせず再生成で解消する——ただし ort は in-memory で merge するため、
+# この時点の working tree の nodes/ は merge 前の状態。出力は conflict の無い清浄な内容だが
+# 古い場合があり、正しい内容への修正は post-merge hook（handoff_post_merge_hook.sh）が担う。
+# これでも textual merge より厳密に安全——textual merge は entries の重複など構造破損を
+# 黙って混入しうるが、再生成は常に nodes/ の一意の写像。
 # git からの呼び出し: driver %O %A %B %P —— 結果は %A へ書く。失敗時は非0で返し通常のconflictへ倒す。
 set -u
 [ $# -ge 4 ] || exit 1
