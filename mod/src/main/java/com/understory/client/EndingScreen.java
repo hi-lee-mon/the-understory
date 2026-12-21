@@ -95,7 +95,7 @@ public class EndingScreen extends Screen {
 
         int titleY = top + 16;
         graphics.drawCenteredString(this.font, UnderstoryFonts.body("白紙の最終頁"), centerX, titleY, UI_INK);
-        graphics.drawCenteredString(this.font, UnderstoryFonts.faded("集めた結末の欠片 " + fragmentCount + " / " + fragmentTotal), centerX, titleY + 17, UI_FADED);
+        graphics.drawCenteredString(this.font, UnderstoryFonts.body("集めた結末の欠片 " + fragmentCount + " / " + fragmentTotal), centerX, titleY + 17, UI_FADED);
         drawFragmentPips(graphics, centerX, titleY + 32);
 
         if (!canChoose) {
@@ -116,11 +116,11 @@ public class EndingScreen extends Screen {
             int hintY = bottom - 45;
             for (OpenEndingScreenPayload.EndingChoice choice : choices) {
                 if (!choice.hint().isEmpty() && hintY < bottom - 20) {
-                    graphics.drawCenteredString(this.font, UnderstoryFonts.faded(choice.hint()), centerX, hintY, UI_FADED);
+                    graphics.drawCenteredString(this.font, UnderstoryFonts.body(choice.hint()), centerX, hintY, UI_INK);
                     hintY += 11;
                 }
             }
-            graphics.drawCenteredString(this.font, UnderstoryFonts.faded("一度綴じた結末は、あとから変えられない"), centerX, bottom - 18, UI_VERMILION);
+            graphics.drawCenteredString(this.font, UnderstoryFonts.body("一度綴じた結末は、あとから変えられない"), centerX, bottom - 18, UI_VERMILION);
         }
         super.render(graphics, mouseX, mouseY, partialTick);
     }
