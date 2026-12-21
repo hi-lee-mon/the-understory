@@ -80,9 +80,18 @@ public class UnderstoryBookScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    
+    /**
+     * EndingScreenと同じく、panelと本文は背景blurのあと・renderablesの前へ描く必要がある。
+     * render()で自前renderBackground→描画→super.renderすると背景が二度描かれ本文がblurへ滲む（#559）。
+     */
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(graphics, mouseX, mouseY, partialTick);
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        renderPanelAndText(graphics);
+    }
+
+    private void renderPanelAndText(GuiGraphics graphics) {
         int panelWidth = Math.min(292, this.width - 28);
         int panelHeight = Math.min(184, this.height - 28);
         int left = (this.width - panelWidth) / 2;
@@ -116,7 +125,6 @@ public class UnderstoryBookScreen extends Screen {
         String pageText = (pages.isEmpty() ? 0 : page + 1) + " / " + pages.size();
         graphics.drawCenteredString(this.font, UnderstoryFonts.body(pageText), left + panelWidth / 2, bottom - 20, UI_GILT);
         graphics.fill(left + panelWidth / 2 - 18, bottom - 10, left + panelWidth / 2 + 18, bottom - 8, UI_GILT);
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     private static void drawCornerNotches(GuiGraphics graphics, int left, int top, int right, int bottom) {

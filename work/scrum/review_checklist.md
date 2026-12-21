@@ -333,6 +333,8 @@
 - [ ] **D269 防ぐべき型：責務移動後の構造lint所有者ずれ**：実装をfacadeから新serviceへ移したとき、hotpath/構造lintがfacade側の空delegationだけを見てfailするか、逆にdelegationを許すだけで実装側の検査を失わないか。lint対象を新ownerへ移し、facade/full-scan/近傍queryのfixtureを両側で保つか（既出事例：#535実装レビューで、ensureLeftoverEntities移動後にforeign hotpath lintが実装を見失う型を検出）
 - [ ] **D270 防ぐべき型：死亡drain対象menuの追加漏れ**：transient入力を持つmenuを新規追加・変更したとき、`DeathRespawnService.hasTransientInputSlots` のwhitelist見直しをしたか。結果slotの除外はcontainer種別やSlot継承ではなく「自分の中身を置けないslot=出力専用」のmayPlace規則に依っているか（Loom出力は通常SimpleContainer、ItemCombinerMenu結果slotは匿名Slot）（既出事例：#544実装レビューで、container種別判定がLoom出力を取りこぼし生成物の二重計上になりうる型を検出）
 - [ ] **D271 防ぐべき型：data-only変更の「vanilla同一構造」確認漏れ**：advancement/recipe/predicate等のdata JSONをvanillaに倣ったと主張するとき、文字列・配列・ネストの深さまで実物のvanilla JSONとdiff相当で突き合わせたか。特にitem predicateのtag指定は配列 `["#tag"]` だと発火せず文字列 `"#tag"` が必要。「data追加のみ・runtime変更なし」でも実機または実データでの発火確認を省略していないか（既出事例：#550でtag配列形式のunlock advancementが発火せず、実機検証で初めて検出）
+- [ ] **D272 防ぐべき型：Screen.renderでrenderBackgroundを自前呼びしてからsuper.renderする二重背景**
+  - `render()`で`this.renderBackground(...)`を呼んでから`super.render(...)`を呼ぶと、Screen.render内部でも背景が描かれ、custom描画が2回目の背景blurへ巻き込まれて滲む。panel/textは`renderBackground`のoverride内で`super.renderBackground`の後に描く。実機で「ボタンだけ鮮明で他が滲む」症状が出たらこの型を疑う（Issue #559で特定）
 
 ## E. 受入れ条件の質
 
@@ -715,3 +717,4 @@
 | D269 責務移動後の構造lint所有者ずれ | #535実装レビューで検出した、実装移動後にhotpath lintがfacade delegationだけを見て実装側検査を失う型。lint対象を新ownerへ移し、両側fixtureを保つ | 2026-12-20 |
 | D270 死亡drain対象menuの追加漏れ | #544実装レビューで検出した、transient入力を持つmenuを新規追加・変更しても死亡時drainのmenu種別一覧（DeathRespawnService.hasTransientInputSlots）を見直さない型。結果slotは「自分の中身を置けないslot」判定に頼り、container種別やSlot継承では判定しない（Loom出力は通常SimpleContainer） | 2026-12-20 |
 | D271 data-only変更の「vanilla同一構造」確認漏れ | #550実機検証で検出した、data JSONをvanillaに倣ったと主張しながらtag指定の配列/文字列形式差を見落とす型。item predicateのtagは配列ではなく文字列形式が必要で、data-onlyでも発火の実証を省略しない | 2026-12-20 |
+| D272 | Screen.renderでrenderBackgroundを自前呼びしてからsuper.renderする二重背景（blur滲み） | Issue #559 |

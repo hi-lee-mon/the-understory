@@ -22,3 +22,25 @@
 
 ## 残リスク
 - 低: size 9.0自体の小ささは残る。実機で不足と判明した場合はsize変更を別Issueへ
+
+## 実機反復の記録（2026-12-21追記——根本原因の特定）
+
+testing agentとの実機反復で4回の仮説検証を行った：
+1. faded→body切替＋oversample 3.0：書物本文は改善したが結末画面は不変
+2. shadowなし描画：効果ほぼなし
+3. size 11 variant（body_large）：「推測できる」程度へ改善するが根本解決せず
+4. vanillaフォント化：ボタンと同じはずが依然滲む——fontではないことが確定
+
+最終的にtesting agentが構造原因を特定：`Screen.render()`が内部で`renderBackground`を呼ぶため、render()で自前renderBackground→custom描画→super.renderすると**背景が二度描かれ、custom描画全体が2回目の背景blurへ巻き込まれる**。ボタンだけがblur後に描かれて鮮明だった現象と完全一致。panel/textを`renderBackground`のoverrideへ移し`super.renderBackground`の後で描く構造へ直し、**EndingScreen・UnderstoryBookScreenの両方**で実機PASSを確認した。
+
+最終形：
+- 画面UIの実用テキスト（結末選択画面）はvanillaフォント＋vanilla shadow——可読優先の原則を維持
+- 書物本文はcustom bodyフォントのまま（世界内オブジェクトの演出は残す）——二重blur修正で追読可能
+- body_large variantはvanilla化で不要となり削除
+- 再発防止としてD272をreview_checklistへ追加
+
+## 検証（確定）
+- compile PASS
+- 実機1280×720相当で結末選択画面のhint・警告・タイトル・カウント「一目で読める」PASS（testing agent確認）
+- 書物UI本文の退行なし確認
+- client描画のみでserver runtime/save/registryへ触れないため全件回帰不要
