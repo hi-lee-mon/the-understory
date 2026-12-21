@@ -27,9 +27,9 @@ public final class IslandSkeleton {
     private static final double SEA_DEPTH = 46.0;
     private static final double STAGNATION_DEPTH = 41.0;
     private static final double SHALLOWS_DEPTH = 58.0;
-    private static final double BANK_CORE_WIDTH = 3.4;
-    private static final double BANK_EDGE_WIDTH = 8.8;
-    private static final double BANK_MIN_DECK_HEIGHT = 64.2;
+    private static final double BANK_CORE_WIDTH = 4.5;
+    private static final double BANK_EDGE_WIDTH = 10.0;
+    private static final double BANK_MIN_DECK_HEIGHT = 64.8;
     private static final double SWIM_SHALLOWS_CORE_WIDTH = 10.0;
     private static final double SWIM_SHALLOWS_EDGE_WIDTH = 14.0;
     private static final double SWIM_SHALLOWS_FLOOR_HEIGHT = 61.75;
@@ -147,7 +147,7 @@ public final class IslandSkeleton {
                         continue;
                     }
                     double deckHeight = Math.max(sample.pathHeight(), BANK_MIN_DECK_HEIGHT);
-                    deckHeight += fbm(x, z, 14.0, connection.id().hashCode() * 31L + 17, 2) * 0.16;
+                    deckHeight += fbm(x, z, 14.0, connection.id().hashCode() * 31L + 17, 2) * 0.12;
                     double raised = Math.max(result, deckHeight);
                     result = lerp(result, raised, influence);
                     continue;
@@ -186,6 +186,23 @@ public final class IslandSkeleton {
             return 0.0;
         }
         return 1.0 - smoothstep(SWIM_SHALLOWS_CORE_WIDTH, SWIM_SHALLOWS_EDGE_WIDTH, sample.horizontalDistance());
+    }
+
+    /** 土手・橋めいた接続の影響度。地表材を渡りの道筋へ切り替え、海の上で経路を読めるようにする。 */
+    public static double bankedConnectionInfluence(int x, int z) {
+        double best = 0.0;
+        for (ReefLayoutDefinition layout : sliceLayouts()) {
+            for (ReefConnection connection : layout.connections()) {
+                if ("banked_bridge_flow".equals(connection.connectionType())) {
+                    ConnectionSample sample = sampleConnection(connection, x, z);
+                    if (sample != null) {
+                        best = Math.max(best,
+                                1.0 - smoothstep(BANK_CORE_WIDTH, BANK_EDGE_WIDTH, sample.horizontalDistance()));
+                    }
+                }
+            }
+        }
+        return best;
     }
 
     /** VS-13検証用：接続中心線までの水平距離。接続でない場合は負値。 */

@@ -49,6 +49,7 @@
 13. Issue #179: `work/todo/xhigh_txlf_lore_landing_179.md` — TX-LF実文着地。実文そのものが成果で、コード側の詰まりを直接解かないので後半へ置く
 14. Issue #474: `work/todo/xhigh_measurement_physical_removal_474.md` — measurement物理除去。技術・公開境界laneで、gameplay本体の設計渋滞を優先した後でも遅くない
 15. Issue #557: `work/todo/xhigh_playtest_experience_design_557.md` — 実client探索の体験設計論点7件バッチ（高2件を含む——初見導線と正典照合）
+16. Issue #576: `work/todo/xhigh_lettershop_discoverability_576.md` — 手紙屋開店の発見性（外観識別・羅針盤案内・外向け演出）。#557の非言語導線論点と隣接するので後へ置く
 
 ## 3. 並列で回す場合のlane
 
@@ -59,6 +60,7 @@
 - 村/配達lane：#362 → #350、#362 → #354
 - 予告頁lane：#347 → #289
 - 独立lane：#399、#239、#179、#474
+- 導線lane：#557 → #576
 
 独立lane同士なら設計内容は衝突しにくいが、handoff/STATE生成物の結合衝突は残る。並列時はbranchを分け、完了PRを1件ずつmainへ入れてから次を再開する。
 

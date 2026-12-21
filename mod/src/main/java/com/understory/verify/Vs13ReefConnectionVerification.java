@@ -173,7 +173,11 @@ public final class Vs13ReefConnectionVerification {
                 PathPoint point = pathPoints.get(i);
                 widthChecks++;
                 boolean wideEnough = true;
-                for (int[] offset : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                // 歩行維持に必要な幅員——実機で中心線から外れて溺死した事故（#575）を受け、
+                // 土手は少なくとも5ブロック幅で水に沈まないことを構造で固定する。
+                for (int[] offset : new int[][]{
+                        {1, 0}, {-1, 0}, {0, 1}, {0, -1},
+                        {2, 0}, {-2, 0}, {0, 2}, {0, -2}}) {
                     Surface side = surfaceAt(
                             (int) Math.round(point.x()) + offset[0],
                             (int) Math.round(point.z()) + offset[1]);
@@ -183,7 +187,24 @@ public final class Vs13ReefConnectionVerification {
                     widthPass++;
                 }
             }
-            check.expect(widthPass == widthChecks, "土手の中心線周辺は少なくとも3ブロック幅で歩ける");
+            check.expect(widthPass == widthChecks, "土手の中心線周辺は少なくとも5ブロック幅で歩ける（#575）");
+
+            // 幅員だけでなく視認性も支える——deckは海面より1.5以上高く、近付けば海との輪郭で読める。
+            int middleHigh = 0;
+            int middleTotal = 0;
+            for (PathPoint point : pathPoints) {
+                if (point.x() >= 70 && point.x() <= 225) {
+                    Surface surface = surfaceAt((int) Math.round(point.x()), (int) Math.round(point.z()));
+                    if (surface != null && surface.solid()) {
+                        middleTotal++;
+                        if (surface.y() >= 64) {
+                            middleHigh++;
+                        }
+                    }
+                }
+            }
+            check.expect(middleTotal > 0 && middleHigh == middleTotal,
+                    "海域中央の土手は全試料で海面より高い（最上面y>=64——水線との輪郭で幅員を読める）（#575）");
 
             int centerX = (int) Math.round((connection.fromPosition().x() + connection.toPosition().x()) * 0.5);
             int centerZ = (int) Math.round((connection.fromPosition().z() + connection.toPosition().z()) * 0.5);

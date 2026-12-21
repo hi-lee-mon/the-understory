@@ -88,6 +88,7 @@ public final class ReefSurfaceRuleSource implements SurfaceRules.RuleSource {
         private double terrainPathInfluence;
         private double textureNoise;
         private double swimShallowsInfluence;
+        private double bankedInfluence;
 
         private ReefSurfaceRule(SurfaceRules.Context context) {
             this.context = context;
@@ -111,10 +112,17 @@ public final class ReefSurfaceRuleSource implements SurfaceRules.RuleSource {
                 }
                 textureNoise = textureValue(randomState, x, z);
                 swimShallowsInfluence = IslandSkeleton.swimShallowsInfluence(x, z);
+                bankedInfluence = IslandSkeleton.bankedConnectionInfluence(x, z);
             }
             // SurfaceSystem は列を上から走査し、stoneDepthAbove=1 が最初の石材＝地表。
             // 骨格高さを再推定せず、この深度だけを見るため肌ノイズで盛り上がった実地形へも正確に乗る。
             if (context.stoneDepthAbove == 1) {
+                if (bankedInfluence > 0.35 && y >= 63) {
+                    // 土手の歩行面は砂浜や海と読み分けられる道筋の肌にする。
+                    // 海を越える長い渡りで幅員を視認できないと、外れて泳ぐ事故へ繋がる（#575）。
+                    return weightedMaterial(surface, "banked_deck", textureNoise,
+                            textureNoise > 0.45 ? Blocks.GRAVEL.defaultBlockState() : Blocks.COARSE_DIRT.defaultBlockState());
+                }
                 if (swimShallowsInfluence > 0.12 && y < 63) {
                     // 泳ぐ浅瀬は暗い林床へ埋めず、月明かりで拾える淡い砂帯にする。
                     return weightedMaterial(surface, "swim_shallows", textureNoise,
@@ -153,6 +161,9 @@ public final class ReefSurfaceRuleSource implements SurfaceRules.RuleSource {
                         textureNoise > 0.45 ? Blocks.GRAVEL.defaultBlockState() : Blocks.SAND.defaultBlockState());
             }
             if (context.stoneDepthAbove <= 4) {
+                if (bankedInfluence > 0.35 && y >= 63) {
+                    return weightedMaterial(surface, "subsurface_banked_deck", textureNoise, Blocks.DIRT.defaultBlockState());
+                }
                 if (swimShallowsInfluence > 0.12 && y < 63) {
                     return weightedMaterial(surface, "subsurface_swim_shallows", textureNoise, Blocks.SAND.defaultBlockState());
                 }
