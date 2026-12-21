@@ -3,14 +3,14 @@
   "id": "HG-0401",
   "title": "boss戦供給手紙の重なり回避——空いているanchorへ分散",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-21",
   "summary": "供給手紙の着地anchor選択で占有済みを避け、同一座標への重なりで開封済みか分からない問題を解消。全anchor占有時は従来どおり最近接。VS-56で分散を固定",
   "priority": 3,
   "issues": [594],
-  "prs": [],
+  "prs": [596],
   "refs": [
     "work/audits/supply_letter_spread_594_2026-12-21.md",
     "mod/src/main/java/com/understory/encounter/UnreadShipEncounterService.java"
@@ -33,4 +33,4 @@
 
 ## 次の行動
 
-- closeoutでstatus: completedへ
+- なし——本件は完了
