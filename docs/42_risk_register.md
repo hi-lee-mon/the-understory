@@ -1930,6 +1930,7 @@ P-RR-06（終了条件の設計）と §1.10 の運用面：
 | RV-2026-12-21-07 | Issue 受入票 | Devin セッション（Issue #562/投入feedback工程） | —（新規行 0 件） | Issue #562（ゴミ箱一括投入の納得感）の完了時走査——P1：Issue #562、監査メモ、HG-0394、BinBlockItem、L1TrashBinService、bin blocks、lang、branch差分を走査し、未処理の手渡しはなかった。P2：新規リスクなし。P3：対象行なし。save schema/registry意味へ触れない。P4：行化しない判断3件——(a) スニーク操作分岐はvanillaのinteraction抑止仕様で不可能と確定。今後も検討しない。(b) 音スケールは体験値で調整余地を残すが行化しない（数値変更で済む）。(c) tooltip文言は操作事実のみで正典の非言語導線へ抵触しないと判断——投入先や仕掛けを匂わせない文に限定。文言の正典確認はx-high #557論点の改善メモ側で追う。P5：本票とHG-0394へ記録。検証：compile、VS-15/02/51、全件回帰、実機確認。 | HG-0394追加 | Issue #562・`work/audits/bin_insert_feedback_562_2026-12-21.md` |
 
 | RV-2026-12-21-08 | Issue 受入票 | Devin セッション（Issue #575/横断ルート工程） | —（新規行 0 件） | Issue #575（月の森への水上横断ルート溺死）の完了時走査——P1：Issue #575、監査メモ、HG-0395、IslandSkeleton、ReefSurfaceRuleSource、VS-13、branch差分を走査し、未処理の手渡しはなかった。P2：新規リスクなし。P3：対象行なし。save schema/registry意味へ触れない（worldgen形状のみ）。P4：行化しない判断3件——(a) swim_shallows（林→小島）は「泳ぐ浅瀬」が設計意図であり幅員強化の対象にしない。(b) banked_deck表面材はinfluence>0.35の帯のみで縁は砂浜へグラデーション——完全な舗装にしないのは自然な土手の見た目を残すため。(c) 既存worldの新旧chunk境界の段差は検証world固有の話で行化しない（新規worldでは一貫）。P5：本票とHG-0395へ記録。検証：compile、VS-13強化版、全件回帰、実機確認。 | HG-0395追加 | Issue #575・`work/audits/water_crossing_575_2026-12-21.md` |
+| RV-2026-12-21-09 | 2026-12-21 | Issue #579 | handoff生成物merge driverの導入——driver/hook未登録cloneでは従来挙動のまま（手動conflict解消）。post-merge hookはmerge commit作成時のみ動作しnodes自体のconflict時は手動解消。 | 低 | 受入 | 受入——未登録時退化なし・破損混入はdriverが構造的に防止 |
 
 ### 3.9 台帳自体の保守と改訂権限
 

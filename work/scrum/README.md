@@ -77,3 +77,7 @@
 - `review_checklist.md`——レビュー終盤のガード
 - `improvement_memos.md`——改善メモの蓄積
 - `vs_review_r*.json`／`vs_revision_spec_r*.md`——レビュー反復の記録
+
+## handoff生成物のmerge自動解消（Issue #579）
+
+`STATE.md`/`work/handoff/INDEX.md`は派生ファイルのためmerge conflictの正解は常に再生成一意。cloneごとに1回 `bash scripts/setup_handoff_merge.sh` を実行するとmerge driver（conflict消去）とpost-merge hook（merge後の正しい再生成commit）が登録され、以降は並行PRのconflictが自動解消される。未登録cloneでは従来通り手動解消（退化なし）。nodes/自体がconflictする場合は従来通り手動で解消してからgenerateする。
