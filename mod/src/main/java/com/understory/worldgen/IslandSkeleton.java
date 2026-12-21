@@ -27,9 +27,15 @@ public final class IslandSkeleton {
     private static final double SEA_DEPTH = 46.0;
     private static final double STAGNATION_DEPTH = 41.0;
     private static final double SHALLOWS_DEPTH = 58.0;
-    private static final double BANK_CORE_WIDTH = 3.4;
-    private static final double BANK_EDGE_WIDTH = 8.8;
-    private static final double BANK_MIN_DECK_HEIGHT = 64.2;
+    private static final double BANK_CORE_WIDTH = 4.5;
+    private static final double BANK_EDGE_WIDTH = 15.0;
+    private static final double BANK_MIN_DECK_HEIGHT = 64.8;
+    /** 土手の縁の帯が下ろされる遡上高。深い海底へ直接補間すると水線部が壁になり落水から復帰できない（#575実機検証）。 */
+    private static final double BANK_EDGE_WADE_HEIGHT = 61.75;
+    /** 浅瀬帯の外側半幅。ここから深海床へ戻すことで、環礁間の深水を土手の近傍へ残しすぎない幅に抑える。 */
+    private static final double BANK_WADE_WIDTH = 10.5;
+    /** 縁の帯の外端で戻す深海床の高さ。 */
+    private static final double BANK_OUTER_SEA_FLOOR = 52.5;
     private static final double SWIM_SHALLOWS_CORE_WIDTH = 10.0;
     private static final double SWIM_SHALLOWS_EDGE_WIDTH = 14.0;
     private static final double SWIM_SHALLOWS_FLOOR_HEIGHT = 61.75;
@@ -142,14 +148,27 @@ public final class IslandSkeleton {
                     continue;
                 }
                 if ("banked_bridge_flow".equals(connection.connectionType())) {
-                    double influence = 1.0 - smoothstep(BANK_CORE_WIDTH, BANK_EDGE_WIDTH, sample.horizontalDistance());
+                    double distance = sample.horizontalDistance();
+                    double influence = 1.0 - smoothstep(BANK_CORE_WIDTH, BANK_EDGE_WIDTH, distance);
                     if (influence <= 0.0) {
                         continue;
                     }
                     double deckHeight = Math.max(sample.pathHeight(), BANK_MIN_DECK_HEIGHT);
-                    deckHeight += fbm(x, z, 14.0, connection.id().hashCode() * 31L + 17, 2) * 0.16;
-                    double raised = Math.max(result, deckHeight);
-                    result = lerp(result, raised, influence);
+                    deckHeight += fbm(x, z, 14.0, connection.id().hashCode() * 31L + 17, 2) * 0.12;
+                    // 縁の帯は二段で下ろす。内側（core→BANK_WADE_WIDTH）はdeckから遡上高（腰までの浅瀬）へ、
+                    // 外側（→BANK_EDGE_WIDTH）は浅瀬から深海床へ戻す。復帰に必要な浅瀬は水線を跨ぐ近傍だけで、
+                    // 泳ぐ範囲は水面を泳げばよい——浅瀬を海際まで広げると環礁間の深水 invariant（VS-07）を壊す。
+                    // noise cell は水平8ブロック解像度（NoiseSettings horizontal=2）なので斜面がcellより狭いと
+                    // 補間で消える——各段はcell幅へ近い幅を持たせる（#575デバッグ確定）。
+                    double profileTarget;
+                    if (distance <= BANK_WADE_WIDTH) {
+                        double descent = smoothstep(BANK_CORE_WIDTH, BANK_WADE_WIDTH, distance);
+                        profileTarget = lerp(deckHeight, BANK_EDGE_WADE_HEIGHT, descent);
+                    } else {
+                        double outer = smoothstep(BANK_WADE_WIDTH, BANK_EDGE_WIDTH, distance);
+                        profileTarget = lerp(BANK_EDGE_WADE_HEIGHT, BANK_OUTER_SEA_FLOOR, outer);
+                    }
+                    result = Math.max(result, profileTarget);
                     continue;
                 }
                 if ("swim_shallows".equals(connection.connectionType())) {
@@ -186,6 +205,23 @@ public final class IslandSkeleton {
             return 0.0;
         }
         return 1.0 - smoothstep(SWIM_SHALLOWS_CORE_WIDTH, SWIM_SHALLOWS_EDGE_WIDTH, sample.horizontalDistance());
+    }
+
+    /** 土手・橋めいた接続の影響度。地表材を渡りの道筋へ切り替え、海の上で経路を読めるようにする。 */
+    public static double bankedConnectionInfluence(int x, int z) {
+        double best = 0.0;
+        for (ReefLayoutDefinition layout : sliceLayouts()) {
+            for (ReefConnection connection : layout.connections()) {
+                if ("banked_bridge_flow".equals(connection.connectionType())) {
+                    ConnectionSample sample = sampleConnection(connection, x, z);
+                    if (sample != null) {
+                        best = Math.max(best,
+                                1.0 - smoothstep(BANK_CORE_WIDTH, BANK_EDGE_WIDTH, sample.horizontalDistance()));
+                    }
+                }
+            }
+        }
+        return best;
     }
 
     /** VS-13検証用：接続中心線までの水平距離。接続でない場合は負値。 */
