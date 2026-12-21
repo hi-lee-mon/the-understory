@@ -128,6 +128,7 @@ public final class TransferService {
                 transferRoute,
                 ownerRelation,
                 fromDimension);
+        TransferSafetyService.scheduleVerification(traveler, country, dest, transferRoute);
 
         // 国側の口を着弾点の隣へ物理生成する。真下へ置くと接触進入で即座に現実へ戻るため、
         // プレイヤーの立つ位置とは重ねない。同一箱では台帳レコードを再利用し、旧い口を畳む。
@@ -184,6 +185,7 @@ public final class TransferService {
                 "return_mouth",
                 fromDimension,
                 ownerRelation);
+        TransferSafetyService.scheduleVerification(traveler, overworld, Vec3.atBottomCenterOf(target), transferRoute);
         placeStrandedItems(country, mouthPos, filter.leftovers());
         com.understory.prologue.PrologueService.onReturned(traveler, "own_mouth");
         return true;
@@ -217,6 +219,7 @@ public final class TransferService {
         }
         com.understory.measurement.MeasurementGameplayService.recordTransferExit(
                 traveler, "joint_bin", "village_common_bin", fromDimension);
+        TransferSafetyService.scheduleVerification(traveler, overworld, Vec3.atBottomCenterOf(target), "joint_bin");
         placeStrandedItems(country, sourcePos, filter.leftovers());
         com.understory.prologue.PrologueService.onReturned(traveler, "village_common_bin");
         return true;
