@@ -718,3 +718,5 @@
 | D270 死亡drain対象menuの追加漏れ | #544実装レビューで検出した、transient入力を持つmenuを新規追加・変更しても死亡時drainのmenu種別一覧（DeathRespawnService.hasTransientInputSlots）を見直さない型。結果slotは「自分の中身を置けないslot」判定に頼り、container種別やSlot継承では判定しない（Loom出力は通常SimpleContainer） | 2026-12-20 |
 | D271 data-only変更の「vanilla同一構造」確認漏れ | #550実機検証で検出した、data JSONをvanillaに倣ったと主張しながらtag指定の配列/文字列形式差を見落とす型。item predicateのtagは配列ではなく文字列形式が必要で、data-onlyでも発火の実証を省略しない | 2026-12-20 |
 | D272 | Screen.renderでrenderBackgroundを自前呼びしてからsuper.renderする二重背景（blur滲み） | Issue #559 |
+| D273 生成assetの手編集 | #584 Devin Reviewで検出した、生成器管理のtextureを直接編集してregeneration consistencyが崩れる型。生成物は生成器を修正してから再生成し、手編集の前にgenerated_asset_manifestを確認する | 2026-12-21 |
+| D274 fast gateの外部python依存 | #584 Devin Reviewで検出した、fast gateへPillow依存のlintを入れるとpip install前に走るCI fast gateで未検査合格またはfailする型。fast gateのlintはstdlibだけで書くか、依存が要る検査はstandard以降へ置く | 2026-12-21 |

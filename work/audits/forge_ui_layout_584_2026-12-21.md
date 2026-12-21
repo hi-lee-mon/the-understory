@@ -26,6 +26,11 @@ vanillaの`GuiGraphics.blit(texture, x, y, 0, 0, w, h)`はtexture canvasを**256
 - fast gate PASS（新lintを含む）
 - 全件回帰要否判断：**不要**——変更はclient resource（texture）と静的lintのみで、game logic/save schema/content registry意味へ触れていない。server側の挙動は不変
 
+## PR Review指摘の対応記録
+
+- BUG_0001（生成器が176x166で出力しregeneration不一致）——実害あり。初回対応がtextureの手編集だった誤りで、正しい修正は生成器の修正だった。`generate_ui_textures.py`が256x256 canvas出力へ修正し再生成。D273として再発防止
+- BUG_0002（Pillow未導入で未検査合格）——実害あり。一度目の修正（Pillow必須化）はCI fast gateがpip install前に走る構造と衝突し、それ自体がCI failを招いた。最終的にpure-python PNG decoder（zlib+unfilter、約60行）へ書き換え依存自体を除去——decoderはPILとのpixel突合で検証済み。D274として再発防止
+
 ## 残リスク
 
 - なし（textureとlintのみ。将来のcontainer画面追加時もlintがcanvas sizeを強制する）
