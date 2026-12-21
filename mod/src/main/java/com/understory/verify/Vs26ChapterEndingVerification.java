@@ -354,9 +354,23 @@ public final class Vs26ChapterEndingVerification {
         check.expect(findDisplay(level, "decor:chapter01_elder_letter_bundle") != null,
                 choice + "：手紙の束が翁の机へ移される");
 
+        // epilogue visualの再生中は予告頁を開かない——即座に評価してもまだ交付されない（Issue #591）。
+        // 個人stateはbranch間で持ち越されるため、binderは最初のbranchでのみ、witnessは両branchで未交付を確かめる。
+        // 個人stateはbranch間で持ち越されるため、遅延確認はbranchごとに新しいプレイヤーで行う。
+        ServerPlayer timingPlayer = VerificationPlayers.realPlayer(level, "vs26_timing_" + choice);
+        level.addNewPlayer(timingPlayer);
+        ChapterEndingService.evaluatePlayer(timingPlayer);
+        check.expect(!PlayerChapterStates.get(timingPlayer).chapter(ChapterProgressData.CHAPTER01_CANONICAL).previewWritten("chapter02_unread_harbor"),
+                choice + "：epilogue visualの再生中は予告頁の交付が遅延される");
+        // visualTicks＋余韻分だけworld時間を進めると交付される。検証serverは実tickを進められないため直接進める。
+        ((net.minecraft.world.level.storage.ServerLevelData) server.overworld().getLevelData())
+                .setGameTime(record.blackoutEndsAt + blackoutTicks() + 40L + 20L);
+        ChapterEndingService.evaluatePlayer(timingPlayer);
         ChapterEndingService.evaluatePlayer(binder);
-        check.expect(PlayerChapterStates.get(binder).chapter(ChapterProgressData.CHAPTER01_CANONICAL).previewWritten("chapter02_unread_harbor"),
-                choice + "：読まれなかった港の予告頁が図鑑へ綴じられる");
+        check.expect(PlayerChapterStates.get(timingPlayer).chapter(ChapterProgressData.CHAPTER01_CANONICAL).previewWritten("chapter02_unread_harbor")
+                        && PlayerChapterStates.get(binder).chapter(ChapterProgressData.CHAPTER01_CANONICAL).previewWritten("chapter02_unread_harbor"),
+                choice + "：epilogue visual後に読まれなかった港の予告頁が図鑑へ綴じられる");
+        timingPlayer.discard();
         if (ChapterProgressData.ENDING_FULL_MOON.equals(choice)) {
             OpenBookPayload book = binderPackets.lastOpenBook();
             int forecastIndex = -1;
@@ -377,7 +391,8 @@ public final class Vs26ChapterEndingVerification {
                     }
                 }
             }
-            check.expect(book != null && forecastIndex >= 0 && book.initialPage() == forecastIndex
+            // 題字だけの頁ではなく最初の本文頁（題字の次）が直接開く（Issue #591）。
+            check.expect(book != null && forecastIndex >= 0 && book.initialPage() == forecastIndex + 1
                             && forecastCanonWritten,
                     choice + "：予告頁本文が直接開いて提示され閉じて読み返せる");
         }

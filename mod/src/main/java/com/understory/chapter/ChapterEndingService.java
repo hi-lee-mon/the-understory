@@ -35,6 +35,8 @@ import java.util.UUID;
  * effect実行はtyped effect lifecycle（`EndingEffectService`）へ委譲し、本体は綴じ・暗転・画面の権威だけを担う。
  */
 public final class ChapterEndingService {
+    /** epilogue visual再生後の余韻。色が戻る場面を見終える間として2秒置く。 */
+    private static final long FORECAST_EPILOGUE_BUFFER_TICKS = 40L;
     private ChapterEndingService() {
     }
 
@@ -113,8 +115,18 @@ public final class ChapterEndingService {
             context.adapter().evaluatePlayer(player, progress.chapter(context.chapter().canonicalId()));
         }
         if (!postClearDialoguePending) {
+            long now = player.server.overworld().getGameTime();
             for (GameplayAdapters.ChapterContext context : applied) {
-                ensureForecastPage(player, context.chapter(), progress.chapter(context.chapter().canonicalId()));
+                ChapterProgressData.ChapterRecord chapterRecord = progress.chapter(context.chapter().canonicalId());
+                // epilogue visual（色の回帰）はeffect確定と同じpassでclientへ発火されvisualTicks分続く。
+                // その最中に予告頁を開くと演出が書物UIへ隠れるため、再生完了＋余韻まで待ってから交付する
+                // （chapter01結末の実機検証で「色が戻る場面がほぼ見えない」ことを確認）。
+                int visualTicks = context.chapter().ending().map(e -> e.blackout().durationTicks()).orElse(200);
+                long earliestDelivery = chapterRecord.blackoutEndsAt < 0L ? 0L
+                        : chapterRecord.blackoutEndsAt + visualTicks + FORECAST_EPILOGUE_BUFFER_TICKS;
+                if (now >= earliestDelivery) {
+                    ensureForecastPage(player, context.chapter(), chapterRecord);
+                }
             }
         }
     }

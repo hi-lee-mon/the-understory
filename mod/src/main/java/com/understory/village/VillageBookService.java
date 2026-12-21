@@ -120,7 +120,9 @@ public final class VillageBookService {
         if (openForecastPage) {
             for (int i = 0; i < pages.size(); i++) {
                 if (pages.get(i).startsWith("予告頁")) {
-                    initialPage = i;
+                    // 題字だけの頁で開くと「空の頁が開いた」ように見える——交付の瞬間は
+                    // すぐ次の本文頁を開く（chapter01結末の実機検証で確認）。
+                    initialPage = i + 1 < pages.size() ? i + 1 : i;
                     break;
                 }
             }

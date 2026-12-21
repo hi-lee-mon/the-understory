@@ -230,6 +230,13 @@ public final class Vs42BossEndingMeasurementVerification {
                 moveFacing(binder, country, villageCenter.getX() + 0.5D, villageCenter.getY() + 1.0D,
                         villageCenter.getZ() + 0.5D, Vec3.atCenterOf(villageCenter));
             }
+            // epilogue visualの再生が終わるまで予告交付は遅延される（Issue #591）。
+            // previewのsequence stepを検証するため、visualTicks＋余韻分だけ時間を進めてから評価する。
+            net.minecraft.world.level.storage.ServerLevelData levelData = server.getWorldData().overworldData();
+            long blackoutEndsAt = chapter.chapter(ChapterProgressData.CHAPTER01_CANONICAL).blackoutEndsAt;
+            if (blackoutEndsAt >= 0L && levelData.getGameTime() < blackoutEndsAt + blackoutTicks() + 40L) {
+                levelData.setGameTime(blackoutEndsAt + blackoutTicks() + 40L + 20L);
+            }
             ChapterEndingService.evaluatePlayer(binder);
 
             PlayerDiscards withRegistered = binder.getData(UnderstoryAttachments.PLAYER_DISCARDS.get())
