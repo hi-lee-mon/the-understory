@@ -48,7 +48,7 @@
 12. Issue #239: `work/todo/xhigh_device_memory_identity_239.md` — 装置記憶の同一性。独立laneだがsave/正典を跨ぐ重い判断
 13. Issue #179: `work/todo/xhigh_txlf_lore_landing_179.md` — TX-LF実文着地。実文そのものが成果で、コード側の詰まりを直接解かないので後半へ置く
 14. Issue #474: `work/todo/xhigh_measurement_physical_removal_474.md` — measurement物理除去。技術・公開境界laneで、gameplay本体の設計渋滞を優先した後でも遅くない
-15. Issue #557: `work/todo/xhigh_playtest_experience_design_557.md` — 実client探索の体験設計論点7件バッチ（高2件を含む——初見導線と正典照合）
+15. Issue #557: `work/todo/xhigh_playtest_experience_design_557.md` — 実client探索の体験設計論点14件バッチ（初見導線・招待状閾値・boss殺傷圧・村成立の正典的意味など高複数を含む。2026-12-21の再検証で殺傷圧へ実機裏付けが入り垂直スライスの配信可否へ直結する論点となったため、構造laneが一段落したら早めに回すことを推奨）
 16. Issue #576: `work/todo/xhigh_lettershop_discoverability_576.md` — 手紙屋開店の発見性（外観識別・羅針盤案内・外向け演出）。#557の非言語導線論点と隣接するので後へ置く
 
 ## 3. 並列で回す場合のlane
