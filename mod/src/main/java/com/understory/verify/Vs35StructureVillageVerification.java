@@ -1058,6 +1058,15 @@ public final class Vs35StructureVillageVerification {
                                 + " nodes=" + routePath.size());
             }
         }
+        // 小屋系施設（halfZ=2・南向きドア）の巡回立ち位置は南ドアの屋外にある。
+        // 屋内中央へ戻ると村人が壁と屋根の影へ入り、村の通りから見えなくなる（Issue #601）。
+        for (String hutAnchor : List.of("village_archive_plot", "village_newspaper_plot", "village_visitor_plot",
+                "village_resident_home_plot", "village_forge_plot")) {
+            BlockPos hutStand = VillageDailyLifeService.interactionPos(hutAnchor, anchorPos(hutAnchor));
+            check.expect(hutStand.getZ() - anchorPos(hutAnchor).getZ() >= 4,
+                    "小屋系施設の巡回立ち位置は南ドア屋外にある " + hutAnchor + " zdiff="
+                            + (hutStand.getZ() - anchorPos(hutAnchor).getZ()));
+        }
         List<Villager> elders = level.getEntitiesOfClass(Villager.class, VillageDailyLifeService.villageBox(),
                 villager -> "village_elder".equals(VillageNpcService.roleOf(villager)));
         PersistentEntityLifecycleService.ScanResult<Villager> elderSectionScan = PersistentEntityLifecycleService.scan(
