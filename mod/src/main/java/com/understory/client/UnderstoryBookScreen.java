@@ -80,7 +80,7 @@ public class UnderstoryBookScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
-    
+
     /**
      * EndingScreenと同じく、panelと本文は背景blurのあと・renderablesの前へ描く必要がある。
      * render()で自前renderBackground→描画→super.renderすると背景が二度描かれ本文がblurへ滲む（#559）。
