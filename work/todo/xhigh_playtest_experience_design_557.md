@@ -112,6 +112,18 @@ x-highセッションへこのファイルのpathを渡す。以下14件はす�
 - 参照: `VillageDistrictService.ensurePlaced`（起動時の強制成立）、`DiscardSiteService.resolveRespawnBase`、docs/32 §2.2、docs/57 T-U2-05e、docs/75 §2行296・line 236
 - 実機証拠: `/home/ubuntu/screenshots/driftfallback_respawn_village_not_beach_1280x720.png`（村未成立NBTで死亡しても村中心へrespawn）
 
+### 論点15: F11の所持遷移の教え方（2026-12-21 chapter02自然進行E2Eで確定——緊急度: 中）
+
+- F11は読了後にもう一度右クリックで所持へ進むが「もう一度触れて持つ」の明示がなく初見は止まりうる
+- 非言語feedback体系の一部として判断——一度触れた対象の二次操作をどう教えるかの一般則
+- 参照: chapter02 E2E録画・観測メモ（`/home/ubuntu/screenshots/chapter02_e2e_observations.md`）
+
+### 論点16: 予告交付の方角cueと書物UIの競合（2026-12-21 同上——緊急度: 中）
+
+- 予告交付と同時に書物UIが開くため、交付の方角particleが書物UIの背面へ隠れて方向誘導として機能しない
+- #606で交付タイミング（暗転中に開かない）は修正済みだが、「開いた書物を閉じた後にcueを出す」「cueを遅延する」等の設計は別途——交付の瞬間にプレイヤーの注意がどこへあるべきかの設計
+- 参照: ChapterEndingService.showDirectionCue、VillageBookService.openGuidebookAtForecastPage
+
 ## 完了条件
 
 - 各論点について正典照合済みの設計判断（実装する/しない/文面調整のみ）が記録され、実装するものは個別Issue化される

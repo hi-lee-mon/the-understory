@@ -75,6 +75,7 @@ XHIGH_DESIGN_EVIDENCE:
 - Issue #179: `work/todo/xhigh_txlf_lore_landing_179.md`
 - Issue #557: `work/todo/xhigh_playtest_experience_design_557.md`
 - Issue #576: `work/todo/xhigh_lettershop_discoverability_576.md`
+- Issue #607: `work/todo/xhigh_harbor_water_crossing_607.md`
 
 ## 5. 新しい設計をx-highへ渡すとき
 
