@@ -22,7 +22,6 @@
 - [HG-0006](work/handoff/nodes/HG-0006-phase-boundary-risk-review.md) Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する
 
 ## 現在の作業
-- [HG-0410](work/handoff/nodes/HG-0410-delivery-service-split.md) 配達service907行をfacade＋2責務クラス（targeting/reconcile）へ分割——公開APIとgameplay不変（Issue #621）
 - [HG-0411](work/handoff/nodes/HG-0411-moonwolf-service-split.md) 月欠狼service817行をfacade＋3責務クラス（combat/reward/elder）へ分割——公開APIとgameplay不変（Issue #626）
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
 - [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる（Issue #409/#511/#513）
@@ -44,6 +43,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0410](work/handoff/nodes/HG-0410-delivery-service-split.md) 配達service907行をfacade＋2責務クラス（targeting/reconcile）へ分割——公開APIとgameplay不変（Issue #621、PR #624）
 - [HG-0409](work/handoff/nodes/HG-0409-placement-service-split.md) placement1015行をfacade＋5責務クラス（拾得物/環境文字/NPC/構造物/封じた手紙）へ分割——公開APIとgameplay不変（Issue #620、PR #622）
 - [HG-0408](work/handoff/nodes/HG-0408-island-skeleton-split.md) 島骨格1238行をfacade＋4責務クラス（noise数学/汎用feature/漂着浜/月の森）へ分割——公開APIと地形生成結果は不変（Issue #617、PR #618）
 - [HG-0407](work/handoff/nodes/HG-0407-nomi-service-split.md) ノミサービス1066行をfacade＋3責務クラス（lost-guidance/rescue/entity-lifecycle）へ分割——公開APIとgameplay不変（Issue #614、PR #615）
@@ -53,7 +53,6 @@
 - [HG-0403](work/handoff/nodes/HG-0403-fallback-core-dedupe.md) チャンク読込窄みでfallback coreが毎tick重複生成され、重複個体の拾得で遭遇完了が発火せずworldが永続softlockへ落ちる連鎖を、重複収束＋isLoadedガードで構造的に防ぐ（Issue #600、PR #602）
 - [HG-0402](work/handoff/nodes/HG-0402-tool-icons.md) vanilla texture借りだった2アイテムをprocedural生成の専用アイコンへ。鉤は円弧の鉤爪で釣竿と識別可能。実機で識別性を確認済み（Issue #595、PR #597）
 - [HG-0401](work/handoff/nodes/HG-0401-supply-letter-spread.md) 供給手紙の着地anchor選択で占有済みを避け、同一座標への重なりで開封済みか分からない問題を解消。全anchor占有時は従来どおり最近接。VS-56で分散を固定（Issue #594、PR #596）
-- [HG-0400](work/handoff/nodes/HG-0400-ending-visibility.md) epilogue visual（色の回帰）が予告頁UIへ隠れる問題を交付遅延で解消し、予告頁の初回表示を本文頁直開きへ、結末選択hintを対応ボタン直下へ修正。epilogue再生完了まで書物が開かないことをVS-26で固定（Issue #591、PR #592）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
