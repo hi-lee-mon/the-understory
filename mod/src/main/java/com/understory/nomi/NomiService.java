@@ -601,4 +601,3 @@ public final class NomiService {
         return NomiLostGuidance.isMoonlitTravelArea(player);
     }
 }
-
