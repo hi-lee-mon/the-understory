@@ -52,17 +52,17 @@ public final class OriginDeliveryService {
     public static final String OUTCOME_QUEUED = "queued";
     public static final String OUTCOME_AGGREGATE_FALLBACK = "aggregate_fallback";
 
-    private static final ResourceLocation MOON_FOREST = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "moon_forest");
-    private static final ResourceLocation DRIFT_BEACH = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "drift_beach");
-    private static final Set<String> PENDING = new HashSet<>();
-    private static final List<SalvageObjectEntity> MATERIALIZED_FOR_TEST = new ArrayList<>();
-    private static final List<DeliveryProtectionProbe> PROTECTION_PROBES = new CopyOnWriteArrayList<>();
+    static final ResourceLocation MOON_FOREST = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "moon_forest");
+    static final ResourceLocation DRIFT_BEACH = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "drift_beach");
+    static final Set<String> PENDING = new HashSet<>();
+    static final List<SalvageObjectEntity> MATERIALIZED_FOR_TEST = new ArrayList<>();
+    static final List<DeliveryProtectionProbe> PROTECTION_PROBES = new CopyOnWriteArrayList<>();
     private static boolean placementRowsReconciled;
 
     public record EnqueueResult(boolean queued, String deliveryId, String outcome, int serializedBytes, int individualCount, int overflowCount) {
     }
 
-    private record TargetColumn(int x, int z) {
+    record TargetColumn(int x, int z) {
     }
 
     private OriginDeliveryService() {
@@ -89,7 +89,7 @@ public final class OriginDeliveryService {
         }
     }
 
-    private static boolean isDeliveryProtected(MinecraftServer server, OriginDeliveryData.DeliveryRecord record) {
+    static boolean isDeliveryProtected(MinecraftServer server, OriginDeliveryData.DeliveryRecord record) {
         // owner/itemIdが分からない壊れた行をdegradeすると、集約へ返す場所も失う。進行保護と同じく安全側で残す。
         if (record.ownerUuid == null || record.itemId == null || record.itemId.isEmpty()) {
             return true;
@@ -108,7 +108,7 @@ public final class OriginDeliveryService {
         return false;
     }
 
-    private static int protectedActiveMemory(MinecraftServer server, OriginDeliveryData data, String deviceKey) {
+    static int protectedActiveMemory(MinecraftServer server, OriginDeliveryData data, String deviceKey) {
         long count = 0;
         for (OriginDeliveryData.DeliveryRecord record : data.activeRecordsForDeviceOldest(deviceKey)) {
             if (isDeliveryProtected(server, record)) {
@@ -154,7 +154,7 @@ public final class OriginDeliveryService {
                 Optional.of(owner), ownerName, discardedLocation, originType, flavor));
 
         OriginDeliveryData data = deliveryData(player.getServer());
-        String deliveryDestination = destinationFor(snapshot, invitationBait);
+        String deliveryDestination = OriginDeliveryTargeting.destinationFor(snapshot, invitationBait);
         int destinationCapacity = Integer.MAX_VALUE;
         if (!invitationBait) {
             var affinityRule = ChapterAffinityService.ruleFor(snapshot);
@@ -181,7 +181,7 @@ public final class OriginDeliveryService {
         int overflowCount = snapshot.getCount() - individualCount;
         ItemStack snapshotForSave = snapshot.copy();
         snapshotForSave.setCount(individualCount);
-        int serializedBytes = measureSerializedSize(player.serverLevel(), snapshotForSave);
+        int serializedBytes = OriginDeliveryReconcile.measureSerializedSize(player.serverLevel(), snapshotForSave);
         if (serializedBytes < 0 || serializedBytes > MAX_SNAPSHOT_BYTES) {
             return new EnqueueResult(false, "", OUTCOME_AGGREGATE_FALLBACK, Math.max(0, serializedBytes), 0, input.getCount());
         }
@@ -230,7 +230,7 @@ public final class OriginDeliveryService {
         record.customName = customName == null ? "" : customName.getString();
         record.itemTag = itemTag;
         data.put(record);
-        syncDegradedHeaps(player.getServer(), data, degradedOwners);
+        OriginDeliveryReconcile.syncDegradedHeaps(player.getServer(), data, degradedOwners);
         queue(record.id);
         return new EnqueueResult(true, record.id,
                 overflowCount > 0 ? OUTCOME_AGGREGATE_FALLBACK : OUTCOME_QUEUED,
@@ -240,7 +240,7 @@ public final class OriginDeliveryService {
     }
 
     /** 同じ装置の古いactive memoryから必要個数だけ縮退し、物品量をowner×item集計へ残す。 */
-    private static int degradeOldestActiveMemory(
+    static int degradeOldestActiveMemory(
             MinecraftServer server,
             OriginDeliveryData data,
             String deviceKey,
@@ -265,186 +265,43 @@ public final class OriginDeliveryService {
                 degradedOwners.merge(candidate.ownerUuid, degraded, Integer::sum);
             }
             removeTerminalPlacementIfClosed(server, data, candidate.id);
-            applyDegradationToMaterialized(server, data, candidate.id);
+            OriginDeliveryReconcile.applyDegradationToMaterialized(server, data, candidate.id);
         }
         return degradedTotal;
     }
 
-    private static void markInvalidAndResync(MinecraftServer server, String deliveryId) {
+    static void markInvalidAndResync(MinecraftServer server, String deliveryId) {
         OriginDeliveryData data = deliveryData(server);
         Optional<UUID> owner = data.recordMetadata(deliveryId).map(record -> record.ownerUuid);
         data.markInvalid(deliveryId);
         removeTerminalPlacementIfClosed(server, data, deliveryId);
-        applyDegradationToMaterialized(server, data, deliveryId);
-        owner.ifPresent(uuid -> syncOwnerHeap(server, data, uuid));
+        OriginDeliveryReconcile.applyDegradationToMaterialized(server, data, deliveryId);
+        owner.ifPresent(uuid -> OriginDeliveryReconcile.syncOwnerHeap(server, data, uuid));
     }
 
-    private static void removeTerminalPlacementIfClosed(MinecraftServer server, OriginDeliveryData data, String deliveryId) {
+    static void removeTerminalPlacementIfClosed(MinecraftServer server, OriginDeliveryData data, String deliveryId) {
         data.recordMetadata(deliveryId)
                 .filter(record -> OriginDeliveryData.isClosed(record.status))
                 .ifPresent(record -> ContentPlacementService.placementData(server).removeTerminalPlacement(record.placementId()));
     }
 
     /** hidden chunkから戻った実体が join した時点で、配達台帳のterminal/active量へ合わせる。 */
-    public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
-        if (!(event.getEntity() instanceof SalvageObjectEntity entity)
-                || event.getLevel().isClientSide()
-                || !(event.getLevel() instanceof ServerLevel level)
-                || !level.dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)) {
-            return;
-        }
-        Optional<OriginDeliveryData.DeliveryRecord> record = originDeliveryRecord(level, entity);
-        if (record.isPresent() && isTerminal(record.orElseThrow())) {
-            // terminal化前のhidden実体を一度でも表示しない。join済みの個体はreconcile側がdiscardする。
-            event.setCanceled(true);
-            return;
-        }
-        reconcileOriginDeliveryEntity(level, entity);
-    }
 
     /**
      * 実体表示を配達台帳へ合わせる。terminalなら除去し、activeならhidden残留でずれたstack countを正本へ戻す。
      * 戻り値は実体を除去または補正したか。
      */
-    public static boolean reconcileOriginDeliveryEntity(ServerLevel level, SalvageObjectEntity entity) {
-        Optional<OriginDeliveryData.DeliveryRecord> maybeRecord = originDeliveryRecord(level, entity);
-        if (maybeRecord.isEmpty()) {
-            return false;
-        }
-        OriginDeliveryData.DeliveryRecord record = maybeRecord.orElseThrow();
-        if (isTerminal(record)) {
-            entity.discard();
-            return true;
-        }
-        if (!OriginDeliveryData.isActiveInFlow(record.status) || record.activeMemoryCount <= 0) {
-            return false;
-        }
-        ItemStack stack = entity.carriedItem();
-        if (stack.isEmpty() || stack.getCount() == record.activeMemoryCount) {
-            return false;
-        }
-        stack.setCount(record.activeMemoryCount);
-        entity.configure(entity.placementId(), entity.layer(), entity.lorePageId(), entity.targetUuid(), stack);
-        return true;
-    }
 
-    private static boolean isTerminal(OriginDeliveryData.DeliveryRecord record) {
-        return OriginDeliveryData.isItemCustody(record.status) || OriginDeliveryData.isClosed(record.status);
-    }
 
-    private static Optional<OriginDeliveryData.DeliveryRecord> originDeliveryRecord(ServerLevel level, SalvageObjectEntity entity) {
-        return ContentPlacementIds.originDeliveryId(entity.placementId())
-                .flatMap(id -> deliveryData(level.getServer()).recordMetadata(id));
-    }
 
     /** 見えている実体はdegrade量へ合わせ、0件なら残さない。hidden chunkの旧実体は拾得時に台帳正本で補正する。 */
-    private static void applyDegradationToMaterialized(MinecraftServer server, OriginDeliveryData data, String deliveryId) {
-        Optional<OriginDeliveryData.DeliveryRecord> maybeRecord = data.recordMetadata(deliveryId);
-        if (maybeRecord.isEmpty()) {
-            return;
-        }
-        OriginDeliveryData.DeliveryRecord record = maybeRecord.orElseThrow();
-        if (!OriginDeliveryData.STATUS_MATERIALIZED.equals(record.status)
-                && !OriginDeliveryData.STATUS_DEGRADED.equals(record.status)
-                && !OriginDeliveryData.STATUS_INVALID.equals(record.status)) {
-            return;
-        }
-        if (!record.hasPosition) {
-            return;
-        }
-        ServerLevel level = server.getLevel(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL);
-        if (level == null) {
-            return;
-        }
-        BlockPos center = BlockPos.of(record.position);
-        if (!level.isLoaded(center)) {
-            return;
-        }
-        AABB box = new AABB(center).inflate(2.0D, 2.0D, 2.0D);
-        for (SalvageObjectEntity entity : level.getEntitiesOfClass(SalvageObjectEntity.class, box)) {
-            if (!record.placementId().equals(entity.placementId()) || entity.isRemoved()) {
-                continue;
-            }
-            if (record.activeMemoryCount <= 0) {
-                entity.discard();
-                continue;
-            }
-            Optional<ItemStack> parsed = data.record(record.id).flatMap(snapshot ->
-                    ItemStack.parse(level.registryAccess(), snapshot.itemTag));
-            if (parsed.isEmpty() || parsed.get().isEmpty()) {
-                continue;
-            }
-            ItemStack display = parsed.get().copy();
-            display.set(UnderstoryDataComponents.SALVAGE_OBJECT.get(), new SalvageObjectData(
-                    record.placementId(), SalvageObjectData.SHARED_ORIGIN, Optional.empty(), Optional.empty()));
-            entity.configure(record.placementId(), SalvageObjectData.SHARED_ORIGIN, Optional.empty(), Optional.empty(), display);
-        }
-    }
 
     /** degradeは投棄イベントではないため、影響を受けたownerのheapを配達台帳側から冪等に再同期する。 */
-    private static void syncDegradedHeaps(MinecraftServer server, OriginDeliveryData data, Map<UUID, Integer> degradedOwners) {
-        for (UUID owner : degradedOwners.keySet()) {
-            syncOwnerHeap(server, data, owner);
-        }
-    }
 
-    private static void syncOwnerHeap(MinecraftServer server, OriginDeliveryData data, UUID owner) {
-        if (owner == null) {
-            return;
-        }
-        try {
-            ServerPlayer online = server.getPlayerList().getPlayer(owner);
-            String ownerName = online != null ? online.getGameProfile().getName() : data.ownerName(owner).orElse(owner.toString());
-            DiscardHeapService.syncOwner(server, owner, ownerName, DiscardSiteService.readPlayerDiscards(server, owner));
-        } catch (Exception e) {
-            TheUnderstory.LOGGER.warn("Failed to resync discard heap for origin memory owner {}", owner, e);
-        }
-    }
 
-    private static int measureSerializedSize(ServerLevel level, ItemStack stack) {
-        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
-        try {
-            ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, stack);
-            return buf.readableBytes();
-        } catch (Exception e) {
-            return -1;
-        } finally {
-            buf.release();
-        }
-    }
 
-    public static String destinationFor(ItemStack stack, boolean invitationBait) {
-        if (invitationBait) {
-            return DESTINATION_STAGNATION;
-        }
-        return isMoonForestAffinity(stack) ? DESTINATION_ORCHARD : DESTINATION_PATH_CORNER;
-    }
 
     /** S1の実配置分類。正典の後続章アフィニティ記録とは別に、第1章へ届く物だけを果樹園へ寄せる。 */
-    public static boolean isMoonForestAffinity(ItemStack stack) {
-        String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().toLowerCase(java.util.Locale.ROOT);
-        return stack.is(ItemTags.SAPLINGS)
-                || stack.is(ItemTags.FLOWERS)
-                || stack.is(ItemTags.LEAVES)
-                || stack.getItem() instanceof HoeItem
-                || stack.is(Items.WHEAT_SEEDS)
-                || stack.is(Items.BEETROOT_SEEDS)
-                || stack.is(Items.MELON_SEEDS)
-                || stack.is(Items.PUMPKIN_SEEDS)
-                || stack.is(Items.TORCHFLOWER_SEEDS)
-                || stack.is(Items.PITCHER_POD)
-                || id.contains("moon")
-                || id.contains("seed")
-                || id.contains("sapling")
-                || id.contains("flower")
-                || id.contains("leaves")
-                || id.contains("crop")
-                || id.contains("plant")
-                || id.contains("vine")
-                || id.contains("kelp")
-                || id.contains("cactus")
-                || id.contains("sugar_cane");
-    }
 
     public static void queue(String deliveryId) {
         synchronized (PENDING) {
@@ -465,10 +322,10 @@ public final class OriginDeliveryService {
                 if (placements.isTaken(record.placementId())) {
                     continue;
                 }
-                if (!isKnownDestination(record.destination)) {
+                if (!OriginDeliveryTargeting.isKnownDestination(record.destination)) {
                     continue;
                 }
-                TargetColumn column = targetColumn(record);
+                TargetColumn column = OriginDeliveryTargeting.targetColumn(record);
                 if ((column.x() >> 4) == chunkPos.x && (column.z() >> 4) == chunkPos.z) {
                     PENDING.add(record.id);
                 }
@@ -479,7 +336,7 @@ public final class OriginDeliveryService {
     public static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
         if (!placementRowsReconciled) {
             placementRowsReconciled = true;
-            reconcileTerminalPlacementRows(event.getServer());
+            OriginDeliveryReconcile.reconcileTerminalPlacementRows(event.getServer());
         }
         processPending(event.getServer());
         if (event.getServer().getTickCount() % 20 == 0) {
@@ -515,7 +372,7 @@ public final class OriginDeliveryService {
         return processPending(server);
     }
 
-    private static int processPending(MinecraftServer server) {
+    static int processPending(MinecraftServer server) {
         List<String> batch;
         synchronized (PENDING) {
             if (PENDING.isEmpty()) {
@@ -538,7 +395,7 @@ public final class OriginDeliveryService {
         return materialized;
     }
 
-    private static boolean materialize(MinecraftServer server, String deliveryId) {
+    static boolean materialize(MinecraftServer server, String deliveryId) {
         OriginDeliveryData data = deliveryData(server);
         // 状態確認はmetadata projectionで行い、重いsnapshotは実際に復元する直前だけ読む。
         Optional<OriginDeliveryData.DeliveryRecord> maybeRecord = data.recordMetadata(deliveryId);
@@ -559,10 +416,10 @@ public final class OriginDeliveryService {
             return false;
         }
         var affinityDestination = ChapterAffinityService.decode(record.destination);
-        if (affinityDestination.isPresent() && isDeliverySuppressed(server, record, affinityDestination.orElseThrow())) {
+        if (affinityDestination.isPresent() && OriginDeliveryTargeting.isDeliverySuppressed(server, record, affinityDestination.orElseThrow())) {
             return false;
         }
-        boolean malformed = record.ownerUuid == null || !isKnownDestination(record.destination);
+        boolean malformed = record.ownerUuid == null || !OriginDeliveryTargeting.isKnownDestination(record.destination);
         Optional<ItemStack> parsed = malformed
                 ? Optional.empty()
                 : data.record(record.id).flatMap(snapshotRecord ->
@@ -574,14 +431,14 @@ public final class OriginDeliveryService {
         }
 
         if (affinityDestination.isPresent() && affinityDestination.orElseThrow().destination().deferUntilChunkLoad()) {
-            TargetColumn column = targetColumn(record);
+            TargetColumn column = OriginDeliveryTargeting.targetColumn(record);
             if (!level.hasChunk(column.x() >> 4, column.z() >> 4)) {
                 return false;
             }
         }
         BlockPos target;
         try {
-            target = targetPosition(level, record);
+            target = OriginDeliveryTargeting.targetPosition(level, record);
         } catch (Exception exception) {
             if (affinityDestination.isPresent()
                     && OriginDeliveryData.STATUS_UNDELIVERED.equals(record.status)
@@ -625,71 +482,8 @@ public final class OriginDeliveryService {
         return true;
     }
 
-    private static boolean isKnownDestination(String destination) {
-        return DESTINATION_ORCHARD.equals(destination)
-                || DESTINATION_PATH_CORNER.equals(destination)
-                || DESTINATION_STAGNATION.equals(destination)
-                || ChapterAffinityService.isAffinityDestination(destination);
-    }
 
-    private static TargetColumn targetColumn(OriginDeliveryData.DeliveryRecord record) {
-        if (record.hasPosition) {
-            BlockPos pos = BlockPos.of(record.position);
-            return new TargetColumn(pos.getX(), pos.getZ());
-        }
-        Optional<ChapterAffinityService.DecodedDestination> affinity = ChapterAffinityService.decode(record.destination);
-        Position base = affinity.map(value -> affinityAnchorPosition(value)).orElseGet(() -> anchorPosition(record.destination));
-        if (affinity.isPresent()) {
-            return new TargetColumn(base.x(), base.z());
-        }
-        int index = Math.max(0, record.sequence - 1);
-        if (DESTINATION_ORCHARD.equals(record.destination)) {
-            double angle = index * 2.399963D;
-            double radius = 2.0D + (index % 5);
-            return new TargetColumn(
-                    base.x() + (int) Math.round(Math.cos(angle) * radius),
-                    base.z() + (int) Math.round(Math.sin(angle) * radius));
-        }
-        if (DESTINATION_STAGNATION.equals(record.destination)) {
-            double angle = index * 2.399963D;
-            double radius = 1.0D + (index % 3);
-            return new TargetColumn(
-                    base.x() + (int) Math.round(Math.cos(angle) * radius),
-                    base.z() + (int) Math.round(Math.sin(angle) * radius));
-        }
-        int side = index % 4;
-        int distance = 2 + (index % 5);
-        return switch (side) {
-            case 0 -> new TargetColumn(base.x() + distance, base.z() + 1);
-            case 1 -> new TargetColumn(base.x() - 1, base.z() + distance);
-            case 2 -> new TargetColumn(base.x() + 1, base.z() - distance);
-            default -> new TargetColumn(base.x() - distance, base.z() - 1);
-        };
-    }
 
-    private static BlockPos targetPosition(ServerLevel level, OriginDeliveryData.DeliveryRecord record) {
-        Optional<ChapterAffinityService.DecodedDestination> affinity = ChapterAffinityService.decode(record.destination);
-        if (affinity.isPresent()) {
-            if (record.hasPosition) {
-                return BlockPos.of(record.position);
-            }
-            return affinityTargetPosition(level, affinity.orElseThrow(), record);
-        }
-        TargetColumn column = targetColumn(record);
-        level.getChunkSource().getChunk(column.x() >> 4, column.z() >> 4, true);
-        int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.x(), column.z());
-        // 果樹園の幹・囲い・骨格床の上を地表と誤認しない。由来物は章の地面へ落ちるのが正しく、
-        // 構造物の上へ乗ると探索時に届かない宝物に見える。
-        while (surfaceY > level.getMinBuildHeight() + 1) {
-            BlockPos supportPos = new BlockPos(column.x(), surfaceY - 1, column.z());
-            var support = level.getBlockState(supportPos);
-            if (!isArtificialSupport(support)) {
-                break;
-            }
-            surfaceY--;
-        }
-        return new BlockPos(column.x(), Math.max(level.getMinBuildHeight() + 1, surfaceY), column.z());
-    }
 
     /** 旧saveや検証操作で残った章アフィニティ配達実体が、lockedへ戻した章内で拾えないようにする。 */
     public static boolean isChapterGateSuppressed(MinecraftServer server, String placementId) {
@@ -697,198 +491,31 @@ public final class OriginDeliveryService {
                 .flatMap(id -> deliveryData(server).recordMetadata(id))
                 .flatMap(record -> {
                     Optional<ChapterAffinityService.DecodedDestination> decoded = ChapterAffinityService.decode(record.destination);
-                    return decoded.map(value -> isDeliverySuppressed(server, record, value));
+                    return decoded.map(value -> OriginDeliveryTargeting.isDeliverySuppressed(server, record, value));
                 })
                 .orElse(false);
     }
 
-    private static boolean isDeliverySuppressed(
-            MinecraftServer server,
-            OriginDeliveryData.DeliveryRecord record,
-            ChapterAffinityService.DecodedDestination decoded) {
-        Position probe;
-        if (record.hasPosition) {
-            BlockPos pos = BlockPos.of(record.position);
-            probe = new Position(pos.getX(), pos.getY(), pos.getZ());
-        } else {
-            probe = affinityAnchorPosition(decoded);
-        }
-        return com.understory.chapter.ChapterGateService.isContentSuppressed(server, decoded.destinationId(), probe);
-    }
 
-    private static Position affinityAnchorPosition(ChapterAffinityService.DecodedDestination decoded) {
-        ResourceLocation reefId = ResourceLocation.tryParse(decoded.destination().reef());
-        ReefLayoutDefinition reef = reefId == null ? null : UnderstoryContentManager.reefLayout(reefId);
-        if (reef == null) {
-            throw new IllegalStateException("章アフィニティ配達先の環礁配置表がありません: " + decoded.destination().reef());
-        }
-        LayoutAnchor anchor = reef.anchor(decoded.slot().anchor());
-        if (anchor == null) {
-            throw new IllegalStateException("章アフィニティ配達先のアンカーがありません: " + decoded.slot().anchor());
-        }
-        return anchor.position();
-    }
 
     /**
      * slot anchorを正本にし、既存実体やブロックと重なる時だけ近傍へずらす。
      * 探索順は座標だけで決まり、ワールド乱数や時刻へ依存しない。
      */
-    private static BlockPos affinityTargetPosition(
-            ServerLevel level,
-            ChapterAffinityService.DecodedDestination decoded,
-            OriginDeliveryData.DeliveryRecord record) {
-        Position anchor = affinityAnchorPosition(decoded);
-        int radius = 7;
-        for (int range = 0; range <= radius; range++) {
-            for (int dx = -range; dx <= range; dx++) {
-                for (int dz = -range; dz <= range; dz++) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != range) {
-                        continue;
-                    }
-                    for (int dy = 0; dy <= 2; dy++) {
-                        BlockPos candidate = new BlockPos(anchor.x() + dx, anchor.y() + dy, anchor.z() + dz);
-                        if (isAffinityPositionFree(level, candidate)) {
-                            return candidate;
-                        }
-                    }
-                    for (int dy = 1; dy <= 2; dy++) {
-                        BlockPos candidate = new BlockPos(anchor.x() + dx, anchor.y() - dy, anchor.z() + dz);
-                        if (isAffinityPositionFree(level, candidate)) {
-                            return candidate;
-                        }
-                    }
-                }
-            }
-        }
-        throw new IllegalStateException("章アフィニティ配達slotに空きがありません: " + decoded.destinationId() + "/" + decoded.slot().id());
-    }
 
-    private static boolean isAffinityPositionFree(ServerLevel level, BlockPos pos) {
-        if (!level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
-            return false;
-        }
-        if (!level.isEmptyBlock(pos) && !level.getBlockState(pos).canBeReplaced()) {
-            return false;
-        }
-        return level.getEntitiesOfClass(SalvageObjectEntity.class, new AABB(pos).inflate(0.35D, 0.35D, 0.35D)).isEmpty();
-    }
 
-    private static boolean isArtificialSupport(net.minecraft.world.level.block.state.BlockState state) {
-        return state.is(net.minecraft.world.level.block.Blocks.OAK_LOG)
-                || state.is(net.minecraft.world.level.block.Blocks.SPRUCE_LOG)
-                || state.is(net.minecraft.world.level.block.Blocks.OAK_PLANKS)
-                || state.is(net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS)
-                || state.is(net.minecraft.world.level.block.Blocks.OAK_FENCE)
-                || state.is(net.minecraft.world.level.block.Blocks.SPRUCE_FENCE)
-                || state.is(net.minecraft.world.level.block.Blocks.STONE_BRICK_WALL)
-                || state.is(net.minecraft.world.level.block.Blocks.STONE_BRICK_SLAB)
-                || state.is(net.minecraft.world.level.block.Blocks.SPRUCE_SLAB)
-                || state.is(net.minecraft.world.level.block.Blocks.STONE_BRICKS)
-                || state.is(net.minecraft.world.level.block.Blocks.CHISELED_STONE_BRICKS)
-                || state.is(net.minecraft.world.level.block.Blocks.CHEST)
-                || state.is(net.minecraft.world.level.block.Blocks.BARREL);
-    }
 
-    private static Position anchorPosition(String destination) {
-        ResourceLocation reefId = DESTINATION_STAGNATION.equals(destination) ? DRIFT_BEACH : MOON_FOREST;
-        String anchorName = DESTINATION_ORCHARD.equals(destination)
-                ? "unwritten_orchard"
-                : DESTINATION_STAGNATION.equals(destination)
-                        ? "stagnant_hollow"
-                        : "approach_path";
-        ReefLayoutDefinition reef = UnderstoryContentManager.reefLayout(reefId);
-        if (reef == null) {
-            throw new IllegalStateException("由来物配達先の環礁配置表がありません: " + reefId);
-        }
-        LayoutAnchor anchor = reef.anchor(anchorName);
-        if (anchor == null) {
-            throw new IllegalStateException("由来物配達先のアンカーがありません: " + anchorName);
-        }
-        return anchor.position();
-    }
 
     /** 配達placement IDに対応するcompact archiveが物品custody/closedへ確定済みかを返す。 */
-    public static boolean isTerminalPlacement(MinecraftServer server, String placementId) {
-        Optional<String> parsedId = ContentPlacementIds.originDeliveryId(placementId);
-        if (parsedId.isEmpty()) {
-            return false;
-        }
-        return deliveryData(server).recordMetadata(parsedId.orElseThrow())
-                .map(record -> OriginDeliveryData.isItemCustody(record.status) || OriginDeliveryData.isClosed(record.status))
-                .orElse(false);
-    }
 
     /**
      * 起動後に一度、旧terminal placement行をcompact archiveへ照合して消す。
      * archiveが無い壊れた行だけは重複取得防止を失わないよう残し、警告対象とする。
      */
-    public static int reconcileTerminalPlacementRows(MinecraftServer server) {
-        OriginDeliveryData data = deliveryData(server);
-        ContentPlacementData placements = ContentPlacementService.placementData(server);
-        int removed = 0;
-        int repaired = 0;
-        int missingArchive = 0;
-        for (String placementId : placements.placementIdsWithPrefix(ContentPlacementIds.ORIGIN_DELIVERY_PREFIX)) {
-            Optional<String> parsedId = ContentPlacementIds.originDeliveryId(placementId);
-            if (parsedId.isEmpty()) {
-                continue;
-            }
-            String deliveryId = parsedId.orElseThrow();
-            Optional<OriginDeliveryData.DeliveryRecord> maybeRecord = data.recordMetadata(deliveryId);
-            boolean rowTaken = placements.isTaken(placementId);
-            if (maybeRecord.isEmpty()) {
-                if (rowTaken) {
-                    missingArchive++;
-                }
-                continue;
-            }
-            OriginDeliveryData.DeliveryRecord record = maybeRecord.orElseThrow();
-            boolean archiveTerminal = OriginDeliveryData.isItemCustody(record.status) || OriginDeliveryData.isClosed(record.status);
-            if (archiveTerminal) {
-                if (placements.removeTerminalPlacement(placementId)) {
-                    removed++;
-                }
-                continue;
-            }
-            if (rowTaken) {
-                UUID picker = placements.takenBy(placementId).orElse(record.ownerUuid);
-                boolean ownerPicked = record.ownerUuid != null && record.ownerUuid.equals(picker);
-                if (data.markPicked(deliveryId, picker, ownerPicked)
-                        && placements.removeTerminalPlacement(placementId)) {
-                    repaired++;
-                }
-            }
-        }
-        if (removed > 0 || repaired > 0) {
-            TheUnderstory.LOGGER.info("Origin delivery placement reconciliation removed {} terminal row(s) and repaired {} legacy taken row(s)", removed, repaired);
-        }
-        if (missingArchive > 0) {
-            TheUnderstory.LOGGER.warn("Origin delivery placement reconciliation kept {} taken row(s) because their compact archive rows are missing", missingArchive);
-        }
-        return removed + repaired;
-    }
 
     /** 拾得時に配達台帳側の返却状態を更新する。archiveへ書けたときだけtrue。 */
-    public static boolean onPicked(MinecraftServer server, String placementId, ServerPlayer picker, Optional<UUID> ownerUuid) {
-        Optional<String> parsedId = ContentPlacementIds.originDeliveryId(placementId);
-        if (parsedId.isEmpty()) {
-            return false;
-        }
-        String id = parsedId.orElseThrow();
-        boolean ownerPicked = ownerUuid.map(owner -> owner.equals(picker.getUUID())).orElse(false);
-        OriginDeliveryData data = deliveryData(server);
-        Optional<UUID> deliveryOwner = data.recordMetadata(id).map(record -> record.ownerUuid);
-        boolean archived = data.markPicked(id, picker.getUUID(), ownerPicked);
-        if (!archived) {
-            TheUnderstory.LOGGER.warn("Origin delivery archive row is missing for picked placement {}; keeping placement row as duplicate-protection fallback", placementId);
-        } else {
-            // active memoryが全てcustodyへ移った所有者では、不在札の表示条件を直ちに再評価する。
-            deliveryOwner.ifPresent(owner -> syncOwnerHeap(server, data, owner));
-        }
-        return archived;
-    }
 
-    private static void captureMaterializedForTest(SalvageObjectEntity entity) {
+    static void captureMaterializedForTest(SalvageObjectEntity entity) {
         if ((Boolean.parseBoolean(System.getProperty("understory.vs18verify", "false"))
                 || Boolean.parseBoolean(System.getProperty("understory.vs54verify", "false")))
                 && !MATERIALIZED_FOR_TEST.contains(entity)) {
@@ -903,5 +530,34 @@ public final class OriginDeliveryService {
                 .filter(entity -> entity.placementId().startsWith(prefix))
                 .filter(entity -> !entity.isRemoved())
                 .toList();
+    }
+
+    // ===== 公開APIのfacade——責務分割後も呼び出し側はこのクラスへ向けたままにする =====
+    public static String destinationFor(ItemStack stack, boolean invitationBait) {
+        return OriginDeliveryTargeting.destinationFor(stack, invitationBait);
+    }
+
+    public static boolean isMoonForestAffinity(ItemStack stack) {
+        return OriginDeliveryTargeting.isMoonForestAffinity(stack);
+    }
+
+    public static void onEntityJoinLevel(EntityJoinLevelEvent event) {
+        OriginDeliveryReconcile.onEntityJoinLevel(event);
+    }
+
+    public static boolean reconcileOriginDeliveryEntity(ServerLevel level, SalvageObjectEntity entity) {
+        return OriginDeliveryReconcile.reconcileOriginDeliveryEntity(level, entity);
+    }
+
+    public static boolean isTerminalPlacement(MinecraftServer server, String placementId) {
+        return OriginDeliveryReconcile.isTerminalPlacement(server, placementId);
+    }
+
+    public static int reconcileTerminalPlacementRows(MinecraftServer server) {
+        return OriginDeliveryReconcile.reconcileTerminalPlacementRows(server);
+    }
+
+    public static boolean onPicked(MinecraftServer server, String placementId, ServerPlayer picker, Optional<UUID> ownerUuid) {
+        return OriginDeliveryReconcile.onPicked(server, placementId, picker, ownerUuid);
     }
 }
