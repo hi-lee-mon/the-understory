@@ -482,7 +482,7 @@ public final class ChapterEndingService {
         if (!narratorLine.isEmpty()) {
             player.sendSystemMessage(Component.literal("ノミ「" + narratorLine + "」"));
         }
-        com.understory.village.VillageBookService.openGuidebookAtForecastPage(player);
+        com.understory.village.VillageBookService.openGuidebookAtForecastPage(player, pageLine);
         showDirectionCue(player, target);
         MeasurementGameplayService.recordSequenceStep(player, "preview");
         String forecastHook = measurementHook(chapter, "forecast_delivered");

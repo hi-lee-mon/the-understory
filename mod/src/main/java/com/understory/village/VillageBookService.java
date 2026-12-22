@@ -95,15 +95,25 @@ public final class VillageBookService {
     }
 
     public static void openGuidebook(ServerPlayer player) {
-        openGuidebook(player, false);
+        openGuidebook(player, false, null);
     }
 
     /** Y-12：交付時は図鑑の1頁目でなく、綴じられた予告頁そのものを開いて提示する。 */
     public static void openGuidebookAtForecastPage(ServerPlayer player) {
-        openGuidebook(player, true);
+        openGuidebook(player, true, null);
     }
 
-    private static void openGuidebook(ServerPlayer player, boolean openForecastPage) {
+    /**
+     * 交付の瞬間に開く版。deliveredLineは今回書き写した予告本文——書物内の頁順は
+     * 章entryの格納順であって交付順ではないため「最終頁＝最新」は成り立たない
+     * （chapter02結末で古いchapter02予告が最終頁へ来てしまったIssue #606実機検証）。
+     * 交付した本文そのものを頁から探して開く。
+     */
+    public static void openGuidebookAtForecastPage(ServerPlayer player, String deliveredLine) {
+        openGuidebook(player, true, deliveredLine);
+    }
+
+    private static void openGuidebook(ServerPlayer player, boolean openForecastPage, String deliveredLine) {
         com.understory.nomi.NomiService.noteReadingObserved(player);
         // VS-26骨格：章の結末・村報・予告頁は進行依存の動的頁。Patchouli側の雛形へ
         // 後続で移植するまで、第1章完了後は自前書物器へフォールバックして確実に載せる。
@@ -116,26 +126,30 @@ public final class VillageBookService {
             return;
         }
         List<String> pages = fallbackGuidebookPages(player);
-        int initialPage = 0;
-        if (openForecastPage) {
-            for (int i = 0; i < pages.size(); i++) {
-                if (pages.get(i).startsWith("予告頁")) {
-                    // 題字だけの頁で開くと「空の頁が開いた」ように見える——交付の瞬間は
-                    // すぐ次の本文頁を開く（chapter01結末の実機検証で確認）。
-                    // 複数章の予告が蓄積するとき、題字の次頁は最古の予告になる。
-                    // 予告節は書物の末尾の節なので、新しく交付された最新の予告＝最終頁を開く
-                    // （chapter02結末で古いchapter02予告が開かれた実機検証を受けて）。
-                    if (pages.size() - 1 > i) {
-                        initialPage = pages.size() - 1;
-                    } else {
-                        initialPage = i + 1 < pages.size() ? i + 1 : i;
-                    }
-                    break;
-                }
-            }
-        }
+        int initialPage = openForecastPage ? forecastInitialPage(pages, deliveredLine) : 0;
         PacketDistributor.sendToPlayer(player, new OpenBookPayload(pages, initialPage));
         com.understory.measurement.MeasurementGameplayService.recordGuidebookOpened(player);
+    }
+
+    /**
+     * 交付の瞬間に開く頁の選定。deliveredLine（今回書き写した予告本文）があればその頁を直接開く——
+     * 書物内の頁順は章entryの格納順であって交付順ではないため「最終頁＝最新」は成り立たない
+     * （chapter02結末で古いchapter02予告が最終頁へ来たIssue #606実機検証）。
+     * 見つからない場合は題字の次の本文頁へ退く（題字だけの頁で開くと空に見える——chapter01結末の実機検証）。
+     */
+    public static int forecastInitialPage(List<String> pages, String deliveredLine) {
+        if (deliveredLine != null) {
+            int idx = pages.indexOf(deliveredLine);
+            if (idx >= 0) {
+                return idx;
+            }
+        }
+        for (int i = 0; i < pages.size(); i++) {
+            if (pages.get(i).startsWith("予告頁")) {
+                return i + 1 < pages.size() ? i + 1 : i;
+            }
+        }
+        return 0;
     }
 
     /** Patchouli API への参照を分離し、Patchouli 非導入環境でクラス解決されないようにする。 */

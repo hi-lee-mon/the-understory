@@ -463,6 +463,20 @@ public final class Vs26ChapterEndingVerification {
         }
         check.expect(writtenCount == 1,
                 "再評価しても交付はtargetにつき1度だけ count=" + writtenCount);
+        // 書物の頁順は章entryの格納順で交付順ではない——交付した本文を直接探して開く
+        // （Issue #606実機検証で古いchapter02予告が最終頁へ来て開かれた）。
+        String deliveredLine = PlayerChapterStates.get(multi).chapter("chapter02_unread_harbor")
+                .previewDeliveries().values().stream()
+                .filter(d -> d.written() && !d.line().isEmpty())
+                .map(d -> d.line())
+                .findFirst().orElse("");
+        check.expect(!deliveredLine.isEmpty(), "交付された予告の本文を読める");
+        java.util.List<String> shuffled = new java.util.ArrayList<>(java.util.List.of(
+                "村の節", "予告頁", "古い章の予告本文", deliveredLine));
+        check.expect(com.understory.village.VillageBookService.forecastInitialPage(shuffled, deliveredLine) == 3,
+                "交付した予告本文の頁を格納順に関係なく直接開く");
+        check.expect(com.understory.village.VillageBookService.forecastInitialPage(shuffled, null) == 2,
+                "本文不明なら題字の次の本文頁へ退く");
         multi.discard();
     }
 
