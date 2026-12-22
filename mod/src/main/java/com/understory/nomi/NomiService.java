@@ -34,27 +34,21 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** VS-19：ノミの出会い・随伴・嗅ぎ分け・迷子リカバリのサーバー権威サービス。 */
 public final class NomiService {
-    private static final ResourceLocation DRIFT_BEACH = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "drift_beach");
-    private static final ResourceLocation MOON_FOREST = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "moon_forest");
-    private static final ResourceLocation UNREAD_HARBOR = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "unread_harbor");
-    private static final ResourceLocation MOONLIT_ISLET = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "moonlit_islet");
-    private static final int STATIONARY_LOST_TICKS = 90 * 20;
+    static final ResourceLocation DRIFT_BEACH = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "drift_beach");
+    static final ResourceLocation MOON_FOREST = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "moon_forest");
+    static final ResourceLocation UNREAD_HARBOR = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "unread_harbor");
+    static final ResourceLocation MOONLIT_ISLET = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "moonlit_islet");
+    static final int STATIONARY_LOST_TICKS = 90 * 20;
     // docs/63 S-5：迷子最終段の発火閾値——standard 270秒・enhanced 180秒（63-U2-Q1承認）。
     // SERVER configで運営が早発化できる。固定値でなくaccessor経由にし、計測ログには実効値を残す。
-    private static int explicitLostTicks() {
-        return com.understory.config.UnderstoryConfig.lostFinalStageThresholdSeconds() * 20;
-    }
-    private static final int STAGE_INTERVAL_TICKS = 90 * 20;
-    private static final int COMBAT_TIMER_GRACE_TICKS = 5 * 20;
-    private static final int MINING_TIMER_GRACE_TICKS = 3 * 20;
-    private static final String TRIGGER_DWELL_90S = "dwell_90s";
-    private static final String TRIGGER_LOOP_SILT = "loop_silt";
-    private static final Map<UUID, Long> COMBAT_TIMER_UNTIL = new ConcurrentHashMap<>();
-    private static final Map<UUID, Long> MINING_TIMER_UNTIL = new ConcurrentHashMap<>();
-    private static final Set<UUID> READING_OBSERVED = ConcurrentHashMap.newKeySet();
-    // 救出後会話の逐次発火だけに使う秒間隔の時計。永続化しない——段階はsaidキーが正本。
-    private static final Map<UUID, Long> RESCUE_LINE_TIMES = new ConcurrentHashMap<>();
-    private static final Map<UUID, Long> HARBOR_RESCUE_LINE_TIMES = new ConcurrentHashMap<>();
+    static final int STAGE_INTERVAL_TICKS = 90 * 20;
+    static final int COMBAT_TIMER_GRACE_TICKS = 5 * 20;
+    static final int MINING_TIMER_GRACE_TICKS = 3 * 20;
+    static final String TRIGGER_DWELL_90S = "dwell_90s";
+    static final String TRIGGER_LOOP_SILT = "loop_silt";
+    static final Map<UUID, Long> COMBAT_TIMER_UNTIL = new ConcurrentHashMap<>();
+    static final Map<UUID, Long> MINING_TIMER_UNTIL = new ConcurrentHashMap<>();
+    static final Set<UUID> READING_OBSERVED = ConcurrentHashMap.newKeySet();
 
     private NomiService() {
     }
@@ -92,7 +86,7 @@ public final class NomiService {
                     && player.distanceToSqr(Vec3.atCenterOf(seatRock)) <= 48.0 * 48.0
                     && level.isLoaded(seatRock)) {
                 // 座り岩が読み込まれてからだけ待たせる。未ロードの旧実体を見落として重ね湧きさせない。
-                NomiEntity nomi = ensureNomi(level, player, state, surfacePosition(level, seatRock).add(personalOffset(player.getUUID())), false);
+                NomiEntity nomi = NomiEntityLifecycle.ensureNomi(level, player, state, surfacePosition(level, seatRock).add(personalOffset(player.getUUID())), false);
                 ensured = nomi;
                 if (nomi != null && player.distanceToSqr(Vec3.atCenterOf(seatRock)) <= 100.0) {
                     state.setMet(true);
@@ -104,7 +98,7 @@ public final class NomiService {
                 }
             }
         } else {
-            ensured = ensureNomi(level, player, state, player.position().add(1.2, 0.0, 1.2), true);
+            ensured = NomiEntityLifecycle.ensureNomi(level, player, state, player.position().add(1.2, 0.0, 1.2), true);
         }
 
         if (state.met()) {
@@ -122,12 +116,12 @@ public final class NomiService {
             if (!justMet) {
                 // 救出後の会話は場所語りより先に評価する。逐次発火の途中では場所語りを止め、
                 // 会話の間を読めるようにする。完結後は場所語りの評価へ戻る。
-                if (!evaluateHarborKeeperRescueExchange(player, state, gameTime)
-                        && !evaluateElderRescueExchange(player, state, gameTime)) {
+                if (!NomiRescueService.evaluateHarborKeeperRescueExchange(player, state, gameTime)
+                        && !NomiRescueService.evaluateElderRescueExchange(player, state, gameTime)) {
                     emitPlaceAndProgressLines(player, state);
                 }
             }
-            evaluateLostState(player, state, gameTime);
+            NomiLostGuidance.evaluateLostState(player, state, gameTime);
         }
         player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), state.build());
         return ensured;
@@ -149,11 +143,11 @@ public final class NomiService {
         resetMotionWindow(player, state, gameTime);
     }
 
-    private static void resetMotionWindow(ServerPlayer player, PlayerNomiState.Editor state, long gameTime) {
+    static void resetMotionWindow(ServerPlayer player, PlayerNomiState.Editor state, long gameTime) {
         state.setAnchor(player.getX(), player.getZ());
         state.setStillSince(gameTime);
-        state.setLastCell(zoneKey(player));
-        state.setVisitedCells(List.of(zoneKey(player)));
+        state.setLastCell(NomiLostGuidance.zoneKey(player));
+        state.setVisitedCells(List.of(NomiLostGuidance.zoneKey(player)));
         state.setTrailStarted(gameTime);
     }
 
@@ -242,51 +236,6 @@ public final class NomiService {
      * TX-02-SER01＋TX-02-NOMI01：救出された灯台守へ近づいたときの会話。
      * 船尾で会えなかった場合も村で同じ段階を踏めるよう、位置ではなく灯台守の身体への接近を条件にする。
      */
-    private static boolean evaluateHarborKeeperRescueExchange(ServerPlayer player, PlayerNomiState.Editor state, long gameTime) {
-        if (state.said("c2_nomi01_rescue")) {
-            return false;
-        }
-        if (com.understory.encounter.UnreadShipEncounterService.data(player.getServer()).state()
-                != com.understory.encounter.UnreadShipEncounterData.EncounterState.COMPLETED) {
-            return false;
-        }
-        if (com.understory.village.LighthouseKeeperService.findKeeperNear(player, 10.0).isEmpty()) {
-            return false;
-        }
-        Long lastAt = HARBOR_RESCUE_LINE_TIMES.get(player.getUUID());
-        if (!state.said("c2_ser01_keeper")) {
-            say(player, state, "c2_ser01_keeper", "灯台守「届けるのが役目です。……届けていた、はずです」");
-            HARBOR_RESCUE_LINE_TIMES.put(player.getUUID(), gameTime);
-            return true;
-        }
-        if (!state.said("c2_ser01_nomi")) {
-            if (lastAt == null) {
-                HARBOR_RESCUE_LINE_TIMES.put(player.getUUID(), gameTime);
-                return true;
-            }
-            if (gameTime - lastAt >= 60) {
-                say(player, state, "c2_ser01_nomi", "ノミ「届いたよ。ちゃんと」");
-                HARBOR_RESCUE_LINE_TIMES.put(player.getUUID(), gameTime);
-            }
-            return true;
-        }
-        if (lastAt == null) {
-            HARBOR_RESCUE_LINE_TIMES.put(player.getUUID(), gameTime);
-            return true;
-        }
-        if (gameTime - lastAt >= 80) {
-            say(player, state, "c2_nomi01_rescue", "ノミ「……届けるだけの人、だったんだね。あんたが読んだから、届いた」");
-            // 開放セレモニーは別serviceで評価される。開放後に3段目を読んだ時だけ、
-            // chapter側が1回だけ評価を送れるsettle印を残す。結末前に船尾で読み終えた人へ
-            // 残すと、村へ着いた初回評価が意味なく1回遅れる。
-            if (com.understory.village.LighthouseKeeperService.officeOpened(player.server)
-                    && !com.understory.village.LighthouseKeeperService.openingCeremonyDone(player.server)) {
-                state.setSaid("c2_rescue_exchange_settle", true);
-            }
-            HARBOR_RESCUE_LINE_TIMES.remove(player.getUUID());
-        }
-        return true;
-    }
 
     /**
      * TX-01-SER01＋TX-01-NOMI01（BD-01-052）：救出後に翁へ近づいたときの会話。
@@ -294,55 +243,8 @@ public final class NomiService {
      * 経過時間はメモリだけに持つ——中断時はsaidキーから段階が復元でき、再接近で続きが出る。
      * 戻り値は「会話の発火または待機中」で、trueの間は場所語りを止める。
      */
-    private static boolean evaluateElderRescueExchange(ServerPlayer player, PlayerNomiState.Editor state, long gameTime) {
-        if (state.said("nomi01_rescue")) {
-            return false;
-        }
-        if (com.understory.encounter.MoonWolfService.data(player.getServer()).state()
-                != com.understory.encounter.MoonWolfData.CombatState.COMPLETED) {
-            return false;
-        }
-        if (findElderNear(player) == null) {
-            return false;
-        }
-        Long lastAt = RESCUE_LINE_TIMES.get(player.getUUID());
-        if (!state.said("ser01_elder")) {
-            say(player, state, "ser01_elder", "月見翁「……ああ。摘みに来る人じゃなかった。だが、来てくれた。」");
-            RESCUE_LINE_TIMES.put(player.getUUID(), gameTime);
-            return true;
-        }
-        if (!state.said("ser01_nomi")) {
-            if (lastAt == null) {
-                RESCUE_LINE_TIMES.put(player.getUUID(), gameTime);
-                return true;
-            }
-            if (gameTime - lastAt >= 60) {
-                say(player, state, "ser01_nomi", "ノミ「待っていたのは、あんた一人じゃないよ。みんなだよ」");
-                RESCUE_LINE_TIMES.put(player.getUUID(), gameTime);
-            }
-            return true;
-        }
-        if (lastAt == null) {
-            RESCUE_LINE_TIMES.put(player.getUUID(), gameTime);
-            return true;
-        }
-        if (gameTime - lastAt >= 80) {
-            say(player, state, "nomi01_rescue", "ノミ「摘みに来る人、じゃなかったね。……でも、会えてよかったと思うよ」");
-            RESCUE_LINE_TIMES.remove(player.getUUID());
-        }
-        return true;
-    }
 
     /** プレイヤーの近傍（8m）にいる月見翁を返す。林の丘の縁でも村の農園でも、同じ翁へ効く。 */
-    private static net.minecraft.world.entity.npc.Villager findElderNear(ServerPlayer player) {
-        for (net.minecraft.world.entity.npc.Villager villager : player.serverLevel().getEntitiesOfClass(
-                net.minecraft.world.entity.npc.Villager.class, player.getBoundingBox().inflate(8.0))) {
-            if ("moon_viewing_elder".equals(com.understory.village.VillageNpcService.roleOf(villager))) {
-                return villager;
-            }
-        }
-        return null;
-    }
 
     private static boolean nearAnchor(ServerPlayer player, String anchorName, double radius) {
         BlockPos anchor = anchor(anchorName);
@@ -386,264 +288,22 @@ public final class NomiService {
         return packed != null && player.distanceToSqr(Vec3.atCenterOf(BlockPos.of(packed))) <= radius * radius;
     }
 
-    private static double horizontalDistanceSqr(ServerPlayer player, double x, double z) {
+    static double horizontalDistanceSqr(ServerPlayer player, double x, double z) {
         double dx = player.getX() - x;
         double dz = player.getZ() - z;
         return dx * dx + dz * dz;
     }
 
-    private static void evaluateLostState(ServerPlayer player, PlayerNomiState.Editor state, long gameTime) {
-        long previousTimerGameTime = state.motion().timerGameTime();
-        if (previousTimerGameTime <= 0L || previousTimerGameTime > gameTime) {
-            previousTimerGameTime = gameTime;
-        }
-        long elapsedTicks = Math.max(0L, gameTime - previousTimerGameTime);
-        boolean timerPaused = isLostTimerPaused(player, gameTime);
-        boolean insidePrimaryCorridor = com.understory.navigation.NavigationRouteContent.insidePrimaryCorridor(
-                player.getServer(), player.level().dimension(), player.blockPosition());
-        if (elapsedTicks > 0L) {
-            if (timerPaused || insidePrimaryCorridor) {
-                state.setStillSince(state.motion().stillSince() + elapsedTicks);
-            }
-        }
-        state.setTimerGameTime(gameTime);
 
-        boolean movedAway = horizontalDistanceSqr(player, state.motion().anchorX(), state.motion().anchorZ()) > 16.0;
-        if (movedAway) {
-            READING_OBSERVED.remove(player.getUUID());
-            state.setAnchor(player.getX(), player.getZ());
-            state.setStillSince(gameTime);
-        }
 
-        boolean undigestedStagnation = hasUndigestedStagnation(player);
-        updateLoopTrail(player, state, gameTime, undigestedStagnation);
-        boolean stationaryLost = !timerPaused && !insidePrimaryCorridor
-                && gameTime - state.motion().stillSince() >= STATIONARY_LOST_TICKS;
-        boolean circlingLost = undigestedStagnation && state.motion().loopReentries() >= 1;
-        if ((stationaryLost || circlingLost) && state.motion().lostSince() == 0L) {
-            String zone = zoneKey(player);
-            state.setLostSince(gameTime);
-            state.setRecoveryStage(0);
-            state.setLostPosition(player.getX(), player.getZ());
-            state.setLostZone(zone);
-            state.setLostTrigger(circlingLost ? TRIGGER_LOOP_SILT : TRIGGER_DWELL_90S);
-            if (trackableLoopZone(zone)) {
-                // country:unzonedは場所系列の区画IDではないため、二度目判定の同一zoneへ数えない。
-                state.incrementLostZoneCount(zone);
-            }
-            MeasurementGameplayService.recordNavigationLostStart(
-                    player, zone, state.motion().lostTrigger(), state.lostZoneCount(zone));
-        }
-        if (state.motion().lostSince() == 0L) {
-            return;
-        }
-        if (recoveredToMainline(player, state, insidePrimaryCorridor)) {
-            resetLostState(player, state, gameTime);
-            return;
-        }
 
-        long lostTicks = gameTime - state.motion().lostSince();
-        boolean moonlit = isMoonlitTravelArea(player);
-        // navigation.lost_assist_level=enhanced 自体は未実装のため、180秒早発化を偽装せずstandardの270秒だけを使う。
-        boolean elapsedThreshold = lostTicks >= explicitLostTicks();
-        int zoneFireCount = state.lostZoneCount(state.motion().lostZone());
-        boolean sameZoneSecond = zoneFireCount >= 2;
-        boolean finalStage = elapsedThreshold || sameZoneSecond;
-        if (finalStage && state.motion().recoveryStage() < 4) {
-            state.setRecoveryStage(4);
-            say(player, state, "recover_explicit", explicitDirectionLine(player));
-            showDirectionCue(player, recoveryTarget(player), 12.0);
-            MeasurementGameplayService.recordNavigationLostFinalStage(
-                    player, state.motion().lostZone(), state.motion().lostTrigger(), lostTicks, zoneFireCount,
-                    elapsedThreshold, sameZoneSecond, explicitLostTicks());
-            return;
-        }
-        if (state.motion().recoveryStage() >= 4) {
-            return;
-        }
-        if (state.motion().recoveryStage() < 1) {
-            state.setRecoveryStage(1);
-            say(player, state, "recover_environment", moonlit
-                    ? "浅瀬の漂着物と月が、林へ戻る方角をもう一度示す"
-                    : "月の筋と岬の灯りが、来た方角をもう一度示す");
-            if (moonlit) {
-                showMoonlitEnvironmentCue(player, recoveryTarget(player), false);
-            } else {
-                showDirectionCue(player, recoveryTarget(player), 3.0);
-            }
-        }
-        if (lostTicks >= STAGE_INTERVAL_TICKS && state.motion().recoveryStage() < 2) {
-            state.setRecoveryStage(2);
-            say(player, state, "recover_compass", moonlit
-                    ? "浅瀬の標が、林側の灯りへ続く"
-                    : "没腐コンパスが淀みの方角だけを指した");
-            if (moonlit) {
-                showMoonlitEnvironmentCue(player, recoveryTarget(player), true);
-            } else {
-                showDirectionCue(player, recoveryTarget(player), 7.0);
-            }
-        }
-        if (lostTicks >= STAGE_INTERVAL_TICKS * 2L && state.motion().recoveryStage() < 3) {
-            state.setRecoveryStage(3);
-            say(player, state, "recover_nomi", moonlit
-                    ? "ノミ「迷ったな。浅瀬はこっちだ。灯りまで泳げ」"
-                    : "ノミ「迷ったな。淀みはこっちだ」");
-            showDirectionCue(player, recoveryTarget(player), 9.0);
-        }
-    }
 
-    private static boolean recoveredToMainline(ServerPlayer player, PlayerNomiState.Editor state, boolean insidePrimaryCorridor) {
-        String trigger = state.motion().lostTrigger();
-        if (TRIGGER_DWELL_90S.equals(trigger)) {
-            return insidePrimaryCorridor;
-        }
-        if (TRIGGER_LOOP_SILT.equals(trigger)) {
-            // 周回迷子は一次導線上で起きうるため、入線だけでは回復と言えない。
-            // ただし圏外へ遠ざかるだけでは主線復帰ではない。圏外発火なら入線、圏内発火なら
-            // 入線かつ局所円環を抜けたことを主線復帰の実装proxyとして使う。
-            if (!insidePrimaryCorridor) {
-                return false;
-            }
-            boolean startInside = com.understory.navigation.NavigationRouteContent.insidePrimaryCorridor(
-                    player.getServer(), player.level().dimension(),
-                    BlockPos.containing(state.motion().lostX(), player.getY(), state.motion().lostZ()));
-            if (!startInside) {
-                return true;
-            }
-            return horizontalDistanceSqr(player, state.motion().lostX(), state.motion().lostZ()) > 24.0 * 24.0;
-        }
-        // schema v1には発火種別がない。推測でdwellへ決めず、主線入線か旧来の局所離脱のどちらでも回復しうる互換挙動へ残す。
-        return insidePrimaryCorridor
-                || horizontalDistanceSqr(player, state.motion().lostX(), state.motion().lostZ()) > 24.0 * 24.0;
-    }
 
-    private static void resetLostState(ServerPlayer player, PlayerNomiState.Editor state, long gameTime) {
-        String lostZone = state.motion().lostZone();
-        String lostTrigger = state.motion().lostTrigger();
-        long durationTicks = state.motion().lostSince() == 0L ? 0L : Math.max(0L, gameTime - state.motion().lostSince());
-        int zoneFireCount = state.lostZoneCount(lostZone);
-        String via = switch (state.motion().recoveryStage()) {
-            case 1 -> "env_represent";
-            case 2 -> "device_compass";
-            case 3 -> "nomi_voice";
-            case 4 -> "final_stage";
-            default -> "";
-        };
-        if (!via.isEmpty()) {
-            state.setLastRecoveryVia(via);
-            MeasurementGameplayService.recordNavigationLostRecover(
-                    player, lostZone, lostTrigger, via, durationTicks, zoneFireCount);
-        }
-        state.setLostSince(0L);
-        state.setRecoveryStage(0);
-        state.setLostZone("");
-        state.setLostTrigger("");
-        state.setLoopReentries(0);
-        resetMotionWindow(player, state, gameTime);
-    }
 
-    private static void updateLoopTrail(ServerPlayer player, PlayerNomiState.Editor state, long gameTime,
-            boolean undigestedStagnation) {
-        String zone = zoneKey(player);
-        if (isLegacyGridKey(state.motion().lastCell())
-                || state.motion().visitedCells().stream().anyMatch(NomiService::isLegacyGridKey)) {
-            // schema v1の16block履歴はzone周回へ換算しない。raw値は保存互換として読むが、
-            // 初回評価で時計だけを張り替え、旧周回数で即時迷子へしない。
-            state.setLastCell("");
-            state.setVisitedCells(List.of());
-            state.setLoopReentries(0);
-            state.setTrailStarted(gameTime);
-        }
-        if (!undigestedStagnation) {
-            // 周回履歴は「未消化の淀みが残る間」の行動としてだけ意味を持つ。
-            // 消化後の移動を残すと、後の章で新しい淀みが出た瞬間に古い移動が発火へ化ける。
-            state.setLastCell(zone);
-            state.setVisitedCells(trackableLoopZone(zone) ? List.of(zone) : List.of());
-            state.setLoopReentries(0);
-            state.setTrailStarted(gameTime);
-            return;
-        }
-        if (!trackableLoopZone(zone)) {
-            // 未 zone 化の海上は履歴へ数えないが、境を挟んだ再入まで消さない。
-            // ここで履歴を空にすると、区画境界をまたぐだけで周回検知を免れてしまう。
-            state.setLastCell(zone);
-            return;
-        }
-        // 周回は速さではなく場所系列の出戻りで見る。大きな環礁を90秒で回れなくても、
-        // 直近24区画の中で同じzoneへ戻れば円環として数える。
-        if (zone.equals(state.motion().lastCell())) {
-            return;
-        }
-        List<String> visited = new ArrayList<>(state.motion().visitedCells());
-        if (visited.contains(zone)) {
-            state.incrementLoopReentries();
-        } else {
-            visited.add(zone);
-            while (visited.size() > 24) {
-                visited.remove(0);
-            }
-            state.setVisitedCells(visited);
-        }
-        state.setLastCell(zone);
-    }
 
-    private static String zoneKey(ServerPlayer player) {
-        return com.understory.world.ZoneResolver.resolve(player);
-    }
 
-    private static boolean trackableLoopZone(String zone) {
-        return zone != null && !zone.isEmpty() && !"country:unzoned".equals(zone);
-    }
 
-    private static boolean isLegacyGridKey(String value) {
-        if (value == null) {
-            return false;
-        }
-        int separator = value.indexOf(':');
-        if (separator <= 0 || separator == value.length() - 1 || value.indexOf(':', separator + 1) >= 0) {
-            return false;
-        }
-        try {
-            Integer.parseInt(value.substring(0, separator));
-            Integer.parseInt(value.substring(separator + 1));
-            return true;
-        } catch (NumberFormatException e) {
-            return false;
-        }
-    }
-
-    private static boolean hasUndigestedStagnation(ServerPlayer player) {
-        for (com.understory.navigation.NavigationRouteContent.NavigationRoute route
-                : com.understory.navigation.NavigationRouteContent.routes().values()) {
-            for (com.understory.navigation.NavigationRouteContent.SiltEncounter encounter : route.siltEncounters()) {
-                // 「淀み地点が残る」は共有世界の状態で見る。個人の未完頁は記録には残っても、
-                // 誰かが世界の小遭遇を終わらせた後まで周回迷子の条件にはしない。
-                com.understory.encounter.SmallEncounterData data = player.getServer().overworld().getDataStorage()
-                        .get(com.understory.encounter.SmallEncounterData.factory(), encounter.dataName());
-                // SavedData未生成は「未消化」ではなく未到達/未活性として扱う。将来の章の淀みを
-                // route表へ足しただけで、序盤から全世界的に周回判定が有効化されないようにする。
-                if (data == null) {
-                    continue;
-                }
-                boolean digested = data.phase() == com.understory.encounter.EncounterStateMachine.Phase.COMPLETED
-                        && !data.unfinished();
-                if (!digested) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private static boolean isLostTimerPaused(ServerPlayer player, long gameTime) {
-        if (player.swinging || READING_OBSERVED.contains(player.getUUID()) || isAimingWeapon(player)) {
-            return true;
-        }
-        return activeUntil(COMBAT_TIMER_UNTIL, player.getUUID(), gameTime)
-                || activeUntil(MINING_TIMER_UNTIL, player.getUUID(), gameTime);
-    }
-
-    private static boolean isAimingWeapon(ServerPlayer player) {
+    static boolean isAimingWeapon(ServerPlayer player) {
         if (!player.isUsingItem()) {
             return false;
         }
@@ -652,7 +312,7 @@ public final class NomiService {
                 || player.getUseItem().getItem() instanceof TridentItem;
     }
 
-    private static boolean activeUntil(Map<UUID, Long> timers, UUID playerId, long gameTime) {
+    static boolean activeUntil(Map<UUID, Long> timers, UUID playerId, long gameTime) {
         Long until = timers.get(playerId);
         if (until == null) {
             return false;
@@ -706,7 +366,7 @@ public final class NomiService {
         COMBAT_TIMER_UNTIL.remove(id);
         MINING_TIMER_UNTIL.remove(id);
         READING_OBSERVED.remove(id);
-        RESCUE_LINE_TIMES.remove(id);
+        NomiRescueService.RESCUE_LINE_TIMES.remove(id);
     }
 
     public static void onAttackEntity(net.neoforged.neoforge.event.entity.player.AttackEntityEvent event) {
@@ -800,152 +460,16 @@ public final class NomiService {
     }
 
     /** VS-21：未完の小遭遇でも同じ没腐コンパス演出を再利用する。 */
-    public static void showStagnationCue(ServerPlayer player, double length) {
-        showDirectionCue(player, anchor("stagnant_hollow"), length);
-    }
 
     /** S2-04：月下の小島と浅瀬では、装置ではなく林側の着岸点を復帰目標にする。 */
-    public static BlockPos recoveryTarget(ServerPlayer player) {
-        if (!isMoonlitTravelArea(player)) {
-            return anchor("stagnant_hollow");
-        }
-        var forest = UnderstoryContentManager.reefLayout(MOON_FOREST);
-        if (forest == null || forest.anchor("west_shallows_edge") == null) {
-            return anchor("stagnant_hollow");
-        }
-        var pos = forest.anchor("west_shallows_edge").position();
-        return new BlockPos(pos.x(), pos.y(), pos.z());
-    }
 
-    public static boolean isMoonlitTravelArea(ServerPlayer player) {
-        var islet = UnderstoryContentManager.reefLayout(MOONLIT_ISLET);
-        if (islet == null) {
-            return false;
-        }
-        var center = islet.center();
-        double rx = Math.max(1, islet.terrain().radiusX() + 8);
-        double rz = Math.max(1, islet.terrain().radiusZ() + 8);
-        double dx = (player.getX() - center.x()) / rx;
-        double dz = (player.getZ() - center.z()) / rz;
-        boolean onOrNearIslet = dx * dx + dz * dz <= 1.2D;
-        boolean inSwimShallows = player.getX() >= 282.0D && player.getX() <= 324.0D
-                && player.getZ() >= 66.0D && player.getZ() <= 122.0D;
-        return onOrNearIslet || inSwimShallows;
-    }
 
     /** 小島側の環境再提示。プレイヤーから魔法の線を引かず、浅瀬の標と林側の灯りそのものを瞬かせる。 */
-    private static void showMoonlitEnvironmentCue(ServerPlayer player, BlockPos target, boolean stronger) {
-        ResourceLocation markerId = ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, "chapter01/moonlit_islet/shallows_marker");
-        var markerPlacement = UnderstoryContentManager.placements().get(markerId);
-        if (markerPlacement != null) {
-            com.understory.salvage.ContentPlacementService.resolvePosition(markerPlacement)
-                    .ifPresent(pos -> sendLandmarkParticles(player,
-                            new BlockPos(pos.x(), pos.y(), pos.z()), stronger ? 5 : 3));
-        }
-        if (target != null) {
-            sendLandmarkParticles(player, target, stronger ? 5 : 3);
-        }
-    }
 
-    private static void sendLandmarkParticles(ServerPlayer player, BlockPos pos, int count) {
-        for (int i = 0; i < count; i++) {
-            player.serverLevel().sendParticles(player, ParticleTypes.END_ROD, true,
-                    pos.getX() + 0.5D, pos.getY() + 0.7D + i * 0.65D, pos.getZ() + 0.5D,
-                    1, 0.06D, 0.06D, 0.06D, 0.0D);
-        }
-    }
 
-    private static void showDirectionCue(ServerPlayer player, BlockPos target, double length) {
-        if (target == null) {
-            return;
-        }
-        Vec3 start = player.position().add(0.0, 1.0, 0.0);
-        Vec3 direction = Vec3.atCenterOf(target).subtract(player.position());
-        direction = new Vec3(direction.x, 0.0, direction.z);
-        if (direction.lengthSqr() < 1.0E-4) {
-            return;
-        }
-        direction = direction.normalize();
-        for (int i = 1; i <= 6; i++) {
-            Vec3 point = start.add(direction.scale(length * i / 6.0));
-            player.serverLevel().sendParticles(player, ParticleTypes.END_ROD, false, point.x, point.y, point.z, 2, 0.05, 0.05, 0.05, 0.0);
-        }
-    }
 
-    private static String explicitDirectionLine(ServerPlayer player) {
-        BlockPos stagnation = recoveryTarget(player);
-        if (stagnation == null) {
-            return "ノミ「淀みへ向かえ。まっすぐだ」";
-        }
-        double dx = stagnation.getX() - player.getX();
-        double dz = stagnation.getZ() - player.getZ();
-        String eastWest = dx >= 0 ? "東" : "西";
-        String northSouth = dz >= 0 ? "南" : "北";
-        String dominant = Math.abs(dx) >= Math.abs(dz) ? eastWest : northSouth;
-        return isMoonlitTravelArea(player)
-                ? "ノミ「林は" + dominant + "だ。浅瀬を辿って戻れ」"
-                : "ノミ「淀みは" + dominant + "だ。灯りを背にして進め」";
-    }
 
-    private static NomiEntity ensureNomi(ServerLevel level, ServerPlayer player, PlayerNomiState.Editor state, Vec3 spawnPosition, boolean pullToPlayer) {
-        NomiEntity nomi = findNomi(level, player, state);
-        if (nomi == null) {
-            nomi = new NomiEntity(com.understory.foreign.UnderstoryEntities.NOMI.get(), level);
-            nomi.moveTo(spawnPosition.x, spawnPosition.y, spawnPosition.z, player.getYRot(), 0.0F);
-            // 演出NPCとして初期所有するだけなので、バニラの調教実績を誤発火させない。
-            nomi.setTame(true, false);
-            nomi.setOwnerUUID(player.getUUID());
-            nomi.setOrderedToSit(false);
-            nomi.setPersistenceRequired();
-            if (!level.addFreshEntity(nomi)) {
-                return null;
-            }
-            state.setEntityUuid(nomi.getUUID().toString());
-        }
-        if (nomi.getOwnerUUID() == null || !nomi.getOwnerUUID().equals(player.getUUID())) {
-            nomi.discard();
-            state.setEntityUuid("");
-            return null;
-        }
-        nomi.setNoAi(!state.met());
-        // 命名は個人層を正本にする。旧実体が残っていても、再構成した新しいノミへ同じ名を戻す。
-        String storedName = state.customName();
-        if (!storedName.isEmpty()) {
-            nomi.setCustomName(Component.literal(storedName));
-        } else if (nomi.getCustomName() != null) {
-            state.setCustomName(nomi.getCustomName().getString());
-        }
-        if (pullToPlayer && nomi.distanceToSqr(player) > 32.0 * 32.0) {
-            nomi.teleportTo(player.getX() + 1.0, player.getY(), player.getZ() + 1.0);
-        }
-        return nomi;
-    }
 
-    private static NomiEntity findNomi(ServerLevel level, ServerPlayer player, PlayerNomiState.Editor state) {
-        if (!state.entityUuid().isEmpty()) {
-            try {
-                Entity entity = level.getEntity(UUID.fromString(state.entityUuid()));
-                if (entity instanceof NomiEntity nomi && !nomi.isRemoved() && player.getUUID().equals(nomi.getOwnerUUID())) {
-                    return nomi;
-                }
-            } catch (IllegalArgumentException ignored) {
-                state.setEntityUuid("");
-            }
-        }
-        List<NomiEntity> nearby = level.getEntitiesOfClass(
-                NomiEntity.class,
-                AABB.ofSize(player.position(), 96.0, 32.0, 96.0),
-                nomi -> !nomi.isRemoved() && player.getUUID().equals(nomi.getOwnerUUID()));
-        if (!nearby.isEmpty()) {
-            NomiEntity first = nearby.get(0);
-            state.setEntityUuid(first.getUUID().toString());
-            for (int i = 1; i < nearby.size(); i++) {
-                nearby.get(i).discard();
-            }
-            return first;
-        }
-        return null;
-    }
 
     /** 拾得確定後の記録開始と由来の嗅ぎ分け。冊子の器自体は VS-22 へ残す。 */
     public static void onSalvagePicked(ServerPlayer player, ItemStack stack, OriginData origin) {
@@ -1028,7 +552,7 @@ public final class NomiService {
         state.recordSalvage(itemId, stack.getCount(), gameTime, originKind);
     }
 
-    private static void say(ServerPlayer player, PlayerNomiState.Editor state, String key, String line) {
+    static void say(ServerPlayer player, PlayerNomiState.Editor state, String key, String line) {
         player.sendSystemMessage(Component.literal(line));
         state.setLastMessage(key, line);
         state.setSaid(key, true);
@@ -1059,8 +583,21 @@ public final class NomiService {
     /** 検証用に現在のノミを返す。実装の一般経路は ensureNomi 側で再構成する。 */
     public static NomiEntity currentNomi(ServerPlayer player) {
         PlayerNomiState.Editor state = editState(player);
-        NomiEntity nomi = findNomi(player.serverLevel(), player, state);
+        NomiEntity nomi = NomiEntityLifecycle.findNomi(player.serverLevel(), player, state);
         player.setData(UnderstoryAttachments.PLAYER_NOMI.get(), state.build());
         return nomi;
+    }
+
+    // ===== 公開APIのfacade——責務分割後も呼び出し側はこのクラスへ向けたままにする =====
+    public static void showStagnationCue(ServerPlayer player, double length) {
+        NomiLostGuidance.showStagnationCue(player, length);
+    }
+
+    public static BlockPos recoveryTarget(ServerPlayer player) {
+        return NomiLostGuidance.recoveryTarget(player);
+    }
+
+    public static boolean isMoonlitTravelArea(ServerPlayer player) {
+        return NomiLostGuidance.isMoonlitTravelArea(player);
     }
 }
