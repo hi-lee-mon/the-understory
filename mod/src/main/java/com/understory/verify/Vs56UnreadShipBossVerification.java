@@ -944,16 +944,22 @@ public final class Vs56UnreadShipBossVerification {
         private void verifyRestartF11Persistence() {
             UnreadShipEncounterData data = UnreadShipEncounterService.data(server);
             int senderlessCount = countEntities(SenderlessLetterEntity.class);
-            check.expect(data.state() == UnreadShipEncounterData.EncounterState.DELIVERABLE
-                            && data.participants().contains(PLAYER)
-                            && data.p1Progress() == data.p1RequirementCache()
-                            && data.p2Progress() == data.p2RequirementCache()
-                            && data.p3LetterState() == UnreadShipEncounterData.P3LetterState.CARRIED
-                            && data.f11Carrier().filter(PLAYER::equals).isPresent()
-                            && data.f11EntityUuid().isEmpty()
-                            && senderlessCount == 0
-                            && cargoBlockadeCount() == 0,
-                    "crash相当の再起動直後はF11 carrier状態を保持しworld entityや貨物封鎖を二重化しない senderless="
+            // flake診断用に条件を分割——並行負荷下で稀にfailする再現不能flakeの原因条件を特定するため（改善メモ2026-12-22）
+            check.expect(data.state() == UnreadShipEncounterData.EncounterState.DELIVERABLE,
+                    "crash相当の再起動直後はencounter stateがDELIVERABLEを保持する state=" + data.state());
+            check.expect(data.participants().contains(PLAYER),
+                    "crash相当の再起動直後はparticipantsを保持する");
+            check.expect(data.p1Progress() == data.p1RequirementCache()
+                            && data.p2Progress() == data.p2RequirementCache(),
+                    "crash相当の再起動直後は進行度を保持する p1=" + data.p1Progress() + "/" + data.p1RequirementCache()
+                            + " p2=" + data.p2Progress() + "/" + data.p2RequirementCache());
+            check.expect(data.p3LetterState() == UnreadShipEncounterData.P3LetterState.CARRIED,
+                    "crash相当の再起動直後はF11 carrier状態を保持する p3=" + data.p3LetterState());
+            check.expect(data.f11Carrier().filter(PLAYER::equals).isPresent()
+                            && data.f11EntityUuid().isEmpty(),
+                    "crash相当の再起動直後はcarrier記録がplayerでworld entity参照を持たない carrier=" + data.f11Carrier());
+            check.expect(senderlessCount == 0 && cargoBlockadeCount() == 0,
+                    "crash相当の再起動直後はworld entityや貨物封鎖を二重化しない senderless="
                             + senderlessCount + " cargo=" + cargoBlockadeCount());
             advance(2);
             check.expect(data.p3LetterState() == UnreadShipEncounterData.P3LetterState.CARRIED
