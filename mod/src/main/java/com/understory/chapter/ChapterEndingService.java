@@ -116,17 +116,33 @@ public final class ChapterEndingService {
         }
         if (!postClearDialoguePending) {
             long now = player.server.overworld().getGameTime();
+            // epilogue visual（色の回帰）はeffect確定と同じpassでclientへ発火されvisualTicks分続く。
+            // その最中に予告頁を開くと演出が書物UIへ隠れるため、再生完了＋余韻まで待ってから交付する
+            // （chapter01結末の実機検証で「色が戻る場面がほぼ見えない」ことを確認）。
+            // 複数章が完了している局面では、過去の章のblackoutはとっくに終わっているため
+            // 章ごとのゲートは新しい章の暗転を守れない——chapter02完了の暗転中にchapter01側の
+            // 古い窓で即交付され、epilogueが予告頁へ隠れた（Issue #606実機検証）。
+            // 交付は全適用章の窓の最大を使い、いずれかのepilogueが開いている間は待つ。
+            long maxEarliestDelivery = 0L;
             for (GameplayAdapters.ChapterContext context : applied) {
                 ChapterProgressData.ChapterRecord chapterRecord = progress.chapter(context.chapter().canonicalId());
-                // epilogue visual（色の回帰）はeffect確定と同じpassでclientへ発火されvisualTicks分続く。
-                // その最中に予告頁を開くと演出が書物UIへ隠れるため、再生完了＋余韻まで待ってから交付する
-                // （chapter01結末の実機検証で「色が戻る場面がほぼ見えない」ことを確認）。
                 int visualTicks = context.chapter().ending().map(e -> e.blackout().durationTicks()).orElse(200);
                 long earliestDelivery = chapterRecord.blackoutEndsAt < 0L ? 0L
                         : chapterRecord.blackoutEndsAt + visualTicks + FORECAST_EPILOGUE_BUFFER_TICKS;
-                if (now >= earliestDelivery) {
-                    ensureForecastPage(player, context.chapter(), chapterRecord);
+                maxEarliestDelivery = Math.max(maxEarliestDelivery, earliestDelivery);
+            }
+            if (now >= maxEarliestDelivery && !applied.isEmpty()) {
+                // 交付記録は直近に完了した章（blackoutEndsAtが最大の章）へ載せる。
+                // 予告はどの章から見ても同じ「次への指し示し」であり、記録の載せ先は
+                // 台帳上の帰属でしかないが、直近の結末へ結びつけるのが自然な読みになる。
+                GameplayAdapters.ChapterContext latest = applied.get(0);
+                for (GameplayAdapters.ChapterContext context : applied) {
+                    if (progress.chapter(context.chapter().canonicalId()).blackoutEndsAt
+                            >= progress.chapter(latest.chapter().canonicalId()).blackoutEndsAt) {
+                        latest = context;
+                    }
                 }
+                ensureForecastPage(player, latest.chapter(), progress.chapter(latest.chapter().canonicalId()));
             }
         }
     }
@@ -442,7 +458,12 @@ public final class ChapterEndingService {
             return;
         }
         PlayerChapterStates states = PlayerChapterStates.get(player);
-        if (states.chapter(chapterId).previewWritten(target)) {
+        // 交付はtargetにつきプレイヤー全体で1度。章ごとの記録で判定すると、複数章の完了後に
+        // 同じtargetが各章へ重複記録され、書物へ同じ予告が何枚も並ぶ（Issue #606実機検証で
+        // chapter01/chapter02両方へのchapter03予告重複を確認）。いずれかの章が書いていれば交付済み。
+        boolean alreadyWritten = states.chapters().values().stream()
+                .anyMatch(c -> c.previewWritten(target));
+        if (alreadyWritten) {
             return;
         }
         ContentDefinitions.PreviewPageDefinition preview = previewFor(target);

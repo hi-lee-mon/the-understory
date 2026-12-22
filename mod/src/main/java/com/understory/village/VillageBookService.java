@@ -122,7 +122,14 @@ public final class VillageBookService {
                 if (pages.get(i).startsWith("予告頁")) {
                     // 題字だけの頁で開くと「空の頁が開いた」ように見える——交付の瞬間は
                     // すぐ次の本文頁を開く（chapter01結末の実機検証で確認）。
-                    initialPage = i + 1 < pages.size() ? i + 1 : i;
+                    // 複数章の予告が蓄積するとき、題字の次頁は最古の予告になる。
+                    // 予告節は書物の末尾の節なので、新しく交付された最新の予告＝最終頁を開く
+                    // （chapter02結末で古いchapter02予告が開かれた実機検証を受けて）。
+                    if (pages.size() - 1 > i) {
+                        initialPage = pages.size() - 1;
+                    } else {
+                        initialPage = i + 1 < pages.size() ? i + 1 : i;
+                    }
                     break;
                 }
             }
