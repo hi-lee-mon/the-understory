@@ -122,26 +122,31 @@ public final class ChapterEndingService {
             // 複数章が完了している局面では、過去の章のblackoutはとっくに終わっているため
             // 章ごとのゲートは新しい章の暗転を守れない——chapter02完了の暗転中にchapter01側の
             // 古い窓で即交付され、epilogueが予告頁へ隠れた（Issue #606実機検証）。
-            // 交付は全適用章の窓の最大を使い、いずれかのepilogueが開いている間は待つ。
+            // 交付は全章の窓の最大を使い、いずれかのepilogueが開いている間は待つ。
+            // 窓の計算は適用済み章へ限定できない——結末を綴んだ直後の章は暗転が終わるまで
+            // worldEffectsAppliedが立たずappliedへ入らない。その間に古い章の窓だけで判定すると
+            // 暗転の最中へ即交付される（Issue #606実機検証で、chapter02暗転中にchapter01経由の
+            // 即交付が起きたことを確認）。binding済みの章はblackoutEndsAtを持つので、
+            // activeChapters全体から窓を拾う。
             long maxEarliestDelivery = 0L;
-            for (GameplayAdapters.ChapterContext context : applied) {
+            GameplayAdapters.ChapterContext latest = null;
+            for (GameplayAdapters.ChapterContext context : GameplayAdapters.activeChapters(player.server)) {
                 ChapterProgressData.ChapterRecord chapterRecord = progress.chapter(context.chapter().canonicalId());
+                if (chapterRecord.blackoutEndsAt < 0L) {
+                    continue;
+                }
                 int visualTicks = context.chapter().ending().map(e -> e.blackout().durationTicks()).orElse(200);
-                long earliestDelivery = chapterRecord.blackoutEndsAt < 0L ? 0L
-                        : chapterRecord.blackoutEndsAt + visualTicks + FORECAST_EPILOGUE_BUFFER_TICKS;
+                long earliestDelivery = chapterRecord.blackoutEndsAt + visualTicks + FORECAST_EPILOGUE_BUFFER_TICKS;
                 maxEarliestDelivery = Math.max(maxEarliestDelivery, earliestDelivery);
+                if (latest == null
+                        || chapterRecord.blackoutEndsAt >= progress.chapter(latest.chapter().canonicalId()).blackoutEndsAt) {
+                    latest = context;
+                }
             }
-            if (now >= maxEarliestDelivery && !applied.isEmpty()) {
+            if (now >= maxEarliestDelivery && !applied.isEmpty() && latest != null) {
                 // 交付記録は直近に完了した章（blackoutEndsAtが最大の章）へ載せる。
                 // 予告はどの章から見ても同じ「次への指し示し」であり、記録の載せ先は
                 // 台帳上の帰属でしかないが、直近の結末へ結びつけるのが自然な読みになる。
-                GameplayAdapters.ChapterContext latest = applied.get(0);
-                for (GameplayAdapters.ChapterContext context : applied) {
-                    if (progress.chapter(context.chapter().canonicalId()).blackoutEndsAt
-                            >= progress.chapter(latest.chapter().canonicalId()).blackoutEndsAt) {
-                        latest = context;
-                    }
-                }
                 ensureForecastPage(player, latest.chapter(), progress.chapter(latest.chapter().canonicalId()));
             }
         }

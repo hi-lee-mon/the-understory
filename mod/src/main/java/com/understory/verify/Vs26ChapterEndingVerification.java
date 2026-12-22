@@ -427,9 +427,15 @@ public final class Vs26ChapterEndingVerification {
         // 章ごとのゲートだと新しい章の暗転中に即交付されてしまう型の回帰。
         // chapter01の完了は実際のbranch検証で起きている。chapter02の完了直後（epilogue窓の最中）を
         // 台帳へ再現し、交付が窓の終了まで遅延され・1度だけ・直近章へだけ記録されることを確かめる。
+        // verifyEffectLifecycleはworldEffectsAppliedを戻して効果の再適用を確かめるため、
+        // ここではchapter01を実運用どおり適用済みへ戻す。復元はsuite末尾のfinallyへ任せる。
+        progress.chapter(ChapterProgressData.CHAPTER01_CANONICAL).worldEffectsApplied = true;
         ChapterProgressData.ChapterRecord chapter02 = progress.chapter("chapter02_unread_harbor");
         chapter02.ending = "vs26_forge";
-        chapter02.worldEffectsApplied = true;
+        // 実際の暗転中はeffect未適用——worldEffectsAppliedが立つのは暗転終了後。
+        // ここをtrueへするとappliedへ入ってしまい、実機で起きた「暗転中はappliedへ入らない」
+        // 経路を検証できない（Issue #606実機検証の教訓）。
+        chapter02.worldEffectsApplied = false;
         long now = server.overworld().getGameTime();
         chapter02.blackoutEndsAt = now + 10_000L;
         ServerPlayer multi = VerificationPlayers.realPlayer(level, "vs26_multi_forecast");
