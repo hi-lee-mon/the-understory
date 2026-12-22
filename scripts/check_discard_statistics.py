@@ -92,7 +92,7 @@ def extract_string_collection(path: Path, constant_name: str) -> set[str]:
 
 def extract_heap_category_enum(path: Path) -> set[str]:
     text = path.read_text(encoding="utf-8")
-    match = re.search(r'private\s+enum\s+HeapCategory\s*\{(.*?)private\s+final\s+String\s+label', text, re.DOTALL)
+    match = re.search(r'(?:private\s+)?enum\s+HeapCategory\s*\{(.*?)(?:private\s+)?final\s+String\s+label', text, re.DOTALL)
     if match is None:
         return set()
     return set(re.findall(r'^\s*([A-Z][A-Z0-9_]*)\s*\(', match.group(1), re.MULTILINE))
