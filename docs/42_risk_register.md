@@ -1947,6 +1947,7 @@ P-RR-06（終了条件の設計）と §1.10 の運用面：
 | RV-2026-12-22-03 | 2026-12-22 | Issue #621 | OriginDeliveryServiceの責務分割——main534行のmemory制御はこれ以上の分割効果が小さいため残置 | 低 | 受入 | 受入——VS-18 pass=32・全件通常2392/再起動first=385 fail=0で挙動保存を確認・メソッド本体非改変 |
 | RV-2026-12-22-04 | 2026-12-22 | Issue #626 | MoonWolfServiceの責務分割——main289行のfacade/幾何utilはこれ以上の分割効果が小さいため残置 | 低 | 受入 | 受入——全件通常2392/再起動first=385 restart=345 fail=0で挙動保存を確認・メソッド本体非改変 |
 | RV-2026-12-22-05 | 2026-12-22 | Issue #629 | DiscardHeapServiceの責務分割——main346行のowner sync/統計はこれ以上の分割効果が小さいため残置 | 低 | 受入 | 受入——VS-17 pass=22・全件通常2392/再起動first=385 restart=345 fail=0で挙動保存を確認・メソッド本体非改変 |
+| RV-2026-12-22-06 | 2026-12-22 | Issue #633 | MoonlightEnvironmentServiceの責務分割——main273行のfacade/共有幾何はこれ以上の分割効果が小さいため残置。リファクタリングシリーズは本件で一区切り（残はmeasurement系x-high待ちとdata class） | 低 | 受入 | 受入——VS-24 pass=42・全件通常2392/再起動first=385 restart=345 fail=0で挙動保存を確認・メソッド本体非改変 |
 
 ### 3.9 台帳自体の保守と改訂権限
 
