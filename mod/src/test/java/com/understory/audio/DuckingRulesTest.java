@@ -66,6 +66,26 @@ class DuckingRulesTest {
     }
 
     @Test
+    void nonPrimitiveSchemaVersionIsRejectedWithoutCrash() {
+        // resource packで上書きされた不正json——schema_versionがobjectやnullでも
+        // IllegalArgumentExceptionへ収束し、clientをクラッシュさせない
+        assertThrows(IllegalArgumentException.class,
+                () -> DuckingRules.parse("{\"schema_version\":{\"nested\":1},\"targets\":[\"understory:event.curtain.fall\"]}"));
+        assertThrows(IllegalArgumentException.class,
+                () -> DuckingRules.parse("{\"schema_version\":null,\"targets\":[\"understory:event.curtain.fall\"]}"));
+        assertThrows(IllegalArgumentException.class,
+                () -> DuckingRules.parse("{\"schema_version\":\"1\",\"targets\":[\"understory:event.curtain.fall\"]}"));
+    }
+
+    @Test
+    void nonStringTargetIsRejectedWithoutCrash() {
+        assertThrows(IllegalArgumentException.class,
+                () -> DuckingRules.parse("{\"schema_version\":1,\"targets\":[42]}"));
+        assertThrows(IllegalArgumentException.class,
+                () -> DuckingRules.parse("{\"schema_version\":1,\"targets\":\"notarray\"}"));
+    }
+
+    @Test
     void duckFloorConvertsDbToGain() {
         // -8dB ≈ 0.398
         assertEquals(0.398, DuckingRules.duckFloor(-8.0), 0.001);

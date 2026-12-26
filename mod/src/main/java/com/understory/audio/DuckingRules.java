@@ -21,13 +21,28 @@ public final class DuckingRules {
 
     /** json文本をparseする。schema不正・未知key・重複・空・wildcardを厳格に拒否する。 */
     public static DuckingRules parse(String jsonText) {
+        try {
+            return parseInner(jsonText);
+        } catch (IllegalArgumentException exception) {
+            throw exception;
+        } catch (RuntimeException exception) {
+            // 値の型が不正な場合（schema_versionがobjectやnull等）もgetAsInt/getAsStringは
+            // IllegalStateException/ClassCastExceptionを投げる——resource packで上書きされた不正jsonが
+            // clientをクラッシュさせないよう、すべてIllegalArgumentExceptionへ収束する
+            throw new IllegalArgumentException("ducking_rules.jsonの値が不正です: " + exception.getMessage());
+        }
+    }
+
+    private static DuckingRules parseInner(String jsonText) {
         JsonObject root;
         try {
             root = JsonParser.parseString(jsonText).getAsJsonObject();
         } catch (RuntimeException exception) {
             throw new IllegalArgumentException("ducking_rules.jsonがjsonではありません: " + exception.getMessage());
         }
-        if (!root.has("schema_version") || root.get("schema_version").getAsInt() != 1) {
+        if (!root.has("schema_version") || !root.get("schema_version").isJsonPrimitive()
+                || !root.get("schema_version").getAsJsonPrimitive().isNumber()
+                || root.get("schema_version").getAsInt() != 1) {
             throw new IllegalArgumentException("ducking_rules.jsonのschema_versionは1である必要があります");
         }
         JsonElement targetsElement = root.get("targets");

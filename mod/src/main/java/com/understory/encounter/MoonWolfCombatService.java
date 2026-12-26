@@ -34,6 +34,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -107,6 +109,24 @@ final class MoonWolfCombatService {
         return wolf;
     }
 
+    /** MUS-04：cueの観客——boss曲の配信条件へ揃え、participant（online）＋arena内playerの和集合とする。
+     * 次元全体へは鳴らさず、arena外へ退避したparticipantにも届く。 */
+    static List<ServerPlayer> cueAudience(MinecraftServer server, ServerLevel level, MoonWolfData data) {
+        Map<UUID, ServerPlayer> result = new LinkedHashMap<>();
+        for (UUID uuid : data.participants()) {
+            ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+            if (player != null && player.level() == level) {
+                result.put(uuid, player);
+            }
+        }
+        for (ServerPlayer player : MoonWolfService.playersInArena(level)) {
+            if (player.level() == level) {
+                result.putIfAbsent(player.getUUID(), player);
+            }
+        }
+        return List.copyOf(result.values());
+    }
+
     static void applyScaledMaxHealth(MoonWolfEntity wolf, float maxHealth, float health) {
         if (wolf.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH) != null) {
             wolf.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(maxHealth);
@@ -140,7 +160,7 @@ final class MoonWolfCombatService {
                 wolf.engageCombat();
                 MoonlightEnvironmentService.syncCycle(server, level, cycle);
                 // MUS-04：開幕一拍——開戦遷移の1回だけ。INTERLUDEからの機械的復帰では鳴らない（docs/80 §11）
-                for (ServerPlayer arenaPlayer : MoonWolfService.playersInArena(level)) {
+                for (ServerPlayer arenaPlayer : cueAudience(server, level, data)) {
                     arenaPlayer.playNotifySound(com.understory.sound.UnderstorySoundEvents.EVENT_MOON_CUE_OPEN.get(),
                             net.minecraft.sounds.SoundSource.BLOCKS, 0.9F, 1.0F);
                 }
@@ -413,8 +433,9 @@ final class MoonWolfCombatService {
                             server, data, opening, cycle.phase().name().toLowerCase(java.util.Locale.ROOT));
                 }
                 if (opening) {
-                    // MUS-04：見得一打ち——満月窓の開きを増幅する。環境転相音（world.moon.phase）の代替ではなく増幅層
-                    for (ServerPlayer cuePlayer : level.players()) {
+                    // MUS-04：見得一打ち——満月窓の開きを増幅する。環境転相音（world.moon.phase）の代替ではなく増幅層。
+                    // 観客はboss曲の配信条件へ揃える——次元全体へは鳴らさない
+                    for (ServerPlayer cuePlayer : cueAudience(server, level, data)) {
                         cuePlayer.playNotifySound(com.understory.sound.UnderstorySoundEvents.EVENT_MOON_CUE_POSE.get(),
                                 net.minecraft.sounds.SoundSource.BLOCKS, 0.85F, 1.0F);
                     }

@@ -246,6 +246,9 @@ final class UnreadShipAssaultService {
         // MUS-04：見得一打ち——郵袋投擲telegraphの開始を増幅する（高被害・応答要求の見得。docs/80 §11）。
         // wave自体でなく投擲が見え始めるこの瞬間がtelegraph開始
         for (ServerPlayer cuePlayer : UnreadShipEncounterService.audience(level.getServer(), level, data)) {
+            if (cuePlayer.level() != level) {
+                continue;
+            }
             cuePlayer.playNotifySound(UnderstorySoundEvents.EVENT_WAVE_CUE_POSE.get(),
                     SoundSource.BLOCKS, 0.85F, 1.0F);
         }
