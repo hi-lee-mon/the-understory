@@ -35,11 +35,21 @@ docs/80（x-high #399設計正本）に基づく音楽基盤の実装。server�
 
 ## 検証
 
-- VS-61新規（pass=47 fail=0）：catalog sync・revision増分・privacy行・cadence・heartbeat冪等・serial単調・探索scheduler（初回遅延/境界跨ぎ/無音窓/上位繰り上げ/初回login非適用）・Ch1 boss flow（START→RESUME/intermission持ち越し/witness境界/serial非再利用）・blackout audience（binder/outsider・有限episode非復帰・boss loop復帰）・se.server_fired非汚染
+- VS-61新規（pass=50 fail=0——Devin Review指摘4件の修正で回帰検査3件追加）：catalog sync・revision増分・privacy行・cadence・heartbeat冪等・serial単調・探索scheduler（初回遅延/境界跨ぎ/無音窓/上位繰り上げ/初回login非適用）・Ch1 boss flow（START→RESUME/intermission持ち越し/witness境界/serial非再利用）・blackout audience（binder/outsider・有限episode非復帰・boss loop復帰）・se.server_fired非汚染
 - VS-34移植（pass=60 fail=0）：amb00 episode選択をdirection payload検証へ。hooks静検査をSelectMusicEventへ
 - VS-60移植（pass=52 fail=0）：theme02選択・港bed交代（episode占有クエリ駆動）・村優先・boss優先・Ch2空track移行形・P2→P3_OPEN状態不変・COMPLETED探索復帰
 - 音lint（check_audio_assets.py）：music_tracks/*.jsonのスキーマ・family規則・sound参照・必須5本をfast gateで固定。selftest PASS
-- 全件通常回帰・再起動回帰：結果はPR本文へ記載
+- 全件通常回帰（最終revision）：51件 ALL PASS total-pass=2446 fail=0
+- 全件再起動回帰（最終revision）：11件 ALL PASS first=385 restart=345＋f11=7 fail=0（baseline一致）
+- fast/standard gate PASS・音lint（実尺±2tick・category/stream/字幕なし/stereo含む）PASS
+
+## Devin Review修正の記録（最終ラウンド）
+
+- **バニラ音楽の抑制**：`event.setMusic(null)`必須（cancelだけでは最新setが使われる——NeoForge 21.1.268仕様をsources jarで確認）
+- **fade-inの無音開始**：volume 0のSoundInstanceはengineが再生しない——最初の1stepから始める
+- **boss loopの残留**：無音待ちでloopは自然終了しないため明示fade out
+- **intermission中合流者**：serial未採番playerへのcombat復帰で-1を送らない——そのplayerにとっての初回episodeとして採番
+- lint堅牢化3件：truncated OGGの誤判定・複数候補の検査漏れ・stream文字列"false"のtruthy誤通過
 
 ## 残リスク
 
