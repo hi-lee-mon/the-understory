@@ -23,6 +23,7 @@
 
 ## 現在の作業
 - [HG-0414](work/handoff/nodes/HG-0414-music-direction-infrastructure.md) docs/80の音楽基盤——server意味状態directionとclient MusicDirector再生ミキシング。旧AmbientAudioService音楽直送経路を廃止（Issue #636）
+- [HG-0415](work/handoff/nodes/HG-0415-boss01-stems-outro.md) boss01のintro/loop/outro stem化とserver outro runtime——開戦intro・復帰loop・完了outroの物語構造（Issue #639）
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
 - [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる（Issue #409/#511/#513）
 - [HG-0339](work/handoff/nodes/HG-0339-s207-xhigh-design-todo.md) S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した（Issue #137/#173/#174/#175/#430、PR #431）
