@@ -21,6 +21,8 @@ public final class UnderstoryAudioClientHooks {
         if (minecraft.level == null || !minecraft.level.dimension().equals(UnderstoryLevelStems.THE_UNDERSTORY_LEVEL)) {
             return;
         }
-        event.setCanceled(true);
+        // cancelだけでは「最後にsetされたmusic」（=vanilla選択）が採用される。
+        // nullをsetすると再生中の曲も止まる——国次元ではvanilla楽曲を選ばせない
+        event.setMusic(null);
     }
 }
