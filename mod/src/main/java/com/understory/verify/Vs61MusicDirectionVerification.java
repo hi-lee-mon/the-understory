@@ -355,6 +355,17 @@ public final class Vs61MusicDirectionVerification {
                 lateJoiner.discard();
             }
 
+            // 敗北の巻き戻し（完了していないPATROL復帰）でもepochは終わる——再戦はintro付きSTARTで始まる（docs/80 §8.3）
+            wolf.state(MoonWolfData.CombatState.PATROL);
+            MusicDirectionService.tickPlayerForVerification(player, level, 3_080L);
+            wolf.state(MoonWolfData.CombatState.ENGAGED);
+            MusicDirectionService.tickPlayerForVerification(player, level, 3_081L);
+            MusicDirectionSyncPayload rematch = packets(player).lastMusicDirection();
+            check.expect(rematch != null
+                            && rematch.sceneOrdinal() == MusicDirectionService.Scene.BOSS_COMBAT.ordinal()
+                            && rematch.entryModeOrdinal() == MusicDirectionService.EntryMode.START.ordinal(),
+                    "敗北で巻き戻った再戦は新しいepochのentry=STARTで始まる");
+
             // serial単調性——送信series全体で後退しない
             int previous = -1;
             boolean monotonic = true;

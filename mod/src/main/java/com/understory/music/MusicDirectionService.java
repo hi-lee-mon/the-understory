@@ -230,8 +230,9 @@ public final class MusicDirectionService {
         if (completed) {
             epoch.everCompleted = true;
         }
-        if (resetState && epoch.everCompleted) {
-            // 巻き戻し・再戦では次回開戦が新しいepochになる
+        if (resetState) {
+            // 非戦闘への巻き戻しでepochは終わる（docs/80 §8.3）——完了の有無に関わらず閉じる。
+            // 敗北・全滅で再戦になったときも新しいepochとして開戦し、introが鳴る
             epoch.epochStartedAt = Long.MIN_VALUE;
             epoch.everCompleted = false;
         }

@@ -217,8 +217,11 @@ public final class MusicDirector {
         }
         firstSeenElapsed.putIfAbsent(serial, latest.episodeElapsedTicks());
         if (firstSeenElapsed.get(serial) > ELAPSED_START_GRACE_TICKS) {
-            // 後から入ったplayerはelapsed<=10のときだけ最初から聞く（docs/80 §8.4）
+            // 後から入ったplayerはelapsed<=10のときだけ最初から聞く（docs/80 §8.4）。
+            // 見送る場合でも再生中の探索曲やboss loopはboss終幕へ入った時点で畳む——
+            // sceneが探索へ戻らない限り自然終了まで鳴り続けるのを防ぐ
             finishedFiniteSerials.add(serial);
+            fadeOutPrimary(BOSS_OUTRO_LOOP_FADE_OUT);
             return;
         }
         ClientCatalog.ClientTrack track = ClientCatalog.track(trackId.get());
