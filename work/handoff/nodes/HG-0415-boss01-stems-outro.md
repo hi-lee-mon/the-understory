@@ -3,14 +3,14 @@
   "id": "HG-0415",
   "title": "MUS-02 boss01 stemsとoutro runtime",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-26",
   "summary": "boss01のintro/loop/outro stem化とserver outro runtime——開戦intro・復帰loop・完了outroの物語構造",
   "priority": 2,
   "issues": [639],
-  "prs": [],
+  "prs": [645],
   "refs": [
     "docs/80_music_infrastructure_design.md",
     "work/audits/mus02_boss01_stems_639_2026-12-26.md",
@@ -37,7 +37,7 @@
 
 - 実際の聞こえ方（縫い目・音量balance）は実client手動確認——ユーザー依頼形式
 - procedural仮素材の作曲品質はIssue #26の本筋（R-61を完全には解消しない）
-- 座礁船（boss02）はoutro観測済みだがcatalog非保持でruntime非生成——MUS-03以降
+- 座礁船（boss02）のstem接続とoutro runtime有効化はMUS-03（#640）
 
 ## 次の行動
 
