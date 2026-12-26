@@ -73,6 +73,8 @@ public final class MusicDirectionService {
         // outro episode runtime——outro instanceごとに1度だけ引く
         int outroSerial = -1;
         long outroStartedAtSeen = Long.MIN_VALUE;
+        // suppressionで中断されたoutro instanceのstartedAt——解除後も同じepisodeを提示しない（docs/80 §8.8）
+        long outroInterruptedAt = Long.MIN_VALUE;
 
         // 探索episode runtime
         boolean explorationEpisodeActive;
@@ -270,10 +272,23 @@ public final class MusicDirectionService {
             endExplorationEpisode(music, now);
         } else {
             BossAssessment boss = assessBoss(player, level, now);
+            if (boss != null && boss.scene() == Scene.BOSS_OUTRO) {
+                BossOutro outro = bossOutros.get(boss.bossKey());
+                if (outro != null && music.outroInterruptedAt == outro.startedAt) {
+                    // suppressionで中断されたoutroはserver側でも終了扱い——解除後のdirectionで提示しない（docs/80 §8.8）
+                    boss = null;
+                }
+            }
             if (boss != null) {
                 endExplorationEpisode(music, now);
                 scene = boss.scene();
                 trackId = boss.trackId();
+                if (scene == Scene.BOSS_OUTRO && suppression != Suppression.NONE) {
+                    BossOutro outro = bossOutros.get(boss.bossKey());
+                    if (outro != null) {
+                        music.outroInterruptedAt = outro.startedAt;
+                    }
+                }
                 if (scene == Scene.BOSS_COMBAT) {
                     // intermissionは同じengagementの一部——combatへ戻るだけではserialを更新しない。
                     // 新しいserialを引くのは探索/NONEなどengagement外からの進入だけ（docs/80 §8.3）。

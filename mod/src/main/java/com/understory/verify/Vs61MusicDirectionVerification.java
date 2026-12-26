@@ -55,6 +55,7 @@ public final class Vs61MusicDirectionVerification {
             verifyCadenceAndHeartbeat(check, server, level);
             verifyExplorationScheduler(check, server, level);
             verifyBossFlow(check, server, level);
+            verifyOutro(check, server, level);
             verifyBlackout(check, server, level);
             verifyNonPollution(check);
         } catch (Exception e) {
@@ -373,6 +374,152 @@ public final class Vs61MusicDirectionVerification {
     }
 
     // ===== blackout audience（受入9） =====
+
+    // ===== outro runtime（MUS-02受入3/4）——RETURNING_LIGHT遷移・維持・serial・suppression中断 =====
+    // 単調な単一timelineで進め、乱数無音窓はbringForwardでpinして決定的に検証する
+
+    private static void verifyOutro(VerificationChecker check, MinecraftServer server, ServerLevel level) {
+        ServerPlayer player = VerificationPlayers.realPlayer(level, "vs61_outro");
+        MoonWolfData wolf = MoonWolfService.data(server);
+        MoonWolfData.CombatState priorState = wolf.state();
+        ChapterProgressData.ChapterRecord record = ChapterProgressData.get(server).chapter(CH01);
+        long priorEndsAt = record.blackoutEndsAt;
+        int priorTicks = record.blackoutTicksRemaining;
+        try {
+            net.minecraft.core.BlockPos arena = MoonWolfService.arenaCenter();
+            player.setPos(arena.getX() + 0.5D, arena.getY() + 1.0D, arena.getZ() + 0.5D);
+            MusicDirectionService.clearVerificationState();
+            wolf.state(MoonWolfData.CombatState.PATROL);
+            wolf.clearParticipants();
+            // 乱数の初回遅延・無音窓をpin——candidateを未来へ固定し決定的な比較を可能にする
+            MusicDirectionService.bringForwardExplorationCandidateForVerification(player.getUUID(), 6_300L);
+
+            // catalog——boss01がintro/loop/outroのstem構造を持つ
+            com.understory.music.MusicTrackCatalog.Track boss01Track = com.understory.music.MusicTrackCatalog.track(BOSS01).orElse(null);
+            check.expect(boss01Track != null
+                            && boss01Track.segment(com.understory.music.MusicTrackCatalog.SegmentKey.INTRO).isPresent()
+                            && boss01Track.segment(com.understory.music.MusicTrackCatalog.SegmentKey.LOOP).isPresent()
+                            && boss01Track.segment(com.understory.music.MusicTrackCatalog.SegmentKey.OUTRO).isPresent(),
+                    "catalogのboss01はintro/loop/outroのstem構造を持つ");
+            check.expect(boss01Track != null
+                            && boss01Track.segment(com.understory.music.MusicTrackCatalog.SegmentKey.INTRO)
+                                    .map(s -> s.durationTicks() == 80 && !s.looping()).orElse(false)
+                            && boss01Track.segment(com.understory.music.MusicTrackCatalog.SegmentKey.OUTRO)
+                                    .map(s -> s.durationTicks() == 180 && !s.looping()).orElse(false),
+                    "intro/outroは有限segmentでcatalogの長さと一致する");
+
+            // 開戦——combat episodeを作る
+            MusicDirectionService.tickPlayerForVerification(player, level, 5_000L);
+            wolf.state(MoonWolfData.CombatState.ENGAGED);
+            wolf.addParticipant(player.getUUID());
+            MusicDirectionService.tickPlayerForVerification(player, level, 5_001L);
+            int combatSerial = packets(player).lastMusicDirection().episodeSerial();
+
+            // RETURNING_LIGHTへの遷移でoutro開始——新しいserial・track=boss01・小さいelapsed
+            wolf.state(MoonWolfData.CombatState.RETURNING_LIGHT);
+            MusicDirectionService.tickPlayerForVerification(player, level, 5_020L);
+            MusicDirectionSyncPayload outroStart = packets(player).lastMusicDirection();
+            check.expect(outroStart != null
+                            && outroStart.sceneOrdinal() == MusicDirectionService.Scene.BOSS_OUTRO.ordinal()
+                            && outroStart.trackId().isPresent() && outroStart.trackId().get().equals(BOSS01)
+                            && outroStart.episodeSerial() > combatSerial,
+                    "boss終了でoutro有限episodeへ新しいserialで移行する");
+            int outroSerial = outroStart.episodeSerial();
+            check.expect(outroStart.episodeElapsedTicks() <= 20,
+                    "outro開始直後のelapsedは開始猶予内に収まる");
+            check.expect(MusicDirectionService.outroStartedAtForVerification("moonwolf") == 5_020L
+                            && MusicDirectionService.outroEndsAtForVerification("moonwolf") == 5_020L + 180L,
+                    "outro runtimeはcatalogのoutro長さでserverへ作られる");
+
+            // COMPLETEDへ進んでもoutro長さまではruntimeを維持——heartbeat送信でelapsedの進行とserial稳定を確認
+            wolf.state(MoonWolfData.CombatState.COMPLETED);
+            MusicDirectionService.tickPlayerForVerification(player, level, 5_120L);
+            MusicDirectionSyncPayload outroMid = packets(player).lastMusicDirection();
+            check.expect(outroMid != null
+                            && outroMid.sceneOrdinal() == MusicDirectionService.Scene.BOSS_OUTRO.ordinal()
+                            && outroMid.episodeSerial() == outroSerial,
+                    "COMPLETEDへ進んでもoutro長さまではruntimeを維持し同じserialを保つ");
+            check.expect(outroMid.episodeElapsedTicks() == 100,
+                    "outroのelapsedはserver時刻で進む");
+
+            // 途中参加——outro途中でarenaへ入ったplayerへ正しいelapsedで届く（clientはelapsed>10で鳴らさない）
+            ServerPlayer lateOutro = VerificationPlayers.realPlayer(level, "vs61_outro_late");
+            try {
+                lateOutro.setPos(arena.getX() + 0.5D, arena.getY() + 1.0D, arena.getZ() + 0.5D);
+                MusicDirectionService.bringForwardExplorationCandidateForVerification(lateOutro.getUUID(), 5_250L);
+                MusicDirectionService.tickPlayerForVerification(lateOutro, level, 5_125L);
+                MusicDirectionSyncPayload latePayload = packets(lateOutro).lastMusicDirection();
+                check.expect(latePayload != null
+                                && latePayload.sceneOrdinal() == MusicDirectionService.Scene.BOSS_OUTRO.ordinal()
+                                && latePayload.episodeElapsedTicks() == 105,
+                        "outro途中の合流者はserver時刻のelapsedを受け取りclientの開始猶予で裁かれる");
+
+                // 抑制されなかったaudienceはoutro終了で探索へ戻り、次の探索開始は200tick以上先へ遅れる
+                MusicDirectionService.tickPlayerForVerification(lateOutro, level, 5_210L);
+                MusicDirectionSyncPayload afterOutro = packets(lateOutro).lastMusicDirection();
+                check.expect(afterOutro != null
+                                && afterOutro.sceneOrdinal() == MusicDirectionService.Scene.EXPLORATION.ordinal()
+                                && afterOutro.trackId().isEmpty(),
+                        "outro終了後は探索状態へ戻るが即座には次のepisodeを始めない");
+                check.expect(MusicDirectionService.nextExplorationCandidateAtForVerification(lateOutro.getUUID())
+                                == Math.max(5_250L, 5_210L + 200L),
+                        "outro終了直後の探索開始は200tick以上先へ遅らせる");
+            } finally {
+                lateOutro.discard();
+            }
+
+            // suppressionで中断されたoutroはserver側でも終了扱い——解除後に提示しない（docs/80 §8.8）
+            PlayerChapterStates.update(player, state -> state.updateChapter(CH01,
+                    chapter -> chapter.withPersonalRecord("witness", "read_and_deliver")));
+            record.blackoutEndsAt = 5_140L;
+            MusicDirectionService.tickPlayerForVerification(player, level, 5_130L);
+            MusicDirectionSyncPayload suppressedOutro = packets(player).lastMusicDirection();
+            check.expect(suppressedOutro != null
+                            && suppressedOutro.sceneOrdinal() == MusicDirectionService.Scene.BOSS_OUTRO.ordinal()
+                            && suppressedOutro.suppressionOrdinal() == MusicDirectionService.Suppression.ENDING_BLACKOUT.ordinal(),
+                    "blackout中もunderlying sceneはBOSS_OUTROを保持する");
+            record.blackoutEndsAt = -1L;
+            record.blackoutTicksRemaining = 0;
+            MusicDirectionService.tickPlayerForVerification(player, level, 5_135L);
+            MusicDirectionSyncPayload liftedOutro = packets(player).lastMusicDirection();
+            check.expect(liftedOutro != null
+                            && liftedOutro.sceneOrdinal() != MusicDirectionService.Scene.BOSS_OUTRO.ordinal(),
+                    "抑制で中断されたoutroは解除後にserverから提示されない");
+
+            // 未読の座礁船——catalogにoutroを持たないbossはruntimeを作らない（MUS-03まで該当）
+            com.understory.encounter.UnreadShipEncounterData ship = com.understory.encounter.UnreadShipEncounterService.data(server);
+            com.understory.encounter.UnreadShipEncounterData.EncounterState priorShip = ship.state();
+            try {
+                ship.state(com.understory.encounter.UnreadShipEncounterData.EncounterState.ENGAGED);
+                MusicDirectionService.tickPlayerForVerification(player, level, 5_300L);
+                ship.state(com.understory.encounter.UnreadShipEncounterData.EncounterState.COMPLETED);
+                MusicDirectionService.tickPlayerForVerification(player, level, 5_301L);
+                check.expect(MusicDirectionService.outroStartedAtForVerification("unread_ship") == Long.MIN_VALUE,
+                        "catalogにoutroを持たないbossはCOMPLETED遷移でもoutro runtimeを作らない");
+            } finally {
+                ship.state(priorShip);
+            }
+
+            // client側のstatic検査——outro接続とintro縫合が設計どおり実装されている
+            String director = readSource(null, "mod/src/main/java/com/understory/client/MusicDirector.java");
+            check.expect(director.contains("tickBossOutro")
+                            && director.contains("SegmentKey.OUTRO")
+                            && director.contains("BOSS_OUTRO_LOOP_FADE_OUT")
+                            && director.contains("ELAPSED_START_GRACE_TICKS"),
+                    "clientはloopをfadeしつつoutroを有限episodeとして開始猶予つきで鳴らす");
+            check.expect(director.contains("SegmentKey.INTRO")
+                            && director.contains("EntryMode.START")
+                            && director.contains("introFollowupSerial"),
+                    "clientはSTARTでintroを立ち上げ終了でloopへ接続する");
+        } finally {
+            wolf.state(priorState);
+            wolf.clearParticipants();
+            record.blackoutEndsAt = priorEndsAt;
+            record.blackoutTicksRemaining = priorTicks;
+            player.discard();
+            MusicDirectionService.clearVerificationState();
+        }
+    }
 
     private static void verifyBlackout(VerificationChecker check, MinecraftServer server, ServerLevel level) {
         ServerPlayer binder = VerificationPlayers.realPlayer(level, "vs61_binder");

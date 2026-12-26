@@ -154,6 +154,11 @@ public final class MusicDirector {
                 && primary != null && soundManager.isActive(primary)) {
             return;
         }
+        if (introFollowupSerial != null && introFollowupSerial == latest.episodeSerial()
+                && primary != null && soundManager.isActive(primary)) {
+            // intro再生中——終了をtick topの縫合が検出してloopへ入る。ここで毎tick再startさせない
+            return;
+        }
         ClientCatalog.ClientTrack track = ClientCatalog.track(trackId.get());
         if (track == null) {
             return;
