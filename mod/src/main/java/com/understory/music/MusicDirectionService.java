@@ -202,8 +202,12 @@ public final class MusicDirectionService {
                 trackId = boss.trackId();
                 if (scene == Scene.BOSS_COMBAT) {
                     // intermissionは同じengagementの一部——combatへ戻るだけではserialを更新しない。
-                    // 新しいserialを引くのは探索/NONEなどengagement外からの進入だけ（docs/80 §8.3）
-                    if (music.sentScene != Scene.BOSS_COMBAT && music.sentScene != Scene.BOSS_INTERMISSION) {
+                    // 新しいserialを引くのは探索/NONEなどengagement外からの進入だけ（docs/80 §8.3）。
+                    // ただしintermission中に初めてwitnessになったplayerはserialを持たない——
+                    // そのplayerにとっての最初のboss episodeなのでここで採番する
+                    boolean outsideEngagement = music.sentScene != Scene.BOSS_COMBAT
+                            && music.sentScene != Scene.BOSS_INTERMISSION;
+                    if (outsideEngagement || music.bossEpisodeSerial < 0) {
                         music.bossEpisodeSerial = music.nextSerial++;
                     }
                     serial = music.bossEpisodeSerial;

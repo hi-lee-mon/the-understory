@@ -329,6 +329,31 @@ public final class Vs61MusicDirectionVerification {
                             && secondWar.episodeSerial() > combatSerial,
                     "bossへ再び入るときserialは再利用せず厳密に増える");
 
+            // intermission中の初合流者はcombat復帰で新しいserialを得る——未採番の-1を送らない
+            wolf.state(MoonWolfData.CombatState.INTERLUDE);
+            MusicDirectionService.tickPlayerForVerification(player, level, 3_070L);
+            ServerPlayer lateJoiner = VerificationPlayers.realPlayer(level, "vs61_late");
+            try {
+                net.minecraft.core.BlockPos arenaPos = MoonWolfService.arenaCenter();
+                lateJoiner.setPos(arenaPos.getX() + 0.5D, arenaPos.getY() + 1.0D, arenaPos.getZ() + 0.5D);
+                MusicDirectionService.tickPlayerForVerification(lateJoiner, level, 3_071L);
+                MusicDirectionSyncPayload lateIntermission = packets(lateJoiner).lastMusicDirection();
+                check.expect(lateIntermission != null
+                                && lateIntermission.sceneOrdinal() == MusicDirectionService.Scene.BOSS_INTERMISSION.ordinal(),
+                        "intermission中の初合流者はwitnessとしてintermission状態を受け取る");
+                wolf.state(MoonWolfData.CombatState.ENGAGED);
+                MusicDirectionService.tickPlayerForVerification(lateJoiner, level, 3_072L);
+                MusicDirectionSyncPayload lateCombat = packets(lateJoiner).lastMusicDirection();
+                check.expect(lateCombat != null
+                                && lateCombat.sceneOrdinal() == MusicDirectionService.Scene.BOSS_COMBAT.ordinal()
+                                && lateCombat.episodeSerial() >= 0,
+                        "intermission中の合流者はcombat復帰で採番され-1を送らない");
+                check.expect(lateCombat.entryModeOrdinal() == MusicDirectionService.EntryMode.RESUME.ordinal(),
+                        "途中合流のboss episodeはintroを鳴らさずRESUMEで入る");
+            } finally {
+                lateJoiner.discard();
+            }
+
             // serial単調性——送信series全体で後退しない
             int previous = -1;
             boolean monotonic = true;
