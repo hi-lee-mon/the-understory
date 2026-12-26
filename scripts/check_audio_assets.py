@@ -132,17 +132,20 @@ def ogg_duration_seconds(path: Path) -> float | None:
     # 末尾からOggSキャプチャを探す——ページは数KBなので末尾64KBで十分
     tail = data[-65536:] if len(data) > 65536 else data
     idx = tail.rfind(b"OggS")
-    if idx < 0:
+    if idx < 0 or idx + 14 > len(tail):
+        # 末尾が欠けたOGG——granule positionを読むだけのbytesが残っていない
         return None
-    granule = struct.unpack_from("<q", tail, idx + 6)[0]
-    # サンプルレートは先頭のVorbis identification headerから
-    head_idx = data.find(b"OggS")
-    if head_idx < 0:
+    try:
+        granule = struct.unpack_from("<q", tail, idx + 6)[0]
+    except struct.error:
         return None
     vorbis_idx = data.find(b"\x01vorbis")
-    if vorbis_idx < 0:
+    if vorbis_idx < 0 or vorbis_idx + 16 > len(data):
         return None
-    rate = struct.unpack_from("<I", data, vorbis_idx + 12)[0]
+    try:
+        rate = struct.unpack_from("<I", data, vorbis_idx + 12)[0]
+    except struct.error:
+        return None
     if rate <= 0 or granule < 0:
         return None
     return granule / rate
@@ -325,19 +328,31 @@ def validate(root: Path) -> list[str]:
                     if isinstance(sounds_list, list) and sounds_list:
                         item = sounds_list[0]
                         name = item.get("name") if isinstance(item, dict) else item if isinstance(item, str) else None
-                    # 楽曲はcategory music・stream true・字幕なし・stereoであること（docs/80 §7.2）
+                    # 楽曲はcategory music・stream true・字幕なし・stereoであること（docs/80 §7.2）。
+                    # 候補が複数あるentryは先頭だけでなく全候補を検査する——再生対象になりうるため
                     if isinstance(entry, dict):
-                        sounds_first = sounds_list[0] if isinstance(sounds_list, list) and sounds_list and isinstance(sounds_list[0], dict) else {}
                         if entry.get("category") != "music":
                             errors.append(f"catalog参照の楽曲がcategory musicではありません: {sound}")
-                        if not sounds_first.get("stream"):
-                            errors.append(f"catalog参照の楽曲がstream trueではありません: {sound}")
                         if "subtitle" in entry:
                             errors.append(f"catalog参照の楽曲に字幕を付けてはいけません: {sound}")
-                    rel = sound_file_from_name(name or "")
-                    if rel is None:
-                        errors.append(f"実尺検査のため音fileを解決できません: {sound}")
-                    else:
+                    candidate_names = []
+                    if isinstance(sounds_list, list):
+                        for item in sounds_list:
+                            candidate_names.append(
+                                item.get("name") if isinstance(item, dict) else item if isinstance(item, str) else None
+                            )
+                            item_stream = item.get("stream") if isinstance(item, dict) else None
+                            if item_stream is not True:
+                                # boolean true厳密——文字列"false"や欠落を通さない
+                                errors.append(f"catalog参照の楽曲候補がstream true(boolean)ではありません: {sound}")
+                    if not candidate_names:
+                        candidate_names.append(name)
+                    resolved_any = False
+                    for candidate in candidate_names:
+                        rel = sound_file_from_name(candidate or "")
+                        if rel is None or not (root / SOUND_DIR / rel).is_file():
+                            continue
+                        resolved_any = True
                         header = vorbis_header(root / SOUND_DIR / rel)
                         if header is not None and header[0] != 2:
                             errors.append(f"catalog参照の楽曲はstereoである必要があります: {sound} channels={header[0]}")
@@ -351,6 +366,8 @@ def validate(root: Path) -> list[str]:
                                     f"duration_ticksがogg実尺とずれています: {track_file.name} -> {key} "
                                     f"catalog={duration} actual={expected}"
                                 )
+                    if not resolved_any:
+                        errors.append(f"実尺検査のため音fileを解決できません: {sound}")
         for missing in sorted(required - found):
             errors.append(f"music track catalogに必須trackがありません: {missing}")
 
