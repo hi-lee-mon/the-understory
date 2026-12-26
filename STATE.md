@@ -22,7 +22,6 @@
 - [HG-0006](work/handoff/nodes/HG-0006-phase-boundary-risk-review.md) Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する
 
 ## 現在の作業
-- [HG-0419](work/handoff/nodes/HG-0419-silence-multiplayer.md) silence zone実区画接続・blackout restart再構成・複数player個別状態・heartbeat負荷・client echo統合検証（Issue #643）
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
 - [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる（Issue #409/#511/#513）
 - [HG-0339](work/handoff/nodes/HG-0339-s207-xhigh-design-todo.md) S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した（Issue #137/#173/#174/#175/#430、PR #431）
@@ -43,6 +42,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0419](work/handoff/nodes/HG-0419-silence-multiplayer.md) silence zone実区画接続・blackout restart再構成・複数player個別状態・heartbeat負荷・client echo統合検証（Issue #643）
 - [HG-0418](work/handoff/nodes/HG-0418-reading-bgm.md) reading_form codec・6形式loop・server統一検出・client-local overlay——読書の時間に形式別の音色を持たせる（Issue #642）
 - [HG-0417](work/handoff/nodes/HG-0417-cue-ducking.md) cue（拍子）5件の発火接続とducking config/rules/client engine——boss loopへ混ざらない重要音の増幅層（Issue #641、PR #649）
 - [HG-0416](work/handoff/nodes/HG-0416-boss02-stems-ship-connection.md) boss02のintro/loop/outro stem化と座礁船への正式track接続——空track移行形の削除とoutro runtime有効化（Issue #640、PR #647）
@@ -52,7 +52,6 @@
 - [HG-0413](work/handoff/nodes/HG-0413-moonlight-service-split.md) 月光環境service680行をfacade＋4責務クラス（beast/roots/streaks/cycle）へ分割——公開APIとgameplay不変（Issue #633、PR #634）
 - [HG-0412](work/handoff/nodes/HG-0412-heap-service-split.md) heap service837行をfacade＋4責務クラス（plots/aggregates/signs/physical-objects）へ分割——公開APIとgameplay不変（Issue #629、PR #631）
 - [HG-0411](work/handoff/nodes/HG-0411-moonwolf-service-split.md) 月欠狼service817行をfacade＋3責務クラス（combat/reward/elder）へ分割——公開APIとgameplay不変（Issue #626、PR #628）
-- [HG-0410](work/handoff/nodes/HG-0410-delivery-service-split.md) 配達service907行をfacade＋2責務クラス（targeting/reconcile）へ分割——公開APIとgameplay不変（Issue #621、PR #624）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
