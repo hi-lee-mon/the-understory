@@ -165,7 +165,9 @@ public final class Vs34PresentationPolishVerification {
             if (asset.getKey().startsWith("music/") || asset.getKey().startsWith("music_disc/")) {
                 // intro/outro stemは接続用の短い素材が正義（docs/80 §7.1）——40秒縛りはloop・全曲へ限定する
                 boolean stem = asset.getKey().endsWith("_intro.ogg") || asset.getKey().endsWith("_outro.ogg");
-                durations &= probe.durationSeconds() >= (stem ? 2.0D : 40.0D);
+                // reading loopは書物を読む短い時間へ寄せた24-40秒が正義（docs/80 §12）——40秒縛りは探索/boss楽曲へ限定する
+                boolean reading = asset.getKey().startsWith("music/reading_");
+                durations &= probe.durationSeconds() >= (stem ? 2.0D : reading ? 24.0D : 40.0D);
             }
             nonSilent &= probe.rmsDb() > -60.0D;
         }
