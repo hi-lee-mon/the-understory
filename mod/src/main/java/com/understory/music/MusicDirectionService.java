@@ -204,12 +204,16 @@ public final class MusicDirectionService {
     }
 
     private static int outroDurationTicks(String bossKey) {
-        // boss02は未実装（MUS-03以降）——moonwolfだけがboss01のoutroを持つ
-        if (!"moonwolf".equals(bossKey)) {
+        ResourceLocation track = switch (bossKey) {
+            case "moonwolf" -> BOSS01_TRACK;
+            case "unread_ship" -> BOSS02_TRACK;
+            default -> null;
+        };
+        if (track == null) {
             return -1;
         }
-        return MusicTrackCatalog.track(BOSS01_TRACK)
-                .flatMap(track -> track.segment(MusicTrackCatalog.SegmentKey.OUTRO))
+        return MusicTrackCatalog.track(track)
+                .flatMap(entry -> entry.segment(MusicTrackCatalog.SegmentKey.OUTRO))
                 .map(MusicTrackCatalog.Segment::durationTicks)
                 .orElse(-1);
     }
@@ -363,6 +367,7 @@ public final class MusicDirectionService {
     }
 
     private static final ResourceLocation BOSS01_TRACK = ResourceLocation.fromNamespaceAndPath("understory", "boss01");
+    private static final ResourceLocation BOSS02_TRACK = ResourceLocation.fromNamespaceAndPath("understory", "boss02");
 
     private static BossAssessment assessBoss(ServerPlayer player, ServerLevel level, long now) {
         MinecraftServer server = level.getServer();
@@ -385,18 +390,18 @@ public final class MusicDirectionService {
         if (wolfOutro != null && now < wolfOutro.endsAt && (wolfParticipant || wolfWitness)) {
             return new BossAssessment(Scene.BOSS_OUTRO, Optional.of(BOSS01_TRACK), "moonwolf");
         }
-        // 未読の座礁船——MUS-01移行期は空trackのBOSS_COMBAT（UNSCORED_BOSSは名乗らない、docs/80 §10.3）
+        // 未読の座礁船——MUS-03で正式track接続。空track移行形は削除した（docs/80 §10.3）
         boolean shipParticipant = ship.isParticipant(player.getUUID());
         boolean shipWitness = UnreadShipEncounterService.insideBossArena(player.blockPosition());
         if (ship.state().combatActive() && (shipParticipant || shipWitness)) {
-            return new BossAssessment(Scene.BOSS_COMBAT, Optional.empty(), "unread_ship");
+            return new BossAssessment(Scene.BOSS_COMBAT, Optional.of(BOSS02_TRACK), "unread_ship");
         }
         if (ship.state() == UnreadShipEncounterData.EncounterState.INTERMISSION && shipWitness) {
             return new BossAssessment(Scene.BOSS_INTERMISSION, Optional.empty(), "unread_ship");
         }
         BossOutro shipOutro = bossOutros.get("unread_ship");
         if (shipOutro != null && now < shipOutro.endsAt && (shipParticipant || shipWitness)) {
-            return new BossAssessment(Scene.BOSS_OUTRO, Optional.empty(), "unread_ship");
+            return new BossAssessment(Scene.BOSS_OUTRO, Optional.of(BOSS02_TRACK), "unread_ship");
         }
         return null;
     }

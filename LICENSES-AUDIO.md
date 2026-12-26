@@ -69,6 +69,9 @@
 | 44 | 02章主題 MU-TH-02 | C2-09追加 | 自作楽曲 | 確定 | `music/theme_02.ogg` / 2026-12-19 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
 | 45 | 月欠狼戦楽曲 intro stem | MUS-02追加 | 自作楽曲 | 確定 | `music/boss_01_intro.ogg` / 2026-12-26 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
 | 46 | 月欠狼戦楽曲 outro stem | MUS-02追加 | 自作楽曲 | 確定 | `music/boss_01_outro.ogg` / 2026-12-26 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 47 | 座礁船boss楽曲（loop stem） | MUS-03追加 | 自作楽曲 | 確定 | `music/boss_02.ogg` / 2026-12-26 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 48 | 座礁船boss楽曲 intro stem | MUS-03追加 | 自作楽曲 | 確定 | `music/boss_02_intro.ogg` / 2026-12-26 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 49 | 座礁船boss楽曲 outro stem | MUS-03追加 | 自作楽曲 | 確定 | `music/boss_02_outro.ogg` / 2026-12-26 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
 
 ※1〜17は docs/19 §7.4 の P0 最小音セット（10区分17素材）。18以降は S2-05 で第1章の実際の主導線へ接続した自作素材。35〜40はC2-05で実装しC2-09で正典monoへ揃えた素材、41以降はC2-09で第2章の最低限音と主題曲へ接続した自作素材。P0 以外の残素材（全体 120〜180 素材——docs/19 §7.1）は制作着手時に順次行を追加する。
 

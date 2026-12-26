@@ -78,6 +78,9 @@ public final class UnderstorySoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_BOSS_01_INTRO = register("music.boss.01.intro");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_BOSS_01_LOOP = register("music.boss.01.loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_BOSS_01_OUTRO = register("music.boss.01.outro");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_BOSS_02_INTRO = register("music.boss.02.intro");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_BOSS_02_LOOP = register("music.boss.02.loop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_BOSS_02_OUTRO = register("music.boss.02.outro");
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String path) {
         return SOUND_EVENTS.register(path, () -> SoundEvent.createVariableRangeEvent(
