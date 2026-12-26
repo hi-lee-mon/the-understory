@@ -3,10 +3,20 @@
   "family": "BOSS",
   "volume": 0.34,
   "segments": {
+    "intro": {
+      "sound": "understory:music.boss.01.intro",
+      "duration_ticks": 80,
+      "looping": false
+    },
     "loop": {
-      "sound": "understory:music.boss.01",
+      "sound": "understory:music.boss.01.loop",
       "duration_ticks": 1520,
       "looping": true
+    },
+    "outro": {
+      "sound": "understory:music.boss.01.outro",
+      "duration_ticks": 180,
+      "looping": false
     }
   }
 }

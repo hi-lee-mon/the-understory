@@ -571,6 +571,47 @@ def boss01_music(rng):
     return x * envelope(len(x), 1.5, 5.0)
 
 
+def boss01_intro_music(rng):
+    # 開戦の立ち上がり——4.0秒（80tick）。loopの1小節目頭（110Hzのthump）へ着地する緊張の上昇。
+    # 低いriserが徐々に密度を増し、2発のthumpが加速しながら近づき、高音のshimmerが月の光のように張る。
+    dur = 4.0
+    tt = t(dur)
+    x = lp_noise(dur, 130, rng) * (0.02 + 0.10 * (tt / dur) ** 2)
+    # 加速する2発のthump——loopの拍動を先取りするが、頭の一打はloopへ譲る。
+    for hit_time, f in [(1.0, 98.0), (2.6, 110.0)]:
+        hit = thump(0.45, rng, f, 0.0) * 0.05
+        i = int(hit_time * SR)
+        x[i : i + len(hit)] += hit[: len(x) - i]
+    # 月の欠片の高音が終盤で張り出し、loop冒頭のshimmerへ橋渡しする。
+    shimmer = pluck(932.33, 2.0, 0.12) * 0.02
+    i = int(2.9 * SR)
+    x[i : i + len(shimmer)] += shimmer[: len(x) - i]
+    # 立ち上がりは即座に、終端はclickを避ける短い減衰だけ——loopの頭が拍を引き継ぐ。
+    return x * envelope(len(x), 0.05, 0.35)
+
+
+def boss01_outro_music(rng):
+    # 終結の余韻——9.0秒（180tick）。最後の一打のあと、月の光が雲へ戻るように高音から沈んでいく。
+    dur = 9.0
+    tt = t(dur)
+    x = lp_noise(dur, 130, rng) * np.exp(-tt / 3.2) * 0.05
+    # 終止の一打——loopより深い98Hzで長く減衰する。
+    final = thump(1.4, rng, 98.0, 0.0) * 0.055
+    i = int(0.25 * SR)
+    x[i : i + len(final)] += final[: len(x) - i]
+    # 下降していく低音——月欠狼の息遣いが遠ざかる。
+    freq = 110 - 45 * (tt / dur)
+    phase = 2 * np.pi * np.cumsum(freq) / SR
+    tone = np.sin(phase) * np.exp(-tt / 2.8) * 0.05
+    x += tone
+    # 高音のshimmerが2回だけ残り、最後は倍音だけが消えていく。
+    for hit_time, f in [(1.8, 880.0), (4.2, 932.33)]:
+        shimmer = pluck(f, 3.0, 0.1) * 0.016
+        i = int(hit_time * SR)
+        x[i : i + len(shimmer)] += shimmer[: len(x) - i]
+    return x * envelope(len(x), 0.02, 2.8)
+
+
 def remnant_warp(rng):
     dur = 1.35
     tt = t(dur)
@@ -833,6 +874,8 @@ ASSETS = [
     ("world/whistle_far.ogg", stereo_asset, whistle_far),
     ("world/paper_drift.ogg", mono_asset, paper_drift),
     ("music/theme_02.ogg", stereo_asset, theme02_music),
+    ("music/boss_01_intro.ogg", stereo_asset, boss01_intro_music),
+    ("music/boss_01_outro.ogg", stereo_asset, boss01_outro_music),
 ]
 
 
