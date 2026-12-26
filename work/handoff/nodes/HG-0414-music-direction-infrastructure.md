@@ -3,7 +3,7 @@
   "id": "HG-0414",
   "title": "MUS-01 音楽状態同期基盤",
   "type": "implementation",
-  "status": "in-progress",
+  "status": "active",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-26",
