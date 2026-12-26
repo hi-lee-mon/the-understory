@@ -1,58 +1,173 @@
 {
   "schema_version": 1,
   "entries": {
-    "understory:music_disc_harvest_song": { "layer": "music" },
-    "understory:ui.page.turn": { "layer": "ui" },
-    "understory:ui.page.open": { "layer": "ui" },
-    "understory:ui.page.close": { "layer": "ui" },
-    "understory:ui.naming.write": { "layer": "ui" },
-    "understory:ui.page.bind": { "layer": "ui" },
-    "understory:ui.notify.pickup": { "layer": "ui" },
-    "understory:world.bin.insert": { "layer": "world" },
-    "understory:world.bin.lid": { "layer": "world" },
-    "understory:world.bin.arrive": { "layer": "world" },
-    "understory:world.invite.pop": { "layer": "world" },
-    "understory:world.reforge.pickup": { "layer": "world" },
-    "understory:world.foreign.noise": { "layer": "world" },
-    "understory:world.foreign.echo": { "layer": "world" },
-    "understory:world.remnant.warp": { "layer": "world" },
-    "understory:world.moon.phase": { "layer": "world" },
-    "understory:world.moonroot.open": { "layer": "world" },
-    "understory:world.moonroot.close": { "layer": "world" },
-    "understory:world.bell.kyoukai": { "layer": "world" },
-    "understory:event.transit.close": { "layer": "event" },
-    "understory:event.transit.break": { "layer": "event" },
-    "understory:event.transit.land": { "layer": "event" },
-    "understory:event.transit.open": { "layer": "event" },
-    "understory:event.curtain.fall": { "layer": "event" },
-    "understory:event.bell.great": { "layer": "event" },
-    "understory:event.bell.final": { "layer": "event" },
-    "understory:event.forge.final": { "layer": "event" },
-    "understory:event.rescue.return": { "layer": "event" },
-    "understory:event.silence.dome": { "layer": "event" },
-    "understory:ambient.wave_raspy.bed": { "layer": "ambient" },
-    "understory:ambient.wave_harbor.bed": { "layer": "ambient" },
-    "understory:world.whistle.far": { "layer": "world" },
-    "understory:world.paper.drift": { "layer": "world" },
-    "understory:ambient.forest_moon.bed": { "layer": "ambient" },
-    "understory:ambient.beat.bed": { "layer": "ambient" },
-    "understory:ambient.forge.bed": { "layer": "ambient" },
-    "understory:mob.nomi.talk": { "layer": "mob" },
-    "understory:mob.beast.growl": { "layer": "mob" },
-    "understory:mob.wolf.howl": { "layer": "mob" },
-    "understory:mob.songstress.attack": { "layer": "mob" },
-    "understory:music.amb.00": { "layer": "music" },
-    "understory:music.theme.01": { "layer": "music" },
-    "understory:music.theme.02": { "layer": "music" },
-    "understory:music.village": { "layer": "music" },
-    "understory:music.boss.01.intro": { "layer": "music" },
-    "understory:music.boss.01.loop": { "layer": "music" },
-    "understory:music.boss.01.outro": { "layer": "music" },
-    "understory:event.letter.peel": { "layer": "event" },
-    "understory:mob.letters.swarm": { "layer": "mob" },
-    "understory:mob.ship.sail": { "layer": "mob" },
-    "understory:mob.letter.storm": { "layer": "mob" },
-    "understory:mob.mailbag.throw": { "layer": "mob" },
-    "understory:event.letter.final": { "layer": "event" }
+    "understory:music_disc_harvest_song": {
+      "layer": "music"
+    },
+    "understory:ui.page.turn": {
+      "layer": "ui"
+    },
+    "understory:ui.page.open": {
+      "layer": "ui"
+    },
+    "understory:ui.page.close": {
+      "layer": "ui"
+    },
+    "understory:ui.naming.write": {
+      "layer": "ui"
+    },
+    "understory:ui.page.bind": {
+      "layer": "ui"
+    },
+    "understory:ui.notify.pickup": {
+      "layer": "ui"
+    },
+    "understory:world.bin.insert": {
+      "layer": "world"
+    },
+    "understory:world.bin.lid": {
+      "layer": "world"
+    },
+    "understory:world.bin.arrive": {
+      "layer": "world"
+    },
+    "understory:world.invite.pop": {
+      "layer": "world"
+    },
+    "understory:world.reforge.pickup": {
+      "layer": "world"
+    },
+    "understory:world.foreign.noise": {
+      "layer": "world"
+    },
+    "understory:world.foreign.echo": {
+      "layer": "world"
+    },
+    "understory:world.remnant.warp": {
+      "layer": "world"
+    },
+    "understory:world.moon.phase": {
+      "layer": "world"
+    },
+    "understory:world.moonroot.open": {
+      "layer": "world"
+    },
+    "understory:world.moonroot.close": {
+      "layer": "world"
+    },
+    "understory:world.bell.kyoukai": {
+      "layer": "world"
+    },
+    "understory:event.transit.close": {
+      "layer": "event"
+    },
+    "understory:event.transit.break": {
+      "layer": "event"
+    },
+    "understory:event.transit.land": {
+      "layer": "event"
+    },
+    "understory:event.transit.open": {
+      "layer": "event"
+    },
+    "understory:event.curtain.fall": {
+      "layer": "event"
+    },
+    "understory:event.bell.great": {
+      "layer": "event"
+    },
+    "understory:event.bell.final": {
+      "layer": "event"
+    },
+    "understory:event.forge.final": {
+      "layer": "event"
+    },
+    "understory:event.rescue.return": {
+      "layer": "event"
+    },
+    "understory:event.silence.dome": {
+      "layer": "event"
+    },
+    "understory:ambient.wave_raspy.bed": {
+      "layer": "ambient"
+    },
+    "understory:ambient.wave_harbor.bed": {
+      "layer": "ambient"
+    },
+    "understory:world.whistle.far": {
+      "layer": "world"
+    },
+    "understory:world.paper.drift": {
+      "layer": "world"
+    },
+    "understory:ambient.forest_moon.bed": {
+      "layer": "ambient"
+    },
+    "understory:ambient.beat.bed": {
+      "layer": "ambient"
+    },
+    "understory:ambient.forge.bed": {
+      "layer": "ambient"
+    },
+    "understory:mob.nomi.talk": {
+      "layer": "mob"
+    },
+    "understory:mob.beast.growl": {
+      "layer": "mob"
+    },
+    "understory:mob.wolf.howl": {
+      "layer": "mob"
+    },
+    "understory:mob.songstress.attack": {
+      "layer": "mob"
+    },
+    "understory:music.amb.00": {
+      "layer": "music"
+    },
+    "understory:music.theme.01": {
+      "layer": "music"
+    },
+    "understory:music.theme.02": {
+      "layer": "music"
+    },
+    "understory:music.village": {
+      "layer": "music"
+    },
+    "understory:music.boss.01.intro": {
+      "layer": "music"
+    },
+    "understory:music.boss.01.loop": {
+      "layer": "music"
+    },
+    "understory:music.boss.01.outro": {
+      "layer": "music"
+    },
+    "understory:event.letter.peel": {
+      "layer": "event"
+    },
+    "understory:mob.letters.swarm": {
+      "layer": "mob"
+    },
+    "understory:mob.ship.sail": {
+      "layer": "mob"
+    },
+    "understory:mob.letter.storm": {
+      "layer": "mob"
+    },
+    "understory:mob.mailbag.throw": {
+      "layer": "mob"
+    },
+    "understory:event.letter.final": {
+      "layer": "event"
+    },
+    "understory:music.boss.02.intro": {
+      "layer": "music"
+    },
+    "understory:music.boss.02.loop": {
+      "layer": "music"
+    },
+    "understory:music.boss.02.outro": {
+      "layer": "music"
+    }
   }
 }

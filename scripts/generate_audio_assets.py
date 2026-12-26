@@ -612,6 +612,85 @@ def boss01_outro_music(rng):
     return x * envelope(len(x), 0.02, 2.8)
 
 
+
+def boss02_music(rng):
+    # 座礁船のloop——72.0秒（1440tick）。狼の月光な緊張とは対照的に、
+    # 深い船の心臓（55Hz台の一拍）の上を、群れの慌ただしさ（倍速の中音thump群）と
+    # 波のうねり・船体のきしみが覆う。包囲される船上戦の密度。
+    dur = 72.0
+    tt = t(dur)
+    # 波のうねり——ゆっくり増幅する水位がloopを通して呼吸する。
+    swell = lp_noise(dur, 90, rng) * (0.03 + 0.02 * np.sin(2 * np.pi * tt / 18.0) ** 2)
+    x = swell
+    pulse_freqs = [55.0, 55.0, 61.74, 49.0]
+    for bar in range(18):
+        start = bar * 4.0
+        f = pulse_freqs[bar % len(pulse_freqs)]
+        # 船の心臓——小節の頭に深い一拍。
+        heart = thump(0.8, rng, f, 0.0) * 0.06
+        i = int(start * SR)
+        x[i : i + len(heart)] += heart[: len(x) - i]
+        # 群れの慌ただしさ——倍速の中音が3連で這い回る。
+        for step, f2 in [(1.0, 220.0), (1.5, 246.94), (2.0, 220.0), (3.0, 196.0)]:
+            hit = thump(0.22, rng, f2, 0.0) * 0.028
+            i = int((start + step) * SR)
+            x[i : i + len(hit)] += hit[: len(x) - i]
+        # 船体のきしみ——2小節ごとに高い金属音が短く歪む。
+        if bar % 2 == 1:
+            creak_dur = 0.9
+            ct = t(creak_dur)
+            cfreq = 620 + 90 * np.sin(2 * np.pi * ct / 0.35)
+            phase = 2 * np.pi * np.cumsum(cfreq) / SR
+            creak = np.sin(phase) * np.exp(-ct / 0.5) * 0.012
+            i = int((start + 2.6) * SR)
+            x[i : i + len(creak)] += creak[: len(x) - i]
+    return x * envelope(len(x), 1.5, 5.0)
+
+
+def boss02_intro_music(rng):
+    # 開戦——4.0秒（80tick）。水が船内へなだれ込むようにうねりが立ち上がり、
+    # 群れの足音が密集し、最後に船の心臓がloopの一拍を先取りする。
+    dur = 4.0
+    tt = t(dur)
+    x = lp_noise(dur, 90, rng) * (0.025 + 0.09 * (tt / dur) ** 2)
+    # 這い寄る群れ——間隔を詰めながら4発。
+    for hit_time, f in [(0.8, 196.0), (1.6, 220.0), (2.2, 220.0), (2.7, 246.94)]:
+        hit = thump(0.22, rng, f, 0.0) * 0.03
+        i = int(hit_time * SR)
+        x[i : i + len(hit)] += hit[: len(x) - i]
+    # 船の心臓の予鳴り——loop冒頭の55Hzへ着地する深い一打。
+    heart = thump(0.6, rng, 55.0, 0.0) * 0.05
+    i = int(3.2 * SR)
+    x[i : i + len(heart)] += heart[: len(x) - i]
+    return x * envelope(len(x), 0.05, 0.35)
+
+
+def boss02_outro_music(rng):
+    # 終結——10.0秒（200tick）。心臓が止まり、群れが散り、船体が静かな水深へ沈む。
+    # 狼のoutroが光へ戻る上昇なら、船は水へ戻る下降。
+    dur = 10.0
+    tt = t(dur)
+    x = lp_noise(dur, 90, rng) * np.exp(-tt / 3.5) * 0.05
+    # 最後の心臓——深く長く減衰する一拍。
+    final = thump(1.6, rng, 49.0, 0.0) * 0.055
+    i = int(0.25 * SR)
+    x[i : i + len(final)] += final[: len(x) - i]
+    # 散りゆく群れ——間隔を開きながら3発、次第に弱く。
+    for hit_time, f, amp in [(1.4, 220.0, 0.024), (2.6, 196.0, 0.016), (4.4, 174.61, 0.010)]:
+        hit = thump(0.3, rng, f, 0.0) * amp
+        i = int(hit_time * SR)
+        x[i : i + len(hit)] += hit[: len(x) - i]
+    # 沈降する船体の共鳴——きしみが一度だけ低く長く外れていく。
+    ct = t(3.5)
+    cfreq = 480 - 160 * (ct / 3.5)
+    phase = 2 * np.pi * np.cumsum(cfreq) / SR
+    creak = np.sin(phase) * np.exp(-ct / 1.8) * 0.014
+    i = int(2.0 * SR)
+    x[i : i + len(creak)] += creak[: len(x) - i]
+    # 波が残る——静かなうねりが最後まで漂う。
+    x += lp_noise(dur, 60, rng) * np.exp(-tt / 5.0) * 0.02
+    return x * envelope(len(x), 0.02, 3.0)
+
 def remnant_warp(rng):
     dur = 1.35
     tt = t(dur)
@@ -876,6 +955,9 @@ ASSETS = [
     ("music/theme_02.ogg", stereo_asset, theme02_music),
     ("music/boss_01_intro.ogg", stereo_asset, boss01_intro_music),
     ("music/boss_01_outro.ogg", stereo_asset, boss01_outro_music),
+    ("music/boss_02.ogg", stereo_asset, boss02_music),
+    ("music/boss_02_intro.ogg", stereo_asset, boss02_intro_music),
+    ("music/boss_02_outro.ogg", stereo_asset, boss02_outro_music),
 ]
 
 

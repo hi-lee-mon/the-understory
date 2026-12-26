@@ -145,6 +145,7 @@ public final class MusicDirectionService {
         MoonWolfData wolf = MoonWolfService.data(server);
         updateEpoch(bossEpochs.computeIfAbsent("moonwolf", id -> new BossEpoch()),
                 wolf.state() == MoonWolfData.CombatState.ENGAGED,
+                wolf.state() == MoonWolfData.CombatState.INTERLUDE,
                 wolf.state() == MoonWolfData.CombatState.COMPLETED,
                 wolf.state() == MoonWolfData.CombatState.PATROL,
                 now);
@@ -152,6 +153,7 @@ public final class MusicDirectionService {
         UnreadShipEncounterData ship = UnreadShipEncounterService.data(server);
         updateEpoch(bossEpochs.computeIfAbsent("unread_ship", id -> new BossEpoch()),
                 ship.state().combatActive(),
+                ship.state() == UnreadShipEncounterData.EncounterState.INTERMISSION,
                 ship.state() == UnreadShipEncounterData.EncounterState.COMPLETED,
                 ship.state() == UnreadShipEncounterData.EncounterState.IDLE,
                 now);
@@ -204,23 +206,33 @@ public final class MusicDirectionService {
     }
 
     private static int outroDurationTicks(String bossKey) {
-        // boss02は未実装（MUS-03以降）——moonwolfだけがboss01のoutroを持つ
-        if (!"moonwolf".equals(bossKey)) {
+        ResourceLocation track = switch (bossKey) {
+            case "moonwolf" -> BOSS01_TRACK;
+            case "unread_ship" -> BOSS02_TRACK;
+            default -> null;
+        };
+        if (track == null) {
             return -1;
         }
-        return MusicTrackCatalog.track(BOSS01_TRACK)
-                .flatMap(track -> track.segment(MusicTrackCatalog.SegmentKey.OUTRO))
+        return MusicTrackCatalog.track(track)
+                .flatMap(entry -> entry.segment(MusicTrackCatalog.SegmentKey.OUTRO))
                 .map(MusicTrackCatalog.Segment::durationTicks)
                 .orElse(-1);
     }
 
 
-    private static void updateEpoch(BossEpoch epoch, boolean combat, boolean completed, boolean resetState, long now) {
+    private static void updateEpoch(BossEpoch epoch, boolean combat, boolean midEngagement, boolean completed, boolean resetState, long now) {
         if (!epoch.initialized) {
             // サービス起動後の最初の観測はrestart後の進行中状態かもしれない——過去完了として扱い、
             // entry=STARTへ誤って戻さない（docs/80 §8.3）。実用上server起動直後の開戦はありえない。
+            // combatまたはintermissionの途中で初回観測した場合は進行中engagementの証拠なので、
+            // resetまでepoch開始を抑止する——抑止しないとintermission明けのcombat復帰が
+            // rising edgeへ見えてintroが鳴り直る（combatObservedはintermission中falseへ戻るため）
             epoch.initialized = true;
             epoch.combatObserved = combat;
+            if (combat || midEngagement) {
+                epoch.everCompleted = true;
+            }
             return;
         }
         if (combat && !epoch.combatObserved && !epoch.everCompleted && epoch.epochStartedAt == Long.MIN_VALUE) {
@@ -363,6 +375,7 @@ public final class MusicDirectionService {
     }
 
     private static final ResourceLocation BOSS01_TRACK = ResourceLocation.fromNamespaceAndPath("understory", "boss01");
+    private static final ResourceLocation BOSS02_TRACK = ResourceLocation.fromNamespaceAndPath("understory", "boss02");
 
     private static BossAssessment assessBoss(ServerPlayer player, ServerLevel level, long now) {
         MinecraftServer server = level.getServer();
@@ -385,18 +398,18 @@ public final class MusicDirectionService {
         if (wolfOutro != null && now < wolfOutro.endsAt && (wolfParticipant || wolfWitness)) {
             return new BossAssessment(Scene.BOSS_OUTRO, Optional.of(BOSS01_TRACK), "moonwolf");
         }
-        // 未読の座礁船——MUS-01移行期は空trackのBOSS_COMBAT（UNSCORED_BOSSは名乗らない、docs/80 §10.3）
+        // 未読の座礁船——MUS-03で正式track接続。空track移行形は削除した（docs/80 §10.3）
         boolean shipParticipant = ship.isParticipant(player.getUUID());
         boolean shipWitness = UnreadShipEncounterService.insideBossArena(player.blockPosition());
         if (ship.state().combatActive() && (shipParticipant || shipWitness)) {
-            return new BossAssessment(Scene.BOSS_COMBAT, Optional.empty(), "unread_ship");
+            return new BossAssessment(Scene.BOSS_COMBAT, Optional.of(BOSS02_TRACK), "unread_ship");
         }
         if (ship.state() == UnreadShipEncounterData.EncounterState.INTERMISSION && shipWitness) {
             return new BossAssessment(Scene.BOSS_INTERMISSION, Optional.empty(), "unread_ship");
         }
         BossOutro shipOutro = bossOutros.get("unread_ship");
         if (shipOutro != null && now < shipOutro.endsAt && (shipParticipant || shipWitness)) {
-            return new BossAssessment(Scene.BOSS_OUTRO, Optional.empty(), "unread_ship");
+            return new BossAssessment(Scene.BOSS_OUTRO, Optional.of(BOSS02_TRACK), "unread_ship");
         }
         return null;
     }
@@ -581,6 +594,11 @@ public final class MusicDirectionService {
         // シナリオが直接RETURNING_LIGHT/COMPLETEDへ置いても遷移として検出できるようにする
         bossLastStates.put("moonwolf", MoonWolfData.CombatState.PATROL.name());
         bossLastStates.put("unread_ship", UnreadShipEncounterData.EncounterState.IDLE.name());
+    }
+
+    /** 検証用——restart後の未初期化epochを再現する。 */
+    public static void uninitializeEpochForVerification(String bossKey) {
+        bossEpochs.remove(bossKey);
     }
 
     /** 検証用——outro runtimeの観測。 */

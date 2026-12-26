@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "family": "BOSS",
+  "volume": 0.34,
+  "segments": {
+    "intro": {
+      "sound": "understory:music.boss.02.intro",
+      "duration_ticks": 80,
+      "looping": false
+    },
+    "loop": {
+      "sound": "understory:music.boss.02.loop",
+      "duration_ticks": 1440,
+      "looping": true
+    },
+    "outro": {
+      "sound": "understory:music.boss.02.outro",
+      "duration_ticks": 200,
+      "looping": false
+    }
+  }
+}

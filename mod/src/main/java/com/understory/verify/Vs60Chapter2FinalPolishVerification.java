@@ -338,32 +338,92 @@ public final class Vs60Chapter2FinalPolishVerification {
         data.state(UnreadShipEncounterData.EncounterState.P1);
         data.addParticipant(SHIP_PLAYER);
         com.understory.music.MusicDirectionService.clearVerificationState();
-        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_000L);
+        ResourceLocation boss02Track = ResourceLocation.fromNamespaceAndPath("understory", "boss02");
+        // 開戦——rising edgeでentry=START。restart baseline（初回観測をpast-completeへ倒す）は
+        // clearVerificationStateが意図的に迂回する設計なのでこのハーネスでは検証できず、
+        // restart回帰が担保する（VS-61と同じ構造）
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_140L);
         com.understory.network.MusicDirectionSyncPayload ch2Direction = packets(shipPlayer).lastMusicDirection();
         check.expect(ch2Direction != null
                         && ch2Direction.sceneOrdinal() == com.understory.music.MusicDirectionService.Scene.BOSS_COMBAT.ordinal()
-                        && ch2Direction.trackId().isEmpty(),
-                "座礁船combat状態では港テーマが止まり空track移行形のBOSS_COMBATになる（Chapter1 boss曲を流用しない）");
+                        && ch2Direction.trackId().isPresent()
+                        && ch2Direction.trackId().get().equals(boss02Track)
+                        && ch2Direction.entryModeOrdinal() == com.understory.music.MusicDirectionService.EntryMode.START.ordinal(),
+                "座礁船の開戦はboss02のBOSS_COMBATでentry=START——空track移行形は削除された");
+        int combatSerial = ch2Direction.episodeSerial();
         // P2→P3_OPENで状態は変わらない（docs/80 §10.3）
         data.state(UnreadShipEncounterData.EncounterState.P2);
-        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_020L);
-        int p2Serial = packets(shipPlayer).lastMusicDirection() == null ? -1 : packets(shipPlayer).lastMusicDirection().episodeSerial();
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_160L);
         data.state(UnreadShipEncounterData.EncounterState.P3_OPEN);
-        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_040L);
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_180L);
         com.understory.network.MusicDirectionSyncPayload p3Direction = packets(shipPlayer).lastMusicDirection();
         check.expect(p3Direction != null
                         && p3Direction.sceneOrdinal() == com.understory.music.MusicDirectionService.Scene.BOSS_COMBAT.ordinal()
-                        && p3Direction.trackId().isEmpty()
-                        && p3Direction.episodeSerial() == p2Serial,
-                "P2からP3_OPENへ進んでも空trackのcombat状態とepisode serialは変わらない");
-        // COMPLETED後は探索へ戻る
+                        && p3Direction.trackId().isPresent()
+                        && p3Direction.trackId().get().equals(boss02Track)
+                        && p3Direction.episodeSerial() == combatSerial,
+                "P2からP3_OPENへ進んでもboss02のcombat状態とepisode serialは変わらない");
+        // intermissionは同じengagementの一部——復帰後もserial不変（docs/80 §8.3）
+        data.state(UnreadShipEncounterData.EncounterState.INTERMISSION);
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_200L);
+        com.understory.network.MusicDirectionSyncPayload intermissionDirection = packets(shipPlayer).lastMusicDirection();
+        check.expect(intermissionDirection != null
+                        && intermissionDirection.sceneOrdinal() == com.understory.music.MusicDirectionService.Scene.BOSS_INTERMISSION.ordinal()
+                        && intermissionDirection.trackId().isEmpty(),
+                "座礁船intermissionは空trackのBOSS_INTERMISSION");
+        data.state(UnreadShipEncounterData.EncounterState.P2);
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_220L);
+        com.understory.network.MusicDirectionSyncPayload resumeDirection = packets(shipPlayer).lastMusicDirection();
+        check.expect(resumeDirection != null
+                        && resumeDirection.sceneOrdinal() == com.understory.music.MusicDirectionService.Scene.BOSS_COMBAT.ordinal()
+                        && resumeDirection.episodeSerial() == combatSerial
+                        && resumeDirection.entryModeOrdinal() == com.understory.music.MusicDirectionService.EntryMode.RESUME.ordinal(),
+                "intermission跨ぎのcombat復帰は同じepisode（serial不変）でentry=RESUME");
+        // 途中合流——combat中にarenaへ入ったwitnessはboss02をentry=RESUMEで受け取る
+        ServerPlayer lateJoiner = addPlayer(server, level, UUID.randomUUID(), "vs60_ship_late", anchor("ship_deck_core"));
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(lateJoiner, level, 2_220L);
+        com.understory.network.MusicDirectionSyncPayload lateDirection = packets(lateJoiner).lastMusicDirection();
+        check.expect(lateDirection != null
+                        && lateDirection.sceneOrdinal() == com.understory.music.MusicDirectionService.Scene.BOSS_COMBAT.ordinal()
+                        && lateDirection.trackId().isPresent()
+                        && lateDirection.trackId().get().equals(boss02Track)
+                        && lateDirection.entryModeOrdinal() == com.understory.music.MusicDirectionService.EntryMode.RESUME.ordinal(),
+                "途中合流者はboss02をentry=RESUMEで受け取る（introは鳴らない）");
+        // COMPLETEDでoutroへ移行——すぐ探索へは戻らない（docs/80 §8.4）
         data.state(UnreadShipEncounterData.EncounterState.COMPLETED);
-        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_060L);
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_240L);
+        com.understory.network.MusicDirectionSyncPayload outroDirection = packets(shipPlayer).lastMusicDirection();
+        check.expect(outroDirection != null
+                        && outroDirection.sceneOrdinal() == com.understory.music.MusicDirectionService.Scene.BOSS_OUTRO.ordinal()
+                        && outroDirection.trackId().isPresent()
+                        && outroDirection.trackId().get().equals(boss02Track)
+                        && outroDirection.episodeSerial() != combatSerial,
+                "座礁船COMPLETEDでboss02のoutro episodeへ移行する");
+        long outroStartedAt = com.understory.music.MusicDirectionService.outroStartedAtForVerification("unread_ship");
+        long outroEndsAt = com.understory.music.MusicDirectionService.outroEndsAtForVerification("unread_ship");
+        check.expect(outroStartedAt == 2_240L && outroEndsAt == 2_240L + 200L,
+                "座礁船outro runtimeはCOMPLETED遷移時刻からcatalog長さ（200tick）");
+        int outroSerial = outroDirection.episodeSerial();
+        // heartbeat（100tick）で再送されたdirectionでelapsedの進行を確認する
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_340L);
+        com.understory.network.MusicDirectionSyncPayload midOutro = packets(shipPlayer).lastMusicDirection();
+        check.expect(midOutro != null
+                        && midOutro.sceneOrdinal() == com.understory.music.MusicDirectionService.Scene.BOSS_OUTRO.ordinal()
+                        && midOutro.episodeSerial() == outroSerial
+                        && midOutro.episodeElapsedTicks() == 100,
+                "outro中はserial不変でelapsedが進む");
+        // outro終了後は探索へ戻る
+        com.understory.music.MusicDirectionService.bringForwardExplorationCandidateForVerification(shipPlayer.getUUID(), 6_000L);
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, outroEndsAt + 20L);
         com.understory.network.MusicDirectionSyncPayload completedDirection = packets(shipPlayer).lastMusicDirection();
         check.expect(completedDirection != null
                         && completedDirection.sceneOrdinal() == com.understory.music.MusicDirectionService.Scene.EXPLORATION.ordinal(),
-                "座礁船COMPLETED後は探索状態へ戻る");
+                "座礁船outro終了後は探索状態へ戻る");
         data.state(UnreadShipEncounterData.EncounterState.IDLE);
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, outroEndsAt + 40L);
+        // 途中合流の検証を終えたplayerはarena外へ退避する——このままだとboss visual smokeの
+        // 再開戦でparticipantへ数えられ、開封要求量の倍率が変わって進行検証が壊れる
+        lateJoiner.setPos(-78.5D, 66.0D, 8.5D);
     }
 
     private static void verifyWhistle(MinecraftServer server, ServerLevel level) {

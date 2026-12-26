@@ -522,5 +522,32 @@
       }
     ],
     "subtitle": "subtitles.understory.letter_final"
+  },
+  "music.boss.02.intro": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "understory:music/boss_02_intro",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.02.loop": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "understory:music/boss_02",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.02.outro": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "understory:music/boss_02_outro",
+        "stream": true
+      }
+    ]
   }
 }
