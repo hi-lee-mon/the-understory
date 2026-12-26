@@ -3,7 +3,7 @@
   "id": "HG-0418",
   "title": "MUS-05 reading form metadata・reading context検出・reading BGM",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-26",
@@ -37,4 +37,4 @@
 
 ## 次の行動
 
-- MUS-06（#643）——measurement・実client PoCの拡張
+- 完了——MUS-06（#643：silence zone実区画・blackout復帰・複数player/heartbeat・client echo）へ引き継ぐ
