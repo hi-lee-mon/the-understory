@@ -43,6 +43,7 @@
 
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
+| [HG-0326](nodes/HG-0326-music-infrastructure-design.md) | decision | 1 | Issue #399の設計をx-highで完成。docs/80が実装正本、MUS-01〜06へ分割しMUS-01をIssue #636として起票。server意味状態/client再生ミキシング分離を確定 | Issue #399/#636 | references→HG-0325 references→HG-0209 |
 | [HG-0309](nodes/HG-0309-ser10-villager-reactions.md) | implementation | 2 | 村内L1/L2投入へのSER10反応はPR #361で完了。共同箱側はHG-0310/PR #363 | Issue #354/#359/#360、PR #361 | references→HG-0109 |
 | [HG-0310](nodes/HG-0310-common-discard-routing.md) | implementation | 2 | 共同箱投入を共同の捨て場へ届ける。LET04の48h村宛配達はIssue #362へ分離 | Issue #354/#360/#362、PR #363 | references→HG-0309 |
 | [HG-0311](nodes/HG-0311-ser08-edge-resident-visitor.md) | implementation | 2 | edge_resident_visitorを0〜1の稀滞在として実装。SER08対話・退去・周期またぎ防止まで完了 | Issue #354/#366、PR #367 | references→HG-0309 |
