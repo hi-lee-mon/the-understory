@@ -85,6 +85,7 @@
 | [HG-0381](nodes/HG-0381-release-evidence-reproducible-result.md) | implementation | 2 | release evidenceへjar byte再現性の結果を記録する | Issue #530、PR #531 | part_of→HG-0112 references→HG-0376 references→HG-0380 |
 | [HG-0382](nodes/HG-0382-foreign-transfer-split.md) | implementation | 2 | ForeignChunkServiceから転移filter・rollback・残置責務をForeignTransferServiceへ分離する | Issue #535、PR #536 | references→HG-0372 |
 | [HG-0383](nodes/HG-0383-foreign-perception-split.md) | implementation | 2 | ForeignChunkServiceから発見者overlay・発見・羅針盤・cue・接触の知覚実装をForeignPerceptionServiceへ分離する | Issue #538、PR #539 | references→HG-0382 |
+| [HG-0403](nodes/HG-0403-fallback-core-dedupe.md) | implementation | 2 | チャンク読込窄みでfallback coreが毎tick重複生成され、重複個体の拾得で遭遇完了が発火せずworldが永続softlockへ落ちる連鎖を、重複収束＋isLoadedガードで構造的に防ぐ | Issue #600、PR #602 |  |
 | [HG-0316](nodes/HG-0316-schema-regression-evidence.md) | implementation | 3 | main pushでもcommit関連PRまたはmerge件名からPR本文を解決し、schema変更の全件回帰証跡を検査する。ContentRegistries.javaも監視対象 | Issue #380、PR #381 | references→HG-0303 |
 | [HG-0327](nodes/HG-0327-vs22-village-entity-section-wait.md) | verification | 3 | VS-22は村lifecycle監査域をentity-tickingへ明示し、entity section準備完了まで検証開始を待つ | Issue #382、PR #402 | references→HG-0308 references→HG-0317 references→HG-0004 |
 | [HG-0328](nodes/HG-0328-ticktask-delay-inventory.md) | verification | 3 | 検証のTickTask delayをVerificationTickSchedulerへ置き換え、実待機と現在tick continuationを分けた | Issue #389、PR #403 | references→HG-0308 references→HG-0327 references→HG-0317 references→HG-0004 |
@@ -93,6 +94,32 @@
 | [HG-0384](nodes/HG-0384-container-snapshot-helper.md) | implementation | 3 | TransferServiceとForeignTransferServiceで重複していたcontainer退避/復元を共通helper ContainerSnapshots へ集約する | Issue #541、PR #542 | references→HG-0382 |
 | [HG-0385](nodes/HG-0385-menu-transient-death-loss.md) | implementation | 3 | 作業台系menuを開いたまま死亡したときtransient入力slotの品が喪失計算をすり抜ける問題を、drain拡張とmayPlace規則で修正する | Issue #544、PR #545 | references→HG-0360 |
 | [HG-0386](nodes/HG-0386-dependabot-deps-uptake.md) | implementation | 3 | dependabot PRが構造的にmergeできない問題へ、手動取り込みの運用方針を確立しmoddev 2.0.151とwrapper-validation 6.5.0を取り込む | Issue #547、PR #548 |  |
+| [HG-0387](nodes/HG-0387-l1-recipe-unlock.md) | implementation | 3 | 板材入手でvanillaレシピ本へL1ゴミ箱が解禁されるようにし、JEI非依存の初回発見導線を確保する | Issue #550、PR #551 |  |
+| [HG-0388](nodes/HG-0388-boss-interaction-hitbox.md) | implementation | 3 | boss戦の開封手紙・F11・核心で表示約1mに対しhitboxが0.18〜0.55しかなく照準が乗っても反応しない問題を、#503と同型に表示spansへ揃えて修正する | Issue #553、PR #554 |  |
+| [HG-0389](nodes/HG-0389-memo-triage.md) | workflow | 3 | 実client探索2回分の改善メモ17件をA:x-high(7)/B:main実装(6メモ→5Issue)/C:再現確認(2)/D:自然進行再検証(2)へ振り分け、B類をIssue #558-#562へ展開した | Issue #556/#557/#558/#559/#560/#561/#562、PR #563 |  |
+| [HG-0390](nodes/HG-0390-f11-visibility.md) | implementation | 3 | boss戦P3で貨物室開放に気づけない問題を、封じられていた戸口（blockade位置）での開場粒子とF11在庫中の間欠粒子で解消する | Issue #558、PR #565 |  |
+| [HG-0391](nodes/HG-0391-font-readability.md) | implementation | 3 | 歪み演出フォントfadedで描かれていた警告/hint/カウントをbodyへ切替え、oversampleを3.0へ上げて描画を鮮明化する | Issue #559、PR #567 |  |
+| [HG-0392](nodes/HG-0392-elder-placement.md) | implementation | 3 | 月見翁の初期配置がカートグラフィーテーブルと樽へゼロクリアランスで挟まれ視覚埋没していた問題を、配置を小屋中央へ移して解消し、VS-23でクリアランスを構造固定する | Issue #560、PR #569 |  |
+| [HG-0393](nodes/HG-0393-glow-density.md) | implementation | 3 | SalvageObjectEntityの無条件発光を距離cap（半径24・ヒステリシス6）へ変え、月の林39件同時発光の密度混乱を解消する | Issue #561、PR #571 |  |
+| [HG-0394](nodes/HG-0394-bin-insert-feedback.md) | implementation | 3 | ゴミ箱の一括投入が初見で事故に見えないよう、tooltip事前期待・個数スケールの音/粒子feedbackで納得感を作る | Issue #562、PR #573 |  |
+| [HG-0395](nodes/HG-0395-water-crossing.md) | implementation | 3 | 浜→月の森のbanked_bridge_flow土手を幅員拡大・嵩上げ・専用表面材で歩行維持できる渡りへ直し、正規ルート上の溺死を解消する | Issue #575、PR #577 |  |
+| [HG-0396](nodes/HG-0396-handoff-merge-driver.md) | implementation | 3 | STATE.md/INDEX.mdのmerge conflictをmerge driver（conflict消去）とpost-merge hook（正しい再生成commit）の二段構成で自動解消する | Issue #579、PR #580 |  |
+| [HG-0397](nodes/HG-0397-transfer-landing-safety.md) | implementation | 3 | 転移着地後に頭部が窒息材へ埋まっていたら近傍の安全な空きへ再配置するpost-transfer検査を全転移経路へ入れ、初見窒息死の症状クラスを潰す | Issue #581、PR #583 |  |
+| [HG-0398](nodes/HG-0398-gui-texture-canvas.md) | implementation | 3 | vanilla blitの256x256 canvas仮定に合わせcontainer textureをpaddingし、拾得鍛錬台・名付けの台の装飾枠とスロットのずれを解消。gui texture layoutlintで再発を防ぐ | Issue #584、PR #586 |  |
+| [HG-0399](nodes/HG-0399-crafting-death-loss-investigation.md) | implementation | 3 | 作業台UI入力品が死亡時に消失する観測を精密再現し、bugではなく遺留物配置位置と確認位置のずれによるartifactと確定。vanilla CraftingMenu経路の回帰fixtureをVS-04へ追加し全経路を固定 | Issue #587、PR #589 |  |
+| [HG-0400](nodes/HG-0400-ending-visibility.md) | implementation | 3 | epilogue visual（色の回帰）が予告頁UIへ隠れる問題を交付遅延で解消し、予告頁の初回表示を本文頁直開きへ、結末選択hintを対応ボタン直下へ修正。epilogue再生完了まで書物が開かないことをVS-26で固定 | Issue #591、PR #592 |  |
+| [HG-0401](nodes/HG-0401-supply-letter-spread.md) | implementation | 3 | 供給手紙の着地anchor選択で占有済みを避け、同一座標への重なりで開封済みか分からない問題を解消。全anchor占有時は従来どおり最近接。VS-56で分散を固定 | Issue #594、PR #596 |  |
+| [HG-0402](nodes/HG-0402-tool-icons.md) | implementation | 3 | vanilla texture借りだった2アイテムをprocedural生成の専用アイコンへ。鉤は円弧の鉤爪で釣竿と識別可能。実機で識別性を確認済み | Issue #595、PR #597 |  |
+| [HG-0404](nodes/HG-0404-hut-patrol-visibility.md) | implementation | 3 | 小屋系施設5種の巡回立ち位置を屋内中央から南ドア屋外の軒の外(z+4)へ。村人が村の通りから見えるようになり、救助した翁や住人の存在が視認できる | Issue #601、PR #604 |  |
+| [HG-0405](nodes/HG-0405-forecast-gate-multi-chapter.md) | implementation | 3 | chapter02結末の暗転/epilogueが古い予告頁で隠れるbugを修正——窓計算を全章対象へ・交付はtargetにつき1度・交付本文の頁を直接開く | Issue #606、PR #608 |  |
+| [HG-0406](nodes/HG-0406-encounter-service-split.md) | implementation | 3 | 座礁船bossサービス1470行をfacade＋4責務クラス（assault/cargo/supply/presentation）へ分割——公開APIとgameplay不変 | Issue #611、PR #612 |  |
+| [HG-0407](nodes/HG-0407-nomi-service-split.md) | implementation | 3 | ノミサービス1066行をfacade＋3責務クラス（lost-guidance/rescue/entity-lifecycle）へ分割——公開APIとgameplay不変 | Issue #614、PR #615 |  |
+| [HG-0408](nodes/HG-0408-island-skeleton-split.md) | implementation | 3 | 島骨格1238行をfacade＋4責務クラス（noise数学/汎用feature/漂着浜/月の森）へ分割——公開APIと地形生成結果は不変 | Issue #617、PR #618 |  |
+| [HG-0409](nodes/HG-0409-placement-service-split.md) | implementation | 3 | placement1015行をfacade＋5責務クラス（拾得物/環境文字/NPC/構造物/封じた手紙）へ分割——公開APIとgameplay不変 | Issue #620、PR #622 |  |
+| [HG-0410](nodes/HG-0410-delivery-service-split.md) | implementation | 3 | 配達service907行をfacade＋2責務クラス（targeting/reconcile）へ分割——公開APIとgameplay不変 | Issue #621、PR #624 |  |
+| [HG-0411](nodes/HG-0411-moonwolf-service-split.md) | implementation | 3 | 月欠狼service817行をfacade＋3責務クラス（combat/reward/elder）へ分割——公開APIとgameplay不変 | Issue #626、PR #628 |  |
+| [HG-0412](nodes/HG-0412-heap-service-split.md) | implementation | 3 | heap service837行をfacade＋4責務クラス（plots/aggregates/signs/physical-objects）へ分割——公開APIとgameplay不変 | Issue #629、PR #631 |  |
+| [HG-0413](nodes/HG-0413-moonlight-service-split.md) | implementation | 3 | 月光環境service680行をfacade＋4責務クラス（beast/roots/streaks/cycle）へ分割——公開APIとgameplay不変 | Issue #633、PR #634 |  |
 | [HG-0308](nodes/HG-0308-parallel-vs-regression.md) | implementation | 4 | VS回帰並列化とjava直接起動は完了。startup CPU半減はHG-0337/Issue #421の実装列 | Issue #339/#356/#358/#421、PR #357 | references→HG-0307 references→HG-0004 |
 | [HG-0337](nodes/HG-0337-startup-cpu-reduction.md) | implementation | 4 | startup smokeだけcontrolled flat worldとC1限定JITで実行し、workers=2比較でCPU 70.3%削減を確認した | Issue #358/#421、PR #422/#423 | references→HG-0308 references→HG-0303 |
 | [HG-0306](nodes/HG-0306-process-improvement-v1.md) | implementation | 5 | merge readiness・CI分類・handoff鮮度・closeout統合で運用負荷とレビュー証跡欠落を減らす | Issue #337 | references→HG-0305 references→HG-0303 |

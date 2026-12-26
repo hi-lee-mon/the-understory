@@ -84,7 +84,12 @@ def base(texture_dir: Path, name, input_slots, result_slot, marks):
     for x, y, length in [(18, 14, 22), (92, 19, 34), (121, 72, 20), (36, 70, 28), (138, 10, 18)]:
         draw.line((x, y, x + length, y), fill=(217, 211, 193, 255), width=1)
     texture_dir.mkdir(parents=True, exist_ok=True)
-    img.save(texture_dir / name)
+    # vanillaのGuiGraphics.blitはtexture canvasを256x256と仮定する。正確sizeで保存すると
+    # UVがずれて全体が引き伸ばされ、装飾枠とスロット座標が大きくずれる（Issue #584）。
+    # 描画内容は176x166のまま、透明な256x256 canvasの左上へ載せて保存する。
+    canvas = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
+    canvas.paste(img, (0, 0))
+    canvas.save(texture_dir / name)
     print(name)
 
 

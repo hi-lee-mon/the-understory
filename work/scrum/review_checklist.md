@@ -332,6 +332,13 @@
 - [ ] **D268 防ぐべき型：分割先serviceのfacade逆依存とguard前倒し**：大きなserviceを分けた先が、発見者判定などのdomain guardを得るため元facadeへ逆依存していないか。guardを引数へ渡すときも呼出し側で早期評価せず、lazyなsupplier/predicateで元の評価地点まで遅らせるか（既出事例：#535実装レビューで、ForeignTransferServiceがForeignChunkServiceへ戻る依存とdiscoverer判定の前倒しを検出）
 - [ ] **D269 防ぐべき型：責務移動後の構造lint所有者ずれ**：実装をfacadeから新serviceへ移したとき、hotpath/構造lintがfacade側の空delegationだけを見てfailするか、逆にdelegationを許すだけで実装側の検査を失わないか。lint対象を新ownerへ移し、facade/full-scan/近傍queryのfixtureを両側で保つか（既出事例：#535実装レビューで、ensureLeftoverEntities移動後にforeign hotpath lintが実装を見失う型を検出）
 - [ ] **D270 防ぐべき型：死亡drain対象menuの追加漏れ**：transient入力を持つmenuを新規追加・変更したとき、`DeathRespawnService.hasTransientInputSlots` のwhitelist見直しをしたか。結果slotの除外はcontainer種別やSlot継承ではなく「自分の中身を置けないslot=出力専用」のmayPlace規則に依っているか（Loom出力は通常SimpleContainer、ItemCombinerMenu結果slotは匿名Slot）（既出事例：#544実装レビューで、container種別判定がLoom出力を取りこぼし生成物の二重計上になりうる型を検出）
+- [ ] **D271 防ぐべき型：data-only変更の「vanilla同一構造」確認漏れ**：advancement/recipe/predicate等のdata JSONをvanillaに倣ったと主張するとき、文字列・配列・ネストの深さまで実物のvanilla JSONとdiff相当で突き合わせたか。特にitem predicateのtag指定は配列 `["#tag"]` だと発火せず文字列 `"#tag"` が必要。「data追加のみ・runtime変更なし」でも実機または実データでの発火確認を省略していないか（既出事例：#550でtag配列形式のunlock advancementが発火せず、実機検証で初めて検出）
+- [ ] **D272 防ぐべき型：Screen.renderでrenderBackgroundを自前呼びしてからsuper.renderする二重背景**
+  - `render()`で`this.renderBackground(...)`を呼んでから`super.render(...)`を呼ぶと、Screen.render内部でも背景が描かれ、custom描画が2回目の背景blurへ巻き込まれて滲む。panel/textは`renderBackground`のoverride内で`super.renderBackground`の後に描く。実機で「ボタンだけ鮮明で他が滲む」症状が出たらこの型を疑う（Issue #559で特定）
+- [ ] **D273 防ぐべき型：生成assetの手編集**：generated_asset_manifestへ登録されたtexture/font/audio等を直接編集していないか。生成物の変更は生成器を修正してから再生成し、手編集の前にmanifestで生成由来かを確認する（既出事例：#584でUI textureを手でpaddingしregeneration consistencyが崩れ、正しい修正はgenerate_ui_textures.py側だった）
+- [ ] **D274 防ぐべき型：fast gateの外部python依存**：fast gateへ追加するlintがPillow等の外部依存を持っていないか。CIではfast gateがpip installより先に走るため、fastのlintはstdlibだけで書く。依存が要る検査はstandard以降へ置く（既出事例：#584でPillow依存lintがCI fast gateで未検査合格→必須化するとCI failとなり、最終的にpure-python PNG decoderへ書き換え）
+- [ ] **D275 防ぐべき型：asset/data変更が遠いsuiteのshape assertを壊す見落とし**：texture/model/font等のassetや配置dataのshape（size・個数・座標）を変えるとき、「data-onlyなので回帰不要」と判断する前に、そのshapeを固定する検証fixtureがないかgrepする。runtime未変更でもasset shapeを直接assertするsuiteは個別再実行が要る（既出事例：#584でcontainer textureを256x256 canvasへ変更したところVS-34の176x166 assertが壊れ、#591の全件回帰で初めて検出された）
+- [ ] **D276 防ぐべき型：永続実体の毎tick無条件再生成**：配置contentの実体を「検索が空なら生成」で毎tick確認していないか。chunk読込窄みで実体検索が空を返すと同一座標へ重複が積み上がる。生成は(1)isLoaded済みのみ(2)複数発見時は1個へ収束(3)生成してよいphase/条件を限定、の3点を確認し、意味ある窓（静寂中等）での生成は印のない代替を拾わせる経路にならないかを確認するか（既出事例：#600でfallback coreが282個重複し重複個体の拾得で遭遇完了しないsoftlockへ至った）
 
 ## E. 受入れ条件の質
 
@@ -708,8 +715,14 @@
 | D263 派生assetの単純upstream扱い | #511実装レビューで検出した、Rounded M+を母型にしたproject派生fontを単純なupstream同梱とだけ書き、加工経路を失いうる型。provenance・派生意味・license・hashを接続し、byte再現未対応は残リスクへ明示する | 2026-12-20 |
 | D264 静的lintのcomment混入判定 | #519 Devin Reviewで検出した、必須stepや順序をcomment文字列から誤判定する型。必須snippet・順序はactive textで判定し、comment-only/comment残置/先頭commentのfixtureを残す | 2026-12-20 |
 | D265 証跡照合の部分一致 | #527 Devin Reviewで検出した、run URL/attemptをcontains照合して前方一致を誤passし、mdのSHA/ref不一致を残す型。key=valueはparse後に厳密比較し、md行も個別照合する | 2026-12-20 |
+| D276 永続実体の毎tick無条件再生成 | #600で検出した、実体検索が空なら毎tick生成する設計が、chunk読込窄みで同一配置へ数百の重複を積み上げた型。生成はisLoaded済み+単一収束+適切なphase/条件限定へ。静寂中等の意味ある窓での生成は、印のない代替を拾わせるsoftlockへ繋がる | 2026-12-21 |
 | D266 検証証跡のstale成功残置 | #530実装レビューで検出した、再現性verify失敗後も前回成功のreportが残り、release evidenceが古い合格を拾いうる型。検証開始時にreportを消し、失敗fixtureで残置なしを確認する | 2026-12-20 |
 | D267 不正入力の正規化合格化 | #530 Devin Reviewで検出した、形式不正なreproducible reportを正規化して写すとartifact verifyが合格する型。不正入力はartifact側でもinvalidへ落とし、verify/dry-run failをfixture化する | 2026-12-20 |
 | D268 分割先serviceのfacade逆依存とguard前倒し | #535実装レビューで検出した、分割先が発見者判定のため元facadeへ逆依存し、boolean化でguard評価地点まで前倒しになる型。lazyなsupplier/predicateで元の評価地点へ戻す | 2026-12-20 |
 | D269 責務移動後の構造lint所有者ずれ | #535実装レビューで検出した、実装移動後にhotpath lintがfacade delegationだけを見て実装側検査を失う型。lint対象を新ownerへ移し、両側fixtureを保つ | 2026-12-20 |
 | D270 死亡drain対象menuの追加漏れ | #544実装レビューで検出した、transient入力を持つmenuを新規追加・変更しても死亡時drainのmenu種別一覧（DeathRespawnService.hasTransientInputSlots）を見直さない型。結果slotは「自分の中身を置けないslot」判定に頼り、container種別やSlot継承では判定しない（Loom出力は通常SimpleContainer） | 2026-12-20 |
+| D271 data-only変更の「vanilla同一構造」確認漏れ | #550実機検証で検出した、data JSONをvanillaに倣ったと主張しながらtag指定の配列/文字列形式差を見落とす型。item predicateのtagは配列ではなく文字列形式が必要で、data-onlyでも発火の実証を省略しない | 2026-12-20 |
+| D272 | Screen.renderでrenderBackgroundを自前呼びしてからsuper.renderする二重背景（blur滲み） | Issue #559 |
+| D273 生成assetの手編集 | #584 Devin Reviewで検出した、生成器管理のtextureを直接編集してregeneration consistencyが崩れる型。生成物は生成器を修正してから再生成し、手編集の前にgenerated_asset_manifestを確認する | 2026-12-21 |
+| D274 fast gateの外部python依存 | #584 Devin Reviewで検出した、fast gateへPillow依存のlintを入れるとpip install前に走るCI fast gateで未検査合格またはfailする型。fast gateのlintはstdlibだけで書くか、依存が要る検査はstandard以降へ置く | 2026-12-21 |
+| D275 asset/data変更が遠いsuiteのshape assertを壊す見落とし | #584の全件回帰で検出した、assetのshape変更がruntime未変更でも遠いsuiteのassertを壊す型。shapeを変えるときはそのshapeを固定するfixtureをgrepし該当suiteを個別再実行する | 2026-12-21 |

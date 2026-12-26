@@ -6,6 +6,7 @@ import com.understory.block.UnderstoryBlocks;
 import com.understory.discard.DiscardSiteService;
 import com.understory.item.UnderstoryItems;
 import com.understory.transfer.BinBindingsData;
+import com.understory.transfer.TransferSafetyService;
 import com.understory.transfer.TransferService;
 import com.understory.transfer.VillageCommonBinService;
 import com.understory.trashbin.L2TrashBinBlockEntity;
@@ -110,6 +111,7 @@ public final class Vs03ReturnMouthVerification {
             verifyClosurePaths(check, overworld, country, bindings, owner, second, checkInsideBlocks);
             verifyRealityMissingAndCommonBin(check, overworld, country, bindings, owner, second, checkInsideBlocks);
             verifyOfflineOwnerResolution(check, overworld, bindings, offlineIntruder, checkInsideBlocks, temporaryPlayerFiles, createdCountryBlocks);
+            verifyLandingSafety(check, overworld, players);
         } catch (Exception e) {
             check.expect(false, "検証で例外が発生しない");
             TheUnderstory.LOGGER.error("[VS-03] verification exception", e);
@@ -452,6 +454,88 @@ public final class Vs03ReturnMouthVerification {
         root.put("neoforge:attachments", attachments);
         NbtIo.writeCompressed(root, path);
         return path;
+    }
+
+    /**
+     * 転移着地後の安全検査（Issue #581）——頭部が窒息材へ埋まったplayerは近傍の安全な空きへ再配置され、
+     * 埋まっていないplayerは動かされない。検証harnessから同期実行できるようcheckAndRelocateを直接呼ぶ。
+     */
+    private static void verifyLandingSafety(VerificationChecker check, ServerLevel overworld, List<ServerPlayer> players) {
+        BlockPos spot = new BlockPos(6120, 80, 6120);
+        Map<BlockPos, Snapshot> snapshots = new LinkedHashMap<>();
+        ServerPlayer victim = VerificationPlayers.realPlayer(overworld, "vs03_safety_victim");
+        ServerPlayer freeStanding = VerificationPlayers.realPlayer(overworld, "vs03_safety_free");
+        players.add(victim);
+        players.add(freeStanding);
+        try {
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    for (int dy = -1; dy <= 3; dy++) {
+                        BlockPos pos = spot.offset(dx, dy, dz);
+                        snapshots.put(pos, snapshot(overworld, pos));
+                        overworld.setBlock(pos, dy == -1
+                                ? Blocks.COARSE_DIRT.defaultBlockState()
+                                : Blocks.AIR.defaultBlockState(), 3);
+                    }
+                }
+            }
+            victim.setPos(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+            // 頭部（眼の高さが入るブロック＝足元+1）を窒息材で埋める
+            BlockPos headBlock = spot.above();
+            overworld.setBlock(headBlock, Blocks.STONE.defaultBlockState(), 3);
+            boolean relocated = TransferSafetyService.checkAndRelocate(victim, overworld, spot, "vs03_test");
+            net.minecraft.core.BlockPos eyeAfter = net.minecraft.core.BlockPos.containing(
+                    victim.getX(), victim.getEyeY(), victim.getZ());
+            boolean headFreeAfter = !overworld.getBlockState(eyeAfter).isSuffocating(overworld, eyeAfter);
+            check.expect(relocated && headFreeAfter,
+                    "転移着地で頭部が窒息材に埋まったplayerは安全な空きへ再配置される（#581）");
+
+            freeStanding.setPos(spot.getX() + 1.5, spot.getY(), spot.getZ() + 1.5);
+            double freeX = freeStanding.getX();
+            boolean falsePositive = TransferSafetyService.checkAndRelocate(freeStanding, overworld, spot, "vs03_test");
+            check.expect(!falsePositive && freeStanding.getX() == freeX,
+                    "頭部の空いているplayerは着地安全検査で動かされない（#581）");
+
+            // 頭の端だけの埋没（眼の中心は空気・隣接ブロックへ食い込み）でも救出されること——
+            // vanillaは眼の周囲 幅×0.8 の範囲で窒息判定するため、中心だけ見るとこの症例を逃す（PR #583 Review指摘）
+            overworld.setBlock(headBlock, Blocks.AIR.defaultBlockState(), 3);
+            BlockPos edgeStone = new BlockPos(spot.getX() + 1, spot.getY() + 1, spot.getZ());
+            overworld.setBlock(edgeStone, Blocks.STONE.defaultBlockState(), 3);
+            victim.setPos(spot.getX() + 0.85, spot.getY(), spot.getZ() + 0.5);
+            boolean edgeRelocated = TransferSafetyService.checkAndRelocate(victim, overworld, spot, "vs03_test");
+            check.expect(edgeRelocated,
+                    "眼の中心が空気でも頭の端が窒息材へ食い込むplayerは救出される（#581）");
+            overworld.setBlock(edgeStone, Blocks.AIR.defaultBlockState(), 3);
+
+            // 溶岩床の真上は救出先に選ばれないこと——溶岩も「空気でないブロック」なので、
+            // 流体を床として認めると救出直後に焼死する（PR #583 Review指摘）
+            BlockPos lavaSpot = new BlockPos(spot.getX() + 16, spot.getY(), spot.getZ());
+            for (int dx = -3; dx <= 3; dx++) {
+                for (int dz = -3; dz <= 3; dz++) {
+                    for (int dy = -1; dy <= 3; dy++) {
+                        BlockPos pos = lavaSpot.offset(dx, dy, dz);
+                        snapshots.put(pos, snapshot(overworld, pos));
+                        overworld.setBlock(pos, dy == -1
+                                ? Blocks.LAVA.defaultBlockState()
+                                : Blocks.AIR.defaultBlockState(), 3);
+                    }
+                }
+            }
+            BlockPos solidTile = lavaSpot.offset(2, -1, 2);
+            overworld.setBlock(solidTile, Blocks.COARSE_DIRT.defaultBlockState(), 3);
+            victim.setPos(lavaSpot.getX() + 0.5, lavaSpot.getY(), lavaSpot.getZ() + 0.5);
+            overworld.setBlock(lavaSpot.above(), Blocks.STONE.defaultBlockState(), 3);
+            boolean lavaRelocated = TransferSafetyService.checkAndRelocate(victim, overworld, lavaSpot, "vs03_test");
+            BlockPos feetBelow = BlockPos.containing(victim.getX(), victim.getY() - 1.0, victim.getZ());
+            boolean onSolidFloor = overworld.getBlockState(feetBelow).is(Blocks.COARSE_DIRT)
+                    && overworld.getBlockState(feetBelow).getFluidState().isEmpty();
+            check.expect(lavaRelocated && onSolidFloor,
+                    "救出先に溶岩の真上は選ばれず流体でない固体床へ再配置される（#581）");
+        } finally {
+            for (Map.Entry<BlockPos, Snapshot> entry : snapshots.entrySet()) {
+                overworld.setBlock(entry.getKey(), entry.getValue().state(), 3);
+            }
+        }
     }
 
     private static double horizontalDistance(BlockPos a, BlockPos b) {

@@ -104,7 +104,9 @@
         "textures/item/salvage_pouch.png",
         "textures/item/salvage_pouch_expanded.png",
         "textures/item/salvage_pouch_large.png",
-        "textures/item/scratched_record_harvest.png"
+        "textures/item/scavenger_hook.png",
+        "textures/item/scratched_record_harvest.png",
+        "textures/item/worn_farm_tool.png"
       ]
     },
     {

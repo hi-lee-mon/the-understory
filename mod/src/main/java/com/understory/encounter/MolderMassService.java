@@ -184,10 +184,12 @@ public final class MolderMassService {
             }
         }
         data.entityUuid(mass.getUUID());
-        if (data.fallbackCore()) {
+        if (data.fallbackCore() && !data.fallbackCompleted()) {
             // 誰かの由来物も遭遇前から窪地中心に見える。拾えるのは静まった後だけ。
             findCoreObject(level, data, true);
         } else {
+            // fallbackCoreは完了後もフラグが残る。完了済みなら再生成も残存もさせない——
+            // 拾われたcoreを毎tick作り直すと、拾得済みアイテムと見た目が二重になる（Issue #600実機検証）。
             discardFallbackCoreObjects(level);
         }
         if (!mass.isAlive() && data.phase() != EncounterStateMachine.Phase.COMPLETED) {
@@ -487,7 +489,9 @@ public final class MolderMassService {
         stack.set(UnderstoryDataComponents.SMALL_ENCOUNTER_EXPOSED.get(), true);
         core.configure(core.placementId(), core.layer(), core.lorePageId(), core.targetUuid(), stack);
         // 配達時は窪地の周辺へ散らばるが、露出時は塊の縁へ一度だけ寄せて「中から出た」見え方にする。
-        core.setPos(mass.getX() + 0.9D, mass.getY() + 0.25D, mass.getZ() + 0.2D);
+        // mass半幅0.675とcore半幅0.325を超える距離へ置く——近すぎると身体へ食い込み、
+        // 押し返す塊の外へ出られず接触拾得しにくい。
+        core.setPos(mass.getX() + 1.3D, mass.getY() + 0.25D, mass.getZ() + 0.3D);
     }
 
     private static void lockCore(ServerLevel level, SmallEncounterData data) {
@@ -529,16 +533,47 @@ public final class MolderMassService {
         List<SalvageObjectEntity> objects = level.getEntitiesOfClass(SalvageObjectEntity.class, new AABB(anchor).inflate(10.0D, 8.0D, 10.0D),
                 entity -> placementId.equals(entity.placementId()) && !entity.isRemoved());
         if (!objects.isEmpty()) {
-            return objects.get(0);
+            // チャンク読み込みの窄みで検索が空を返したtickに生成が走ると、
+            // 同じ配置の実体が同一座標へ積み上がる（E2E実機で282個を確認）。
+            // 重複個体は露出componentを持たないので、拾っても遭遇完了が発火せず、
+            // 配置台帳だけがtakenになってworldが永続softlockへ落ちる。
+            // 見え始めた時点で必ず1個へ収束させる（molder mass本体と同型）。
+            // 露出componentを持つ個体を優先して残す——露出中に誤って露出個体を畳むと、
+            // 拾っても完了が発火しない個体だけが残りその場の静寂が無駄になる。
+            SalvageObjectEntity keep = objects.get(0);
+            for (SalvageObjectEntity candidate : objects) {
+                if (candidate.carriedItem().has(UnderstoryDataComponents.SMALL_ENCOUNTER_EXPOSED.get())) {
+                    keep = candidate;
+                    break;
+                }
+            }
+            for (SalvageObjectEntity duplicate : objects) {
+                if (duplicate != keep) {
+                    duplicate.discard();
+                }
+            }
+            return keep;
         }
         if (!createFallback || !data.fallbackCore()) {
+            return null;
+        }
+        if (data.phase() != EncounterStateMachine.Phase.WAITING) {
+            // 戦闘/静寂の途中では生成しない。再読込の窄みで検索が空を返した静寂中に
+            // 露出印のない個体が生まれると、それを拾っても遭遇完了が発火せず台帳だけが
+            // takenになるsoftlockへ戻る（Issue #600 Devin Review指摘）。
+            // 途中で失われた場合は既存の再武装cycleがWAITINGへ戻し、そこで作り直される。
+            return null;
+        }
+        BlockPos pos = surfacePosition(level, anchor);
+        if (!level.isLoaded(pos)) {
+            // 未読込チャンクでは実体検索が必ず空になる。ここで代替生成すると、
+            // 後から読み込まれた永続実体と二重化する。massと同じく読込済みを要求する。
             return null;
         }
         ItemStack fallback = fallbackOriginStack();
         fallback.set(UnderstoryDataComponents.SALVAGE_OBJECT.get(), new SalvageObjectData(
                 FALLBACK_PLACEMENT_ID, SalvageObjectData.SHARED_ORIGIN, Optional.empty(), Optional.empty()));
         SalvageObjectEntity entity = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
-        BlockPos pos = surfacePosition(level, anchor);
         entity.setPos(pos.getX() + 0.5D, pos.getY() + 0.18D, pos.getZ() + 0.5D);
         entity.configure(FALLBACK_PLACEMENT_ID, SalvageObjectData.SHARED_ORIGIN, Optional.empty(), Optional.empty(), fallback);
         if (!level.addFreshEntity(entity)) {

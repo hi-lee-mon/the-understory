@@ -2,7 +2,7 @@
 
 <!-- GENERATED FILE: do not edit directly. Edit or add a node in work/handoff/nodes/ and run `python3 scripts/handoff_graph.py generate`. -->
 
-最終更新：2026-12-20
+最終更新：2026-12-22
 
 ## 使い方
 - 正本は `work/handoff/nodes/` のノード群。STATE.md は読みやすい生成ビュー。
@@ -43,16 +43,16 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
-- [HG-0386](work/handoff/nodes/HG-0386-dependabot-deps-uptake.md) dependabot PRが構造的にmergeできない問題へ、手動取り込みの運用方針を確立しmoddev 2.0.151とwrapper-validation 6.5.0を取り込む（Issue #547、PR #548）
-- [HG-0385](work/handoff/nodes/HG-0385-menu-transient-death-loss.md) 作業台系menuを開いたまま死亡したときtransient入力slotの品が喪失計算をすり抜ける問題を、drain拡張とmayPlace規則で修正する（Issue #544、PR #545）
-- [HG-0384](work/handoff/nodes/HG-0384-container-snapshot-helper.md) TransferServiceとForeignTransferServiceで重複していたcontainer退避/復元を共通helper ContainerSnapshots へ集約する（Issue #541、PR #542）
-- [HG-0383](work/handoff/nodes/HG-0383-foreign-perception-split.md) ForeignChunkServiceから発見者overlay・発見・羅針盤・cue・接触の知覚実装をForeignPerceptionServiceへ分離する（Issue #538、PR #539）
-- [HG-0382](work/handoff/nodes/HG-0382-foreign-transfer-split.md) ForeignChunkServiceから転移filter・rollback・残置責務をForeignTransferServiceへ分離する（Issue #535、PR #536）
-- [HG-0381](work/handoff/nodes/HG-0381-release-evidence-reproducible-result.md) release evidenceへjar byte再現性の結果を記録する（Issue #530、PR #531）
-- [HG-0380](work/handoff/nodes/HG-0380-release-evidence-workflow-run.md) release evidenceへGitHub Actions run情報を記録する（Issue #527、PR #528）
-- [HG-0379](work/handoff/nodes/HG-0379-release-evidence-gate-record.md) release evidenceへtag CI公開gateの検証コマンドを記録する（Issue #524、PR #525）
-- [HG-0378](work/handoff/nodes/HG-0378-release-evidence-public-gates.md) tag署名workflowでmeasurement公開gateとOSV direct依存監査を署名前に確認する（Issue #521、PR #522）
-- [HG-0377](work/handoff/nodes/HG-0377-release-evidence-repro-gate.md) tag署名用release evidence workflowで署名前にjar byte再現性を確認する（Issue #519、PR #520）
+- [HG-0413](work/handoff/nodes/HG-0413-moonlight-service-split.md) 月光環境service680行をfacade＋4責務クラス（beast/roots/streaks/cycle）へ分割——公開APIとgameplay不変（Issue #633、PR #634）
+- [HG-0412](work/handoff/nodes/HG-0412-heap-service-split.md) heap service837行をfacade＋4責務クラス（plots/aggregates/signs/physical-objects）へ分割——公開APIとgameplay不変（Issue #629、PR #631）
+- [HG-0411](work/handoff/nodes/HG-0411-moonwolf-service-split.md) 月欠狼service817行をfacade＋3責務クラス（combat/reward/elder）へ分割——公開APIとgameplay不変（Issue #626、PR #628）
+- [HG-0410](work/handoff/nodes/HG-0410-delivery-service-split.md) 配達service907行をfacade＋2責務クラス（targeting/reconcile）へ分割——公開APIとgameplay不変（Issue #621、PR #624）
+- [HG-0409](work/handoff/nodes/HG-0409-placement-service-split.md) placement1015行をfacade＋5責務クラス（拾得物/環境文字/NPC/構造物/封じた手紙）へ分割——公開APIとgameplay不変（Issue #620、PR #622）
+- [HG-0408](work/handoff/nodes/HG-0408-island-skeleton-split.md) 島骨格1238行をfacade＋4責務クラス（noise数学/汎用feature/漂着浜/月の森）へ分割——公開APIと地形生成結果は不変（Issue #617、PR #618）
+- [HG-0407](work/handoff/nodes/HG-0407-nomi-service-split.md) ノミサービス1066行をfacade＋3責務クラス（lost-guidance/rescue/entity-lifecycle）へ分割——公開APIとgameplay不変（Issue #614、PR #615）
+- [HG-0406](work/handoff/nodes/HG-0406-encounter-service-split.md) 座礁船bossサービス1470行をfacade＋4責務クラス（assault/cargo/supply/presentation）へ分割——公開APIとgameplay不変（Issue #611、PR #612）
+- [HG-0405](work/handoff/nodes/HG-0405-forecast-gate-multi-chapter.md) chapter02結末の暗転/epilogueが古い予告頁で隠れるbugを修正——窓計算を全章対象へ・交付はtargetにつき1度・交付本文の頁を直接開く（Issue #606、PR #608）
+- [HG-0404](work/handoff/nodes/HG-0404-hut-patrol-visibility.md) 小屋系施設5種の巡回立ち位置を屋内中央から南ドア屋外の軒の外(z+4)へ。村人が村の通りから見えるようになり、救助した翁や住人の存在が視認できる（Issue #601、PR #604）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ

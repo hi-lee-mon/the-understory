@@ -111,6 +111,7 @@ public final class Vs26ChapterEndingVerification {
                     ChapterProgressData.ENDING_NEW_MOON);
             verifyBooks(check, server, binder, binderPackets);
             verifyEffectLifecycle(check, server, level, progress, binder);
+            verifyMultiChapterForecastGate(check, server, level, progress);
         } catch (Exception e) {
             check.expect(false, "検証で例外が発生しない");
             TheUnderstory.LOGGER.error("[VS-26] verification exception", e);
@@ -354,9 +355,23 @@ public final class Vs26ChapterEndingVerification {
         check.expect(findDisplay(level, "decor:chapter01_elder_letter_bundle") != null,
                 choice + "：手紙の束が翁の机へ移される");
 
+        // epilogue visualの再生中は予告頁を開かない——即座に評価してもまだ交付されない（Issue #591）。
+        // 個人stateはbranch間で持ち越されるため、binderは最初のbranchでのみ、witnessは両branchで未交付を確かめる。
+        // 個人stateはbranch間で持ち越されるため、遅延確認はbranchごとに新しいプレイヤーで行う。
+        ServerPlayer timingPlayer = VerificationPlayers.realPlayer(level, "vs26_timing_" + choice);
+        level.addNewPlayer(timingPlayer);
+        ChapterEndingService.evaluatePlayer(timingPlayer);
+        check.expect(!PlayerChapterStates.get(timingPlayer).chapter(ChapterProgressData.CHAPTER01_CANONICAL).previewWritten("chapter02_unread_harbor"),
+                choice + "：epilogue visualの再生中は予告頁の交付が遅延される");
+        // visualTicks＋余韻分だけworld時間を進めると交付される。検証serverは実tickを進められないため直接進める。
+        ((net.minecraft.world.level.storage.ServerLevelData) server.overworld().getLevelData())
+                .setGameTime(record.blackoutEndsAt + blackoutTicks() + 40L + 20L);
+        ChapterEndingService.evaluatePlayer(timingPlayer);
         ChapterEndingService.evaluatePlayer(binder);
-        check.expect(PlayerChapterStates.get(binder).chapter(ChapterProgressData.CHAPTER01_CANONICAL).previewWritten("chapter02_unread_harbor"),
-                choice + "：読まれなかった港の予告頁が図鑑へ綴じられる");
+        check.expect(PlayerChapterStates.get(timingPlayer).chapter(ChapterProgressData.CHAPTER01_CANONICAL).previewWritten("chapter02_unread_harbor")
+                        && PlayerChapterStates.get(binder).chapter(ChapterProgressData.CHAPTER01_CANONICAL).previewWritten("chapter02_unread_harbor"),
+                choice + "：epilogue visual後に読まれなかった港の予告頁が図鑑へ綴じられる");
+        timingPlayer.discard();
         if (ChapterProgressData.ENDING_FULL_MOON.equals(choice)) {
             OpenBookPayload book = binderPackets.lastOpenBook();
             int forecastIndex = -1;
@@ -377,7 +392,8 @@ public final class Vs26ChapterEndingVerification {
                     }
                 }
             }
-            check.expect(book != null && forecastIndex >= 0 && book.initialPage() == forecastIndex
+            // 題字だけの頁ではなく最初の本文頁（題字の次）が直接開く（Issue #591）。
+            check.expect(book != null && forecastIndex >= 0 && book.initialPage() == forecastIndex + 1
                             && forecastCanonWritten,
                     choice + "：予告頁本文が直接開いて提示され閉じて読み返せる");
         }
@@ -405,6 +421,65 @@ public final class Vs26ChapterEndingVerification {
      * HG-0108d：typed effect lifecycleの冪等性・途中再開・serialization経由の再起動再開・legacy migrationを固定する。
      * 呼び出し時点ではnew_moon branchが完了済み。最後にrecordをresetして後続検証へ影響を残さない。
      */
+    private static void verifyMultiChapterForecastGate(VerificationChecker check, MinecraftServer server,
+                                                       ServerLevel level, ChapterProgressData progress) {
+        // Issue #606：複数章が完了した局面で、古い章の交付窓はとっくに開いているため
+        // 章ごとのゲートだと新しい章の暗転中に即交付されてしまう型の回帰。
+        // chapter01の完了は実際のbranch検証で起きている。chapter02の完了直後（epilogue窓の最中）を
+        // 台帳へ再現し、交付が窓の終了まで遅延され・1度だけ・直近章へだけ記録されることを確かめる。
+        // verifyEffectLifecycleはworldEffectsAppliedを戻して効果の再適用を確かめるため、
+        // ここではchapter01を実運用どおり適用済みへ戻す。復元はsuite末尾のfinallyへ任せる。
+        progress.chapter(ChapterProgressData.CHAPTER01_CANONICAL).worldEffectsApplied = true;
+        ChapterProgressData.ChapterRecord chapter02 = progress.chapter("chapter02_unread_harbor");
+        chapter02.ending = "vs26_forge";
+        // 実際の暗転中はeffect未適用——worldEffectsAppliedが立つのは暗転終了後。
+        // ここをtrueへするとappliedへ入ってしまい、実機で起きた「暗転中はappliedへ入らない」
+        // 経路を検証できない（Issue #606実機検証の教訓）。
+        chapter02.worldEffectsApplied = false;
+        long now = server.overworld().getGameTime();
+        chapter02.blackoutEndsAt = now + 10_000L;
+        ServerPlayer multi = VerificationPlayers.realPlayer(level, "vs26_multi_forecast");
+        level.addNewPlayer(multi);
+        String target = com.understory.chapter.ChapterForecastService.computeTargetUncached(multi);
+        check.expect(!target.isEmpty(), "複数章局面のforecast対象が計算できる target=" + target);
+        ChapterEndingService.evaluatePlayer(multi);
+        boolean writtenTooEarly = PlayerChapterStates.get(multi).chapter("chapter02_unread_harbor").previewWritten(target)
+                || PlayerChapterStates.get(multi).chapter(ChapterProgressData.CHAPTER01_CANONICAL).previewWritten(target);
+        check.expect(!writtenTooEarly,
+                "複数章完了局面で新しい章のepilogue窓が開いている間は予告が交付されない");
+        ((net.minecraft.world.level.storage.ServerLevelData) server.overworld().getLevelData())
+                .setGameTime(chapter02.blackoutEndsAt + blackoutTicks() + 40L + 20L);
+        ChapterEndingService.evaluatePlayer(multi);
+        check.expect(PlayerChapterStates.get(multi).chapter("chapter02_unread_harbor").previewWritten(target),
+                "epilogue窓の終了後に予告が交付される");
+        check.expect(!PlayerChapterStates.get(multi).chapter(ChapterProgressData.CHAPTER01_CANONICAL).previewWritten(target),
+                "交付記録は直近の完了章へだけ載り古い章へ重複しない");
+        ChapterEndingService.evaluatePlayer(multi);
+        int writtenCount = 0;
+        for (var chapterState : PlayerChapterStates.get(multi).chapters().values()) {
+            if (chapterState.previewWritten(target)) {
+                writtenCount++;
+            }
+        }
+        check.expect(writtenCount == 1,
+                "再評価しても交付はtargetにつき1度だけ count=" + writtenCount);
+        // 書物の頁順は章entryの格納順で交付順ではない——交付した本文を直接探して開く
+        // （Issue #606実機検証で古いchapter02予告が最終頁へ来て開かれた）。
+        String deliveredLine = PlayerChapterStates.get(multi).chapter("chapter02_unread_harbor")
+                .previewDeliveries().values().stream()
+                .filter(d -> d.written() && !d.line().isEmpty())
+                .map(d -> d.line())
+                .findFirst().orElse("");
+        check.expect(!deliveredLine.isEmpty(), "交付された予告の本文を読める");
+        java.util.List<String> shuffled = new java.util.ArrayList<>(java.util.List.of(
+                "村の節", "予告頁", "古い章の予告本文", deliveredLine));
+        check.expect(com.understory.village.VillageBookService.forecastInitialPage(shuffled, deliveredLine) == 3,
+                "交付した予告本文の頁を格納順に関係なく直接開く");
+        check.expect(com.understory.village.VillageBookService.forecastInitialPage(shuffled, null) == 2,
+                "本文不明なら題字の次の本文頁へ退く");
+        multi.discard();
+    }
+
     private static void verifyEffectLifecycle(VerificationChecker check, MinecraftServer server, ServerLevel level,
                                               ChapterProgressData progress, ServerPlayer binder) {
         var chapter = UnderstoryContentManager.chapter(ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, ChapterProgressData.CHAPTER01_CANONICAL));

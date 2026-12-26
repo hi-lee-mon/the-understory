@@ -21,6 +21,8 @@ public class EndingScreen extends Screen {
     private static final int UI_GILT = UnderstoryUiTokens.UI_GILT;
     private static final int UI_VERMILION = UnderstoryUiTokens.UI_VERMILION;
     private static final int UI_FADED = UnderstoryUiTokens.UI_FADED;
+    // ボタン20px＋直下hint10pxを収めるpitch。hintはボタンと対になって初めて意味を持つ。
+    private static final int CHOICE_PITCH = 33;
 
     private String chapterId = "";
     private String endingChoice;
@@ -60,7 +62,7 @@ public class EndingScreen extends Screen {
             // 選択肢はpayloadのschema由来リストだけを映す。clientは数も文言も決めない。
             int index = 0;
             for (OpenEndingScreenPayload.EndingChoice choice : choices) {
-                addRenderableWidget(new EndingChoiceButton(centerX - 118, y + index * 27, 236, 20,
+                addRenderableWidget(new EndingChoiceButton(centerX - 118, y + index * CHOICE_PITCH, 236, 20,
                         Component.literal(choice.label()), button -> select(choice.id())));
                 index++;
             }
@@ -74,9 +76,18 @@ public class EndingScreen extends Screen {
         }
     }
 
+    /**
+     * 背景blurのあと・renderables（選択肢ボタン）の前へ描くため、panelとtextはrenderBackground側へ寄せる。
+     * render()で自前renderBackground→描画→super.renderすると、Screen.render内で背景が二度描かれ、
+     * text全体が2回目のblurへ巻き込まれて滲む（#559の実機調査で特定）。
+     */
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(graphics, mouseX, mouseY, partialTick);
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        renderPanelAndText(graphics);
+    }
+
+    private void renderPanelAndText(GuiGraphics graphics) {
         int centerX = this.width / 2;
         int panelWidth = Math.min(292, this.width - 28);
         int panelHeight = Math.min(190, this.height - 28);
@@ -94,8 +105,8 @@ public class EndingScreen extends Screen {
         drawIncompleteCircle(graphics, right - 34, top + 18, 14);
 
         int titleY = top + 16;
-        graphics.drawCenteredString(this.font, UnderstoryFonts.body("白紙の最終頁"), centerX, titleY, UI_INK);
-        graphics.drawCenteredString(this.font, UnderstoryFonts.faded("集めた結末の欠片 " + fragmentCount + " / " + fragmentTotal), centerX, titleY + 17, UI_FADED);
+        graphics.drawCenteredString(this.font, Component.literal("白紙の最終頁"), centerX, titleY, UI_INK);
+        graphics.drawCenteredString(this.font, Component.literal("集めた結末の欠片 " + fragmentCount + " / " + fragmentTotal), centerX, titleY + 17, UI_FADED);
         drawFragmentPips(graphics, centerX, titleY + 32);
 
         if (!canChoose) {
@@ -107,22 +118,26 @@ public class EndingScreen extends Screen {
                 }
             }
             String result = boundLabel.isEmpty() ? "まだ結末は綴じられていない" : "綴じた結末：" + boundLabel;
-            graphics.drawCenteredString(this.font, UnderstoryFonts.body(result), centerX, this.height / 2 - 6, UI_INK);
+            graphics.drawCenteredString(this.font, Component.literal(result), centerX, this.height / 2 - 6, UI_INK);
             if (!binderName.isEmpty()) {
-                graphics.drawCenteredString(this.font, UnderstoryFonts.faded(binderName + "が綴じた結末"), centerX, this.height / 2 + 17, UI_FADED);
+                graphics.drawCenteredString(this.font, Component.literal(binderName + "が綴じた結末"), centerX, this.height / 2 + 17, UI_FADED);
             }
             drawSeal(graphics, centerX + 88, this.height / 2 + 8);
         } else {
-            int hintY = bottom - 45;
+            // hintは対応する選択肢ボタンの直下へ置く——まとめて下へ並べると
+            // どちらの選択肢の説明か読み取れない（chapter01結末の実機検証で確認）。
+            int index = 0;
             for (OpenEndingScreenPayload.EndingChoice choice : choices) {
-                if (!choice.hint().isEmpty() && hintY < bottom - 20) {
-                    graphics.drawCenteredString(this.font, UnderstoryFonts.faded(choice.hint()), centerX, hintY, UI_FADED);
-                    hintY += 11;
+                if (!choice.hint().isEmpty()) {
+                    int hintY = this.height / 2 + 4 + index * CHOICE_PITCH + 22;
+                    if (hintY + 9 < bottom - 20) {
+                        graphics.drawCenteredString(this.font, Component.literal(choice.hint()), centerX, hintY, UI_INK);
+                    }
                 }
+                index++;
             }
-            graphics.drawCenteredString(this.font, UnderstoryFonts.faded("一度綴じた結末は、あとから変えられない"), centerX, bottom - 18, UI_VERMILION);
+            graphics.drawCenteredString(this.font, Component.literal("一度綴じた結末は、あとから変えられない"), centerX, bottom - 18, UI_VERMILION);
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     private void drawFragmentPips(GuiGraphics graphics, int centerX, int y) {

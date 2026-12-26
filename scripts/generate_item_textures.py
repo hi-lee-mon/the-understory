@@ -115,6 +115,80 @@ def pouch_icon(texture_dir: Path, filename: str, *, wide=False, expanded=False):
     print(filename)
 
 
+FADED_METAL = (154, 158, 160, 255)
+FADED_METAL_LIGHT = (188, 190, 189, 255)
+FADED_METAL_DARK = (112, 117, 121, 255)
+
+
+def worn_farm_tool_icon(texture_dir: Path):
+    """使い古した農具——太めの柄と欠けた鍬刃。風化した金属は彩度を殺す。"""
+    img, d = transparent_canvas()
+    # 柄——2px幅の斜め。使い込んだ浅い木。
+    d.line((2, 14, 9, 7), fill=WOOD_LIGHT, width=2)
+    d.line((1, 14, 3, 12), fill=WOOD, width=1)
+    for xy in [(4, 12), (6, 10), (7, 9)]:
+        d.point(xy, fill=SHADOW)
+    # 革紐の補修跡。
+    d.point((3, 13), fill=GILT)
+    d.point((4, 13), fill=GILT)
+    d.point((4, 12), fill=GILT)
+    # 鍬刃——柄の先から直角へ張り出す小さな刃。厚みを持たせる。
+    d.line((9, 6, 13, 2), fill=FADED_METAL_DARK, width=2)
+    d.line((9, 5, 12, 2), fill=FADED_METAL, width=1)
+    d.point((10, 4), fill=FADED_METAL_LIGHT)
+    d.point((12, 1), fill=FADED_METAL)
+    d.point((13, 1), fill=FADED_METAL_DARK)
+    # 刃先の欠け。
+    d.point((13, 2), fill=(0, 0, 0, 0))
+    # 止め金具。
+    d.point((9, 7), fill=INK)
+    d.point((10, 6), fill=GILT)
+    d.point((10, 7), fill=INK)
+    texture_dir.mkdir(parents=True, exist_ok=True)
+    img.save(texture_dir / 'worn_farm_tool.png')
+    print('worn_farm_tool.png')
+
+
+def scavenger_hook_icon(texture_dir: Path):
+    """拾い人の鉤——太い筒柄と円弧の鉤爪。爪は内側を空けて釣竿の竿先と見分けがつく形にする。"""
+    import math
+    img, d = transparent_canvas()
+    # 筒柄——伸縮機構のある太い筒。2px幅。
+    d.line((1, 15, 6, 10), fill=GROUND_DARK, width=2)
+    d.line((3, 13, 6, 10), fill=GROUND, width=1)
+    # 伸縮の節——金属の環。
+    d.point((4, 12), fill=FADED_METAL_DARK)
+    d.point((5, 11), fill=FADED_METAL_DARK)
+    d.point((4, 11), fill=FADED_METAL)
+    # 握りの革巻き。
+    d.point((2, 14), fill=WOOD)
+    d.point((3, 14), fill=WOOD_LIGHT)
+    d.point((2, 13), fill=WOOD)
+    # 鉤爪——中心(11,4)半径3の円弧。柄の接続（7-8時方向）から反時計回りに
+    # 頂点を越えて4-5時方向まで這い、内側を空けた返りのある爪にする。
+    cx, cy, r = 11, 4, 3
+    for deg in range(125, 395, 15):
+        rad = math.radians(deg)
+        x = round(cx + r * math.cos(rad))
+        y = round(cy + r * math.sin(rad) * -1)
+        d.point((x, y), fill=FADED_METAL)
+        if deg % 45 == 0:
+            d.point((x, y - 1 if y > cy else y), fill=FADED_METAL_DARK)
+    # 柄との接続部——太めの金具と爪の付け根。
+    d.point((8, 7), fill=FADED_METAL_DARK)
+    d.point((8, 6), fill=FADED_METAL)
+    d.point((9, 7), fill=FADED_METAL_DARK)
+    d.point((7, 8), fill=INK)
+    d.point((7, 7), fill=FADED_METAL_DARK)
+    # 爪の尖端——円弧の終端（4-5時方向）から内側へ返す倒刺。
+    d.point((13, 6), fill=FADED_METAL_LIGHT)
+    d.point((12, 6), fill=FADED_METAL)
+    d.point((12, 5), fill=FADED_METAL_DARK)
+    texture_dir.mkdir(parents=True, exist_ok=True)
+    img.save(texture_dir / 'scavenger_hook.png')
+    print('scavenger_hook.png')
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -130,6 +204,8 @@ def main() -> None:
     pouch_icon(texture_dir, 'salvage_pouch.png')
     pouch_icon(texture_dir, 'salvage_pouch_large.png', wide=True)
     pouch_icon(texture_dir, 'salvage_pouch_expanded.png', expanded=True)
+    worn_farm_tool_icon(texture_dir)
+    scavenger_hook_icon(texture_dir)
 
 
 if __name__ == '__main__':

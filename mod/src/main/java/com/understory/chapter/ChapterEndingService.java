@@ -35,6 +35,8 @@ import java.util.UUID;
  * effect実行はtyped effect lifecycle（`EndingEffectService`）へ委譲し、本体は綴じ・暗転・画面の権威だけを担う。
  */
 public final class ChapterEndingService {
+    /** epilogue visual再生後の余韻。色が戻る場面を見終える間として2秒置く。 */
+    private static final long FORECAST_EPILOGUE_BUFFER_TICKS = 40L;
     private ChapterEndingService() {
     }
 
@@ -113,8 +115,39 @@ public final class ChapterEndingService {
             context.adapter().evaluatePlayer(player, progress.chapter(context.chapter().canonicalId()));
         }
         if (!postClearDialoguePending) {
-            for (GameplayAdapters.ChapterContext context : applied) {
-                ensureForecastPage(player, context.chapter(), progress.chapter(context.chapter().canonicalId()));
+            long now = player.server.overworld().getGameTime();
+            // epilogue visual（色の回帰）はeffect確定と同じpassでclientへ発火されvisualTicks分続く。
+            // その最中に予告頁を開くと演出が書物UIへ隠れるため、再生完了＋余韻まで待ってから交付する
+            // （chapter01結末の実機検証で「色が戻る場面がほぼ見えない」ことを確認）。
+            // 複数章が完了している局面では、過去の章のblackoutはとっくに終わっているため
+            // 章ごとのゲートは新しい章の暗転を守れない——chapter02完了の暗転中にchapter01側の
+            // 古い窓で即交付され、epilogueが予告頁へ隠れた（Issue #606実機検証）。
+            // 交付は全章の窓の最大を使い、いずれかのepilogueが開いている間は待つ。
+            // 窓の計算は適用済み章へ限定できない——結末を綴んだ直後の章は暗転が終わるまで
+            // worldEffectsAppliedが立たずappliedへ入らない。その間に古い章の窓だけで判定すると
+            // 暗転の最中へ即交付される（Issue #606実機検証で、chapter02暗転中にchapter01経由の
+            // 即交付が起きたことを確認）。binding済みの章はblackoutEndsAtを持つので、
+            // activeChapters全体から窓を拾う。
+            long maxEarliestDelivery = 0L;
+            GameplayAdapters.ChapterContext latest = null;
+            for (GameplayAdapters.ChapterContext context : GameplayAdapters.activeChapters(player.server)) {
+                ChapterProgressData.ChapterRecord chapterRecord = progress.chapter(context.chapter().canonicalId());
+                if (chapterRecord.blackoutEndsAt < 0L) {
+                    continue;
+                }
+                int visualTicks = context.chapter().ending().map(e -> e.blackout().durationTicks()).orElse(200);
+                long earliestDelivery = chapterRecord.blackoutEndsAt + visualTicks + FORECAST_EPILOGUE_BUFFER_TICKS;
+                maxEarliestDelivery = Math.max(maxEarliestDelivery, earliestDelivery);
+                if (latest == null
+                        || chapterRecord.blackoutEndsAt >= progress.chapter(latest.chapter().canonicalId()).blackoutEndsAt) {
+                    latest = context;
+                }
+            }
+            if (now >= maxEarliestDelivery && !applied.isEmpty() && latest != null) {
+                // 交付記録は直近に完了した章（blackoutEndsAtが最大の章）へ載せる。
+                // 予告はどの章から見ても同じ「次への指し示し」であり、記録の載せ先は
+                // 台帳上の帰属でしかないが、直近の結末へ結びつけるのが自然な読みになる。
+                ensureForecastPage(player, latest.chapter(), progress.chapter(latest.chapter().canonicalId()));
             }
         }
     }
@@ -430,7 +463,12 @@ public final class ChapterEndingService {
             return;
         }
         PlayerChapterStates states = PlayerChapterStates.get(player);
-        if (states.chapter(chapterId).previewWritten(target)) {
+        // 交付はtargetにつきプレイヤー全体で1度。章ごとの記録で判定すると、複数章の完了後に
+        // 同じtargetが各章へ重複記録され、書物へ同じ予告が何枚も並ぶ（Issue #606実機検証で
+        // chapter01/chapter02両方へのchapter03予告重複を確認）。いずれかの章が書いていれば交付済み。
+        boolean alreadyWritten = states.chapters().values().stream()
+                .anyMatch(c -> c.previewWritten(target));
+        if (alreadyWritten) {
             return;
         }
         ContentDefinitions.PreviewPageDefinition preview = previewFor(target);
@@ -444,7 +482,7 @@ public final class ChapterEndingService {
         if (!narratorLine.isEmpty()) {
             player.sendSystemMessage(Component.literal("ノミ「" + narratorLine + "」"));
         }
-        com.understory.village.VillageBookService.openGuidebookAtForecastPage(player);
+        com.understory.village.VillageBookService.openGuidebookAtForecastPage(player, pageLine);
         showDirectionCue(player, target);
         MeasurementGameplayService.recordSequenceStep(player, "preview");
         String forecastHook = measurementHook(chapter, "forecast_delivered");

@@ -81,6 +81,7 @@ public final class Vs04DeathRespawnVerification {
             verifyTransientDeathLoss(check, server, country, players);
             verifyTransientOverflowDrop(check, server, country, players);
             verifyMenuTransientDeathLoss(check, server, country, players);
+            verifyVanillaCraftingMenuDeathLoss(check, server, country, players);
             verifyRespawnCells(check, server, country, shared, players, temporaryPlayerFiles, generatedSiteSnapshot);
             verifyOverworldDeathStaysVanilla(check, server, overworld, players);
         } catch (Exception e) {
@@ -271,6 +272,39 @@ public final class Vs04DeathRespawnVerification {
                 && countInventory(respawned, com.understory.item.UnderstoryItems.WORN_FARM_TOOL.get()) == 1
                 && countInventory(respawned, Items.DIAMOND) == 2;
         check.expect(kept, "作業台menu入力の保持分はリスポーン後インベントリへ重複なく戻る");
+        discardItemEntities(country, COUNTRY_DEATH, 6);
+    }
+
+    private static void verifyVanillaCraftingMenuDeathLoss(VerificationChecker check, MinecraftServer server, ServerLevel country, List<ServerPlayer> players) {
+        prepareFloor(country, COUNTRY_DEATH);
+        discardItemEntities(country, COUNTRY_DEATH, 6);
+        ServerPlayer victim = VerificationPlayers.realPlayer(country, "vs04_vanilla_craft_death");
+        players.add(victim);
+        victim.moveTo(COUNTRY_DEATH.getX() + 0.5, COUNTRY_DEATH.getY(), COUNTRY_DEATH.getZ() + 0.5, 0.0F, 0.0F);
+
+        // 実機で消失が観測されたシナリオの再現（Issue #587）——cursor3個＋vanilla作業台入力1個、すべて未登録salvage。
+        net.minecraft.world.inventory.CraftingMenu menu = new net.minecraft.world.inventory.CraftingMenu(1, victim.getInventory(),
+                net.minecraft.world.inventory.ContainerLevelAccess.create(country, COUNTRY_DEATH));
+        victim.containerMenu = menu;
+        // 実機ではmenuを開いた状態でcursorへ持ち上げるため、carriedはmenu側のものになる。
+        menu.setCarried(salvage(new ItemStack(Items.PAPER, 3), victim.getUUID(), false));
+        menu.getSlot(1).set(salvage(new ItemStack(Items.PAPER, 1), victim.getUUID(), false));
+
+        victim.die(victim.damageSources().generic());
+        boolean inputsCleared = menu.getSlot(1).getItem().isEmpty() && menu.getCarried().isEmpty();
+        boolean noBypassDrop = country.getEntitiesOfClass(ItemEntity.class, new AABB(COUNTRY_DEATH).inflate(4),
+                entity -> entity.getItem().is(Items.PAPER)).isEmpty();
+        check.expect(inputsCleared && noBypassDrop, "vanilla作業台menuの入力品は死亡計算前に取り出され地面へすり抜けない");
+        Optional<BlockPos> remainsPos = findRemainsNear(country, COUNTRY_DEATH);
+        if (remainsPos.isEmpty() || !(country.getBlockEntity(remainsPos.get()) instanceof MolderRemainsBlockEntity remains)) {
+            check.expect(false, "vanilla作業台menu死亡で4個の25%=1個が没腐遺留物へ入る");
+            return;
+        }
+        check.expect(countItems(remains, Items.PAPER) == 1, "vanilla作業台入力を合算した4個の25%喪失で1個が遺留物へ入る");
+
+        ServerPlayer respawned = respawn(server, victim);
+        players.add(respawned);
+        check.expect(countInventory(respawned, Items.PAPER) == 3, "vanilla作業台入力の保持分を含めてリスポーン後3個がインベントリへ戻る");
         discardItemEntities(country, COUNTRY_DEATH, 6);
     }
 

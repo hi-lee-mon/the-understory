@@ -14,6 +14,7 @@ import com.understory.encounter.SmallEncounterData;
 import com.understory.item.UnderstoryDataComponents;
 import com.understory.salvage.ContentPlacementData;
 import com.understory.salvage.ContentPlacementService;
+import com.understory.salvage.SalvageObjectData;
 import com.understory.salvage.SalvageObjectEntity;
 import com.understory.salvage.SalvagePickupService;
 import com.understory.worldgen.UnderstoryLevelStems;
@@ -33,6 +34,7 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
+import java.util.Optional;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -162,6 +164,26 @@ public final class Vs21SmallEncounterVerification {
         if (mass == null) {
             return;
         }
+        // Issue #600：チャンク読込の窄みで検索が空を返したtickに生成が走ると同一配置の実体が
+        // 重複し、重複個体は露出印を持たないため拾っても遭遇完了が発火しない進行softlockへ繋がる。
+        // 重複が紛れ込んでも次のsyncで必ず1個へ収束することを固定する。
+        if (fallback != null) {
+            int duplicates = 0;
+            for (int i = 0; i < 3; i++) {
+                SalvageObjectEntity duplicate = new SalvageObjectEntity(
+                        com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
+                duplicate.setPos(fallback.getX(), fallback.getY(), fallback.getZ());
+                duplicate.configure(MolderMassService.FALLBACK_PLACEMENT_ID, fallback.layer(),
+                        fallback.lorePageId(), fallback.targetUuid(), fallback.carriedItem());
+                if (level.addFreshEntity(duplicate)) {
+                    duplicates++;
+                }
+            }
+            MolderMassService.syncNow(level);
+            int remaining = countObjects(level, MolderMassService.FALLBACK_PLACEMENT_ID);
+            check.expect(duplicates == 3 && remaining == 1,
+                    "誰かの由来物の重複は次のsyncで1個へ収束する duplicates=" + duplicates + " remaining=" + remaining);
+        }
         float min = 99.0F;
         float max = -1.0F;
         for (int i = 0; i < 64; i++) {
@@ -180,6 +202,27 @@ public final class Vs21SmallEncounterVerification {
         check.expect(exposed, "静まった後に誰かの由来物へ露出印が付く");
         check.expect(fallback != null && fallback.distanceToSqr(mass) < 4.0D,
                 "露出した由来物は塊の縁へ出た見え方になる");
+        // Issue #600 Devin Review指摘：静寂中にcore実体が失われても、その場で露出印のない
+        // 代替を生成してはいけない——生成はWAITINGへ戻った再武装cycleに限る。
+        // 露出coreを検証から消してsyncしても、STILLED中は窪地へ何も出ないことを固定する。
+        // 確認後は露出状態を検証用に再配置し、既存の拾得完了検証へ繋げる。
+        if (fallback != null) {
+            ItemStack exposedStack = fallback.carriedItem();
+            double ex = fallback.getX();
+            double ey = fallback.getY();
+            double ez = fallback.getZ();
+            fallback.discard();
+            MolderMassService.syncNow(level);
+            check.expect(countObjects(level, MolderMassService.FALLBACK_PLACEMENT_ID) == 0,
+                    "静寂中にcoreを喪失しても露出印のない代替が生成されない");
+            SalvageObjectEntity restored = new SalvageObjectEntity(
+                    com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), level);
+            restored.setPos(ex, ey, ez);
+            restored.configure(MolderMassService.FALLBACK_PLACEMENT_ID, SalvageObjectData.SHARED_ORIGIN,
+                    Optional.empty(), Optional.empty(), exposedStack);
+            level.addFreshEntity(restored);
+            fallback = findObject(level, MolderMassService.FALLBACK_PLACEMENT_ID);
+        }
         boolean picked = fallback != null && SalvagePickupService.tryPickup(player, fallback);
         ItemStack carried = findInventoryStack(player, Items.IRON_HOE);
         check.expect(picked && !carried.isEmpty()
@@ -196,6 +239,12 @@ public final class Vs21SmallEncounterVerification {
         check.expect(MolderMassService.data(server).phase() == EncounterStateMachine.Phase.COMPLETED
                         && mass.stateMachine().phase() == EncounterStateMachine.Phase.COMPLETED,
                 "拾い直した後は塊が静まった殻として残る");
+        // Issue #600：完了後にfallback coreが再生成されて残ると、拾得済みアイテムと見た目が二重になる。
+        // 完了後はsyncを回しても窪地へ誰かの由来物が残らない/再生されない。
+        MolderMassService.syncNow(level);
+        MolderMassService.syncNow(level);
+        check.expect(countObjects(level, MolderMassService.FALLBACK_PLACEMENT_ID) == 0,
+                "遭遇完了後は誰かの由来物が再生成されず窪地へ残らない");
     }
 
     private static void verifyBaitEndToEnd(VerificationChecker check, MinecraftServer server, ServerLevel level, ServerPlayer player) {
@@ -311,6 +360,16 @@ public final class Vs21SmallEncounterVerification {
                 new AABB(anchor).inflate(12.0D, 8.0D, 12.0D),
                 entity -> placementId.equals(entity.placementId()) && !entity.isRemoved());
         return objects.isEmpty() ? null : objects.get(0);
+    }
+
+    private static int countObjects(ServerLevel level, String placementId) {
+        BlockPos anchor = MolderMassService.hollowAnchor();
+        if (anchor == null) {
+            return 0;
+        }
+        return level.getEntitiesOfClass(SalvageObjectEntity.class,
+                new AABB(anchor).inflate(12.0D, 8.0D, 12.0D),
+                entity -> placementId.equals(entity.placementId()) && !entity.isRemoved()).size();
     }
 
     private static ItemStack findInventoryStack(ServerPlayer player, net.minecraft.world.item.Item item) {

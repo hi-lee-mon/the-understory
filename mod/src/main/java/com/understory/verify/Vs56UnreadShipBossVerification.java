@@ -146,6 +146,15 @@ public final class Vs56UnreadShipBossVerification {
             check.finish("vs56");
         }
 
+        private boolean interactionHitboxMatchesDisplay(String entityId, float width, float height) {
+            var type = BuiltInRegistries.ENTITY_TYPE.get(id(entityId));
+            if (type == null) {
+                return false;
+            }
+            var dims = type.getDimensions();
+            return Math.abs(dims.width() - width) < 0.001F && Math.abs(dims.height() - height) < 0.001F;
+        }
+
         private void verifyStaticDefinitions() {
             ContentDefinitions.ChapterDefinition chapter = UnderstoryContentManager.chapters().get(ResourceLocation.parse("understory:chapter02_unread_harbor"));
             check.expect(chapter != null
@@ -177,6 +186,10 @@ public final class Vs56UnreadShipBossVerification {
                             && BuiltInRegistries.BLOCK.containsKey(id("sealed_mail_cargo"))
                             && BuiltInRegistries.ITEM.containsKey(id("senderless_letter")),
                     "boss構成entity・貨物block・F11視覚itemがregistryへ登録される");
+            check.expect(interactionHitboxMatchesDisplay("sealed_letter", 1.0F, 0.5F)
+                            && interactionHitboxMatchesDisplay("senderless_letter", 1.0F, 0.5F)
+                            && interactionHitboxMatchesDisplay("unread_ship_core", 1.75F, 1.75F),
+                    "開封手紙・F11・核心のinteraction hitboxが表示spansへ揃う（#553——表示だけ大きいと照準が乗っても反応しない）");
             check.expect(BuiltInRegistries.SOUND_EVENT.containsKey(id("mob.ship.sail"))
                             && BuiltInRegistries.SOUND_EVENT.containsKey(id("mob.letter.storm"))
                             && BuiltInRegistries.SOUND_EVENT.containsKey(id("mob.mailbag.throw"))
@@ -298,6 +311,23 @@ public final class Vs56UnreadShipBossVerification {
                             && new BlockPos(converted.x(), converted.y(), converted.z()).distSqr(farTarget) > 4.0D,
                     "player命中した手紙は遠い本来targetへ転送せず命中位置へ最も近い歩行着弾点へ落ちる converted="
                             + (converted == null ? "none" : converted.x() + "," + converted.y() + "," + converted.z()));
+            // 供給手紙の重なり回避（Issue #594）——同じ位置へ連続で変換しても、
+            // 空いているanchorへ分散し同一anchorへ重ならない。
+            for (int i = 0; i < 3; i++) {
+                LetterProjectileEntity extra = new LetterProjectileEntity(
+                        com.understory.foreign.UnderstoryEntities.LETTER_PROJECTILE.get(), level);
+                extra.configure(start, Vec3.atCenterOf(farTarget), 40, 3.0F, 98);
+                extra.moveTo(start.x, start.y, start.z, 0.0F, 0.0F);
+                level.addFreshEntity(extra);
+                UnreadShipEncounterService.convertProjectileToSupply(level, extra);
+            }
+            List<BlockPos> spreadPositions = data.supplyLetters().values().stream()
+                    .filter(letter -> letter.waveIndex() == 98 || letter.waveIndex() == 99)
+                    .map(letter -> new BlockPos(letter.x(), letter.y(), letter.z()))
+                    .toList();
+            check.expect(spreadPositions.size() == 4
+                            && spreadPositions.stream().distinct().count() == spreadPositions.size(),
+                    "供給手紙は同一anchorへ重ならず空いているanchorへ分散する positions=" + spreadPositions);
             removePlayer(hitter);
             resetEncounter();
             cleanupEncounterEntities();
@@ -914,16 +944,22 @@ public final class Vs56UnreadShipBossVerification {
         private void verifyRestartF11Persistence() {
             UnreadShipEncounterData data = UnreadShipEncounterService.data(server);
             int senderlessCount = countEntities(SenderlessLetterEntity.class);
-            check.expect(data.state() == UnreadShipEncounterData.EncounterState.DELIVERABLE
-                            && data.participants().contains(PLAYER)
-                            && data.p1Progress() == data.p1RequirementCache()
-                            && data.p2Progress() == data.p2RequirementCache()
-                            && data.p3LetterState() == UnreadShipEncounterData.P3LetterState.CARRIED
-                            && data.f11Carrier().filter(PLAYER::equals).isPresent()
-                            && data.f11EntityUuid().isEmpty()
-                            && senderlessCount == 0
-                            && cargoBlockadeCount() == 0,
-                    "crash相当の再起動直後はF11 carrier状態を保持しworld entityや貨物封鎖を二重化しない senderless="
+            // flake診断用に条件を分割——並行負荷下で稀にfailする再現不能flakeの原因条件を特定するため（改善メモ2026-12-22）
+            check.expect(data.state() == UnreadShipEncounterData.EncounterState.DELIVERABLE,
+                    "crash相当の再起動直後はencounter stateがDELIVERABLEを保持する state=" + data.state());
+            check.expect(data.participants().contains(PLAYER),
+                    "crash相当の再起動直後はparticipantsを保持する");
+            check.expect(data.p1Progress() == data.p1RequirementCache()
+                            && data.p2Progress() == data.p2RequirementCache(),
+                    "crash相当の再起動直後は進行度を保持する p1=" + data.p1Progress() + "/" + data.p1RequirementCache()
+                            + " p2=" + data.p2Progress() + "/" + data.p2RequirementCache());
+            check.expect(data.p3LetterState() == UnreadShipEncounterData.P3LetterState.CARRIED,
+                    "crash相当の再起動直後はF11 carrier状態を保持する p3=" + data.p3LetterState());
+            check.expect(data.f11Carrier().filter(PLAYER::equals).isPresent()
+                            && data.f11EntityUuid().isEmpty(),
+                    "crash相当の再起動直後はcarrier記録がplayerでworld entity参照を持たない carrier=" + data.f11Carrier());
+            check.expect(senderlessCount == 0 && cargoBlockadeCount() == 0,
+                    "crash相当の再起動直後はworld entityや貨物封鎖を二重化しない senderless="
                             + senderlessCount + " cargo=" + cargoBlockadeCount());
             advance(2);
             check.expect(data.p3LetterState() == UnreadShipEncounterData.P3LetterState.CARRIED

@@ -1058,6 +1058,36 @@ public final class Vs35StructureVillageVerification {
                                 + " nodes=" + routePath.size());
             }
         }
+        // 小屋系施設（halfZ=2・南向きドア）の巡回立ち位置は南ドアの屋外にある。
+        // 屋内中央へ戻ると村人が壁と屋根の影へ入り、村の通りから見えなくなる（Issue #601）。
+        for (String hutAnchor : List.of("village_archive_plot", "village_newspaper_plot", "village_visitor_plot",
+                "village_resident_home_plot", "village_forge_plot")) {
+            BlockPos hutStand = VillageDailyLifeService.interactionPos(hutAnchor, anchorPos(hutAnchor));
+            check.expect(hutStand.getZ() - anchorPos(hutAnchor).getZ() >= 4,
+                    "小屋系施設の巡回立ち位置は南ドア屋外にある " + hutAnchor + " zdiff="
+                            + (hutStand.getZ() - anchorPos(hutAnchor).getZ()));
+        }
+        // 到着判定の水平0.8余裕で目標手前に止まった村人も、手入れ開始時に立ち位置中心へ揃う。
+        // 屋内から近づく訪問客がドア開口の内側へ残る型を防ぐ修正の行動fixture（Issue #601 Devin Review指摘）。
+        List<Villager> scrapChildren = level.getEntitiesOfClass(Villager.class, VillageDailyLifeService.villageBox(),
+                villager -> "scrap_child".equals(VillageNpcService.roleOf(villager)));
+        check.expect(!scrapChildren.isEmpty(), "拾い子が巡回fixtureの検証時点で存在する");
+        if (!scrapChildren.isEmpty()) {
+            Villager scrapChild = scrapChildren.getFirst();
+            BlockPos archiveStand = VillageDailyLifeService.interactionPos("village_archive_plot", anchorPos("village_archive_plot"));
+            double centerX = archiveStand.getX() + 0.5D;
+            double centerZ = archiveStand.getZ() + 0.5D;
+            scrapChild.getPersistentData().putInt("understory_daily_index", 0);
+            scrapChild.getPersistentData().remove("understory_daily_until");
+            scrapChild.getPersistentData().putBoolean("understory_daily_operated", false);
+            // 屋内からの接近を再現——中心手前0.7へ止まった状態（到着余裕0.8の内側）へ置く。
+            scrapChild.setPos(centerX, archiveStand.getY(), centerZ - 0.7D);
+            VillageDailyLifeService.tickVillage(server, level, level.getGameTime());
+            double snappedDx = scrapChild.getX() - centerX;
+            double snappedDz = scrapChild.getZ() - centerZ;
+            check.expect(snappedDx * snappedDx + snappedDz * snappedDz < 0.01D,
+                    "手入れ開始時に村人が立ち位置中心へ揃う dx=" + snappedDx + " dz=" + snappedDz);
+        }
         List<Villager> elders = level.getEntitiesOfClass(Villager.class, VillageDailyLifeService.villageBox(),
                 villager -> "village_elder".equals(VillageNpcService.roleOf(villager)));
         PersistentEntityLifecycleService.ScanResult<Villager> elderSectionScan = PersistentEntityLifecycleService.scan(
