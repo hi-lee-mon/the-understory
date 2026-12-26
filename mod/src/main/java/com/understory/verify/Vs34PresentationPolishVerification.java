@@ -47,7 +47,8 @@ public final class Vs34PresentationPolishVerification {
             "event.rescue.return", "event.silence.dome",
             "ambient.wave_raspy.bed", "ambient.forest_moon.bed", "ambient.beat.bed", "ambient.forge.bed",
             "mob.nomi.talk", "mob.beast.growl", "mob.wolf.howl", "mob.songstress.attack",
-            "music.amb.00", "music.theme.01", "music.village", "music.boss.01");
+            "music.amb.00", "music.theme.01", "music.village",
+            "music.boss.01.intro", "music.boss.01.loop", "music.boss.01.outro");
     private static boolean tickStarted;
 
     private Vs34PresentationPolishVerification() {
@@ -162,7 +163,9 @@ public final class Vs34PresentationPolishVerification {
                 durations &= probe.durationSeconds() >= 10.0D;
             }
             if (asset.getKey().startsWith("music/") || asset.getKey().startsWith("music_disc/")) {
-                durations &= probe.durationSeconds() >= 40.0D;
+                // intro/outro stemは接続用の短い素材が正義（docs/80 §7.1）——40秒縛りはloop・全曲へ限定する
+                boolean stem = asset.getKey().endsWith("_intro.ogg") || asset.getKey().endsWith("_outro.ogg");
+                durations &= probe.durationSeconds() >= (stem ? 2.0D : 40.0D);
             }
             nonSilent &= probe.rmsDb() > -60.0D;
         }

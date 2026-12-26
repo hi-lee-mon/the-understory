@@ -32,6 +32,8 @@ public final class MusicDirector {
     private static final int BOSS_LOOP_FADE_OUT = 30;
     private static final int BOSS_LOOP_RESUME_FADE_IN = 10;
     private static final int BOSS_INTRO_ATTACK = 2;
+    private static final int BOSS_OUTRO_ATTACK = 2;
+    private static final int BOSS_OUTRO_LOOP_FADE_OUT = 10;
     private static final int UNSCORED_FADE_OUT = 10;
 
     private static MusicDirectionSyncPayload latest;
@@ -93,7 +95,8 @@ public final class MusicDirector {
         }
         // 有限episodeの自然終了検出
         if (primary != null && !primaryIsBossLoop && introFollowupSerial == null
-                && primaryScene == Scene.EXPLORATION && !soundManager.isActive(primary)) {
+                && (primaryScene == Scene.EXPLORATION || primaryScene == Scene.BOSS_OUTRO)
+                && !soundManager.isActive(primary)) {
             int serial = primarySerial;
             startedFiniteSerials.remove(serial);
             finishedFiniteSerials.add(serial);
@@ -110,27 +113,33 @@ public final class MusicDirector {
         Suppression suppression = Suppression.values()[latest.suppressionOrdinal()];
 
         if (suppression == Suppression.ENDING_BLACKOUT || suppression == Suppression.SILENCE_ZONE) {
+            introFollowupSerial = null;
             forgetFiniteIfInterrupted();
             stopPrimaryImmediately();
             return;
         }
         if (suppression == Suppression.UNSCORED_BOSS) {
+            introFollowupSerial = null;
             forgetFiniteIfInterrupted();
             fadeOutPrimary(UNSCORED_FADE_OUT);
             return;
         }
 
         switch (scene) {
-            case NONE -> fadeOutPrimary(BOSS_LOOP_FADE_OUT);
+            case NONE -> {
+                introFollowupSerial = null;
+                fadeOutPrimary(BOSS_LOOP_FADE_OUT);
+            }
             case BOSS_INTERMISSION -> {
-                // loopをfade outする。episodeは未完として保持し、復帰でloopへ戻る
+                // loopをfade outする。episodeは未完として保持し、復帰でloopへ戻る。
+                // introの再生中にintermissionへ入った場合、fade完了時に縫合が発火してloopが
+                // 一瞬鳴るのを防ぐため予約は破棄する——復帰時はRESUMEでloopへ直接入る
+                introFollowupSerial = null;
                 fadeOutPrimary(BOSS_LOOP_FADE_OUT);
             }
             case BOSS_COMBAT -> tickBossCombat(soundManager);
             case EXPLORATION -> tickExploration(soundManager);
-            case BOSS_OUTRO -> {
-                // MUS-01移行期はoutro trackを持たない——serverもruntimeを作らない
-            }
+            case BOSS_OUTRO -> tickBossOutro(soundManager);
         }
     }
 
@@ -143,6 +152,11 @@ public final class MusicDirector {
         }
         if (primaryIsBossLoop && primarySerial == latest.episodeSerial()
                 && primary != null && soundManager.isActive(primary)) {
+            return;
+        }
+        if (introFollowupSerial != null && introFollowupSerial == latest.episodeSerial()
+                && primary != null && soundManager.isActive(primary)) {
+            // intro再生中——終了をtick topの縫合が検出してloopへ入る。ここで毎tick再startさせない
             return;
         }
         ClientCatalog.ClientTrack track = ClientCatalog.track(trackId.get());
@@ -186,6 +200,45 @@ public final class MusicDirector {
         primaryScene = Scene.BOSS_COMBAT;
         primarySerial = serial;
         primaryIsBossLoop = true;
+    }
+
+    /** loopを10tickでfade outしつつoutroを2tickで立ち上げる（docs/80 §9.3）。有限episodeの冪等規則は探索と同じ。 */
+    private static void tickBossOutro(SoundManager soundManager) {
+        Optional<ResourceLocation> trackId = latest.trackId();
+        if (trackId.isEmpty()) {
+            // catalogにoutroを持たないbossの移行形——serverはruntimeを作らないはずだが、来た場合はloopだけ畳む
+            fadeOutPrimary(BOSS_OUTRO_LOOP_FADE_OUT);
+            return;
+        }
+        int serial = latest.episodeSerial();
+        if (finishedFiniteSerials.contains(serial) || startedFiniteSerials.contains(serial)) {
+            // 終了済みまたは再生中の自分のepisode——heartbeat冪等（docs/80 §9.1）
+            return;
+        }
+        firstSeenElapsed.putIfAbsent(serial, latest.episodeElapsedTicks());
+        if (firstSeenElapsed.get(serial) > ELAPSED_START_GRACE_TICKS) {
+            // 後から入ったplayerはelapsed<=10のときだけ最初から聞く（docs/80 §8.4）。
+            // 見送る場合でも再生中の探索曲やboss loopはboss終幕へ入った時点で畳む——
+            // sceneが探索へ戻らない限り自然終了まで鳴り続けるのを防ぐ
+            finishedFiniteSerials.add(serial);
+            fadeOutPrimary(BOSS_OUTRO_LOOP_FADE_OUT);
+            return;
+        }
+        ClientCatalog.ClientTrack track = ClientCatalog.track(trackId.get());
+        if (track == null) {
+            return;
+        }
+        ClientCatalog.ClientSegment outro = track.segments().get(MusicTrackCatalog.SegmentKey.OUTRO);
+        if (outro == null) {
+            return;
+        }
+        introFollowupSerial = null;
+        fadeOutPrimary(BOSS_OUTRO_LOOP_FADE_OUT);
+        startPrimary(soundManager, outro.sound(), track.volume(), false, BOSS_OUTRO_ATTACK);
+        startedFiniteSerials.add(serial);
+        primaryScene = Scene.BOSS_OUTRO;
+        primarySerial = serial;
+        primaryIsBossLoop = false;
     }
 
     private static void tickExploration(SoundManager soundManager) {
@@ -234,7 +287,7 @@ public final class MusicDirector {
 
     /** suppressionで中断された有限episodeは終了扱い——解除後に再送されても鳴らさない（docs/80 §8.8）。 */
     private static void forgetFiniteIfInterrupted() {
-        if (primaryScene == Scene.EXPLORATION && primarySerial >= 0) {
+        if ((primaryScene == Scene.EXPLORATION || primaryScene == Scene.BOSS_OUTRO) && primarySerial >= 0) {
             startedFiniteSerials.remove(primarySerial);
             finishedFiniteSerials.add(primarySerial);
             primarySerial = -1;

@@ -436,11 +436,29 @@
       }
     ]
   },
-  "music.boss.01": {
+  "music.boss.01.intro": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "understory:music/boss_01_intro",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.01.loop": {
     "category": "music",
     "sounds": [
       {
         "name": "understory:music/boss_01",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.01.outro": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "understory:music/boss_01_outro",
         "stream": true
       }
     ]
