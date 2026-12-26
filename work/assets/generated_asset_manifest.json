@@ -41,6 +41,9 @@
         "sounds/music/boss_01.ogg",
         "sounds/music/boss_01_intro.ogg",
         "sounds/music/boss_01_outro.ogg",
+        "sounds/music/boss_02.ogg",
+        "sounds/music/boss_02_intro.ogg",
+        "sounds/music/boss_02_outro.ogg",
         "sounds/music/theme_01.ogg",
         "sounds/music/theme_02.ogg",
         "sounds/music/village.ogg",
@@ -64,10 +67,7 @@
         "sounds/world/paper_drift.ogg",
         "sounds/world/reforge_pickup.ogg",
         "sounds/world/remnant_warp.ogg",
-        "sounds/world/whistle_far.ogg",
-        "sounds/music/boss_02.ogg",
-        "sounds/music/boss_02_intro.ogg",
-        "sounds/music/boss_02_outro.ogg"
+        "sounds/world/whistle_far.ogg"
       ]
     },
     {
