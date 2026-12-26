@@ -953,6 +953,12 @@ public final class Vs56UnreadShipBossVerification {
             data.p3LetterState(UnreadShipEncounterData.P3LetterState.CARRIED);
             data.f11Carrier(PLAYER);
             data.clearF11EntityUuid();
+            // crash永続化の検証対象はstate保存であってlive変換ではない——検証終了からserver killまでの
+            // 遅延中に「arena無人100tickでintermission化」のwatchdogが発火すると保存stateが巻き戻り、
+            // 並行負荷でkill検出が遅れたときだけflakeになる（改善メモ2026-12-22/26）。fake playerは
+            // player listへ載らずarena人口に数えられないため、watchdogの起点を未来へpinして遅延窓の
+            // 変換を決定的に抑える。intermission化そのものの検証はcombat経路のcheckが担う
+            data.emptySinceGameTime(level.getGameTime() + 100_000L);
             advance(2);
             check.expect(data.state() == UnreadShipEncounterData.EncounterState.DELIVERABLE
                             && data.p3LetterState() == UnreadShipEncounterData.P3LetterState.CARRIED
