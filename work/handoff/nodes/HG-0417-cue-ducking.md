@@ -3,14 +3,14 @@
   "id": "HG-0417",
   "title": "MUS-04 wave/moon cueとducking基盤",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-26",
   "summary": "cue（拍子）5件の発火接続とducking config/rules/client engine——boss loopへ混ざらない重要音の増幅層",
   "priority": 2,
   "issues": [641],
-  "prs": [],
+  "prs": [649],
   "refs": [
     "docs/80_music_infrastructure_design.md",
     "work/audits/mus04_cue_ducking_641_2026-12-26.md",
@@ -40,3 +40,4 @@
 ## 次の行動
 
 - MUS-05（#642）——reading BGM overlay。duckingの対象はreading overlayを含む音楽全体へ拡張される設計（docs/80 §13）
+- 本nodeは完了——実client計測はユーザー依頼形式で別途
