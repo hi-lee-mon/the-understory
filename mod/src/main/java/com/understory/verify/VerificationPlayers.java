@@ -135,6 +135,42 @@ final class VerificationPlayers {
             return null;
         }
 
+        com.understory.network.MusicCatalogSyncPayload lastMusicCatalogSync() {
+            for (int i = packets.size() - 1; i >= 0; i--) {
+                if (packets.get(i) instanceof ClientboundCustomPayloadPacket packet
+                        && packet.payload() instanceof com.understory.network.MusicCatalogSyncPayload catalog) {
+                    return catalog;
+                }
+            }
+            return null;
+        }
+
+        com.understory.network.MusicDirectionSyncPayload lastMusicDirection() {
+            for (int i = packets.size() - 1; i >= 0; i--) {
+                if (packets.get(i) instanceof ClientboundCustomPayloadPacket packet
+                        && packet.payload() instanceof com.understory.network.MusicDirectionSyncPayload direction) {
+                    return direction;
+                }
+            }
+            return null;
+        }
+
+        /** MUS-01検証用——directionの送信系列を古い順で返す。serial単調性・冪等heartbeatの検査に使う。 */
+        java.util.List<com.understory.network.MusicDirectionSyncPayload> musicDirections() {
+            java.util.List<com.understory.network.MusicDirectionSyncPayload> directions = new java.util.ArrayList<>();
+            for (Packet<?> raw : packets) {
+                if (raw instanceof ClientboundCustomPayloadPacket packet
+                        && packet.payload() instanceof com.understory.network.MusicDirectionSyncPayload direction) {
+                    directions.add(direction);
+                }
+            }
+            return directions;
+        }
+
+        void clearPackets() {
+            packets.clear();
+        }
+
         com.understory.network.EndingBlackoutPayload lastEndingBlackout() {
             for (int i = packets.size() - 1; i >= 0; i--) {
                 if (packets.get(i) instanceof ClientboundCustomPayloadPacket packet

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "family": "BOSS",
+  "volume": 0.34,
+  "segments": {
+    "loop": {
+      "sound": "understory:music.boss.01",
+      "duration_ticks": 1520,
+      "looping": true
+    }
+  }
+}

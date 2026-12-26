@@ -31,6 +31,7 @@ public final class EndingClientHooks {
     }
 
     public static void handleBlackout(EndingBlackoutPayload payload) {
+        MusicDirector.notifyBlackout();
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level != null) {
             // 既存の環境音・音楽を一度止める。幕切れ中に新たに届く綴じ音だけが残る骨格。

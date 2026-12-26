@@ -1,10 +1,5 @@
 package com.understory.sound;
 
-import com.understory.chapter.ChapterProgressData;
-import com.understory.encounter.MoonWolfData;
-import com.understory.encounter.MoonWolfService;
-import com.understory.encounter.UnreadShipEncounterData;
-import com.understory.encounter.UnreadShipEncounterService;
 import com.understory.measurement.MeasurementGameplayService;
 import com.understory.world.ZoneResolver;
 import com.understory.worldgen.UnderstoryLevelStems;
@@ -22,24 +17,17 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** S2-05/C2-09：docs/19 §2.4 の環境床コントローラ。reef layoutの場所IDから床と間欠楽曲を発火する。 */
+/** S2-05/C2-09：docs/19 §2.4 の環境床コントローラ。reef layoutの場所IDから床を発火する。MUS-01で間欠楽曲はMusicDirectionServiceへ移った。 */
 public final class AmbientAudioService {
     private static final int BED_WAVE_TICKS = 22 * 20;
     private static final int BED_FOREST_TICKS = 24 * 20;
     private static final int BED_HARBOR_TICKS = 26 * 20;
-    private static final int MUSIC_AMB_TICKS = 64 * 20;
-    private static final int MUSIC_THEME_TICKS = 72 * 20;
-    private static final int MUSIC_THEME_02_TICKS = 68 * 20;
-    private static final int MUSIC_VILLAGE_TICKS = 58 * 20;
-    private static final int MUSIC_BOSS_TICKS = 76 * 20;
 
     private enum Channel {
-        BED,
-        MUSIC
+        BED
     }
 
     private static final Map<UUID, EnumMap<Channel, Long>> nextPlayAt = new HashMap<>();
-    private static final Map<UUID, Long> theme02PlayingUntil = new HashMap<>();
 
     private AmbientAudioService() {
     }
@@ -60,20 +48,16 @@ public final class AmbientAudioService {
             }
             EnumMap<Channel, Long> channels = nextPlayAt.computeIfAbsent(player.getUUID(), id -> new EnumMap<>(Channel.class));
             playBedIfDue(player, level, now, channels);
-            playMusicIfDue(player, level, now, channels);
         }
         nextPlayAt.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
-        theme02PlayingUntil.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
     }
 
     public static void onPlayerLoggedOut(net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         nextPlayAt.remove(event.getEntity().getUUID());
-        theme02PlayingUntil.remove(event.getEntity().getUUID());
     }
 
     public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
         nextPlayAt.clear();
-        theme02PlayingUntil.clear();
     }
 
     private static void playBedIfDue(ServerPlayer player, ServerLevel level, long now, EnumMap<Channel, Long> channels) {
@@ -83,8 +67,9 @@ public final class AmbientAudioService {
             return;
         }
         if (bed == UnderstorySoundEvents.AMBIENT_WAVE_HARBOR_BED.get()
-                && now < theme02PlayingUntil.getOrDefault(player.getUUID(), Long.MIN_VALUE)) {
-            // docs/19 §4.3の「床と交代する間欠型」。theme02の再生中は床を重ねず、終了後の次回評価で床へ戻す。
+                && com.understory.music.MusicDirectionService.theme02EpisodeOccupied(player.getUUID())) {
+            // docs/19 §4.3の「床と交代する間欠型」。MUS-01以降、theme02のepisode占有は
+            // MusicDirectionServiceへ問い合わせる（docs/80 §8.6）。終了後の次回評価で床へ戻す。
             return;
         }
         playAttached(player, bed, SoundSource.AMBIENT, 0.20F, 0.96F + player.getRandom().nextFloat() * 0.08F);
@@ -110,62 +95,6 @@ public final class AmbientAudioService {
         return null;
     }
 
-    private static void playMusicIfDue(ServerPlayer player, ServerLevel level, long now, EnumMap<Channel, Long> channels) {
-        if (!channels.containsKey(Channel.MUSIC)) {
-            channels.put(Channel.MUSIC, now + 8L * 20L);
-        }
-        if (now < channels.getOrDefault(Channel.MUSIC, Long.MAX_VALUE)) {
-            return;
-        }
-        MusicChoice choice = musicChoice(player, level);
-        if (choice == null) {
-            // 正式なboss stemができるまでの抑制。毎秒再評価せず、戦闘終了後も短い遅延で楽曲へ戻す。
-            channels.put(Channel.MUSIC, now + 10L * 20L);
-            return;
-        }
-        playAttached(player, choice.sound(), SoundSource.MUSIC, choice.volume(), 1.0F);
-        if (choice.sound() == UnderstorySoundEvents.MUSIC_THEME_02.get()) {
-            theme02PlayingUntil.put(player.getUUID(), now + choice.durationTicks());
-        }
-        int silence = 30 * 20 + player.getRandom().nextInt(61 * 20);
-        channels.put(Channel.MUSIC, now + choice.durationTicks() + silence);
-    }
-
-    private static MusicChoice musicChoice(ServerPlayer player, ServerLevel level) {
-        MoonWolfData wolf = MoonWolfService.data(level.getServer());
-        boolean bossActive = wolf.state() == MoonWolfData.CombatState.ENGAGED
-                || wolf.state() == MoonWolfData.CombatState.INTERLUDE
-                || wolf.state() == MoonWolfData.CombatState.RETURNING_LIGHT;
-        if (bossActive && (wolf.isParticipant(player.getUUID())
-                || player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(MoonWolfService.arenaCenter())) <= 60.0D * 60.0D)) {
-            return new MusicChoice(UnderstorySoundEvents.MUSIC_BOSS_01.get(), MUSIC_BOSS_TICKS, 0.34F);
-        }
-        if (unreadShipMusicSuppressed(player, level)) {
-            return null;
-        }
-        String reefId = reefId(player, level);
-        boolean chapterRescued = ChapterProgressData.get(level.getServer()).chapter(com.understory.chapter.ChapterProgressData.CHAPTER01_CANONICAL).worldEffectsApplied;
-        if (chapterRescued && nearVillage(player.blockPosition())) {
-            return new MusicChoice(UnderstorySoundEvents.MUSIC_VILLAGE.get(), MUSIC_VILLAGE_TICKS, 0.25F);
-        }
-        if ("unread_harbor".equals(reefId)) {
-            return new MusicChoice(UnderstorySoundEvents.MUSIC_THEME_02.get(), MUSIC_THEME_02_TICKS, 0.25F);
-        }
-        if ("moon_forest".equals(reefId)) {
-            return new MusicChoice(UnderstorySoundEvents.MUSIC_THEME_01.get(), MUSIC_THEME_TICKS, 0.26F);
-        }
-        return new MusicChoice(UnderstorySoundEvents.MUSIC_AMB_00.get(), MUSIC_AMB_TICKS, 0.22F);
-    }
-
-    private static boolean unreadShipMusicSuppressed(ServerPlayer player, ServerLevel level) {
-        if (!"unread_harbor".equals(reefId(player, level))) {
-            return false;
-        }
-        UnreadShipEncounterData data = UnreadShipEncounterService.data(level.getServer());
-        boolean encounterOpen = data.state().combatActive() || data.state() == UnreadShipEncounterData.EncounterState.INTERMISSION;
-        return encounterOpen && (data.isParticipant(player.getUUID()) || UnreadShipEncounterService.insideBossArena(player.blockPosition()));
-    }
-
     private static String reefId(ServerPlayer player, ServerLevel level) {
         return ZoneResolver.resolveReefId(level.getServer(), level.dimension(), player.blockPosition());
     }
@@ -183,19 +112,15 @@ public final class AmbientAudioService {
         MeasurementGameplayService.recordServerSoundForPlayer(player, BuiltInRegistries.SOUND_EVENT.getKey(sound));
     }
 
-    private record MusicChoice(SoundEvent sound, int durationTicks, float volume) {
-    }
 
     /** VS-34/VS-60用。実サーバーの20tick境界を待たず、同じ選択ロジックを指定時刻で進める。 */
     public static void tickPlayerForVerification(ServerPlayer player, ServerLevel level, long now) {
         EnumMap<Channel, Long> channels = nextPlayAt.computeIfAbsent(player.getUUID(), id -> new EnumMap<>(Channel.class));
         playBedIfDue(player, level, now, channels);
-        playMusicIfDue(player, level, now, channels);
     }
 
     public static void clearVerificationReservations() {
         nextPlayAt.clear();
-        theme02PlayingUntil.clear();
     }
 
     /** 検証用の読み取り口。発火予約そのものは公開しない。 */

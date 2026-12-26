@@ -239,6 +239,59 @@ def validate(root: Path) -> list[str]:
     if theme_header != (2, 44100):
         errors.append(f"music.theme.02のchannel/sampleRateが不正です: {theme_header}")
 
+    # MUS-01：music track catalog（docs/80 §7.1）のスキーマlint。loaderと同じ規則をstaticに検査する。
+    track_dir = root / "mod/src/main/resources/data/understory/music_tracks"
+    if not track_dir.is_dir():
+        errors.append("music track catalogのディレクトリがありません: data/understory/music_tracks")
+    else:
+        required = {"amb00", "theme01", "theme02", "village", "boss01"}
+        found = set()
+        for track_file in sorted(track_dir.glob("*.json")):
+            found.add(track_file.stem)
+            try:
+                track = json.loads(track_file.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exception:
+                errors.append(f"music track jsonを読めません: {track_file.name}: {exception}")
+                continue
+            if track.get("schema_version") != 1:
+                errors.append(f"music trackのschema_versionが1ではありません: {track_file.name}")
+            family = track.get("family")
+            if family not in {"EXPLORATION", "BOSS", "READING"}:
+                errors.append(f"music trackのfamilyが不正です: {track_file.name} -> {family}")
+            volume = track.get("volume")
+            if not isinstance(volume, (int, float)) or not 0.0 < float(volume) <= 1.0:
+                errors.append(f"music trackのvolumeが(0,1]の外です: {track_file.name} -> {volume}")
+            segments = track.get("segments")
+            if not isinstance(segments, dict) or not segments:
+                errors.append(f"music trackにsegmentsがありません: {track_file.name}")
+                continue
+            lowered = {str(key).lower(): value for key, value in segments.items()}
+            if family == "BOSS":
+                loop = lowered.get("loop")
+                if not isinstance(loop, dict) or not loop.get("looping"):
+                    errors.append(f"BOSS trackはlooping LOOPを必須とします: {track_file.name}")
+            if family == "EXPLORATION" and "body" not in lowered:
+                errors.append(f"EXPLORATION trackはBODYを必須とします: {track_file.name}")
+            if family == "READING" and "loop" not in lowered:
+                errors.append(f"READING trackはLOOPを必須とします: {track_file.name}")
+            for key, segment in segments.items():
+                if str(key).lower() not in {"intro", "loop", "body", "outro"}:
+                    errors.append(f"未知のsegment keyです: {track_file.name} -> {key}")
+                    continue
+                if not isinstance(segment, dict):
+                    errors.append(f"segmentがobjectではありません: {track_file.name} -> {key}")
+                    continue
+                sound = segment.get("sound", "")
+                if not isinstance(sound, str) or not sound.startswith("understory:music."):
+                    errors.append(f"segment soundはunderstory:music.*である必要があります: {track_file.name} -> {sound}")
+                elif sound[len("understory:"):] not in sound_ids:
+                    errors.append(f"segment soundがsounds.jsonへありません: {track_file.name} -> {sound}")
+                duration = segment.get("duration_ticks")
+                if not isinstance(duration, int) or duration <= 0:
+                    errors.append(f"segment duration_ticksが正の整数ではありません: {track_file.name} -> {key}")
+        for missing in sorted(required - found):
+            errors.append(f"music track catalogに必須trackがありません: {missing}")
+
     return errors
 
 

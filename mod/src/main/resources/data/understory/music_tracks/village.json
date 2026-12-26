@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "family": "EXPLORATION",
+  "volume": 0.25,
+  "segments": {
+    "body": {
+      "sound": "understory:music.village",
+      "duration_ticks": 1160,
+      "looping": false
+    }
+  }
+}
