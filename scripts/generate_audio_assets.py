@@ -201,6 +201,154 @@ def wave_cue_pose(rng):
     return (crack + weight) * envelope(len(crack), 0.002, 0.24)
 
 
+
+def loopify(x: np.ndarray, fade: float = 0.05) -> np.ndarray:
+    """loop境界のclick除去——末尾と先頭の間だけ50msの微crossfadeを掛ける。
+    音符はmodulo配置で境界をまたいで自然に続くため大掛かりなcrossfadeは不要で、
+    noise床のDC跳びだけを丸める。reading BGMは書物を開いている間鳴り続けるため、
+    boss loopのようなenvelopeの端絞り（境界ごとの音量dip）は掛けない。"""
+    n = int(SR * fade)
+    if len(x) <= 2 * n:
+        return x
+    w = np.linspace(0.0, 1.0, n)
+    tail = x[-n:].copy()
+    x[-n:] = tail * (1.0 - w) + x[:n] * w
+    return x
+
+
+def reading_loop_base(rng, dur=32.0):
+    """reading loop共通の静かな部屋の床——薄いlp noiseをごく小さく。"""
+    return lp_noise(dur, 150, rng) * 0.008
+
+
+def reading_ehon(rng):
+    # 絵本の子守歌——オルゴールのような澄んだ高音がゆっくり応答する。32秒（640tick）。
+    dur = 32.0
+    x = reading_loop_base(rng, dur)
+    scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5]
+    seq = [0, 2, 4, 2, 3, 5, 4, 2, 0, 2, 3, 1]
+    for idx, step in enumerate(seq * 2):
+        start = 1.0 + idx * 1.28
+        f = scale[step % len(scale)]
+        # オルゴール——減衰の速い純粋な倍音少なめの音
+        note_len = 1.9
+        local = t(note_len)
+        note = (np.sin(2 * np.pi * f * local) + 0.25 * np.sin(2 * np.pi * f * 2.0 * local)) \
+            * np.exp(-local / 0.55) * 0.035
+        i = int((start % dur) * SR)
+        for k in range(len(note)):
+            x[(i + k) % len(x)] += note[k]
+    return loopify(x) * 1.0
+
+
+def reading_shokan(rng):
+    # 書簡の朗読BGM——温かい琴型のpluckが間を持って並ぶ。32秒。
+    dur = 32.0
+    x = reading_loop_base(rng, dur)
+    scale = [261.63, 293.66, 329.63, 392.0, 440.0]
+    seq = [0, 2, 1, 3, 2, 4, 3, 2]
+    for idx, step in enumerate(seq * 2):
+        start = 0.8 + idx * 1.9
+        note = pluck(scale[step % len(scale)], 2.4, 0.3) * 0.028
+        i = int((start % dur) * SR)
+        for k in range(len(note)):
+            x[(i + k) % len(x)] += note[k]
+    return loopify(x) * 1.0
+
+
+def reading_gikyoku(rng):
+    # 演目の囃子——拍子木型の木の音が型を刻み、間に笛めいた高い音が入る。32秒。
+    dur = 32.0
+    x = reading_loop_base(rng, dur)
+    # 拍子——4秒の型を8回。「タン……タンタン……タン」のような間のある打ち方
+    for rep in range(8):
+        base_t = rep * 4.0
+        for offset, f in [(0.0, 900.0), (2.2, 900.0), (2.55, 1100.0)]:
+            clap = wood_clap(rng, f, 0.09) * 0.05
+            i = int(((base_t + offset) % dur) * SR)
+            for k in range(len(clap)):
+                x[(i + k) % len(x)] += clap[k]
+    # 笛めいた音——長めの息のトーンが2回
+    for start, f in [(5.0, 659.25), (21.0, 587.33)]:
+        note_len = 3.4
+        local = t(note_len)
+        vibrato = 1.0 + 0.004 * np.sin(2 * np.pi * 5.0 * local)
+        tone_ = np.sin(2 * np.pi * f * np.cumsum(vibrato) / SR) \
+            * np.sin(np.pi * local / note_len) ** 1.2 * 0.022
+        i = int((start % dur) * SR)
+        for k in range(len(tone_)):
+            x[(i + k) % len(x)] += tone_[k]
+    return loopify(x) * 1.0
+
+
+def reading_nisshi(rng):
+    # 日誌・坑道の労働歌——低いpluckの反復リズムと、作業の咳払いのような中音。32秒。
+    dur = 32.0
+    x = reading_loop_base(rng, dur)
+    # 労働の拍——2拍系の低い反復
+    for bar in range(16):
+        base_t = bar * 2.0
+        for offset, f in [(0.0, 130.81), (1.0, 146.83)]:
+            note = pluck(f, 0.9, 0.35) * 0.03
+            i = int(((base_t + offset) % dur) * SR)
+            for k in range(len(note)):
+                x[(i + k) % len(x)] += note[k]
+    # 歌のような中音のフレーズが2回——労働歌の気配
+    scale = [196.0, 220.0, 261.63, 293.66]
+    for phrase_start in [4.0, 18.0]:
+        for idx, step in enumerate([0, 2, 3, 1, 2]):
+            note = pluck(scale[step], 1.4, 0.4) * 0.02
+            i = int(((phrase_start + idx * 0.85) % dur) * SR)
+            for k in range(len(note)):
+                x[(i + k) % len(x)] += note[k]
+    return loopify(x) * 1.0
+
+
+def reading_aria(rng):
+    # 歌姫・詩系——glideする人声めいたsineの重なりと空気。32秒。
+    dur = 32.0
+    x = reading_loop_base(rng, dur)
+    phrases = [(2.0, [440.0, 523.25, 587.33, 523.25]), (17.0, [392.0, 440.0, 523.25, 440.0])]
+    for start, freqs in phrases:
+        pos = start
+        for f in freqs:
+            note_len = 2.6
+            local = t(note_len)
+            vibrato = 1.0 + 0.006 * np.sin(2 * np.pi * 4.5 * local)
+            voice = (np.sin(2 * np.pi * f * np.cumsum(vibrato) / SR)
+                     + 0.3 * np.sin(2 * np.pi * f * 2.0 * np.cumsum(vibrato) / SR)) \
+                * np.sin(np.pi * local / note_len) ** 1.4 * 0.02
+            i = int((pos % dur) * SR)
+            for k in range(len(voice)):
+                x[(i + k) % len(x)] += voice[k]
+            pos += 2.1
+    # 空気——ごく薄いhp noise
+    air = hp_noise(dur, 6000, rng) * 0.003
+    x = x + air
+    return loopify(x) * 1.0
+
+
+def reading_sekkei(rng):
+    # 静けさと紙音中心——薄い紙擦れ・部屋の静けさ・わずかな共鳴。音量と密度を大きく下げる。32秒。
+    dur = 32.0
+    x = lp_noise(dur, 120, rng) * 0.005
+    # 紙擦れが数回——めくる・置くの気配
+    for start in [3.0, 9.5, 16.0, 23.5, 28.5]:
+        swish = paper_swish(0.5, rng) * 0.012
+        i = int((start % dur) * SR)
+        for k in range(len(swish)):
+            x[(i + k) % len(x)] += swish[k]
+    # わずかな共鳴——遠い部屋の響き
+    for start, f in [(6.0, 220.0), (19.0, 174.61)]:
+        note_len = 4.0
+        local = t(note_len)
+        reso = np.sin(2 * np.pi * f * local) * np.sin(np.pi * local / note_len) ** 2.0 * 0.006
+        i = int((start % dur) * SR)
+        for k in range(len(reso)):
+            x[(i + k) % len(x)] += reso[k]
+    return loopify(x) * 1.0
+
+
 def write_ogg(out_dir: Path, rel: str, data: np.ndarray, sr: int = SR) -> None:
     data = np.asarray(data)
     if data.ndim == 1:
@@ -1033,6 +1181,12 @@ ASSETS = [
     ("event/wave_cue_open.ogg", mono_asset, wave_cue_open),
     ("event/wave_cue_bridge.ogg", mono_asset, wave_cue_bridge),
     ("event/wave_cue_pose.ogg", mono_asset, wave_cue_pose),
+    ("music/reading_ehon.ogg", stereo_asset, reading_ehon),
+    ("music/reading_shokan.ogg", stereo_asset, reading_shokan),
+    ("music/reading_gikyoku.ogg", stereo_asset, reading_gikyoku),
+    ("music/reading_nisshi.ogg", stereo_asset, reading_nisshi),
+    ("music/reading_aria.ogg", stereo_asset, reading_aria),
+    ("music/reading_sekkei.ogg", stereo_asset, reading_sekkei),
 ]
 
 

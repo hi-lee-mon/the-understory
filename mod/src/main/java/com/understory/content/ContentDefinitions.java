@@ -312,7 +312,8 @@ public final class ContentDefinitions {
             PageData pageData,
             String bindTarget,
             String contentOwner,
-            java.util.Optional<String> canonId) {
+            java.util.Optional<String> canonId,
+            java.util.Optional<String> readingForm) {
         public static final Codec<LorePageDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("salvage_item_id").forGetter(LorePageDefinition::salvageItemId),
                 Codec.BOOL.fieldOf("origin_flag").forGetter(LorePageDefinition::originFlag),
@@ -320,7 +321,10 @@ public final class ContentDefinitions {
                 Codec.STRING.fieldOf("bind_target").forGetter(LorePageDefinition::bindTarget),
                 Codec.STRING.fieldOf("content_owner").forGetter(LorePageDefinition::contentOwner),
                 // 正典トレーサビリティ（HG-0109a）——docs/52・64のTX-ID。実装→正典→検証を機械的に追うための紐。
-                Codec.STRING.optionalFieldOf("canon_id").forGetter(LorePageDefinition::canonId)
+                Codec.STRING.optionalFieldOf("canon_id").forGetter(LorePageDefinition::canonId),
+                // MUS-05：reading BGMの形式解決（docs/80 §12.3）。additive optional——未指定時は
+                // content_ownerが章ならその章のnarrative_formへ倒す。prologueは章formへ倒せないため明示値が必須。
+                Codec.STRING.optionalFieldOf("reading_form").forGetter(LorePageDefinition::readingForm)
         ).apply(instance, LorePageDefinition::new));
     }
 

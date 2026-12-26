@@ -287,7 +287,8 @@ def validate(root: Path) -> list[str]:
     if not track_dir.is_dir():
         errors.append("music track catalogのディレクトリがありません: data/understory/music_tracks")
     else:
-        required = {"amb00", "theme01", "theme02", "village", "boss01"}
+        required = {"amb00", "theme01", "theme02", "village", "boss01", "boss02",
+                    "reading_ehon", "reading_shokan", "reading_gikyoku", "reading_nisshi", "reading_aria", "reading_sekkei"}
         found = set()
         for track_file in sorted(track_dir.glob("*.json")):
             found.add(track_file.stem)

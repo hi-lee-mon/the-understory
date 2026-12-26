@@ -41,9 +41,14 @@ public class InvitationCardItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
         ItemStack stack = player.getItemInHand(usedHand);
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
-            List<String> pages = isAddressedTo(stack, serverPlayer) ? OWNER_PAGES : OTHER_PAGES;
+            boolean addressed = isAddressedTo(stack, serverPlayer);
+            List<String> pages = addressed ? OWNER_PAGES : OTHER_PAGES;
             com.understory.nomi.NomiService.noteReadingObserved(serverPlayer);
             PacketDistributor.sendToPlayer(serverPlayer, new OpenInvitationPayload(pages));
+            // MUS-05：所有者向け本文だけletter contextを送る——他人向けの読めない1頁では鳴らさない（docs/80 §12.2）
+            if (addressed) {
+                com.understory.music.ReadingMusicService.sendForForm(serverPlayer, "letter");
+            }
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }

@@ -55,6 +55,8 @@ public final class PayloadPrivacyRegistry {
                     "track定義は全員同一の公開metadata——OGG本体は含まない（docs/80 §7.1）"),
             new Row("MusicDirectionSyncPayload", PrivacyClass.PERSONAL,
                     "player個別の音楽scene/episode——参加状態と位置を推測できる（docs/80 §7.1）"),
+            new Row("ReadingMusicContextPayload", PrivacyClass.PERSONAL,
+                    "読書行動そのものが個人情報——誰がどの形式を読んだかを推測できる（docs/80 §12.1）"),
             new Row("PortableContainerSyncPayload", PrivacyClass.SHARED,
                     "携行品容量の正本はデータパック由来で全員同一"),
             new Row("MeasurementControlPayload", PrivacyClass.PERSONAL,

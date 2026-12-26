@@ -125,6 +125,7 @@ public class TheUnderstory {
         NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onLivingIncomingDamage);
         NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onBlockBreak);
         NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onRightClickItem);
+        NeoForge.EVENT_BUS.addListener(com.understory.music.ReadingMusicService::onContainerOpen);
         NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onArrowLoose);
         NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onLeftClickBlock);
         NeoForge.EVENT_BUS.addListener(com.understory.nomi.NomiService::onBreakSpeed);

@@ -729,6 +729,11 @@ public final class Vs56UnreadShipBossVerification {
             boolean lore = player.getData(UnderstoryAttachments.PLAYER_DISCARDS.get()).acquiredLoreIds().contains("understory:chapter02_f11");
             check.expect(firstRead && lore && data.p3LetterState() == UnreadShipEncounterData.P3LetterState.IN_CARGO,
                     "F11初回interactionは開封せず既存book画面でTX-02-F11を読ませる");
+            // MUS-05：itemを介さない明示open経路——差出人のない手紙はletter形式のreading contextを送る（docs/80 §12.2）
+            check.expect(readingContextCount(player, "reading_shokan") == 1,
+                    "F11開封でletter形式のreading contextが1件送られる");
+            check.expect(readingContextCount(player, "reading_gikyoku") == 0 && readingContextCount(player, "reading_ehon") == 0,
+                    "F11では他形式のreading contextが送られない");
             boolean pickup = UnreadShipEncounterService.interactSenderlessLetter(player, f11);
             check.expect(pickup && data.p3LetterState() == UnreadShipEncounterData.P3LetterState.CARRIED
                             && f11.isRemoved()
@@ -1063,6 +1068,19 @@ public final class Vs56UnreadShipBossVerification {
         private int soundCount(ServerPlayer player, String soundId) {
             VerificationPlayers.CapturingPackets packets = (VerificationPlayers.CapturingPackets) player.connection;
             return packets.soundPacketCount(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("understory", soundId));
+        }
+
+        private int readingContextCount(ServerPlayer player, String trackName) {
+            if (!(player.connection instanceof VerificationPlayers.CapturingPackets packets)) {
+                return -1;
+            }
+            int count = 0;
+            for (com.understory.network.ReadingMusicContextPayload context : packets.readingContexts()) {
+                if (context.trackId().getPath().equals(trackName)) {
+                    count++;
+                }
+            }
+            return count;
         }
 
         private ServerPlayer addPlayer(UUID uuid, String name) {

@@ -10,5 +10,6 @@
   },
   "bind_target": "understory:prologue/lore",
   "content_owner": "prologue",
-  "canon_id": "TX-00-F05"
+  "canon_id": "TX-00-F05",
+  "reading_form": "poem"
 }

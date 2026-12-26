@@ -362,6 +362,60 @@
       }
     ]
   },
+  "music.reading.aria": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "understory:music/reading_aria",
+        "stream": true
+      }
+    ]
+  },
+  "music.reading.ehon": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "understory:music/reading_ehon",
+        "stream": true
+      }
+    ]
+  },
+  "music.reading.gikyoku": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "understory:music/reading_gikyoku",
+        "stream": true
+      }
+    ]
+  },
+  "music.reading.nisshi": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "understory:music/reading_nisshi",
+        "stream": true
+      }
+    ]
+  },
+  "music.reading.sekkei": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "understory:music/reading_sekkei",
+        "stream": true
+      }
+    ]
+  },
+  "music.reading.shokan": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "understory:music/reading_shokan",
+        "stream": true
+      }
+    ]
+  },
   "music.theme.01": {
     "category": "music",
     "sounds": [
