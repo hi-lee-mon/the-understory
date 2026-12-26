@@ -267,6 +267,7 @@ public class TheUnderstory {
             NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs59CompassAttunementVerification::onServerStarted);
             NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs60Chapter2FinalPolishVerification::onServerTick);
             NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs61MusicDirectionVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs62MusicSilenceMultiplayerVerification::onServerTick);
         }
         // C2-04：開封・共有霧cell・読まれなかった文字
         addGameplayPlayerTickListener(com.understory.letter.LetterOpeningService::onPlayerTick);
@@ -309,6 +310,10 @@ public class TheUnderstory {
         addGameplayServerTickListener(com.understory.music.MusicDirectionService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.music.MusicDirectionService::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(com.understory.music.MusicDirectionService::onServerStopping);
+        // MUS-06——silence zone providerへ実区画registryを接続する。Chapter 5が本番区画を登録するまで
+        // registryは空で、空では抑制しない（interfaceと代表検証まで。docs/80 §15 MUS-06）
+        com.understory.music.MusicDirectionService.registerSilenceZoneProvider(com.understory.music.SilenceZoneRegistry::inSilenceZone);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent event) -> com.understory.music.SilenceZoneRegistry.clear());
         addGameplayServerTickListener(com.understory.sound.UnreadHarborAmbienceService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.sound.UnreadHarborAmbienceService::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(com.understory.sound.UnreadHarborAmbienceService::onServerStopping);
