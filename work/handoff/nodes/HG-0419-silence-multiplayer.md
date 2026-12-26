@@ -3,7 +3,7 @@
   "id": "HG-0419",
   "title": "MUS-06 無音区画・blackout復帰・multiplayer/performance総合",
   "type": "implementation",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
   "updated": "2026-12-26",
@@ -37,4 +37,4 @@
 
 ## 次の行動
 
-- VS-62の全件回帰・PR・closeout。音楽基盤MUS-01〜06の完結後はChapter量産構造へ
+- 完了——音楽基盤MUS-01〜06はすべて完結。Chapter 5実装時に本番silence区画の接続とmeasurement別event検討を引き継ぐ
