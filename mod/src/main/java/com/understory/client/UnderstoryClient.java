@@ -50,6 +50,7 @@ public class UnderstoryClient {
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> EdgeCompassClientState.clear());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientPerfSampler.clear());
         NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> UnreadHarborFogClientState.reset());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> DuckingController.reset());
         NeoForge.EVENT_BUS.addListener(ClientPerfSampler::onClientTick);
         NeoForge.EVENT_BUS.addListener(ClientPerfSampler::onRenderFrame);
         modEventBus.addListener(UnderstoryClient::onClientSetup);
@@ -89,6 +90,7 @@ public class UnderstoryClient {
                     com.understory.item.UnderstoryItems.EDGE_COMPASS.get(),
                     net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.understory.TheUnderstory.MODID, "target_type"),
                     (stack, level, entity, seed) -> EdgeCompassClientState.targetTypeValue());
+            DuckingController.registerSoundListener();
             if (com.understory.MeasurementRuntime.measurementCollectionAvailable()) {
                 MeasurementClientState.registerSoundListener();
             }
@@ -104,6 +106,20 @@ public class UnderstoryClient {
     /** VS-14：空光プロファイルは描画資産なのでサーバー同期でなくクライアント資産リロードで読む。 */
     private static void registerClientReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(new ReefSkyProfiles.Loader());
+        // MUS-04：ducking rulesはclient resource——reloadでcacheを落として読み直す
+        event.registerReloadListener(new net.minecraft.server.packs.resources.SimplePreparableReloadListener<Void>() {
+            @Override
+            protected Void prepare(net.minecraft.server.packs.resources.ResourceManager manager,
+                                   net.minecraft.util.profiling.ProfilerFiller profiler) {
+                return null;
+            }
+
+            @Override
+            protected void apply(Void prepared, net.minecraft.server.packs.resources.ResourceManager manager,
+                                 net.minecraft.util.profiling.ProfilerFiller profiler) {
+                DuckingController.invalidate();
+            }
+        });
     }
 
     /** H-06：異物ブロック表示はバニラ BlockDisplayRenderer をそのまま流用 */

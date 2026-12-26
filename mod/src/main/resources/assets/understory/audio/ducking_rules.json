@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "comment": "docs/80 §13——重要音がclient sound engineへ受理されたとき音楽バスだけをduckする対象。幕切れ・結末・救出・boss cue・頁綴じへ限定し、mob攻撃音全般や通常の頁めくり・封切り・語り気配へは広げない。server catalogへは含めないclient mixing調整。",
+  "targets": [
+    "understory:event.curtain.fall",
+    "understory:event.rescue.return",
+    "understory:event.letter.final",
+    "understory:event.forge.final",
+    "understory:event.bell.final",
+    "understory:ui.page.bind",
+    "understory:event.wave.cue_open",
+    "understory:event.wave.cue_bridge",
+    "understory:event.wave.cue_pose",
+    "understory:event.moon.cue_open",
+    "understory:event.moon.cue_pose"
+  ]
+}

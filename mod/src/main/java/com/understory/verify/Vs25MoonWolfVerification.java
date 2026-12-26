@@ -117,6 +117,10 @@ public final class Vs25MoonWolfVerification {
             advance(server, 1, elapsed);
             check.expect(data.state() == MoonWolfData.CombatState.ENGAGED && cycle.active(),
                     "摘み籠を持って大実の木のある丘中心へ近づくと対峙が始まる");
+            // MUS-04：開幕一拍——開戦遷移の1回だけ鳴る（docs/80 §11）
+            check.expect(soundCount(player, "event.moon.cue_open") == 1,
+                    "PATROL→ENGAGEDの開戦遷移でmoon cue_openが1回だけ鳴る count="
+                            + soundCount(player, "event.moon.cue_open"));
 
             // SER02の否定例——対峙開始後に近づいたプレイヤーへは様子見が出ない（BD-01-039は対峙前の行）。
             // 評価後すぐ除去する——アリーナ近傍に残すと後続の参加者カウント・幕間中断の検証入力を汚す。
@@ -141,6 +145,9 @@ public final class Vs25MoonWolfVerification {
             elapsed[0] = 0;
             advance(server, 1, elapsed);
             check.expect(data.state() == MoonWolfData.CombatState.ENGAGED, "巻き戻し後に同じ対峙を再開できる");
+            check.expect(soundCount(player, "event.moon.cue_open") == 2,
+                    "死亡巻き戻し後の再戦は新しい開幕——cue_openはintroと同じく鳴り直す count="
+                            + soundCount(player, "event.moon.cue_open"));
 
             ServerPlayer second = VerificationPlayers.realPlayer(level, "vs25_second");
             players.add(second);
@@ -296,6 +303,9 @@ public final class Vs25MoonWolfVerification {
         MoonWolfService.tickEncounter(server);
         check.expect(data.state() == MoonWolfData.CombatState.ENGAGED && cycle.active() && !cycle.paused(),
                 "再進入で同じ幕が上がり直す");
+        check.expect(soundCount(player, "event.moon.cue_open") == 1,
+                "INTERLUDEからの機械的復帰ではcue_openが鳴り直らない（巻き戻しは幕ではない——docs/80 §11） count="
+                        + soundCount(player, "event.moon.cue_open"));
 
         MoonWolfService.rewindForPlayerDeath(player);
         check.expect(data.state() == MoonWolfData.CombatState.PATROL && data.chargeStage() == 0
@@ -329,6 +339,11 @@ public final class Vs25MoonWolfVerification {
         check.expect(data.chargeStage() == 0, "満月窓外の着弾では充填が進まない");
     }
 
+    private static int soundCount(ServerPlayer player, String soundId) {
+        VerificationPlayers.CapturingPackets packets = (VerificationPlayers.CapturingPackets) player.connection;
+        return packets.soundPacketCount(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("understory", soundId));
+    }
+
     private static void verifyPickupSuppression(VerificationChecker check, ServerPlayer player, BlockPos center) {
         SalvageObjectEntity object = new SalvageObjectEntity(com.understory.foreign.UnderstoryEntities.SALVAGE_OBJECT.get(), player.serverLevel());
         object.configure("understory:vs25_test_pickup", SalvageObjectData.WORLD_UNIQUE,
@@ -347,6 +362,9 @@ public final class Vs25MoonWolfVerification {
         check.expect(cycle.phase() == MoonlightCycleData.Phase.FULL_MOON_WINDOW
                         && elapsed[0] >= 795 && elapsed[0] <= 805,
                 "1窓目が戦闘開始から約40秒で開く");
+        check.expect(soundCount(player, "event.moon.cue_pose") == 1,
+                "満月窓の開きでmoon cue_poseが1回鳴る（見得——通常攻撃すべてへは付けない） count="
+                        + soundCount(player, "event.moon.cue_pose"));
         VerificationWorld.clearInvulnerability(wolf);
         boolean firstHit = wolf.hurt(level.damageSources().playerAttack(player), 4.0F);
         check.expect(firstHit && data.chargeStage() == 1, "満月窓の着弾で空の月が1段充填する");

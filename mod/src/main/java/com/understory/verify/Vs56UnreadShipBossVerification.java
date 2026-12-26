@@ -469,6 +469,12 @@ public final class Vs56UnreadShipBossVerification {
                     "unlock後のarena進入でbossがENGAGEDへ起動し参加者とcoreを作る");
             check.expect(cargoBlockadeCount() > 0,
                     "P3前は物理的なsealed_mail_cargoが貨物室入口を塞ぐ count=" + cargoBlockadeCount());
+            // MUS-04：開幕一拍——IDLE→ENGAGED帆telegraph開始の1回だけ鳴る（docs/80 §11）
+            check.expect(soundCount(player, "event.wave.cue_open") == 1,
+                    "開戦遷移でwave cue_openが1回だけ鳴る count=" + soundCount(player, "event.wave.cue_open"));
+            check.expect(soundCount(player, "event.wave.cue_pose") == 0
+                            && soundCount(player, "event.wave.cue_bridge") == 0,
+                    "開戦時点ではcue_pose/cue_bridgeは鳴らない");
             var sealedState = com.understory.block.UnderstoryBlocks.SEALED_MAIL_CARGO.get().defaultBlockState();
             check.expect(sealedState.getBlock().getExplosionResistance() >= 3600000.0F
                             && sealedState.getPistonPushReaction() == net.minecraft.world.level.material.PushReaction.BLOCK,
@@ -655,6 +661,9 @@ public final class Vs56UnreadShipBossVerification {
             MailbagProjectileEntity mailbag = findMailbag();
             check.expect(mailbag != null && data.pendingMailbagTicks() == -1,
                     "P2 letter waveの5秒後にmailbag telegraphが1件だけ出る");
+            check.expect(soundCount(player, "event.wave.cue_pose") >= 1,
+                    "郵袋投擲telegraphの開始でwave cue_poseが鳴る（見得——応答要求の増幅） count="
+                            + soundCount(player, "event.wave.cue_pose"));
             if (mailbag != null) {
                 player.setPos(mailbag.getX(), mailbag.getY(), mailbag.getZ());
                 VerificationWorld.clearInvulnerability(player);
@@ -704,6 +713,9 @@ public final class Vs56UnreadShipBossVerification {
                             && cargoBlockadeCount() == 0
                             && countEntities(LetterProjectileEntity.class) == 0,
                     "P2完了で貨物室が物理的に開きF11が出現し、残りのwave投射物は光って消える");
+            check.expect(soundCount(player, "event.wave.cue_bridge") == 1,
+                    "P2→P3_OPENの貨物室開放でwave cue_bridgeが1回鳴る（幕間のツナギ） count="
+                            + soundCount(player, "event.wave.cue_bridge"));
             advance(41);
             check.expect(data.state() == UnreadShipEncounterData.EncounterState.DELIVERABLE,
                     "P3_OPENは40tickの開場演出後にDELIVERABLEへ進む");
@@ -819,10 +831,14 @@ public final class Vs56UnreadShipBossVerification {
                             && data.supplyLetters().size() >= supplyBeforeLeave + projectilesBeforeLeave,
                     "全員離脱100tickでintermissionへ入り飛来手紙を安全な甲板供給へ収束してP2再開状態を保持する before100="
                             + stillActiveBefore100 + " supply=" + supplyBeforeLeave + "->" + data.supplyLetters().size());
+            int cueOpenBeforeRejoin = soundCount(player, "event.wave.cue_open");
             player.setPos(deckPos().getX() + 0.5D, deckPos().getY() + 1.0D, deckPos().getZ() + 0.5D);
             advance(2);
             check.expect(data.state() == UnreadShipEncounterData.EncounterState.P2,
                     "再入場で同じP2状態からintermissionを再開する");
+            check.expect(soundCount(player, "event.wave.cue_open") == cueOpenBeforeRejoin,
+                    "死亡・離脱の機械的intermissionからの復帰ではcue_openが鳴り直らない（巻き戻しは幕ではない） before="
+                            + cueOpenBeforeRejoin + " after=" + soundCount(player, "event.wave.cue_open"));
             int consumed = 0;
             while (data.supplyLetters().size() > 3 && consumed < 6) {
                 SealedLetterEntity supply = bossSupplyLetters().stream().findFirst().orElse(null);
@@ -1042,6 +1058,11 @@ public final class Vs56UnreadShipBossVerification {
                             com.understory.village.VillageNpcService.roleOf(entity)))) {
                 keeper.discard();
             }
+        }
+
+        private int soundCount(ServerPlayer player, String soundId) {
+            VerificationPlayers.CapturingPackets packets = (VerificationPlayers.CapturingPackets) player.connection;
+            return packets.soundPacketCount(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("understory", soundId));
         }
 
         private ServerPlayer addPlayer(UUID uuid, String name) {

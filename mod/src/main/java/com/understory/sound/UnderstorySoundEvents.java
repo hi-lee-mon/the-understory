@@ -55,6 +55,12 @@ public final class UnderstorySoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_SILENCE_DOME = register("event.silence.dome");
     public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_LETTER_PEEL = register("event.letter.peel");
     public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_LETTER_FINAL = register("event.letter.final");
+    // MUS-04：cue（拍子）——docs/19 §3.2.1。moon.cue_bridgeはChapter 1で使わない台帳語彙のため登録しない（Issue #641受入5）
+    public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_MOON_CUE_OPEN = register("event.moon.cue_open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_MOON_CUE_POSE = register("event.moon.cue_pose");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_WAVE_CUE_OPEN = register("event.wave.cue_open");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_WAVE_CUE_BRIDGE = register("event.wave.cue_bridge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> EVENT_WAVE_CUE_POSE = register("event.wave.cue_pose");
 
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WAVE_RASPY_BED = register("ambient.wave_raspy.bed");
     public static final DeferredHolder<SoundEvent, SoundEvent> AMBIENT_WAVE_HARBOR_BED = register("ambient.wave_harbor.bed");

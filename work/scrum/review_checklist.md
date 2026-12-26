@@ -390,6 +390,7 @@
 - [ ] **D277 防ぐべき型：単調serialへの意味同一性の再利用**：episode/generation serialをclientの冪等・新旧判定へ使うとき、同じ意味の状態（同じboss epoch・同じsession）へ戻るたびに古いserialを再利用していないか。serialが減少または重複するとclientは「新しいepisode」「古い再送」を区別できない。同一性が必要なら別の意味IDを持ち、serialは発行ごとに厳密に単調増加させるか（既出事例：#636チケットレビューで、boss episode serialのepoch再利用がpayload wire規約の単調増加と矛盾する型を検出）
 - [ ] **D278 防ぐべき型：検証playerのarena残置によるparticipant倍率汚染**：boss戦検証で途中合流・witness確認に使ったplayerをarena内へ残していないか。人数で開封要求量やwave規模が倍率化されるencounterでは、後続シナリオの進行検証が静かに壊れる。検証用playerは使い終わったらarena外へ退避するか除去し、人数依存の要求量を持つ検証と混ぜないか（既出事例：#640で、途中合流検証のplayer残留がboss visual smokeの開封要求量を倍にしP2進行が発火しなかった）
 - [ ] **D279 防ぐべき型：変更時のみ再送されるpayloadの途中値検証**：direction系payloadのelapsed等を途中時刻のlastMusicDirectionで検証していないか。変更もheartbeatもない区間では再送されず古い値を読む。経過時間の検証はheartbeat境界の時刻を選ぶか、再送が起きる状態変更を挟むか（既出事例：#640で、outro開始60tick後のelapsedを読んで再送なしの0と比較しfailした）
+- [ ] **D280 防ぐべき型：検証selftestのsymlink書き換え貫通**：lint/selftestがrepoをsymlinkで仮treeへ写すとき、仮tree内でunlink/writeしたfileはsymlink貫通で実treeの本物を破壊していないか。仮treeで書き換えるfileは実体コピーへ差し替えるか（既出事例：#641実装で、ducking lintのselftestが本物のducking_rules.jsonを変異内容で上書きし、一時本物が壊れた）
 
 - [ ] **E45 cell/矩形判定は実際に作用するcellで確認したか**：霧・区域・範囲判定がcell中心基準のとき、検証座標がactive region外や矩形の角だけを見て、cleared/densityが既定値で空振り合格しないか。実データでは少なくとも1つのactive cell中心へ効くことをlintし、検証もそのcellの保存bit/同期値を見るか（既出事例：#428実装レビューでgate初期clear矩形がcell中心へ0件ヒットし、VS-55もactive外cellのdensity 0をclearedと読んでいた）
 
@@ -723,6 +724,7 @@
 | D277 単調serialへの意味同一性の再利用 | #636チケットレビューで検出した、boss episode serialを同じepochへ再利用するとwire規約の単調増加と矛盾し、clientがserial減少を古いepisodeと誤認しうる型。serialは意味IDと分離し発行ごとに厳密単調増加へ | 2026-12-26 |
 | D278 検証playerのarena残置によるparticipant倍率汚染 | #640で検出した、途中合流検証に使ったplayerをboss arenaへ残すと、後続シナリオの再開戦でparticipantへ数えられ開封要求量などの人数倍率が変わり進行検証が壊れる型。検証用playerは使い終わったらarena外へ退避するか除去し、人数依存の要求量を持つ検証とは分ける | 2026-12-26 |
 | D279 変更時のみ再送されるpayloadの途中値検証 | #640で検出した、direction系payloadは変更時とheartbeatでのみ再送されるため、途中時刻のelapsed等をlastMusicDirectionで読むと古い値になる型。経過時間の検証はheartbeat境界の時刻を選ぶか、再送が起きる状態変更を挟む | 2026-12-26 |
+| D280 検証selftestのsymlink書き換え貫通 | #641で検出した、selftestがsymlink仮tree内のfileをunlink/writeすると実treeの本物へ貫通して破壊する型。仮treeで書き換えるfileは実体コピーへ差し替える | 2026-12-26 |
 | D266 検証証跡のstale成功残置 | #530実装レビューで検出した、再現性verify失敗後も前回成功のreportが残り、release evidenceが古い合格を拾いうる型。検証開始時にreportを消し、失敗fixtureで残置なしを確認する | 2026-12-20 |
 | D267 不正入力の正規化合格化 | #530 Devin Reviewで検出した、形式不正なreproducible reportを正規化して写すとartifact verifyが合格する型。不正入力はartifact側でもinvalidへ落とし、verify/dry-run failをfixture化する | 2026-12-20 |
 | D268 分割先serviceのfacade逆依存とguard前倒し | #535実装レビューで検出した、分割先が発見者判定のため元facadeへ逆依存し、boolean化でguard評価地点まで前倒しになる型。lazyなsupplier/predicateで元の評価地点へ戻す | 2026-12-20 |
