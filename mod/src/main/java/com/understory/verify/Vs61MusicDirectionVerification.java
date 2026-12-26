@@ -532,6 +532,33 @@ public final class Vs61MusicDirectionVerification {
                 ship.state(priorShip);
             }
 
+            // MUS-04：duckingのstatic検査——config・rules・listener接続・音楽バス適用（docs/80 §13）
+            String duckingController = readSource(null, "mod/src/main/java/com/understory/client/DuckingController.java");
+            check.expect(duckingController.contains("addListener")
+                            && duckingController.contains("shouldDuck")
+                            && duckingController.contains("System.nanoTime"),
+                    "duckingはsound engine受理listenerで開始する——パケット到着やPlaySoundEventの推測ではない");
+            String directorStatic = readSource(null, "mod/src/main/java/com/understory/client/MusicDirector.java");
+            check.expect(directorStatic.contains("DuckingController.currentGain"),
+                    "音楽instanceはfade envelopeへducking gainを乗算で掛ける（音楽バス限定）");
+            String configSource = readSource(null, "mod/src/main/java/com/understory/config/UnderstoryConfig.java");
+            check.expect(configSource.contains("ducking_amount_db")
+                            && configSource.contains("ducking_release_ms")
+                            && configSource.contains("-8.0")
+                            && configSource.contains("1500"),
+                    "ducking configはdocs/63暫定値（-8dB/1500ms）を初期値として実装される");
+            String clientInit = readSource(null, "mod/src/main/java/com/understory/client/UnderstoryClient.java");
+            check.expect(clientInit.contains("DuckingController.registerSoundListener")
+                            && clientInit.contains("DuckingController.invalidate"),
+                    "client setupでlistener登録しresource reloadでrulesを読み直す");
+            String duckingRules = readSource(null, "mod/src/main/resources/assets/understory/audio/ducking_rules.json");
+            check.expect(duckingRules.contains("event.wave.cue_open")
+                            && duckingRules.contains("event.moon.cue_pose")
+                            && duckingRules.contains("event.curtain.fall")
+                            && duckingRules.contains("ui.page.bind")
+                            && !duckingRules.contains("music."),
+                    "ducking rulesの初期対象はdocs/80 §14の列——cue・幕切れ・頁綴じで音楽は含まない");
+
             // client側のstatic検査——outro接続とintro縫合が設計どおり実装されている
             String director = readSource(null, "mod/src/main/java/com/understory/client/MusicDirector.java");
             check.expect(director.contains("tickBossOutro")
