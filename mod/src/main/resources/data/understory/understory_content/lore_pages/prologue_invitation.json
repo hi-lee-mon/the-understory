@@ -13,5 +13,6 @@
   },
   "bind_target": "understory:prologue/preview",
   "content_owner": "prologue",
-  "canon_id": "TX-00-LET01"
+  "canon_id": "TX-00-LET01",
+  "reading_form": "letter"
 }

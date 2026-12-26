@@ -112,6 +112,24 @@
     "understory:music.boss.02.outro": {
       "layer": "music"
     },
+    "understory:music.reading.aria": {
+      "layer": "music"
+    },
+    "understory:music.reading.ehon": {
+      "layer": "music"
+    },
+    "understory:music.reading.gikyoku": {
+      "layer": "music"
+    },
+    "understory:music.reading.nisshi": {
+      "layer": "music"
+    },
+    "understory:music.reading.sekkei": {
+      "layer": "music"
+    },
+    "understory:music.reading.shokan": {
+      "layer": "music"
+    },
     "understory:music.theme.01": {
       "layer": "music"
     },

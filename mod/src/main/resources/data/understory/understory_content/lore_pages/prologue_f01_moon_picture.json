@@ -12,5 +12,6 @@
   },
   "bind_target": "understory:prologue/lore",
   "content_owner": "prologue",
-  "canon_id": "TX-00-F01"
+  "canon_id": "TX-00-F01",
+  "reading_form": "picture_book"
 }

@@ -483,6 +483,13 @@ public final class ChapterEndingService {
             player.sendSystemMessage(Component.literal("ノミ「" + narratorLine + "」"));
         }
         com.understory.village.VillageBookService.openGuidebookAtForecastPage(player, pageLine);
+        // MUS-05：予告頁の交付open——target chapterのnarrative formを明示送信（docs/80 §12.2）。
+        // 混合guidebookの一部分だが、serverがtargetを知っている場所で送るため形式を決められる
+        ContentDefinitions.ChapterDefinition targetChapter = UnderstoryContentManager.chapters().get(
+                ResourceLocation.fromNamespaceAndPath(TheUnderstory.MODID, target));
+        if (targetChapter != null) {
+            com.understory.music.ReadingMusicService.sendForForm(player, targetChapter.narrativeForm());
+        }
         showDirectionCue(player, target);
         MeasurementGameplayService.recordSequenceStep(player, "preview");
         String forecastHook = measurementHook(chapter, "forecast_delivered");

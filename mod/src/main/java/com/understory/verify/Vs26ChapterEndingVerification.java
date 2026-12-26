@@ -371,6 +371,17 @@ public final class Vs26ChapterEndingVerification {
         check.expect(PlayerChapterStates.get(timingPlayer).chapter(ChapterProgressData.CHAPTER01_CANONICAL).previewWritten("chapter02_unread_harbor")
                         && PlayerChapterStates.get(binder).chapter(ChapterProgressData.CHAPTER01_CANONICAL).previewWritten("chapter02_unread_harbor"),
                 choice + "：epilogue visual後に読まれなかった港の予告頁が図鑑へ綴じられる");
+        // MUS-05：予告頁の交付open——target chapter（chapter02＝letter）のreading contextが送られる（docs/80 §12.2）
+        int shokanContexts = 0;
+        if (timingPlayer.connection instanceof VerificationPlayers.CapturingPackets timingPackets) {
+            for (com.understory.network.ReadingMusicContextPayload context : timingPackets.readingContexts()) {
+                if (context.trackId().getPath().equals("reading_shokan")) {
+                    shokanContexts++;
+                }
+            }
+        }
+        check.expect(shokanContexts == 1,
+                choice + "：予告頁の交付openでtarget chapter形式（letter）のreading contextが1件送られる");
         timingPlayer.discard();
         if (ChapterProgressData.ENDING_FULL_MOON.equals(choice)) {
             OpenBookPayload book = binderPackets.lastOpenBook();

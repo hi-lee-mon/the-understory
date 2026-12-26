@@ -87,6 +87,13 @@ public final class UnderstorySoundEvents {
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_BOSS_02_INTRO = register("music.boss.02.intro");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_BOSS_02_LOOP = register("music.boss.02.loop");
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_BOSS_02_OUTRO = register("music.boss.02.outro");
+    // MUS-05：reading BGM 6形式（docs/80 §12.3）——client-local overlayのloop。serverはtrack idだけを送る
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_READING_EHON = register("music.reading.ehon");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_READING_SHOKAN = register("music.reading.shokan");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_READING_GIKYOKU = register("music.reading.gikyoku");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_READING_NISSHI = register("music.reading.nisshi");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_READING_ARIA = register("music.reading.aria");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_READING_SEKKEI = register("music.reading.sekkei");
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String path) {
         return SOUND_EVENTS.register(path, () -> SoundEvent.createVariableRangeEvent(

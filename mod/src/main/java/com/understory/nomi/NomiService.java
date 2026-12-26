@@ -404,6 +404,11 @@ public final class NomiService {
                 || isPatchouliBookItem(event.getItemStack())) {
             noteReadingObserved(player);
         }
+        // MUS-05：手持ちバニラWRITTEN_BOOKのreading context検出（docs/80 §12.2）。
+        // componentを持たないarbitrary written bookでは鳴らない。writable/patchouliは対象外
+        if (event.getItemStack().is(Items.WRITTEN_BOOK)) {
+            com.understory.music.ReadingMusicService.noteWrittenBookOpened(player, event.getItemStack());
+        }
         if (event.getItemStack().getItem() instanceof BowItem
                 || event.getItemStack().getItem() instanceof CrossbowItem
                 || event.getItemStack().getItem() instanceof TridentItem) {

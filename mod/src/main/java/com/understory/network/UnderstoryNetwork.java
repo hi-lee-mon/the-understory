@@ -68,6 +68,10 @@ public final class UnderstoryNetwork {
                 MusicDirectionSyncPayload.STREAM_CODEC,
                 (payload, context) -> com.understory.client.MusicDirector.handleDirection(payload));
         registrar.playToClient(
+                ReadingMusicContextPayload.TYPE,
+                ReadingMusicContextPayload.STREAM_CODEC,
+                (payload, context) -> com.understory.client.ReadingMusicOverlay.handleContext(payload));
+        registrar.playToClient(
                 FogCellSyncPayload.TYPE,
                 FogCellSyncPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> com.understory.client.UnreadHarborFogClientState.handlePayload(payload)));

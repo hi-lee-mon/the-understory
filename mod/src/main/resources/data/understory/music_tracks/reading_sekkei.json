@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "family": "READING",
+  "volume": 0.12,
+  "segments": {
+    "loop": {
+      "sound": "understory:music.reading.sekkei",
+      "duration_ticks": 640,
+      "looping": true
+    }
+  }
+}

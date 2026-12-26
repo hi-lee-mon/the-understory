@@ -58,6 +58,7 @@ public final class Vs61MusicDirectionVerification {
             verifyOutro(check, server, level);
             verifyBlackout(check, server, level);
             verifyNonPollution(check);
+            verifyReadingResolution(check, server, level);
         } catch (Exception e) {
             check.expect(false, "検証で例外が発生しない");
             TheUnderstory.LOGGER.error("[VS-61] verification exception", e);
@@ -89,7 +90,7 @@ public final class Vs61MusicDirectionVerification {
         check.expect(after == before + 1L, "reloadごとにrevisionが増える");
         MusicCatalogSyncPayload payload = MusicCatalogSyncService.createPayload();
         check.expect(payload.revision() == after, "sync payloadのrevisionがcatalogの現行revisionへ追随する");
-        check.expect(payload.entries().size() == 6, "sync payloadが全trackを載せる");
+        check.expect(payload.entries().size() == 12, "sync payloadが全track（探索4+boss2+reading6）を載せる");
         boolean sorted = true;
         for (int i = 1; i < payload.entries().size(); i++) {
             if (payload.entries().get(i - 1).trackId().compareTo(payload.entries().get(i).trackId()) > 0) {
@@ -570,6 +571,41 @@ public final class Vs61MusicDirectionVerification {
                             && director.contains("EntryMode.START")
                             && director.contains("introFollowupSerial"),
                     "clientはSTARTでintroを立ち上げ終了でloopへ接続する");
+
+            // MUS-05：reading BGMのstatic検査——codec・payload登録・検出経路・client overlay（docs/80 §12）
+            String loreCodec = readSource(null, "mod/src/main/java/com/understory/content/ContentDefinitions.java");
+            check.expect(loreCodec.contains("reading_form") && loreCodec.contains("readingForm"),
+                    "LorePageDefinitionへreading_form optional項目がadditive追加される");
+            String readingService = readSource(null, "mod/src/main/java/com/understory/music/ReadingMusicService.java");
+            check.expect(readingService.contains("noteWrittenBookOpened") && readingService.contains("REPLY_LETTER")
+                            && readingService.contains("JOURNAL_COPY") && readingService.contains("onContainerOpen"),
+                    "server統一検出がitem/component・讲台・返信・手記写しの各経路を持つ");
+            check.expect(readingService.contains("TRACK_BY_FORM") && readingService.contains("reading_ehon")
+                            && readingService.contains("reading_sekkei"),
+                    "形式6種からlogical trackへの対応表がある");
+            String networkSrc = readSource(null, "mod/src/main/java/com/understory/network/UnderstoryNetwork.java");
+            check.expect(networkSrc.contains("ReadingMusicContextPayload.TYPE"),
+                    "ReadingMusicContextPayloadがbaseline registrarへ登録される");
+            String privacySrc = readSource(null, "mod/src/main/java/com/understory/privacy/PayloadPrivacyRegistry.java");
+            check.expect(privacySrc.contains("ReadingMusicContextPayload\", PrivacyClass.PERSONAL"),
+                    "reading contextはPERSONALとしてprivacy台帳へ行化される");
+            String overlay = readSource(null, "mod/src/main/java/com/understory/client/ReadingMusicOverlay.java");
+            check.expect(overlay.contains("CONTEXT_HOLD_TICKS = 20") && overlay.contains("pendingTrack = null")
+                            && overlay.contains("EXPLORATION_DUCK") && overlay.contains("BOSS_OVERLAY_SCALE"),
+                    "client overlayが20tick保持・close時のcontext破棄・mixing定数を持つ");
+            check.expect(overlay.contains("setDrivenVolume") && !overlay.contains("implements TickableSoundInstance"),
+                    "overlayのenvelopeはclient tick駆動——pause中にinstance tickが呼ばれず音量が凍る構造を避ける");
+            String directorSrc = readSource(null, "mod/src/main/java/com/understory/client/MusicDirector.java");
+            check.expect(directorSrc.contains("ReadingMusicOverlay.isOverlayActive()")
+                            && director.contains("ReadingMusicOverlay.EXPLORATION_DUCK"),
+                    "探索episodeがreading overlayの間0.35倍へ下がる接続がある");
+            check.expect(MusicTrackCatalog.track(ResourceLocation.fromNamespaceAndPath("understory", "reading_ehon")).isPresent()
+                            && MusicTrackCatalog.track(ResourceLocation.fromNamespaceAndPath("understory", "reading_sekkei")).isPresent(),
+                    "reading track 6件がcatalog loaderへ読まれる");
+            MusicTrackCatalog.Track ehon = MusicTrackCatalog.track(ResourceLocation.fromNamespaceAndPath("understory", "reading_ehon")).orElseThrow();
+            check.expect(ehon.family() == MusicTrackCatalog.TrackFamily.READING
+                            && ehon.segments().get(MusicTrackCatalog.SegmentKey.LOOP).looping(),
+                    "reading trackはREADING familyのlooping LOOPを持つ");
         } finally {
             wolf.state(priorState);
             wolf.clearParticipants();
@@ -677,6 +713,50 @@ public final class Vs61MusicDirectionVerification {
         check.expect(!ambientSource.contains("MUSIC_THEME") && !ambientSource.contains("MUSIC_AMB")
                         && !ambientSource.contains("MUSIC_BOSS") && !ambientSource.contains("MUSIC_VILLAGE"),
                 "旧AmbientAudioServiceの音楽直送経路は削除される");
+    }
+
+    // ===== MUS-05：reading形式解決のruntime検査（受入1/3） =====
+
+    private static void verifyReadingResolution(VerificationChecker check, MinecraftServer server, ServerLevel level) {
+        // prologue明示値——章formへ倒せないownerでもlint必須の明示値で解決する
+        check.expect(com.understory.music.ReadingMusicService.resolveForm(
+                        ResourceLocation.parse("understory:prologue_f01_moon_picture")).orElse("").equals("picture_book"),
+                "prologue断片は明示reading_formで解決する（絵本）");
+        check.expect(com.understory.music.ReadingMusicService.resolveForm(
+                        ResourceLocation.parse("understory:prologue_invitation")).orElse("").equals("letter"),
+                "招待状loreはletter形式へ解決する");
+        // 章ownerのfallback——reading_form未指定のloreは章のnarrative_formへ倒す
+        check.expect(com.understory.music.ReadingMusicService.resolveForm(
+                        ResourceLocation.parse("understory:chapter01_end01")).orElse("").equals("picture_book"),
+                "章ownerのloreは未指定時に章のnarrative formへ倒す（chapter01＝picture_book）");
+        check.expect(com.understory.music.ReadingMusicService.resolveForm(
+                        ResourceLocation.parse("understory:chapter02_f11")).orElse("").equals("letter"),
+                "chapter02のloreはletterへ倒す");
+        check.expect(com.understory.music.ReadingMusicService.resolveForm(
+                        ResourceLocation.parse("understory:no_such_lore")).isEmpty(),
+                "未知loreは形式を解決しない——contextを送らない");
+        check.expect(com.understory.music.ReadingMusicService.trackForForm("play")
+                        .map(id -> id.getPath().equals("reading_gikyoku")).orElse(false),
+                "play形式はreading_gikyoku trackへ対応する");
+
+        // arbitrary written bookでは鳴らない（受入3）——componentのない本はcontextを送らない
+        ServerPlayer player = VerificationPlayers.realPlayer(level, "vs61_reading");
+        level.addNewPlayer(player);
+        if (!(player.connection instanceof VerificationPlayers.CapturingPackets packets)) {
+            check.expect(false, "reading検証のpacket captureがinstallされる");
+            player.discard();
+            return;
+        }
+        packets.clearPackets();
+        net.minecraft.world.item.ItemStack plainBook = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WRITTEN_BOOK);
+        com.understory.music.ReadingMusicService.noteWrittenBookOpened(player, plainBook);
+        check.expect(packets.readingContexts().isEmpty(),
+                "componentを持たないarbitrary written bookではreading contextを送らない");
+        // 掲示板・guidebook・名付け台は検出経路へ接続しない——OpenBookPayload自体へformを載せない設計の確認
+        String openBookPayload = readSource(null, "mod/src/main/java/com/understory/network/OpenBookPayload.java");
+        check.expect(!openBookPayload.contains("reading_form") && !openBookPayload.contains("readingForm"),
+                "OpenBookPayloadへreading formを載せない設計が保たれる（掲示板・名付け台を音楽化しない）");
+        player.discard();
     }
 
     private static VerificationPlayers.CapturingPackets packets(ServerPlayer player) {

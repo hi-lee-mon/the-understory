@@ -66,7 +66,7 @@ PREVIEW_KEYS = {
 }
 ILLUSTRATION_KEYS = {"asset_id", "asset_state", "edge_asset_id"}
 VARIANT_KEYS = {"required_lore_ids", "narrator_line", "edge_asset_id"}
-LORE_KEYS = {"salvage_item_id", "origin_flag", "page_data", "bind_target", "content_owner", "canon_id"}
+LORE_KEYS = {"salvage_item_id", "origin_flag", "page_data", "bind_target", "content_owner", "canon_id", "reading_form"}
 PAGE_DATA_KEYS = {"title", "body", "pages", "page_type"}
 PLACEMENT_KEYS = {
     "type", "dimension", "position", "anchor", "item_id", "layer", "lore_page_id",
@@ -748,6 +748,12 @@ def validate_lore(lore_pages, chapters, registered_items: set[str], errors: list
             errors.append(f"{label}: page_data objectが必要です")
         for key in sorted(DYNAMIC_STATE_KEYS & set(data)):
             errors.append(f"{label}: 動的取得状態をstatic definitionへ入れています: {key}")
+        # MUS-05：reading_formはnarrative_formと同じ語彙。prologueでは章formへ倒せないため明示必須（docs/80 §12.3）
+        reading_form = data.get("reading_form")
+        if reading_form is not None and (not isinstance(reading_form, str) or reading_form not in NARRATIVE_FORMS):
+            errors.append(f"{label}: reading_formが不正です: {reading_form}")
+        if data.get("content_owner") == "prologue" and reading_form is None:
+            errors.append(f"{label}: prologueのloreはreading_formの明示値が必要です（章formへ倒せない）")
 
 
 def validate_test_lore(test_lore_pages, chapters, registered_items: set[str], errors: list[str]) -> None:
@@ -1531,6 +1537,18 @@ def selftest(content_root: Path, schema_root: Path) -> int:
         root, schema = copy_inputs(content_root, schema_root, tmp_path / "preview-drift")
         mutate_json(root / "preview_pages/chapter02_unread_harbor.json", lambda d: d.__setitem__("narrator_line", "改作した文"))
         results.append(expect_failure("preview正本文言ずれ", root, schema, "canonical text不一致"))
+
+        root, schema = copy_inputs(content_root, schema_root, tmp_path / "prologue-no-reading-form")
+        mutate_json(root / "lore_pages/prologue_f01_moon_picture.json", lambda d: d.pop("reading_form", None))
+        results.append(expect_failure("prologue reading_form欠落", root, schema, "reading_formの明示値が必要"))
+
+        root, schema = copy_inputs(content_root, schema_root, tmp_path / "reading-form-array")
+        mutate_json(root / "lore_pages/prologue_f01_moon_picture.json", lambda d: d.__setitem__("reading_form", ["picture_book"]))
+        results.append(expect_failure("reading_form配列で中断しない", root, schema, "reading_formが不正"))
+
+        root, schema = copy_inputs(content_root, schema_root, tmp_path / "bad-reading-form")
+        mutate_json(root / "lore_pages/prologue_f01_moon_picture.json", lambda d: d.__setitem__("reading_form", "novel"))
+        results.append(expect_failure("reading_form語彙外", root, schema, "reading_formが不正"))
 
         root, schema = copy_inputs(content_root, schema_root, tmp_path / "missing-owner")
         target = root / "placements/chapter01/village/archive_note.json"

@@ -167,6 +167,18 @@ final class VerificationPlayers {
             return directions;
         }
 
+        /** MUS-05検証用——reading contextの送信系列を古い順で返す。 */
+        java.util.List<com.understory.network.ReadingMusicContextPayload> readingContexts() {
+            java.util.List<com.understory.network.ReadingMusicContextPayload> contexts = new java.util.ArrayList<>();
+            for (Packet<?> raw : packets) {
+                if (raw instanceof ClientboundCustomPayloadPacket packet
+                        && packet.payload() instanceof com.understory.network.ReadingMusicContextPayload context) {
+                    contexts.add(context);
+                }
+            }
+            return contexts;
+        }
+
         void clearPackets() {
             packets.clear();
         }

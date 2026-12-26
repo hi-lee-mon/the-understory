@@ -77,6 +77,12 @@
 | 52 | 拍子：開幕の一音（02波/帆音色） | MUS-04追加 | 自作SE | 確定 | `event/wave_cue_open.ogg` / 2026-12-26 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
 | 53 | 拍子：幕間を繋ぐ（02波/帆音色） | MUS-04追加 | 自作SE | 確定 | `event/wave_cue_bridge.ogg` / 2026-12-26 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
 | 54 | 拍子：見得（02波/帆音色） | MUS-04追加 | 自作SE | 確定 | `event/wave_cue_pose.ogg` / 2026-12-26 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 55 | 絵本の読書BGM（reading overlay） | MUS-05追加 | 自作楽曲 | 確定 | `music/reading_ehon.ogg` / 2026-12-26 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 56 | 書簡の読書BGM（reading overlay） | MUS-05追加 | 自作楽曲 | 確定 | `music/reading_shokan.ogg` / 2026-12-26 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 57 | 演目の読書BGM（reading overlay） | MUS-05追加 | 自作楽曲 | 確定 | `music/reading_gikyoku.ogg` / 2026-12-26 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 58 | 日誌の読書BGM（reading overlay） | MUS-05追加 | 自作楽曲 | 確定 | `music/reading_nisshi.ogg` / 2026-12-26 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 59 | 詩系の読書BGM（reading overlay） | MUS-05追加 | 自作楽曲 | 確定 | `music/reading_aria.ogg` / 2026-12-26 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
+| 60 | 設計書の読書BGM（reading overlay） | MUS-05追加 | 自作楽曲 | 確定 | `music/reading_sekkei.ogg` / 2026-12-26 `scripts/generate_audio_assets.py` によるプロジェクト内手続き合成（決定的seed・外部素材なし） | プロジェクト内自作（作者＝本プロジェクト） | Content ID非登録方針 |
 
 ※1〜17は docs/19 §7.4 の P0 最小音セット（10区分17素材）。18以降は S2-05 で第1章の実際の主導線へ接続した自作素材。35〜40はC2-05で実装しC2-09で正典monoへ揃えた素材、41以降はC2-09で第2章の最低限音と主題曲へ接続した自作素材。P0 以外の残素材（全体 120〜180 素材——docs/19 §7.1）は制作着手時に順次行を追加する。
 

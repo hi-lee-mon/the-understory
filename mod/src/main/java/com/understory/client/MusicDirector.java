@@ -79,6 +79,15 @@ public final class MusicDirector {
         stopPrimaryImmediately();
     }
 
+    /** MUS-05：reading overlayのmixing判断が現在の意味状態を読むための参照口。payloadなし時はNONE。 */
+    public static Scene currentScene() {
+        return latest == null ? Scene.NONE : Scene.values()[latest.sceneOrdinal()];
+    }
+
+    public static Suppression currentSuppression() {
+        return latest == null ? Suppression.NONE : Suppression.values()[latest.suppressionOrdinal()];
+    }
+
     // ===== tick =====
 
     public static void onClientTick() {
@@ -374,7 +383,11 @@ public final class MusicDirector {
                 this.volume = baseVolume * (float) (fadeInTotal - fadeInRemaining) / (float) fadeInTotal * duckGain;
                 return;
             }
-            this.volume = baseVolume * duckGain;
+            // MUS-05：reading overlayが乗っている間、探索episodeは0.35倍へ下げてreadingを前景化する。
+            // episode自体は中断せず時間は進む（docs/80 §12.4）
+            float overlayScale = primaryScene == Scene.EXPLORATION && ReadingMusicOverlay.isOverlayActive()
+                    ? ReadingMusicOverlay.EXPLORATION_DUCK : 1.0F;
+            this.volume = baseVolume * duckGain * overlayScale;
         }
 
         @Override

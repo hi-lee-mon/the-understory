@@ -314,6 +314,9 @@ final class UnreadShipCargoService {
             player.setData(UnderstoryAttachments.PLAYER_DISCARDS.get(), current.withAcquiredLore("understory:chapter02_f11"));
             PacketDistributor.sendToPlayer(player, new OpenBookPayload(pages));
             player.playNotifySound(UnderstorySoundEvents.UI_PAGE_TURN.get(), SoundSource.PLAYERS, 0.7F, 1.0F);
+            // MUS-05：itemを介さない明示open経路——差出人のない手紙はchapter02のletter（docs/80 §12.2）
+            com.understory.music.ReadingMusicService.sendForLore(player,
+                    ResourceLocation.parse("understory:chapter02_f11"));
             return true;
         }
         if (data.p3LetterState() != P3LetterState.IN_CARGO) {
