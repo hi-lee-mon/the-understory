@@ -240,7 +240,11 @@ public final class MusicDirector {
     // ===== sound instance管理 =====
 
     private static void startPrimary(SoundManager soundManager, ResourceLocation sound, float volume, boolean looping, int fadeInTicks) {
-        stopPrimaryImmediately();
+        // crossfadeを重ねる——fade out中の旧instanceは参照を外すだけで止めず、自分のenvelopeで終わらせる。
+        // fadeしていない残りは即時に止める（探索episode同時再生は呼び出し側で防いでいる）
+        if (primary != null && !primary.isFadingOut()) {
+            soundManager.stop(primary);
+        }
         DirectedMusicSoundInstance instance = new DirectedMusicSoundInstance(sound, volume, looping, fadeInTicks);
         primary = instance;
         soundManager.play(instance);
