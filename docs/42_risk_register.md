@@ -1949,6 +1949,8 @@ P-RR-06（終了条件の設計）と §1.10 の運用面：
 | RV-2026-12-22-05 | 2026-12-22 | Issue #629 | DiscardHeapServiceの責務分割——main346行のowner sync/統計はこれ以上の分割効果が小さいため残置 | 低 | 受入 | 受入——VS-17 pass=22・全件通常2392/再起動first=385 restart=345 fail=0で挙動保存を確認・メソッド本体非改変 |
 | RV-2026-12-22-06 | 2026-12-22 | Issue #633 | MoonlightEnvironmentServiceの責務分割——main273行のfacade/共有幾何はこれ以上の分割効果が小さいため残置。リファクタリングシリーズは本件で一区切り（残はmeasurement系x-high待ちとdata class） | 低 | 受入 | 受入——VS-24 pass=42・全件通常2392/再起動first=385 restart=345 fail=0で挙動保存を確認・メソッド本体非改変 |
 
+| RV-2026-12-26-01 | 2026-12-26 | Issue #636 | MUS-01音楽状態同期基盤——server意味状態direction＋client MusicDirectorへ移行し旧音楽直送経路を廃止。client実発音はserver検証の外（実client手動確認はユーザー依頼形式）・boss01のINTRO未接続はMUS-02・silence zoneはMUS-06への意図的な将来作業委譲で行化しない | 低 | 受入 | 受入——P1：Issue #636・監査・HG-0414・branch差分を走査し未処理の手渡しなし。P2：新規リスクなし——client発音の検証外は既存運用（実client手動確認はユーザー依頼形式）の範囲内。P3：R-61は音楽基盤が実装されたことで基盤側は前進したが、stem/boss曲の素材品質確認はMUS-02以降なのでwatchingのまま。P4：行化しない判断4件——(a) episode serialをsaveしない（player session内単調で永続不要・docs/80 §8.3確定設計）。(b) boss epochのrestart初回観測をpast-completeとして扱う縮退（厳密なentry途中復元は正典も要求しない安全側収束）。(c) 複数audience同時評価をVSでは個別評価で検証（server tick本体経路は同じ関数を通る構造的保証）。(d) lint堅牢化の残edge（連結OGGやopusは正典素材に存在しない）。P5：本票とHG-0414へ記録。検証：VS-61新規pass=50・VS-34 pass=60・VS-60 pass=52・全件通常51件total-pass=2446 fail=0・全件再起動11件first=385 restart=345+f11=7 fail=0（baseline一致）・fast/standard gate・音lint（実尺±2tick含む）PASS。R-61行の進展注記——音楽状態同期基盤がmainへ入り、緩和設計の「stem state machine・停止/再開・無音抑制」が構造として実装済み（残りは素材品質のみ） |
+
 ### 3.9 台帳自体の保守と改訂権限
 
 - **健全性チェック**（週次点検 P5 と併せて実施）：カテゴリ0件検出・参照先節（引用元の正典節・接続先 Issue）の存在確認——正典改廃で参照が切れたら行の根拠列を更新し票に記録。
