@@ -79,6 +79,7 @@ public final class Vs34PresentationPolishVerification {
             TheUnderstory.LOGGER.error("[VS-34] verification exception", e);
         } finally {
             AmbientAudioService.clearVerificationReservations();
+            com.understory.music.MusicDirectionService.clearVerificationState();
         }
         check.finish("vs34");
     }
@@ -217,20 +218,26 @@ public final class Vs34PresentationPolishVerification {
             net.minecraft.sounds.SoundEvent first = packets(player).lastSoundEvent();
             check.expect(first == UnderstorySoundEvents.AMBIENT_WAVE_RASPY_BED.get(),
                     "漂着浜では波の環境床がサーバー主導で鳴る");
-            AmbientAudioService.tickPlayerForVerification(player, level, 1_200L);
-            net.minecraft.sounds.SoundEvent second = packets(player).lastSoundEvent();
-            check.expect(second == UnderstorySoundEvents.MUSIC_AMB_00.get(),
-                    "初回の間欠楽曲予約が時間経過でMU-AMB-00へ進む");
+            com.understory.music.MusicDirectionService.clearVerificationState();
+            com.understory.music.MusicDirectionService.bringForwardExplorationCandidateForVerification(player.getUUID(), 1_000L);
+            com.understory.music.MusicDirectionService.tickPlayerForVerification(player, level, 1_200L);
+            com.understory.network.MusicDirectionSyncPayload direction = packets(player).lastMusicDirection();
+            ResourceLocation amb00 = ResourceLocation.fromNamespaceAndPath("understory", "amb00");
+            check.expect(direction != null && direction.trackId().isPresent() && direction.trackId().get().equals(amb00),
+                    "初回の間欠楽曲episodeがdirection payloadでMU-AMB-00へ進む");
+            check.expect(direction != null && direction.sceneOrdinal() == com.understory.music.MusicDirectionService.Scene.EXPLORATION.ordinal(),
+                    "探索episodeのsceneがEXPLORATIONで送られる");
             player.setPos(300.0D, 66.0D, 20.0D);
             AmbientAudioService.clearVerificationReservations();
             AmbientAudioService.tickPlayerForVerification(player, level, 2_000L);
             check.expect(packets(player).lastSoundEvent() == UnderstorySoundEvents.AMBIENT_FOREST_MOON_BED.get(),
                     "月の林では森の環境床へ切り替わる");
             check.expect(AmbientAudioService.hasMusicReservation(player.getUUID()),
-                    "環境床と楽曲の予約がプレイヤー単位で保持される");
+                    "環境床の予約がプレイヤー単位で保持される");
         } finally {
             player.discard();
             AmbientAudioService.clearVerificationReservations();
+            com.understory.music.MusicDirectionService.clearVerificationState();
         }
     }
 
@@ -356,8 +363,9 @@ public final class Vs34PresentationPolishVerification {
                 "結末画面が不完全な円・朱印・本文フォントで読める");
         check.expect(transfer.contains("fragmentColor") && transfer.contains("tearHalf") && transfer.contains("EVENT_TRANSIT_CLOSE"),
                 "転移FXが向き差・紙片・4連転移音を持つ");
-        check.expect(hooks.contains("startsWith(\"music.\")") && hooks.contains("event.setSound(null)"),
-                "国次元内でバニラ音楽だけを抑制しSEを潰さない");
+        check.expect(hooks.contains("SelectMusicEvent") && hooks.contains("event.setMusic(null)")
+                        && hooks.contains("onSelectMusic"),
+                "国次元内でバニラ音楽を選択段階で抑制しSEを潰さない（MUS-01でSelectMusicEventへ移行）");
         check.expect(screens.contains("salvage_forge.png") && screens.contains("naming_stand.png")
                         && !screens.contains("textures/gui/container/smithing.png")
                         && !screens.contains("textures/gui/container/anvil.png"),

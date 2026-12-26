@@ -29,7 +29,10 @@ public class UnderstoryClient {
         NeoForge.EVENT_BUS.addListener(DistantSilhouetteRenderer::onLoggedOut);
         NeoForge.EVENT_BUS.addListener(EndingClientHooks::onRenderGui);
         NeoForge.EVENT_BUS.addListener(EndingClientHooks::onPlaySound);
-        NeoForge.EVENT_BUS.addListener(UnderstoryAudioClientHooks::onPlaySound);
+        NeoForge.EVENT_BUS.addListener(UnderstoryAudioClientHooks::onSelectMusic);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post event) -> MusicDirector.onClientTick());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> MusicDirector.reset());
+        NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> com.understory.music.MusicCatalogSyncService.ClientCatalog.clear());
         NeoForge.EVENT_BUS.addListener(TransferFxClient::onClientTick);
         NeoForge.EVENT_BUS.addListener(TransferFxClient::onComputeFov);
         NeoForge.EVENT_BUS.addListener(TransferFxClient::onRenderFog);

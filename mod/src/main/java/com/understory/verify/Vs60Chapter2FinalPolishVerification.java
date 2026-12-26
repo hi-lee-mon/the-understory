@@ -279,18 +279,28 @@ public final class Vs60Chapter2FinalPolishVerification {
         AmbientAudioService.tickPlayerForVerification(forest, level, 1_000L);
         check.expect(soundCount(forest, forestBed) == 1, "月の林では従来の林床が退行しない");
 
-        int themeBefore = soundCount(sortingPlayer, theme02);
-        AmbientAudioService.clearVerificationReservations();
-        AmbientAudioService.tickPlayerForVerification(sortingPlayer, level, 1_000L);
-        AmbientAudioService.tickPlayerForVerification(sortingPlayer, level, 1_160L);
-        check.expect(soundCount(sortingPlayer, theme02) == themeBefore + 1,
-                "港内でmusic.theme.02が間欠楽曲として選ばれる");
+        ResourceLocation theme02Track = ResourceLocation.fromNamespaceAndPath("understory", "theme02");
+        com.understory.music.MusicDirectionService.clearVerificationState();
+        com.understory.music.MusicDirectionService.bringForwardExplorationCandidateForVerification(sortingPlayer.getUUID(), 1_000L);
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(sortingPlayer, level, 1_000L);
+        com.understory.network.MusicDirectionSyncPayload themeDirection = packets(sortingPlayer).lastMusicDirection();
+        check.expect(themeDirection != null && themeDirection.trackId().isPresent()
+                        && themeDirection.trackId().get().equals(theme02Track)
+                        && themeDirection.sceneOrdinal() == com.understory.music.MusicDirectionService.Scene.EXPLORATION.ordinal(),
+                "港内でmusic.theme.02がdirection payloadの探索episodeとして選ばれる");
         int harborBedAtThemeStart = soundCount(sortingPlayer, harborBed);
+        AmbientAudioService.clearVerificationReservations();
         AmbientAudioService.tickPlayerForVerification(sortingPlayer, level, 1_600L);
         AmbientAudioService.tickPlayerForVerification(sortingPlayer, level, 2_000L);
         check.expect(soundCount(sortingPlayer, harborBed) == harborBedAtThemeStart,
-                "music.theme.02の再生中は港の床を重ねない");
-        AmbientAudioService.tickPlayerForVerification(sortingPlayer, level, 2_600L);
+                "music.theme.02のepisode占有中は港の床を重ねない");
+        // episodeの自然終了（catalogのtheme02 BODY duration経過）で床へ戻る
+        long episodeEndsAt = com.understory.music.MusicDirectionService.explorationEpisodeEndsAtForVerification(sortingPlayer.getUUID());
+        check.expect(episodeEndsAt > 1_000L, "theme02 episodeに有限の終了時刻がある");
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(sortingPlayer, level, episodeEndsAt + 20L);
+        check.expect(!com.understory.music.MusicDirectionService.theme02EpisodeOccupied(sortingPlayer.getUUID()),
+                "theme02 episodeは自然終了で占有を解く");
+        AmbientAudioService.tickPlayerForVerification(sortingPlayer, level, episodeEndsAt + 220L);
         check.expect(soundCount(sortingPlayer, harborBed) == harborBedAtThemeStart + 1,
                 "music.theme.02終了後は港の床へ戻る");
 
@@ -299,11 +309,12 @@ public final class Vs60Chapter2FinalPolishVerification {
         boolean priorEffects = chapter1.worldEffectsApplied;
         chapter1.worldEffectsApplied = true;
         beach.setPos(-78.5D, 66.0D, 8.5D);
-        AmbientAudioService.clearVerificationReservations();
-        int villageBefore = soundCount(beach, soundId(UnderstorySoundEvents.MUSIC_VILLAGE.get()));
-        AmbientAudioService.tickPlayerForVerification(beach, level, 4_000L);
-        AmbientAudioService.tickPlayerForVerification(beach, level, 4_160L);
-        check.expect(soundCount(beach, soundId(UnderstorySoundEvents.MUSIC_VILLAGE.get())) == villageBefore + 1,
+        com.understory.music.MusicDirectionService.clearVerificationState();
+        com.understory.music.MusicDirectionService.bringForwardExplorationCandidateForVerification(beach.getUUID(), 4_000L);
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(beach, level, 4_000L);
+        com.understory.network.MusicDirectionSyncPayload villageDirection = packets(beach).lastMusicDirection();
+        check.expect(villageDirection != null && villageDirection.trackId().isPresent()
+                        && villageDirection.trackId().get().equals(ResourceLocation.fromNamespaceAndPath("understory", "village")),
                 "救出後村では村楽曲の優先順位が退行しない");
         chapter1.ending = priorEnding;
         chapter1.worldEffectsApplied = priorEffects;
@@ -311,32 +322,47 @@ public final class Vs60Chapter2FinalPolishVerification {
         MoonWolfData wolf = MoonWolfService.data(server);
         wolf.state(MoonWolfData.CombatState.ENGAGED);
         wolf.addParticipant(SHIP_PLAYER);
-        AmbientAudioService.clearVerificationReservations();
-        int bossPriorityBefore = soundCount(shipPlayer, boss01);
-        int themePriorityBefore = soundCount(shipPlayer, theme02);
-        AmbientAudioService.tickPlayerForVerification(shipPlayer, level, 5_000L);
-        AmbientAudioService.tickPlayerForVerification(shipPlayer, level, 5_160L);
-        check.expect(soundCount(shipPlayer, boss01) == bossPriorityBefore + 1
-                        && soundCount(shipPlayer, theme02) == themePriorityBefore,
+        com.understory.music.MusicDirectionService.clearVerificationState();
+        // epochの立ち上がりを観測させてから開戦直後を評価する——rising edgeでentry=STARTになる
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 5_000L);
+        com.understory.network.MusicDirectionSyncPayload bossDirection = packets(shipPlayer).lastMusicDirection();
+        check.expect(bossDirection != null
+                        && bossDirection.sceneOrdinal() == com.understory.music.MusicDirectionService.Scene.BOSS_COMBAT.ordinal()
+                        && bossDirection.trackId().isPresent()
+                        && bossDirection.trackId().get().equals(ResourceLocation.fromNamespaceAndPath("understory", "boss01")),
                 "Chapter1 boss参加者ではboss楽曲が港主題へ優先する");
         wolf.state(MoonWolfData.CombatState.PATROL);
         wolf.clearParticipants();
 
         UnreadShipEncounterData data = UnreadShipEncounterService.data(server);
-        for (UnreadShipEncounterData.EncounterState state : List.of(
-                UnreadShipEncounterData.EncounterState.P1,
-                UnreadShipEncounterData.EncounterState.INTERMISSION)) {
-            data.state(state);
-            data.addParticipant(SHIP_PLAYER);
-            AmbientAudioService.clearVerificationReservations();
-            int themeSuppressedBefore = soundCount(shipPlayer, theme02);
-            int bossSuppressedBefore = soundCount(shipPlayer, boss01);
-            AmbientAudioService.tickPlayerForVerification(shipPlayer, level, 2_000L);
-            AmbientAudioService.tickPlayerForVerification(shipPlayer, level, 2_160L);
-            check.expect(soundCount(shipPlayer, theme02) == themeSuppressedBefore
-                            && soundCount(shipPlayer, boss01) == bossSuppressedBefore,
-                    state + "の座礁船戦ではChapter1 boss曲を流用せずChapter2/ambient楽曲を予約しない");
-        }
+        data.state(UnreadShipEncounterData.EncounterState.P1);
+        data.addParticipant(SHIP_PLAYER);
+        com.understory.music.MusicDirectionService.clearVerificationState();
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_000L);
+        com.understory.network.MusicDirectionSyncPayload ch2Direction = packets(shipPlayer).lastMusicDirection();
+        check.expect(ch2Direction != null
+                        && ch2Direction.sceneOrdinal() == com.understory.music.MusicDirectionService.Scene.BOSS_COMBAT.ordinal()
+                        && ch2Direction.trackId().isEmpty(),
+                "座礁船combat状態では港テーマが止まり空track移行形のBOSS_COMBATになる（Chapter1 boss曲を流用しない）");
+        // P2→P3_OPENで状態は変わらない（docs/80 §10.3）
+        data.state(UnreadShipEncounterData.EncounterState.P2);
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_020L);
+        int p2Serial = packets(shipPlayer).lastMusicDirection() == null ? -1 : packets(shipPlayer).lastMusicDirection().episodeSerial();
+        data.state(UnreadShipEncounterData.EncounterState.P3_OPEN);
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_040L);
+        com.understory.network.MusicDirectionSyncPayload p3Direction = packets(shipPlayer).lastMusicDirection();
+        check.expect(p3Direction != null
+                        && p3Direction.sceneOrdinal() == com.understory.music.MusicDirectionService.Scene.BOSS_COMBAT.ordinal()
+                        && p3Direction.trackId().isEmpty()
+                        && p3Direction.episodeSerial() == p2Serial,
+                "P2からP3_OPENへ進んでも空trackのcombat状態とepisode serialは変わらない");
+        // COMPLETED後は探索へ戻る
+        data.state(UnreadShipEncounterData.EncounterState.COMPLETED);
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_060L);
+        com.understory.network.MusicDirectionSyncPayload completedDirection = packets(shipPlayer).lastMusicDirection();
+        check.expect(completedDirection != null
+                        && completedDirection.sceneOrdinal() == com.understory.music.MusicDirectionService.Scene.EXPLORATION.ordinal(),
+                "座礁船COMPLETED後は探索状態へ戻る");
         data.state(UnreadShipEncounterData.EncounterState.IDLE);
     }
 

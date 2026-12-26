@@ -60,6 +60,14 @@ public final class UnderstoryNetwork {
                 EdgeCompassTargetPayload.STREAM_CODEC,
                 (payload, context) -> com.understory.client.EdgeCompassClientState.handlePayload(payload));
         registrar.playToClient(
+                MusicCatalogSyncPayload.TYPE,
+                MusicCatalogSyncPayload.STREAM_CODEC,
+                (payload, context) -> com.understory.client.MusicDirector.handleCatalog(payload));
+        registrar.playToClient(
+                MusicDirectionSyncPayload.TYPE,
+                MusicDirectionSyncPayload.STREAM_CODEC,
+                (payload, context) -> com.understory.client.MusicDirector.handleDirection(payload));
+        registrar.playToClient(
                 FogCellSyncPayload.TYPE,
                 FogCellSyncPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> com.understory.client.UnreadHarborFogClientState.handlePayload(payload)));

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "family": "EXPLORATION",
+  "volume": 0.26,
+  "segments": {
+    "body": {
+      "sound": "understory:music.theme.01",
+      "duration_ticks": 1440,
+      "looping": false
+    }
+  }
+}

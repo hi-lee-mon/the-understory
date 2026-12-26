@@ -116,6 +116,8 @@ public class TheUnderstory {
         // VS-11：静的コンテンツ JSON のデータ駆動ロードとスキーマ検証
         NeoForge.EVENT_BUS.addListener(com.understory.content.UnderstoryContentManager::onAddReloadListener);
         NeoForge.EVENT_BUS.addListener(com.understory.navigation.NavigationRouteContent::onAddReloadListener);
+        NeoForge.EVENT_BUS.addListener(com.understory.music.MusicTrackCatalog::onAddReloadListener);
+        NeoForge.EVENT_BUS.addListener(com.understory.music.MusicCatalogSyncService::onDatapackSync);
         if (measurementListenersActive) {
             NeoForge.EVENT_BUS.addListener(com.understory.measurement.MeasurementContent::onAddReloadListener);
         }
@@ -263,6 +265,7 @@ public class TheUnderstory {
             NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs58LetterReplyVerification::onServerStarted);
             NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs59CompassAttunementVerification::onServerStarted);
             NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs60Chapter2FinalPolishVerification::onServerTick);
+            NeoForge.EVENT_BUS.addListener(com.understory.verify.Vs61MusicDirectionVerification::onServerTick);
         }
         // C2-04：開封・共有霧cell・読まれなかった文字
         addGameplayPlayerTickListener(com.understory.letter.LetterOpeningService::onPlayerTick);
@@ -301,6 +304,10 @@ public class TheUnderstory {
         addGameplayServerTickListener(com.understory.sound.AmbientAudioService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.sound.AmbientAudioService::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(com.understory.sound.AmbientAudioService::onServerStopping);
+        // MUS-01：音楽意味状態の評価とdirection送信（docs/80 §8）
+        addGameplayServerTickListener(com.understory.music.MusicDirectionService::onServerTick);
+        NeoForge.EVENT_BUS.addListener(com.understory.music.MusicDirectionService::onPlayerLoggedOut);
+        NeoForge.EVENT_BUS.addListener(com.understory.music.MusicDirectionService::onServerStopping);
         addGameplayServerTickListener(com.understory.sound.UnreadHarborAmbienceService::onServerTick);
         NeoForge.EVENT_BUS.addListener(com.understory.sound.UnreadHarborAmbienceService::onPlayerLoggedOut);
         NeoForge.EVENT_BUS.addListener(com.understory.sound.UnreadHarborAmbienceService::onServerStopping);

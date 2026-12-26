@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import struct
 import sys
 import tempfile
 from pathlib import Path
@@ -120,6 +121,34 @@ def generator_wrappers(generator_text: str) -> dict[str, str]:
 
 def registered_sound_events(java_text: str) -> set[str]:
     return set(re.findall(r'register\("([^"]+)"\)', java_text))
+
+
+def ogg_duration_seconds(path: Path) -> float | None:
+    """ogg最終pageのgranule positionから実尺（秒）を返す。読めないときNone。"""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    # 末尾からOggSキャプチャを探す——ページは数KBなので末尾64KBで十分
+    tail = data[-65536:] if len(data) > 65536 else data
+    idx = tail.rfind(b"OggS")
+    if idx < 0 or idx + 14 > len(tail):
+        # 末尾が欠けたOGG——granule positionを読むだけのbytesが残っていない
+        return None
+    try:
+        granule = struct.unpack_from("<q", tail, idx + 6)[0]
+    except struct.error:
+        return None
+    vorbis_idx = data.find(b"\x01vorbis")
+    if vorbis_idx < 0 or vorbis_idx + 16 > len(data):
+        return None
+    try:
+        rate = struct.unpack_from("<I", data, vorbis_idx + 12)[0]
+    except struct.error:
+        return None
+    if rate <= 0 or granule < 0:
+        return None
+    return granule / rate
 
 
 def validate(root: Path) -> list[str]:
@@ -238,6 +267,109 @@ def validate(root: Path) -> list[str]:
     theme_header = vorbis_header(root / SOUND_DIR / "music/theme_02.ogg")
     if theme_header != (2, 44100):
         errors.append(f"music.theme.02のchannel/sampleRateが不正です: {theme_header}")
+
+    # MUS-01：music track catalog（docs/80 §7.1）のスキーマlint。loaderと同じ規則をstaticに検査する。
+    track_dir = root / "mod/src/main/resources/data/understory/music_tracks"
+    if not track_dir.is_dir():
+        errors.append("music track catalogのディレクトリがありません: data/understory/music_tracks")
+    else:
+        required = {"amb00", "theme01", "theme02", "village", "boss01"}
+        found = set()
+        for track_file in sorted(track_dir.glob("*.json")):
+            found.add(track_file.stem)
+            try:
+                track = json.loads(track_file.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exception:
+                errors.append(f"music track jsonを読めません: {track_file.name}: {exception}")
+                continue
+            if track.get("schema_version") != 1:
+                errors.append(f"music trackのschema_versionが1ではありません: {track_file.name}")
+            family = track.get("family")
+            if family not in {"EXPLORATION", "BOSS", "READING"}:
+                errors.append(f"music trackのfamilyが不正です: {track_file.name} -> {family}")
+            volume = track.get("volume")
+            if not isinstance(volume, (int, float)) or not 0.0 < float(volume) <= 1.0:
+                errors.append(f"music trackのvolumeが(0,1]の外です: {track_file.name} -> {volume}")
+            segments = track.get("segments")
+            if not isinstance(segments, dict) or not segments:
+                errors.append(f"music trackにsegmentsがありません: {track_file.name}")
+                continue
+            lowered = {str(key).lower(): value for key, value in segments.items()}
+            if family == "BOSS":
+                loop = lowered.get("loop")
+                if not isinstance(loop, dict) or not loop.get("looping"):
+                    errors.append(f"BOSS trackはlooping LOOPを必須とします: {track_file.name}")
+            if family == "EXPLORATION" and "body" not in lowered:
+                errors.append(f"EXPLORATION trackはBODYを必須とします: {track_file.name}")
+            if family == "READING" and "loop" not in lowered:
+                errors.append(f"READING trackはLOOPを必須とします: {track_file.name}")
+            for key, segment in segments.items():
+                if str(key).lower() not in {"intro", "loop", "body", "outro"}:
+                    errors.append(f"未知のsegment keyです: {track_file.name} -> {key}")
+                    continue
+                if not isinstance(segment, dict):
+                    errors.append(f"segmentがobjectではありません: {track_file.name} -> {key}")
+                    continue
+                sound = segment.get("sound", "")
+                if not isinstance(sound, str) or not sound.startswith("understory:music."):
+                    errors.append(f"segment soundはunderstory:music.*である必要があります: {track_file.name} -> {sound}")
+                elif sound[len("understory:"):] not in sound_ids:
+                    errors.append(f"segment soundがsounds.jsonへありません: {track_file.name} -> {sound}")
+                duration = segment.get("duration_ticks")
+                if not isinstance(duration, int) or duration <= 0:
+                    errors.append(f"segment duration_ticksが正の整数ではありません: {track_file.name} -> {key}")
+                elif isinstance(sound, str) and sound.startswith("understory:music."):
+                    # OGG実尺とのずれを検査する（docs/80 §7.2）——duration_ticksは実尺×20の±2tick以内。
+                    # sound event idとfile pathはsounds.json経由で解決する（music.amb.00 → music/amb_00.ogg）
+                    sound_id = sound[len("understory:"):]
+                    entry = sounds.get(sound_id) if isinstance(sounds, dict) else None
+                    sounds_list = entry.get("sounds") if isinstance(entry, dict) else None
+                    name = None
+                    if isinstance(sounds_list, list) and sounds_list:
+                        item = sounds_list[0]
+                        name = item.get("name") if isinstance(item, dict) else item if isinstance(item, str) else None
+                    # 楽曲はcategory music・stream true・字幕なし・stereoであること（docs/80 §7.2）。
+                    # 候補が複数あるentryは先頭だけでなく全候補を検査する——再生対象になりうるため
+                    if isinstance(entry, dict):
+                        if entry.get("category") != "music":
+                            errors.append(f"catalog参照の楽曲がcategory musicではありません: {sound}")
+                        if "subtitle" in entry:
+                            errors.append(f"catalog参照の楽曲に字幕を付けてはいけません: {sound}")
+                    candidate_names = []
+                    if isinstance(sounds_list, list):
+                        for item in sounds_list:
+                            candidate_names.append(
+                                item.get("name") if isinstance(item, dict) else item if isinstance(item, str) else None
+                            )
+                            item_stream = item.get("stream") if isinstance(item, dict) else None
+                            if item_stream is not True:
+                                # boolean true厳密——文字列"false"や欠落を通さない
+                                errors.append(f"catalog参照の楽曲候補がstream true(boolean)ではありません: {sound}")
+                    if not candidate_names:
+                        candidate_names.append(name)
+                    resolved_any = False
+                    for candidate in candidate_names:
+                        rel = sound_file_from_name(candidate or "")
+                        if rel is None or not (root / SOUND_DIR / rel).is_file():
+                            continue
+                        resolved_any = True
+                        header = vorbis_header(root / SOUND_DIR / rel)
+                        if header is not None and header[0] != 2:
+                            errors.append(f"catalog参照の楽曲はstereoである必要があります: {sound} channels={header[0]}")
+                        seconds = ogg_duration_seconds(root / SOUND_DIR / rel)
+                        if seconds is None:
+                            errors.append(f"ogg実尺を読めません: {sound}")
+                        else:
+                            expected = round(seconds * 20)
+                            if abs(duration - expected) > 2:
+                                errors.append(
+                                    f"duration_ticksがogg実尺とずれています: {track_file.name} -> {key} "
+                                    f"catalog={duration} actual={expected}"
+                                )
+                    if not resolved_any:
+                        errors.append(f"実尺検査のため音fileを解決できません: {sound}")
+        for missing in sorted(required - found):
+            errors.append(f"music track catalogに必須trackがありません: {missing}")
 
     return errors
 
