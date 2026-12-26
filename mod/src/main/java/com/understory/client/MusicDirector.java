@@ -191,7 +191,12 @@ public final class MusicDirector {
     private static void tickExploration(SoundManager soundManager) {
         Optional<ResourceLocation> trackId = latest.trackId();
         if (trackId.isEmpty()) {
-            // 無音待ち——再生中のepisodeがあればそのまま自然終了へ委ねる
+            // 無音待ち——有限episodeは自然終了へ委ねるが、boss loopは終わらないので明示的にfade outする
+            if (primaryIsBossLoop) {
+                fadeOutPrimary(BOSS_LOOP_FADE_OUT);
+                primaryIsBossLoop = false;
+                primaryScene = Scene.NONE;
+            }
             return;
         }
         int serial = latest.episodeSerial();
@@ -279,7 +284,8 @@ public final class MusicDirector {
             this.baseVolume = volume;
             this.fadeInTotal = Math.max(0, fadeInTicks);
             this.fadeInRemaining = this.fadeInTotal;
-            this.volume = this.fadeInTotal > 0 ? 0.0F : volume;
+            // volume 0で始めるとengineがinstanceを再生しない——fade-inは最初の1stepから始める
+            this.volume = this.fadeInTotal > 0 ? volume / (float) this.fadeInTotal : volume;
         }
 
         boolean isFadingOut() {
