@@ -387,6 +387,8 @@
 - [ ] **E42 未来tickのTickTaskを遅延予約へ使っていないか**：`server.getTickCount() + N` の `TickTask` は `MinecraftServer.haveTime()` が true の間、未来tickでも即時実行されうる。段階待ち・generation待ち・演出待ち・永続化待ちでは `ServerTickEvent` カウンタまたは `VerificationTickScheduler` など実際にtickをまたぐ仕組みを使い、`+1` でも意味のある待機かを分類しているか。イベント/非同期callbackからの再入回避に過ぎない箇所を無条件にtick待ち化せず、現在tick continuationと実待機を分けているか（既出事例：#388実装レビューでVS-55の `+40` が `ticks=1->2` で実行され、#389で検証全体の棚卸しへ拡大。VS-07は生成continuationを実待機化すると依存chunk再生成でp95が68.77msへ歪んだ）
 - [ ] **E43 static lintだけでruntime登録境界を合格にしていないか**：network payload・listener・feature登録をsource lintで固定しても、guardそのものは見えても登録APIの意味・version・positive/negativeの実配線ずれは取りこぼす。登録境界を変えるときはruntime registryまたはmock connectionで登録有無とversionを観測し、positive/negative両方のmatrixへ入れるか（既出事例：#415実装レビューで、measurement payloadのsource guardだけではnetwork登録そのものを確認できない型を検出）
 - [ ] **E44 配布境界で外れるcatalogを無条件に読む検証にしていないか**：measurement/dev-only catalogなどは公開buildでreloadされないのが正しい場合がある。runtime登録の有無とデータ内容を分け、公開/negative suiteでは未読込を確認し、playtest/positive suiteで内容を確認するか（既出事例：#415全件通常回帰でVS-55/56/57/59/60が公開buildのmeasurement catalog未読込をfeature欠陥と誤認）
+- [ ] **D277 防ぐべき型：単調serialへの意味同一性の再利用**：episode/generation serialをclientの冪等・新旧判定へ使うとき、同じ意味の状態（同じboss epoch・同じsession）へ戻るたびに古いserialを再利用していないか。serialが減少または重複するとclientは「新しいepisode」「古い再送」を区別できない。同一性が必要なら別の意味IDを持ち、serialは発行ごとに厳密に単調増加させるか（既出事例：#636チケットレビューで、boss episode serialのepoch再利用がpayload wire規約の単調増加と矛盾する型を検出）
+
 - [ ] **E45 cell/矩形判定は実際に作用するcellで確認したか**：霧・区域・範囲判定がcell中心基準のとき、検証座標がactive region外や矩形の角だけを見て、cleared/densityが既定値で空振り合格しないか。実データでは少なくとも1つのactive cell中心へ効くことをlintし、検証もそのcellの保存bit/同期値を見るか（既出事例：#428実装レビューでgate初期clear矩形がcell中心へ0件ヒットし、VS-55もactive外cellのdensity 0をclearedと読んでいた）
 
 
@@ -716,6 +718,7 @@
 | D264 静的lintのcomment混入判定 | #519 Devin Reviewで検出した、必須stepや順序をcomment文字列から誤判定する型。必須snippet・順序はactive textで判定し、comment-only/comment残置/先頭commentのfixtureを残す | 2026-12-20 |
 | D265 証跡照合の部分一致 | #527 Devin Reviewで検出した、run URL/attemptをcontains照合して前方一致を誤passし、mdのSHA/ref不一致を残す型。key=valueはparse後に厳密比較し、md行も個別照合する | 2026-12-20 |
 | D276 永続実体の毎tick無条件再生成 | #600で検出した、実体検索が空なら毎tick生成する設計が、chunk読込窄みで同一配置へ数百の重複を積み上げた型。生成はisLoaded済み+単一収束+適切なphase/条件限定へ。静寂中等の意味ある窓での生成は、印のない代替を拾わせるsoftlockへ繋がる | 2026-12-21 |
+| D277 単調serialへの意味同一性の再利用 | #636チケットレビューで検出した、boss episode serialを同じepochへ再利用するとwire規約の単調増加と矛盾し、clientがserial減少を古いepisodeと誤認しうる型。serialは意味IDと分離し発行ごとに厳密単調増加へ | 2026-12-26 |
 | D266 検証証跡のstale成功残置 | #530実装レビューで検出した、再現性verify失敗後も前回成功のreportが残り、release evidenceが古い合格を拾いうる型。検証開始時にreportを消し、失敗fixtureで残置なしを確認する | 2026-12-20 |
 | D267 不正入力の正規化合格化 | #530 Devin Reviewで検出した、形式不正なreproducible reportを正規化して写すとartifact verifyが合格する型。不正入力はartifact側でもinvalidへ落とし、verify/dry-run failをfixture化する | 2026-12-20 |
 | D268 分割先serviceのfacade逆依存とguard前倒し | #535実装レビューで検出した、分割先が発見者判定のため元facadeへ逆依存し、boolean化でguard評価地点まで前倒しになる型。lazyなsupplier/predicateで元の評価地点へ戻す | 2026-12-20 |

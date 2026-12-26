@@ -9,7 +9,6 @@
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
 | [HG-0001](nodes/HG-0001-project-overview.md) | orientation | 1 | The Understoryは「棄てられたものの国」を舞台にするNeoForge次元MOD。章=配信エピソード、捨てる文法、個別/共有層、非言語誘導が柱 |  | next→HG-0002 |
-| [HG-0326](nodes/HG-0326-music-infrastructure-design.md) | decision | 1 | Issue #399の設計草案・docs/19書き戻し・ADR-0012・x-high向けTODOを作成。server意味状態/client再生ミキシング分離を採用し、設計完成はx-highへ引き継ぐ | Issue #399 | references→HG-0325 references→HG-0209 |
 | [HG-0002](nodes/HG-0002-current-phase.md) | phase | 2 | Phase 1の垂直スライス実装中。第2章はC2-09音/演出/measurement/性能最終polishまで完了し、次はIssue #399の章横断音楽stem基盤設計 |  | references→HG-0001 next→HG-0100 |
 | [HG-0003](nodes/HG-0003-operating-rules.md) | workflow | 3 | AGENTS.mdのスクラム運用、レビューchecklist、改善メモ、リスク受入、x-high設計停止ゲートを使う。設計判断は推奨案つきで行う |  | references→HG-0001 |
 | [HG-0004](nodes/HG-0004-verification-commands.md) | verification | 4 | 共通検証は scripts/run-verification-gate.sh fast/standard/full。純粋ロジックtestはGradle testでserverなし実行。VS回帰はjava直接起動が既定。ローカル要件はbash 5+とJava 21 |  | references→HG-0003 |
@@ -44,6 +43,7 @@
 
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
+| [HG-0326](nodes/HG-0326-music-infrastructure-design.md) | decision | 1 | Issue #399の設計をx-highで完成。docs/80が実装正本、MUS-01〜06へ分割しMUS-01をIssue #636として起票。server意味状態/client再生ミキシング分離を確定 | Issue #399/#636 | references→HG-0325 references→HG-0209 |
 | [HG-0309](nodes/HG-0309-ser10-villager-reactions.md) | implementation | 2 | 村内L1/L2投入へのSER10反応はPR #361で完了。共同箱側はHG-0310/PR #363 | Issue #354/#359/#360、PR #361 | references→HG-0109 |
 | [HG-0310](nodes/HG-0310-common-discard-routing.md) | implementation | 2 | 共同箱投入を共同の捨て場へ届ける。LET04の48h村宛配達はIssue #362へ分離 | Issue #354/#360/#362、PR #363 | references→HG-0309 |
 | [HG-0311](nodes/HG-0311-ser08-edge-resident-visitor.md) | implementation | 2 | edge_resident_visitorを0〜1の稀滞在として実装。SER08対話・退去・周期またぎ防止まで完了 | Issue #354/#366、PR #367 | references→HG-0309 |
