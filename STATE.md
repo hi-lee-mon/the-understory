@@ -22,7 +22,6 @@
 - [HG-0006](work/handoff/nodes/HG-0006-phase-boundary-risk-review.md) Phase移行や垂直スライス段境界ではdocs/42を全行棚卸しし、ブロッキング有無と残存リスクをユーザーへ提示する
 
 ## 現在の作業
-- [HG-0416](work/handoff/nodes/HG-0416-boss02-stems-ship-connection.md) boss02のintro/loop/outro stem化と座礁船への正式track接続——空track移行形の削除とoutro runtime有効化（Issue #640）
 - [HG-0417](work/handoff/nodes/HG-0417-cue-ducking.md) cue（拍子）5件の発火接続とducking config/rules/client engine——boss loopへ混ざらない重要音の増幅層（Issue #641）
 - [HG-0100](work/handoff/nodes/HG-0100-audit-2026-12-13-program.md) 第2章量産前の17件の構造問題を、監査レポート末尾の推奨順に従って分割対応する
 - [HG-0113](work/handoff/nodes/HG-0113-asset-pipeline-integrity.md) 生成assetと台帳・再生成一致・ライセンス表記を自動で突き合わせる（Issue #409/#511/#513）
@@ -44,6 +43,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0416](work/handoff/nodes/HG-0416-boss02-stems-ship-connection.md) boss02のintro/loop/outro stem化と座礁船への正式track接続——空track移行形の削除とoutro runtime有効化（Issue #640、PR #647）
 - [HG-0415](work/handoff/nodes/HG-0415-boss01-stems-outro.md) boss01のintro/loop/outro stem化とserver outro runtime——開戦intro・復帰loop・完了outroの物語構造（Issue #639、PR #645）
 - [HG-0414](work/handoff/nodes/HG-0414-music-direction-infrastructure.md) docs/80の音楽基盤——server意味状態directionとclient MusicDirector再生ミキシング。旧AmbientAudioService音楽直送経路を廃止（Issue #636、PR #638）
 - [HG-0326](work/handoff/nodes/HG-0326-music-infrastructure-design.md) Issue #399の設計をx-highで完成。docs/80が実装正本、MUS-01〜06へ分割しMUS-01をIssue #636として起票。server意味状態/client再生ミキシング分離を確定（Issue #399/#636）
@@ -53,7 +53,6 @@
 - [HG-0410](work/handoff/nodes/HG-0410-delivery-service-split.md) 配達service907行をfacade＋2責務クラス（targeting/reconcile）へ分割——公開APIとgameplay不変（Issue #621、PR #624）
 - [HG-0409](work/handoff/nodes/HG-0409-placement-service-split.md) placement1015行をfacade＋5責務クラス（拾得物/環境文字/NPC/構造物/封じた手紙）へ分割——公開APIとgameplay不変（Issue #620、PR #622）
 - [HG-0408](work/handoff/nodes/HG-0408-island-skeleton-split.md) 島骨格1238行をfacade＋4責務クラス（noise数学/汎用feature/漂着浜/月の森）へ分割——公開APIと地形生成結果は不変（Issue #617、PR #618）
-- [HG-0407](work/handoff/nodes/HG-0407-nomi-service-split.md) ノミサービス1066行をfacade＋3責務クラス（lost-guidance/rescue/entity-lifecycle）へ分割——公開APIとgameplay不変（Issue #614、PR #615）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ
