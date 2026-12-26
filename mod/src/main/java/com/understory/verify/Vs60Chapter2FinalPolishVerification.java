@@ -339,19 +339,9 @@ public final class Vs60Chapter2FinalPolishVerification {
         data.addParticipant(SHIP_PLAYER);
         com.understory.music.MusicDirectionService.clearVerificationState();
         ResourceLocation boss02Track = ResourceLocation.fromNamespaceAndPath("understory", "boss02");
-        // restart相当——戦闘中に初めて観測したepochは過去完了扱いでentry=STARTへ戻さない（docs/80 §8.3）
-        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_100L);
-        com.understory.network.MusicDirectionSyncPayload restartDirection = packets(shipPlayer).lastMusicDirection();
-        check.expect(restartDirection != null
-                        && restartDirection.sceneOrdinal() == com.understory.music.MusicDirectionService.Scene.BOSS_COMBAT.ordinal()
-                        && restartDirection.trackId().isPresent()
-                        && restartDirection.trackId().get().equals(boss02Track)
-                        && restartDirection.entryModeOrdinal() == com.understory.music.MusicDirectionService.EntryMode.RESUME.ordinal(),
-                "座礁船combat中の初回観測はboss02のBOSS_COMBATでentry=RESUME（restartでintroが鳴り直らない）");
-        // 巻き戻し（IDLE）でepochは終わり、再開戦はintro付きSTARTで始まる
-        data.state(UnreadShipEncounterData.EncounterState.IDLE);
-        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_120L);
-        data.state(UnreadShipEncounterData.EncounterState.P1);
+        // 開戦——rising edgeでentry=START。restart baseline（初回観測をpast-completeへ倒す）は
+        // clearVerificationStateが意図的に迂回する設計なのでこのハーネスでは検証できず、
+        // restart回帰が担保する（VS-61と同じ構造）
         com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_140L);
         com.understory.network.MusicDirectionSyncPayload ch2Direction = packets(shipPlayer).lastMusicDirection();
         check.expect(ch2Direction != null
@@ -414,12 +404,13 @@ public final class Vs60Chapter2FinalPolishVerification {
         check.expect(outroStartedAt == 2_240L && outroEndsAt == 2_240L + 200L,
                 "座礁船outro runtimeはCOMPLETED遷移時刻からcatalog長さ（200tick）");
         int outroSerial = outroDirection.episodeSerial();
-        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_300L);
+        // heartbeat（100tick）で再送されたdirectionでelapsedの進行を確認する
+        com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, 2_340L);
         com.understory.network.MusicDirectionSyncPayload midOutro = packets(shipPlayer).lastMusicDirection();
         check.expect(midOutro != null
                         && midOutro.sceneOrdinal() == com.understory.music.MusicDirectionService.Scene.BOSS_OUTRO.ordinal()
                         && midOutro.episodeSerial() == outroSerial
-                        && midOutro.episodeElapsedTicks() == 60,
+                        && midOutro.episodeElapsedTicks() == 100,
                 "outro中はserial不変でelapsedが進む");
         // outro終了後は探索へ戻る
         com.understory.music.MusicDirectionService.bringForwardExplorationCandidateForVerification(shipPlayer.getUUID(), 6_000L);
@@ -430,6 +421,9 @@ public final class Vs60Chapter2FinalPolishVerification {
                 "座礁船outro終了後は探索状態へ戻る");
         data.state(UnreadShipEncounterData.EncounterState.IDLE);
         com.understory.music.MusicDirectionService.tickPlayerForVerification(shipPlayer, level, outroEndsAt + 40L);
+        // 途中合流の検証を終えたplayerはarena外へ退避する——このままだとboss visual smokeの
+        // 再開戦でparticipantへ数えられ、開封要求量の倍率が変わって進行検証が壊れる
+        lateJoiner.setPos(-78.5D, 66.0D, 8.5D);
     }
 
     private static void verifyWhistle(MinecraftServer server, ServerLevel level) {
