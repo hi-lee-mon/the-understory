@@ -65,9 +65,9 @@
         "sounds/world/reforge_pickup.ogg",
         "sounds/world/remnant_warp.ogg",
         "sounds/world/whistle_far.ogg",
-        "music/boss_02.ogg",
-        "music/boss_02_intro.ogg",
-        "music/boss_02_outro.ogg"
+        "sounds/music/boss_02.ogg",
+        "sounds/music/boss_02_intro.ogg",
+        "sounds/music/boss_02_outro.ogg"
       ]
     },
     {

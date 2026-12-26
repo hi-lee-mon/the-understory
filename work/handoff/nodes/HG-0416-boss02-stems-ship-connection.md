@@ -35,3 +35,7 @@
 
 - 実際の聞こえ方は実client手動確認——ユーザー依頼形式
 - 検証用playerをarenaへ残すとparticipant倍率で後続検証が壊れる——シナリオはplayerを始末する責任を持つ
+
+## 次の行動
+
+- MUS-04（#641）——wave cue群の接続。boss02 loop上へwave開始/終了のcueを重ねる構造はMUS-03のserial不変検証が前提
