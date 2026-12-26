@@ -325,10 +325,22 @@ def validate(root: Path) -> list[str]:
                     if isinstance(sounds_list, list) and sounds_list:
                         item = sounds_list[0]
                         name = item.get("name") if isinstance(item, dict) else item if isinstance(item, str) else None
+                    # 楽曲はcategory music・stream true・字幕なし・stereoであること（docs/80 §7.2）
+                    if isinstance(entry, dict):
+                        sounds_first = sounds_list[0] if isinstance(sounds_list, list) and sounds_list and isinstance(sounds_list[0], dict) else {}
+                        if entry.get("category") != "music":
+                            errors.append(f"catalog参照の楽曲がcategory musicではありません: {sound}")
+                        if not sounds_first.get("stream"):
+                            errors.append(f"catalog参照の楽曲がstream trueではありません: {sound}")
+                        if "subtitle" in entry:
+                            errors.append(f"catalog参照の楽曲に字幕を付けてはいけません: {sound}")
                     rel = sound_file_from_name(name or "")
                     if rel is None:
                         errors.append(f"実尺検査のため音fileを解決できません: {sound}")
                     else:
+                        header = vorbis_header(root / SOUND_DIR / rel)
+                        if header is not None and header[0] != 2:
+                            errors.append(f"catalog参照の楽曲はstereoである必要があります: {sound} channels={header[0]}")
                         seconds = ogg_duration_seconds(root / SOUND_DIR / rel)
                         if seconds is None:
                             errors.append(f"ogg実尺を読めません: {sound}")
