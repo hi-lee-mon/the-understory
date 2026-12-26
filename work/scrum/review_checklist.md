@@ -388,6 +388,8 @@
 - [ ] **E43 static lintだけでruntime登録境界を合格にしていないか**：network payload・listener・feature登録をsource lintで固定しても、guardそのものは見えても登録APIの意味・version・positive/negativeの実配線ずれは取りこぼす。登録境界を変えるときはruntime registryまたはmock connectionで登録有無とversionを観測し、positive/negative両方のmatrixへ入れるか（既出事例：#415実装レビューで、measurement payloadのsource guardだけではnetwork登録そのものを確認できない型を検出）
 - [ ] **E44 配布境界で外れるcatalogを無条件に読む検証にしていないか**：measurement/dev-only catalogなどは公開buildでreloadされないのが正しい場合がある。runtime登録の有無とデータ内容を分け、公開/negative suiteでは未読込を確認し、playtest/positive suiteで内容を確認するか（既出事例：#415全件通常回帰でVS-55/56/57/59/60が公開buildのmeasurement catalog未読込をfeature欠陥と誤認）
 - [ ] **D277 防ぐべき型：単調serialへの意味同一性の再利用**：episode/generation serialをclientの冪等・新旧判定へ使うとき、同じ意味の状態（同じboss epoch・同じsession）へ戻るたびに古いserialを再利用していないか。serialが減少または重複するとclientは「新しいepisode」「古い再送」を区別できない。同一性が必要なら別の意味IDを持ち、serialは発行ごとに厳密に単調増加させるか（既出事例：#636チケットレビューで、boss episode serialのepoch再利用がpayload wire規約の単調増加と矛盾する型を検出）
+- [ ] **D278 防ぐべき型：検証playerのarena残置によるparticipant倍率汚染**：boss戦検証で途中合流・witness確認に使ったplayerをarena内へ残していないか。人数で開封要求量やwave規模が倍率化されるencounterでは、後続シナリオの進行検証が静かに壊れる。検証用playerは使い終わったらarena外へ退避するか除去し、人数依存の要求量を持つ検証と混ぜないか（既出事例：#640で、途中合流検証のplayer残留がboss visual smokeの開封要求量を倍にしP2進行が発火しなかった）
+- [ ] **D279 防ぐべき型：変更時のみ再送されるpayloadの途中値検証**：direction系payloadのelapsed等を途中時刻のlastMusicDirectionで検証していないか。変更もheartbeatもない区間では再送されず古い値を読む。経過時間の検証はheartbeat境界の時刻を選ぶか、再送が起きる状態変更を挟むか（既出事例：#640で、outro開始60tick後のelapsedを読んで再送なしの0と比較しfailした）
 
 - [ ] **E45 cell/矩形判定は実際に作用するcellで確認したか**：霧・区域・範囲判定がcell中心基準のとき、検証座標がactive region外や矩形の角だけを見て、cleared/densityが既定値で空振り合格しないか。実データでは少なくとも1つのactive cell中心へ効くことをlintし、検証もそのcellの保存bit/同期値を見るか（既出事例：#428実装レビューでgate初期clear矩形がcell中心へ0件ヒットし、VS-55もactive外cellのdensity 0をclearedと読んでいた）
 

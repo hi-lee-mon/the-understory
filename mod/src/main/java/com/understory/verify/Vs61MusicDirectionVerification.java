@@ -89,7 +89,7 @@ public final class Vs61MusicDirectionVerification {
         check.expect(after == before + 1L, "reloadごとにrevisionが増える");
         MusicCatalogSyncPayload payload = MusicCatalogSyncService.createPayload();
         check.expect(payload.revision() == after, "sync payloadのrevisionがcatalogの現行revisionへ追随する");
-        check.expect(payload.entries().size() == 5, "sync payloadが全trackを載せる");
+        check.expect(payload.entries().size() == 6, "sync payloadが全trackを載せる");
         boolean sorted = true;
         for (int i = 1; i < payload.entries().size(); i++) {
             if (payload.entries().get(i - 1).trackId().compareTo(payload.entries().get(i).trackId()) > 0) {
@@ -366,6 +366,26 @@ public final class Vs61MusicDirectionVerification {
                             && rematch.entryModeOrdinal() == MusicDirectionService.EntryMode.START.ordinal(),
                     "敗北で巻き戻った再戦は新しいepochのentry=STARTで始まる");
 
+            // restart mid-engagement——epochが未初期化へ落ちた後は、intermission跨ぎのcombat復帰でも
+            // introが鳴り直らない（docs/80 §8.3の安全側収束。everCompleted抑止がないとrising edgeでSTARTへ化ける）
+            MusicDirectionService.uninitializeEpochForVerification("moonwolf");
+            wolf.state(MoonWolfData.CombatState.ENGAGED);
+            MusicDirectionService.tickPlayerForVerification(player, level, 3_090L);
+            MusicDirectionSyncPayload afterRestart = packets(player).lastMusicDirection();
+            check.expect(afterRestart != null
+                            && afterRestart.sceneOrdinal() == MusicDirectionService.Scene.BOSS_COMBAT.ordinal()
+                            && afterRestart.entryModeOrdinal() == MusicDirectionService.EntryMode.RESUME.ordinal(),
+                    "restart後の戦闘中初回観測はentry=RESUME（introは鳴らない）");
+            wolf.state(MoonWolfData.CombatState.INTERLUDE);
+            MusicDirectionService.tickPlayerForVerification(player, level, 3_100L);
+            wolf.state(MoonWolfData.CombatState.ENGAGED);
+            MusicDirectionService.tickPlayerForVerification(player, level, 3_120L);
+            MusicDirectionSyncPayload afterIntermission = packets(player).lastMusicDirection();
+            check.expect(afterIntermission != null
+                            && afterIntermission.sceneOrdinal() == MusicDirectionService.Scene.BOSS_COMBAT.ordinal()
+                            && afterIntermission.entryModeOrdinal() == MusicDirectionService.EntryMode.RESUME.ordinal(),
+                    "restart後のintermission跨ぎcombat復帰でもentry=RESUME——introが鳴り直らない");
+
             // serial単調性——送信series全体で後退しない
             int previous = -1;
             boolean monotonic = true;
@@ -497,7 +517,8 @@ public final class Vs61MusicDirectionVerification {
                             && liftedOutro.sceneOrdinal() != MusicDirectionService.Scene.BOSS_OUTRO.ordinal(),
                     "抑制で中断されたoutroは解除後にserverから提示されない");
 
-            // 未読の座礁船——catalogにoutroを持たないbossはruntimeを作らない（MUS-03まで該当）
+            // 未読の座礁船——MUS-03でcatalogがoutroを持つようになり、COMPLETED遷移でruntimeを作る
+            // （詳細な遷移検証はVS-60。ここではguardの配線がcatalog経由で開いたことを確認する）
             com.understory.encounter.UnreadShipEncounterData ship = com.understory.encounter.UnreadShipEncounterService.data(server);
             com.understory.encounter.UnreadShipEncounterData.EncounterState priorShip = ship.state();
             try {
@@ -505,8 +526,8 @@ public final class Vs61MusicDirectionVerification {
                 MusicDirectionService.tickPlayerForVerification(player, level, 5_300L);
                 ship.state(com.understory.encounter.UnreadShipEncounterData.EncounterState.COMPLETED);
                 MusicDirectionService.tickPlayerForVerification(player, level, 5_301L);
-                check.expect(MusicDirectionService.outroStartedAtForVerification("unread_ship") == Long.MIN_VALUE,
-                        "catalogにoutroを持たないbossはCOMPLETED遷移でもoutro runtimeを作らない");
+                check.expect(MusicDirectionService.outroStartedAtForVerification("unread_ship") != Long.MIN_VALUE,
+                        "catalogにoutroを持つbossはCOMPLETED遷移でoutro runtimeを作る");
             } finally {
                 ship.state(priorShip);
             }
