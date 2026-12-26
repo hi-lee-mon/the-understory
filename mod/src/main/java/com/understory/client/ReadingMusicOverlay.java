@@ -40,6 +40,8 @@ public final class ReadingMusicOverlay {
     private static int pendingTicks;
     private static ReadingSoundInstance overlay;
     private static ResourceLocation overlayTrack;
+    private static int overlayFadeInElapsed;
+    private static int overlayFadeOutElapsed = -1;
     private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> lastDimension;
 
     private ReadingMusicOverlay() {
@@ -52,7 +54,7 @@ public final class ReadingMusicOverlay {
 
     /** overlayが鳴っているか——探索episodeの0.35倍mixingをMusicDirectorが参照する。 */
     public static boolean isOverlayActive() {
-        return overlay != null && !overlay.isStopped() && !overlay.isFadingOut();
+        return overlay != null && overlayFadeOutElapsed < 0;
     }
 
     public static void reset() {
@@ -60,6 +62,8 @@ public final class ReadingMusicOverlay {
         pendingTrack = null;
         pendingTicks = 0;
         overlayTrack = null;
+        overlayFadeInElapsed = 0;
+        overlayFadeOutElapsed = -1;
         lastDimension = null;
     }
 
@@ -96,8 +100,8 @@ public final class ReadingMusicOverlay {
         boolean bookOpen = isBookScreen(minecraft.screen);
         SoundManager soundManager = minecraft.getSoundManager();
         if (!bookOpen) {
-            if (overlay != null && !overlay.isFadingOut()) {
-                overlay.beginFadeOut(FADE_TICKS);
+            if (overlay != null && overlayFadeOutElapsed < 0) {
+                overlayFadeOutElapsed = 0;
             }
             // book closeで未消化contextも破棄する——無関係な書物へ古いcontextを適用しない
             pendingTrack = null;
@@ -108,10 +112,32 @@ public final class ReadingMusicOverlay {
             pendingTicks = 0;
         }
 
-        // fade完了したoverlayの掃除
-        if (overlay != null && !soundManager.isActive(overlay)) {
-            overlay = null;
-            overlayTrack = null;
+        // envelopeはclient tickで駆動する——TickableSoundInstanceのtickはpause中に呼ばれず、
+        // バニラの閲覧画面がsingleplayerをpauseするため音量が初期値で凍る（レビュー指摘）。
+        // ClientTickEventはpause中も発火するため、ここで毎tick音量を書き込む
+        if (overlay != null) {
+            float duckGain = DuckingController.currentGain();
+            Scene scene = MusicDirector.currentScene();
+            float sceneScale = (scene == Scene.BOSS_COMBAT || scene == Scene.BOSS_OUTRO) ? BOSS_OVERLAY_SCALE : 1.0F;
+            float envelope;
+            if (overlayFadeOutElapsed >= 0) {
+                overlayFadeOutElapsed++;
+                envelope = Math.max(0.0F, 1.0F - (float) overlayFadeOutElapsed / (float) FADE_TICKS);
+                if (envelope <= 0.0F) {
+                    soundManager.stop(overlay);
+                    overlay = null;
+                    overlayTrack = null;
+                    overlayFadeOutElapsed = -1;
+                    overlayFadeInElapsed = 0;
+                    return;
+                }
+            } else if (overlayFadeInElapsed < FADE_TICKS) {
+                overlayFadeInElapsed++;
+                envelope = (float) overlayFadeInElapsed / (float) FADE_TICKS;
+            } else {
+                envelope = 1.0F;
+            }
+            overlay.setDrivenVolume(overlay.baseVolume * sceneScale * duckGain * envelope);
         }
     }
 
@@ -126,6 +152,8 @@ public final class ReadingMusicOverlay {
         }
         overlay = new ReadingSoundInstance(loop.sound(), track.volume());
         overlayTrack = trackId;
+        overlayFadeInElapsed = 0;
+        overlayFadeOutElapsed = -1;
         soundManager.play(overlay);
     }
 
@@ -134,6 +162,8 @@ public final class ReadingMusicOverlay {
             Minecraft.getInstance().getSoundManager().stop(overlay);
             overlay = null;
             overlayTrack = null;
+            overlayFadeInElapsed = 0;
+            overlayFadeOutElapsed = -1;
         }
     }
 
@@ -151,70 +181,21 @@ public final class ReadingMusicOverlay {
         return className.startsWith("vazkii.patchouli.") && className.contains("Book");
     }
 
-    /** reading loopのtickable instance。boss combat/outro中は0.45倍へ下げ、duckingを乗算で掛ける。 */
-    static final class ReadingSoundInstance extends net.minecraft.client.resources.sounds.SimpleSoundInstance
-            implements TickableSoundInstance {
-        private final float baseVolume;
-        private int fadeInRemaining;
-        private int fadeOutRemaining = -1;
-        private int fadeOutTotal;
-        private boolean stopped;
+    /** reading loopの非定位loop instance。envelopeはpause中にinstance tickが呼ばれないため
+     * 使わず、ReadingMusicOverlay.onClientTickから毎tick volumeを書き込む駆動方式（pause免疫）。
+     * baseVolumeはdriverが読む。 */
+    static final class ReadingSoundInstance extends net.minecraft.client.resources.sounds.SimpleSoundInstance {
+        final float baseVolume;
 
         ReadingSoundInstance(ResourceLocation sound, float volume) {
             super(sound, SoundSource.MUSIC, volume, 1.0F, SoundInstance.createUnseededRandom(),
                     true, 0, SoundInstance.Attenuation.NONE, 0.0D, 0.0D, 0.0D, true);
             this.baseVolume = volume;
-            this.fadeInRemaining = FADE_TICKS;
             this.volume = 0.001F;
         }
 
-        boolean isFadingOut() {
-            return fadeOutRemaining >= 0;
-        }
-
-        void beginFadeOut(int ticks) {
-            if (fadeOutRemaining < 0) {
-                this.fadeOutTotal = ticks;
-                this.fadeOutRemaining = ticks;
-            }
-        }
-
-        @Override
-        public void tick() {
-            if (stopped) {
-                return;
-            }
-            float duckGain = DuckingController.currentGain();
-            // boss combat/outro中はoverlay側を0.45倍へ下げてboss loop/outroを残す（docs/80 §12.4）
-            Scene scene = MusicDirector.currentScene();
-            float sceneScale = (scene == Scene.BOSS_COMBAT || scene == Scene.BOSS_OUTRO) ? BOSS_OVERLAY_SCALE : 1.0F;
-            if (fadeOutRemaining >= 0) {
-                if (fadeOutRemaining == 0) {
-                    this.volume = 0.0F;
-                    stop();
-                    return;
-                }
-                this.volume = baseVolume * sceneScale * duckGain
-                        * Math.max(0.0F, (float) fadeOutRemaining / (float) fadeOutTotal);
-                fadeOutRemaining--;
-                return;
-            }
-            if (fadeInRemaining > 0) {
-                fadeInRemaining--;
-                this.volume = baseVolume * sceneScale * duckGain
-                        * (float) (FADE_TICKS - fadeInRemaining) / (float) FADE_TICKS;
-                return;
-            }
-            this.volume = baseVolume * sceneScale * duckGain;
-        }
-
-        @Override
-        public boolean isStopped() {
-            return stopped;
-        }
-
-        private void stop() {
-            this.stopped = true;
+        void setDrivenVolume(float value) {
+            this.volume = value;
         }
     }
 }

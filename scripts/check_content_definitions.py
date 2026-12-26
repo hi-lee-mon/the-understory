@@ -750,7 +750,7 @@ def validate_lore(lore_pages, chapters, registered_items: set[str], errors: list
             errors.append(f"{label}: 動的取得状態をstatic definitionへ入れています: {key}")
         # MUS-05：reading_formはnarrative_formと同じ語彙。prologueでは章formへ倒せないため明示必須（docs/80 §12.3）
         reading_form = data.get("reading_form")
-        if reading_form is not None and reading_form not in NARRATIVE_FORMS:
+        if reading_form is not None and (not isinstance(reading_form, str) or reading_form not in NARRATIVE_FORMS):
             errors.append(f"{label}: reading_formが不正です: {reading_form}")
         if data.get("content_owner") == "prologue" and reading_form is None:
             errors.append(f"{label}: prologueのloreはreading_formの明示値が必要です（章formへ倒せない）")
@@ -1541,6 +1541,10 @@ def selftest(content_root: Path, schema_root: Path) -> int:
         root, schema = copy_inputs(content_root, schema_root, tmp_path / "prologue-no-reading-form")
         mutate_json(root / "lore_pages/prologue_f01_moon_picture.json", lambda d: d.pop("reading_form", None))
         results.append(expect_failure("prologue reading_form欠落", root, schema, "reading_formの明示値が必要"))
+
+        root, schema = copy_inputs(content_root, schema_root, tmp_path / "reading-form-array")
+        mutate_json(root / "lore_pages/prologue_f01_moon_picture.json", lambda d: d.__setitem__("reading_form", ["picture_book"]))
+        results.append(expect_failure("reading_form配列で中断しない", root, schema, "reading_formが不正"))
 
         root, schema = copy_inputs(content_root, schema_root, tmp_path / "bad-reading-form")
         mutate_json(root / "lore_pages/prologue_f01_moon_picture.json", lambda d: d.__setitem__("reading_form", "novel"))

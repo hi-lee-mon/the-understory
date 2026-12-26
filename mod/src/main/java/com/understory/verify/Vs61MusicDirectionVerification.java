@@ -593,6 +593,8 @@ public final class Vs61MusicDirectionVerification {
             check.expect(overlay.contains("CONTEXT_HOLD_TICKS = 20") && overlay.contains("pendingTrack = null")
                             && overlay.contains("EXPLORATION_DUCK") && overlay.contains("BOSS_OVERLAY_SCALE"),
                     "client overlayが20tick保持・close時のcontext破棄・mixing定数を持つ");
+            check.expect(overlay.contains("setDrivenVolume") && !overlay.contains("implements TickableSoundInstance"),
+                    "overlayのenvelopeはclient tick駆動——pause中にinstance tickが呼ばれず音量が凍る構造を避ける");
             String directorSrc = readSource(null, "mod/src/main/java/com/understory/client/MusicDirector.java");
             check.expect(directorSrc.contains("ReadingMusicOverlay.isOverlayActive()")
                             && director.contains("ReadingMusicOverlay.EXPLORATION_DUCK"),
