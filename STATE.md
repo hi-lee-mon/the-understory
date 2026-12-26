@@ -2,7 +2,7 @@
 
 <!-- GENERATED FILE: do not edit directly. Edit or add a node in work/handoff/nodes/ and run `python3 scripts/handoff_graph.py generate`. -->
 
-最終更新：2026-12-22
+最終更新：2026-12-26
 
 ## 使い方
 - 正本は `work/handoff/nodes/` のノード群。STATE.md は読みやすい生成ビュー。
@@ -42,6 +42,7 @@
 - [HG-0206](work/handoff/nodes/HG-0206-environment-approval-waiting.md) 実機検証用blueprint更新とminecraft-neoforge-client-testing skill更新がDevin側の承認待ち。ゲーム実装は止めない
 
 ## 直近の変更
+- [HG-0326](work/handoff/nodes/HG-0326-music-infrastructure-design.md) Issue #399の設計をx-highで完成。docs/80が実装正本、MUS-01〜06へ分割しMUS-01をIssue #636として起票。server意味状態/client再生ミキシング分離を確定（Issue #399/#636）
 - [HG-0413](work/handoff/nodes/HG-0413-moonlight-service-split.md) 月光環境service680行をfacade＋4責務クラス（beast/roots/streaks/cycle）へ分割——公開APIとgameplay不変（Issue #633、PR #634）
 - [HG-0412](work/handoff/nodes/HG-0412-heap-service-split.md) heap service837行をfacade＋4責務クラス（plots/aggregates/signs/physical-objects）へ分割——公開APIとgameplay不変（Issue #629、PR #631）
 - [HG-0411](work/handoff/nodes/HG-0411-moonwolf-service-split.md) 月欠狼service817行をfacade＋3責務クラス（combat/reward/elder）へ分割——公開APIとgameplay不変（Issue #626、PR #628）
@@ -51,7 +52,6 @@
 - [HG-0407](work/handoff/nodes/HG-0407-nomi-service-split.md) ノミサービス1066行をfacade＋3責務クラス（lost-guidance/rescue/entity-lifecycle）へ分割——公開APIとgameplay不変（Issue #614、PR #615）
 - [HG-0406](work/handoff/nodes/HG-0406-encounter-service-split.md) 座礁船bossサービス1470行をfacade＋4責務クラス（assault/cargo/supply/presentation）へ分割——公開APIとgameplay不変（Issue #611、PR #612）
 - [HG-0405](work/handoff/nodes/HG-0405-forecast-gate-multi-chapter.md) chapter02結末の暗転/epilogueが古い予告頁で隠れるbugを修正——窓計算を全章対象へ・交付はtargetにつき1度・交付本文の頁を直接開く（Issue #606、PR #608）
-- [HG-0404](work/handoff/nodes/HG-0404-hut-patrol-visibility.md) 小屋系施設5種の巡回立ち位置を屋内中央から南ドア屋外の軒の外(z+4)へ。村人が村の通りから見えるようになり、救助した翁や住人の存在が視認できる（Issue #601、PR #604）
 
 ## 大きい履歴アーカイブ
 - [HG-9001](work/handoff/nodes/HG-9001-state-2026-12-13.md) 引き継ぎグラフ導入直前の長大なSTATE.mdをそのまま保存したアーカイブ

@@ -2,9 +2,9 @@
 
 > このファイル1つを起点に、ローカルのx-highセッションが設計作業を再開できるようにする。対象は**設計完成まで**であり、実装は行わない。MUS-01〜MUS-06の設計分割と受入条件まで詰め、最初の実装Issue MUS-01を起票する。
 >
-> XHIGH_DESIGN_STATUS: INCOMPLETE
-> XHIGH_DESIGN_COMPLETED_AT:
-> XHIGH_DESIGN_EVIDENCE:
+> XHIGH_DESIGN_STATUS: COMPLETE
+> XHIGH_DESIGN_COMPLETED_AT: 2026-12-26
+> XHIGH_DESIGN_EVIDENCE: Issue #399設計完了コメント(2026-12-26) / docs/80_music_infrastructure_design.md(実装正本・未決論点20件すべて決定・§15 MUS-01〜06分割) / docs/19 §3.2.1・§6.1〜6.3書き戻し / MUS-01実装Issue #636起票(チケットレビュー3回) / HG-0326更新・handoff generate/check/selftest PASS / check_audio_assets check/selftest PASS / fast gate PASS / ADR-0012非編集(設計は委任範囲内のため新ADR不要と判断)
 
 ## 0.0 他エージェント向け停止ゲート
 
@@ -133,18 +133,18 @@ Issue #399の設計を、実装へ移せる精度まで完成させる。対象�
 
 ## 5. やること（TODO）
 
-- [ ] `docs/80_music_infrastructure_design.md` を上記未決論点まで含めて深くレビューする
-- [ ] 正典引用を実ファイルで確認する。特に docs/19・docs/18・docs/48/02・docs/48/03・docs/38/03・docs/34/01/02
-- [ ] `work/scrum/review_checklist.md` を最後に通し、設計レビュー結果をIssue #399または設計書へ残す
-- [ ] 重大な設計変更をする場合はADR-0012を編集せず、新しいADRでsupersedeする。軽微な明確化だけならdocs/80へ追記する
-- [ ] docs/19 §6.1〜§6.3 の書き戻しが設計最終形と一致するか確認し、必要なら修正する
-- [ ] MUS-01〜MUS-06の分割を見直し、MUS-01が大きすぎるならMUS-01A/01Bへ分ける
-- [ ] MUS-01〜MUS-06すべてについて、実装範囲・受入条件・検証方法・依存関係・禁止事項をdocs/80またはIssue起票用メモへ具体的に書く
-- [ ] MUS-01実装Issueを起票する。チケットレビューを最低2回行い、3回目でも指摘が残る場合はクリティカルでなければ実装へ進める注記を入れる
-- [ ] MUS-02以降のIssueはすぐ立てる必要がないが、起票に必要な本文素材は残す
-- [ ] Issue #399へ進捗コメントを残す。何が確定し、何をx-highで修正したか、次の実装Issueは何かを書く
-- [ ] 設計が完了したら、このファイル先頭の `XHIGH_DESIGN_STATUS` を `COMPLETE` へ変え、完了日と証拠を書く。未完のまま実装エージェントへ渡さない
-- [ ] handoff nodeを追加または更新する。推奨は新規 `HG-0326-music-infrastructure-design.md`
+- [x] `docs/80_music_infrastructure_design.md` を上記未決論点まで含めて深くレビューする
+- [x] 正典引用を実ファイルで確認する。特に docs/19・docs/18・docs/48/02・docs/48/03・docs/38/03・docs/34/01/02
+- [x] `work/scrum/review_checklist.md` を最後に通し、設計レビュー結果をIssue #399または設計書へ残す
+- [x] 重大な設計変更をする場合はADR-0012を編集せず、新しいADRでsupersedeする。軽微な明確化だけならdocs/80へ追記する
+- [x] docs/19 §6.1〜§6.3 の書き戻しが設計最終形と一致するか確認し、必要なら修正する
+- [x] MUS-01〜MUS-06の分割を見直し、MUS-01が大きすぎるならMUS-01A/01Bへ分ける
+- [x] MUS-01〜MUS-06すべてについて、実装範囲・受入条件・検証方法・依存関係・禁止事項をdocs/80またはIssue起票用メモへ具体的に書く
+- [x] MUS-01実装Issueを起票する。チケットレビューを最低2回行い、3回目でも指摘が残る場合はクリティカルでなければ実装へ進める注記を入れる
+- [x] MUS-02以降のIssueはすぐ立てる必要がないが、起票に必要な本文素材は残す
+- [x] Issue #399へ進捗コメントを残す。何が確定し、何をx-highで修正したか、次の実装Issueは何かを書く
+- [x] 設計が完了したら、このファイル先頭の `XHIGH_DESIGN_STATUS` を `COMPLETE` へ変え、完了日と証拠を書く。未完のまま実装エージェントへ渡さない
+- [x] handoff nodeを追加または更新する。推奨は新規 `HG-0326-music-infrastructure-design.md`
 - [ ] 次のコマンドを通す
   ```bash
   python3 scripts/handoff_graph.py generate
