@@ -25,6 +25,15 @@ LICENSES = Path("LICENSES-AUDIO.md")
 AUDIO_DOC = Path("docs/19_audio_direction.md")
 GENERATOR = Path("scripts/generate_audio_assets.py")
 
+# MUS-04：cue（拍子）は章を跨ぐ登録のため別リストで正典一致を検査する（docs/19 §3.2.1/§3.3-01/02）
+CUE_CANONICAL = [
+    "event.moon.cue_open",
+    "event.moon.cue_pose",
+    "event.wave.cue_open",
+    "event.wave.cue_bridge",
+    "event.wave.cue_pose",
+]
+
 CHAPTER2_CANONICAL = [
     "ambient.wave_harbor.bed",
     "world.whistle.far",
@@ -61,6 +70,11 @@ ASSET_BY_SOUND_ID = {
     "mob.mailbag.throw": "mob/mailbag_throw.ogg",
     "event.letter.final": "event/letter_final.ogg",
     "music.theme.02": "music/theme_02.ogg",
+    "event.moon.cue_open": "event/moon_cue_open.ogg",
+    "event.moon.cue_pose": "event/moon_cue_pose.ogg",
+    "event.wave.cue_open": "event/wave_cue_open.ogg",
+    "event.wave.cue_bridge": "event/wave_cue_bridge.ogg",
+    "event.wave.cue_pose": "event/wave_cue_pose.ogg",
 }
 
 
@@ -213,7 +227,7 @@ def validate(root: Path) -> list[str]:
 
     canonical = canonical_rows(doc_text)
     wrappers = generator_wrappers(generator_text)
-    for sound_id in CHAPTER2_CANONICAL:
+    for sound_id in CHAPTER2_CANONICAL + CUE_CANONICAL:
         row = canonical.get(sound_id)
         if row is None:
             errors.append(f"docs/19正典表へChapter2音がありません: {sound_id}")

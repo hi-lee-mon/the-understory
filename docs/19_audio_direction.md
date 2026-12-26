@@ -309,6 +309,9 @@ understory.<領域>.<主体>.<動作>
 | `understory.world.moonroot.open` | 没腐の根：開く **（新規）** | BLOCKS | false | mono | 世界 | 没腐の根の遮光節の開閉（月光の筋照射で開く月齢 teach ギミック——繰り返し発火イベント） | 木質系の開き動作音——月齢 SE でなく根そのものの動作音 | 共有 | SE-MOON-02 | 40-Q26 承認（2026-10-03）・34/01 §3.2・16 §4.1.3 ——**遮光節の開閉限定・帰り径開放への転用なし（帰り径は無音の造形差分＝51-U2-Q11 承認済み）** |
 | `understory.world.moonroot.close` | 没腐の根：閉まる **（新規）** | BLOCKS | false | mono | 世界 | 没腐の根の遮光節が閉じる動作（開放と逆向きの同型ギミック） | 木質系の閉じ動作音——開放音の字幕名を逆用しないための最小追加 | 共有 | SE-MOON-02C | S2-05 実装設計（docs/75 §3.34）——開閉両方向で字幕と実音を一致させる実装追加 |
 
+| `understory.event.moon.cue_open` | 拍子：開幕の一音 | BLOCKS | false | mono | 世界 | 01開戦遷移（PATROL→ENGAGED）の1回——接近やarena滞留では鳴らない | 月齢SE型の拍子木一打＋澄んだ高い尾 | 共有 | SE-CUE-01A | 48/03 §3.3 U3-N2・docs/80 §11 |
+| `understory.event.moon.cue_pose` | 拍子：見得 | BLOCKS | false | mono | 世界 | 01満月窓開始 | 月齢SE型の鋭い一打＋短い泛音 | 共有 | SE-CUE-01B | 48/03 §3.3 U3-N2・docs/80 §11 |
+
 （01 のキュー音＝`event.moon.cue_*`＝§3.2.1、ボス音＝§3.4 を参照）
 
 #### 02 港（届かない港）
@@ -318,6 +321,10 @@ understory.<領域>.<主体>.<動作>
 | `understory.ambient.wave_harbor.bed` | 波：砕ける | AMBIENT | false | stereo | 世界 | 02 の環境床（序章と別素材——港の波は樽・帆を含む） | 港の波＋帆のはためきの疑似ループ | 共有 | SE-AMB-02 | 34/02 |
 | `understory.world.whistle.far` | 汽笛：遠くで鳴る | AMBIENT | false | stereo | 世界 | 02 の遠方汽笛・不規則間欠 | かすれた汽笛——遠方からの擬似減衰 | 共有 | SE-EVT-10 | 45/04 §5.2 列挙 |
 | `understory.world.paper.drift` | 手紙：擦れる **（新規）** | BLOCKS | false | mono | 世界 | 手紙の吹き溜まりの風動 | 紙束の擦れ——堆積物の定位 | 個別 | SE-PAPER-DR | 34/02 |
+
+| `understory.event.wave.cue_open` | 拍子：開幕の一音 | BLOCKS | false | mono | 世界 | 02開戦遷移（IDLE→ENGAGED帆telegraph開始）の1回 | 波/帆型——帆が一気に張る布音＋低い波のうねり | 共有 | SE-CUE-02A | 48/03 §3.3 U3-N2・docs/80 §11 |
+| `understory.event.wave.cue_bridge` | 拍子：幕間を繋ぐ | BLOCKS | false | mono | 世界 | 02 P2→P3_OPENの貨物室開放——作者の置いた幕転換。死亡・離脱の機械的中断では鳴らない | 波/帆型——船材の連打が次第に詰まる | 共有 | SE-CUE-02B | 48/03 §3.3 U3-N2・docs/80 §11 |
+| `understory.event.wave.cue_pose` | 拍子：見得 | BLOCKS | false | mono | 世界 | 02郵袋投擲telegraph開始 | 波/帆型——帆の裂け音＋低い重量の尾 | 共有 | SE-CUE-02C | 48/03 §3.3 U3-N2・docs/80 §11 |
 
 #### 03 広場（開かれない広場）
 

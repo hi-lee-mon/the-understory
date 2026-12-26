@@ -131,6 +131,76 @@ def reverse_swell(duration: float, rng: np.random.Generator, bright: bool = Fals
     return norm((x * 0.32 + tone_part) * swell * envelope(len(x), 0.02, 0.16), 0.62)
 
 
+def wood_clap(rng, freq=1050.0, decay=0.07):
+    # 拍子木の一打——硬質な木の打撃。アタックの窄まったnoiseと短い共振だけを残す。
+    dur = 0.3
+    tt = t(dur)
+    burst = bp_noise(dur, 1600, 4300, rng, order=2) * np.exp(-tt / 0.018) * 0.42
+    body = np.sin(2 * np.pi * freq * tt) * np.exp(-tt / decay) * 0.5
+    body += np.sin(2 * np.pi * freq * 2.76 * tt) * np.exp(-tt / (decay * 0.55)) * 0.16
+    return burst + body
+
+
+def moon_cue_open(rng):
+    # 01開幕の知らせ——月の静寂を割る一拍と、澄んだ高い尾（月齢SE音色）。
+    dur = 2.1
+    out = np.zeros(int(SR * dur))
+    hit = wood_clap(rng, 990, 0.09)
+    i = int(0.22 * SR)
+    out[i : i + len(hit)] += hit[: len(out) - i]
+    tail = bell(1046, 1.7, 0.04, rng) * 0.20
+    j = int(0.4 * SR)
+    out[j : j + len(tail)] += tail[: len(out) - j]
+    return out * envelope(len(out), 0.004, 0.55)
+
+
+def moon_cue_pose(rng):
+    # 01見得の一打——満月窓の開きを刺す鋭い拍。高い泛音を短く残す。
+    dur = 1.1
+    out = np.zeros(int(SR * dur))
+    hit = wood_clap(rng, 1240, 0.05)
+    out[: len(hit)] += hit
+    shimmer = bell(1568, 0.85, 0.02, rng) * 0.10
+    out[: len(shimmer)] += shimmer[: len(out)]
+    return out * envelope(len(out), 0.003, 0.3)
+
+
+def wave_cue_open(rng):
+    # 02開幕の知らせ——帆が一気に張る布音と低い波のうねり（波/帆音色）。
+    dur = 1.9
+    tt = t(dur)
+    cloth = bp_noise(dur, 380, 3200, rng, order=3) * np.exp(-((tt - 0.28) / 0.13) ** 2) * 0.4
+    snap = hp_noise(0.14, 2300, rng) * envelope(int(0.14 * SR), 0.004, 0.06) * 0.22
+    swell = lp_noise(dur, 200, rng) * (0.35 + 0.65 * np.sin(np.pi * tt / dur) ** 2) * 0.16
+    out = cloth + swell + wood_creak(dur, rng, 96, 0.4) * 0.14
+    i = int(0.3 * SR)
+    out[i : i + len(snap)] += snap[: len(out) - i]
+    return out * envelope(len(out), 0.01, 0.45)
+
+
+def wave_cue_bridge(rng):
+    # 02幕間のツナギ——波に乗った船材の連打が次第に詰まり、貨物室の開放を繋ぐ。
+    dur = 3.8
+    out = lp_noise(dur, 170, rng) * 0.10
+    for idx, center in enumerate([0.25, 0.8, 1.32, 1.8, 2.22, 2.6, 2.94]):
+        creak = wood_creak(0.5, rng, 150 + idx * 24, 0.55) * (0.16 + idx * 0.02)
+        i = int(center * SR)
+        out[i : i + len(creak)] += creak[: len(out) - i]
+    snap = hp_noise(0.2, 2000, rng) * envelope(int(0.2 * SR), 0.004, 0.1) * 0.2
+    i = int(3.3 * SR)
+    out[i : i + len(snap)] += snap[: len(out) - i]
+    return out * envelope(len(out), 0.01, 0.4)
+
+
+def wave_cue_pose(rng):
+    # 02見得の一打——郵袋投擲の予備動作を刺す帆の裂け音。低い重量の尾を引く。
+    dur = 1.0
+    tt = t(dur)
+    crack = bp_noise(dur, 900, 4600, rng, order=2) * np.exp(-tt / 0.06) * 0.42
+    weight = np.sin(2 * np.pi * 74 * tt) * np.exp(-tt / 0.3) * 0.2
+    return (crack + weight) * envelope(len(crack), 0.002, 0.24)
+
+
 def write_ogg(out_dir: Path, rel: str, data: np.ndarray, sr: int = SR) -> None:
     data = np.asarray(data)
     if data.ndim == 1:
@@ -958,6 +1028,11 @@ ASSETS = [
     ("music/boss_02.ogg", stereo_asset, boss02_music),
     ("music/boss_02_intro.ogg", stereo_asset, boss02_intro_music),
     ("music/boss_02_outro.ogg", stereo_asset, boss02_outro_music),
+    ("event/moon_cue_open.ogg", mono_asset, moon_cue_open),
+    ("event/moon_cue_pose.ogg", mono_asset, moon_cue_pose),
+    ("event/wave_cue_open.ogg", mono_asset, wave_cue_open),
+    ("event/wave_cue_bridge.ogg", mono_asset, wave_cue_bridge),
+    ("event/wave_cue_pose.ogg", mono_asset, wave_cue_pose),
 ]
 
 
