@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import struct
 import sys
 import tempfile
 from pathlib import Path
@@ -120,6 +121,31 @@ def generator_wrappers(generator_text: str) -> dict[str, str]:
 
 def registered_sound_events(java_text: str) -> set[str]:
     return set(re.findall(r'register\("([^"]+)"\)', java_text))
+
+
+def ogg_duration_seconds(path: Path) -> float | None:
+    """ogg最終pageのgranule positionから実尺（秒）を返す。読めないときNone。"""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    # 末尾からOggSキャプチャを探す——ページは数KBなので末尾64KBで十分
+    tail = data[-65536:] if len(data) > 65536 else data
+    idx = tail.rfind(b"OggS")
+    if idx < 0:
+        return None
+    granule = struct.unpack_from("<q", tail, idx + 6)[0]
+    # サンプルレートは先頭のVorbis identification headerから
+    head_idx = data.find(b"OggS")
+    if head_idx < 0:
+        return None
+    vorbis_idx = data.find(b"\x01vorbis")
+    if vorbis_idx < 0:
+        return None
+    rate = struct.unpack_from("<I", data, vorbis_idx + 12)[0]
+    if rate <= 0 or granule < 0:
+        return None
+    return granule / rate
 
 
 def validate(root: Path) -> list[str]:
@@ -289,6 +315,30 @@ def validate(root: Path) -> list[str]:
                 duration = segment.get("duration_ticks")
                 if not isinstance(duration, int) or duration <= 0:
                     errors.append(f"segment duration_ticksが正の整数ではありません: {track_file.name} -> {key}")
+                elif isinstance(sound, str) and sound.startswith("understory:music."):
+                    # OGG実尺とのずれを検査する（docs/80 §7.2）——duration_ticksは実尺×20の±2tick以内。
+                    # sound event idとfile pathはsounds.json経由で解決する（music.amb.00 → music/amb_00.ogg）
+                    sound_id = sound[len("understory:"):]
+                    entry = sounds.get(sound_id) if isinstance(sounds, dict) else None
+                    sounds_list = entry.get("sounds") if isinstance(entry, dict) else None
+                    name = None
+                    if isinstance(sounds_list, list) and sounds_list:
+                        item = sounds_list[0]
+                        name = item.get("name") if isinstance(item, dict) else item if isinstance(item, str) else None
+                    rel = sound_file_from_name(name or "")
+                    if rel is None:
+                        errors.append(f"実尺検査のため音fileを解決できません: {sound}")
+                    else:
+                        seconds = ogg_duration_seconds(root / SOUND_DIR / rel)
+                        if seconds is None:
+                            errors.append(f"ogg実尺を読めません: {sound}")
+                        else:
+                            expected = round(seconds * 20)
+                            if abs(duration - expected) > 2:
+                                errors.append(
+                                    f"duration_ticksがogg実尺とずれています: {track_file.name} -> {key} "
+                                    f"catalog={duration} actual={expected}"
+                                )
         for missing in sorted(required - found):
             errors.append(f"music track catalogに必須trackがありません: {missing}")
 
