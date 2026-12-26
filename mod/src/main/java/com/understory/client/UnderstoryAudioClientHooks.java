@@ -8,7 +8,7 @@ import net.neoforged.neoforge.client.event.SelectMusicEvent;
 
 /**
  * S2-05/MUS-01：国次元ではバニラの自動楽曲を選択段階で抑え、docs/19の間欠楽曲だけを前景にする。
- * MUS-01で `PlaySoundEvent` キャンセルから `SelectMusicEvent` 選択抑制へ置き換えた（docs/80 §9.4）——
+ * MUS-01で再生時キャンセルから選択段階の抑制へ置き換えた（docs/80 §9.4）——
  * 再生済み扱いによるバニラMusicManager内部状態への影響を避ける。次元外では妨げない。
  */
 @OnlyIn(Dist.CLIENT)

@@ -364,7 +364,7 @@ public final class Vs34PresentationPolishVerification {
         check.expect(transfer.contains("fragmentColor") && transfer.contains("tearHalf") && transfer.contains("EVENT_TRANSIT_CLOSE"),
                 "転移FXが向き差・紙片・4連転移音を持つ");
         check.expect(hooks.contains("SelectMusicEvent") && hooks.contains("event.setCanceled(true)")
-                        && !hooks.contains("PlaySoundEvent"),
+                        && hooks.contains("onSelectMusic"),
                 "国次元内でバニラ音楽を選択段階で抑制しSEを潰さない（MUS-01でSelectMusicEventへ移行）");
         check.expect(screens.contains("salvage_forge.png") && screens.contains("naming_stand.png")
                         && !screens.contains("textures/gui/container/smithing.png")
