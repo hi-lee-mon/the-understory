@@ -719,6 +719,8 @@
 | D265 証跡照合の部分一致 | #527 Devin Reviewで検出した、run URL/attemptをcontains照合して前方一致を誤passし、mdのSHA/ref不一致を残す型。key=valueはparse後に厳密比較し、md行も個別照合する | 2026-12-20 |
 | D276 永続実体の毎tick無条件再生成 | #600で検出した、実体検索が空なら毎tick生成する設計が、chunk読込窄みで同一配置へ数百の重複を積み上げた型。生成はisLoaded済み+単一収束+適切なphase/条件限定へ。静寂中等の意味ある窓での生成は、印のない代替を拾わせるsoftlockへ繋がる | 2026-12-21 |
 | D277 単調serialへの意味同一性の再利用 | #636チケットレビューで検出した、boss episode serialを同じepochへ再利用するとwire規約の単調増加と矛盾し、clientがserial減少を古いepisodeと誤認しうる型。serialは意味IDと分離し発行ごとに厳密単調増加へ | 2026-12-26 |
+| D278 検証playerのarena残置によるparticipant倍率汚染 | #640で検出した、途中合流検証に使ったplayerをboss arenaへ残すと、後続シナリオの再開戦でparticipantへ数えられ開封要求量などの人数倍率が変わり進行検証が壊れる型。検証用playerは使い終わったらarena外へ退避するか除去し、人数依存の要求量を持つ検証とは分ける | 2026-12-26 |
+| D279 変更時のみ再送されるpayloadの途中値検証 | #640で検出した、direction系payloadは変更時とheartbeatでのみ再送されるため、途中時刻のelapsed等をlastMusicDirectionで読むと古い値になる型。経過時間の検証はheartbeat境界の時刻を選ぶか、再送が起きる状態変更を挟む | 2026-12-26 |
 | D266 検証証跡のstale成功残置 | #530実装レビューで検出した、再現性verify失敗後も前回成功のreportが残り、release evidenceが古い合格を拾いうる型。検証開始時にreportを消し、失敗fixtureで残置なしを確認する | 2026-12-20 |
 | D267 不正入力の正規化合格化 | #530 Devin Reviewで検出した、形式不正なreproducible reportを正規化して写すとartifact verifyが合格する型。不正入力はartifact側でもinvalidへ落とし、verify/dry-run failをfixture化する | 2026-12-20 |
 | D268 分割先serviceのfacade逆依存とguard前倒し | #535実装レビューで検出した、分割先が発見者判定のため元facadeへ逆依存し、boolean化でguard評価地点まで前倒しになる型。lazyなsupplier/predicateで元の評価地点へ戻す | 2026-12-20 |
