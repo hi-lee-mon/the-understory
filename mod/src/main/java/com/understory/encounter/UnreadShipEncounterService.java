@@ -172,6 +172,11 @@ public final class UnreadShipEncounterService {
         data.attemptStartedGameTime(level.getGameTime());
         data.attemptActive(true);
         UnreadShipAssaultService.playSailTelegraph(level, data);
+        // MUS-04：開幕一拍——開戦遷移の1回だけ。resumeEncounter（機械的復帰）では鳴らない（docs/80 §11）
+        for (ServerPlayer cuePlayer : audience(server, level, data)) {
+            cuePlayer.playNotifySound(com.understory.sound.UnderstorySoundEvents.EVENT_WAVE_CUE_OPEN.get(),
+                    net.minecraft.sounds.SoundSource.BLOCKS, 0.9F, 1.0F);
+        }
         fireSharedMoment(server, data, "chapter02_boss_started");
         MeasurementGameplayService.recordBossFightStartedForAudience(server, audience(server, level, data),
                 data.maxParticipants(), "unread_harbor:ship_arena", false, level.getGameTime());
@@ -272,6 +277,11 @@ public final class UnreadShipEncounterService {
         UnreadShipCargoService.reconcileCargoBlockade(level, data);
         UnreadShipCargoService.spawnF11(level, data);
         UnreadShipCargoService.playCargoOpening(level);
+        // MUS-04：幕間のツナギ——作者の置いた幕転換（P2→P3_OPEN貨物室開放）を繋ぐ。loopは切らない（docs/80 §11）
+        for (ServerPlayer cuePlayer : audience(server, level, data)) {
+            cuePlayer.playNotifySound(com.understory.sound.UnderstorySoundEvents.EVENT_WAVE_CUE_BRIDGE.get(),
+                    net.minecraft.sounds.SoundSource.BLOCKS, 0.9F, 1.0F);
+        }
         fireSharedMoment(server, data, "chapter02_boss_phase3_reached");
     }
 

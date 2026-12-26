@@ -248,6 +248,18 @@
       "sha256": {
         "understory/font/ofl.txt": "7de73e85e8fd2858f8d44936a6c9c498512daaa7b26332a5279034469324cea0"
       }
+    },
+    {
+      "id": "ducking-rules",
+      "classification": "project-authored",
+      "kind": "resource-json",
+      "license": "project-original-authored",
+      "provenance": "hand-authored-project-resource-definition",
+      "author": "the-understory-project",
+      "rights_note": "ducking対象音の列挙を定義するproject-authoredなJSON（docs/80 §13）。外部素材は使わない。",
+      "files": [
+        "understory/audio/ducking_rules.json"
+      ]
     }
   ]
 }

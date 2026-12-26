@@ -357,22 +357,24 @@ public final class MusicDirector {
             if (stopped) {
                 return;
             }
+            // MUS-04：duckingは音楽バス（このinstance群）だけへ掛ける。fade envelopeへ乗算で乗せる（docs/80 §13）
+            float duckGain = DuckingController.currentGain();
             if (fadeOutRemaining >= 0) {
                 if (fadeOutRemaining == 0) {
                     this.volume = 0.0F;
                     stop();
                     return;
                 }
-                this.volume = baseVolume * Math.max(0.0F, (float) fadeOutRemaining / (float) fadeOutTotal);
+                this.volume = baseVolume * Math.max(0.0F, (float) fadeOutRemaining / (float) fadeOutTotal) * duckGain;
                 fadeOutRemaining--;
                 return;
             }
             if (fadeInRemaining > 0) {
                 fadeInRemaining--;
-                this.volume = baseVolume * (float) (fadeInTotal - fadeInRemaining) / (float) fadeInTotal;
+                this.volume = baseVolume * (float) (fadeInTotal - fadeInRemaining) / (float) fadeInTotal * duckGain;
                 return;
             }
-            this.volume = baseVolume;
+            this.volume = baseVolume * duckGain;
         }
 
         @Override

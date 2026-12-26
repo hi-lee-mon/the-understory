@@ -172,6 +172,11 @@ final class UnreadShipAssaultService {
         level.playSound(null, mast, UnderstorySoundEvents.MOB_LETTER_STORM.get(), SoundSource.HOSTILE, 0.9F, 0.92F + random.nextFloat() * 0.12F);
         if (data.state() == EncounterState.P2) {
             data.pendingMailbagTicks(UnreadShipEncounterService.MAILBAG_DELAY_TICKS);
+            // MUS-04：見得一打ち——郵袋投擲telegraphの開始を増幅する（高被害・応答要求の見得。docs/80 §11）
+            for (ServerPlayer cuePlayer : UnreadShipEncounterService.audience(level.getServer(), level, data)) {
+                cuePlayer.playNotifySound(UnderstorySoundEvents.EVENT_WAVE_CUE_POSE.get(),
+                        SoundSource.BLOCKS, 0.85F, 1.0F);
+            }
         }
         if ((wave & 1) == 1 && !hasBossSwarm(level)) {
             data.pendingSwarmTicks(UnreadShipEncounterService.SWARM_DELAY_TICKS);

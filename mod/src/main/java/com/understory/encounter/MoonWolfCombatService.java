@@ -139,6 +139,11 @@ final class MoonWolfCombatService {
                 cycle.activate();
                 wolf.engageCombat();
                 MoonlightEnvironmentService.syncCycle(server, level, cycle);
+                // MUS-04：開幕一拍——開戦遷移の1回だけ。INTERLUDEからの機械的復帰では鳴らない（docs/80 §11）
+                for (ServerPlayer arenaPlayer : MoonWolfService.playersInArena(level)) {
+                    arenaPlayer.playNotifySound(com.understory.sound.UnderstorySoundEvents.EVENT_MOON_CUE_OPEN.get(),
+                            net.minecraft.sounds.SoundSource.BLOCKS, 0.9F, 1.0F);
+                }
                 MeasurementGameplayService.recordBossFightStarted(server, data, false, gameTime);
             }
             return;
@@ -406,6 +411,13 @@ final class MoonWolfCombatService {
                 if (opening || closing) {
                     MeasurementGameplayService.recordBossWindowTransition(
                             server, data, opening, cycle.phase().name().toLowerCase(java.util.Locale.ROOT));
+                }
+                if (opening) {
+                    // MUS-04：見得一打ち——満月窓の開きを増幅する。環境転相音（world.moon.phase）の代替ではなく増幅層
+                    for (ServerPlayer cuePlayer : level.players()) {
+                        cuePlayer.playNotifySound(com.understory.sound.UnderstorySoundEvents.EVENT_MOON_CUE_POSE.get(),
+                                net.minecraft.sounds.SoundSource.BLOCKS, 0.85F, 1.0F);
+                    }
                 }
             }
             MoonlightEnvironmentService.firePhaseCue(level, cycle, level.players());

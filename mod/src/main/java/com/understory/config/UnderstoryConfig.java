@@ -103,6 +103,8 @@ public final class UnderstoryConfig {
     private static final ModConfigSpec.BooleanValue MOLDER_STAGE_NAMES;
     private static final ModConfigSpec.BooleanValue ORIGIN_ALWAYS;
     private static final ModConfigSpec.EnumValue<ReadingPace> READING_PACE;
+    private static final ModConfigSpec.DoubleValue DUCKING_AMOUNT_DB;
+    private static final ModConfigSpec.IntValue DUCKING_RELEASE_MS;
     public static final ModConfigSpec CLIENT_SPEC;
 
     static {
@@ -136,6 +138,12 @@ public final class UnderstoryConfig {
                 .defineEnum("subtitle_scale", SubtitleScale.STANDARD);
         READING_PACE = b.comment("テキスト速度——tau倍率（docs/63 #10・63-U1-Q1承認。slow x1.5 / standard x1.0 / fast x0.7。式そのものは変えない）")
                 .defineEnum("reading_pace", ReadingPace.STANDARD);
+        b.pop();
+        b.push("audio");
+        DUCKING_AMOUNT_DB = b.comment("ducking量dB（docs/80 §13・docs/63暫定値-8dB）。重要音の受理時に音楽バスだけを絞る量")
+                .defineInRange("ducking_amount_db", -8.0, -24.0, 0.0);
+        DUCKING_RELEASE_MS = b.comment("duckingのrelease ms（docs/80 §13・docs/63暫定値1500ms）。床から1.0へ戻る時間")
+                .defineInRange("ducking_release_ms", 1500, 100, 6000);
         b.pop();
         CLIENT_SPEC = b.build();
     }
@@ -186,6 +194,16 @@ public final class UnderstoryConfig {
     /** #2 字幕サイズ倍率。 */
     public static float subtitleScaleFactor() {
         return (usable(CLIENT_SPEC) ? SUBTITLE_SCALE.get() : SubtitleScale.STANDARD).factor;
+    }
+
+    /** ducking量dB（docs/80 §13）。config未load時は暫定値-8dBへ倒す。 */
+    public static double duckingAmountDb() {
+        return usable(CLIENT_SPEC) ? DUCKING_AMOUNT_DB.get() : -8.0;
+    }
+
+    /** duckingのrelease ms。 */
+    public static long duckingReleaseMs() {
+        return usable(CLIENT_SPEC) ? DUCKING_RELEASE_MS.get() : 1500L;
     }
 
     /** #3 点滅抑制がreducedか。 */

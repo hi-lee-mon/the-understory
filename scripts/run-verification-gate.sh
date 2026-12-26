@@ -204,6 +204,8 @@ run_fast() {
   run_check "harbor template overlap" python3 scripts/generate_structure_templates.py --check
   run_check "audio asset catalog" python3 scripts/check_audio_assets.py check
   run_check "audio asset selftest" python3 scripts/check_audio_assets.py selftest
+  run_check "ducking rules" python3 scripts/check_ducking_rules.py check
+  run_check "ducking rules selftest" python3 scripts/check_ducking_rules.py selftest
   run_check "asset provenance manifest" python3 scripts/check_asset_provenance.py check
   run_check "asset provenance selftest" python3 scripts/check_asset_provenance.py selftest
   run_check "static asset integrity" python3 scripts/check_static_asset_integrity.py check
