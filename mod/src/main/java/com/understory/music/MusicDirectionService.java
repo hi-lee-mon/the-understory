@@ -70,6 +70,10 @@ public final class MusicDirectionService {
         // boss episode runtime——combatへ入るたびに新しいserialを引き、継続中は使い回す
         int bossEpisodeSerial = -1;
 
+        // outro episode runtime——outro instanceごとに1度だけ引く
+        int outroSerial = -1;
+        long outroStartedAtSeen = Long.MIN_VALUE;
+
         // 探索episode runtime
         boolean explorationEpisodeActive;
         ResourceLocation explorationTrack;
@@ -83,6 +87,12 @@ public final class MusicDirectionService {
         int lastRegionPriority;
     }
 
+    /** bossごとのoutro runtime。saveしない（docs/80 §8.4）。 */
+    private static final class BossOutro {
+        long startedAt;
+        long endsAt;
+    }
+
     /** bossごとのcombat epoch runtime。server restartでは「過去完了」として初期化する。 */
     private static final class BossEpoch {
         boolean combatObserved;
@@ -93,6 +103,9 @@ public final class MusicDirectionService {
 
     private static final Map<UUID, PlayerMusic> players = new HashMap<>();
     private static final Map<String, BossEpoch> bossEpochs = new HashMap<>();
+    private static final Map<String, BossOutro> bossOutros = new HashMap<>();
+    // outro遷移検出のための直前状態。初回観測はbaselineで発火しない（docs/80 §8.4）
+    private static final Map<String, String> bossLastStates = new HashMap<>();
 
     private MusicDirectionService() {
     }
@@ -120,6 +133,8 @@ public final class MusicDirectionService {
     public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
         players.clear();
         bossEpochs.clear();
+        bossOutros.clear();
+        bossLastStates.clear();
     }
 
     // ===== boss epoch観測 =====
@@ -131,13 +146,72 @@ public final class MusicDirectionService {
                 wolf.state() == MoonWolfData.CombatState.COMPLETED,
                 wolf.state() == MoonWolfData.CombatState.PATROL,
                 now);
+        observeWolfOutro(wolf.state(), now);
         UnreadShipEncounterData ship = UnreadShipEncounterService.data(server);
         updateEpoch(bossEpochs.computeIfAbsent("unread_ship", id -> new BossEpoch()),
                 ship.state().combatActive(),
                 ship.state() == UnreadShipEncounterData.EncounterState.COMPLETED,
                 ship.state() == UnreadShipEncounterData.EncounterState.IDLE,
                 now);
+        observeShipOutro(ship.state(), now);
     }
+
+    /** Chapter 1——RETURNING_LIGHTへの遷移でoutroを開始する（docs/80 §8.4）。PATROLリセットでruntimeを破棄。 */
+    private static void observeWolfOutro(MoonWolfData.CombatState state, long now) {
+        String prev = bossLastStates.get("moonwolf");
+        bossLastStates.put("moonwolf", state.name());
+        if (prev == null) {
+            return;
+        }
+        if (!MoonWolfData.CombatState.RETURNING_LIGHT.name().equals(prev)
+                && state == MoonWolfData.CombatState.RETURNING_LIGHT) {
+            startOutro("moonwolf", now);
+        }
+        if (state == MoonWolfData.CombatState.PATROL) {
+            bossOutros.remove("moonwolf");
+        }
+    }
+
+    /** Chapter 2——combat active状態またはintermissionからCOMPLETEDへの遷移でoutroを開始する（docs/80 §8.4）。 */
+    private static void observeShipOutro(UnreadShipEncounterData.EncounterState state, long now) {
+        String prev = bossLastStates.get("unread_ship");
+        bossLastStates.put("unread_ship", state.name());
+        if (prev == null) {
+            return;
+        }
+        boolean prevCombatLike = !UnreadShipEncounterData.EncounterState.COMPLETED.name().equals(prev)
+                && !UnreadShipEncounterData.EncounterState.IDLE.name().equals(prev);
+        if (prevCombatLike && state == UnreadShipEncounterData.EncounterState.COMPLETED) {
+            startOutro("unread_ship", now);
+        }
+        if (state == UnreadShipEncounterData.EncounterState.IDLE) {
+            bossOutros.remove("unread_ship");
+        }
+    }
+
+    /** catalogにoutro segmentがあるbossだけruntimeを作る。ない場合は完了後そのまま探索へ戻る（docs/80 §8.4）。 */
+    private static void startOutro(String bossKey, long now) {
+        int duration = outroDurationTicks(bossKey);
+        if (duration <= 0) {
+            return;
+        }
+        BossOutro outro = new BossOutro();
+        outro.startedAt = now;
+        outro.endsAt = now + duration;
+        bossOutros.put(bossKey, outro);
+    }
+
+    private static int outroDurationTicks(String bossKey) {
+        // boss02は未実装（MUS-03以降）——moonwolfだけがboss01のoutroを持つ
+        if (!"moonwolf".equals(bossKey)) {
+            return -1;
+        }
+        return MusicTrackCatalog.track(BOSS01_TRACK)
+                .flatMap(track -> track.segment(MusicTrackCatalog.SegmentKey.OUTRO))
+                .map(MusicTrackCatalog.Segment::durationTicks)
+                .orElse(-1);
+    }
+
 
     private static void updateEpoch(BossEpoch epoch, boolean combat, boolean completed, boolean resetState, long now) {
         if (!epoch.initialized) {
@@ -195,7 +269,7 @@ public final class MusicDirectionService {
             scene = Scene.NONE;
             endExplorationEpisode(music, now);
         } else {
-            BossAssessment boss = assessBoss(player, level);
+            BossAssessment boss = assessBoss(player, level, now);
             if (boss != null) {
                 endExplorationEpisode(music, now);
                 scene = boss.scene();
@@ -214,6 +288,20 @@ public final class MusicDirectionService {
                     long epochStart = epochStartedAt(boss.bossKey());
                     if (epochStart != Long.MIN_VALUE && now - epochStart <= ENTRY_START_WINDOW_TICKS) {
                         entry = EntryMode.START;
+                    }
+                } else if (scene == Scene.BOSS_OUTRO) {
+                    // outroはinstanceごとに1度だけserialを引く。boss loopと同じepisodeではない——
+                    // 有限episodeとしてclientの冪等・中断規則へ載せる（docs/80 §8.3/§8.4）
+                    BossOutro outro = bossOutros.get(boss.bossKey());
+                    if (outro != null) {
+                        if (music.outroSerial < 0 || music.outroStartedAtSeen != outro.startedAt) {
+                            music.outroSerial = music.nextSerial++;
+                            music.outroStartedAtSeen = outro.startedAt;
+                        }
+                        serial = music.outroSerial;
+                        elapsed = (int) Math.min(Integer.MAX_VALUE, now - outro.startedAt);
+                    } else {
+                        serial = music.sentSerial;
                     }
                 } else {
                     serial = music.bossEpisodeSerial >= 0 ? music.bossEpisodeSerial : music.sentSerial;
@@ -260,7 +348,7 @@ public final class MusicDirectionService {
 
     private static final ResourceLocation BOSS01_TRACK = ResourceLocation.fromNamespaceAndPath("understory", "boss01");
 
-    private static BossAssessment assessBoss(ServerPlayer player, ServerLevel level) {
+    private static BossAssessment assessBoss(ServerPlayer player, ServerLevel level, long now) {
         MinecraftServer server = level.getServer();
         MoonWolfData wolf = MoonWolfService.data(server);
         UnreadShipEncounterData ship = UnreadShipEncounterService.data(server);
@@ -276,6 +364,11 @@ public final class MusicDirectionService {
         if (wolf.state() == MoonWolfData.CombatState.INTERLUDE && wolfWitness) {
             return new BossAssessment(Scene.BOSS_INTERMISSION, Optional.empty(), "moonwolf");
         }
+        // outro——observer境界はcombatと同じ（docs/80 §8.2）。状態はcombat/intermissionと排他
+        BossOutro wolfOutro = bossOutros.get("moonwolf");
+        if (wolfOutro != null && now < wolfOutro.endsAt && (wolfParticipant || wolfWitness)) {
+            return new BossAssessment(Scene.BOSS_OUTRO, Optional.of(BOSS01_TRACK), "moonwolf");
+        }
         // 未読の座礁船——MUS-01移行期は空trackのBOSS_COMBAT（UNSCORED_BOSSは名乗らない、docs/80 §10.3）
         boolean shipParticipant = ship.isParticipant(player.getUUID());
         boolean shipWitness = UnreadShipEncounterService.insideBossArena(player.blockPosition());
@@ -284,6 +377,10 @@ public final class MusicDirectionService {
         }
         if (ship.state() == UnreadShipEncounterData.EncounterState.INTERMISSION && shipWitness) {
             return new BossAssessment(Scene.BOSS_INTERMISSION, Optional.empty(), "unread_ship");
+        }
+        BossOutro shipOutro = bossOutros.get("unread_ship");
+        if (shipOutro != null && now < shipOutro.endsAt && (shipParticipant || shipWitness)) {
+            return new BossAssessment(Scene.BOSS_OUTRO, Optional.empty(), "unread_ship");
         }
         return null;
     }
@@ -456,6 +553,7 @@ public final class MusicDirectionService {
     public static void clearVerificationState() {
         players.clear();
         bossEpochs.clear();
+        bossOutros.clear();
         // 検証ではシナリオ側が意図的にcombat状態を作る——最初の観測をpast-completeへ倒さず、
         // rising edgeを本物の開戦として扱えるよう初期化済みの空epochを置く
         for (String key : java.util.List.of("moonwolf", "unread_ship")) {
@@ -463,6 +561,21 @@ public final class MusicDirectionService {
             epoch.initialized = true;
             bossEpochs.put(key, epoch);
         }
+        // outro遷移検出のbaselineを迂回——非発火状態を直前として置き、
+        // シナリオが直接RETURNING_LIGHT/COMPLETEDへ置いても遷移として検出できるようにする
+        bossLastStates.put("moonwolf", MoonWolfData.CombatState.PATROL.name());
+        bossLastStates.put("unread_ship", UnreadShipEncounterData.EncounterState.IDLE.name());
+    }
+
+    /** 検証用——outro runtimeの観測。 */
+    public static long outroEndsAtForVerification(String bossKey) {
+        BossOutro outro = bossOutros.get(bossKey);
+        return outro == null ? Long.MIN_VALUE : outro.endsAt;
+    }
+
+    public static long outroStartedAtForVerification(String bossKey) {
+        BossOutro outro = bossOutros.get(bossKey);
+        return outro == null ? Long.MIN_VALUE : outro.startedAt;
     }
 
     public static long nextExplorationCandidateAtForVerification(UUID playerId) {

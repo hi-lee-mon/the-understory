@@ -259,7 +259,7 @@ public final class Vs60Chapter2FinalPolishVerification {
         ResourceLocation waveBed = soundId(UnderstorySoundEvents.AMBIENT_WAVE_RASPY_BED.get());
         ResourceLocation forestBed = soundId(UnderstorySoundEvents.AMBIENT_FOREST_MOON_BED.get());
         ResourceLocation theme02 = soundId(UnderstorySoundEvents.MUSIC_THEME_02.get());
-        ResourceLocation boss01 = soundId(UnderstorySoundEvents.MUSIC_BOSS_01.get());
+        ResourceLocation boss01 = soundId(UnderstorySoundEvents.MUSIC_BOSS_01_LOOP.get());
 
         int harborBefore = soundCount(sortingPlayer, harborBed);
         AmbientAudioService.clearVerificationReservations();

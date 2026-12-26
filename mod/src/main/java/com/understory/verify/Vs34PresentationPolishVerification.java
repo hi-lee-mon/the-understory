@@ -47,7 +47,8 @@ public final class Vs34PresentationPolishVerification {
             "event.rescue.return", "event.silence.dome",
             "ambient.wave_raspy.bed", "ambient.forest_moon.bed", "ambient.beat.bed", "ambient.forge.bed",
             "mob.nomi.talk", "mob.beast.growl", "mob.wolf.howl", "mob.songstress.attack",
-            "music.amb.00", "music.theme.01", "music.village", "music.boss.01");
+            "music.amb.00", "music.theme.01", "music.village",
+            "music.boss.01.intro", "music.boss.01.loop", "music.boss.01.outro");
     private static boolean tickStarted;
 
     private Vs34PresentationPolishVerification() {
