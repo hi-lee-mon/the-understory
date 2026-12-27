@@ -19,12 +19,12 @@
 | [HG-0339](nodes/HG-0339-s207-xhigh-design-todo.md) | workstream | 140 | S2-07書物/図鑑器の保存設計をx-highが安全に再開・着地できるよう自己完結TODOを整備した | Issue #137/#173/#174/#175/#430、PR #431 | part_of→HG-0201 references→HG-0003 references→HG-0325 |
 | [HG-0340](nodes/HG-0340-village-delivery-xhigh-design-todo.md) | workstream | 141 | TX-VIL-LET04の村宛48h配達をx-highが設計できるよう自己完結TODOを整備した | Issue #362/#432、PR #433 | part_of→HG-0205 references→HG-0310 references→HG-0309 references→HG-0323 |
 | [HG-0341](nodes/HG-0341-xhigh-design-todo-guard.md) | implementation | 142 | #399 TODOをmainへ揃え、x-high設計TODOの索引・status・完了証拠をfast gateで検査する | Issue #434、PR #435 | part_of→HG-0003 references→HG-0339 references→HG-0340 |
-| [HG-0201](nodes/HG-0201-s207-suspended-design.md) | workstream | 150 | S2-07設計はブランチ保存済み。x-highが現行mainへ安全に着地するための自己完結TODOを整備済み | Issue #137/#173/#174/#175 | depends_on→HG-0101 references→HG-0003 |
 
 ## Pending
 
 | ID | type | priority | summary | refs | links |
 |---|---|---:|---:|---|---|
+| [HG-0420](nodes/HG-0420-s207-implementation.md) | workstream | 60 | S2-07設計（docs/75 §3.44）の実装。#173構造/交付/ロック→#174動的節/fallback→#175手記装丁の順 | Issue #173/#174/#175 | depends_on→HG-0201 references→HG-0003 |
 | [HG-0112](nodes/HG-0112-release-security-package.md) | release | 120 | 公開用jar・依存同梱・署名/配布形態・デバッグ機能の公開漏れを公開前ゲートとして整える |  | part_of→HG-0100 depends_on→HG-0111 next→HG-0113 |
 | [HG-0205](nodes/HG-0205-s2-remaining-followups.md) | workstream | 155 | S2-08はHG-0359で完了。S2-09/13とN-DEV-301/N-ECO-301はx-high TODO待ち、S2-07とは分けて追跡する | Issue #139/#157/#160/#171 | part_of→HG-0002 depends_on→HG-0101 references→HG-0201 references→HG-0343 references→HG-0344 references→HG-0345 references→HG-0346 references→HG-0359 |
 | [HG-0203](nodes/HG-0203-future-workstreams.md) | workstream | 170 | 音楽生成アプリ連携と宣伝Webサイトは将来ワークストリーム。公開・音制作フェーズまで優先しない | Issue #26/#27 | part_of→HG-0002 depends_on→HG-0112 |
@@ -166,6 +166,7 @@
 | [HG-0352](nodes/HG-0352-device-memory-identity-xhigh-todo.md) | implementation | 144 | Issue #239の装置置き直し時の個別記憶同一性をx-highへ渡す自己完結TODOを整備する | Issue #239/#462、PR #463 | part_of→HG-0002 references→HG-0106 references→HG-0108 references→HG-0205 |
 | [HG-0354](nodes/HG-0354-release-evidence-cosign-ci.md) | implementation | 144 | 公開tag CIでrelease evidenceへcosign keyless署名し、検証済みartifactとして残す | Issue #468、PR #469 | part_of→HG-0112 references→HG-0348 |
 | [HG-0351](nodes/HG-0351-forecast-multiplayer-selection-xhigh-todo.md) | implementation | 145 | Issue #289の予告頁マルチ選択正典整合をx-highへ渡す自己完結TODOを整備する | Issue #289/#459、PR #460 | part_of→HG-0002 references→HG-0108 references→HG-0202 references→HG-0350 |
+| [HG-0201](nodes/HG-0201-s207-suspended-design.md) | workstream | 150 | S2-07設計はx-highにより現行mainのdocs/75 §3.44へ着地済み。実装はHG-0420で追う | Issue #137/#173/#174/#175 | depends_on→HG-0101 references→HG-0003 references→HG-0420 |
 | [HG-0357](nodes/HG-0357-security-policy.md) | release | 178 | SECURITY.mdで脆弱性報告の非公開導線とdocs/76接続lintを整備する | Issue #478、PR #479 | part_of→HG-0112 references→HG-0354 |
 | [HG-0356](nodes/HG-0356-measurement-removal-xhigh-todo.md) | release | 179 | Issue #474のmeasurement物理除去設計をx-highへ渡す自己完結TODOを整備する | Issue #474/#475、PR #476 | part_of→HG-0112 references→HG-0335 references→HG-0107 references→HG-0304 |
 | [HG-0358](nodes/HG-0358-publication-dry-run.md) | release | 179 | 公開操作をせずにGitHub Releases/Modrinth/CurseForgeの公開実施票draftを生成する | Issue #481、PR #482 | part_of→HG-0112 references→HG-0354 references→HG-0357 |

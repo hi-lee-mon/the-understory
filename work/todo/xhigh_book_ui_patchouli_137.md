@@ -2,9 +2,9 @@
 
 > このファイル1つを起点に、ローカルのx-highセッションがS2-07設計を安全に再開できるようにする。対象は**保存済み設計のレビュー・現行mainへの適合・docs着地・実装Issue再確認まで**であり、実装は行わない。
 >
-> XHIGH_DESIGN_STATUS: INCOMPLETE
-> XHIGH_DESIGN_COMPLETED_AT:
-> XHIGH_DESIGN_EVIDENCE:
+> XHIGH_DESIGN_STATUS: COMPLETE
+> XHIGH_DESIGN_COMPLETED_AT: 2026-12-27
+> XHIGH_DESIGN_EVIDENCE: docs/75_vertical_slice_implementation_design.md §3.44（S2-07実装設計——書物/図鑑器とPatchouli動的差込の最終方針）へ着地。Issue #137へ設計完了コメント（旧設計からの訂正3点＋確定事項＋最初の実装Issueは#173）。Issue #173/#174/#175本文を最新設計へ更新済み（参照先§3.44・受入条件・依存関係）。review_checklistへD281/D282を追記。最初の実装Issue＝#173（S2-07a）
 
 ## 0.0 他エージェント向け停止ゲート
 

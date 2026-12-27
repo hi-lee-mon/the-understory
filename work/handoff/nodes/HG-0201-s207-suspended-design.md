@@ -1,22 +1,21 @@
 ---
 {
   "id": "HG-0201",
-  "title": "S2-07書物/図鑑器の保留中設計",
+  "title": "S2-07書物/図鑑器設計の着地完了",
   "type": "workstream",
-  "status": "active",
+  "status": "completed",
   "canonicality": "operational",
   "truth": "github",
-  "updated": "2026-12-19",
-  "summary": "S2-07設計はブランチ保存済み。x-highが現行mainへ安全に着地するための自己完結TODOを整備済み",
+  "updated": "2026-12-27",
+  "summary": "S2-07設計はx-highにより現行mainのdocs/75 §3.44へ着地済み。実装はHG-0420で追う",
   "priority": 150,
   "issues": [
     137,
     173,
     174,
-    175
+  175
   ],
   "refs": [
-    "branch:devin/1797134592-s207-design",
     "docs/75_vertical_slice_implementation_design.md",
     "work/todo/xhigh_book_ui_patchouli_137.md"
   ],
@@ -28,31 +27,32 @@
     {
       "rel": "references",
       "target": "HG-0003"
+    },
+    {
+      "rel": "references",
+      "target": "HG-0420"
     }
   ]
 }
 ---
 
-# S2-07書物/図鑑器の保留中設計
+# S2-07書物/図鑑器設計の着地完了
 
 ## 現在有効な前提
-- S2-07設計は `devin/1797134592-s207-design` に保存済みで、Issue #137と実装チケット #173/#174/#175 は未完了である。
-- x-high再開用TODOは `work/todo/xhigh_book_ui_patchouli_137.md` にあり、現時点では `INCOMPLETE` である。
-- checklist修復だけはPR #178でmainへ分離済みである。
+- S2-07設計はdocs/75 §3.44へ着地済みで、TODO `work/todo/xhigh_book_ui_patchouli_137.md` は `COMPLETE` である。
+- 旧保存ブランチ `devin/1797134592-s207-design` は参照用のまま残り、mergeもrebaseもしない。
+- Issue #137には設計完了コメントがあり、#173/#174/#175の本文は最新設計へ更新済みである。
 
 ## 残リスク
-- 保存ブランチには設計とchecklist修復が混在しているため、そのままmergeすると重複や意図しない差分が入る。
-- 旧保存設計は第2章実装前のため、結末・返信・音演出との整合をx-highで再検証しないと実装Issueが古いまま進む。
+- 旧ブランチの§3.36は番号マスキング等の前提誤りを含む旧版のため、参照する場合は必ず現行の§3.44と照合する。
 
 ## 次の行動
-- x-highへ `work/todo/xhigh_book_ui_patchouli_137.md` を渡し、設計本体だけを現行mainへ安全に着地させる。
-- `COMPLETE` になるまで #173/#174/#175 の実装へ着手しない。
+- 完了済み。実装の追跡はHG-0420を参照する。
 
 ## 要点
 
-S2-07設計は `devin/1797134592-s207-design` へ保存済み。Issue #137は未完了、実装チケット #173/#174/#175 は未着手。checklist修復だけはPR #178で分離済み。
+2026-12-27のx-highセッションで、保存済みS2-07設計をPatchouli 1.21.1-93-NEOFORGEのソース実測と現行mainへ照合し、前提誤り3点（locked項の番号マスキング・環境別アイテム分岐・PlayerDiscards同期済み前提）を訂正してdocs/75 §3.44へ着地させた。review_checklistへD281/D282を追加。
 
-## 再開時の注意
+## 詳細
 
-- ブランチに設計とchecklist修復が混ざっていたため、設計本体だけを cherry-pick または手作業で分ける
-- Patchouli locked entryの静的メタデータ漏洩とoptional dependency隔離は、修復済みchecklist C34/D36でレビューする
+設計の確定内容と旧設計からの差分はIssue #137の設計完了コメント（2026-12-27）と docs/75 §3.44 を参照。実装の初手は Issue #173。

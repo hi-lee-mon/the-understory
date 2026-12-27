@@ -759,6 +759,96 @@ S2-01の実機確認では、片道フォールバックで使う村共同箱の
 
 **検証結果（2026-12-17）**：VS-29 `pass=67 fail=0`（window内外、突然出現抑制、実体化・表示名・role、同一windowの再利用と固定post再着座、初回/ローテーション対話、捨て場生成後の物語反応解禁、取引UI遮断、バニラ名札遮断、観測中退去猶予、猶予後の強制退去、hiddenに残った前周期bodyの畳み替え、静的配置台帳の非汚染、SER10反応speaker非選出）。`check_content_definitions.py check` PASS、canon traceability lint PASS（TX-VIL-SER12のknown gap解消）。content registry contract変更のため、全件通常回帰・全件再起動回帰の結果はPR本文へ記録する。
 
+### 3.44 S2-07 実装設計——書物/図鑑器とPatchouli動的差込の最終方針
+
+**設計判断（スクラム内推奨）**：最終方針は正典どおりの**役割分担型ハイブリッド**とする。拾得図鑑はPatchouli導入環境でPatchouliを第一の器にし、拾い人の手記・形式別ファクシミリ・所有者限定の書物表示・Patchouli未導入時の別冊fallbackは自前書物器に残す。手持ちの断片や写しなど1冊の物理書物として成立するものは従来どおりバニラの書物表示を使う。全面Patchouli化（手記へPatchouliを割り当てない正典に反する）・全面自前化（D-2採用済みの目録器を捨てる正典変更が要る）・バニラBookViewScreen中心への集約（サーバー側で任意内容を開けず目次/ロック/動的表示ができない）はいずれも不採用。本節は旧保存設計（`devin/1797134592-s207-design` の旧§3.36）を現行mainとPatchouli 1.21.1-93-NEOFORGEのソース実測へ照らし、**前提が誤っていた3点を訂正**した着地版である。
+
+**Patchouli実測で確定した前提（ソース確認値——推測で設計しない）**：
+
+| 前提 | 実測結果（確認箇所） | 設計への効き |
+|---|---|---|
+| ロック済み項の一覧表示 | **実名を出さない**。`GuiButtonEntry.renderWidget` はロック時にアイコンをlock絵へ差し替え、名前を `patchouli.gui.lexicon.locked` 固定文言で描く。非secret項はlocked行として一覧末尾へ並び、`secret && locked` だけが `shouldHide` で完全非表示 | 「綴じ目の空き＝locked行の数だけ見える」は**標準挙動で正典適合**。実名はJSONへ書いてよく、解禁後に一覧へ実名が出る |
+| 検索欄 | `isFoundByQuery` はlocked項も実名・関連アイテム名で検索に引っかける。locked行の見た目は変わらないが、実名を知っていれば存在を確かめられる | 検索oracleは**既知の制約として受容**——実名の事前知識が要り、一覧へ自発表示はされない。fallbackは検索を持たない |
+| 既読状態 | `patchouli_data.json`（ゲームディレクトリのクライアントローカル1ファイル）へ `viewedEntries` を保存。**ワールド非分離・サーバー非同期**。UNREAD markingは「未ロックかつ未閲覧」で自動計算 | ワールド跨ぎの誤既読は既知の制約として明記。主信号は使えるが権威にはしない（後述） |
+| 現在頁記憶 | `displayBookGui(book, null, 0)` は `getCurrentGui()`（直前画面）へ戻る。`openBookEntry` 指定時はその項へ上書き着陸。記憶はクライアントのセッション内in-memory | 「閉じて再開＝現在頁」はPatchouli標準へ委ねられる。セッションを跨ぐ記憶は正典未要求 |
+| 開放の権威 | `ItemModBook.use` はサーバー側だけ `PatchouliAPI.openBookGUI(ServerPlayer, …)` を呼び、clientはopen packetで画面を開く。**サーバー権威開放が標準形** | 着陸先の決定をサーバーへ閉じ込められる——**着陸の判断自体にclient側の状態は要らない**（気配表示用のowner同期とは別問題——後述） |
+| ロック解除の伝播 | `ClientAdvancements.hasDone` がvanillaのclient側advancement進行を見る。advancement paket到着で `reloadLocks` が走る | **実績を付与すればvanilla同期だけでロックが解ける**。独自のlock同期チャネルは不要 |
+| book.json配置 | 1.20以降 `use_resource_pack:false` は**起動時例外**。book.jsonは `data/<modid>/patchouli_books/<id>/`、categories/entries/templatesは `assets/<modid>/patchouli_books/<id>/<locale>/` 固定 | 現行雛形の配置は正しい。生成pipelineの出力先をここへ固定 |
+| 本アイテム | `dont_generate_book:true`＋`custom_book_item` で自前アイテムを本の正本スタックへできる（遅延parse・失敗時はwarnで落ちない）。開放挙動はアイテム側へ委ねられる | **単一の自前図鑑アイテム**で両環境を通せる（後述の訂正2） |
+| processor | `IComponentProcessor` はclient側だけで評価され、変数解決はprocessorがJSON変数へ**優先**する。templateの `processor` フィールドへクラス名を書きreflection生成。`ICustomComponent` が描画の脱出口 | 個人動的差込はclient cache参照で実現できる。serverは文字列を送らず正本データを送る |
+
+**旧設計からの訂正3点**：
+
+1. **ロック済み項の番号マスキングは撤回**。旧設計は「locked項は一覧へ実名が出る」という誤った前提から、一覧名を恒久的に通し番号へする設計だった。実測ではlocked項は実名を出さないため、各項のJSON名は**実名＋図鑑番号の併記**（例「拾得物 07　月の写し絵の頁」——図鑑が数で語る器である体裁は残す）とし、解禁後は一覧で実名を読める通常の図鑑体験へする。locked中はPatchouli標準のlock行が「綴じ目の空き」として数だけ並ぶ。`secret` は使わない——空きの数が消え、集める楽しさ（P-05）を削るため。
+2. **図鑑アイテムは環境で分けず単一の自前アイテムとする**。旧設計はPatchouli導入環境で `patchouli:book` コンポーネント付き書物スタック、未導入で自前アイテムという分岐だったが、同一ワールドを環境跨ぎで開いたときアイテム実体が消える/変わる退避互換の問題を持つ。H-26⑤の正典も「未導入環境では**同一アイテム**が自前別冊Screenを開く分岐」を要求する。そこで `understory:hiroi_zukan` アイテムを常時登録し、book.jsonは `dont_generate_book:true`＋`custom_book_item` でこのアイテムを正本スタックにする。use時はサーバー側で開放サービスへ集約し、Patchouli導入時はcompat経由で `openBookGUI`/`openBookEntry`、未導入時はfallback payloadを送る。**アイテムのNBT/コンポーネントへ進行依存の本文を持たせず、開く時点の進行状態を見る**。
+3. **`PlayerDiscards` は現行mainでclientへほぼ同期されていない**。旧設計の「既に本人だけへ同期されている」は現行では誤りで、`networkProjection()` はschemaVersionだけを残すwhitelist空実装になっている。動的節に必要なフィールドをwhitelistへ追加する拡張を本設計へ組み込む（後述）。attachment同期は `.sync((holder, recipient) -> holder == recipient, …)` のowner限定predicateで保護されており、**他人へは届かない構造のまま**whitelistだけを広げる。`setData` ごとにNeoForgeが自動同期するため送信契機の実装は要らず、変更時のみ流れる（毎tickではない）。
+
+**器ごとの最終分担**：
+
+| 表現 | 最終器 | 根拠・実装方針 |
+|---|---|---|
+| 拾得図鑑の目次・項目・節 | Patchouli（導入時） | 正典8節を `understory:hiroi_zukan` に置く。未導入時は自前別冊で同じ内容を端到端に開く |
+| 拾い人の手記 | 自前書物器 | docs/18/20/48どおりPatchouliへ割り当てない。形式別ファクシミリ・頁増殖・欠頁/未読・装丁を担う（#175） |
+| 手持ち断片の初読 | バニラBookViewScreen | written bookのまま読ませ、拾う前の物を特別UIにしない |
+| 手記の写し「◯◯の手記より」 | バニラBookViewScreen | 譲渡できる複写物であり正本ではない。発見扱いにしない（B-9） |
+| 所有者限定書物・「あんた宛だ」 | 自前書物器＋サーバー判定 | 招待状の既存pattern（`InvitationCardItem`——本人へOWNER_PAGES・他人へ伏せ頁）を汎用化する（#175） |
+| 予告頁 | 拾得図鑑内 | Patchouli時は `openBookEntry` で対応項へ直接着陸。fallback時は同じ予告頁を初期頁で開く。手記には索引行だけ残す |
+| 村報 | 拾得図鑑の村報節＋掲示板 | 内容は共有、読む器は個別（U2-N5）。Patchouli時は村報項へ直接着陸できる |
+| 結末の記録 | 拾得図鑑の結末節 | 共有結果と個人の関与を別データとして合成。未選択側の残響行も残す |
+| 環境文字 | 世界内の看板/刻印 | 図鑑へ自動翻訳・転記しない。読む行為は場所に残す |
+| 幻想文字 | 字形フォントを使う物品/断片/手記 | 翻訳UIを作らない。Patchouli本文で字形を正確に扱えない範囲はカタログ側は説明文に留め、実字形は自前器・物品側に残す |
+
+**正典IDと移行**：正典IDは `hiroi_zukan`。現行 `salvage_guide` 雛形は**撤去・移行対象**で、互換aliasは残さない。根拠——図鑑アイテムは未実装でプレイヤーへ正式交付されたことがなく、開放は読書台経路だけ、本modは未配布の垂直スライス開発段階にある。残存参照（VS-22のresource確認・`VillageBookService.PATCHOULI_BOOK_ID`・assets/data配下の雛形一式）は#173で `hiroi_zukan` へ書き換え、雛形の進行後fallback仮分岐（`openGuidebook` の `chapter01Reported`/`hasRegisteredSalvage` 分岐）も撤去して最終構造へ置き換える。
+
+**8節のデータ源と器内実現**：
+
+| 節（カテゴリ） | 内容の正本 | 静的/動的 | 層 | 開放（unlock）方式 |
+|---|---|---|---|---|
+| 拾得物項 | 配置定義・salvage定義（生成script がentries化） | 静態（項ごとの実名・由来・挿絵） | 個人の収集で開放 | 項ごと1実績。拾得登録（`registeredSalvageKeys` 追加）時にserver付与 |
+| あなたが捨てたもの | `PlayerDiscards` 生涯統計＋履歴ring | **動的**（processor差込） | **個別層** | 常時開放（未投棄時は空文言）。実績を増やさない |
+| 予告頁 | `preview_pages` content定義（target別） | 静態（target別に生成） | 綴じは個人・対象は共有（B-9） | targetごと1実績。交付（`ensureForecastPage`）時にserver付与 |
+| 結末の記録 | `ChapterProgressData`（共有——関与導出用のUUID含む） | 章骨格は静態生成・結果合成は**動的** | **共有＋個別写し**（写しはclientがUUID照合で導出） | 章ごと1実績。綴じ確定でonline全員＋以後login時に付与（後発加入者も世界の歴史として読める） |
+| 村報 | `VillageReportData` の発行snapshot（templateは章の `postClear.villageReportTemplates` でdata駆動） | templateごとの項は静態生成・号の本文は**動的**（processorが共有同期のsnapshotを描く） | **共有** | template（reportType×章×trigger）ごと1実績。発行時にonline全員＋login reconcileで付与 |
+| 失われた物語 | 素材化記録（将来） | 器＋導入項のみ | 個別層 | スライスでは導入項（常時開放）のみ。実記録は実在する範囲で#174判断 |
+| 再戦頁 | 再戦記録（将来） | 器＋導入項のみ | 共有＋個人 | 同上 |
+| 綴じ片目録 | 綴じ片収集（将来） | 器＋導入項のみ | 個別層 | 同上 |
+
+**項・頁の生成規則**：Patchouliには自動ページネーションがない（text overflowはbleed/truncate/resizeの制御であって頁を増やさない）ため、本文の頁分割は生成時に行う。正典のloreは `page_data.pages[]` として**既に頁単位で分割済み**なので、1正典頁＝1 Patchouli text頁へそのまま写し、文字量の頁内fitは実装Issueの画面確認で詰める。村報はtemplate定義がdata駆動で列挙できるため**templateごと1項**を生成し、号の表題・見出し・本文はprocessorが共有同期のsnapshot（実際に発行された号の動的採番込み）から描く——同型templateが再発行された場合は最新号を描く。拾得物項・予告頁・結末はいずれも配置定義/preview_pages/章定義から個数が確定できるため、全ての項は生成時点で静的に列挙できる。**実行時に項や頁を増やそうとしない**——増えるのはロック解除と変数の値だけ、という Patchouli の静的骨格に設計を合わせる。
+
+全8節に**常時開放の導入項**を1つずつ置き、節の文体で「ここに何が綴じられるか」を語らせる。空カテゴリの `no_entries` 表示を避け、第一篇（TX-00-REC01）から続く器の語りを保つためである。導入項には実績を付けない（常時開放）うえ、初期綴じで未読標識が全項へ出る騒がしさを避けるため `read_by_default:true` とする。逆に拾得・予告・村報など進行で開放される項は `read_by_default` を付けない——Patchouli標準の「未ロックかつ未閲覧＝UNREAD」がそのまま正典の「新たに綴じられた項は未読」へ写るため、解禁と未読気配の連動を自前実装なしで得られる。
+
+**実績ロック基盤**：解禁チャネルは正典どおり**実績一本化**（57-U3-Q5）。全ての図鑑解禁実績は `minecraft:impossible` トリガ1条件・displayなし（通知/トーストを出さない進行制御用——既存 `invitation_received` と同型）とし、`understory:guidebook/<category>/<entry>` 系のIDで生成する。serverの付与点——拾得登録時・予告頁交付時・結末綴じ確定時・村報到達時。加えてlogin時のreconcile——当該プレイヤーの `registeredSalvageKeys`・交付済み予告頁・worldで既にboundの章・発行済み村報に対応する未付与実績を付与し直し、後発加入者・offlineだった者・S2-07導入前の既存save・コマンド巻き戻しをすべて同じ経路で吸収する。実績付与は `player.getAdvancements().award` で、付与済みなら冪等に成功扱い。lock解除はvanillaのadvancement同期がclientへ運ぶため独自同期は不要で、login直後のadvancement packet到着までPatchouliがlocked表示へ倒れる既知の瞬間は `ClientAdvancements` の初回packet後reloadで解消される（Patchouli標準の仕組み）。**解禁条件をフラグや独自状態へ散らさない**——実績だけが権威。これはfallback側の利点でもある——serverはプレイヤーの実績進行を権威として読めるため、fallback payloadへ焼くlock状態はPatchouli側と必ず一致し、器差による「片方では読める」不整合を構造で排除できる。
+
+**動的差込の方式**：`IComponentProcessor` はclient側で評価されるため、processorが参照するデータはclient cacheへ事前同期されている必要がある。同期は2系統——(a)**個別層**＝`PlayerDiscards.networkProjection()` のwhitelistへ `discardHistory`（ring32件上限済み）と `discardStatistics` を追加する。owner限定同期の構造は変えず、payload privacy lintの対象外（attachment同期は `UnderstoryNetwork` 登録payloadではない）だが、whitelist拡張のレビュー観点として「他人へ届かないことの検証」を#174受入条件へ入れる。(b)**共有層**＝新規 `GuidebookSharedStatePayload`（server→client directed送信）を `PayloadPrivacyRegistry` へ**SHARED**区分で登録する。内容は章ごとの `{chapterId, ending, binderName, witnessNames, boundAt}` と村報号の `{issueNumber, reportType, chapterId, title, headline, bodyPages}` で、全員同一の公開情報のみ——個別層は1バイトも載せない。送信はlogin時・結末綴じ確定時・村報発行時のみ（毎tickなし）。村報は垂直スライス規模では数号だが、号数増加に対してpayloadを無制限へしない上限方針（全号snapshotでスライス運用、256KB級の実用上限へ近づく場合は最新N号＋総数へ畳む設計余白）を明記する。client側cacheはlogoutで破棄し、前ワールドの結末/村報を次ワールドへ残さない。processorは描画時にcacheを読むだけで、ワールド走査・チャンク走査・サーバー問い合わせをしない。件数可変リストは無限長テンプレートへせず、1頁あたり固定行数の変数枠へ写し、溢れた件数は「ほかN件」へ畳む（`recentDiscardHistory` 8件表示の既存fallbackと同じ粒度）。文字列として表せない装丁差が要る場合だけ `ICustomComponent` へ逃がすが、まず文字・物品ID・アイコンで構成する。
+
+**結末の記録の合成規則**：共有結果（何が綴じられたか・誰が綴じたか・誰が見届けたか）は全員に同じ本文で出す。個人の関与表示は個別層同期を新設せず、**共有payloadへ `binderUuid` とwitnessのUUID集合を載せ、clientが自分のUUIDと照合して「あんたが綴じた／見届けた」行を導出する**——関与は共有の世界史の一部であり秘密でないため、この方法で `PlayerChapterStates` のclient同期を作らずに済む。名前表示には従来どおりbinderName/witnessNamesを使い、UUIDは照合専用で表示へ出さない。他人の結末・未選択側について正典は共有層の歴史として見せるため、綴じた本人・見届けた者・offlineだった者・後発加入者の誰が開いても同じ史記調本文が読める。選択しなかった側の残響行（`unchosenEcho`）も正典どおり併記する。multiplayerで秘密にすべき個人の予告選択や投棄履歴はこの節へ混ぜない。なお第2章の返信・誤配・遅れた返信（C2-06/C2-07）は個人物品としてポストへ届き手記の「あんた宛ての手紙節」へ写されるものであり、**図鑑の動的節の入力にはしない**——共有payloadへ手紙系データは載せない。
+
+**未着地キューと直接着陸**：開放は常にサーバー権威（実測どおりPatchouli標準もserver起点）なので、着陸の判断はすべてserver側で閉じる。状態の正本は**新規の個別層attachment `PlayerGuidebookState`（owner限定同期・schema v1）**へ置く——章進行の正本である `PlayerChapterStates` へUI状態を混ぜず、図鑑器の状態を1箇所に閉じ込める。保持するのは (a)`pendingLandings`（entry IDのFIFO）、(b)fallback用の既読entry ID集合（項数で頭打ちの小集合）、の2つ。owner限定同期するので、clientは同期済みの `pendingLandings` 非空をもって**表紙/ツールチップの「新頁あり」気配**を両環境で一貫して出せる（気配表示の装丁仕上げは#175）。キューを積む契機——新規拾得登録・予告頁交付・結末綴じ（自分のworldで新しい結末が記録された時）・村報発行。開く契機——アイテムuse・読書台・交付時の自動提示のいずれでも、serverが開放を組み立てる時に先頭1件だけ `openBookEntry` 着陸してpopする。1回の開放で複数件へ連続ジャンプさせない（古い順に1開放1件）。交付直後の予告頁提示はキューの優先適用ではなく**交付そのものが着陸指定**で開く（現行 `openGuidebookAtForecastPage` の语义を維持）。既読なのに毎回引き戻さないため、(a)着陸で開いた時点でpop済み、(b)playerがキュー消化前に手動でその項を開いた場合に備え、clientの書物画面hookが `hiroi_zukan` のentry画面表示を検知してclient→server `GuidebookEntryViewedPayload`（仮称）を送り、serverは該当entryをキューから除去する。(b)は失敗しても進行を壊さない補助経路で、(a)だけでも不整合は1回の余分な着陸に留まる。fallbackでも同じキューを使い、器差で着陸順序が変わらないようにする。**通常綴じイベントで図鑑が勝手に開く挙動へは戻さない**——新頁の気配は表紙/ツールチップと未読表示が担う。
+
+**未読表示の権威分け**：意味の規格は両器で一致——新たに綴じられた項は未読、一度開いた項は既読、読了状態は個別層で他人と共有しない。保管実装は器ごとに分ける。Patchouli側は標準のUNREAD marking（client-local `patchouli_data.json`）を主信号とし、**ワールド非分離の既知制約を明記したうえで採用**する——垂直スライスの実プレイは1ワールドが主で、未着地キューが新規綴じを必ず1回提示するため、誤既読で体験が壊れる面は小さい。mixinで `computeReadState` を個別層駆動へ差し替える強化は、実プレイの混乱が確認された時の保留 escalation とし、本線には入れない（Patchouli更新脆弱性の方が重い）。fallback側は `PlayerGuidebookState` の既読集合を権威とし、開いた項だけ既読へ進める（serverが既読を更新しowner同期でclientへ返る）。環境を切り替えた場合の既読移行は本線要件にしないが、同一環境で器によって既読がずれる構造は作らない。「頁端の折れ目」一次・「綴じ糸色」二次の装丁寄せと表紙の「新頁あり」気配は#175の装丁画面確認で詰める（Patchouli標準表示をそのまま正典適合とみなさない）。
+
+**fallback合格ライン（画面単位）**：Patchouli未導入環境を「簡易表示」にしない。自前別冊の必須構成は——(1)8節の**節タブ**（節を選ぶ一覧面）、(2)節内の**項一覧**（locked項は「綴じ目の空き」として枚数だけ並べ、実名を出さない）、(3)項を開く**頁送り**の本文面、(4)**直接着陸**（交付・綴じで対応項を初期表示）、(5)**未読表示**（新規綴じ項への標識と表紙気配）、(6)**空き項表示**（未開放項の存在=数だけ）。検索・進行バーなどPatchouli付加機能は不要とし、進行に必要な情報と読み返し機能は欠かさない。この合格ラインを満たすには現行の平坦 `OpenBookPayload(List<String>)` では足りないため、server側に **`GuidebookContentService`（仮称）を置き、節→項→頁の構造化モデルを1系統で組み立て**、Patchouli entries生成とfallback payloadの両方がここから出るようにする。fallback payloadは構造を運ぶ形へ拡張するが、読み上げBGMの文脈境界（docs/80 §12——`OpenBookPayload` を音用途へ拡張しない、`ReadingMusicContextPayload` がcontextを担う、手記・拾得図鑑・掲示板・Patchouli図鑑はreading BGMへ**接続しない**確定済み）には触れない。
+
+**データ正本と生成pipeline**：静態lore本文は `lore_pages`・`preview_pages`・章/配置定義を正本とし、`scripts/generate_guidebook_patchouli.py`（新規）が Patchouli categories/entries/templates と解禁実績JSONを生成する。**生成物を手書き修正禁止**とし、正本JSONのcontent hashをmanifestへ埋め、再生成一致lintをfast gateへ追加する——片方だけ更新された二重管理事故をlintで止める。fallbackは生成物を読まず、実行時に同じ正本データ（content manager）から組み立てるため本文の乖離は起きない。Patchouli entriesへ本文を**写す**のはPatchouliがclient resourceでしか描けない制約由来であり、server側datapackでloreを上書きする運用は対象外とする（垂直スライスは正典固定文）。C2ロアを含む全 `lore_pages` を対象にし、guide系（招待状など手記の手紙節へ行くもの）は拾得物項へ立てないフィルタを現行 `VillageBookService` のowner分類と揃える。
+
+**compat層の構造**：`com.understory.compat.patchouli` パッケージへPatchouli型への参照をすべて閉じ込める——processor実装・`PatchouliAPI`呼び出し・`ItemModBook`連携・画面検知hookのPatchouli側。通常クラス（`VillageBookService`・開放サービス・アイテム）はPatchouli型をimportせず、`ModList.get().isLoaded("patchouli")` 判定の内側でだけcompat層のstatic入口を呼ぶ。現行の `openPatchouliGuidebook` のような「同じクラスのprivate method分離」はclass resolutionの保証として不十分とみなし（verify時の早期loadに対して構造的な隔離にならない）、**専用クラス隔離を必須**とする。processorクラスはPatchouliがいなければJSONの `processor` フィールドからreflection生成されない（book自体が存在しない）ため、未導入環境でloadされる経路はない。#173で「未導入構成で起動し、Patchouli APIのクラス解決エラーがないこと」を明示的に検証する。常駐client hookのように未導入環境でもclass自体はloadされてしまう箇所では、`BookReadingClientHooks` が既に使っている**クラス名文字列照合**（`vazkii.patchouli.*Book*` をimportせず名前で判定）の先例に従い、Patchouli型への直接参照を作らない。
+
+**図鑑アイテムと開き方**：正典は住人交付を主経路・製作を副経路（U2-N3）。現行は読書台だけが入口で図鑑アイテムがない——実装不足として#173で補う。`understory:hiroi_zukan` を1でstacksする自前アイテムとして常時登録し、use→serverで開放サービスへ。交付は村到達後の住人授与（手記の翁の手渡しに連なる導線）を主、クラフト補填を副とし、授与版/クラフト版に機能差を付けない。読書台（村の図鑑部屋）はアイテム入手前後の両方で使える補助入口として残し、同じ開放サービスを通す。`show_toasts:false` をbook.jsonへ指定し、Patchouli標準の入手toastは出さない——新頁の気配は自前の進行通知系（ノミの語り・表紙の気配）へ一本化する。
+
+**手記側の抽象（#175の設計入力）**：手記の形式別ファクシミリは画面ごとの特別実装ではなく、構造化書物モデルの頁へ**装丁タグ（形式）**をdata駆動で載せる抽象とする——頁＝{種別(text/image)・本文・装丁タグ} はH-27の検証済み骨格で、lore定義の `page_type`・章の語り形式（絵本/書簡/戯曲/日誌/詩/設計書）からタグを導出する。和文3系統フォントと字形font切替はH-22の成果（`font` フィールド切替・`TrueTypeGlyphProviderMixin`）が既にmainへあるため、新規フォント基盤は作らない。幻想文字は翻訳せず字形のまま出し、かすれは表示状態でなく字形/かすれ表現で扱う正典をこのタグ経路へ乗せる。
+
+**multiplayerの秘密性**：個人の投棄履歴・予告の綴じ状態・既読は個別層——他人の器は開けず、payloadもowner directedだけ。結末・村報は共有層の歴史として全員同一。所有者限定書物（「あんた宛だ」）は招待状patternどおり、本人には本文・他人には「これは、あんた宛じゃない」系の伏せ頁だけをserverが返す。写しアイテムは譲渡可・手記本体は譲渡不可（B-9）。「あなたが捨てたもの」節は本人の図鑑にだけ出る個人の記録で、他人へは「◯◯の物」の由来表示が既存どおり担う——図鑑経由で他人の投棄内容を推測できる経路を作らない。
+
+**実装Issue分割の確認**：3本分割と依存順（#173→#174→#175）は**維持**する。#173＝正典ID/8節構造/静態項/図鑑アイテム交付/実績lock基盤/compat隔離/生成script。#174＝共有状態同期/processor/動的節/直接着陸・未着地キュー/fallback端到端の構造化。#175＝手記装丁・形式別ファクシミリ・写し・所有者限定汎用化。#175が#174へ依存する根拠は、fallback構造化で整える書物画面フレームワーク（節タブ・項一覧・頁記憶）を手記も使う点にあり、今も強い。分割を変えないが、受入条件は本設計の訂正（番号マスキング撤回・単一アイテム・同期拡張）へ合わせて更新する。
+
+**検証方針**：Patchouli導入/未導入の両系で回す。現行buildは `localRuntime` にPatchouliを含み、`-PunderstorySkipPatchouli=true` で除外できるため、専用profileを新設せずこの2経路を検証suiteへ明示する。新規/拡張の起動時検証——導入環境で8節が開く・locked項が実名を漏らさず数だけ見える・拾得登録/交付/結末/村報で対応項だけ解放される（login reconcile含む）・「あなたが捨てたもの」が本人ごとに変わり他人へ同期されない・新規綴じ後の初回openで未着地先頭へ着陸し1開放1件・交付時は予告頁へ直接着陸・未導入でfallbackが端到端（綴じ込み/捨てたもの節/予告頁交付——T-9/40-Q9の字面どおり）。server側検証で画面内描画までは見えないため、locked行の見た目・未読標識・頁端折れ目・装丁は**実clientでの画面確認を各実装Issueの必須手順**へ明記する。回帰はVS-16/22/26/28/31/35に、第2章実装後の現行を映して**VS-57/58を追加**し、書物開放の進行依存があるVS-26を必須とする。再起動回帰では既読/未着地/実績付与の永続性を確認する。
+
+**性能・保守性**：processorは頁描画時だけ小さなclient cacheを読み、チャンク走査・ワールド走査・毎tick同期をしない。共有状態payloadは変化時とlogin時だけ送る。拾得項が増えてもJSONを手で倍増させないよう生成scriptを資産化する（スクラムのコンテキスト効率ルール）。attachment同期は投棄イベントのたびwhitelist projection全体を送るが、ring32件＋統計mapの規模で実害はなく、頻度は投棄行為に比例するだけ（毎tickではない）。
+
+**正典変更と実装不足の分離**：本方針は正典変更を要求しない。docs/18/20/46/48が定める「目録系＝Patchouli」「手記＝自前器」「fallbackあり」をそのまま採用し、locked行を空きとして見せるのはdocs/18の欠頁規格のPatchouli写像である。実装不足として切り分けるもの——①`hiroi_zukan` 構成への移行と雛形撤去、②8節の完全実装、③図鑑アイテムの交付/クラフト、④実績付与とlogin reconcile、⑤`PlayerDiscards` whitelist拡張と共有状態payload、⑥動的processor、⑦未着地キューと直接着陸、⑧fallback構造化（節タブ/項一覧/未読/直接着陸）、⑨手記の形式別装丁・写し・所有者限定汎用化（#175）、⑩未読の折れ目/糸色の装丁確認、⑪compat層の専用クラス隔離、⑫生成script＋再生成lint。
+
+**捨てた案と既知の制約**：捨てた案——Patchouliへ手記も載せる案（明示正典に反する）、全面自前化（D-2を覆す正典変更が要る）、locked項を `secret` で完全に隠す案（空きの数が消える）、locked項名の恒久番号マスキング（実測で不要と判明——旧設計の前提誤り）、個人動的頁だけ自前別冊へ逃がす案（画面2系統の不便の方が大きい）、環境ごとに別アイテムを持つ案（セーブの環境跨ぎ互換を壊す）。既知の制約——(1)Patchouli検索はlocked項も実名でヒットする（実名の事前知識が要る確認oracleで、一覧への自発表示はない——受容）、(2)既読はclientローカルでworld非分離（保留 escalationあり）、(3)Patchouli entriesへ本文を写すため、server datapackでのlore上書き運用は対象外、(4)locked行の文言は `patchouli.gui.lexicon.locked` の翻訳依存で、他modの本へ影響しない器内文言への装丁寄せは#175以降の拡張候補、(5)村報payloadは号数増加で無制限に育つため、スライス以降で畳み込みが要る設計余白を残した。
+
 ## 4. 面白さの照準（チケットレビューの視点）
 
 チケットレビューは正典適合だけでなく「面白いゲームになるか」を見る（スクラムルール3）。照準：

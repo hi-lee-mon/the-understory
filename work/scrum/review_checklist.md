@@ -395,6 +395,9 @@
 - [ ] **E45 cell/矩形判定は実際に作用するcellで確認したか**：霧・区域・範囲判定がcell中心基準のとき、検証座標がactive region外や矩形の角だけを見て、cleared/densityが既定値で空振り合格しないか。実データでは少なくとも1つのactive cell中心へ効くことをlintし、検証もそのcellの保存bit/同期値を見るか（既出事例：#428実装レビューでgate初期clear矩形がcell中心へ0件ヒットし、VS-55もactive外cellのdensity 0をclearedと読んでいた）
 
 
+- [ ] **D281 外部依存modの挙動を推測で設計前提にしていないか**：依存mod/APIの表示・状態・解釈の挙動を、一般論やドキュメント記憶で前提にせず、依存バージョンのソースまたは実動作で確認したか。特に client ローカル永続状態（既読・GUI記憶等）がワールド/プレイヤー分離されるかは個別に確かめるか（既出事例：S2-07旧保存設計がPatchouliのlocked項は一覧へ実名が出るという誤った前提で番号マスキングを設計——実測ではlock文言へ置き換わり前提が成立しなかった／既読が `patchouli_data.json` のclientローカルでworld非分離と判明）
+- [ ] **D282 静的リソース骨格へ写像できない動的増殖を設計していないか**：JSON/resource駆動の器（Patchouli項/頁・実績・レシピ等）は実行時に個数を増やせない。動的に増える内容を載せる設計では、生成時に個数を列挙できることを確認し、増えるのをロック解除と変数の値だけへ限定しているか。固定枠に畳み込む場合はその規則を明記しているか（既出事例：S2-07設計で村報を号ごとの項とする案はPatchouli項を実行時に増やせず成立しないため、template単位の項生成＋processor差込へ修正）
+
 ## U. 画面・UI（画面系PRでは必須——HG-0109c）
 
 - [ ] **U1 色・書式はトークン参照か**：画面・描画クラスにARGB hexリテラルやChatFormattingの直書きがないか。色は `UnderstoryUiTokens`、フォントは `UnderstoryFonts` を参照しているか（`scripts/check_ui_tokens.py` がfast gateで担保——手で見るのはlintの抜け道だけでよい）
@@ -735,3 +738,4 @@
 | D273 生成assetの手編集 | #584 Devin Reviewで検出した、生成器管理のtextureを直接編集してregeneration consistencyが崩れる型。生成物は生成器を修正してから再生成し、手編集の前にgenerated_asset_manifestを確認する | 2026-12-21 |
 | D274 fast gateの外部python依存 | #584 Devin Reviewで検出した、fast gateへPillow依存のlintを入れるとpip install前に走るCI fast gateで未検査合格またはfailする型。fast gateのlintはstdlibだけで書くか、依存が要る検査はstandard以降へ置く | 2026-12-21 |
 | D275 asset/data変更が遠いsuiteのshape assertを壊す見落とし | #584の全件回帰で検出した、assetのshape変更がruntime未変更でも遠いsuiteのassertを壊す型。shapeを変えるときはそのshapeを固定するfixtureをgrepし該当suiteを個別再実行する | 2026-12-21 |
+| D281 外部依存mod挙動の推測前提、D282 静的骨格への動的増殖写像 | x-high S2-07設計レビュー（Issue #137）で検出した、Patchouli locked表示の前提誤りと村報項の実行時増殖不可の型 | 2026-12-27 |
